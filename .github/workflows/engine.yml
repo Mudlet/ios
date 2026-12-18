@@ -48,6 +48,10 @@ jobs:
         run: |
           pip install -q shellcheck-py==0.11.0.1 pyflakes==3.4.0
           shellcheck -x scripts/*.sh
+          # The macOS jobs run them directly, after an hour in the runners' queue
+          for f in scripts/*.sh scripts/*.py; do
+            [ -x "$f" ] || { echo "::error file=$f::$f is not executable (git update-index --chmod=+x $f)"; exit 1; }
+          done
           python3 -m pyflakes scripts/*.py
 
   libmudlet:
