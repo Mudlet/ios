@@ -725,7 +725,10 @@ only as long as the app runs, and every game is the fake one.
   password is never shown: a new one replaces it, Forget password removes it, and deleting the profile forgets it and
   its proxy's. Delete is off while the game is open, as the engine would refuse it.
 - The game screen (`App/Sources/Game/GameView.swift`) shows the main console's text and sends the input line,
-  masked while the game hides input (`sendHidden`). The up and down arrows of a hardware keyboard walk the input
+  masked while the game hides input (`sendHidden`). The console draws each line's runs in their colours and styles
+  (`ConsoleRendering`, from `ConsoleText.spans`, a span that ends inside a character taking it whole) on the console's
+  background colour (`ConsoleColors.of` status `consoleColors`), as Android's `AnsiText`; the screen around it keeps
+  the system's colours. Blinking text pulses, or with Reduce Motion stays still in italics. The up and down arrows of a hardware keyboard walk the input
   history (MudletCore's `HistoryPosition`), newest first, and back to what was being typed. The console follows the
   newest line until the player scrolls back; then a button counts the lines that came since and jumps to the newest
   (⌘↓). The title holds the game's name with its connection's state under it, read as one heading, kept to the bar's

@@ -1,0 +1,111 @@
+import MudletCore
+import SwiftUI
+
+extension Color {
+    init(_ color: ConsoleColor) {
+        self.init(
+            .sRGB, red: Double(color.red) / 255, green: Double(color.green) / 255, blue: Double(color.blue) / 255,
+            opacity: color.alpha)
+    }
+}
+
+/// A console line as SwiftUI text: its runs drawn by MudletCore's ConsoleText, as Android's AnsiText draws them.
+enum ConsoleRendering {
+    /// A stretch of a line's text between two of its characters' boundaries, in its span's style, or in the console's
+    /// own where no span covers it
+    struct Segment {
+        let range: Range<String.Index>
+        let span: ConsoleSpan?
+    }
+
+    static func attributed(
+        _ text: String, runs: [ColorRun], colors: ConsoleColors, blinkMs: Int64? = nil
+    ) -> AttributedString {
+        let spans = ConsoleText.spans(runs, length: text.utf16.count, colors: colors, blinkMs: blinkMs)
+        var result = AttributedString()
+        for segment in segments(text, spans: spans) {
+            result.append(AttributedString(String(text[segment.range]), attributes: style(segment.span, colors)))
+        }
+        return result
+    }
+
+    /// The text cut where its spans start and end. Spans count UTF-16 code units, as QString's do, and a cut inside a
+    /// character, as in an emoji or before a combining mark, moves to that character's end: the span that ends there
+    /// takes it whole, so no character is split between two styles. A later span wins where spans overlap.
+    static func segments(_ text: String, spans: [ConsoleSpan]) -> [Segment] {
+        var starts: [Int] = []
+        var indices: [String.Index] = []
+        var offset = 0
+        for index in text.indices {
+            starts.append(offset)
+            indices.append(index)
+            offset += text[index].utf16.count
+        }
+        starts.append(offset)
+        indices.append(text.endIndex)
+        func boundary(_ utf16Offset: Int) -> Int {
+            starts.firstIndex { $0 >= utf16Offset } ?? starts.count - 1
+        }
+        let covered = spans.map { boundary($0.start)..<boundary($0.end) }
+        var cuts: Set<Int> = [0, starts.count - 1]
+        for range in covered {
+            cuts.insert(range.lowerBound)
+            cuts.insert(range.upperBound)
+        }
+        let sorted = cuts.sorted()
+        return zip(sorted, sorted.dropFirst()).map { lower, upper in
+            let covering = covered.indices.last { covered[$0].lowerBound <= lower && upper <= covered[$0].upperBound }
+            return Segment(range: indices[lower]..<indices[upper], span: covering.map { spans[$0] })
+        }
+    }
+
+    private static func style(_ span: ConsoleSpan?, _ colors: ConsoleColors) -> AttributeContainer {
+        var style = AttributeContainer()
+        style.foregroundColor = Color(span?.foreground ?? colors.foreground)
+        guard let span else { return style }
+        if let background = span.background {
+            style.backgroundColor = Color(background)
+        }
+        var intent = InlinePresentationIntent()
+        if span.bold {
+            intent.insert(.stronglyEmphasized)
+        }
+        if span.italic {
+            intent.insert(.emphasized)
+        }
+        if !intent.isEmpty {
+            style.inlinePresentationIntent = intent
+        }
+        if span.underline {
+            style.underlineStyle = Text.LineStyle.single
+        }
+        if span.strikeOut {
+            style.strikethroughStyle = Text.LineStyle.single
+        }
+        return style
+    }
+}
+
+/// A console line in its colours. One whose runs blink pulses, redrawn ten times a second; with Reduce Motion on it
+/// stays still, its blinking text italic, as desktop Mudlet draws it with blinking off.
+struct ConsoleLineText: View {
+    let text: String
+    let runs: [ColorRun]
+    let colors: ConsoleColors
+
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    var body: some View {
+        if ConsoleText.blinks(runs) && !reduceMotion {
+            TimelineView(.periodic(from: .now, by: 0.1)) { context in
+                drawn(blinkMs: Int64(context.date.timeIntervalSince1970 * 1000))
+            }
+        } else {
+            drawn(blinkMs: nil)
+        }
+    }
+
+    private func drawn(blinkMs: Int64?) -> Text {
+        Text(ConsoleRendering.attributed(text, runs: runs, colors: colors, blinkMs: blinkMs))
+    }
+}
