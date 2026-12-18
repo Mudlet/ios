@@ -21,7 +21,7 @@ Status is "not started", "in progress", "done" or "not on iOS" (with why).
 
 | Area | Android | Status | Android commit |
 |---|---|---|---|
-| Command suggestions, their session and pinned commands | `:suggest` | not started | |
+| Command suggestions, their session and pinned commands | `:suggest` (all of it) as `MudletSuggest` | done | 9e9427083c |
 | Script windows' state and layout | `:protocol` `ScriptWindows`, `WindowLayout` | not started | |
 | Labels: style sheet, rich text, links, gauges | `:protocol` `LabelStyle`, `RichText`, `LabelLink`, `Gauge` | not started | |
 | Button bars, button style, commands' menu | `:protocol` `ButtonBarLayout`, `ButtonStyle`, `CommandMenu` | not started | |
