@@ -79,6 +79,8 @@ release) becomes a skill of its own, added to this list.
   bundle id, `UserDefaults` keys and the values they hold, Keychain services and accounts, the files and folders the
   app and the engine keep, notification categories.
   - The bundle id, `org.mudlet.mudlet` (`project.yml`), as Android's application id.
+  - `UserDefaults` "packageUiShown:" + a profile's name in lower case: the names of the packages whose interface the
+    player shows on a phone anyway, as Android's preference of the same name (`PackageInterfacePreferences`).
 - The app's text is in `App/Resources/Localizable.xcstrings`, each string added by hand with a lowerCamelCase key and
   a comment for translators, and used through the symbol Xcode generates for it (`Text(.profilesTitle)`), so a
   missing one fails the build. `Text(verbatim:)` is for text that is not the app's own: what a game sends, a
