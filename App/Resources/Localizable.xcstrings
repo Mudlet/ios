@@ -3763,6 +3763,66 @@
         }
       }
     },
+    "logsNone" : {
+      "comment" : "Under Logs while the game has written none",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No logs yet"
+          }
+        }
+      }
+    },
+    "logsOpen" : {
+      "comment" : "A log's button that shows it; %@ is the log's file name",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open %@"
+          }
+        }
+      }
+    },
+    "logsShare" : {
+      "comment" : "A log's button that offers it to the share sheet; %@ is the log's file name",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Share %@"
+          }
+        }
+      }
+    },
+    "logsShowAll" : {
+      "comment" : "Under the ten newest logs, shows every one",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Show all"
+          }
+        }
+      }
+    },
+    "logsTitle" : {
+      "comment" : "The heading of the game's log files in Game options",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Logs"
+          }
+        }
+      }
+    },
     "mapArea" : {
       "comment" : "The map's area shown, a name the game gives; a menu of the map's other areas opens from it",
       "extractionState" : "manual",

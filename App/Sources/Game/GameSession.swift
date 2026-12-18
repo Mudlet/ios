@@ -41,6 +41,8 @@ final class GameSession: IFrontend {
     private(set) var keyBindings: Set<KeyBinding> = []
     /// A script's sendCmdLine or a link's prompt: the line it puts on the input line, until shown
     var commandLineRequest: String?
+    /// The profile's log folder, where Mudlet writes its logs and replays; nil while the engine has none to name
+    var logFolder: URL?
     /// The ways out of the player's room, for the Room exits pad while it shows (`watchRoomExits`); nil while not known
     /// or not watched
     private(set) var roomExits: Set<MovementKey>?

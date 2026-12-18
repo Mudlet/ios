@@ -1053,7 +1053,9 @@ only as long as the app runs, and every game is the fake one.
   desktop's search box does (`ConsoleSearch`), scrolls to each and says what it found to VoiceOver, and "Game
   options" (`GameExtrasSheet`): the lag as desktop's latency box shows it, the emergency stop, replay recording,
   "Play a replay" (a picked file copied where the engine reads it, `GameFiles`) and timestamps, each switch following
-  what the engine says, and an alert with why it refused a change.
+  what the engine says, and an alert with why it refused a change. With the profile's log folder known (`GameSession.logFolder`: nil with the fake engine,
+  and for the live engine to set once it settles where profiles live), it lists the logs (`LogList`, from `LogFiles`), newest first, each opened in Quick Look or shared from a
+  copy made at the tap.
 - A script's speech (`ttsSpeak()`, `IEngineHost.speakForScripts`) is said by VoiceOver while the game screen shows
   and VoiceOver runs (`GameSession.scriptSpeech`), so it does not talk over VoiceOver in a second voice; a game line
   and speech of the same words are read once (`SpeechEchoes`), and lines waiting before the one it says go first.
