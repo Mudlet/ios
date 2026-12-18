@@ -72,10 +72,10 @@ public struct RichText: Sendable, Hashable {
         /// percent-escapes decoded first and then past what is not base64; nil for any other path, as for one that is
         /// not base64, which the app does not read.
         public func data() -> [UInt8]? {
-            let units = KotlinText.units(path)
-            guard KotlinText.startsWith(units, "data:", ignoreCase: true) else { return nil }
+            let units = LabelText.units(path)
+            guard LabelText.startsWith(units, "data:", ignoreCase: true) else { return nil }
             // As QByteArray::fromPercentEncoding() decodes one: not as a form's, which reads a +, base64's, as a space
-            func hex(_ c: UInt16) -> Int { c < 0x80 ? KotlinText.digit(c, radix: 16) : -1 }
+            func hex(_ c: UInt16) -> Int { c < 0x80 ? LabelText.digit(c, radix: 16) : -1 }
             var url = Units()
             var i = 5
             while i < units.count {
@@ -87,8 +87,8 @@ public struct RichText: Sendable, Hashable {
                     i += 1
                 }
             }
-            let comma = KotlinText.indexOf(url, u(","))
-            guard comma >= 0, KotlinText.endsWith(KotlinText.trim(Array(url[..<comma])), ";base64", ignoreCase: true) else { return nil }
+            let comma = LabelText.indexOf(url, u(","))
+            guard comma >= 0, LabelText.endsWith(LabelText.trim(Array(url[..<comma])), ";base64", ignoreCase: true) else { return nil }
             return Self.mimeDecoded(Array(url[(comma + 1)...]))
         }
 
@@ -219,7 +219,7 @@ public struct RichText: Sendable, Hashable {
             var text = ""
             for span in block.spans + [Span("", Style(sizePx: 0))] {
                 if span.style.href != href {
-                    if let href { out.append(Link(String(units: KotlinText.trim(KotlinText.units(text))), href)) }
+                    if let href { out.append(Link(String(units: LabelText.trim(LabelText.units(text))), href)) }
                     text = ""
                     href = span.style.href
                 }
@@ -231,7 +231,7 @@ public struct RichText: Sendable, Hashable {
 
     /// html with text baseSizePx Mudlet pixels high where it sets no size
     public static func parse(_ html: String, baseSizePx: Float) -> RichText {
-        Parser(KotlinText.units(html), baseSizePx).parse()
+        Parser(LabelText.units(html), baseSizePx).parse()
     }
 
     // HTML's font sizes 1 to 7 against the base size, 3, by Qt's factors (QTextFormatPrivate::resolveFont()); Qt's
@@ -259,7 +259,7 @@ public struct RichText: Sendable, Hashable {
 
     // Qt's qRound(): half away from 0, and a size past an Int's one past what a label can draw
     static func qRound(_ v: Double) -> Float {
-        Float(KotlinText.toInt32(v >= 0 ? v + 0.5 : v - 0.5))
+        Float(LabelText.toInt32(v >= 0 ? v + 0.5 : v - 0.5))
     }
 
     // The longest name between & and ; that Qt reads
@@ -269,7 +269,7 @@ public struct RichText: Sendable, Hashable {
     /// `QTextHtmlParser::parseEntity()` reads them: the names Qt has, in their case, and numbers; one without its `;`
     /// only at atEnd, the end of the whole text; anything else as it is.
     public static func decodeEntities(_ text: String, atEnd: Bool = false) -> String {
-        String(units: decodeEntities(KotlinText.units(text), atEnd: atEnd))
+        String(units: decodeEntities(LabelText.units(text), atEnd: atEnd))
     }
 
     static func decodeEntities(_ text: Units, atEnd: Bool = false) -> Units {
@@ -284,7 +284,7 @@ public struct RichText: Sendable, Hashable {
                 continue
             }
             var end = i
-            while end < text.count && end - i < maxEntity && text[end] != u(";") && !KotlinText.isWhitespace(text[end]) { end += 1 }
+            while end < text.count && end - i < maxEntity && text[end] != u(";") && !LabelText.isWhitespace(text[end]) { end += 1 }
             let closed = end < text.count && text[end] == u(";")
             let decoded = closed || (atEnd && end == text.count) ? entity(Array(text[i..<end])) : nil
             if let decoded {
@@ -313,10 +313,10 @@ public struct RichText: Sendable, Hashable {
 
     // QString::toUInt(): a + before the digits, and for hex a 0x
     private static func number(_ text: Units, hex: Bool) -> Int? {
-        var digits = KotlinText.removePrefix(text, "+")
-        if hex && KotlinText.startsWith(digits, "0x", ignoreCase: true) { digits = Array(digits[2...]) }
+        var digits = LabelText.removePrefix(text, "+")
+        if hex && LabelText.startsWith(digits, "0x", ignoreCase: true) { digits = Array(digits[2...]) }
         if digits.isEmpty || digits.first == u("+") { return nil }
-        return KotlinText.toInt(digits, radix: hex ? 16 : 10).flatMap { $0 >= 0 ? $0 : nil }
+        return LabelText.toInt(digits, radix: hex ? 16 : 10).flatMap { $0 >= 0 ? $0 : nil }
     }
 }
 
@@ -371,7 +371,7 @@ extension RichText {
         func parse() -> RichText {
             var i = 0
             while i < html.count {
-                let lt = KotlinText.indexOf(html, u("<"), from: i)
+                let lt = LabelText.indexOf(html, u("<"), from: i)
                 if lt < 0 {
                     text(Array(html[i...]), atEnd: true)
                     break
@@ -385,8 +385,8 @@ extension RichText {
 
         // The tag at lt; returns where the text after it starts
         private func tag(_ lt: Int) -> Int {
-            if KotlinText.startsWith(html, "<!--", at: lt) {
-                let end = KotlinText.indexOf(html, "-->", from: lt + 4)
+            if LabelText.startsWith(html, "<!--", at: lt) {
+                let end = LabelText.indexOf(html, "-->", from: lt + 4)
                 return end < 0 ? html.count : end + 3
             }
             let gt = tagEnd(lt)
@@ -397,12 +397,12 @@ extension RichText {
                 text(Array(html[lt...]))
                 return html.count
             }
-            let inner = KotlinText.trim(Array(html[(lt + 1)..<gt]))
+            let inner = LabelText.trim(Array(html[(lt + 1)..<gt]))
             if inner.first == u("!") || inner.first == u("?") { return gt + 1 }
             let closing = inner.first == u("/")
-            let body = KotlinText.trim(KotlinText.removeSuffix(KotlinText.removePrefix(inner, "/"), "/"))
-            let name = KotlinText.lowercase(Array(body.prefix { !KotlinText.isWhitespace($0) }))
-            if name.isEmpty || !KotlinText.isLetter(name[0]) {
+            let body = LabelText.trim(LabelText.removeSuffix(LabelText.removePrefix(inner, "/"), "/"))
+            let name = LabelText.lowercase(Array(body.prefix { !LabelText.isWhitespace($0) }))
+            if name.isEmpty || !LabelText.isLetter(name[0]) {
                 text(Array(html[lt...gt]))
                 return gt + 1
             }
@@ -425,12 +425,12 @@ extension RichText {
                 if c == u(">") {
                     return i
                 } else if afterEquals && (c == u("\"") || c == u("'")) {
-                    i = KotlinText.indexOf(html, c, from: i + 1)
+                    i = LabelText.indexOf(html, c, from: i + 1)
                     if i < 0 { return Self.unclosed }
                     afterEquals = false
                 } else if c == u("=") {
                     afterEquals = true
-                } else if !KotlinText.isWhitespace(c) {
+                } else if !LabelText.isWhitespace(c) {
                     afterEquals = false
                 }
                 i += 1
@@ -467,7 +467,7 @@ extension RichText {
                     equals = true
                     i = skipSpace(afterName + 1)
                     let quoted = i < text.count && (text[i] == u("\"") || text[i] == u("'"))
-                    let close = quoted ? KotlinText.indexOf(text, text[i], from: i + 1) : -1
+                    let close = quoted ? LabelText.indexOf(text, text[i], from: i + 1) : -1
                     if close >= 0 {
                         written = Array(text[i...close])
                         i = close + 1
@@ -482,7 +482,7 @@ extension RichText {
                 case u("'"): Array(written.dropFirst().dropLast())
                 default: decodeEntities(written)
                 }
-                if !(equals && value.isEmpty) { attributes[String(units: KotlinText.lowercase(name))] = String(units: value) }
+                if !(equals && value.isEmpty) { attributes[String(units: LabelText.lowercase(name))] = String(units: value) }
             }
             return attributes
         }
@@ -545,7 +545,7 @@ extension RichText {
             case "font":
                 if let color = attributes["color"] { style.color = CssColor.named(color) }
                 if let face = attributes["face"] {
-                    style.family = String(units: KotlinText.trim(KotlinText.split(KotlinText.units(face), u(",")).first ?? []))
+                    style.family = String(units: LabelText.trim(LabelText.split(LabelText.units(face), u(",")).first ?? []))
                 }
                 adjusted = attributes["size"].map(fontSize)
             default: break
@@ -553,7 +553,7 @@ extension RichText {
             if block, let value = attributes["align"], let h = hAlign(value) { align = h }
             if let css = attributes["style"] {
                 for declaration in LabelStyle.parseDeclarations(css) {
-                    style = styled(style, declaration.property, KotlinText.units(declaration.value))
+                    style = styled(style, declaration.property, LabelText.units(declaration.value))
                     if block && declaration.property == "text-align", let h = hAlign(declaration.value) { align = h }
                 }
             }
@@ -603,12 +603,12 @@ extension RichText {
         // An `img` with a `src`, as its own span; Qt takes `qrc:` for its resources and a `file:` URL for its file
         private func image(_ attributes: [String: String]) {
             guard let src = attributes["src"], !src.isEmpty, hidden == 0 else { return }
-            let units = KotlinText.units(src)
-            let path = if KotlinText.startsWith(units, "qrc:") {
+            let units = LabelText.units(src)
+            let path = if LabelText.startsWith(units, "qrc:") {
                 ":" + String(units: units[4...])
-            } else if KotlinText.startsWith(units, "file://") {
+            } else if LabelText.startsWith(units, "file://") {
                 String(units: units[7...])
-            } else if KotlinText.startsWith(units, "file:/") {
+            } else if LabelText.startsWith(units, "file:/") {
                 String(units: units[5...])
             } else {
                 src
@@ -618,9 +618,9 @@ extension RichText {
             // none to Qt; and -1 is Qt's own for a side not given, as QTextHtmlImporter passes over it
             func length(_ key: String) -> Float? {
                 guard let value = attributes[key] else { return nil }
-                let v = KotlinText.trim(KotlinText.units(value))
-                let numeric = v.allSatisfy { KotlinText.isDigit($0) || [u("+"), u("-"), u("."), u("e"), u("E")].contains($0) }
-                guard numeric, let n = KotlinText.toDouble(v) else { return -2 }
+                let v = LabelText.trim(LabelText.units(value))
+                let numeric = v.allSatisfy { LabelText.isDigit($0) || [u("+"), u("-"), u("."), u("e"), u("E")].contains($0) }
+                guard numeric, let n = LabelText.toDouble(v) else { return -2 }
                 return n == -1 ? nil : qRound(n)
             }
             let alt = attributes["alt"] ?? attributes["title"] ?? ""
@@ -644,7 +644,7 @@ extension RichText {
                 text = Self.whitespaceCollapsed(raw)
             }
             preStart = false
-            if (atSpace || spaceBefore) && !pre { text = KotlinText.trimStart(text) { $0 == u(" ") } }
+            if (atSpace || spaceBefore) && !pre { text = LabelText.trimStart(text) { $0 == u(" ") } }
             if text.isEmpty { return }
             text = decodeEntities(text, atEnd: atEnd)
             separate()
@@ -688,7 +688,7 @@ extension RichText {
 
         // The space a paragraph's start or end in a cell leaves before what follows it in the row
         private func separate() {
-            if spaceBefore, let last = spans.last?.text.utf16.last, !KotlinText.isWhitespace(last) { append(" ", current.style) }
+            if spaceBefore, let last = spans.last?.text.utf16.last, !LabelText.isWhitespace(last) { append(" ", current.style) }
             spaceBefore = false
         }
 
@@ -703,7 +703,7 @@ extension RichText {
         // Ends the block being written, without its trailing spaces but in a `pre`
         private func flush() {
             while let last = spans.last, pres == 0 {
-                let trimmed = KotlinText.trimEnd(KotlinText.units(last.text)) { $0 == u(" ") }
+                let trimmed = LabelText.trimEnd(LabelText.units(last.text)) { $0 == u(" ") }
                 if !trimmed.isEmpty {
                     spans[spans.count - 1] = Span(String(units: trimmed), last.style)
                     break
@@ -717,7 +717,7 @@ extension RichText {
         }
 
         private func hAlign(_ value: String) -> HAlign? {
-            switch String(units: KotlinText.lowercase(KotlinText.trim(KotlinText.units(value)))) {
+            switch String(units: LabelText.lowercase(LabelText.trim(LabelText.units(value)))) {
             case "left": .left
             case "right": .right
             case "center", "middle": .center
@@ -729,8 +729,8 @@ extension RichText {
         // HTML's size, 1 to 7, or from 3 as +1 or -2, as Qt's QTextHtmlParser reads it: a whole number or else 0, so
         // "12px" is 1's size, and from 3 only for a + or - written first
         private func fontSize(_ value: String) -> Float {
-            let units = KotlinText.units(value)
-            let n = Int32(KotlinText.toInt(KotlinText.trim(units)) ?? 0)
+            let units = LabelText.units(value)
+            let n = Int32(LabelText.toInt(LabelText.trim(units)) ?? 0)
             // In Int's 32 bits, as Kotlin adds them
             let logical = units.first == u("+") || units.first == u("-") ? 3 &+ n : n
             return baseSizePx * fontSizeScale[Int(min(max(logical, 1), 7)) - 1]
@@ -750,14 +750,14 @@ extension RichText {
             case "font-weight":
                 if let weight = LabelStyle.fontWeight(value) { style.bold = weight >= 600 }
             case "font-style":
-                style.italic = ["italic", "oblique"].contains(String(units: KotlinText.lowercase(KotlinText.trim(value))))
+                style.italic = ["italic", "oblique"].contains(String(units: LabelText.lowercase(LabelText.trim(value))))
             case "font-family":
-                let first = KotlinText.split(value, u(",")).first ?? []
-                style.family = String(units: KotlinText.trim(KotlinText.trim(first), { $0 == u("\"") || $0 == u("'") }))
+                let first = LabelText.split(value, u(",")).first ?? []
+                style.family = String(units: LabelText.trim(LabelText.trim(first), { $0 == u("\"") || $0 == u("'") }))
             case "text-decoration":
-                let lower = KotlinText.lowercase(value)
-                style.underline = KotlinText.contains(lower, "underline")
-                style.strike = KotlinText.contains(lower, "line-through")
+                let lower = LabelText.lowercase(value)
+                style.underline = LabelText.contains(lower, "underline")
+                style.strike = LabelText.contains(lower, "line-through")
             default: break
             }
             return style

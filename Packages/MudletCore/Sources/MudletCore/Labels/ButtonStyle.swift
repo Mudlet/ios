@@ -99,7 +99,7 @@ public struct ButtonStyle: Sendable, Hashable {
         let read = LabelStyle.of(declarations)
         // Set where any of the sheets' declarations of it is read, a length of 0 too
         func set(_ property: String) -> Bool {
-            declarations.contains { $0.property == property && LabelStyle.edges(KotlinText.units($0.value)) != nil }
+            declarations.contains { $0.property == property && LabelStyle.edges(LabelText.units($0.value)) != nil }
         }
         return ButtonStyle(style: read, padding: set("padding") ? read.padding : nil, margin: set("margin") ? read.margin : nil, nativeBorder: read.nativeFrame)
     }
@@ -179,7 +179,7 @@ public struct ButtonStyle: Sendable, Hashable {
         var rgb = 0
         for shift in [16, 8, 0] {
             let average = Double(drawn.reduce(0) { $0 + ($1 >> shift & 0xFF) }) / Double(drawn.count)
-            rgb |= KotlinText.round(average) << shift
+            rgb |= LabelText.round(average) << shift
         }
         return rgb
     }

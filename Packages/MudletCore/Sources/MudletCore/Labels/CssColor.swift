@@ -12,39 +12,39 @@ public enum CssColor {
     /// does not know or with too few or too many numbers, and `palette()`, the desktop's colours, which the app does
     /// not have.
     public static func parse(_ value: String) -> Int? {
-        parse(KotlinText.units(value))
+        parse(LabelText.units(value))
     }
 
     static func parse(_ value: Units) -> Int? {
-        let v = KotlinText.trim(value)
+        let v = LabelText.trim(value)
         if v.count >= 2, v[0] == u("\"") || v[0] == u("'"), v[v.count - 1] == v[0] { return named(Array(v[1..<(v.count - 1)])) }
         if v.first == u("#") { return hex(Array(v.dropFirst())) }
-        let open = KotlinText.indexOf(v, u("("))
+        let open = LabelText.indexOf(v, u("("))
         if open >= 0 {
             return v.last == u(")") ? function(Array(v[..<open]), Array(v[(open + 1)..<(v.count - 1)])) : nil
         }
-        if KotlinText.equals(v, "transparent", ignoreCase: true) { return 0 }
+        if LabelText.equals(v, "transparent", ignoreCase: true) { return 0 }
         // Qt reads no colour off a number or a length, nor off a word of its own
-        if keywords.contains(String(units: KotlinText.lowercase(v))) || leadingNumber(v) { return nil }
+        if keywords.contains(String(units: LabelText.lowercase(v))) || leadingNumber(v) { return nil }
         return named(v)
     }
 
     /// value as Qt's `QColor::fromString()` reads it, as `<font color>` does: a name or `#` and digits, else invalid
     public static func named(_ value: String) -> Int {
-        named(KotlinText.units(value))
+        named(LabelText.units(value))
     }
 
     static func named(_ value: Units) -> Int {
         if value.first == u("#") { return hex(Array(value.dropFirst())) ?? invalid }
-        let key = KotlinText.lowercase(value).filter { $0 != u(" ") }
+        let key = LabelText.lowercase(value).filter { $0 != u(" ") }
         // Only an ASCII name can be one of SVG's, which Swift's == would otherwise match by canonical equivalence
         guard key.allSatisfy({ $0 < 0x80 }) else { return invalid }
         return names[String(units: key)] ?? invalid
     }
 
     private static func hex(_ digits: Units) -> Int? {
-        if digits.contains(where: { KotlinText.digit($0, radix: 16) < 0 }) { return nil }
-        guard let n = KotlinText.toInt(digits, radix: 16, bits: 64) else { return nil }
+        if digits.contains(where: { LabelText.digit($0, radix: 16) < 0 }) { return nil }
+        guard let n = LabelText.toInt(digits, radix: 16, bits: 64) else { return nil }
 
         // Each channel's digits, widened to 16 bits as Qt keeps them and then taken to 8
         func channel(_ index: Int, _ width: Int) -> Int {
@@ -79,14 +79,14 @@ public enum CssColor {
         for i in stride(from: 0, to: tokens.count, by: 2) {
             let token = tokens[i]
             let percent = token.last == u("%")
-            let digits = KotlinText.removeSuffix(token, "%")
+            let digits = LabelText.removeSuffix(token, "%")
             guard isNumber(digits), let number = Double(String(units: digits)) else { return nil }
             numbers.append(percent ? number * ((kind == "rgb" || i != 0 ? 255.0 : 359.0) / 100.0) : number)
         }
         let a = rounded(numbers[0])
         let b = rounded(numbers[1])
         let c = rounded(numbers[2])
-        let a8 = numbers.count > 3 ? (rounded(numbers[3]) <= 1 ? KotlinText.toInt32(numbers[3] * 255.0) : rounded(numbers[3])) : 255
+        let a8 = numbers.count > 3 ? (rounded(numbers[3]) <= 1 ? LabelText.toInt32(numbers[3] * 255.0) : rounded(numbers[3])) : 255
         if !(0...255).contains(a8) { return invalid }
         let rgb: Int
         if kind == "rgb" {
@@ -125,12 +125,12 @@ public enum CssColor {
         var i = 0
         if i < s.count, s[i] == u("+") || s[i] == u("-") { i += 1 }
         let digits = i
-        while i < s.count, KotlinText.isAsciiDigit(s[i]) { i += 1 }
+        while i < s.count, LabelText.isAsciiDigit(s[i]) { i += 1 }
         if i == s.count { return i > digits }
         guard s[i] == u(".") else { return false }
         let fraction = i + 1
         i = fraction
-        while i < s.count, KotlinText.isAsciiDigit(s[i]) { i += 1 }
+        while i < s.count, LabelText.isAsciiDigit(s[i]) { i += 1 }
         return i == s.count && i > fraction
     }
 
@@ -139,12 +139,12 @@ public enum CssColor {
         var i = 0
         if i < s.count, s[i] == u("+") || s[i] == u("-") { i += 1 }
         if i < s.count, s[i] == u(".") { i += 1 }
-        return i < s.count && KotlinText.isAsciiDigit(s[i])
+        return i < s.count && LabelText.isAsciiDigit(s[i])
     }
 
     // Qt's conversion of a variant's real number to an integer
     private static func rounded(_ x: Double) -> Int {
-        KotlinText.toInt32((x + 0.5).rounded(.down))
+        LabelText.toInt32((x + 0.5).rounded(.down))
     }
 
     // A 16-bit channel taken to 8, as Qt's `qt_div_257()`
@@ -216,7 +216,7 @@ public enum CssColor {
     }
 
     private static func round16(_ x: Float) -> Int {
-        KotlinText.toInt32(Double((x * 65535 + 0.5).rounded(.down)))
+        LabelText.toInt32(Double((x * 65535 + 0.5).rounded(.down)))
     }
 
     // Qt's own words for values, which are no colour's names
@@ -231,7 +231,7 @@ public enum CssColor {
 
     /// Whether value is a word of Qt's own, which its `background` shorthand passes over
     public static func isKeyword(_ value: String) -> Bool {
-        keywords.contains(String(units: KotlinText.lowercase(KotlinText.units(value))))
+        keywords.contains(String(units: LabelText.lowercase(LabelText.units(value))))
     }
 
     private static let names: [String: Int] = {

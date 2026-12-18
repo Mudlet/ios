@@ -215,7 +215,7 @@ public struct LabelStyle: Sendable, Hashable {
         var unread = false
         var style = start
         for declaration in declarations {
-            let value = KotlinText.units(declaration.value)
+            let value = LabelText.units(declaration.value)
             style = style.with(declaration.property, value)
             switch declaration.property {
             case "border-color": unread = style.borderColor == nil
@@ -268,9 +268,9 @@ public struct LabelStyle: Sendable, Hashable {
     /// loses what follows them, and one that starts with bare declarations its rules.
     public static func declarations(_ sheet: String, selectors: Set<String> = labelSelectors, states: [String: Bool] = [:]) -> [Declaration] {
         var rules: [Rule] = []
-        let units = KotlinText.units(sheet)
+        let units = LabelText.units(sheet)
         // Scanned apart, as an unclosed comment keeps the last character of what is scanned: here the closing brace
-        let read = readRules(scanned(units), &rules) || readRules(scanned(KotlinText.units("* {") + units + [u("}")]), &rules)
+        let read = readRules(scanned(units), &rules) || readRules(scanned(LabelText.units("* {") + units + [u("}")]), &rules)
         // Rules Qt could read neither way it never puts in order, and of two that rank the same the first then wins
         let ordered = read ? rules : rules.reversed()
         let ranked: [(rank: Int, declarations: [Declaration])] = ordered.compactMap { rule in
@@ -287,11 +287,11 @@ public struct LabelStyle: Sendable, Hashable {
 
     /// `a: b; c: d`, as a style sheet's block or a rich text's `style` attribute has them
     public static func parseDeclarations(_ block: String) -> [Declaration] {
-        splitTopLevel(KotlinText.units(block), u(";")).compactMap { declaration in
-            let colon = KotlinText.indexOf(declaration, u(":"))
+        splitTopLevel(LabelText.units(block), u(";")).compactMap { declaration in
+            let colon = LabelText.indexOf(declaration, u(":"))
             if colon <= 0 { return nil }
-            let property = KotlinText.lowercase(KotlinText.trim(Array(declaration[..<colon])))
-            let value = KotlinText.trim(KotlinText.removeSuffix(KotlinText.trim(Array(declaration[(colon + 1)...])), "!important"))
+            let property = LabelText.lowercase(LabelText.trim(Array(declaration[..<colon])))
+            let value = LabelText.trim(LabelText.removeSuffix(LabelText.trim(Array(declaration[(colon + 1)...])), "!important"))
             return property.isEmpty || value.isEmpty ? nil : Declaration(String(units: property), String(units: value))
         }
     }
@@ -299,7 +299,7 @@ public struct LabelStyle: Sendable, Hashable {
     /// A length in Mudlet's pixels: `px` or none, or `pt` at Qt's 96 dots per inch, maxLength at most either way; nil
     /// for another unit, or for what is not a length
     public static func length(_ value: String) -> Float? {
-        length(KotlinText.units(value))
+        length(LabelText.units(value))
     }
 
     static func length(_ value: Units) -> Float? {
@@ -317,40 +317,40 @@ public struct LabelStyle: Sendable, Hashable {
     /// Nil for a number with no unit or another, also with a space before the unit, which Qt takes for no size, and
     /// for a size of 0 or less, which would hide the text: Qt keeps the size it had.
     public static func fontSize(_ value: String) -> Float? {
-        fontSize(KotlinText.units(value))
+        fontSize(LabelText.units(value))
     }
 
     static func fontSize(_ value: Units) -> Float? {
-        let size = KotlinText.lowercase(KotlinText.trim(value))
+        let size = LabelText.lowercase(LabelText.trim(value))
         // To Qt a space ends the number, which then has no unit
-        if size.contains(where: KotlinText.isWhitespace) || !(KotlinText.endsWith(size, "px") || KotlinText.endsWith(size, "pt")) { return nil }
+        if size.contains(where: LabelText.isWhitespace) || !(LabelText.endsWith(size, "px") || LabelText.endsWith(size, "pt")) { return nil }
         guard let pixels = length(size) else { return nil }
-        let px = KotlinText.endsWith(size, "px") ? Float(KotlinText.round(pixels)) : pixels
+        let px = LabelText.endsWith(size, "px") ? Float(LabelText.round(pixels)) : pixels
         return px > 0 ? px : nil
     }
 
     /// A CSS `font-weight`: a keyword or a number from 100 to 900
     public static func fontWeight(_ value: String) -> Int? {
-        fontWeight(KotlinText.units(value))
+        fontWeight(LabelText.units(value))
     }
 
     static func fontWeight(_ value: Units) -> Int? {
-        let v = KotlinText.lowercase(KotlinText.trim(value))
+        let v = LabelText.lowercase(LabelText.trim(value))
         switch String(units: v) {
         case "normal": return 400
         case "bold", "bolder": return 700
         case "lighter": return 300
-        default: return KotlinText.toInt(v).flatMap { (1...1000).contains($0) ? $0 : nil }
+        default: return LabelText.toInt(v).flatMap { (1...1000).contains($0) ? $0 : nil }
         }
     }
 
     /// text split at each separator outside parentheses and quotes, the parts trimmed and the empty ones dropped
     public static func splitTopLevel(_ text: String, _ separator: Character) -> [String] {
-        splitTopLevel(KotlinText.units(text), UInt16(separator.utf16.first!)).map { String(units: $0) }
+        splitTopLevel(LabelText.units(text), UInt16(separator.utf16.first!)).map { String(units: $0) }
     }
 
     static func splitTopLevel(_ text: Units, _ separator: UInt16) -> [Units] {
-        topLevelParts(text, separator).map { KotlinText.trim($0, isSpace) }.filter { !$0.isEmpty }
+        topLevelParts(text, separator).map { LabelText.trim($0, isSpace) }.filter { !$0.isEmpty }
     }
 
     // value where it is one value, as Qt's declarations of one colour take
@@ -387,8 +387,8 @@ extension LabelStyle {
                 out += text[i..<end]
                 i = end
                 continue
-            } else if c == u("/") && KotlinText.startsWith(text, "/*", at: i) {
-                let close = KotlinText.indexOf(text, "*/", from: i + 2)
+            } else if c == u("/") && LabelText.startsWith(text, "/*", at: i) {
+                let close = LabelText.indexOf(text, "*/", from: i + 2)
                 out.append(u(" "))
                 i = close >= 0 ? close + 2 : max(i + 2, text.count - 1)
                 continue
@@ -398,14 +398,14 @@ extension LabelStyle {
                 stops = !isSpace(c)
             } else if c == u("<") {
                 // A `<` starts only HTML's comment mark
-                stops = !KotlinText.startsWith(text, "<!--", at: i)
+                stops = !LabelText.startsWith(text, "<!--", at: i)
             } else if (0x7F...0xFF).contains(c) || c == u("$") || c == u("&") || c == u("?") || c == u("^") || c == u("`") {
                 stops = true
             } else if c == u("%") {
                 // A percentage is a number's, which no name runs into; a `#` starts a colour or an object's name, an
                 // `@` a keyword
                 var start = i
-                while start > 0 && (KotlinText.isAsciiDigit(text[start - 1]) || text[start - 1] == u(".")) { start -= 1 }
+                while start > 0 && (LabelText.isAsciiDigit(text[start - 1]) || text[start - 1] == u(".")) { start -= 1 }
                 // A `-` before the number is its sign, or one of a name's after a name's character
                 let name = start > 0 && isNameChar(text[start - 1]) && (text[start - 1] != u("-") || (start > 1 && isNameChar(text[start - 2])))
                 stops = start == i || name
@@ -468,7 +468,7 @@ extension LabelStyle {
                 i = end
                 continue
             }
-            let open = KotlinText.indexOf(text, u("{"), from: i)
+            let open = LabelText.indexOf(text, u("{"), from: i)
             if open < 0 { return false }
             guard let group = selectorGroup(text, i, open), let (declarations, end) = readBlock(text, open + 1) else { return false }
             rules.append(Rule(selectors: group.map { String(units: unescaped($0)) }, declarations: declarations))
@@ -479,7 +479,7 @@ extension LabelStyle {
 
     // The selectors from from to to in text, split at their commas; nil where Qt reads no selector there
     private static func selectorGroup(_ text: Units, _ from: Int, _ to: Int) -> [Units]? {
-        let group = KotlinText.split(Array(text[from..<to]), u(",")).map { KotlinText.trim($0, isSpace) }
+        let group = LabelText.split(Array(text[from..<to]), u(",")).map { LabelText.trim($0, isSpace) }
         return group.allSatisfy(isSelector) ? group : nil
     }
 
@@ -518,7 +518,7 @@ extension LabelStyle {
             }
             return true
         }
-        return KotlinText.endsWith(KotlinText.lowercase(unescaped(Array(text[(at + 1)..<end]))), suffix)
+        return LabelText.endsWith(LabelText.lowercase(unescaped(Array(text[(at + 1)..<end]))), suffix)
     }
 
     /// Where the rule of a keyword that starts at at in text ends, as Qt skips one: a block of rules for media, a page's
@@ -527,13 +527,13 @@ extension LabelStyle {
     private static func skipAtRule(_ text: Units, _ at: Int) -> Int? {
         let end = nameEnd(text, at + 1)
         // Looked for only where the keyword has a block, as a sheet of many other keywords would take its square
-        func open() -> Int { KotlinText.indexOf(text, u("{"), from: end) }
+        func open() -> Int { LabelText.indexOf(text, u("{"), from: end) }
         if keywordEndsWith(text, at, "media") {
             let open = open()
             if open < 0 || !matchesMedia(Array(text[end..<open])) { return nil }
             var i = skipSpace(text, open + 1)
             while i < text.count && text[i] != u("}") {
-                let brace = KotlinText.indexOf(text, u("{"), from: i)
+                let brace = LabelText.indexOf(text, u("{"), from: i)
                 if brace < 0 || selectorGroup(text, i, brace) == nil { return nil }
                 guard let (_, after) = readBlock(text, brace + 1) else { return nil }
                 i = skipSpace(text, after)
@@ -594,7 +594,7 @@ extension LabelStyle {
     /// of one: a `;`, a brace, a colon, and so on.
     private static func readDeclaration(_ text: Units, _ start: Int, _ declarations: inout [Declaration]) -> Int {
         var i = nameEnd(text, start)
-        let property = KotlinText.lowercase(unescaped(Array(text[start..<i])))
+        let property = LabelText.lowercase(unescaped(Array(text[start..<i])))
         i = skipSpace(text, i)
         if i >= text.count || text[i] != u(":") { return -1 }
         let valueStart = skipSpace(text, i + 1)
@@ -613,7 +613,7 @@ extension LabelStyle {
                 if !hexLengths.contains(end - i - 1) || text[(i + 1)..<end].contains(where: { !isHexDigit($0) }) { return -1 }
                 i = end
             } else if (c == u("+") || (c == u("-") && (i == valueStart || !isNameChar(text[i - 1])) && !startsName(text, i)))
-                && !(next.map { KotlinText.isAsciiDigit($0) || $0 == u(".") } ?? false) {
+                && !(next.map { LabelText.isAsciiDigit($0) || $0 == u(".") } ?? false) {
                 // A sign is a number's, and a `-` starts a name too where no name goes on through it
                 return -1
             } else if c == u("\\") {
@@ -624,18 +624,18 @@ extension LabelStyle {
                 let (closed, after) = until(text, i + 1, u(")"), parentheses: 1)
                 if !closed { return -1 }
                 i = after
-            } else if valueEnds.contains(c) || (c == u(".") && !(next.map(KotlinText.isAsciiDigit) ?? false)) {
+            } else if valueEnds.contains(c) || (c == u(".") && !(next.map(LabelText.isAsciiDigit) ?? false)) {
                 break scan
             } else {
                 i += 1
             }
         }
         i = min(i, text.count)
-        let value = KotlinText.trim(Array(text[valueStart..<i]), isSpace)
+        let value = LabelText.trim(Array(text[valueStart..<i]), isSpace)
         if value.isEmpty || value[0] == u(",") || value[0] == u("/") { return -1 }
         if i < text.count && text[i] == u("!") {
             let word = skipSpace(text, i + 1)
-            if KotlinText.startsWith(text, "important", at: word, ignoreCase: true) { i = skipSpace(text, word + 9) }
+            if LabelText.startsWith(text, "important", at: word, ignoreCase: true) { i = skipSpace(text, word + 9) }
         }
         declarations.append(Declaration(String(units: property), String(units: unescaped(value))))
         return i
@@ -696,9 +696,9 @@ extension LabelStyle {
         var i = from
         while true {
             i = skipSpace(text, i)
-            if KotlinText.startsWith(text, "<!--", at: i) {
+            if LabelText.startsWith(text, "<!--", at: i) {
                 i += 4
-            } else if KotlinText.startsWith(text, "-->", at: i) {
+            } else if LabelText.startsWith(text, "-->", at: i) {
                 i += 3
             } else {
                 return i
@@ -763,7 +763,7 @@ extension LabelStyle {
     // A name starts with a letter, a `_`, an escape or a character from U+0100 up, after a `-` or not
     private static func startsName(_ text: Units, _ at: Int) -> Bool {
         let i = at < text.count && text[at] == u("-") ? at + 1 : at
-        return nameUnit(text, i) > 0 && text[i] != u("-") && !KotlinText.isAsciiDigit(text[i])
+        return nameUnit(text, i) > 0 && text[i] != u("-") && !LabelText.isAsciiDigit(text[i])
     }
 
     // text with each escape's `\` taken away, as Qt reads a name, a string or a value
@@ -783,17 +783,17 @@ extension LabelStyle {
     /// How selector ranks among the rules that apply to a widget of selectors in states, as Qt counts it: ten for each
     /// pseudo-state or class (`.QPushButton`), one for a type; nil where it does not apply to it
     private static func specificity(_ selector: String, _ selectors: Set<String>, _ states: [String: Bool]) -> Int? {
-        let units = KotlinText.units(selector)
-        if KotlinText.contains(units, "::") { return nil }
+        let units = LabelText.units(selector)
+        if LabelText.contains(units, "::") { return nil }
         // Not trimmed: a space before a colon is Qt's descendant, and an escaped one a name's
-        let parts = KotlinText.split(units, u(":"))
+        let parts = LabelText.split(units, u(":"))
         let pseudo = parts.dropFirst()
         // `:checked` alone is `*:checked`
         let type = parts[0].isEmpty ? (pseudo.isEmpty ? nil : "*") : String(units: parts[0])
         guard let type, selectors.contains(type) else { return nil }
         for state in pseudo {
             let negated = state.first == u("!")
-            guard let inState = states[String(units: KotlinText.lowercase(KotlinText.removePrefix(state, "!")))] else { return nil }
+            guard let inState = states[String(units: LabelText.lowercase(LabelText.removePrefix(state, "!")))] else { return nil }
             if inState == negated { return nil }
         }
         let typeRank = type == "*" ? 0 : type.utf16.first == u(".") ? 10 : 1
@@ -833,7 +833,7 @@ extension LabelStyle {
         func letter(_ c: UInt16) -> Bool { (c >= u("a") && c <= u("z")) || (c >= u("A") && c <= u("Z")) || c == u("_") || c == u("-") }
         guard at < s.count, letter(s[at]) else { return nil }
         var i = at + 1
-        while i < s.count && (letter(s[i]) || KotlinText.isAsciiDigit(s[i])) { i += 1 }
+        while i < s.count && (letter(s[i]) || LabelText.isAsciiDigit(s[i])) { i += 1 }
         return i
     }
 
@@ -894,7 +894,7 @@ extension LabelStyle {
         var i = skipWS(s, at)
         if let end = matchString(s, i) {
             i = end
-        } else if KotlinText.startsWith(s, "url(", at: i) {
+        } else if LabelText.startsWith(s, "url(", at: i) {
             i = skipWS(s, i + 4)
             if let end = matchString(s, i) {
                 i = end
@@ -919,7 +919,7 @@ extension LabelStyle {
     private static func isSelector(_ s: Units) -> Bool {
         func word(_ c: UInt16?) -> Bool {
             guard let c else { return false }
-            return (c >= u("a") && c <= u("z")) || (c >= u("A") && c <= u("Z")) || KotlinText.isAsciiDigit(c) || c == u("_") || c == u("-")
+            return (c >= u("a") && c <= u("z")) || (c >= u("A") && c <= u("Z")) || LabelText.isAsciiDigit(c) || c == u("_") || c == u("-")
         }
         func identStart(_ c: UInt16?) -> Bool {
             guard let c else { return false }
@@ -959,17 +959,17 @@ extension LabelStyle {
     // A number, `-?(?:[0-9]++(?:\.[0-9]++)?|\.[0-9]++)`, from at, where it ends
     private static func matchUnsignedNumber(_ s: Units, _ at: Int) -> Int? {
         var i = at
-        if i < s.count && KotlinText.isAsciiDigit(s[i]) {
-            while i < s.count && KotlinText.isAsciiDigit(s[i]) { i += 1 }
-            if i + 1 < s.count && s[i] == u(".") && KotlinText.isAsciiDigit(s[i + 1]) {
+        if i < s.count && LabelText.isAsciiDigit(s[i]) {
+            while i < s.count && LabelText.isAsciiDigit(s[i]) { i += 1 }
+            if i + 1 < s.count && s[i] == u(".") && LabelText.isAsciiDigit(s[i + 1]) {
                 i += 1
-                while i < s.count && KotlinText.isAsciiDigit(s[i]) { i += 1 }
+                while i < s.count && LabelText.isAsciiDigit(s[i]) { i += 1 }
             }
             return i
         }
-        if i + 1 < s.count && s[i] == u(".") && KotlinText.isAsciiDigit(s[i + 1]) {
+        if i + 1 < s.count && s[i] == u(".") && LabelText.isAsciiDigit(s[i + 1]) {
             i += 1
-            while i < s.count && KotlinText.isAsciiDigit(s[i]) { i += 1 }
+            while i < s.count && LabelText.isAsciiDigit(s[i]) { i += 1 }
             return i
         }
         return nil
@@ -998,8 +998,8 @@ extension LabelStyle {
     private static func matchUrl(_ s: Units) -> Units? {
         var i = 0
         while i + 4 <= s.count {
-            if KotlinText.startsWith(s, "url(", at: i, ignoreCase: true) {
-                let close = KotlinText.indexOf(s, u(")"), from: i + 4)
+            if LabelText.startsWith(s, "url(", at: i, ignoreCase: true) {
+                let close = LabelText.indexOf(s, u(")"), from: i + 4)
                 return close < 0 ? nil : Array(s[(i + 4)..<close])
             }
             i += 1
@@ -1025,7 +1025,7 @@ extension LabelStyle {
 
     /// The number value is, times what pixels gives for the unit after it; nil where either has none
     private static func measure(_ value: Units, _ pixels: (String) -> Float?) -> Float? {
-        guard let match = matchLength(KotlinText.lowercase(KotlinText.trim(value))), let n = KotlinText.toFloat(match.number) else { return nil }
+        guard let match = matchLength(LabelText.lowercase(LabelText.trim(value))), let n = LabelText.toFloat(match.number) else { return nil }
         // Not multiplied, as a number of dozens of digits is infinite, and that times 0 is not a number
         return pixels(String(units: match.unit)).flatMap { $0 == 0 ? 0 : bounded(n * $0) }
     }
@@ -1042,8 +1042,8 @@ extension LabelStyle {
     private static func alignment(_ value: Units) -> (HAlign?, VAlign?) {
         var h: HAlign?
         var v: VAlign?
-        for part in KotlinText.split(value, [u("|"), u(" "), u(",")]) {
-            let flag = KotlinText.removePrefix(KotlinText.trim(KotlinText.trim(part), { $0 == u("'") || $0 == u("\"") }), "Qt::")
+        for part in LabelText.split(value, [u("|"), u(" "), u(",")]) {
+            let flag = LabelText.removePrefix(LabelText.trim(LabelText.trim(part), { $0 == u("'") || $0 == u("\"") }), "Qt::")
             switch String(units: flag) {
             case "AlignLeft", "AlignLeading": h = .left
             case "AlignRight", "AlignTrailing": h = .right
@@ -1088,11 +1088,11 @@ extension LabelStyle {
         let parts = splitTopLevel(value, u(" "))
         var i = 0
         var result = BorderParts()
-        if i < parts.count, matchLength(KotlinText.lowercase(parts[i])) != nil {
+        if i < parts.count, matchLength(LabelText.lowercase(parts[i])) != nil {
             result.width = parts[i]
             i += 1
         }
-        if i < parts.count, borderStyles.contains(String(units: KotlinText.lowercase(parts[i]))) || KotlinText.equals(parts[i], "native", ignoreCase: true) {
+        if i < parts.count, borderStyles.contains(String(units: LabelText.lowercase(parts[i]))) || LabelText.equals(parts[i], "native", ignoreCase: true) {
             result.style = parts[i]
             i += 1
         }
@@ -1101,11 +1101,11 @@ extension LabelStyle {
     }
 
     private static func url(_ value: Units) -> String? {
-        matchUrl(value).map { String(units: KotlinText.trim(KotlinText.trim($0), { $0 == u("\"") || $0 == u("'") })) }
+        matchUrl(value).map { String(units: LabelText.trim(LabelText.trim($0), { $0 == u("\"") || $0 == u("'") })) }
     }
 
     private static func isNative(_ style: Units?) -> Bool {
-        style.map { KotlinText.equals($0, "native", ignoreCase: true) } ?? false
+        style.map { LabelText.equals($0, "native", ignoreCase: true) } ?? false
     }
 
     private func with(_ property: String, _ value: Units) -> LabelStyle {
@@ -1118,12 +1118,12 @@ extension LabelStyle {
             s.background = nil
             s.backgroundImage = nil
             for part in Self.splitTopLevel(value, u(" ")) {
-                let word = String(units: KotlinText.lowercase(KotlinText.removeSurrounding(KotlinText.removeSurrounding(part, "\""), "'")))
-                if KotlinText.startsWith(part, "url(", ignoreCase: true) {
+                let word = String(units: LabelText.lowercase(LabelText.removeSurrounding(LabelText.removeSurrounding(part, "\""), "'")))
+                if LabelText.startsWith(part, "url(", ignoreCase: true) {
                     s.backgroundImage = Self.url(part)
-                } else if KotlinText.equals(part, "none", ignoreCase: true) {
+                } else if LabelText.equals(part, "none", ignoreCase: true) {
                     s.backgroundImage = nil
-                } else if KotlinText.equals(part, "transparent", ignoreCase: true) {
+                } else if LabelText.equals(part, "transparent", ignoreCase: true) {
                     s.background = .solid(0)
                 } else if Self.repeats.contains(word) || CssColor.isKeyword(String(units: part)) {
                     continue
@@ -1140,21 +1140,21 @@ extension LabelStyle {
         case "border":
             let parts = Self.borderParts(value)
             s.borderWidth = parts.width.flatMap(Self.boxLength) ?? 0
-            s.borderStyled = parts.style.map { !["none", "native"].contains(String(units: KotlinText.lowercase($0))) } ?? false
+            s.borderStyled = parts.style.map { !["none", "native"].contains(String(units: LabelText.lowercase($0))) } ?? false
             s.borderColor = parts.colour.flatMap(Self.borderColour)
             s.nativeBorder = Self.isNative(parts.style)
         case "border-width":
             if let width = Self.boxLength(Self.splitTopLevel(value, u(" ")).first ?? []) { s.borderWidth = width }
         // Qt reads the top edge's style off the first, which is native only by that name
         case "border-style":
-            let style = String(units: KotlinText.lowercase(value))
+            let style = String(units: LabelText.lowercase(value))
             if Self.borderStyles.contains(style) { s.borderStyled = style != "none" }
             s.nativeBorder = Self.isNative(Self.splitTopLevel(value, u(" ")).first)
         // Not drawn, but each takes the native border away as `border` and `border-style` do
         case "border-top":
             s.nativeBorder = Self.isNative(Self.borderParts(value).style)
         case "border-top-style":
-            s.nativeBorder = Self.isNative(KotlinText.trim(value))
+            s.nativeBorder = Self.isNative(LabelText.trim(value))
         case "border-color":
             s.borderColor = Self.borderColour(Self.splitTopLevel(value, u(" ")).first ?? [])
         // Qt draws a negative radius as none, and a shape's corner may not be negative
@@ -1173,10 +1173,10 @@ extension LabelStyle {
         case "font-weight":
             if let weight = Self.fontWeight(value) { s.fontWeight = weight }
         case "font-style":
-            s.italic = ["italic", "oblique"].contains(String(units: KotlinText.lowercase(KotlinText.trim(value))))
+            s.italic = ["italic", "oblique"].contains(String(units: LabelText.lowercase(LabelText.trim(value))))
         case "font-family":
-            let first = KotlinText.split(value, u(",")).first ?? []
-            s.fontFamily = String(units: KotlinText.trim(KotlinText.trim(first), { $0 == u("\"") || $0 == u("'") }))
+            let first = LabelText.split(value, u(",")).first ?? []
+            s.fontFamily = String(units: LabelText.trim(LabelText.trim(first), { $0 == u("\"") || $0 == u("'") }))
         case "qproperty-alignment":
             let (h, v) = Self.alignment(value)
             s.hAlign = h ?? hAlign
@@ -1196,8 +1196,8 @@ extension LabelStyle {
 
     // Qt reads a gradient only by its very name, and a function of another name is no colour
     private static func fill(_ value: Units) -> LabelFill? {
-        let open = KotlinText.indexOf(value, u("("))
-        let name = open < 0 ? "" : String(units: KotlinText.lowercase(Array(value[..<open])))
+        let open = LabelText.indexOf(value, u("("))
+        let name = open < 0 ? "" : String(units: LabelText.lowercase(Array(value[..<open])))
         switch name {
         // Qt fills with the first colour where the gradient has one or its two points are the same, and a gradient
         // needs two colours to be drawn
@@ -1236,9 +1236,9 @@ extension LabelStyle {
         if a == 0 { return 0 }
         func channel(_ shift: Int) -> Int {
             func weighted(_ c: Int) -> Float { Float(c >> shift & 0xFF) * alpha(c) }
-            return min(max(KotlinText.round((weighted(before.argb) * (1 - f) + weighted(after.argb) * f) / a), 0), 255) << shift
+            return min(max(LabelText.round((weighted(before.argb) * (1 - f) + weighted(after.argb) * f) / a), 0), 255) << shift
         }
-        return KotlinText.round(a * 255) << 24 | channel(16) | channel(8) | channel(0)
+        return LabelText.round(a * 255) << 24 | channel(16) | channel(8) | channel(0)
     }
 
     private static func length(_ g: LabelFill.Gradient) -> Float {
@@ -1250,7 +1250,7 @@ extension LabelStyle {
     // place; with none left Qt draws black to white. Nil where Qt reads no arguments, or a stop is not a position and
     // a colour, or has a `#` that is not a colour, which takes away Qt's whole gradient
     private static func gradient(_ value: Units) -> LabelFill.Gradient? {
-        let open = KotlinText.indexOf(value, u("("))
+        let open = LabelText.indexOf(value, u("("))
         var inner = open < 0 ? Units() : Array(value[(open + 1)...])
         if let close = inner.lastIndex(of: u(")")) { inner = Array(inner[..<close]) } else { inner = [] }
         guard let arguments = gradientArguments(inner) else { return nil }
@@ -1259,14 +1259,14 @@ extension LabelStyle {
             let place = values[0]
             let colour = values[1]
             if hasUnreadableHex(colour) { return nil }
-            let position = KotlinText.toFloat(KotlinText.removeSuffix(place, "%")) ?? 0
+            let position = LabelText.toFloat(LabelText.removeSuffix(place, "%")) ?? 0
             // Qt draws a stop it reads no colour off with its invalid one
             if position >= 0 && position <= 1 { stops[position + 0] = CssColor.parse(colour) ?? CssColor.invalid }
         }
         if stops.isEmpty { stops = [0: 0xFF00_0000, 1: 0xFFFF_FFFF] }
         var points: [String: Units] = [:]
         for (name, values) in arguments { points[name] = values[0] }
-        func coordinate(_ name: String) -> Float { bounded(points[name].flatMap(KotlinText.toFloat)) ?? 0 }
+        func coordinate(_ name: String) -> Float { bounded(points[name].flatMap(LabelText.toFloat)) ?? 0 }
         let sorted = stops.keys.sorted().map { LabelFill.Stop($0, stops[$0]!) }
         return LabelFill.Gradient(coordinate("x1"), coordinate("y1"), coordinate("x2"), coordinate("y2"), stops: sorted)
     }
@@ -1276,14 +1276,14 @@ extension LabelStyle {
     // word is not one of Qt's terms, or there is only space before a comma or between the last and the `)`, which
     // takes away Qt's whole gradient
     private static func gradientArguments(_ inner: Units) -> [(String, [Units])]? {
-        var parts = topLevelParts(KotlinText.trimStart(inner, isSpace), u(","))
+        var parts = topLevelParts(LabelText.trimStart(inner, isSpace), u(","))
         if parts.last?.isEmpty == true { parts.removeLast() }
         if parts.contains(where: { $0.allSatisfy(isSpace) }) { return nil }
         var arguments: [(String, [Units])] = []
         for part in parts {
             var words = splitTopLevel(part, u(" "))[...]
             while let word = words.popFirst() {
-                let colon = KotlinText.indexOf(word, u(":"))
+                let colon = LabelText.indexOf(word, u(":"))
                 let name = colon < 0 ? word : Array(word[..<colon])
                 var value: Units?
                 if colon >= 0 {
@@ -1293,11 +1293,11 @@ extension LabelStyle {
                 }
                 guard let value, startsName(name, 0), nameEnd(name, 0) == name.count else { return nil }
                 if !value.isEmpty { words.insert(value, at: words.startIndex) }
-                let stop = KotlinText.equals(name, "stop", ignoreCase: true)
+                let stop = LabelText.equals(name, "stop", ignoreCase: true)
                 var values: [Units] = []
                 for _ in 0..<(stop ? 2 : 1) { values.append(words.popFirst() ?? []) }
                 if !values.allSatisfy({ isValue($0, stop) }) { return nil }
-                arguments.append((String(units: KotlinText.lowercase(name)), values))
+                arguments.append((String(units: LabelText.lowercase(name)), values))
             }
         }
         return arguments

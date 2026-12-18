@@ -17,7 +17,7 @@ func u(_ s: Unicode.Scalar) -> UInt16 {
     UInt16(s.value)
 }
 
-enum KotlinText {
+enum LabelText {
     static func units(_ s: String) -> Units {
         Array(s.utf16)
     }
@@ -55,8 +55,12 @@ enum KotlinText {
         caseMapped(unit) { $0.lowercaseMapping }
     }
 
+    // A capital is the full mapping where that is one unit, else the unit itself: ß stays ß, where its full mapping is SS
     static func uppercase(_ unit: UInt16) -> UInt16 {
-        caseMapped(unit) { $0.uppercaseMapping }
+        guard !UTF16.isSurrogate(unit), let scalar = Unicode.Scalar(UInt32(unit)) else { return unit }
+        let mapped = scalar.properties.uppercaseMapping.unicodeScalars
+        guard mapped.count == 1, let only = mapped.first, only.value <= 0xFFFF else { return unit }
+        return UInt16(only.value)
     }
 
     // One unit's simple mapping, the first of its full one where that is longer, as Kotlin's Char has it
@@ -326,6 +330,10 @@ enum KotlinText {
             j = k
         }
         guard j == body.count else { return nil }
-        return JavaNumber(text: sign + String(units: body))
+        // Leading zeros, which Java reads as nothing, are left out: a long enough run of them makes the Float and
+        // Double of some Swift toolchains give nil
+        var zeros = 0
+        while zeros + 1 < body.count, body[zeros] == u("0"), isAsciiDigit(body[zeros + 1]) { zeros += 1 }
+        return JavaNumber(text: sign + String(units: body[zeros...]))
     }
 }

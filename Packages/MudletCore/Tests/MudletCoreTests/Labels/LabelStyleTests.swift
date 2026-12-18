@@ -940,3 +940,17 @@ struct LabelStyleTests {
         #expect(parse("") == LabelStyle())
     }
 }
+
+@Test func leadingZerosAreNothing() {
+    #expect(LabelText.toFloat(Array("000010.5".utf16)) == 10.5)
+    #expect(LabelText.toFloat(Array("-007".utf16)) == -7)
+    #expect(LabelText.toFloat(Array("0".utf16)) == 0)
+    #expect(LabelText.toFloat(Array("00.25".utf16)) == 0.25)
+    #expect(LabelText.toFloat(Array("0x1p3".utf16)) == 8)
+}
+
+// Java's Character.toUpperCase('ß') is ß, as its full mapping SS is two units
+@Test func anEszettHasNoCapital() {
+    #expect(LabelText.uppercase(0xDF) == 0xDF)
+    #expect(LabelText.lowercase(0x130) == 0x69)
+}

@@ -23,14 +23,14 @@ public enum LabelLink: Sendable, Hashable {
     // A browser also drops the whitespace around an href before reading its scheme; Qt's whitespace (QChar::isSpace),
     // which is Kotlin's without U+001C to U+001F and with U+0085
     private static func trimmed(_ link: String) -> Units {
-        KotlinText.trim(KotlinText.units(link)) { (KotlinText.isWhitespace($0) && !(0x1C...0x1F).contains($0)) || $0 == 0x85 }
+        LabelText.trim(LabelText.units(link)) { (LabelText.isWhitespace($0) && !(0x1C...0x1F).contains($0)) || $0 == 0x85 }
     }
 
     /// The scheme of link, a label link's `href`, read as `TLabelModel::followLink()` reads it: before the first colon
     /// of the trimmed href, in lower case, and only where something comes before that colon; nil for none
     private static func scheme(_ link: String) -> String? {
         let href = trimmed(link)
-        let colon = KotlinText.indexOf(href, u(":"))
-        return colon > 0 ? String(units: KotlinText.lowercase(Array(href[..<colon]))) : nil
+        let colon = LabelText.indexOf(href, u(":"))
+        return colon > 0 ? String(units: LabelText.lowercase(Array(href[..<colon]))) : nil
     }
 }
