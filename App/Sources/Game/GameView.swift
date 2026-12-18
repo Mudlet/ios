@@ -9,6 +9,10 @@ struct GameView: View {
     let profile: Profile?
 
     @State private var atBottom = true
+    @State private var searching = false
+    @State private var search = ConsoleSearch()
+    @State private var searchFound: Int?
+    @State private var extrasShown = false
     @State private var unseen = 0
     @State private var refusal: String?
     @AccessibilityFocusState private var bannerFocused: Bool
@@ -20,6 +24,11 @@ struct GameView: View {
                 ConnectionBannerView(name: game.name, banner: banner, focused: $bannerFocused) {
                     game.reconnect(to: profile)
                 }
+            }
+            if searching {
+                ConsoleSearchBar(
+                    texts: game.lines.map(\.text), linesAdded: game.lines.count, search: $search,
+                    onFound: { searchFound = game.lines[$0].id }, onClose: { searching = false })
             }
             console
             Divider()
@@ -33,6 +42,25 @@ struct GameView: View {
             }
             ToolbarItem(placement: .primaryAction) {
                 Menu {
+                    Button {
+                        searching = true
+                    } label: {
+                        Label {
+                            Text(.searchOpen)
+                        } icon: {
+                            Image(systemName: "magnifyingglass")
+                        }
+                    }
+                    .keyboardShortcut("f", modifiers: .command)
+                    Button {
+                        extrasShown = true
+                    } label: {
+                        Label {
+                            Text(.gameExtrasOpen)
+                        } icon: {
+                            Image(systemName: "slider.horizontal.3")
+                        }
+                    }
                     Button {
                         game.reconnect(to: profile)
                     } label: {
@@ -71,6 +99,7 @@ struct GameView: View {
             if banner != nil { bannerFocused = true }
         }
         .focusedSceneValue(\.gameScreen, GameScreenActions(game: game, profile: profile))
+        .sheet(isPresented: $extrasShown) { GameExtrasSheet(game: game) }
         .onDisappear { game.announcer = nil }
         .alert(
             Text(.secureOfferTitle),
@@ -139,6 +168,9 @@ struct GameView: View {
             } action: { _, bottom in
                 atBottom = bottom
                 if bottom { unseen = 0 }
+            }
+            .onChange(of: searchFound) { _, found in
+                if let found { proxy.scrollTo(found, anchor: .center) }
             }
             .onChange(of: game.lines.count) { old, new in
                 if atBottom {

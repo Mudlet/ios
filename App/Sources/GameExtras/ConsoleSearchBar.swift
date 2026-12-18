@@ -1,0 +1,83 @@
+import MudletCore
+import SwiftUI
+
+/// The bar over the main console that searches its scrollback, as desktop's search box: up for older, down for newer,
+/// from the line last found, which `onFound` scrolls to. What it says is read by VoiceOver once typing pauses and
+/// after each step. Command-F opens it from the game screen; Return steps up, as desktop's Enter.
+struct ConsoleSearchBar: View {
+    /// The scrollback's texts, oldest first, and how many lines the console has had in all
+    let texts: [String]
+    let linesAdded: Int
+    @Binding var search: ConsoleSearch
+    let onFound: (Int) -> Void
+    let onClose: () -> Void
+
+    @FocusState private var focused: Bool
+    @State private var announced: LocalizedStringResource?
+
+    var body: some View {
+        HStack(spacing: 4) {
+            TextField(text: Binding(get: { search.query }, set: { search.queryChanged($0) })) {
+                Text(.searchField)
+            }
+            .focused($focused)
+            .textInputAutocapitalization(.never)
+            .autocorrectionDisabled()
+            .submitLabel(.search)
+            .onSubmit { step(up: true) }
+            Group {
+                button("chevron.up", .searchUp) { step(up: true) }
+                button("chevron.down", .searchDown) { step(up: false) }
+                button("xmark", .searchClose, action: onClose)
+            }
+            .labelStyle(.iconOnly)
+            .frame(minWidth: 44, minHeight: 44)
+        }
+        .padding(.horizontal)
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+            if let announced {
+                Text(announced)
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding([.horizontal, .bottom])
+                    .accessibilityHidden(true)
+            }
+        }
+        .background(.bar)
+        .onAppear { focused = true }
+        .task(id: search.query) {
+            // Once typing pauses
+            try? await Task.sleep(for: .milliseconds(500))
+            guard !Task.isCancelled, !search.query.isEmpty else { return }
+            say(.searchMatches(search.matchingLines(texts)))
+        }
+        .accessibilityIdentifier("consoleSearch")
+    }
+
+    private func step(up: Bool) {
+        search.step(texts, linesAdded: linesAdded, up: up)
+        if let found = search.found, !search.exhausted {
+            onFound(found)
+            say(.searchFound)
+        } else {
+            say(up ? .searchNoneAbove : .searchNoneBelow)
+        }
+    }
+
+    private func say(_ text: LocalizedStringResource) {
+        announced = text
+        AccessibilityNotification.Announcement(String(localized: text)).post()
+    }
+
+    private func button(_ symbol: String, _ label: LocalizedStringResource, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Label {
+                Text(label)
+            } icon: {
+                Image(systemName: symbol)
+            }
+        }
+        .buttonStyle(.borderless)
+    }
+}

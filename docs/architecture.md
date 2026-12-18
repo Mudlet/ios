@@ -817,6 +817,11 @@ only as long as the app runs, and every game is the fake one.
   `Application Support/suggest`, saved as the app goes to the background. The movement pad (`MovementPad`, Swipe or
   Classic) shows below, as Android's does without "over the text", unless a hardware keyboard is attached, the
   on-screen keyboard is up, the game hides input or the window is too low.
+- The game screen's menu opens the search bar (⌘F, `ConsoleSearchBar`), which finds lines of the main console as
+  desktop's search box does (`ConsoleSearch`), scrolls to each and says what it found to VoiceOver, and "Game
+  options" (`GameExtrasSheet`): the lag as desktop's latency box shows it, the emergency stop, replay recording,
+  "Play a replay" (a picked file copied where the engine reads it, `GameFiles`) and timestamps, each switch following
+  what the engine says.
 
 
 ## Backup and moving to a new phone
