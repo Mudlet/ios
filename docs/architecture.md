@@ -238,3 +238,23 @@ which holds here too. The port keeps Android's behaviour where a player could se
   taken out, cut to fit a GitHub issue; `StoredProfiles` and `readQString` what is taken out, read from the engine's
   profile folders; `PtbUpdateCheck` at most one ask a day for a newer test build, through a `Store` and a fetch the
   app gives it, so nothing here touches the network.
+
+## Settings
+
+`Packages/MudletCore/Sources/MudletCore/Settings` is the app's settings, ported from Android's `data/Settings.kt` and
+the settings parts of its `ProfileSession` (Android's `docs/architecture.md`, "Settings"):
+
+- `AppSetting` lists every setting as a `Setting`: its key, which is Android's and a stored name, its default, how a
+  value is kept within what it takes (a range, a colour without alpha, a blank text as the default), and, for one
+  Mudlet keeps with each profile (`isMudlet`), the same key's `getConfig()` value and what Mudlet starts a profile
+  with. A colour is `0xRRGGBB` here and `#rrggbb` to Mudlet, a map line's thickness 1 to 11 here and 50 over it to
+  Mudlet, an option of a few (`SettingChoice`) its Android constant's name here and Mudlet's word to Mudlet.
+- `AppSettings` holds the values, kept in a `SettingsStore`: `UserDefaults.standard` in the app, a
+  `MemorySettingsStore` in tests. It is `@Observable`, read and changed on the main thread, and stores a value only
+  once it changes, so a player who never chose has the default of the version they run.
+- A `Setting` with `isMudlet` is each game's own. `ProfileSettings` is one open game's: as the profile loads, a game
+  added in the app (`AppSettings.awaitsDefaults`) is given the app's values that are not Mudlet's own defaults, once,
+  then every one is read with `IEngine.settings`. A change goes to the engine and shows what it then holds, or throws
+  why not; one Mudlet reads only as the game connects (`AppSetting.readAsItConnects`) sets
+  `settingAwaitsConnection` while connected. `AppSettings.setForEveryGame` changes one for the games to come and each
+  open one.

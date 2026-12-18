@@ -1,0 +1,106 @@
+import MudletCore
+import MudletCoreTesting
+import Testing
+
+// One game's own settings over the fake engine: a game added in the app given the app's values as it loads, read and
+// changed as Mudlet keeps them, reset, and a change that waits for the next connection
+@MainActor @Suite struct ProfileSettingsTests {
+    let store = MemorySettingsStore()
+    let app: AppSettings
+    let engine = FakeEngine()
+    let game: ProfileSettings
+
+    init() {
+        app = AppSettings(store: store)
+        engine.configValues = Dictionary(
+            uniqueKeysWithValues: AppSetting.mudletSettings.map { ($0.key, $0.mudletDefaultVariant) })
+        game = ProfileSettings(name: "Achaea", engine: engine, app: app)
+    }
+
+    @Test func aGameAddedInTheAppIsGivenTheAppsValuesOnce() throws {
+        app[AppSetting.gmcp] = false
+        app.setAwaitsDefaults("Achaea", true)
+        try game.loaded()
+        #expect(engine.configValues["enableGMCP"] == .bool(false))
+        #expect(engine.configValues["autoClearInputLine"] == .bool(true))
+        #expect(engine.configValues["consoleBufferSize"] == .double(10_000))
+        // The rest stay Mudlet's, which Mudlet may have picked for the game
+        #expect(engine.configValues["enableMSDP"] == .bool(false))
+        #expect(!app.awaitsDefaults("Achaea"))
+        #expect(game.value(AppSetting.gmcp) == false)
+
+        engine.configValues["enableGMCP"] = .bool(true)
+        try game.loaded()
+        #expect(engine.configValues["enableGMCP"] == .bool(true))
+    }
+
+    @Test func aGameTheAppDidNotAddKeepsItsOwn() throws {
+        app[AppSetting.gmcp] = false
+        try game.loaded()
+        #expect(engine.configValues["enableGMCP"] == .bool(true))
+        #expect(game.value(AppSetting.gmcp) == true)
+        #expect(game.value(AppSetting.clearInputAfterSend) == false)
+    }
+
+    @Test func untilMudletGivesOneTheAppsValueIsShown() throws {
+        app[AppSetting.mapRoomSize] = 8
+        #expect(game.value(AppSetting.mapRoomSize) == 8)
+        engine.configValues["mapRoomSize"] = nil
+        try game.refresh()
+        #expect(game.value(AppSetting.mapRoomSize) == 8)
+    }
+
+    @Test func aChangeIsWhatMudletThenHolds() throws {
+        try game.loaded()
+        try game.change(AppSetting.mapExitSize, to: 2)
+        #expect(engine.configValues["mapExitSize"] == .double(25))
+        #expect(game.value(AppSetting.mapExitSize) == 2)
+        try game.change(AppSetting.foregroundColour, to: 0x00FF00)
+        #expect(engine.configValues["foregroundColor"] == .string("#00ff00"))
+        // A script changed one since
+        engine.configValues["echoLuaErrors"] = .bool(true)
+        try game.refresh()
+        #expect(game.value(AppSetting.showScriptErrors) == true)
+    }
+
+    @Test func aChangeMudletRefusesSaysWhy() throws {
+        try game.loaded()
+        engine.configValues["enableMSP"] = .string("not a switch")
+        #expect(throws: EngineRefusal("enableMSP: wrong type")) {
+            try game.change(AppSetting.msp, to: false)
+        }
+        #expect(game.value(AppSetting.msp) == true)
+    }
+
+    @Test func resetPutsBackWhatMudletStartsAProfileWith() throws {
+        try game.loaded()
+        try game.change(AppSetting.foregroundColour, to: 0x123456)
+        try game.change(AppSetting.clearInputAfterSend, to: true)
+        try game.reset([AppSetting.foregroundColour, AppSetting.clearInputAfterSend])
+        #expect(game.value(AppSetting.foregroundColour) == 0xC0C0C0)
+        #expect(game.value(AppSetting.clearInputAfterSend) == false)
+    }
+
+    @Test func aSettingReadAsTheGameConnectsWaitsForTheNextConnection() throws {
+        try game.loaded()
+        try game.change(AppSetting.gmcp, to: false)
+        #expect(!game.settingAwaitsConnection)
+        game.isConnected = true
+        try game.change(AppSetting.mapRoomSize, to: 3)
+        #expect(!game.settingAwaitsConnection)
+        try game.change(AppSetting.gmcp, to: true)
+        #expect(game.settingAwaitsConnection)
+        game.settingAwaitsConnectionShown()
+        #expect(!game.settingAwaitsConnection)
+    }
+
+    @Test func aSettingForEveryGameIsTheAppsAndEachOpenGamesSayingWhichRefused() throws {
+        let other = FakeEngine()
+        let second = ProfileSettings(name: "Other", engine: other, app: app)
+        try game.loaded()
+        let refused = app.setForEveryGame(AppSetting.blinkText, true, open: [game, second])
+        #expect(app[AppSetting.blinkText] == true)
+        #expect(engine.configValues["enableBlinkText"] == .bool(true))
+        #expect(refused == ["Other": EngineRefusal("enableBlinkText: unknown key")])
+    }
+}

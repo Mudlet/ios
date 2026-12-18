@@ -1,0 +1,99 @@
+import Observation
+
+/// One open game's own values of `AppSetting.mudletSettings`, which Mudlet keeps with its profile, as Android's
+/// `ProfileSession` reads and changes them. The engine answers each call at once, so a change shows what Mudlet then
+/// holds, not a guess put right later.
+@MainActor
+@Observable
+public final class ProfileSettings {
+    public let name: String
+    @ObservationIgnored private let engine: any IEngine
+    @ObservationIgnored private let app: AppSettings
+    private var values: [String: Variant] = [:]
+
+    /// Whether the game is connected now, which the game screen keeps up to date from the engine's status.
+    public var isConnected = false
+
+    /// A setting Mudlet reads only as the game connects was changed while it was connected: the screen says it waits
+    /// for the next connection, then calls `settingAwaitsConnectionShown()`.
+    public private(set) var settingAwaitsConnection = false
+
+    public init(name: String, engine: any IEngine, app: AppSettings) {
+        self.name = name
+        self.engine = engine
+        self.app = app
+    }
+
+    /// As the profile loads: a game added in the app is first given the app's values that are not what Mudlet starts a
+    /// profile with (those the player changed, and the app's own defaults where they differ), then all are read. For
+    /// the rest the game keeps Mudlet's, some of which Mudlet picks for the game.
+    public func loaded() throws(EngineRefusal) {
+        if app.awaitsDefaults(name) {
+            let own = AppSetting.mudletSettings.filter(app.differsFromMudlets)
+            if !own.isEmpty {
+                _ = try engine.setSettings(
+                    Dictionary(uniqueKeysWithValues: own.map { ($0.key, app.mudletValue(of: $0)) }))
+            }
+            app.setAwaitsDefaults(name, false)
+        }
+        try refresh()
+    }
+
+    /// Reads this game's settings again, as a script may have changed them.
+    public func refresh() throws(EngineRefusal) {
+        values = try engine.settings(AppSetting.mudletSettings.map(\.key))
+    }
+
+    /// This game's value of `setting`, one of `AppSetting.mudletSettings`, as Mudlet last gave it; until then, or for
+    /// one Mudlet does not know, the app's.
+    public func value<Value>(_ setting: Setting<Value>) -> Value {
+        values[setting.key].flatMap(setting.value(fromMudlet:)) ?? app[setting]
+    }
+
+    /// Changes this game's `setting` to `value`; throws Mudlet's reason when it does not take it.
+    public func change<Value>(_ setting: Setting<Value>, to value: Value) throws(EngineRefusal) {
+        try give([setting.key: setting.mudletValue(setting.normalised(value))])
+    }
+
+    /// Puts this game's `settings` back to what Mudlet starts a profile with, in one call.
+    public func reset(_ settings: [any AnySetting]) throws(EngineRefusal) {
+        try give(Dictionary(uniqueKeysWithValues: settings.map { ($0.key, $0.mudletDefaultVariant) }))
+    }
+
+    public func settingAwaitsConnectionShown() {
+        settingAwaitsConnection = false
+    }
+
+    private func give(_ given: [String: Variant]) throws(EngineRefusal) {
+        let refused = try engine.setSettings(given)
+        let taken = given.keys.filter { refused[$0] == nil }
+        for (key, value) in try engine.settings(Array(given.keys)) {
+            values[key] = value
+        }
+        if isConnected && taken.contains(where: AppSetting.readAsItConnects.contains) {
+            settingAwaitsConnection = true
+        }
+        if let (key, why) = refused.min(by: { $0.key < $1.key }) {
+            throw EngineRefusal("\(key): \(why)")
+        }
+    }
+}
+
+extension AppSettings {
+    /// Changes `setting`, one of `AppSetting.mudletSettings`, for the games to come and for each game open now;
+    /// returns what each open game that did not take it said, by its name.
+    public func setForEveryGame<Value>(
+        _ setting: Setting<Value>, _ value: Value, open games: [ProfileSettings]
+    ) -> [String: EngineRefusal] {
+        set(setting, value)
+        var refused: [String: EngineRefusal] = [:]
+        for game in games {
+            do {
+                try game.change(setting, to: value)
+            } catch {
+                refused[game.name] = error
+            }
+        }
+        return refused
+    }
+}
