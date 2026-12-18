@@ -130,7 +130,7 @@ struct UnfoldPadButton: View {
                     Image(systemName: "figure.walk")
                 }
             }
-            .labelStyle(.iconOnly)
+            .labelStyle(.iconTarget)
             .frame(minWidth: 44, minHeight: 44)
         }
     }

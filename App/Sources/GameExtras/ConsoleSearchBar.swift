@@ -45,7 +45,7 @@ struct ConsoleSearchBar: View {
                 button("chevron.down", .searchDown) { step(up: false) }
                 button("xmark", .searchClose, action: onClose)
             }
-            .labelStyle(.iconOnly)
+            .labelStyle(.iconTarget)
             .frame(minWidth: 44, minHeight: 44)
         }
         .padding(.horizontal)

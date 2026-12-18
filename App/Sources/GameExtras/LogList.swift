@@ -46,7 +46,7 @@ struct LogList: View {
                         logButtons(log)
                     }
                 }
-                .labelStyle(.iconOnly)
+                .labelStyle(.iconTarget)
                 .buttonStyle(.borderless)
             }
             if !showAll, logs.count > Self.shown {
