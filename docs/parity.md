@@ -34,6 +34,11 @@ Status is "not started", "in progress", "done" or "not on iOS" (with why).
 | Map fit, zoom notches, map behind text | `:protocol` `MapFit`, `ZoomNotches`, `MapBehindText` | done | 9e9427083c |
 | Console zoom and cells | `:protocol` `ConsoleZoom`, `ConsoleCells` | done | 9e9427083c |
 | ANSI colours and runs for the console renderer | `:app` `ui/AnsiText.kt` as `ConsoleText` | done | 9e9427083c |
+| Speech echoes for the screen reader | `:protocol` `SpeechEchoes` | done | 9e9427083c |
+| Server encodings | `:protocol` `ServerEncodings` | done | 9e9427083c |
+| Clear stored media | `:protocol` `MediaCache` | done | 9e9427083c |
+| Timestamps and lag | `:app` `ui/game/TimeStamps.kt` | done | 9e9427083c |
+| Log names | `:app` `data/LogNaming.kt` | done | 9e9427083c |
 | Settings model | `:app` `data/Settings.kt` | not started | |
 | Profile list logic | `:app` `ui/profiles/` | not started | |
 | Which "new game text" notifications show while the app is away, and the notifications' names | `:protocol` `GameNotices.kt`, `:engine-service` `EngineNotifications.kt` (channels) | done: posting them is not started | 9e9427083c |

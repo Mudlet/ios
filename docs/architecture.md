@@ -215,3 +215,10 @@ which holds here too. The port keeps Android's behaviour where a player could se
 - `MudletCore/Buttons` lays out what packages add: `ButtonBarLayout` the side of the game area each `ButtonBar` is
   drawn on and its buttons' grid, as Mudlet's are, and a folder's menu; `CommandMenu` the added commands in their
   submenus.
+
+## Game notices and packages
+
+- `MudletCore/Game` holds what the game screen decides without drawing (the "new game text" notifications are
+  `Profiles/GameNotices`, above): `SpeechEchoes` a game line and a script's speech of the same words, so the screen reader reads them once;
+  `timeStamp` and `Lag` the desktop's timestamps and latency box; `LogNameFormat` how Mudlet names a game's logs;
+  `ServerEncodings` the encodings `serverEncoding` takes; `MediaCache` the Lua of the desktop's "Clear stored media".
