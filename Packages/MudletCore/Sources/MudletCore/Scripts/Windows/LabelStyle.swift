@@ -180,7 +180,7 @@ public struct LabelStyle: Sendable, Hashable {
     private static func whiteOn(_ luminance: Float) -> Bool { luminance <= 0.1791 }
 
     // WCAG's relative luminance of a 0xRRGGBB colour: Android's MapBehindText.luminance
-    private static func luminance(_ rgb: Int) -> Double {
+    static func luminance(_ rgb: Int) -> Double {
         func linear(_ channel: Int) -> Double {
             let c = Double(channel) / 255
             return c <= 0.03928 ? c / 12.92 : pow((c + 0.055) / 1.055, 2.4)
@@ -189,7 +189,7 @@ public struct LabelStyle: Sendable, Hashable {
     }
 
     // `over` drawn at `alpha` on `under`, channel by channel in sRGB: Android's MapBehindText.blend, in its Float
-    private static func blend(under: Int, over: Int, alpha: Float) -> Int {
+    static func blend(under: Int, over: Int, alpha: Float) -> Int {
         var rgb = 0
         for shift in [16, 8, 0] {
             let channel = Float(under >> shift & 0xFF) * (1 - alpha) + Float(over >> shift & 0xFF) * alpha
@@ -1819,7 +1819,7 @@ private func kotlinToInt(_ x: Double) -> Int {
 }
 
 // Kotlin's `roundToInt()`: to the nearest, a half up
-private func roundToInt(_ x: Double) -> Int {
+func roundToInt(_ x: Double) -> Int {
     let down = x.rounded(.down)
     return kotlinToInt(x - down >= 0.5 ? down + 1 : down)
 }
