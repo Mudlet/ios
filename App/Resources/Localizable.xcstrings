@@ -4375,6 +4375,54 @@
         }
       }
     },
+    "movementExitsAll" : {
+      "comment" : "The Room exits pad's button that shows every key, for a way the map does not know yet",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Show all twelve directions"
+          }
+        }
+      }
+    },
+    "movementExitsAllEight" : {
+      "comment" : "As movementExitsAll, for a game without diagonal directions",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Show all eight directions"
+          }
+        }
+      }
+    },
+    "movementExitsNone" : {
+      "comment" : "On the Room exits pad, in a room the map has no exit from",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The map has no way out of this room"
+          }
+        }
+      }
+    },
+    "movementExitsRoom" : {
+      "comment" : "The Room exits pad's button that goes back to the ways out of the room",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Show only this room's exits"
+          }
+        }
+      }
+    },
     "movementGoDown" : {
       "comment" : "A movement pad key, as VoiceOver reads it",
       "extractionState" : "manual",
@@ -4683,6 +4731,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Classic"
+          }
+        }
+      }
+    },
+    "movementPadDesignExits" : {
+      "comment" : "A movement pad design: only the keys for the ways out of the player's room that the map has",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Room exits"
           }
         }
       }

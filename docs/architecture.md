@@ -1033,12 +1033,13 @@ only as long as the app runs, and every game is the fake one.
   pinned commands and the history's, searched as typed; a row puts its command on the line, its button sends it, and its
   swipes, context menu and VoiceOver actions pin, unpin or forget it. `CommandSuggestions` keeps one `SuggestionSession`
   and `PinnedCommands` per profile, in `Application Support/suggest`, saved as the app goes to the background. The
-  movement pad (`MovementPad`: Swipe, Thumb or Classic) is over the console's text by default (`MovementPadOverText`),
-  where the player drags it or puts it with its move button's list or VoiceOver actions, kept as a share of the room the
-  console leaves it (`PadPlace`), see-through at rest, with the jump to the newest line kept clear of it (`JumpSpot`);
-  or under the quick bar with "Movement pad over the text" off, or while the console is too small to hold it whole. It
-  hides while a hardware keyboard is attached, the on-screen keyboard is up, the game hides input or the window is too
-  low (`PadConditions`). Each game's "Diagonal directions" is in the pad's design list; Game options has the pad's two
+  movement pad (`MovementPad`: Swipe, Thumb, Classic, or Room exits, whose keys are the ways out of the player's room,
+  `GameSession.roomExits`) is over the console's text by default (`MovementPadOverText`), where the player drags it or
+  puts it with its move button's list or VoiceOver actions, kept as a share of the room the console leaves it
+  (`PadPlace`), see-through at rest, with the jump to the newest line kept clear of it (`JumpSpot`); or under the quick
+  bar with "Movement pad over the text" off, or while the console is too small to hold it whole. It hides while a
+  hardware keyboard is attached, the on-screen keyboard is up, the game hides input or the window is too low
+  (`PadConditions`). Each game's "Diagonal directions" is in the pad's design list; Game options has the pad's two
   switches, as the settings will.
 - The game screen's menu opens the search bar (⌘F, `ConsoleSearchBar`), which finds lines of the main console as
   desktop's search box does (`ConsoleSearch`), scrolls to each and says what it found to VoiceOver, and "Game

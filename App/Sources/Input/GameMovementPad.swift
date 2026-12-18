@@ -76,9 +76,13 @@ struct GameMovementPad<Move: View>: View {
                 diagonals = $0
                 PadSettings.setDiagonals($0, game: game.name)
             },
-            onSide: { side = $0 == .left ? "LEFT" : "RIGHT" }
+            onSide: { side = $0 == .left ? "LEFT" : "RIGHT" },
+            exits: game.roomExits
         ) { move }
         .onAppear { diagonals = PadSettings.diagonals(game.name) }
+        // Only the Room exits pad asks the engine for the player's room
+        .onChange(of: design, initial: true) { game.watchRoomExits(design == MovementPadDesign.exits.rawValue) }
+        .onDisappear { game.watchRoomExits(false) }
     }
 
     // The profile's own walking where it binds the number pad's key for the way, else the mapper's word, sent as if
