@@ -138,6 +138,16 @@ nobody to ask. Either way the branch must be finished first, because every push 
 9. **Report the result** - the PR URL on success, the error output on failure. Then watch CI until it passes. A
    failed job is fixed with a new commit on the branch, never by skipping or disabling a test.
 
+   An agent may squash-merge its own PR once CI is green on its last commit and the `review-own-change` loop found
+   nothing left. Run the merge as a command of its own, not chained to another, in exactly this form, which
+   `.claude/settings.json` allows without a prompt:
+
+   ```bash
+   gh api -X PUT repos/Mudlet/ios/pulls/<n>/merge -f merge_method=squash -f commit_title="<the title> (#<n>)"
+   ```
+
+   Never merge a PR someone else opened.
+
 10. **Ask a person to test it by hand.** This is the step that matters most: CI proves the code does what its tests
     say, not that a player can use it. Ask the human to install the build on an iPhone or iPad (from Xcode, or
     TestFlight once the PR has a build there), go through what the PR changes the way a player would, and, for
