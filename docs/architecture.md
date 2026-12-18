@@ -222,3 +222,6 @@ which holds here too. The port keeps Android's behaviour where a player could se
   `Profiles/GameNotices`, above): `SpeechEchoes` a game line and a script's speech of the same words, so the screen reader reads them once;
   `timeStamp` and `Lag` the desktop's timestamps and latency box; `LogNameFormat` how Mudlet names a game's logs;
   `ServerEncodings` the encodings `serverEncoding` takes; `MediaCache` the Lua of the desktop's "Clear stored media".
+
+- `MudletCore/Packages` holds `PackageUi`: which script windows and borders the app draws, leaving out those of
+  packages that declare no interface that fits a phone, unless the player shows them anyway.

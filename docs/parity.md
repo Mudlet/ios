@@ -37,6 +37,8 @@ Status is "not started", "in progress", "done" or "not on iOS" (with why).
 | Speech echoes for the screen reader | `:protocol` `SpeechEchoes` | done | 9e9427083c |
 | Server encodings | `:protocol` `ServerEncodings` | done | 9e9427083c |
 | Clear stored media | `:protocol` `MediaCache` | done | 9e9427083c |
+
+| Packages' interfaces on a phone | `:protocol` `PackageUi` (all but its `WindowLayout` test) | done | 9e9427083c |
 | Timestamps and lag | `:app` `ui/game/TimeStamps.kt` | done | 9e9427083c |
 | Log names | `:app` `data/LogNaming.kt` | done | 9e9427083c |
 | Settings model | `:app` `data/Settings.kt` | not started | |
