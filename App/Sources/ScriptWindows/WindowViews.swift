@@ -1,5 +1,6 @@
 import MudletCore
 import SwiftUI
+import UIKit
 
 /// A mini console, user window or MXP frame: its rows in their colours, following new ones while scrolled to the end,
 /// and the command line along its bottom where it has one. VoiceOver reads each row as a line of text.
@@ -47,13 +48,13 @@ struct ConsoleWindowView: View {
             else { continue }
             if run.fg >= ColorRun.rgbFlag { text[range].foregroundColor = Color(rgb: run.fg) }
             if run.bg >= ColorRun.rgbFlag { text[range].backgroundColor = Color(rgb: run.bg) }
-            if run.attributes.contains(.underline) { text[range].underlineStyle = .single }
+            if run.attributes.contains(.underline) { text[range].underlineStyle = Text.LineStyle.single }
             if run.attributes.contains(.italic) { text[range].inlinePresentationIntent = .emphasized }
             if run.attributes.contains(.bold) {
                 text[range].inlinePresentationIntent = (text[range].inlinePresentationIntent ?? []).union(
                     .stronglyEmphasized)
             }
-            if run.attributes.contains(.strikeOut) { text[range].strikethroughStyle = .single }
+            if run.attributes.contains(.strikeOut) { text[range].strikethroughStyle = Text.LineStyle.single }
         }
         return text
     }
@@ -166,7 +167,7 @@ struct LabelWindowView: View {
 /// VoiceOver reads a gauge once, on its back label, as a progress bar: the accessible value Mudlet has, else the
 /// front's share of the back
 struct GaugeAccessibility: ViewModifier {
-    let gauge: Gauge?
+    let gauge: MudletCore.Gauge?
     let window: ScriptWindowInfo
     let label: LabelInfo?
 
