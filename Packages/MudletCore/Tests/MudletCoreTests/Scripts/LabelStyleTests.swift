@@ -638,6 +638,10 @@ import Testing
                 #expect(LabelStyle.parse(sheet).borderColor == colour, "\(sheet)")
                 #expect(
                     LabelStyle.parse(sheet, selectors: LabelStyle.textBoxSelectors).borderColor == colour, "\(sheet)")
+                #expect(
+                    ButtonStyle.of(bar: "", button: sheet, state: ButtonState()).style.borderColor == colour,
+                    "\(sheet)")
+                #expect(ButtonStyle.bar(sheet).borderColor == colour, "\(sheet)")
             }
         }
     }
