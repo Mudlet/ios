@@ -15,13 +15,9 @@ permissions:
   contents: read
 
 jobs:
-  test:
-    name: swift test (${{ matrix.os }})
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [ubuntu-24.04, macos-26]
-    runs-on: ${{ matrix.os }}
+  linux:
+    name: swift test (ubuntu-24.04)
+    runs-on: ubuntu-24.04
     timeout-minutes: 20
     defaults:
       run:
@@ -37,23 +33,38 @@ jobs:
         run: |
           set -o pipefail
           swift test --skip-build 2>&1 | tee -a "$RUNNER_TEMP/core.log"
-      # The Actions log API may be out of reach of whoever reads the result, so a failure's tail goes where the
-      # check run's annotations and summary carry it
       - name: Report a failure
         if: failure()
+        run: ../../.github/scripts/report-failure.sh "ubuntu" "$RUNNER_TEMP/core.log"
+
+  # The package's tests on the iOS Simulator, as the app ships them, rather than on the Mac: one job, as macOS runners
+  # are scarce
+  ios-simulator:
+    name: xcodebuild test (iOS Simulator)
+    runs-on: macos-26
+    timeout-minutes: 40
+    defaults:
+      run:
+        working-directory: Packages/MudletCore
+    steps:
+      - uses: actions/checkout@v7
+      - name: Pick a simulator
+        id: simulator
         run: |
-          log="$RUNNER_TEMP/core.log"
-          [ -f "$log" ] || exit 0
-          grep -E 'error:|✘|failed' "$log" | head -n 40 | while IFS= read -r line; do
-            echo "::error title=${{ matrix.os }}::${line//%/%25}"
-          done
-          tail=$(tail -n 60 "$log")
-          tail=${tail//'%'/'%25'}
-          tail=${tail//$'\n'/'%0A'}
-          echo "::error title=${{ matrix.os }} log tail::$tail"
-          {
-            echo "### swift test failed on ${{ matrix.os }}"
-            echo '```'
-            tail -n 100 "$log"
-            echo '```'
-          } >> "$GITHUB_STEP_SUMMARY"
+          xcodebuild -version
+          udid=$(xcrun simctl list devices available --json | python3 ../../.github/scripts/newest-iphone.py)
+          echo "Simulator: $udid"
+          echo "udid=$udid" >> "$GITHUB_OUTPUT"
+      - name: Test
+        run: |
+          set -o pipefail
+          xcodebuild test -scheme MudletCore-Package -destination "id=${{ steps.simulator.outputs.udid }}" -jobs 2 \
+            2>&1 | tee "$RUNNER_TEMP/core.log"
+      # xcodebuild runs each test bundle on its own: the summary says what each ran, green or red
+      - name: Summary
+        if: always()
+        run: |
+          { echo "### iOS Simulator"; echo '```'; grep -E 'Test run with|Executed [0-9]+ test' "$RUNNER_TEMP/core.log" || true; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+      - name: Report a failure
+        if: failure()
+        run: ../../.github/scripts/report-failure.sh "iOS Simulator" "$RUNNER_TEMP/core.log"
