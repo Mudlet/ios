@@ -1,0 +1,8 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(gh api -X PUT repos/Mudlet/ios/pulls/*/merge -f merge_method=squash*)",
+      "Bash(gh api --method PUT repos/Mudlet/ios/pulls/*/merge -f merge_method=squash*)"
+    ]
+  }
+}
