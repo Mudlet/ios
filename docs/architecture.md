@@ -399,3 +399,11 @@ main console's links", "A mouse on the text" and "Searching the game's text"):
   text does, as desktop's console.
 - `MainConsoleLinks` keeps what `IEngine.link(window:id:)` last said of each link the main console shows, asks again
   after `linksChanged`, and follows them; the engine answers at once, so there is nothing pending.
+
+## The profiles' passwords
+
+`PasswordStore` (`Packages/MudletCore/Sources/MudletCore/Profiles`) keeps each profile's game and proxy passwords,
+which the app gives `IEngineControl.openProfile` and the engine never keeps, as Android's does. Android seals them
+with a key in its KeyStore in a file its backups leave out; here each is a Keychain item (`KeychainSecrets`) kept on
+this device only and readable after its first unlock, so a backup or a new phone does not carry them and a game
+reconnecting behind the lock screen can still read its own. Names match ignoring case, as the engine's do.
