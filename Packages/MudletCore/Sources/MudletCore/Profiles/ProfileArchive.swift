@@ -20,9 +20,10 @@ public enum ProfileArchive {
     private static let credentialStore = "passwords"
 
     /// Whether name, at the top of a profile's folder, is one of its owner's secrets or sign-ins, which no export,
-    /// import, copy or backup takes
+    /// import, copy or backup takes. Case is ignored, as the file systems of a Mac and an iPhone ignore it.
     public static func credential(_ name: String, isDirectory: Bool) -> Bool {
-        isDirectory ? name == credentialStore : secrets.contains(name) || signIns.contains(name)
+        let name = name.lowercased()
+        return isDirectory ? name == credentialStore : secrets.contains(name) || signIns.contains(name)
     }
 
     /// Where the engine keeps its profiles under its data folder (Qt's AppDataLocation), as on Android
@@ -36,8 +37,11 @@ public enum ProfileArchive {
         profilesFolder(in: dataFolder).appendingPathComponent(name, isDirectory: true)
     }
 
-    /// What an export of the profile name on date is called: `<name>-<yyyy-MM-dd>.zip`, the day as calendar has it
-    public static func fileName(_ name: String, on date: Date, calendar: Calendar = .current) -> String {
+    /// What an export of the profile name on date is called: `<name>-<yyyy-MM-dd>.zip`, the Gregorian day in timeZone
+    /// whatever calendar the player uses, as desktop and Android name it
+    public static func fileName(_ name: String, on date: Date, timeZone: TimeZone = .current) -> String {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = timeZone
         let day = calendar.dateComponents([.year, .month, .day], from: date)
         let parts = [(day.year, 4), (day.month, 2), (day.day, 2)].map { value, digits in
             let text = String(value ?? 0)
@@ -91,10 +95,16 @@ public enum ProfileArchive {
         try zip.addEntry(
             with: path, type: .file, uncompressedSize: size,
             modificationDate: attributes[.modificationDate] as? Date ?? Date(), compressionMethod: .deflate,
-            provider: { position, chunk in
-                try handle.seek(toOffset: UInt64(position))
-                return try handle.read(upToCount: chunk) ?? Data()
-            })
+            provider: { position, chunk in try read(handle, at: position, count: chunk) })
+    }
+
+    /// count bytes of handle from position; throws if the file has fewer, as one that shrank while it was read,
+    /// which ZIPFoundation would otherwise write as an entry shorter than its header says
+    static func read(_ handle: FileHandle, at position: Int64, count: Int) throws -> Data {
+        try handle.seek(toOffset: UInt64(position))
+        let data = try handle.read(upToCount: count) ?? Data()
+        guard data.count == count else { throw CocoaError(.fileReadCorruptFile) }
+        return data
     }
 
     /// Why an archive was refused: each is the archive's own fault, where a file system error is thrown
@@ -180,9 +190,7 @@ public enum ProfileArchive {
         let zip: Archive
         do {
             zip = try Archive(url: archive, accessMode: .read)
-        } catch Archive.ArchiveError.unreadableArchive {
-            throw CocoaError(.fileReadUnknown, userInfo: [NSFilePathErrorKey: archive.path])
-        } catch {
+        } catch let error as Archive.ArchiveError {
             return .refused(.notAZip, detail: "\(error)")
         }
         do {
@@ -208,7 +216,8 @@ public enum ProfileArchive {
             let name = entry.path(using: .utf8)
             let raw = entry.path(using: .isoLatin1)
             if name.isEmpty && !raw.isEmpty { return .refused(.unreadableName, detail: raw) }
-            let isDirectory = name.hasSuffix("/")
+            // Some archivers mark a folder by its attributes alone
+            let isDirectory = name.hasSuffix("/") || entry.type == .directory
             var trimmed = Substring(name)
             while trimmed.hasSuffix("/") { trimmed = trimmed.dropLast() }
             let segments = trimmed.split(separator: "/", omittingEmptySubsequences: false).map(String.init)
@@ -233,13 +242,14 @@ public enum ProfileArchive {
                 guard resolved.path.hasPrefix(root.path + "/") else { return .refused(.unsafePath, detail: name) }
                 target = resolved
             }
-            if !seen.insert(path).inserted { return .refused(.unsafePath, detail: name) }
+            // Two names that differ only in case are one file on a Mac or an iPhone
+            if !seen.insert(path.lowercased()).inserted { return .refused(.unsafePath, detail: name) }
             if isDirectory {
                 if let target { try files.createDirectory(at: target, withIntermediateDirectories: true) }
                 continue
             }
             let last = segments[segments.count - 1]
-            if segments.count >= 3 && segments[1] == "current" && last.lowercased().hasSuffix(".xml") { hasSave = true }
+            if segments.count == 3 && segments[1] == "current" && last.lowercased().hasSuffix(".xml") { hasSave = true }
             fileCount += 1
             var out: FileHandle?
             if let target {

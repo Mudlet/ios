@@ -408,14 +408,16 @@ main console's links", "A mouse on the text" and "Searching the game's text"):
 ported from Android's `data/ProfileArchive.kt` and `data/ProfileFolderCopy.kt`:
 
 - `ProfileArchive.export` zips a profile's folder as one folder of its name, as desktop keeps it, so it unzips into
-  desktop's profiles folder; each file keeps its time, by which Mudlet picks the newest save and map. The zip is
-  ZIPFoundation's, the package's one dependency.
+  desktop's profiles folder, and is named by the Gregorian day; each file keeps its time, by which Mudlet picks the
+  newest save and map. The zip is ZIPFoundation's, the package's one dependency.
 - `ProfileArchive.unpack` unzips one into a staging folder, refusing what is not one profile's folder with a save,
   a path that leaves it, a name that is not UTF-8, or more than 2 GiB or 50,000 entries, counted as they unpack;
   `check` reads it the same way and writes nothing. `install` moves it in under a name no profile has, ignoring
   case; `usableName`, `taken` and `freeName` are the names' rules, `freeName` desktop's for a copy.
 - No export, import or copy takes the profile's secrets and sign-ins (`ProfileArchive.credential`): the passwords,
-  desktop's credential store and its record of a GMCP sign-in.
+  desktop's credential store and its record of a GMCP sign-in, whatever the case of their names, as the file
+  systems of a Mac and an iPhone ignore it. For the same reason an archive with two names that differ only in case
+  is refused.
 - `ProfileFolderCopy.whole` and `settingsOnly` are desktop's Copy and "Copy settings only": the second takes the
   connection details and the `Host` settings of the newest save, written as the copy's only save. Foundation's
   `XMLParser` does not keep an element's attributes in order, so that save has them by name, where desktop keeps
