@@ -23,6 +23,18 @@ final class GameSession: IFrontend {
     private(set) var hidesInput = false
     private(set) var historyLines: [String] = []
     private(set) var connection = Connection.disconnected
+    // For the input line and the game screen's extras (App/Sources/Input, GameExtras)
+    private(set) var sounds = Sounds()
+    private(set) var scriptsStopped = false
+    private(set) var recording = false
+    /// The replay last saved, as the engine names it in the profile's log folder; empty before one
+    private(set) var savedReplay = ""
+    private(set) var replay = Replay()
+    private(set) var keyBindings: Set<KeyBinding> = []
+    /// A script's sendCmdLine or a link's prompt: the line it puts on the input line, until shown
+    var commandLineRequest: String?
+    /// Called with each line of the game's text, for the command suggestions
+    var onLine: ((String) -> Void)?
     private(set) var banner: ConnectionBanner?
     /// The game offers its secure port, for the player to take or decline
     private(set) var secureOffered = false
@@ -86,6 +98,7 @@ final class GameSession: IFrontend {
         tailLine = nil
         lines.append(ConsoleLine(id: nextLine, text: text, runs: runs, isPrompt: isPrompt, lineId: lineId))
         nextLine += 1
+        onLine?(text)
         speak(text)
     }
 
@@ -137,7 +150,7 @@ final class GameSession: IFrontend {
     func history(_ lines: [String]) { historyLines = lines }
 
     func notify(title: String, text: String, expireMs: Int) {}
-    func commandLine(_ text: String) {}
+    func commandLine(_ text: String) { if !hidesInput { commandLineRequest = text } }
     func announce(_ text: String, assertive: Bool) {}
     func linksChanged(_ ids: [Int]) {}
     func attention(_ ms: Int) {}
@@ -148,12 +161,12 @@ final class GameSession: IFrontend {
     func windowCommandLine(_ name: String, text: String) {}
     func buttonBars(_ bars: [ButtonBar]) {}
     func commands(_ commands: [AddonCommandInfo]) {}
-    func keyBindings(_ bindings: [KeyBinding]) {}
+    func keyBindings(_ bindings: [KeyBinding]) { keyBindings = Set(bindings) }
     func map(_ frame: MapFrame?) {}
     func appMap(_ frame: MapFrame?) {}
     func mapDownload(_ download: MapDownload) {}
     func mapFile(_ file: MapFile) {}
-    func sounds(_ sounds: Sounds) {}
+    func sounds(_ sounds: Sounds) { self.sounds = sounds }
     func packagesChanged() {}
     func packageInstalled(_ path: String, result: PackageInstallResult, error: String) {}
     func errorConsoleEntry(_ entry: ErrorConsoleEntry) {}
@@ -164,7 +177,10 @@ final class GameSession: IFrontend {
         if certificate == nil { dismissedCertificate = nil }
         refusedCertificate = certificate == dismissedCertificate ? nil : certificate
     }
-    func scriptsStopped(_ stopped: Bool) {}
-    func replayRecording(_ recording: Bool, file: String) {}
-    func replay(_ replay: Replay) {}
+    func scriptsStopped(_ stopped: Bool) { scriptsStopped = stopped }
+    func replayRecording(_ recording: Bool, file: String) {
+        self.recording = recording
+        savedReplay = file
+    }
+    func replay(_ replay: Replay) { self.replay = replay }
 }

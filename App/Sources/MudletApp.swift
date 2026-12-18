@@ -11,6 +11,7 @@ struct MudletApp: App {
             {
                 UserDefaults.standard.removePersistentDomain(forName: domain)
                 PasswordStore(items: KeychainSecrets()).forgetAll()
+                try? FileManager.default.removeItem(at: CommandSuggestions.folder)
             }
         #endif
     }

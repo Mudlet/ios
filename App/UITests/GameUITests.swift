@@ -21,7 +21,7 @@ final class GameUITests: UITestCase {
 
     @MainActor
     private func send(_ app: XCUIApplication, _ line: String) {
-        let input = app.textFields["Command"].exists ? app.textFields["Command"] : app.secureTextFields["Command"]
+        let input = app.textFields["Command"].exists ? app.textFields["Command"] : app.secureTextFields["Password"]
         input.tap()
         input.typeText(line + "\n")
     }
