@@ -1,5 +1,6 @@
 import MudletCore
 import SwiftUI
+import UIKit
 
 /// The profile's error console (Android's ErrorConsoleScreen): each Lua error, printError() and debugc() its scripts
 /// raised since it loaded or was cleared, the newest at the foot, with what raised it. An entry whose item the library
@@ -46,7 +47,7 @@ struct ErrorConsoleView: View {
             ToolbarItem(placement: .primaryAction) {
                 Menu {
                     Button {
-                        UIPasteboard.general.string = errors.entries.map(Self.copyText).joined(separator: "\n\n")
+                        UIPasteboard.general.string = errors.entries.map { Self.copyText($0) }.joined(separator: "\n\n")
                     } label: {
                         Label {
                             Text(.errorsCopyAll)
