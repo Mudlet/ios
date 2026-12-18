@@ -20,10 +20,36 @@ public enum FuzzyMatch {
         score(query.units, candidate.units)
     }
 
+    /// A query as score takes it: its UTF-16 units and their lower case
+    struct Query {
+        let units: Units
+        let lowered: Units
+
+        init(_ units: Units) {
+            self.units = units
+            lowered = units.map(TextUnits.lowercase)
+        }
+    }
+
+    /// A candidate as score takes it, which a caller that scores it again and again keeps
+    struct Candidate {
+        let units: Units
+        let lowered: Units
+
+        init(_ text: String) {
+            units = text.units
+            lowered = units.map(TextUnits.lowercase)
+        }
+    }
+
     static func score(_ query: Units, _ candidate: Units) -> Double? {
-        if query.isEmpty { return 0 }
-        let q = query.map(TextUnits.lowercase)
-        let c = candidate.map(TextUnits.lowercase)
+        score(Query(query), Candidate(String(units: candidate)))
+    }
+
+    static func score(_ query: Query, _ candidate: Candidate) -> Double? {
+        if query.units.isEmpty { return 0 }
+        let q = query.lowered
+        let c = candidate.lowered
         if !isSubsequence(q, c) { return nil }
         // previous[j]: the best score for matching q[0...i-1] with q[i-1] at c[j]
         var previous = [Double](repeating: none, count: c.count)
@@ -47,7 +73,7 @@ public enum FuzzyMatch {
             swap(&previous, &current)
         }
         let best = previous.max() ?? none
-        let prefix = TextUnits.hasPrefix(candidate, query, ignoreCase: true)
+        let prefix = TextUnits.hasPrefix(candidate.units, query.units, ignoreCase: true)
         return best + (prefix ? prefixBonus : 0)
     }
 

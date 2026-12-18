@@ -15,7 +15,8 @@ struct QueueWorkerTests {
         cancelled.cancel()
         worker.schedule(0) { ran.set(ran.get() + [1]) }
         worker.schedule(0) { ran.set(ran.get() + [2]) }
-        #expect(done.wait(timeout: .now() + 5) == .success)
+        // Order is what is tested, not speed: a simulator busy with every other test can leave the queue waiting
+        #expect(done.wait(timeout: .now() + 120) == .success)
         #expect(ran.get() == [1, 2, 3])
     }
 }

@@ -89,13 +89,19 @@ public final class CommandSuggester: Suggester, @unchecked Sendable {
     }
 
     final class HistoryEntry {
-        var text: String
+        var text: String {
+            didSet { matchable = FuzzyMatch.Candidate(text) }
+        }
         var weight: Double
         var weightAt: Int64
         var count: Int
+        // The text as each suggestion matches it, kept: worked out for each of thousands of entries at each keystroke,
+        // it took most of the time of a suggest
+        private(set) var matchable: FuzzyMatch.Candidate
 
         init(text: String, weight: Double, weightAt: Int64, count: Int) {
             self.text = text
+            matchable = FuzzyMatch.Candidate(text)
             self.weight = weight
             self.weightAt = weightAt
             self.count = count
@@ -198,8 +204,9 @@ public final class CommandSuggester: Suggester, @unchecked Sendable {
                     offerCommand(entry.text, .history, frecencyScore(entry, now))
                 }
             } else {
+                let query = FuzzyMatch.Query(typed)
                 for (key, entry) in history {
-                    guard let match = FuzzyMatch.score(typed, entry.text.units) else { continue }
+                    guard let match = FuzzyMatch.score(query, entry.matchable) else { continue }
                     let prediction = predicted[key]
                     let score = match + frecencyScore(entry, now) + Self.contextWeight * (prediction?.score ?? 0)
                     let source = prediction.map { $0.score >= Self.contextSourceMin ? $0.source : .history } ?? .history
@@ -221,9 +228,9 @@ public final class CommandSuggester: Suggester, @unchecked Sendable {
         precondition(limit >= 0, "negative limit \(limit)")
         return lock.withLock {
             let now = clock()
-            let q = TextUnits.trim(query.units)
+            let q = FuzzyMatch.Query(TextUnits.trim(query.units))
             let scored = history.values.compactMap { entry -> (String, Double)? in
-                guard let match = FuzzyMatch.score(q, entry.text.units) else { return nil }
+                guard let match = FuzzyMatch.score(q, entry.matchable) else { return nil }
                 return (entry.text, match + frecencyScore(entry, now))
             }
             return scored.sorted { $0.1 != $1.1 ? $0.1 > $1.1 : TextUnits.precedes($0.0, $1.0) }.prefix(limit).map(\.0)
