@@ -207,6 +207,14 @@ which holds here too. The port keeps Android's behaviour where a player could se
   marks as none, by Swift's graphemes.
 - `ConsoleZoom` keeps the text size the player pinched a script console to against the size its scripts set.
 
+## Labels
+
+`MudletCore/Labels` reads what scripts give labels and buttons as the desktop's Qt reads it: `LabelStyle.parse` a
+label's, text box's or command line's style sheet into its `LabelFill`, border, `Edges`, font and alignment, with
+`CssColor` for Qt's colours; `RichText.parse` a label's rich text into `Block`s of styled `Span`s, images and links;
+`LabelLink.of` who follows a tapped link, the browser or the engine; and `ButtonStyle.of` a bar's button from its own
+sheet over its bar's, in a `ButtonState`, with its room and the colour its text reads in.
+
 ## Maps and button bars
 
 - `MudletCore/Map` places and reads the map: `MapFit` where a map frame is drawn in a `PxRect` and which `MapPoint`
