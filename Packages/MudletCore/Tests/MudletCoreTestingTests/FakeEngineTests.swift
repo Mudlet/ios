@@ -1,0 +1,190 @@
+import MudletCore
+import MudletCoreTesting
+import Testing
+
+@MainActor
+@Suite struct FakeEngineTests {
+    let frontend = RecordingFrontend()
+    let engine: FakeEngine
+
+    init() {
+        engine = FakeEngine(game: .demo, frontend: frontend)
+        engine.now = { 1000 }
+    }
+
+    @Test func fakeTextRunsCountUtf16() {
+        let text = FakeText("é😀", fg: 1).plus("x", fg: 2, attributes: .bold)
+        #expect(text.text == "é😀x")
+        #expect(text.runs == [ColorRun(start: 0, length: 3, fg: 1), ColorRun(start: 3, length: 1, fg: 2, attributes: .bold)])
+    }
+
+    @Test func connectGreetsWithColours() {
+        engine.connectTo(host: "game.example", port: 4000, tls: nil)
+        #expect(engine.connection == .connected)
+        #expect(frontend.events.prefix(2) == [
+            .status(key: "connection", value: "connecting game.example:4000"),
+            .status(key: "connection", value: "connected"),
+        ])
+        #expect(frontend.lineTexts == ["Welcome to Fake MUD!", "", "What is your name? "])
+        guard case let .line(_, runs, isPrompt, time, lineId) = frontend.events[2] else {
+            Issue.record("no line")
+            return
+        }
+        #expect(runs[1] == ColorRun(start: 11, length: 8, fg: 11, attributes: .bold))
+        #expect(!isPrompt && time == 1000 && lineId == 1)
+    }
+
+    @Test func loginHidesThePassword() {
+        engine.connectTo(host: "h", port: 23, tls: nil)
+        engine.send("ann")
+        #expect(frontend.events.last == .hiddenInput(true))
+        frontend.removeAll()
+        engine.sendHidden("secret")
+        #expect(engine.sentHidden == ["secret"])
+        #expect(frontend.events.first == .hiddenInput(false))
+        #expect(!frontend.lineTexts.contains("secret"))
+        #expect(frontend.lineTexts.first == "Welcome back.")
+        #expect(engine.history() == ["ann"])
+    }
+
+    @Test func commandsAreEchoedAndAnswered() {
+        let game = FakeGame(responses: ["look": [.line("A room")]], otherwise: [.line("Huh?")])
+        engine.game = game
+        engine.connectTo(host: "h", port: 23, tls: nil)
+        engine.send("look")
+        engine.send("dance")
+        #expect(frontend.lineTexts == ["look", "A room", "dance", "Huh?"])
+        #expect(engine.history() == ["dance", "look"])
+        #expect(engine.complete("lo", fromHistory: true) == "look")
+        #expect(engine.complete("lo", fromHistory: false) == "")
+    }
+
+    @Test func windowLinesReachTheirWindow() {
+        engine.play([.windowLine(window: "chat", "one"), .windowLine(window: "chat", "two")])
+        let text = engine.windowText("chat", first: -1, count: 5)
+        #expect(text?.lineCount == 2)
+        #expect(text?.first == 1)
+        #expect(text?.rows.map(\.text) == ["two"])
+        #expect(text?.rows.first?.runs.first?.fg != -1)
+        #expect(engine.windowText("nowhere", first: 0, count: 1) == nil)
+        guard case let .windowText(window, sent) = frontend.events.last else {
+            Issue.record("no windowText")
+            return
+        }
+        #expect(window == "chat" && sent.rows.map(\.text) == ["one", "two"])
+    }
+
+    @Test func theGameCanCloseTheConnection() {
+        engine.connectTo(host: "h", port: 23, tls: nil)
+        engine.send("ann")
+        engine.sendHidden("pw")
+        engine.send("quit")
+        #expect(engine.connection == .disconnected)
+        #expect(frontend.statuses["connection"] == "disconnected")
+        engine.send("look")
+        #expect(frontend.statuses["sendError"] == "not connected")
+        engine.connectTo(host: "h", port: 23, tls: nil)
+        #expect(frontend.statuses["connection"] == "connected")
+    }
+
+    @Test func aDisconnectEndsHiddenInput() {
+        engine.connectTo(host: "h", port: 23, tls: nil)
+        engine.send("ann")
+        engine.disconnectFromGame()
+        #expect(frontend.events.suffix(2) == [.hiddenInput(false), .status(key: "connection", value: "disconnected")])
+    }
+
+    @Test func buttonsSendTheirNames() throws {
+        engine.connectTo(host: "h", port: 23, tls: nil)
+        engine.send("ann")
+        engine.sendHidden("pw")
+        try engine.pressButton(2)
+        #expect(engine.sent.last == "look")
+        #expect(throws: EngineRefusal("unknown")) { try engine.pressButton(99) }
+    }
+
+    @Test func linksAreLookedUp() throws {
+        engine.links[1] = ConsoleLink(tooltip: "go north")
+        #expect(try engine.link(window: "", id: 1).tooltip == "go north")
+        #expect(throws: EngineRefusal("unknown")) { try engine.link(window: "", id: 2) }
+        engine.links[3] = ConsoleLink(disabled: true)
+        #expect(throws: EngineRefusal("disabled")) { try engine.followLink(window: "main", id: 3, item: nil) }
+    }
+
+    @Test func whatTheFakeLacksIsRefusedByName() {
+        #expect(throws: EngineRefusal("the fake engine has no downloadMap()")) { try engine.downloadMap() }
+        #expect(engine.calls == ["downloadMap()"])
+    }
+
+    @Test func settingsKeepTheirKinds() throws {
+        engine.configValues = ["mapRoomSize": .double(5), "showSentText": .bool(true)]
+        let refused = try engine.setSettings(["mapRoomSize": .double(7), "showSentText": .string("x"), "nope": .bool(true)])
+        #expect(refused == ["showSentText": "wrong type", "nope": "unknown key"])
+        #expect(try engine.settings(["mapRoomSize", "nope"]) == ["mapRoomSize": .double(7)])
+    }
+}
+
+@MainActor
+@Suite struct FakeEngineControlTests {
+    let host = RecordingEngineHost()
+    let control: FakeEngineControl
+
+    init() {
+        control = FakeEngineControl(host: host, profiles: [
+            Profile(name: "Alpha", host: "alpha.example", port: 4000),
+            Profile(name: "Beta", host: "beta.example"),
+        ])
+    }
+
+    @Test func openingConnectsAndTellsTheHost() throws {
+        try control.openProfile("alpha", passwords: ProfilePasswords(game: "pw"), connect: true, alongside: false)
+        #expect(host.events == [.opened("Alpha", state: .starting, passwordGiven: true), .state("Alpha", .loaded)])
+        let frontend = try #require(host.frontends["Alpha"])
+        #expect(frontend.statuses["profile"] == "Alpha loaded")
+        #expect(frontend.statuses["connection"] == "connected")
+        #expect(control.front == "Alpha")
+    }
+
+    @Test func openingAnotherClosesTheFirstUnlessAlongside() throws {
+        try control.openProfile("Alpha", passwords: ProfilePasswords(), connect: false, alongside: false)
+        try control.openProfile("Beta", passwords: ProfilePasswords(), connect: false, alongside: true)
+        #expect(control.open.map(\.name) == ["Alpha", "Beta"])
+        try control.openProfile("Beta", passwords: ProfilePasswords(), connect: false, alongside: true)
+        #expect(control.open.map(\.name) == ["Alpha", "Beta"])
+        try control.openProfile("Alpha", passwords: ProfilePasswords(), connect: false, alongside: false)
+        #expect(control.open.map(\.name) == ["Alpha"])
+        #expect(host.events.contains(.closed("Beta")))
+        #expect(control.profiles().map(\.name) == ["Alpha", "Beta"])
+    }
+
+    @Test func closingDisconnects() throws {
+        try control.openProfile("Alpha", passwords: ProfilePasswords(), connect: true, alongside: false)
+        let engine = try #require(control.session("Alpha"))
+        try control.closeProfile("Alpha")
+        #expect(engine.connection == .disconnected)
+        #expect(host.events.suffix(2) == [.state("Alpha", .closing), .closed("Alpha")])
+        #expect(throws: EngineRefusal("Alpha is not open")) { try control.closeProfile("Alpha") }
+    }
+
+    @Test func savingCreatesOrUpdatesIgnoringCase() throws {
+        try control.saveProfile(Profile(name: "beta", host: "new.example"))
+        #expect(control.profiles().map(\.name) == ["Beta", "Alpha"])
+        #expect(control.profiles()[0].host == "new.example")
+        try control.saveProfile(Profile(name: "Gamma"))
+        #expect(control.profiles().count == 3)
+        #expect(throws: EngineRefusal("a profile needs a name")) { try control.saveProfile(Profile(name: "")) }
+    }
+
+    @Test func anOpenProfileIsNotDeleted() throws {
+        try control.openProfile("Alpha", passwords: ProfilePasswords(), connect: false, alongside: false)
+        #expect(throws: EngineRefusal("Alpha is open")) { try control.deleteProfile("Alpha", onlyUnused: false) }
+        try control.deleteProfile("Beta", onlyUnused: false)
+        #expect(control.profiles().map(\.name) == ["Alpha"])
+    }
+
+    @Test func leavingTheFrontSaves() {
+        control.setAppState(active: false, minimized: true)
+        control.setAppState(active: false, minimized: false)
+        #expect(control.saves == 1)
+    }
+}

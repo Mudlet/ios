@@ -1,0 +1,59 @@
+name: Core
+
+on:
+  push:
+    branches: [main]
+    paths: ["Packages/MudletCore/**", ".github/workflows/core.yml"]
+  pull_request:
+    paths: ["Packages/MudletCore/**", ".github/workflows/core.yml"]
+
+concurrency:
+  group: core-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: swift test (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, macos-26]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: Packages/MudletCore
+    steps:
+      - uses: actions/checkout@v7
+      - run: swift --version
+      - name: Build
+        run: |
+          set -o pipefail
+          swift build --build-tests 2>&1 | tee "$RUNNER_TEMP/core.log"
+      - name: Test
+        run: |
+          set -o pipefail
+          swift test --skip-build 2>&1 | tee -a "$RUNNER_TEMP/core.log"
+      # The Actions log API may be out of reach of whoever reads the result, so a failure's tail goes where the
+      # check run's annotations and summary carry it
+      - name: Report a failure
+        if: failure()
+        run: |
+          log="$RUNNER_TEMP/core.log"
+          [ -f "$log" ] || exit 0
+          grep -E 'error:|✘|failed' "$log" | head -n 40 | while IFS= read -r line; do
+            echo "::error title=${{ matrix.os }}::${line//%/%25}"
+          done
+          tail=$(tail -n 60 "$log")
+          tail=${tail//'%'/'%25'}
+          tail=${tail//$'\n'/'%0A'}
+          echo "::error title=${{ matrix.os }} log tail::$tail"
+          {
+            echo "### swift test failed on ${{ matrix.os }}"
+            echo '```'
+            tail -n 100 "$log"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"

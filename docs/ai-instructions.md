@@ -10,8 +10,12 @@ not.
 
 ## Commands
 
-None yet. When the first code lands, list here each command that builds the app, runs its tests and runs its lint,
-one line each with what it needs first, and run each one before writing it down.
+List here each command that builds the app, runs its tests and runs its lint, one line each with what it needs first,
+and run each one before writing it down.
+
+- `cd Packages/MudletCore && swift build --jobs 2 --build-tests && swift test --skip-build`: builds and tests
+  MudletCore on Linux or macOS. Needs Swift 6.0 or later (on Linux, a toolchain from swift.org). CI runs it on both
+  (`.github/workflows/core.yml`).
 
 Xcode, `xcodebuild` and the Simulator run only on macOS. On Linux, run what does not need them (scripts, lint, tests
 of plain Swift or C++ code), and say in the pull request what was left for CI or a Mac.

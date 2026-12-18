@@ -1,0 +1,362 @@
+import Foundation
+import MudletCore
+
+/// One profile's session without libmudlet: it plays a FakeGame to its frontend, synchronously, so that a test reads
+/// what the frontend got right after the call, and keeps what it was asked. What the fake does not model throws an
+/// EngineRefusal naming the call.
+@MainActor
+public final class FakeEngine: IEngine {
+    public enum Connection: Sendable, Hashable { case disconnected, connected }
+    enum Login { case name, password, playing }
+
+    /// Weak, as an IEngineHost holds its frontend and the frontend its session
+    public weak var frontend: (any IFrontend)?
+    public var game: FakeGame
+    /// Mudlet's default colour for the commands it echoes, QColor(113, 113, 0)
+    public var echoColor = ColorRun.rgb(0x717100)
+    public private(set) var connection = Connection.disconnected
+    private var login = Login.playing
+    private var hidden = false
+    private var nextLineId: Int64 = 1
+    /// What the fake was asked, in order, for a test to check
+    public private(set) var sent: [String] = []
+    public private(set) var sentHidden: [String] = []
+    public private(set) var luaRun: [String] = []
+    public private(set) var calls: [String] = []
+    private var historyLines: [String] = []
+    /// The links the console's runs name, by id, and each console window's rows, by name
+    public var links: [Int: ConsoleLink] = [:]
+    public private(set) var windowRows: [String: [WindowText.Row]] = [:]
+    private var bars: [ButtonBar] = []
+    public private(set) var screenSize = Size.zero
+    public private(set) var mainWindowSize = Size.zero
+    public private(set) var mainWindowDevice = MainWindowDevice()
+    public var proxySettings = Proxy()
+    public var configValues: [String: Variant] = [:]
+    public private(set) var timeStamps = false
+    public private(set) var scriptsAreStopped = false
+    public private(set) var errors: [ErrorConsoleEntry] = []
+    /// The clock the lines are stamped with, in milliseconds since the epoch
+    public var now: () -> Int64 = { Int64(Date().timeIntervalSince1970 * 1000) }
+
+    public init(game: FakeGame = .demo, frontend: (any IFrontend)? = nil) {
+        self.game = game
+        self.frontend = frontend
+    }
+
+    // MARK: Driving it
+
+    /// Plays these steps to the frontend now, as if the game sent them
+    public func play(_ steps: [FakeOutput]) {
+        for step in steps {
+            play(step)
+        }
+    }
+
+    public func play(_ step: FakeOutput) {
+        switch step {
+        case let .line(text):
+            emitLine(text, isPrompt: false)
+        case let .prompt(text):
+            emitLine(text, isPrompt: true)
+        case let .tail(text):
+            frontend?.tail(text.text, runs: text.runs, isPrompt: false, time: now())
+        case let .status(key, value):
+            frontend?.status(key, value: value)
+        case let .hiddenInput(wanted):
+            hidden = wanted
+            frontend?.hiddenInput(wanted)
+        case let .notify(title, text):
+            frontend?.notify(title: title, text: text, expireMs: 0)
+        case let .announce(text, assertive):
+            frontend?.announce(text, assertive: assertive)
+        case let .attention(ms):
+            frontend?.attention(ms)
+        case let .windows(windows, labels, textBoxes):
+            frontend?.windows(windows, labels: labels, textBoxes: textBoxes)
+        case let .windowLine(window, text):
+            windowRows[window, default: []].append(WindowText.Row(text: text.text, runs: text.runs.map(Self.windowRun)))
+            if let rows = windowText(window, first: -WindowText.recentRows, count: WindowText.recentRows) {
+                frontend?.windowText(window, text: rows)
+            }
+        case let .buttonBars(newBars):
+            bars = newBars
+            frontend?.buttonBars(newBars)
+        case .clear:
+            frontend?.cleared()
+        case .disconnect:
+            drop()
+        }
+    }
+
+    /// A window's fg is always a colour, as IFrontend's WindowText says, so the default is given as light grey
+    private static func windowRun(_ run: ColorRun) -> ColorRun {
+        var run = run
+        if run.fg == -1 {
+            run.fg = ColorRun.rgb(0xC0C0C0)
+        }
+        return run
+    }
+
+    private func emitLine(_ text: FakeText, isPrompt: Bool) {
+        let id = nextLineId
+        nextLineId += 1
+        frontend?.line(text.text, runs: text.runs, isPrompt: isPrompt, time: now(), lineId: id)
+    }
+
+    private func drop() {
+        guard connection == .connected else { return }
+        connection = .disconnected
+        if hidden {
+            hidden = false
+            frontend?.hiddenInput(false)
+        }
+        frontend?.status("connection", value: "disconnected")
+    }
+
+    private func refuse(_ call: String = #function) -> EngineRefusal {
+        calls.append(call)
+        return EngineRefusal("the fake engine has no \(call)")
+    }
+
+    // MARK: IEngine
+
+    public func connectTo(host: String, port: Int, tls: Bool?) {
+        calls.append("connectTo(\(host):\(port))")
+        guard connection == .disconnected else {
+            frontend?.status("connection", value: "error: already connected")
+            return
+        }
+        frontend?.status("connection", value: "connecting \(host):\(port)")
+        connection = .connected
+        login = game.askPassword == nil ? .playing : .name
+        frontend?.status("connection", value: "connected")
+        play(game.greeting)
+    }
+
+    public func send(_ line: String) {
+        guard connection == .connected else {
+            frontend?.status("sendError", value: "not connected")
+            return
+        }
+        sent.append(line)
+        if !line.isEmpty {
+            historyLines.removeAll { $0 == line }
+            historyLines.insert(line, at: 0)
+            frontend?.history(historyLines)
+        }
+        emitLine(FakeText(line, fg: echoColor), isPrompt: false)
+        if login == .name, let ask = game.askPassword {
+            login = .password
+            play(ask)
+            return
+        }
+        play(game.responses[line.trimmingCharacters(in: .whitespaces)] ?? game.otherwise)
+    }
+
+    public func sendHidden(_ line: String) {
+        guard connection == .connected, hidden else {
+            frontend?.status("sendError", value: "input is not hidden")
+            return
+        }
+        sentHidden.append(line)
+        hidden = false
+        frontend?.hiddenInput(false)
+        if login == .password {
+            login = .playing
+            play(game.afterPassword)
+        }
+    }
+
+    public func dismissHidden() {
+        guard hidden else {
+            frontend?.status("sendError", value: "input is not hidden")
+            return
+        }
+        hidden = false
+        frontend?.hiddenInput(false)
+    }
+
+    public func complete(_ text: String, fromHistory: Bool) -> String {
+        guard fromHistory else { return "" }
+        return historyLines.first { $0.hasPrefix(text) } ?? ""
+    }
+
+    public func history() -> [String] { historyLines }
+
+    public func disconnectFromGame() {
+        calls.append("disconnectFromGame")
+        drop()
+    }
+
+    public func runLua(_ code: String) {
+        luaRun.append(code)
+        frontend?.status("luaResult", value: "")
+    }
+
+    public func setScreenSize(columns: Int, rows: Int) {
+        screenSize = Size(width: columns, height: rows)
+    }
+
+    public func link(window: String, id: Int) throws(EngineRefusal) -> ConsoleLink {
+        guard window.isEmpty || window == "main", let link = links[id] else { throw EngineRefusal("unknown") }
+        return link
+    }
+
+    public func followLink(window: String, id: Int, item: Int?) throws(EngineRefusal) {
+        let link = try link(window: window, id: id)
+        if link.disabled {
+            throw EngineRefusal("disabled")
+        }
+        calls.append("followLink(\(id))")
+    }
+
+    public func setMainWindowSize(width: Int, height: Int) throws(EngineRefusal) {
+        mainWindowSize = Size(width: width, height: height)
+    }
+
+    public func setMainWindowDevice(_ device: MainWindowDevice) throws(EngineRefusal) {
+        mainWindowDevice = device
+    }
+
+    public func windowText(_ window: String, first: Int, count: Int) -> WindowText? {
+        guard let rows = windowRows[window] else { return nil }
+        let start = max(0, first < 0 ? rows.count + first : first)
+        let end = min(rows.count, start + max(0, count))
+        return WindowText(lineCount: rows.count, first: start, rows: start < end ? Array(rows[start..<end]) : [])
+    }
+
+    public func placeUserWindow(_ name: String, geometry: Rect, floating: Bool) throws(EngineRefusal) { throw refuse() }
+    public func closeUserWindow(_ name: String) throws(EngineRefusal) { throw refuse() }
+    public func sendWindowCommandLine(_ name: String, text: String) throws(EngineRefusal) { throw refuse() }
+    public func setTextBoxText(_ name: String, text: String) throws(EngineRefusal) -> String { throw refuse() }
+    public func selectFrameTab(_ name: String) throws(EngineRefusal) { throw refuse() }
+    public func followLabelLink(_ label: String, href: String) throws(EngineRefusal) { throw refuse() }
+    public func pointer(window: String, event: PointerEvent) throws(EngineRefusal) { throw refuse() }
+    public func image(path: String, size: Size, frame: Int?) throws(EngineRefusal) -> PngImage { throw refuse() }
+
+    /// Sends the button's name, as the demo's buttons are commands
+    public func pressButton(_ id: Int) throws(EngineRefusal) {
+        func find(_ buttons: [BarButton]) -> BarButton? {
+            for button in buttons {
+                if button.id == id { return button }
+                if let found = find(button.children) { return found }
+            }
+            return nil
+        }
+        guard let button = bars.lazy.compactMap({ find($0.buttons) }).first else { throw EngineRefusal("unknown") }
+        send(button.name)
+    }
+
+    public func activateCommand(_ id: Int) throws(EngineRefusal) { throw refuse() }
+
+    public func pressKey(_ key: Int, modifiers: Int, text: String?) throws(EngineRefusal) -> KeyPressResult { .noBinding }
+
+    public func mapPointer(_ event: PointerEvent) throws(EngineRefusal) { throw refuse() }
+    public func setMapViewOnly(_ viewOnly: Bool) throws(EngineRefusal) { throw refuse() }
+    public func setMapScale(_ scale: Double, density: Double) throws(EngineRefusal) { throw refuse() }
+    public func setAppMapSize(_ size: Size, scale: Double) throws(EngineRefusal) { throw refuse() }
+    public func appMapPointer(_ event: PointerEvent) throws(EngineRefusal) { throw refuse() }
+    public func findRooms(_ text: String) throws(EngineRefusal) -> RoomList { throw refuse() }
+    public func showRoom(_ map: MapTarget, room: Int) throws(EngineRefusal) { throw refuse() }
+    public func moveMap(_ map: MapTarget, pan: Point, zoom: Double, about: Point, seq: Int64) throws(EngineRefusal) { throw refuse() }
+    public func followPlayer(_ map: MapTarget) throws(EngineRefusal) { throw refuse() }
+    public func showMapLevel(_ map: MapTarget, level: Int) throws(EngineRefusal) { throw refuse() }
+    public func showMapArea(_ map: MapTarget, area: Int) throws(EngineRefusal) { throw refuse() }
+    public func roomInfo(_ room: Int) throws(EngineRefusal) -> RoomDetails { throw refuse() }
+    public func walkToRoom(_ room: Int) throws(EngineRefusal) { throw refuse() }
+    public func mapAreas() throws(EngineRefusal) -> [MapAreaInfo] { [] }
+    public func editRoom(_ room: Int, edit: RoomEdit) throws(EngineRefusal) -> RoomDetails { throw refuse() }
+    public func setRoomExit(_ room: Int, direction: String, to: Int, bothWays: Bool) throws(EngineRefusal) -> RoomDetails { throw refuse() }
+    public func lockRoomExit(_ room: Int, direction: String, locked: Bool) throws(EngineRefusal) -> RoomDetails { throw refuse() }
+    public func addRoom(beside: Int, direction: String) throws(EngineRefusal) -> RoomDetails { throw refuse() }
+    public func deleteRoom(_ room: Int) throws(EngineRefusal) { throw refuse() }
+    public func setPlayerRoom(_ room: Int) throws(EngineRefusal) { throw refuse() }
+    public func renameArea(_ area: Int, name: String) throws(EngineRefusal) { throw refuse() }
+    public func mapEnvs() throws(EngineRefusal) -> [MapEnvInfo] { [] }
+    public func downloadMap() throws(EngineRefusal) { throw refuse() }
+    public func cancelMapDownload() throws(EngineRefusal) { throw refuse() }
+    public func answerSecureOffer(_ accept: Bool) throws(EngineRefusal) { throw refuse() }
+
+    public func setScriptsStopped(_ stopped: Bool) throws(EngineRefusal) {
+        guard stopped != scriptsAreStopped else { return }
+        scriptsAreStopped = stopped
+        frontend?.scriptsStopped(stopped)
+    }
+
+    public func setTimeStamps(_ shown: Bool) throws(EngineRefusal) {
+        guard shown != timeStamps else { return }
+        timeStamps = shown
+        frontend?.status("timeStamps", value: shown ? "true" : "false")
+    }
+
+    public func setReplayRecording(_ record: Bool) throws(EngineRefusal) { throw refuse() }
+    public func playReplay(_ path: String) throws(EngineRefusal) { throw refuse() }
+    public func setReplayPaused(_ paused: Bool) throws(EngineRefusal) { throw refuse() }
+    public func stopReplay() throws(EngineRefusal) { throw refuse() }
+    public func changeReplaySpeed(faster: Bool) throws(EngineRefusal) { throw refuse() }
+    public func dropOnMainConsole(paths: [String], text: String, x: Int, y: Int) throws(EngineRefusal) { throw refuse() }
+    public func loadMapFile(_ path: String, cancelAsked: () -> Bool) throws(EngineRefusal) { throw refuse() }
+    public func saveMapFile(_ path: String, cancelAsked: () -> Bool) throws(EngineRefusal) { throw refuse() }
+    public func deleteMap() throws(EngineRefusal) { throw refuse() }
+
+    public func proxy() throws(EngineRefusal) -> Proxy { proxySettings }
+
+    public func setProxy(_ proxy: Proxy) throws(EngineRefusal) {
+        proxySettings = proxy
+    }
+
+    public func settings(_ keys: [String]) throws(EngineRefusal) -> [String: Variant] {
+        configValues.filter { keys.contains($0.key) }
+    }
+
+    /// Takes a key that configValues already holds, with a value of the same kind
+    public func setSettings(_ values: [String: Variant]) throws(EngineRefusal) -> [String: String] {
+        var refused: [String: String] = [:]
+        for (key, value) in values {
+            guard let old = configValues[key] else {
+                refused[key] = "unknown key"
+                continue
+            }
+            switch (old, value) {
+            case (.bool, .bool), (.double, .double), (.string, .string):
+                configValues[key] = value
+            default:
+                refused[key] = "wrong type"
+            }
+        }
+        return refused
+    }
+
+    public func scriptItems(_ kind: ScriptItemKind) throws(EngineRefusal) -> [ScriptItemInfo] { [] }
+    public func scriptItem(_ kind: ScriptItemKind, item: Int) throws(EngineRefusal) -> [String: Variant] { throw refuse() }
+    public func addScriptItem(_ kind: ScriptItemKind, parent: Int, position: Int, folder: Bool, name: String) throws(EngineRefusal) -> Int { throw refuse() }
+    public func editScriptItem(_ kind: ScriptItemKind, item: Int, fields: [String: Variant]) throws(EngineRefusal) { throw refuse() }
+    public func enableScriptItem(_ kind: ScriptItemKind, item: Int, enabled: Bool) throws(EngineRefusal) { throw refuse() }
+    public func moveScriptItem(_ kind: ScriptItemKind, item: Int, parent: Int, position: Int) throws(EngineRefusal) { throw refuse() }
+    public func deleteScriptItem(_ kind: ScriptItemKind, item: Int) throws(EngineRefusal) { throw refuse() }
+
+    public func searchScriptItems(_ text: String, caseSensitive: Bool, wholeWord: Bool, limit: Int) throws(EngineRefusal) -> ScriptSearch {
+        ScriptSearch()
+    }
+
+    public func variables(_ path: [VariableKey], showHidden: Bool) throws(EngineRefusal) -> Variables { throw refuse() }
+    public func packages() throws(EngineRefusal) -> [PackageInfo] { [] }
+    public func installPackage(_ path: String) throws(EngineRefusal) { throw refuse() }
+    public func uninstallPackage(_ name: String) throws(EngineRefusal) { throw refuse() }
+    public func checkLua(_ code: String) -> LuaProblem? { nil }
+
+    /// Adds an entry to the error console, as a Lua error would, and tells the frontend
+    public func addError(_ message: String) {
+        let entry = ErrorConsoleEntry(n: Int64(errors.count + 1), at: now(), message: message)
+        errors.append(entry)
+        frontend?.errorConsoleEntry(entry)
+    }
+
+    public func errorConsole() -> [ErrorConsoleEntry] { errors }
+
+    public func clearErrorConsole() {
+        errors.removeAll()
+        frontend?.errorConsoleCleared()
+    }
+}
