@@ -28,7 +28,7 @@ Status is "not started", "in progress", "done" or "not on iOS" (with why).
 
 | Command suggestions, their session and pinned commands | `:suggest` (all of it) as `MudletSuggest` | done | 9e9427083c |
 | Script windows' state and layout | `:protocol` `ScriptWindows`, `WindowLayout` | not started | |
-| Labels: style sheet, rich text, links, gauges | `:protocol` `LabelStyle`, `RichText`, `LabelLink`, `Gauge` | done but for gauges, in the Windows PR | 9e9427083c |
+| Labels: style sheet, rich text | `:protocol` `LabelStyle`, `RichText` (`LabelLink` and `Gauge` are #22's) | done | 9e9427083c |
 | Button bars, button style, commands' menu | `:protocol` `ButtonBarLayout`, `CommandMenu` | done | 9e9427083c |
 | Button style sheets | `:protocol` `ButtonStyle` | done | 9e9427083c |
 | Map fit, zoom notches, map behind text | `:protocol` `MapFit`, `ZoomNotches`, `MapBehindText` | done | 9e9427083c |
