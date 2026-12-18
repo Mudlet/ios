@@ -78,13 +78,15 @@ public final class PasswordStore {
         kind.prefix + profile.lowercased()
     }
 
-    public func has(_ profile: String, _ kind: Kind = .game) -> Bool {
-        (try? items.secret(Self.account(profile, kind))) != nil
+    /// Whether a password is stored; throws while the Keychain cannot be read, as before the device's first unlock,
+    /// which is not "none".
+    public func has(_ profile: String, _ kind: Kind = .game) throws(SecretItemsError) -> Bool {
+        try password(profile, kind) != nil
     }
 
-    /// The stored password, or nil, as when the Keychain is locked before the device's first unlock.
-    public func password(_ profile: String, _ kind: Kind = .game) -> String? {
-        (try? items.secret(Self.account(profile, kind))) ?? nil
+    /// The stored password, or nil for none; throws while it cannot be read now.
+    public func password(_ profile: String, _ kind: Kind = .game) throws(SecretItemsError) -> String? {
+        try read { try items.secret(Self.account(profile, kind)) }
     }
 
     /// Every stored password, the proxies' too, for a problem report to take out of what it sends; nil if any of them
@@ -93,22 +95,46 @@ public final class PasswordStore {
         guard let accounts = try? items.accounts() else { return nil }
         var all: [String] = []
         for account in accounts {
-            guard let secret = (try? items.secret(account)) ?? nil else { return nil }
-            all.append(secret)
+            do {
+                // One forgotten since the list was read is no failure
+                if let secret = try items.secret(account) { all.append(secret) }
+            } catch {
+                return nil
+            }
         }
         return all
     }
 
-    /// False if it could not be stored.
+    /// False if it could not be stored. An empty one is none, as `ProfilePasswords` has it, so it is forgotten.
     @discardableResult
     public func set(_ profile: String, _ password: String, _ kind: Kind = .game) -> Bool {
-        (try? items.setSecret(password, for: Self.account(profile, kind))) != nil
+        guard !password.isEmpty else { return forget(profile, kind) }
+        return (try? items.setSecret(password, for: Self.account(profile, kind))) != nil
     }
 
     /// False if it could not be removed.
     @discardableResult
     public func forget(_ profile: String, _ kind: Kind = .game) -> Bool {
         (try? items.removeSecret(Self.account(profile, kind))) != nil
+    }
+
+    /// Forgets every one: the Keychain keeps them when the app is deleted, so the app forgets them as it first runs
+    /// with no profile of its own, lest a new profile of an old name be given the old game's password. False if any is
+    /// left.
+    @discardableResult
+    public func forgetAll() -> Bool {
+        guard let accounts = try? items.accounts() else { return false }
+        return accounts.allSatisfy { (try? items.removeSecret($0)) != nil }
+    }
+
+    private func read<T>(_ body: () throws -> T) throws(SecretItemsError) -> T {
+        do {
+            return try body()
+        } catch let error as SecretItemsError {
+            throw error
+        } catch {
+            throw SecretItemsError(status: 0)
+        }
     }
 }
 

@@ -406,4 +406,6 @@ main console's links", "A mouse on the text" and "Searching the game's text"):
 which the app gives `IEngineControl.openProfile` and the engine never keeps, as Android's does. Android seals them
 with a key in its KeyStore in a file its backups leave out; here each is a Keychain item (`KeychainSecrets`) kept on
 this device only and readable after its first unlock, so a backup or a new phone does not carry them and a game
-reconnecting behind the lock screen can still read its own. Names match ignoring case, as the engine's do.
+reconnecting behind the lock screen can still read its own. Unlike Android's file, the Keychain keeps them when the
+app is deleted, so the app forgets them all (`forgetAll`) as it first runs with no profile of its own. Names match
+ignoring case, as the engine's do; reading throws while the Keychain is locked, which is not "no password".
