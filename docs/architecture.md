@@ -98,6 +98,10 @@ do apart from their screens, ported from Android's `ui/scripts/`, `ScriptItemsCl
   `ScriptNotice`s for the screen to offer one at a time.
 - `LuaVariables` reads the Variables view's tables as they open, and `rows(query:)` lays them out. The engine gives a
   table's members all at once, so "Show more" pages them here, 500 at a time, as Android's engine does.
+- `TriggerFromLine` makes a trigger's pattern from a line of the game's text, each word fixed, captured or optional:
+  a substring or an exact match while every word is fixed, else a Perl regex of only what PCRE and ICU read alike,
+  which `captures(_:)` tries here, as Mudlet will. `ScriptLibrary.addTrigger(name:pattern:)` makes it and saves its
+  pattern at once, so it runs.
 - `ErrorConsole` keeps the entries within the engine's caps, as the app's `IFrontend` passes on new ones, and counts
   the errors not yet seen for the library's badge.
 
