@@ -83,7 +83,6 @@ release) becomes a skill of its own, added to this list.
 
 
 
-
   - `UserDefaults.standard`: each `AppSetting` by its key, which is Android's (`theStoredNamesAreAndroidsAndUnchanged`
     lists them), holding a `Bool`, an `Int` (a colour as `0xRRGGBB`), a `String`, or for a `SettingChoice` its raw
     value, Android's constant name; and `gamesAwaitingDefaults`, the names of the games added in the app not yet given
