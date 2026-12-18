@@ -32,15 +32,6 @@ final class InputUITests: UITestCase {
         return XCTWaiter().wait(for: [shown], timeout: 5) == .completed
     }
 
-    // Each issue the audit finds is logged with its element, which its own message does not name
-    @MainActor
-    private func audit(_ app: XCUIApplication) throws {
-        try app.performAccessibilityAudit { issue in
-            print("audit: \(issue.compactDescription): \(issue.element?.debugDescription ?? "no element")")
-            return false
-        }
-    }
-
     @MainActor
     private func logIn(_ app: XCUIApplication) {
         send(app, "Ann")
