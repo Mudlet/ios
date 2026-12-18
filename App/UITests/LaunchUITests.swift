@@ -39,6 +39,11 @@ final class LaunchUITests: XCTestCase {
         screenshot.name = name
         screenshot.lifetime = .keepAlways
         add(screenshot)
-        try app.performAccessibilityAudit()
+        // The navigation bar's text size is UIKit's, which caps it
+        let bars = app.navigationBars.allElementsBoundByIndex.map(\.frame)
+        try app.performAccessibilityAudit { issue in
+            guard issue.auditType == .dynamicType, let element = issue.element else { return false }
+            return bars.contains { $0.contains(element.frame) }
+        }
     }
 }
