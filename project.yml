@@ -3,7 +3,7 @@ name: Mudlet
 options:
   bundleIdPrefix: org.mudlet
   deploymentTarget:
-    iOS: "17.0"
+    iOS: "18.0"
   xcodeVersion: "26.5"
   developmentLanguage: en
   createIntermediateGroups: true

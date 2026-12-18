@@ -9,7 +9,7 @@ Coding agents' instructions are in [`docs/ai-instructions.md`](docs/ai-instructi
 | Where | What |
 |---|---|
 | `project.yml` | XcodeGen's spec for `Mudlet.xcodeproj`: the app, its unit tests and its UI tests, and the `Mudlet` scheme. The project is generated, never committed |
-| `App/Sources/` | The app: SwiftUI, iPhone and iPad, iOS 17 and later |
+| `App/Sources/` | The app: SwiftUI, iPhone and iPad, iOS 18 and later (Qt 6.12's floor: "Support the oldest iOS" in `docs/ai-instructions.md`) |
 | `App/Resources/` | `Localizable.xcstrings`, the app's text; `Assets.xcassets`, the app icon ([`docs/app-icon.md`](docs/app-icon.md)) and the accent colour |
 | `App/Tests/` | The unit tests (Swift Testing), run in the app |
 | `App/UITests/` | The UI tests (XCTest): each screen in the largest text size, double-length strings and right to left, with an accessibility audit and a screenshot |
@@ -19,7 +19,8 @@ Coding agents' instructions are in [`docs/ai-instructions.md`](docs/ai-instructi
 
 ## Setting up
 
-A Mac with Xcode 26.5 (CI's, `XCODE` in `app.yml`) and its iOS 26.5 simulators, and from Homebrew or their
+A Mac with Xcode 26.5 (CI's, `XCODE` in `app.yml`) and its iOS 26.5 simulators (CI's runner has no iOS 18 runtime,
+the deployment target's, so the oldest iOS is tested on a device or a Mac that has it), and from Homebrew or their
 releases:
 
 - [XcodeGen](https://github.com/yonaskolb/XcodeGen) 2.49.0, which makes the Xcode project;
