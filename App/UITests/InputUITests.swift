@@ -32,6 +32,19 @@ final class InputUITests: UITestCase {
         return XCTWaiter().wait(for: [shown], timeout: 5) == .completed
     }
 
+    // What the audit's "Element has no description" is about: each element that can be hit and has no label, kept
+    // with the run's attachments, as the audit's own message does not name it
+    @MainActor
+    private func noteUnlabelled(_ app: XCUIApplication, named name: String) {
+        let unlabelled = app.descendants(matching: .any).allElementsBoundByIndex
+            .filter { $0.exists && $0.isHittable && $0.label.isEmpty && $0.elementType != .other }
+            .map { "\($0.elementType.rawValue) id='\($0.identifier)' \($0.frame)" }
+        let note = XCTAttachment(string: unlabelled.joined(separator: "\n"))
+        note.name = "unlabelled-" + name
+        note.lifetime = .keepAlways
+        add(note)
+    }
+
     @MainActor
     private func logIn(_ app: XCUIApplication) {
         send(app, "Ann")
@@ -45,8 +58,15 @@ final class InputUITests: UITestCase {
         logIn(app)
         send(app, "look")
         send(app, "score")
+        XCTAssertTrue(app.buttons["Previous command"].isEnabled, "the history has the commands sent")
         app.buttons["Previous command"].tap()
-        XCTAssertTrue(showsLine(app, "score"), "the field holds \(input(app).value ?? "nothing")")
+        if !showsLine(app, "score") {
+            let tree = XCTAttachment(string: app.debugDescription)
+            tree.name = "history-field-tree"
+            tree.lifetime = .keepAlways
+            add(tree)
+            XCTFail("the field holds \(input(app).value ?? "nothing")")
+        }
         app.buttons["Previous command"].tap()
         XCTAssertTrue(showsLine(app, "look"), "the field holds \(input(app).value ?? "nothing")")
         app.buttons["Next command"].tap()
@@ -72,6 +92,7 @@ final class InputUITests: UITestCase {
         let row = app.buttons["look"].firstMatch
         XCTAssertTrue(row.waitForExistence(timeout: 10))
         screenshot(app, named: "history-sheet")
+        noteUnlabelled(app, named: "history-sheet")
         try audit(app)
 
         row.press(forDuration: 1)
