@@ -101,8 +101,13 @@ enum TextUnits {
         caseMapped(unit) { $0.lowercaseMapping }
     }
 
+    /// Kotlin's Char.uppercaseChar(): one unit's simple mapping, which is the full one where that is one unit, else the
+    /// unit itself (ß stays ß, where its full mapping is SS)
     static func uppercase(_ unit: UInt16) -> UInt16 {
-        caseMapped(unit) { $0.uppercaseMapping }
+        guard !UTF16.isSurrogate(unit), let scalar = Unicode.Scalar(UInt32(unit)) else { return unit }
+        let mapped = scalar.properties.uppercaseMapping.unicodeScalars
+        guard mapped.count == 1, let only = mapped.first, only.value <= 0xFFFF else { return unit }
+        return UInt16(only.value)
     }
 
     private static func caseMapped(_ unit: UInt16, _ mapping: (Unicode.Scalar.Properties) -> String) -> UInt16 {

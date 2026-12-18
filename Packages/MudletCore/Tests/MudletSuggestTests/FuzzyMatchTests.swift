@@ -39,3 +39,10 @@ struct FuzzyMatchTests {
         #expect(abs(try score("gco", "get scan coins") - 15) < 1e-9)
     }
 }
+
+// Java's Character.toUpperCase('ß') is ß, as its full mapping SS is two units: ß is not s in any case
+@Test func anEszettIsNoS() {
+    #expect(!TextUnits.sameIgnoringCase(0xDF, 0x73))
+    #expect(FuzzyMatch.score("s", "ß") == nil)
+    #expect(TextUnits.lowercase(0x130) == 0x69)
+}
