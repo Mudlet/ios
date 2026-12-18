@@ -82,6 +82,7 @@ jobs:
         run: xcodegen generate
 
       - name: Build for testing
+        id: build
         run: |
           set -o pipefail
           xcodebuild build-for-testing -project Mudlet.xcodeproj -scheme Mudlet \
@@ -92,7 +93,7 @@ jobs:
         run: App/Scripts/ci-test.sh iphone "platform=iOS Simulator,name=iPhone 17,OS=$SIMULATOR_OS"
 
       - name: Tests on an iPad
-        if: success() || failure()
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
         run: App/Scripts/ci-test.sh ipad "platform=iOS Simulator,name=iPad (A16),OS=$SIMULATOR_OS"
 
       - name: Upload the screenshots
