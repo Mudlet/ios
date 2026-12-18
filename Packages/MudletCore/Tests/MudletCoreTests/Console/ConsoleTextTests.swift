@@ -1,0 +1,93 @@
+import Testing
+@testable import MudletCore
+
+struct ConsoleTextTests {
+    // Android's BlinkTextTest: blinking text as desktop Mudlet draws it, pulsing with "Blinking text" on, steady in
+    // italics with it off
+    private let runs = [ColorRun(start: 0, length: 4, attributes: .blink), ColorRun(start: 5, length: 4, attributes: .fastBlink)]
+
+    private func spanAt(_ spans: [ConsoleSpan], _ index: Int) -> ConsoleSpan? {
+        let found = spans.filter { index >= $0.start && index < $0.end }
+        return found.count == 1 ? found[0] : nil
+    }
+
+    @Test func aPulseRunsFromWholeToFaintAndBack() {
+        #expect(abs(ConsoleText.blinkOpacity(0, fast: false) - 1) < 1e-6)
+        #expect(abs(ConsoleText.blinkOpacity(1000, fast: false) - 0.4) < 1e-6)
+        #expect(abs(ConsoleText.blinkOpacity(500, fast: false) - 0.7) < 1e-6)
+        #expect(abs(ConsoleText.blinkOpacity(2000, fast: false) - 1) < 1e-6)
+        #expect(abs(ConsoleText.blinkOpacity(500, fast: true) - 0.4) < 1e-6)
+        #expect(abs(ConsoleText.blinkOpacity(1000, fast: true) - 1) < 1e-6)
+    }
+
+    @Test func onlyALineWithABlinkingRunBlinks() {
+        #expect(ConsoleText.blinks(runs))
+        #expect(!ConsoleText.blinks([ColorRun(start: 0, length: 5)]))
+    }
+
+    @Test func pulsingTextFadesAndSteadyTextIsItalic() {
+        let pulsing = ConsoleText.spans(runs, length: 15, blinkMs: 500)
+        #expect(abs((spanAt(pulsing, 0)?.foreground.alpha ?? 0) - 0.7) < 0.01)
+        #expect(abs((spanAt(pulsing, 5)?.foreground.alpha ?? 0) - 0.4) < 0.01)
+        #expect(spanAt(pulsing, 0)?.italic == false)
+
+        let steady = ConsoleText.spans(runs, length: 15)
+        #expect(spanAt(steady, 0)?.foreground.alpha == 1)
+        #expect(spanAt(steady, 0)?.italic == true)
+        #expect(spanAt(steady, 5)?.italic == true)
+    }
+
+    // What ui/AnsiText.kt draws, which Android has no test of its own for
+
+    @Test func thePaletteTheCubeAndTheGreys() {
+        #expect(ConsoleText.ansiColor(1) == ConsoleColor(rgb: 0xCD0000))
+        // Black is lifted to dark grey
+        #expect(ConsoleText.ansiColor(0) == ConsoleColor(rgb: 0x5C5C5C))
+        #expect(ConsoleText.ansiColor(16) == ConsoleColor(rgb: 0x000000))
+        #expect(ConsoleText.ansiColor(196) == ConsoleColor(rgb: 0xFF0000))
+        #expect(ConsoleText.ansiColor(231) == ConsoleColor(rgb: 0xFFFFFF))
+        #expect(ConsoleText.ansiColor(67) == ConsoleColor(rgb: 0x5F87AF))
+        #expect(ConsoleText.ansiColor(232) == ConsoleColor(rgb: 0x080808))
+        #expect(ConsoleText.ansiColor(255) == ConsoleColor(rgb: 0xEEEEEE))
+        #expect(ConsoleText.ansiColor(300) == ConsoleColor(rgb: 0xEEEEEE))
+    }
+
+    @Test func runsTakeTheConsolesColoursWhereTheySetNone() {
+        let colors = ConsoleColors(foreground: ConsoleColor(rgb: 0x00FF00), background: ConsoleColor(rgb: 0x101010))
+        let spans = ConsoleText.spans([ColorRun(start: 0, length: 2), ColorRun(start: 2, length: 3, fg: ColorRun.rgb(0x123456), bg: 4)], length: 5, colors: colors)
+        #expect(spans == [
+            ConsoleSpan(start: 0, end: 2, foreground: ConsoleColor(rgb: 0x00FF00)),
+            ConsoleSpan(start: 2, end: 5, foreground: ConsoleColor(rgb: 0x123456), background: ConsoleColor(rgb: 0x2060EE)),
+        ])
+    }
+
+    @Test func textInTheConsolesBackgroundIsLiftedToShow() {
+        let black = ConsoleSpan(start: 0, end: 1, foreground: ConsoleColor(rgb: 0x5C5C5C))
+        #expect(ConsoleText.spans([ColorRun(start: 0, length: 1, fg: ColorRun.rgb(0))], length: 1) == [black])
+        // On a background of its own it shows as it is
+        let onWhite = ConsoleText.spans([ColorRun(start: 0, length: 1, fg: ColorRun.rgb(0), bg: 15)], length: 1)
+        #expect(onWhite.first?.foreground == ConsoleColor(rgb: 0))
+    }
+
+    @Test func reverseSwapsAndConcealedHides() {
+        let reversed = ConsoleText.spans([ColorRun(start: 0, length: 1, fg: 1, attributes: .reverse)], length: 1)
+        #expect(reversed.first?.foreground == ConsoleColors.defaultBackground)
+        #expect(reversed.first?.background == ConsoleColor(rgb: 0xCD0000))
+        let concealed = ConsoleText.spans([ColorRun(start: 0, length: 1, fg: 1, attributes: .concealed)], length: 1)
+        #expect(concealed.first?.foreground == .transparent)
+        let onBlue = ConsoleText.spans([ColorRun(start: 0, length: 1, fg: 1, bg: 4, attributes: .concealed)], length: 1)
+        #expect(onBlue.first?.foreground == ConsoleColor(rgb: 0x2060EE))
+    }
+
+    @Test func stylesAndARunPastTheTextsEnd() {
+        let spans = ConsoleText.spans([ColorRun(start: 1, length: 10, attributes: [.bold, .italic, .underline, .strikeOut]), ColorRun(start: 9, length: 2)], length: 4)
+        #expect(spans == [ConsoleSpan(start: 1, end: 4, foreground: ConsoleColors.defaultForeground, bold: true, italic: true, underline: true, strikeOut: true)])
+    }
+
+    @Test func theConsoleColoursStatus() {
+        #expect(ConsoleColors.of("#112233 #a0B0c0") == ConsoleColors(foreground: ConsoleColor(rgb: 0x112233), background: ConsoleColor(rgb: 0xA0B0C0)))
+        for bad in [nil, "", "#112233", "#11223 #a0b0c0", "112233 #a0b0c0", "#112233  #a0b0c0", "#11223g #a0b0c0", "#112233 #a0b0c0 "] {
+            #expect(ConsoleColors.of(bad) == ConsoleColors(), "\(String(describing: bad))")
+        }
+    }
+}
