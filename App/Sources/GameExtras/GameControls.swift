@@ -21,11 +21,11 @@ struct GameControls: View {
 
     var body: some View {
         Section {
-            Toggle(isOn: Binding(get: { scriptsStopped }, set: onScriptsStopped)) {
+            Toggle(isOn: Binding(get: { scriptsStopped }, set: { onScriptsStopped($0) })) {
                 Text(.gameEmergencyStop)
                 Text(scriptsStopped ? LocalizedStringResource.gameEmergencyStopOn : .gameEmergencyStopOff)
             }
-            Toggle(isOn: Binding(get: { recording }, set: onRecording)) {
+            Toggle(isOn: Binding(get: { recording }, set: { onRecording($0) })) {
                 Text(.gameRecordReplay)
                 Text(recording ? LocalizedStringResource.gameRecordReplayOn : .gameRecordReplayOff)
             }
@@ -37,7 +37,7 @@ struct GameControls: View {
                 }
                 .accessibilityIdentifier("playReplay")
             }
-            Toggle(isOn: Binding(get: { timeStamps }, set: onTimeStamps)) {
+            Toggle(isOn: Binding(get: { timeStamps }, set: { onTimeStamps($0) })) {
                 Text(.gameTimeStamps)
             }
         }
