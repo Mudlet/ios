@@ -283,7 +283,10 @@ public final class FakeEngine: IEngine {
 
     public func activateCommand(_ id: Int) throws(EngineRefusal) { throw refuse() }
 
-    public func pressKey(_ key: Int, modifiers: Int, text: String?) throws(EngineRefusal) -> KeyPressResult { .noBinding }
+    public func pressKey(_ key: Int, modifiers: Int, text: String?) throws(EngineRefusal) -> KeyPressResult {
+        calls.append("pressKey(\(key), \(modifiers), \(text ?? "nil"))")
+        return .noBinding
+    }
 
     public func mapPointer(_ event: PointerEvent) throws(EngineRefusal) { throw refuse() }
     public func setMapViewOnly(_ viewOnly: Bool) throws(EngineRefusal) { guard let map else { throw refuse() }; map.setMapViewOnly(viewOnly) }

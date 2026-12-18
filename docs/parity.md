@@ -64,11 +64,10 @@ Status is "not started", "in progress", "done" or "not on iOS" (with why).
 | Settings model, a game's own settings and the defaults a new game is given | `:app` `data/Settings.kt`, `ui/ProfileSession.kt` (settings) | done: not Android's wallpaper colours, test builds or script editor designs, which iOS has not, nor its note of the games from before the input line could keep a command, as iOS has no such players | 9e9427083c |
 | Profile list logic | `:app` `ui/profiles/` | not started | |
 | Which "new game text" notifications show while the app is away, and the notifications' names | `:protocol` `GameNotices.kt`, `:engine-service` `EngineNotifications.kt` (channels) | done: posting them is not started | 9e9427083c |
-
 | The profiles' passwords | `:app` `data/PasswordStore.kt` | done: in the Keychain, not a sealed file | 9e9427083c |
-
 | Several games at once: order, front, unread lines, attention | `native/enginehost/ControlBridge.cpp` (`openProfiles`, `markSeen`), `:app` `ui/EngineClient.kt` | done: the switcher's screens are not started | 9e9427083c |
-| Input history | `:app` `ui/game/` | not started | |
+| Input history, log files, Sound button, replay and dropped files' copies | `:app` `ui/game/InputLine.kt`, `SoundButton.kt`, `ReplayPlayback.kt`, `ReplayRecording.kt`, `ConsoleFileDrop.kt`, `data/LogFiles.kt` | done | 9e94270 |
+| Movement pad: keys, swipes, diagonals, place over the text, the mapper's words | `:app` `ui/game/MovementKeys.kt`, `PadDiagonals.kt`, `PadPlace.kt`, `ui/MapperDirections.kt` | done | 9e94270 |
 | Search bar state, mouse wheel and right click, the main console's links | `:protocol` `Mouse.kt`, `:app` `ui/game/ConsoleSearch.kt`, `ConsoleLinksClient` | done | 9e94270 |
 | Script library, Lua field, Variables view and error console logic | `:app` `ui/scripts/ScriptTree.kt`, `LuaEditing.kt`, `ScriptItemsClient.kt`, `VariablesClient.kt`, `ErrorConsoleClient.kt`, `:protocol` `Variables.kt` | done | 9e94270 |
 
@@ -89,7 +88,7 @@ Status is "not started", "in progress", "done" or "not on iOS" (with why).
 | Emergency stop and replays | not started |
 | Telnet links | not started |
 | Connection security: TLS, secure port, proxy | not started |
-| Movement pad | not started |
+| Movement pad | in progress: the logic is in `Packages/MudletCore/Sources/MudletCore/Input`; the screens are not started |
 | Translations | not started |
 | Help and first steps | not started |
 | Report a problem | not started |
