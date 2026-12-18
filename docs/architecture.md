@@ -143,3 +143,12 @@ platforms, as its fonts and its TLS backend, would only show there. Mudlet's own
 **What an older Qt would give:** Qt 6.10 or 6.11 gives no device that iOS 18 does not reach, only players who have
 not updated. Qt 6.8.3 adds the iPhone 8, 8 Plus and X (2017), for a Qt with no more open-source fixes and a split
 from Android's engine. The engine stays on 6.12 until the user decides otherwise.
+
+## Notifications
+
+`Packages/MudletCore/Sources/MudletCore/Profiles/GameNotices.swift` decides the "new game text" notifications, as
+Android's `GameNotices` does: while the app is away, a game that asks for the player (Mudlet's "Notify on new data", a
+script's `alert()`, the game's bell, each an `IFrontend.attention`) gets one notification, which then follows its
+unread count, with its newest line only when the player allows game text on notifications; coming back takes them all
+away. A script's `showNotification()` (`IFrontend.notify`) is a tell. `GameNotificationNames` has the categories,
+Android's channels' ids, and the identifiers, which iOS keeps.
