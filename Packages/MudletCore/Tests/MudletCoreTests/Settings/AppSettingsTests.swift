@@ -133,6 +133,11 @@ import Testing
         #expect(AppSetting.mapExitSize.value(fromMudlet: .double(12.5)) == 4)
         #expect(AppSetting.mapExitSize.value(fromMudlet: .double(3)) == 11)
         #expect(AppSetting.mapExitSize.value(fromMudlet: .double(0)) == nil)
+        // A script may set any number: one past what an Int holds is the nearest end too
+        #expect(AppSetting.borderTop.value(fromMudlet: .double(1e300)) == 1_000_000)
+        #expect(AppSetting.borderTop.value(fromMudlet: .double(-1e300)) == -1_000_000)
+        #expect(AppSetting.borderTop.value(fromMudlet: .double(.infinity)) == nil)
+        #expect(AppSetting.mapExitSize.value(fromMudlet: .double(1e-320)) == 11)
     }
 
     @Test func theAppsOwnDefaultThatIsNotMudletsCountsAsTheGamesOwn() {

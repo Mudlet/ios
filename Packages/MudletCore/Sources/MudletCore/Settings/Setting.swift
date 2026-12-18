@@ -122,7 +122,7 @@ extension Setting where Value == Int {
             decode: decodeInt,
             encode: { $0 },
             toMudlet: { .double(Double($0)) },
-            fromMudlet: { mudletNumber($0).flatMap { $0.isFinite ? Int($0.rounded()).clamped(to: range) : nil } }
+            fromMudlet: { mudletNumber($0).flatMap { $0.isFinite ? wholeNumber($0, within: range) : nil } }
         )
     }
 
@@ -138,7 +138,7 @@ extension Setting where Value == Int {
             toMudlet: { .double(50.0 / Double($0)) },
             fromMudlet: { variant in
                 guard let pen = mudletNumber(variant), pen.isFinite, pen > 0 else { return nil }
-                return Int((50 / pen).rounded()).clamped(to: range)
+                return wholeNumber(50 / pen, within: range)
             }
         )
     }
@@ -213,6 +213,12 @@ public func parseColourName(_ name: String) -> Int? {
 private func decodeInt(_ stored: Any) -> Int? {
     if let int = stored as? Int { return int }
     return (stored as? NSNumber)?.intValue
+}
+
+// Clamped before the conversion, which traps for a number past what an Int holds; a script may set any
+private func wholeNumber(_ number: Double, within range: ClosedRange<Int>) -> Int? {
+    guard !number.isNaN else { return nil }
+    return Int(number.rounded().clamped(to: Double(range.lowerBound)...Double(range.upperBound)))
 }
 
 private func mudletNumber(_ variant: Variant) -> Double? {

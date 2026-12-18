@@ -26,17 +26,21 @@ public final class ProfileSettings {
 
     /// As the profile loads: a game added in the app is first given the app's values that are not what Mudlet starts a
     /// profile with (those the player changed, and the app's own defaults where they differ), then all are read. For
-    /// the rest the game keeps Mudlet's, some of which Mudlet picks for the game.
-    public func loaded() throws(EngineRefusal) {
+    /// the rest the game keeps Mudlet's, some of which Mudlet picks for the game. Returns the keys it did not take,
+    /// with why, which it is not offered again, as on Android.
+    @discardableResult
+    public func loaded() throws(EngineRefusal) -> [String: String] {
+        var refused: [String: String] = [:]
         if app.awaitsDefaults(name) {
             let own = AppSetting.mudletSettings.filter(app.differsFromMudlets)
             if !own.isEmpty {
-                _ = try engine.setSettings(
+                refused = try engine.setSettings(
                     Dictionary(uniqueKeysWithValues: own.map { ($0.key, app.mudletValue(of: $0)) }))
             }
             app.setAwaitsDefaults(name, false)
         }
         try refresh()
+        return refused
     }
 
     /// Reads this game's settings again, as a script may have changed them.
@@ -65,16 +69,18 @@ public final class ProfileSettings {
     }
 
     private func give(_ given: [String: Variant]) throws(EngineRefusal) {
+        let before = values
         let refused = try engine.setSettings(given)
-        let taken = given.keys.filter { refused[$0] == nil }
         for (key, value) in try engine.settings(Array(given.keys)) {
             values[key] = value
         }
-        if isConnected && taken.contains(where: AppSetting.readAsItConnects.contains) {
+        let changed = given.keys.filter { values[$0] != before[$0] }
+        if isConnected && changed.contains(where: AppSetting.readAsItConnects.contains) {
             settingAwaitsConnection = true
         }
-        if let (key, why) = refused.min(by: { $0.key < $1.key }) {
-            throw EngineRefusal("\(key): \(why)")
+        if !refused.isEmpty {
+            throw EngineRefusal(
+                refused.sorted { $0.key < $1.key }.map { "\($0.key): \($0.value)" }.joined(separator: "; "))
         }
     }
 }

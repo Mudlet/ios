@@ -70,6 +70,17 @@ import Testing
             try game.change(AppSetting.msp, to: false)
         }
         #expect(game.value(AppSetting.msp) == true)
+        engine.configValues["enableMXP"] = .string("not a switch")
+        #expect(throws: EngineRefusal("enableMSP: wrong type; enableMXP: wrong type")) {
+            try game.reset([AppSetting.mxp, AppSetting.msp, AppSetting.gmcp])
+        }
+    }
+
+    @Test func whatANewGameDidNotTakeIsSaid() throws {
+        app.setAwaitsDefaults("Achaea", true)
+        engine.configValues["consoleBufferSize"] = nil
+        #expect(try game.loaded() == ["consoleBufferSize": "unknown key"])
+        #expect(!app.awaitsDefaults("Achaea"))
     }
 
     @Test func resetPutsBackWhatMudletStartsAProfileWith() throws {
@@ -87,6 +98,10 @@ import Testing
         #expect(!game.settingAwaitsConnection)
         game.isConnected = true
         try game.change(AppSetting.mapRoomSize, to: 3)
+        #expect(!game.settingAwaitsConnection)
+        // Given what it already holds, nothing waits
+        try game.change(AppSetting.gmcp, to: false)
+        try game.reset([AppSetting.mssp])
         #expect(!game.settingAwaitsConnection)
         try game.change(AppSetting.gmcp, to: true)
         #expect(game.settingAwaitsConnection)
