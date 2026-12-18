@@ -47,7 +47,7 @@ Status is "not started", "in progress", "done" or "not on iOS" (with why).
 | Sound, music, text to speech | not started |
 | Map, map files, map settings, areas, map download | not started |
 | Script editor, error console, variables | in progress: the logic is in `Packages/MudletCore/Sources/MudletCore/Scripts`; the screens are not started. Android's other editor designs (Workbench, One page, Recipes) are not ported; the current one comes first |
-| Package manager | not started |
+| Package manager | in progress: the logic is in `Packages/MudletCore/Sources/MudletCore/Scripts/Packages` (Android 9e94270); the screen is not started. Not yet: modules |
 | Lua functions that need the app (clipboard, file dialog, web pages, speech) | not started |
 | Emergency stop and replays | not started |
 | Telnet links | not started |

@@ -119,6 +119,18 @@ as pages; with what to tell Mudlet (`mainWindowSize`, `placements`, `device`) as
 `CharWidth` narrows Mudlet's character width down from the grids `mainArea` gives, which sets the scale. Unlike
 Android's, a scroll box's content is not capped: SwiftUI has no limit like Compose's `Constraints`.
 
+`Scripts/Packages` is the package manager's logic (Android's `PackagesClient`, `PackageRepositoryClient` and
+`data/PackageRepository.kt`): `PackageManager` lists, installs (a file, or a repository download replacing the
+installed one) and removes the profile's packages over `IEngine`, the app's `IFrontend` passing on `packagesChanged`
+and `packageInstalled`; `PackageRepositoryBrowser` reads Mudlet's repository index `mpkg.packages.json` from the
+profile's folder, where desktop and the mpkg package keep it, downloads it when there is none or on Refresh, and keeps
+a download only when it is a JSON object with a `packages` array. An installed package is the repository's when its
+name and author match, as desktop's `matchesRepositoryPackage`, and has an update when the repository's version is
+later as `QVersionNumber` compares them. `PackageRepository.https` fetches over HTTPS only from
+`raw.githubusercontent.com` and `github.com`, each redirect checked before it is followed, with no cache or cookies,
+the User-Agent `Mudlet` and `Accept-Language: *`, within desktop's timeouts and a size cap; tests give the browser a
+fake fetch, so they never reach GitHub.
+
 `MudletCoreTesting`'s `FakeScripts` is a profile's items and variables for the fake engine: it adds, edits, switches,
 moves, deletes and searches them as THeadlessSession does, as far as the library tells the difference, and
 `luaCheck` says what `checkLua` finds.
