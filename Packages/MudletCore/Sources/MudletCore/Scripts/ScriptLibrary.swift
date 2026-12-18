@@ -158,6 +158,38 @@ public final class ScriptLibrary {
         return key
     }
 
+    /// Makes a trigger named name that matches pattern, last at the top level, and saves it, so that it runs; tells
+    /// .added, and where the engine made it but did not save the pattern, why after it. Its key, or nil where the
+    /// engine refused to make it
+    @discardableResult
+    public func addTrigger(name: String, pattern: TriggerPattern) -> ScriptItemKey? {
+        let position = (listed[.trigger] ?? []).filter { $0.parent == 0 }.count
+        let id: Int
+        do throws(EngineRefusal) {
+            id = try engine.addScriptItem(.trigger, parent: 0, position: position, folder: false, name: name)
+        } catch {
+            tell(.refused(error))
+            return nil
+        }
+        let key = ScriptItemKey(.trigger, id)
+        var refusal: EngineRefusal?
+        do throws(EngineRefusal) {
+            var item = ScriptItem(kind: .trigger, fields: try engine.scriptItem(.trigger, item: id))
+            if case .trigger(var trigger) = item.details {
+                trigger.patterns = [pattern]
+                item.details = .trigger(trigger)
+            }
+            try engine.editScriptItem(.trigger, item: id, fields: item.fields)
+        } catch {
+            refusal = error
+        }
+        ask(.trigger)
+        open(key)
+        tell(.added(key, folder: false))
+        if let refusal { tell(.refused(refusal)) }
+        return key
+    }
+
     /// Switches key on or off, and lists its kind again, as those in a folder follow it
     public func enable(_ key: ScriptItemKey, _ enabled: Bool) {
         do throws(EngineRefusal) {
