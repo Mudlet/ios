@@ -172,3 +172,17 @@ which holds here too. The port keeps Android's behaviour where a player could se
 - `SuggestionSession` and `PinnedCommands` run on a `Worker`, `QueueWorker` in the app (a serial dispatch queue), and
   call their listeners there; the app hops to the main actor itself. A store's `load` and `save` take and give the
   whole text, where Android's stream it.
+
+## The console's text
+
+`MudletCore/Console` holds what the app's console needs to draw the engine's lines, without SwiftUI:
+
+- `ConsoleText.spans` turns a line's `ColorRun`s into `ConsoleSpan`s, each a UTF-16 range with its colours and style,
+  as Android's `ui/AnsiText.kt` draws them: the ANSI palette with black lifted to dark grey, xterm's cube and greys
+  (`ansiColor`), the console's own colours from status `consoleColors` (`ConsoleColors.of`) where a run sets none,
+  text in the console's background colour lifted so it shows, reverse and concealed, and blinking text pulsing
+  (`blinkOpacity`) or, with blinking off, italic, as on the desktop. The app makes an `AttributedString` of them, and
+  draws its own lines, as a reconnect's, in `ConsoleText.markerColor`.
+- `ConsoleCells.end` counts the grid cells of a row as the desktop's console does, wide characters and emoji as two,
+  marks as none, by Swift's graphemes.
+- `ConsoleZoom` keeps the text size the player pinched a script console to against the size its scripts set.

@@ -26,8 +26,8 @@ Status is "not started", "in progress", "done" or "not on iOS" (with why).
 | Labels: style sheet, rich text, links, gauges | `:protocol` `LabelStyle`, `RichText`, `LabelLink`, `Gauge` | not started | |
 | Button bars, button style, commands' menu | `:protocol` `ButtonBarLayout`, `ButtonStyle`, `CommandMenu` | not started | |
 | Map fit, zoom notches, map behind text | `:protocol` `MapFit`, `ZoomNotches`, `MapBehindText` | not started | |
-| Console zoom and cells | `:protocol` `ConsoleZoom`, `ConsoleCells` | not started | |
-| ANSI colours and runs for the console renderer | `:app` `ui/AnsiText.kt` | not started | |
+| Console zoom and cells | `:protocol` `ConsoleZoom`, `ConsoleCells` | done | 9e9427083c |
+| ANSI colours and runs for the console renderer | `:app` `ui/AnsiText.kt` as `ConsoleText` | done | 9e9427083c |
 | Settings model | `:app` `data/Settings.kt` | not started | |
 | Profile list logic | `:app` `ui/profiles/` | not started | |
 | Which "new game text" notifications show while the app is away, and the notifications' names | `:protocol` `GameNotices.kt`, `:engine-service` `EngineNotifications.kt` (channels) | done: posting them is not started | 9e9427083c |
