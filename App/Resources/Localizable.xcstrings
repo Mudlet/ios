@@ -1,6 +1,126 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
+    "barsBar" : {
+      "comment" : "VoiceOver's name of a script's button bar, a group of buttons beside the game; the bar's name",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ button bar"
+          }
+        }
+      }
+    },
+    "barsButtonOff" : {
+      "comment" : "VoiceOver's value of a script's push-down button while it is up",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Off"
+          }
+        }
+      }
+    },
+    "barsButtonOn" : {
+      "comment" : "VoiceOver's value of a script's push-down button while it is down",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "On"
+          }
+        }
+      }
+    },
+    "barsButtonUnnamed" : {
+      "comment" : "VoiceOver's name of a button of a script's button bar, or of an entry of its menu, that shows only an icon; its place among the buttons, and the name of the bar or menu",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Button %1$lld of %2$@"
+          }
+        }
+      }
+    },
+    "barsEntryUnnamed" : {
+      "comment" : "An entry with no name in the menu of a script's button bar whose folder has no name either; its place among the entries",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Button %lld"
+          }
+        }
+      }
+    },
+    "barsFolderHint" : {
+      "comment" : "VoiceOver's hint for a button of a script's button bar that is a folder of more buttons",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Opens its menu"
+          }
+        }
+      }
+    },
+    "commandsMenu" : {
+      "comment" : "The game screen's button, and its tool tip, for the menu of commands the profile's packages added",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Extensions"
+          }
+        }
+      }
+    },
+    "commandsMenuAttention" : {
+      "comment" : "The game screen's button for the menu of commands the profile's packages added, while one of them asks for the player's attention",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Extensions, one needs attention"
+          }
+        }
+      }
+    },
+    "commandsNeedsAttention" : {
+      "comment" : "Under a command a package added, in the Extensions menu, while it asks for the player's attention",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Needs attention"
+          }
+        }
+      }
+    },
+    "commandsNeedsAttentionTooltip" : {
+      "comment" : "Under a command a package added, in the Extensions menu, while it asks for the player's attention; the package's description of the command",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Needs attention. %@"
+          }
+        }
+      }
+    },
     "profilesEmptyDescription" : {
       "comment" : "Under the heading of the profile list while the player has no games of their own",
       "extractionState" : "manual",
