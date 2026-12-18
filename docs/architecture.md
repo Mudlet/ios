@@ -250,6 +250,9 @@ which holds here too. The port keeps Android's behaviour where a player could se
   `RoomSearch`, `MapAutoDownload` and `TextBehindMap` (how strongly the console's text shows behind the map in front,
   and the frame's background cut out for it, from a `CGImage`'s bytes as `.abgr`). Sizes Android gives in dp are
   points here.
+- `MapFileStaging` copies a map file the player picked into the caches' `map-files` folder under the app's own
+  name (`map.dat`, `map.json` or `map.xml`, by its extension, else how it begins), at most 256 MiB, as the engine
+  reads and writes only a whole path; a saved map is written there and copied out.
 - `MapMover` and `MapRooms` are one map's state for SwiftUI (`@Observable`, on the main actor), as Android's
   `MapMover` and `MapRooms` are for Compose: its moves, and the room shown, the search, the areas and the edits. The
   engine answers at once here, so where Android waits for an answer by its `id`, these take the call's return or its
