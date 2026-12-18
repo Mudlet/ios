@@ -121,6 +121,11 @@ when they change; text boxes' typing, sent before anything that may run a script
 link); buttons and commands; images, kept for the labels that show them. The packages the player shows anyway are
 kept for each profile by `PackageInterfacePreferences`.
 
+`Scripts/Windows/LabelStyle.swift` reads the Qt style sheets labels, text boxes and button bars carry, as Qt ranks and
+reads them, into what the app draws: fill (colour or gradient), text colour, border, radius, padding, margins,
+alignment, font; colours are 0xAARRGGBB `Int`s. A port of Android's `LabelStyle.kt` (`docs/divergences.md`,
+"Labels", for where it draws other than Qt).
+
 `MudletCoreTesting`'s `FakeScripts` is a profile's items and variables for the fake engine: it adds, edits, switches,
 moves, deletes and searches them as THeadlessSession does, as far as the library tells the difference, and
 `luaCheck` says what `checkLua` finds.
