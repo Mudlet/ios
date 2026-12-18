@@ -1,0 +1,63 @@
+# Mudlet for iOS
+
+Mudlet native on iOS. The repository holds no app code yet: this file, `CONTRIBUTING.md` and the skills set the
+ground rules first, and each section below grows with the code it describes. `CLAUDE.md`, `AGENTS.md` and
+`.github/copilot-instructions.md` link to this file; its paths are from the repository's top.
+
+Mudlet/android is the sister app and was here first: where this file is silent, its `docs/ai-instructions.md` and
+`CONTRIBUTING.md` show how the same question was settled there. Follow it where iOS allows, and say why where it does
+not.
+
+## Commands
+
+None yet. When the first code lands, list here each command that builds the app, runs its tests and runs its lint,
+one line each with what it needs first, and run each one before writing it down.
+
+Xcode, `xcodebuild` and the Simulator run only on macOS. On Linux, run what does not need them (scripts, lint, tests
+of plain Swift or C++ code), and say in the pull request what was left for CI or a Mac.
+
+## Skills
+
+Procedures too long for this file are in `.agents/skills/<name>/SKILL.md` (Claude Code reads them through the
+`.claude/skills` link). Read the one for the task before starting it:
+
+- `review-own-change`: reviewing a change you wrote before its pull request: the review plugin, its findings
+  verified by running them, fixed, repeated
+- `open-pr`: publishing a branch and opening its pull request, with the title and body this repository uses
+
+A procedure that takes more than a few lines here (running on the Simulator or a device, bumping Qt or Xcode, a
+release) becomes a skill of its own, added to this list.
+
+## Rules
+
+- The machine may be shared: cap parallel builds at two jobs (`xcodebuild -jobs 2`, `JOBS=2` for scripts that take
+  it) rather than every core.
+- Before a commit: the lint and the tests for what changed. Formatting-only changes go in a commit of their own.
+- A new test must fail without the fix: run it on the base first. A green run proves nothing until it has been red.
+- Docs change with the code they describe. Keep a doc's facts true: run what it tells others to run.
+- Do not bump Qt, Xcode, the iOS deployment target or the Swift toolchain on their own: one pull request moves the
+  ones that are tied together, and says why.
+- Changes Mudlet needs go upstream to Mudlet/Mudlet, and are carried here as patches until merged there. Each carried
+  patch names its Mudlet/Mudlet pull request once it is open.
+- Mudlet desktop is the reference for anything a script or a game can see. Close a gap upstream or in the app's
+  renderer; never add an iOS-only Lua function or event. A deliberate difference goes in `docs/divergences.md`, with
+  why matching desktop would be worse.
+- Every screen and control works with VoiceOver alone, with Dynamic Type at its largest sizes, and with a hardware
+  keyboard. The app's own text comes from its localized strings, never literals in code. Check a layout in Xcode's
+  double-length and right-to-left pseudolanguages.
+- Stored names are the player's data: renaming one alone orphans what players already have. Rename one only with a
+  migration that runs before the first read, and a test that reads the old name. List each here as it lands: the
+  bundle id, `UserDefaults` keys and the values they hold, Keychain services and accounts, the files and folders the
+  app and the engine keep, notification categories.
+- Comment only a why the code cannot show: a Qt or iOS quirk, a workaround, an ordering or threading constraint, a
+  file or wire format constraint, or why the obvious alternative is wrong. Never narrate the change ("previously",
+  "now", "fixes #12"): that is the commit message's. Keep translators' comments and tool directives, and update them
+  with what they describe.
+- Squash (or rebase) into `main`, never a merge commit; update branches by rebasing: "Merging" in CONTRIBUTING.md.
+- No signing certificate, provisioning profile, App Store Connect key or password is ever committed.
+- Never commit build output or Xcode's per-user state (`.gitignore` lists it).
+
+## Traps (do not fix)
+
+Each looks wrong and is not. None yet: add each as it is found, with what breaks without it and what, if anything,
+catches its removal.
