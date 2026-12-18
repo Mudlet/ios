@@ -35,7 +35,7 @@ import Testing
         #expect(components[3].version == "1")
     }
 
-    @Test func parseRefusesAComponentWithoutALicenceOrGroup() {
+    @Test func parseRefusesAComponentWithoutALicenceOrGroupOrListedTwice() {
         #expect(throws: Licences.Malformed.self) {
             try Licences.parse([(nil, Data(#"{"components": [{"id": "x", "group": "app", "name": "X"}]}"#.utf8))])
         }
@@ -44,6 +44,10 @@ import Testing
         }
         #expect(throws: Licences.Malformed.self) {
             try Licences.parse([(nil, Data("[]".utf8))])
+        }
+        let qt = Data(#"{"components": [{"id": "qt", "group": "app", "name": "Qt", "licence": "LGPL-3.0-only"}]}"#.utf8)
+        #expect(throws: Licences.Malformed(description: "qt is listed twice")) {
+            try Licences.parse([(nil, qt), (.qt, qt)])
         }
     }
 }

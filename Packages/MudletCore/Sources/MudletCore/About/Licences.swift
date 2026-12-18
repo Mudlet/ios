@@ -51,7 +51,8 @@ public enum Licences {
     }
 
     /// The components of every file, a group given by the file's name or else the component's own, in group order and
-    /// by name within a group. Throws on a component that lacks an id, a name, a licence or a group it can be put in.
+    /// by name within a group. Throws on a component that lacks an id, a name, a licence or a group it can be put in, and
+    /// on an id listed twice, which the screen's rows are told apart by.
     public static func parse(_ files: [(group: LicenceGroup?, json: Data)]) throws(Malformed) -> [LicensedComponent] {
         var all: [LicensedComponent] = []
         for file in files {
@@ -65,7 +66,11 @@ public enum Licences {
                 throw Malformed(description: "no components")
             }
             for object in components {
-                all.append(try component(object, group: file.group))
+                let next = try component(object, group: file.group)
+                guard !all.contains(where: { $0.id == next.id }) else {
+                    throw Malformed(description: "\(next.id) is listed twice")
+                }
+                all.append(next)
             }
         }
         return all.sorted {
