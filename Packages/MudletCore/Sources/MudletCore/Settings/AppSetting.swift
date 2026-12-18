@@ -334,25 +334,7 @@ public enum SentText: String, SettingChoice {
     }
 }
 
-/// How Mudlet names a new log, by the date format `setConfig("logFileNameFormat", ...)` takes; `.named` is the name in
-/// `logFileName`.
-public enum LogNameFormat: String, SettingChoice {
-    case dateAndTime = "DATE_AND_TIME"
-    case dateTTime = "DATE_T_TIME"
-    case day = "DAY"
-    case month = "MONTH"
-    case named = "NAMED"
-
-    public var mudletValue: String {
-        switch self {
-        case .dateAndTime: "yyyy-MM-dd#HH-mm-ss"
-        case .dateTTime: "yyyy-MM-ddTHH-mm-ss"
-        case .day: "yyyy-MM-dd"
-        case .month: "yyyy-MM"
-        case .named: ""
-        }
-    }
-}
+extension LogNameFormat: SettingChoice {}
 
 /// The movement pad's designs, in the order the setting lists them.
 public enum MovementPadDesign: String, SettingChoice {

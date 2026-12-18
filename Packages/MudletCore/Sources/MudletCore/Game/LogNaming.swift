@@ -1,13 +1,14 @@
 /// How Mudlet names a new log of a game, desktop Mudlet's "Log format": by the date and time logging starts, so each
 /// log is a file of its own, by its day or month, which gathers each day's or month's logs in one file, or by the
 /// name the player gave (named, `logFileName`). mudletValue is the `logFileNameFormat` that `setConfig()` takes, in
-/// the order desktop's preferences list them.
-public enum LogNameFormat: Sendable, Hashable, CaseIterable {
-    case dateAndTime
-    case dateTTime
-    case day
-    case month
-    case named
+/// the order desktop's preferences list them. The raw values are Android's constant names, which the app's setting
+/// stores (`AppSetting.logNameFormat`), so they are stored names.
+public enum LogNameFormat: String, Sendable, Hashable, CaseIterable {
+    case dateAndTime = "DATE_AND_TIME"
+    case dateTTime = "DATE_T_TIME"
+    case day = "DAY"
+    case month = "MONTH"
+    case named = "NAMED"
 
     public var mudletValue: String {
         switch self {
