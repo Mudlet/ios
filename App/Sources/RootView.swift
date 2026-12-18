@@ -11,6 +11,7 @@ struct RootView: View {
                 }
             } description: {
                 Text(.profilesEmptyDescription)
+                    .foregroundStyle(.primary)
             }
             .navigationTitle(Text(.profilesTitle))
         }
