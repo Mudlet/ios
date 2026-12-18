@@ -206,3 +206,12 @@ which holds here too. The port keeps Android's behaviour where a player could se
 - `ConsoleCells.end` counts the grid cells of a row as the desktop's console does, wide characters and emoji as two,
   marks as none, by Swift's graphemes.
 - `ConsoleZoom` keeps the text size the player pinched a script console to against the size its scripts set.
+
+## Maps and button bars
+
+- `MudletCore/Map` places and reads the map: `MapFit` where a map frame is drawn in a `PxRect` and which `MapPoint`
+  of it a touch lands on, and the scale to ask the engine for; `ZoomNotches` a pinch as Mudlet's wheel notches;
+  `MapBehindText` how strongly the map shows behind the console's text, so that text stays readable.
+- `MudletCore/Buttons` lays out what packages add: `ButtonBarLayout` the side of the game area each `ButtonBar` is
+  drawn on and its buttons' grid, as Mudlet's are, and a folder's menu; `CommandMenu` the added commands in their
+  submenus.
