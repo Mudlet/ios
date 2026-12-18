@@ -25,6 +25,22 @@ final class InputUITests: UITestCase {
         field.typeText(line + "\n")
     }
 
+    // The field's value is its text once the update reaches it
+    @MainActor
+    private func showsLine(_ app: XCUIApplication, _ line: String) -> Bool {
+        let shown = XCTNSPredicateExpectation(predicate: NSPredicate(format: "value == %@", line), object: input(app))
+        return XCTWaiter().wait(for: [shown], timeout: 5) == .completed
+    }
+
+    // Each issue the audit finds is logged with its element, which its own message does not name
+    @MainActor
+    private func audit(_ app: XCUIApplication) throws {
+        try app.performAccessibilityAudit { issue in
+            print("audit: \(issue.compactDescription): \(issue.element?.debugDescription ?? "no element")")
+            return false
+        }
+    }
+
     @MainActor
     private func logIn(_ app: XCUIApplication) {
         send(app, "Ann")
@@ -39,9 +55,9 @@ final class InputUITests: UITestCase {
         send(app, "look")
         send(app, "score")
         app.buttons["Previous command"].tap()
-        XCTAssertEqual(input(app).value as? String, "score")
+        XCTAssertTrue(showsLine(app, "score"), "the field holds \(input(app).value ?? "nothing")")
         app.buttons["Previous command"].tap()
-        XCTAssertEqual(input(app).value as? String, "look")
+        XCTAssertTrue(showsLine(app, "look"), "the field holds \(input(app).value ?? "nothing")")
         app.buttons["Next command"].tap()
         app.buttons["Next command"].tap()
         XCTAssertFalse(app.buttons["Next command"].isEnabled, "back on the line being typed")
@@ -65,13 +81,13 @@ final class InputUITests: UITestCase {
         let row = app.buttons["look"].firstMatch
         XCTAssertTrue(row.waitForExistence(timeout: 10))
         screenshot(app, named: "history-sheet")
-        try app.performAccessibilityAudit()
+        try audit(app)
 
         row.press(forDuration: 1)
         app.buttons["Pin look"].tap()
         XCTAssertTrue(app.staticTexts["Pinned"].waitForExistence(timeout: 5))
         app.buttons["look"].firstMatch.tap()
-        XCTAssertEqual(input(app).value as? String, "look", "a row's text puts its command on the line")
+        XCTAssertTrue(showsLine(app, "look"), "a row's text puts its command on the line")
         XCTAssertFalse(app.navigationBars["Command history"].exists)
 
         let pinned = app.buttons["Pinned: look"]
@@ -92,13 +108,13 @@ final class InputUITests: UITestCase {
             throw XCTSkip("The pad does not show with a hardware keyboard, which this simulator has attached")
         }
         screenshot(app, named: "movement-pad-swipe")
-        try app.performAccessibilityAudit()
+        try audit(app)
         app.buttons["Movement pad design"].tap()
         app.buttons["Classic"].tap()
         app.buttons["Go north"].tap()
         screenshot(app, named: "movement-pad-classic")
         app.buttons["Previous command"].tap()
-        XCTAssertEqual(input(app).value as? String, "n", "the pad's word is sent as if typed")
+        XCTAssertTrue(showsLine(app, "n"), "the pad's word is sent as if typed")
     }
 
     @MainActor
@@ -110,7 +126,7 @@ final class InputUITests: UITestCase {
             app.buttons["History"].tap()
             XCTAssertTrue(app.navigationBars["Command history"].waitForExistence(timeout: 10))
             screenshot(app, named: "history-sheet-" + name)
-            try app.performAccessibilityAudit()
+            try audit(app)
         }
     }
 }

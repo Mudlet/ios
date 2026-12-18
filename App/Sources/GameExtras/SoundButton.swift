@@ -15,7 +15,7 @@ struct SoundButton: View {
             }
         }
         .toggleStyle(.button)
-        .labelStyle(.iconOnly)
+        .labelStyle(.iconTarget)
         .frame(minWidth: 44, minHeight: 44)
         .accessibilityIdentifier("soundButton")
     }

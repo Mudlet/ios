@@ -30,7 +30,7 @@ struct MovementPad: View {
                     }
                 }
                 Menu {
-                    Picker(selection: Binding(get: { design }, set: onDesign)) {
+                    Picker(selection: Binding(get: { design }, set: { onDesign($0) })) {
                         Text(.movementPadDesignSwipe).tag(MovementPadDesign.swipe)
                         Text(.movementPadDesignClassic).tag(MovementPadDesign.classic)
                     } label: {
@@ -44,7 +44,7 @@ struct MovementPad: View {
                     }
                 }
             }
-            .labelStyle(.iconOnly)
+            .labelStyle(.iconTarget)
             .frame(minWidth: 44)
             switch design {
             case .classic: ClassicKeys(diagonals: diagonals, onWalk: onWalk)
@@ -113,7 +113,7 @@ private struct ClassicKeys: View {
                                 } icon: {
                                     Image(systemName: symbol(key))
                                 }
-                                .labelStyle(.iconOnly)
+                                .labelStyle(.iconTarget)
                                 .frame(width: side, height: side)
                                 .contentShape(Rectangle())
                             }

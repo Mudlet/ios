@@ -97,6 +97,8 @@ struct HistorySheet: View {
                 dismiss()
             } label: {
                 Image(systemName: "paperplane")
+                    .frame(minWidth: 44, minHeight: 44)
+                    .contentShape(Rectangle())
             }
             .buttonStyle(.borderless)
             .accessibilityLabel(Text(.historySend(command)))

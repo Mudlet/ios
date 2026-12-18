@@ -156,7 +156,7 @@ struct InputLine: View {
                     Image(systemName: "arrow.right.to.line")
                 }
             }
-            .labelStyle(.iconOnly)
+            .labelStyle(.iconTarget)
             if let onHistory {
                 Button(action: onHistory) {
                     Label {
@@ -165,7 +165,7 @@ struct InputLine: View {
                         Image(systemName: "clock.arrow.circlepath")
                     }
                 }
-                .labelStyle(.iconOnly)
+                .labelStyle(.iconTarget)
                 .keyboardShortcut("r", modifiers: .control)
             }
             Button(action: back) {
@@ -175,7 +175,7 @@ struct InputLine: View {
                     Image(systemName: "arrow.up")
                 }
             }
-            .labelStyle(.iconOnly)
+            .labelStyle(.iconTarget)
             .disabled(!at.canGoBack(history))
             Button {
                 move(at.forward())
@@ -186,7 +186,7 @@ struct InputLine: View {
                     Image(systemName: "arrow.down")
                 }
             }
-            .labelStyle(.iconOnly)
+            .labelStyle(.iconTarget)
             .disabled(!at.canGoForward)
             Button(action: submit) {
                 Label {
@@ -195,7 +195,7 @@ struct InputLine: View {
                     Image(systemName: "paperplane.fill")
                 }
             }
-            .labelStyle(.iconOnly)
+            .labelStyle(.iconTarget)
         }
         .buttonStyle(.borderless)
         .frame(minHeight: 44)
@@ -216,7 +216,7 @@ struct InputLine: View {
                     Image(systemName: "xmark")
                 }
             }
-            .labelStyle(.iconOnly)
+            .labelStyle(.iconTarget)
             Button {
                 submitHidden()
                 secretFocused = true
@@ -227,7 +227,7 @@ struct InputLine: View {
                     Image(systemName: "paperplane.fill")
                 }
             }
-            .labelStyle(.iconOnly)
+            .labelStyle(.iconTarget)
         }
         .buttonStyle(.borderless)
         .frame(minHeight: 44)
@@ -240,10 +240,17 @@ struct InputLine: View {
 
     private func show(_ line: String, selectedWhole: Bool = false) {
         text = line
-        selection = TextSelection(
-            range: selectedWhole ? line.startIndex..<line.endIndex : line.endIndex..<line.endIndex)
         noCompletion = false
         kept = nil
+        select(whole: selectedWhole)
+    }
+
+    // A selection set with the text it is in is lost: the field takes the new text after the binding's update, and with
+    // it a selection of its own, so the selection follows on the next turn of the run loop, over the text as it is then
+    private func select(whole: Bool) {
+        Task { @MainActor in
+            selection = TextSelection(range: whole ? text.startIndex..<text.endIndex : text.endIndex..<text.endIndex)
+        }
     }
 
     private func move(_ moved: HistoryPosition) {
@@ -266,8 +273,8 @@ struct InputLine: View {
             selection = nil
             kept = nil
         } else {
-            selection = TextSelection(range: line.startIndex..<line.endIndex)
             kept = line
+            select(whole: true)
         }
         // Sending the same line again leaves it as it was, so it is asked for again
         inputChanged()

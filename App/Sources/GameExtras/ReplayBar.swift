@@ -30,7 +30,7 @@ struct ReplayBar: View {
                     .disabled(replay.speed >= Self.fastest)
                 button("stop.fill", .replayStop, action: onStop)
             }
-            .labelStyle(.iconOnly)
+            .labelStyle(.iconTarget)
             .frame(minWidth: 44, minHeight: 44)
         }
         .padding(.leading)
