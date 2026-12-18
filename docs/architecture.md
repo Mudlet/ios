@@ -7,7 +7,7 @@ on Android, where the system can freeze the UI's process but not the engine's.
 | Where | What |
 |---|---|
 | `App/` | The Xcode app: SwiftUI screens, the console renderer, settings and the profiles' passwords. Its section here comes with it. |
-| `Packages/MudletCore/` | A SwiftPM package that builds and tests on Linux and macOS: the contract between the app and the engine, the fake engine, and the logic that does not need either (Android's `:suggest` and the parts of `:protocol` not tied to the wire, as they are ported). |
+| `Packages/MudletCore/` | A SwiftPM package that builds and tests on Linux and macOS: the contract between the app and the engine (`MudletCore`), the fake engine (`MudletCoreTesting`), the input line's suggestions (`MudletSuggest`), and the other logic that needs neither (the parts of Android's `:protocol` not tied to the wire, as they are ported). |
 | `Engine/` | libmudlet and Qt for iOS, and the C++ side of the bridge that implements the contract. Its section here comes with it. |
 
 ```
@@ -172,3 +172,23 @@ script's `alert()`, the game's bell, each an `IFrontend.attention`) gets one not
 unread count, with its newest line only when the player allows game text on notifications; coming back takes them all
 away. A script's `showNotification()` (`IFrontend.notify`) is a tell. `GameNotificationNames` has the categories,
 Android's channels' ids, and the identifiers, which iOS keeps.
+
+## Command suggestions
+
+`MudletSuggest` is Android's `:suggest`, ported whole: what it ranks, how, and how the app's session around it loads,
+learns, answers and saves are in Android's
+[architecture.md, "Command suggestions"](https://github.com/Mudlet/android/blob/main/docs/architecture.md#command-suggestions),
+which holds here too. The port keeps Android's behaviour where a player could see it:
+
+- Positions and lengths count UTF-16 units, as Kotlin's strings do: `suggest(_:cursor:limit:)`'s cursor, a
+  `Suggestion`'s cursor, the longest command (256). A SwiftUI text field's selection converts with
+  `String.utf16`.
+- Characters are classed as Kotlin's `Char` and Android's (ICU's) regular expressions class them (`TextUnits`), so a
+  game line gives the same key and the same words on either. `ObserveLineTests` holds this to `NSRegularExpression`,
+  which is ICU's.
+- The saved files are Android's: the same names (`SuggestFile.forProfile`, `pinsForProfile`) and formats
+  (`SuggestCodec`, `PinnedCommands`), so a profile's files can move between them. A file's history lines are in the
+  order first sent, where Android's are in its hash map's; a reader takes them in any order.
+- `SuggestionSession` and `PinnedCommands` run on a `Worker`, `QueueWorker` in the app (a serial dispatch queue), and
+  call their listeners there; the app hops to the main actor itself. A store's `load` and `save` take and give the
+  whole text, where Android's stream it.
