@@ -1,0 +1,340 @@
+import Foundation
+import ZIPFoundation
+
+// A profile's backup and its move to and from desktop Mudlet: Android's data/ProfileArchive.kt. The names of the files
+// and folders, and the limits, are desktop's and Android's, as the same archives go between them.
+
+/// A profile as a `.zip` holding one folder of the profile's name, laid out as desktop Mudlet's
+/// `<config>/profiles/<name>/`, so a player unzips it into desktop's profiles folder to open it there, and zips
+/// desktop's folder to bring it here. Mudlet Web's "Import .zip" and "Export profiles" read and write the same layout.
+public enum ProfileArchive {
+    /// The profile's data items that hold a secret (desktop's `MudletApp::profileDataItemHoldsSecret()`), which an
+    /// export leaves out. The engine keeps its credential store outside the profile's folder, so only a desktop
+    /// profile's folder has one in it.
+    public static let secrets: Set<String> = ["password", "irc_password"]
+
+    /// What a desktop profile's folder holds of its owner's sign-ins besides the secrets when desktop's keychain is
+    /// off: the credential store (`SecureStringUtils`'s `encryption_key` and `passwords/`, under its
+    /// credentialFilesRoot, which is the profile's folder on desktop) and the GMCP sign-in record `reconnect`.
+    private static let signIns: Set<String> = ["encryption_key", "reconnect"]
+    private static let credentialStore = "passwords"
+
+    /// Whether name, at the top of a profile's folder, is one of its owner's secrets or sign-ins, which no export,
+    /// import, copy or backup takes
+    public static func credential(_ name: String, isDirectory: Bool) -> Bool {
+        isDirectory ? name == credentialStore : secrets.contains(name) || signIns.contains(name)
+    }
+
+    /// Where the engine keeps its profiles under its data folder (Qt's AppDataLocation), as on Android
+    public static func profilesFolder(in dataFolder: URL) -> URL {
+        dataFolder.appendingPathComponent("mudlet", isDirectory: true)
+            .appendingPathComponent("profiles", isDirectory: true)
+    }
+
+    /// The folder of the profile name
+    public static func folder(in dataFolder: URL, name: String) -> URL {
+        profilesFolder(in: dataFolder).appendingPathComponent(name, isDirectory: true)
+    }
+
+    /// What an export of the profile name on date is called: `<name>-<yyyy-MM-dd>.zip`, the day as calendar has it
+    public static func fileName(_ name: String, on date: Date, calendar: Calendar = .current) -> String {
+        let day = calendar.dateComponents([.year, .month, .day], from: date)
+        let parts = [(day.year, 4), (day.month, 2), (day.day, 2)].map { value, digits in
+            let text = String(value ?? 0)
+            return String(repeating: "0", count: max(0, digits - text.count)) + text
+        }
+        return "\(name)-\(parts.joined(separator: "-")).zip"
+    }
+
+    /// Writes folder as a new zip at archive, with all it holds but its owner's secrets and sign-ins at its top. Each
+    /// file keeps its time, by which Mudlet picks the newest save and map. A link is left out rather than followed, as
+    /// it could reach files that are not the profile's. On an error no archive is left. Returns the number of files
+    /// written.
+    @discardableResult
+    public static func export(_ folder: URL, to archive: URL) throws -> Int {
+        let files = FileManager.default
+        guard isFolder(folder) else { throw noFolder(folder) }
+        let zip = try Archive(url: archive, accessMode: .create)
+        var written = 0
+        func add(_ directory: URL, _ path: String, top: Bool) throws {
+            try zip.addEntry(
+                with: path + "/", type: .directory, uncompressedSize: Int64(0), modificationDate: modified(directory),
+                provider: { _, _ in Data() })
+            let children = try files.contentsOfDirectory(atPath: directory.path)
+                .sorted { $0.utf16.lexicographicallyPrecedes($1.utf16) }
+            for name in children {
+                let child = directory.appendingPathComponent(name)
+                let type = try kind(of: child)
+                if top && credential(name, isDirectory: type == .typeDirectory) { continue }
+                if type == .typeDirectory {
+                    try add(child, "\(path)/\(name)", top: false)
+                } else if type == .typeRegular {
+                    try addFile(child, as: "\(path)/\(name)", to: zip)
+                    written += 1
+                }
+            }
+        }
+        do {
+            try add(folder, folder.lastPathComponent, top: true)
+        } catch {
+            try? files.removeItem(at: archive)
+            throw error
+        }
+        return written
+    }
+
+    private static func addFile(_ file: URL, as path: String, to zip: Archive) throws {
+        let attributes = try FileManager.default.attributesOfItem(atPath: file.path)
+        let size = (attributes[.size] as? NSNumber)?.int64Value ?? 0
+        let handle = try FileHandle(forReadingFrom: file)
+        defer { try? handle.close() }
+        try zip.addEntry(
+            with: path, type: .file, uncompressedSize: size,
+            modificationDate: attributes[.modificationDate] as? Date ?? Date(), compressionMethod: .deflate,
+            provider: { position, chunk in
+                try handle.seek(toOffset: UInt64(position))
+                return try handle.read(upToCount: chunk) ?? Data()
+            })
+    }
+
+    /// Why an archive was refused: each is the archive's own fault, where a file system error is thrown
+    public enum Refusal: Sendable, Hashable {
+        case notAZip, unreadableName, notOneFolder, severalFolders, unsafePath, noSave, tooLarge
+    }
+
+    /// What unpack made of an archive
+    public enum Unpacked: Sendable, Hashable {
+        /// The profile's folder, unpacked in the staging folder, under the name the archive gave it
+        case folder(URL)
+        case refused(Refusal, detail: String)
+    }
+
+    /// What an archive holds, as check finds it: the profile folder's name, and the files and bytes it unpacks to
+    public struct Contents: Sendable, Hashable {
+        public var name: String
+        public var files: Int
+        public var bytes: Int64
+
+        public init(name: String, files: Int, bytes: Int64) {
+            self.name = name
+            self.files = files
+            self.bytes = bytes
+        }
+    }
+
+    /// What check made of an archive
+    public enum Checked: Sendable, Hashable {
+        case profile(Contents)
+        case refused(Refusal, detail: String)
+    }
+
+    /// The most an import unpacks, against a zip bomb: counted in the bytes written, not the sizes the entries claim
+    public static let maxBytes: Int64 = 2 * 1024 * 1024 * 1024
+    public static let maxEntries = 50_000
+
+    /// Unpacks archive into staging, a new folder of its own outside the engine's, checking each entry as it comes:
+    /// one folder holds everything, no path leaves it, it has a `current/` save, and it stays within maxBytes and
+    /// maxEntries. On a refusal or an error nothing is left in staging. The profile's secrets and sign-ins are left
+    /// out, as an export leaves them, so a desktop profile's password files do not come with it. Each file takes the
+    /// entry's time, as an unzip does, so Mudlet loads the save and map that were newest where the zip was made rather
+    /// than the last ones written.
+    public static func unpack(
+        _ archive: URL, into staging: URL, maxBytes: Int64 = maxBytes, maxEntries: Int = maxEntries
+    ) throws -> Unpacked {
+        try FileManager.default.createDirectory(at: staging, withIntermediateDirectories: true)
+        let checked: Checked
+        do {
+            checked = try read(archive, into: staging, maxBytes: maxBytes, maxEntries: maxEntries)
+        } catch {
+            try? FileManager.default.removeItem(at: staging)
+            throw error
+        }
+        switch checked {
+        case .refused(let refusal, let detail):
+            try? FileManager.default.removeItem(at: staging)
+            return .refused(refusal, detail: detail)
+        case .profile(let contents):
+            return .folder(staging.appendingPathComponent(contents.name, isDirectory: true))
+        }
+    }
+
+    /// Reads archive through, making each of unpack's checks, and says what it holds, writing nothing
+    public static func check(_ archive: URL, maxBytes: Int64 = maxBytes, maxEntries: Int = maxEntries) throws
+        -> Checked
+    {
+        try read(archive, into: nil, maxBytes: maxBytes, maxEntries: maxEntries)
+    }
+
+    // Thrown from inside an entry's extraction to stop it with a refusal
+    private struct Stop: Error {
+        let refusal: Refusal
+        let detail: String
+    }
+
+    // A file system error from inside an entry's extraction, which is no fault of the archive's
+    private struct WriteFailed: Error {
+        let error: any Error
+    }
+
+    private static func read(_ archive: URL, into staging: URL?, maxBytes: Int64, maxEntries: Int) throws -> Checked {
+        let zip: Archive
+        do {
+            zip = try Archive(url: archive, accessMode: .read)
+        } catch Archive.ArchiveError.unreadableArchive {
+            throw CocoaError(.fileReadUnknown, userInfo: [NSFilePathErrorKey: archive.path])
+        } catch {
+            return .refused(.notAZip, detail: "\(error)")
+        }
+        do {
+            return try walk(zip, into: staging, maxBytes: maxBytes, maxEntries: maxEntries)
+        } catch let stop as Stop {
+            return .refused(stop.refusal, detail: stop.detail)
+        }
+    }
+
+    // Writes the entries into staging, or only reads them while it is nil
+    private static func walk(_ zip: Archive, into staging: URL?, maxBytes: Int64, maxEntries: Int) throws -> Checked {
+        let files = FileManager.default
+        let root = staging?.resolvingSymlinksInPath().standardizedFileURL
+        var top: String?
+        var entries = 0
+        var fileCount = 0
+        var bytes: Int64 = 0
+        var hasSave = false
+        var seen = Set<String>()
+        for entry in zip {
+            // Android reads every name as UTF-8, where ZIPFoundation would take code page 437 for one not marked as
+            // UTF-8, and so read any bytes as some name. Latin-1 reads any bytes, so it says whether there were any.
+            let name = entry.path(using: .utf8)
+            let raw = entry.path(using: .isoLatin1)
+            if name.isEmpty && !raw.isEmpty { return .refused(.unreadableName, detail: raw) }
+            let isDirectory = name.hasSuffix("/")
+            var trimmed = Substring(name)
+            while trimmed.hasSuffix("/") { trimmed = trimmed.dropLast() }
+            let segments = trimmed.split(separator: "/", omittingEmptySubsequences: false).map(String.init)
+            // macOS's Archive Utility adds its resource forks beside the folder
+            if segments[0] == "__MACOSX" { continue }
+            entries += 1
+            if entries > maxEntries { return .refused(.tooLarge, detail: "more than \(maxEntries) files") }
+            let unsafe =
+                name.hasPrefix("/") || name.unicodeScalars.contains { $0 == "\\" || $0.value < 0x20 }
+                || segments.contains { $0.isEmpty || $0 == "." || $0 == ".." }
+            if unsafe { return .refused(.unsafePath, detail: name) }
+            if top == nil { top = segments[0] }
+            if segments.count == 1 && !isDirectory { return .refused(.notOneFolder, detail: name) }
+            if segments[0] != top { return .refused(.severalFolders, detail: name) }
+            if segments.count >= 2 && credential(segments[1], isDirectory: isDirectory || segments.count > 2) {
+                continue
+            }
+            let path = segments.joined(separator: "/")
+            var target: URL?
+            if let root {
+                let resolved = root.appendingPathComponent(path).resolvingSymlinksInPath().standardizedFileURL
+                guard resolved.path.hasPrefix(root.path + "/") else { return .refused(.unsafePath, detail: name) }
+                target = resolved
+            }
+            if !seen.insert(path).inserted { return .refused(.unsafePath, detail: name) }
+            if isDirectory {
+                if let target { try files.createDirectory(at: target, withIntermediateDirectories: true) }
+                continue
+            }
+            let last = segments[segments.count - 1]
+            if segments.count >= 3 && segments[1] == "current" && last.lowercased().hasSuffix(".xml") { hasSave = true }
+            fileCount += 1
+            var out: FileHandle?
+            if let target {
+                try files.createDirectory(at: target.deletingLastPathComponent(), withIntermediateDirectories: true)
+                guard files.createFile(atPath: target.path, contents: nil) else {
+                    throw CocoaError(.fileWriteUnknown, userInfo: [NSFilePathErrorKey: target.path])
+                }
+                out = try FileHandle(forWritingTo: target)
+            }
+            defer { try? out?.close() }
+            // Extracted by the chunk, so a bomb is stopped by what it unpacks to, before it is all written
+            let checksum: CRC32
+            do {
+                checksum = try zip.extract(entry) { chunk in
+                    bytes += Int64(chunk.count)
+                    if bytes > maxBytes { throw Stop(refusal: .tooLarge, detail: "more than \(maxBytes) bytes") }
+                    do { try out?.write(contentsOf: chunk) } catch { throw WriteFailed(error: error) }
+                }
+            } catch let stop as Stop {
+                throw stop
+            } catch let failed as WriteFailed {
+                throw failed.error
+            } catch {
+                // ZIPFoundation's errors for an entry it cannot read, compressed or stored as no zip has it
+                return .refused(.notAZip, detail: "\(name): \(error)")
+            }
+            // ZIPFoundation checks an entry's checksum only where it writes the file itself
+            if checksum != entry.checksum { return .refused(.notAZip, detail: "\(name): its checksum does not match") }
+            // ZIPFoundation takes a DOS time as UTC, where most zip tools take it as local time: a zip from one of
+            // them is out by its time zone, the same for every file, so the newest file stays the newest
+            if let target, let time = entry.fileAttributes[.modificationDate] as? Date {
+                try out?.close()
+                out = nil
+                try files.setAttributes([.modificationDate: time], ofItemAtPath: target.path)
+            }
+        }
+        guard let top else { return .refused(.notAZip, detail: "no files in it") }
+        guard hasSave else { return .refused(.noSave, detail: "\(top)/current/") }
+        return .profile(Contents(name: top, files: fileCount, bytes: bytes))
+    }
+
+    /// Whether name is one Mudlet makes a profile folder of (`Profile.newNameProblem`): the letters A to Z, digits,
+    /// spaces and `. _ ( ) - # &`, no space at either end, and neither `.` nor `..` in it
+    public static func usableName(_ name: String) -> Bool {
+        Profile.newNameProblem(name).isEmpty
+    }
+
+    /// The one of names that is name, ignoring case as Mudlet matches profile names; nil for none
+    public static func taken(_ names: some Sequence<String>, _ name: String) -> String? {
+        names.first { $0.compare(name, options: .caseInsensitive) == .orderedSame }
+    }
+
+    /// A name for a copy of name that none of names is, as desktop's connection dialog makes one for its Copy: a last
+    /// digit counted up, else 1, 2, ... after it
+    public static func freeName(_ names: some Sequence<String>, _ name: String) -> String {
+        let names = Array(names)
+        var i = 1
+        while true {
+            let candidate =
+                if let last = name.last?.wholeNumberValue { "\(name.dropLast())\(last + i)" } else { "\(name)\(i)" }
+            if taken(names, candidate) == nil { return candidate }
+            i += 1
+        }
+    }
+
+    /// Moves an unpacked folder into profilesFolder as the profile name; refused, with
+    /// `CocoaError.fileWriteFileExists`, if it is taken
+    public static func install(_ folder: URL, into profilesFolder: URL, as name: String) throws {
+        let files = FileManager.default
+        let existing = (try? files.contentsOfDirectory(atPath: profilesFolder.path)) ?? []
+        if let taken = taken(existing, name) {
+            throw CocoaError(
+                .fileWriteFileExists,
+                userInfo: [NSFilePathErrorKey: profilesFolder.appendingPathComponent(taken).path])
+        }
+        try files.createDirectory(at: profilesFolder, withIntermediateDirectories: true)
+        try files.moveItem(at: folder, to: profilesFolder.appendingPathComponent(name, isDirectory: true))
+    }
+
+    /// The type of the item at url, a link itself rather than what it leads to
+    static func kind(of url: URL) throws -> FileAttributeType? {
+        try FileManager.default.attributesOfItem(atPath: url.path)[.type] as? FileAttributeType
+    }
+
+    /// Whether there is a folder at url, or a link to one
+    static func isFolder(_ url: URL) -> Bool {
+        var isDirectory: ObjCBool = false
+        return FileManager.default.fileExists(atPath: url.path, isDirectory: &isDirectory) && isDirectory.boolValue
+    }
+
+    static func modified(_ url: URL) throws -> Date {
+        try FileManager.default.attributesOfItem(atPath: url.path)[.modificationDate] as? Date ?? Date()
+    }
+
+    static func noFolder(_ folder: URL) -> CocoaError {
+        CocoaError(.fileNoSuchFile, userInfo: [NSFilePathErrorKey: folder.path])
+    }
+}

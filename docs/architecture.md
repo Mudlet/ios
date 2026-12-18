@@ -488,3 +488,22 @@ for the app to take:
 
 iOS may end a suspended app without a word. The engine keeps what it had open and reopens it as it next starts
 (`IEngineControl.restorePending`, then `IEngineHost.profileOpened` with `restoring`), as on Android.
+
+## Profiles' backup and transfer
+
+`Packages/MudletCore/Sources/MudletCore/Profiles` moves a profile to and from desktop Mudlet and makes its copies,
+ported from Android's `data/ProfileArchive.kt` and `data/ProfileFolderCopy.kt`:
+
+- `ProfileArchive.export` zips a profile's folder as one folder of its name, as desktop keeps it, so it unzips into
+  desktop's profiles folder; each file keeps its time, by which Mudlet picks the newest save and map. The zip is
+  ZIPFoundation's, the package's one dependency.
+- `ProfileArchive.unpack` unzips one into a staging folder, refusing what is not one profile's folder with a save,
+  a path that leaves it, a name that is not UTF-8, or more than 2 GiB or 50,000 entries, counted as they unpack;
+  `check` reads it the same way and writes nothing. `install` moves it in under a name no profile has, ignoring
+  case; `usableName`, `taken` and `freeName` are the names' rules, `freeName` desktop's for a copy.
+- No export, import or copy takes the profile's secrets and sign-ins (`ProfileArchive.credential`): the passwords,
+  desktop's credential store and its record of a GMCP sign-in.
+- `ProfileFolderCopy.whole` and `settingsOnly` are desktop's Copy and "Copy settings only": the second takes the
+  connection details and the `Host` settings of the newest save, written as the copy's only save. Foundation's
+  `XMLParser` does not keep an element's attributes in order, so that save has them by name, where desktop keeps
+  the order they were in.
