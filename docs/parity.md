@@ -29,8 +29,9 @@ Status is "not started", "in progress", "done" or "not on iOS" (with why).
 | Command suggestions, their session and pinned commands | `:suggest` (all of it) as `MudletSuggest` | done | 9e9427083c |
 | Script windows' state and layout | `:protocol` `ScriptWindows`, `WindowLayout` | not started | |
 | Labels: style sheet, rich text, links, gauges | `:protocol` `LabelStyle`, `RichText`, `LabelLink`, `Gauge` | not started | |
-| Button bars, button style, commands' menu | `:protocol` `ButtonBarLayout`, `ButtonStyle`, `CommandMenu` | not started | |
-| Map fit, zoom notches, map behind text | `:protocol` `MapFit`, `ZoomNotches`, `MapBehindText` | not started | |
+| Button bars, button style, commands' menu | `:protocol` `ButtonBarLayout`, `CommandMenu` | done | 9e9427083c |
+| Button style sheets | `:protocol` `ButtonStyle` | not started | |
+| Map fit, zoom notches, map behind text | `:protocol` `MapFit`, `ZoomNotches`, `MapBehindText` | done | 9e9427083c |
 | Console zoom and cells | `:protocol` `ConsoleZoom`, `ConsoleCells` | done | 9e9427083c |
 | ANSI colours and runs for the console renderer | `:app` `ui/AnsiText.kt` as `ConsoleText` | done | 9e9427083c |
 | Settings model | `:app` `data/Settings.kt` | not started | |
