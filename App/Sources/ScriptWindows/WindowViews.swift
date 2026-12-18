@@ -1,0 +1,191 @@
+import MudletCore
+import SwiftUI
+
+/// A mini console, user window or MXP frame: its rows in their colours, following new ones while scrolled to the end,
+/// and the command line along its bottom where it has one. VoiceOver reads each row as a line of text.
+struct ConsoleWindowView: View {
+    let session: ScriptWindowsSession
+    let window: ScriptWindowInfo
+
+    var body: some View {
+        let rows = session.texts[window.name]?.rows ?? []
+        VStack(spacing: 0) {
+            ScrollViewReader { reader in
+                ScrollView {
+                    LazyVStack(alignment: .leading, spacing: 0) {
+                        ForEach(Array(rows.enumerated()), id: \.offset) { index, row in
+                            Text(Self.attributed(row))
+                                .font(.system(size: window.fontSize > 0 ? window.fontSize : 13, design: .monospaced))
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                                .id(index)
+                        }
+                    }
+                }
+                .defaultScrollAnchor(.bottom)
+                .onChange(of: rows.count) { _, count in
+                    if count > 0 { reader.scrollTo(count - 1, anchor: .bottom) }
+                }
+            }
+            if let line = session.state.commandLine(of: window) {
+                WindowCommandLineView(session: session, name: line.name)
+            }
+        }
+        .background(Color(argb: window.backgroundArgb) ?? .black)
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel(Text(verbatim: session.state.tabTitle(of: window) ?? window.dock?.title ?? window.name))
+    }
+
+    /// A row's text in its runs' colours and attributes; a run's background of -1 is the window's own
+    static func attributed(_ row: WindowText.Row) -> AttributedString {
+        var text = AttributedString(row.text)
+        let utf16 = row.text.utf16
+        for run in row.runs {
+            guard run.length > 0, run.start >= 0, run.start + run.length <= utf16.count,
+                let lower = utf16.index(utf16.startIndex, offsetBy: run.start).samePosition(in: row.text),
+                let upper = utf16.index(utf16.startIndex, offsetBy: run.start + run.length).samePosition(in: row.text),
+                let range = Range(lower..<upper, in: text)
+            else { continue }
+            if run.fg >= ColorRun.rgbFlag { text[range].foregroundColor = Color(rgb: run.fg) }
+            if run.bg >= ColorRun.rgbFlag { text[range].backgroundColor = Color(rgb: run.bg) }
+            if run.attributes.contains(.underline) { text[range].underlineStyle = .single }
+            if run.attributes.contains(.italic) { text[range].inlinePresentationIntent = .emphasized }
+            if run.attributes.contains(.bold) {
+                text[range].inlinePresentationIntent = (text[range].inlinePresentationIntent ?? []).union(
+                    .stronglyEmphasized)
+            }
+            if run.attributes.contains(.strikeOut) { text[range].strikethroughStyle = .single }
+        }
+        return text
+    }
+}
+
+extension Color {
+    /// From a ColorRun's 0xRRGGBB, its flag ignored
+    init(rgb: Int) {
+        self.init(
+            red: Double((rgb >> 16) & 0xFF) / 255, green: Double((rgb >> 8) & 0xFF) / 255,
+            blue: Double(rgb & 0xFF) / 255)
+    }
+
+    /// From 0xAARRGGBB, or nil for none
+    init?(argb: Int?) {
+        guard let argb else { return nil }
+        self.init(
+            red: Double((argb >> 16) & 0xFF) / 255, green: Double((argb >> 8) & 0xFF) / 255,
+            blue: Double(argb & 0xFF) / 255, opacity: Double((argb >> 24) & 0xFF) / 255)
+    }
+}
+
+/// A script's command line: Enter sends what it holds to its window's scripts; what a script sets it to shows once
+struct WindowCommandLineView: View {
+    let session: ScriptWindowsSession
+    let name: String
+    @State private var text = ""
+
+    var body: some View {
+        TextField(text: $text) {
+            Text(.windowsCommandLine(name))
+        }
+        .textFieldStyle(.roundedBorder)
+        .autocorrectionDisabled()
+        .textInputAutocapitalization(.never)
+        .submitLabel(.send)
+        .onSubmit {
+            session.sendWindowCommandLine(name, text: text)
+            text = ""
+        }
+        .onChange(of: session.commandLines[name], initial: true) { _, set in
+            guard let set else { return }
+            text = set
+            session.commandLineShown(name)
+        }
+    }
+}
+
+/// A script's text box: what the player types is the engine's once it is sent, before anything that may run a
+/// script; a read-only one only shows its text
+struct TextBoxView: View {
+    let session: ScriptWindowsSession
+    let window: ScriptWindowInfo
+    @State private var text = ""
+    @FocusState private var focused: Bool
+
+    var body: some View {
+        let box = session.state.textBoxes[window.name]
+        TextEditor(text: $text)
+            .font(.body)
+            .disabled(box?.readOnly ?? true)
+            .focused($focused)
+            .overlay(alignment: .topLeading) {
+                if text.isEmpty, let placeholder = box?.placeholder, !placeholder.isEmpty {
+                    Text(verbatim: placeholder).foregroundStyle(.secondary).padding(8).allowsHitTesting(false)
+                }
+            }
+            .accessibilityLabel(
+                Text(verbatim: box.flatMap { $0.placeholder.isEmpty ? nil : $0.placeholder } ?? window.name)
+            )
+            .onChange(of: box?.text, initial: true) { _, script in
+                // A script's text replaces what shows only while the player is not typing in it
+                if let script, !focused { text = script }
+            }
+            .onChange(of: text) { _, typed in
+                if focused { session.typing(window.name, typed) }
+            }
+            .onChange(of: focused) { _, now in
+                if !now { session.flushTyping(window.name) }
+            }
+    }
+}
+
+/// A label: its background, its image, and its text; a Geyser gauge's back label is read by VoiceOver as the
+/// gauge's value, its front and text labels left out
+struct LabelWindowView: View {
+    let session: ScriptWindowsSession
+    let window: ScriptWindowInfo
+
+    var body: some View {
+        let label = session.state.labels[window.name]
+        let gauges = session.state.gauges
+        let gauge = gauges.values.first { $0.parts.contains(window.key) }
+        ZStack {
+            Color(argb: window.backgroundArgb) ?? .clear
+            if let label, !label.image.isEmpty, let png = session.image(label.image)?.png,
+                let image = UIImage(data: png)
+            {
+                Image(uiImage: image).resizable().accessibilityHidden(true)
+            }
+            if let label, !label.text.isEmpty {
+                Text(verbatim: label.text).foregroundStyle(.white)
+            }
+        }
+        .allowsHitTesting(!(label?.clickThrough ?? false))
+        .modifier(GaugeAccessibility(gauge: gauge, window: window, label: label))
+    }
+}
+
+/// VoiceOver reads a gauge once, on its back label, as a progress bar: the accessible value Mudlet has, else the
+/// front's share of the back
+struct GaugeAccessibility: ViewModifier {
+    let gauge: Gauge?
+    let window: ScriptWindowInfo
+    let label: LabelInfo?
+
+    func body(content: Content) -> some View {
+        if let gauge, gauge.back.key == window.key {
+            let value = label?.accessibleValue
+            let percent =
+                value.map { $0.max > $0.min ? Int((($0.value - $0.min) / ($0.max - $0.min) * 100).rounded()) : 0 }
+                ?? gauge.percent
+            content
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(
+                    Text(verbatim: label.flatMap { $0.accessibleName.isEmpty ? nil : $0.accessibleName } ?? gauge.name)
+                )
+                .accessibilityValue(Text(.windowsGaugePercent(percent)))
+        } else if gauge != nil {
+            content.accessibilityHidden(true)
+        } else {
+            content
+        }
+    }
+}
