@@ -12,6 +12,8 @@ struct GameView: View {
     @State private var searching = false
     @State private var search = ConsoleSearch()
     @State private var searchFound: Int?
+    // Counts the finds, so finding the same line again scrolls to it again
+    @State private var searchSteps = 0
     @State private var extrasShown = false
     @State private var unseen = 0
     @State private var refusal: String?
@@ -28,7 +30,11 @@ struct GameView: View {
             if searching {
                 ConsoleSearchBar(
                     texts: game.lines.map(\.text), linesAdded: game.lines.count, search: $search,
-                    onFound: { searchFound = game.lines[$0].id }, onClose: { searching = false })
+                    onFound: { found in
+                        guard game.lines.indices.contains(found) else { return }
+                        searchFound = game.lines[found].id
+                        searchSteps += 1
+                    }, onClose: { searching = false })
             }
             console
             Divider()
@@ -169,8 +175,8 @@ struct GameView: View {
                 atBottom = bottom
                 if bottom { unseen = 0 }
             }
-            .onChange(of: searchFound) { _, found in
-                if let found { proxy.scrollTo(found, anchor: .center) }
+            .onChange(of: searchSteps) {
+                if let searchFound { proxy.scrollTo(searchFound, anchor: .center) }
             }
             .onChange(of: game.lines.count) { old, new in
                 if atBottom {
