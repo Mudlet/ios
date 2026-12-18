@@ -1,0 +1,319 @@
+import MudletCore
+import SwiftUI
+
+/// The app's map in front of the console: a search for rooms with the zoom buttons beside it, the map (MapCanvas) with
+/// its map info over its top, and at its bottom why the engine refused a request, the area and level shown with the
+/// button that centres the map on the player while it does not follow them, and the room picked (RoomCard). It asks
+/// the engine for the map at its own size, at the screen's scale.
+struct MapScreen: View {
+    let model: AppMapModel
+
+    @State private var searchText = ""
+    @Environment(\.displayScale) private var displayScale
+
+    var body: some View {
+        VStack(spacing: 0) {
+            MapSearchBar(model: model, text: $searchText)
+            ZStack(alignment: .top) {
+                GeometryReader { geometry in
+                    MapCanvas(model: model)
+                        .onAppear { model.ask(size: geometry.size, scale: displayScale) }
+                        .onChange(of: geometry.size) { _, size in model.ask(size: size, scale: displayScale) }
+                        .onChange(of: displayScale) { _, scale in model.ask(size: geometry.size, scale: scale) }
+                        .overlay(alignment: .bottom) {
+                            MapBottom(model: model, maxCardHeight: geometry.size.height / 2)
+                        }
+                }
+                if let info = model.frame?.info, !info.lines.isEmpty {
+                    MapInfoBox(info: info)
+                        .allowsHitTesting(false)
+                }
+                if let search = model.rooms.search {
+                    RoomResults(model: model, search: search)
+                }
+            }
+        }
+        .onChange(of: model.rooms.room?.id) { _, _ in
+            guard let room = model.rooms.room else { return }
+            let name = room.name.isEmpty ? String(localized: .roomUnnamed(room.id)) : room.name
+            AccessibilityNotification.Announcement(name).post()
+        }
+    }
+}
+
+/// The search for rooms, and the zoom buttons beside it
+private struct MapSearchBar: View {
+    let model: AppMapModel
+    @Binding var text: String
+
+    var body: some View {
+        HStack {
+            TextField(text: $text, prompt: Text(.mapSearchPlaceholder)) {
+                Text(.mapSearchPlaceholder)
+            }
+            .textFieldStyle(.roundedBorder)
+            .submitLabel(.search)
+            .autocorrectionDisabled()
+            .textInputAutocapitalization(.never)
+            .onSubmit {
+                let wanted = text.trimmingCharacters(in: .whitespaces)
+                guard !wanted.isEmpty else { return }
+                model.run { () throws(EngineRefusal) in try model.rooms.find(wanted) }
+            }
+            ControlGroup {
+                Button {
+                    zoom(in: false)
+                } label: {
+                    Label {
+                        Text(.mapZoomOut)
+                    } icon: {
+                        Image(systemName: "minus.magnifyingglass")
+                    }
+                }
+                Button {
+                    zoom(in: true)
+                } label: {
+                    Label {
+                        Text(.mapZoomIn)
+                    } icon: {
+                        Image(systemName: "plus.magnifyingglass")
+                    }
+                }
+            }
+            .labelStyle(.iconOnly)
+            .fixedSize()
+            .disabled(model.frame == nil)
+        }
+        .padding(8)
+    }
+
+    private func zoom(in zoomIn: Bool) {
+        guard let frame = model.frame else { return }
+        model.zoom(in: zoomIn, centre: MapPoint(Double(frame.size.width) / 2, Double(frame.size.height) / 2))
+    }
+}
+
+/// What the room search found, best first: each room a button that centres the map on it and shows it
+private struct RoomResults: View {
+    let model: AppMapModel
+    let search: MapRooms.Search
+
+    var body: some View {
+        List {
+            Section {
+                ForEach(search.rooms, id: \.id) { room in
+                    Button {
+                        model.run { () throws(EngineRefusal) in try model.rooms.showRoom(room.id) }
+                        model.run { () throws(EngineRefusal) in try model.rooms.ask(room.id) }
+                    } label: {
+                        VStack(alignment: .leading) {
+                            Text(marked(room))
+                                .font(.body)
+                            Text(.roomPlace(room.area, room.id))
+                                .font(.subheadline)
+                                .foregroundStyle(.secondary)
+                        }
+                    }
+                }
+            } header: {
+                HStack {
+                    Text(heading)
+                    Spacer()
+                    Button {
+                        model.rooms.closeSearch()
+                    } label: {
+                        Label {
+                            Text(.mapSearchClose)
+                        } icon: {
+                            Image(systemName: "xmark")
+                        }
+                        .labelStyle(.iconOnly)
+                    }
+                }
+            }
+        }
+        .listStyle(.plain)
+        .frame(maxHeight: 360)
+        .background(.regularMaterial)
+    }
+
+    private var heading: LocalizedStringResource {
+        if search.rooms.isEmpty { return .mapSearchNone(search.text) }
+        return search.more ? .mapSearchMore(search.rooms.count) : .mapSearchCount(search.rooms.count)
+    }
+
+    // The room's name in bold, the text found in it marked
+    private func marked(_ room: RoomMatch) -> AttributedString {
+        let name = room.name.isEmpty ? String(localized: .roomUnnamed(room.id)) : room.name
+        var text = AttributedString(name)
+        text.font = .body.bold()
+        if let range = RoomSearch.matchRange(name: name, text: search.text),
+            let start = AttributedString.Index(range.lowerBound, within: text),
+            let end = AttributedString.Index(range.upperBound, within: text)
+        {
+            text[start..<end].backgroundColor = .yellow.opacity(0.4)
+        }
+        return text
+    }
+}
+
+/// The map's bottom: a refusal, the area and level with the button that centres the map, and the room picked
+private struct MapBottom: View {
+    let model: AppMapModel
+    let maxCardHeight: CGFloat
+
+    var body: some View {
+        VStack(spacing: 8) {
+            if let refusal = model.refusal {
+                HStack {
+                    Text(.mapRefused(refusal))
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                    Button {
+                        model.refusal = nil
+                    } label: {
+                        Label {
+                            Text(.mapRefusalDismiss)
+                        } icon: {
+                            Image(systemName: "xmark")
+                        }
+                        .labelStyle(.iconOnly)
+                        .frame(minWidth: 44, minHeight: 44)
+                    }
+                }
+                .padding(.horizontal)
+                .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 12))
+            }
+            HStack(alignment: .bottom) {
+                if let view = model.mover.view, model.frame != nil {
+                    MapPlaceBar(model: model, view: view)
+                }
+                Spacer(minLength: 0)
+                if model.mover.view != nil, model.frame != nil, !model.mover.following {
+                    Button {
+                        model.run { () throws(EngineRefusal) in try model.mover.followPlayer() }
+                    } label: {
+                        Label {
+                            Text(.mapFollow)
+                        } icon: {
+                            Image(systemName: "location.fill")
+                        }
+                        .labelStyle(.iconOnly)
+                        .frame(minWidth: 44, minHeight: 44)
+                    }
+                    .buttonStyle(.borderedProminent)
+                    .clipShape(Circle())
+                }
+            }
+            if let room = model.rooms.room {
+                RoomCard(room: room, model: model)
+                    .frame(maxHeight: maxCardHeight)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+        .padding(8)
+    }
+}
+
+/// The area shown, a menu of the map's areas to show another, and the level shown between the levels above and below
+private struct MapPlaceBar: View {
+    let model: AppMapModel
+    let view: MapViewInfo
+
+    var body: some View {
+        let above = view.levels.first { $0 > view.level }
+        let below = view.levels.last { $0 < view.level }
+        ViewThatFits(in: .horizontal) {
+            HStack {
+                area; levels(above: above, below: below)
+            }
+            VStack(alignment: .leading) {
+                area; levels(above: above, below: below)
+            }
+        }
+        .padding(6)
+        .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 12))
+    }
+
+    private var area: some View {
+        Menu {
+            if let areas = model.rooms.areas {
+                ForEach(areas, id: \.id) { area in
+                    Button {
+                        model.run { () throws(EngineRefusal) in try model.rooms.showArea(area.id) }
+                    } label: {
+                        Text(verbatim: area.name)
+                    }
+                }
+            }
+        } label: {
+            Text(.mapArea(view.areaName))
+                .lineLimit(2)
+        } primaryAction: {
+            model.run { () throws(EngineRefusal) in try model.rooms.askAreas() }
+        }
+        .onAppear { model.run { () throws(EngineRefusal) in try model.rooms.askAreas() } }
+    }
+
+    @ViewBuilder
+    private func levels(above: Int?, below: Int?) -> some View {
+        if view.levels.count > 1 {
+            HStack {
+                Button {
+                    if let below { model.run { () throws(EngineRefusal) in try model.rooms.showLevel(below) } }
+                } label: {
+                    Label {
+                        Text(.mapLevelDown)
+                    } icon: {
+                        Image(systemName: "chevron.down")
+                    }
+                    .labelStyle(.iconOnly)
+                    .frame(minWidth: 44, minHeight: 44)
+                }
+                .disabled(below == nil)
+                Text(.mapLevel(view.level))
+                Button {
+                    if let above { model.run { () throws(EngineRefusal) in try model.rooms.showLevel(above) } }
+                } label: {
+                    Label {
+                        Text(.mapLevelUp)
+                    } icon: {
+                        Image(systemName: "chevron.up")
+                    }
+                    .labelStyle(.iconOnly)
+                    .frame(minWidth: 44, minHeight: 44)
+                }
+                .disabled(above == nil)
+            }
+        }
+    }
+}
+
+/// The frame's map info, as the desktop paints it into the map: each part in the colour, bold and italic the engine
+/// gives it, over the box's colour, read as one by VoiceOver
+struct MapInfoBox: View {
+    let info: MapInfo
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 2) {
+            ForEach(Array(info.lines.enumerated()), id: \.offset) { _, line in
+                Text(verbatim: line.text)
+                    .bold(line.bold)
+                    .italic(line.italic)
+                    .foregroundStyle(Self.color(line.color) ?? .primary)
+            }
+        }
+        .padding(8)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(Self.color(info.background, alpha: Double(info.backgroundAlpha) / 255) ?? .clear)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Text(.mapInfo(info.lines.map(\.text).joined(separator: ", "))))
+    }
+
+    /// A #rrggbb colour; nil for anything else
+    static func color(_ hex: String, alpha: Double = 1) -> Color? {
+        guard hex.count == 7, hex.first == "#", let rgb = Int(hex.dropFirst(), radix: 16) else { return nil }
+        return Color(
+            red: Double(rgb >> 16 & 0xFF) / 255, green: Double(rgb >> 8 & 0xFF) / 255, blue: Double(rgb & 0xFF) / 255,
+            opacity: alpha)
+    }
+}
