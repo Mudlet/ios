@@ -61,3 +61,7 @@ import Testing
         #expect(Rect(x: 5, y: 5, width: 2, height: 3).size == Size(width: 2, height: 3))
     }
 }
+
+@Test func scratchFailureToSeeCIRed() {
+    #expect(1 == 2, "deliberate: this commit is dropped")
+}
