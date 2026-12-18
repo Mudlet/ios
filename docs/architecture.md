@@ -118,6 +118,12 @@ stacked, the top and bottom borders above and below a console as wide as the scr
 as pages; with what to tell Mudlet (`mainWindowSize`, `placements`, `device`) as though every window were drawn.
 `CharWidth` narrows Mudlet's character width down from the grids `mainArea` gives, which sets the scale. Unlike
 Android's, a scroll box's content is not capped: SwiftUI has no limit like Compose's `Constraints`.
+`ScriptWindowsSession` is the game screen's model of them (Android's `ScriptWindowsClient`): the app's `IFrontend`
+passes on `windows`, `windowText`, `mainArea`, `windowCommandLine`, `buttonBars`, `commands` and `keyBindings`, and the
+screen calls it for what the player does: the main window's size and device and the user windows' places, sent only
+when they change; text boxes' typing, sent before anything that may run a script; label links (the browser for a web
+link); buttons and commands; images, kept for the labels that show them. The packages the player shows anyway are
+kept for each profile by `PackageInterfacePreferences`.
 
 `MudletCoreTesting`'s `FakeScripts` is a profile's items and variables for the fake engine: it adds, edits, switches,
 moves, deletes and searches them as THeadlessSession does, as far as the library tells the difference, and

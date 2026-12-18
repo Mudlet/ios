@@ -1,0 +1,223 @@
+import Foundation
+import Observation
+
+/// The script windows' part of an open profile (Android's ScriptWindowsClient): the windows, button bars, commands
+/// and key bindings the engine describes, for the game screen to draw, and what the player does with them. The app's
+/// IFrontend passes on the calls about them; the engine answers each request at once, on the main thread.
+@MainActor @Observable
+public final class ScriptWindowsSession {
+    private let engine: any IEngine
+    private let preferences: PackageInterfacePreferences
+
+    /// The windows as the engine last gave them
+    public private(set) var state = ScriptWindows()
+    /// Each console's rows as the engine last pushed them, by name
+    public private(set) var texts: [String: WindowText] = [:]
+    /// What scripts set the windows' command lines to, by name, until the screen shows it and calls commandLineShown
+    public private(set) var commandLines: [String: String] = [:]
+    /// The profile's button bars, its packages' commands and the keys its bindings take, each as last sent whole
+    public private(set) var buttonBars: [ButtonBar] = []
+    public private(set) var commands: [AddonCommandInfo] = []
+    public private(set) var keyBindings: Set<KeyBinding> = []
+    /// The packages whose interface the player shows though they do not declare that it fits a phone
+    public private(set) var shownAnyway: Set<String>
+    /// Whether Mudlet's main window, as the game screen last gave it, is not compact: there every package's interface
+    /// is drawn, as on the desktop, whatever shownAnyway holds
+    public private(set) var largeWindow = false
+    /// A prompt: link in a label was followed: the input line is to take the focus and call inputFocusTaken
+    public private(set) var focusInput = false
+
+    private var sentSize: Size?
+    private var sentDevice: MainWindowDevice?
+    private var wantedSize: Size?
+    private var wantedDevice: MainWindowDevice?
+    private var sentPlacements: [String: Placement] = [:]
+    // What the player has typed in each text box that the engine has not been sent
+    private var typing: [String: String] = [:]
+    private var images: [ImageKey: PngImage] = [:]
+    private var imageOrder: [ImageKey] = []
+    /// Opens a web link of a label, which is the app's to follow, not the engine's
+    public var openWeb: (URL) -> Void = { _ in }
+
+    /// The most images kept, the oldest let go first; one let go is asked for again when a label shows it
+    public static let maxImages = 64
+
+    public init(engine: any IEngine, profile: String, preferences: PackageInterfacePreferences = .init()) {
+        self.engine = engine
+        self.preferences = preferences
+        shownAnyway = preferences.shownAnyway(profile: profile)
+        self.profile = profile
+    }
+
+    private let profile: String
+
+    /// What of state the game screen draws: less the windows and borders of packages made for larger screens that
+    /// shownAnyway does not name, unless the window is large, and the starter UI's once such a package is drawn
+    public var drawn: ScriptWindows { state.drawn(shownAnyway: shownAnyway, largeWindow: largeWindow) }
+
+    // MARK: What IFrontend passes on
+
+    public func windows(_ windows: [ScriptWindowInfo], labels: [LabelInfo], textBoxes: [TextBoxInfo]) {
+        state.windowsChanged(windows, labels: labels, textBoxes: textBoxes)
+        let consoles = Set(windows.filter { $0.console != nil }.map(\.name))
+        texts = texts.filter { consoles.contains($0.key) }
+        typing = typing.filter { state.textBoxes[$0.key] != nil }
+    }
+
+    public func windowText(_ window: String, text: WindowText) { texts[window] = text }
+    public func mainArea(_ area: MainArea) { state.mainAreaChanged(area) }
+    public func windowCommandLine(_ name: String, text: String) { commandLines[name] = text }
+    public func buttonBars(_ bars: [ButtonBar]) { buttonBars = bars }
+    public func commands(_ commands: [AddonCommandInfo]) { self.commands = commands }
+    public func keyBindings(_ bindings: [KeyBinding]) { keyBindings = Set(bindings) }
+
+    // MARK: What the player does
+
+    public func showAnyway(_ package: String, _ shown: Bool) {
+        if shown { shownAnyway.insert(package) } else { shownAnyway.remove(package) }
+        preferences.setShownAnyway(shownAnyway, profile: profile)
+    }
+
+    /// Gives Mudlet's main window size, unless the engine has it already
+    public func setMainWindowSize(_ size: Size) {
+        wantedSize = size
+        updateLargeWindow()
+        guard size != sentSize else { return }
+        sentSize = (try? engine.setMainWindowSize(width: size.width, height: size.height)) != nil ? size : nil
+    }
+
+    /// Tells Mudlet what its main window is drawn on, unless the engine knows already
+    public func setMainWindowDevice(_ device: MainWindowDevice) {
+        wantedDevice = device
+        updateLargeWindow()
+        guard device != sentDevice else { return }
+        sentDevice = (try? engine.setMainWindowDevice(device)) != nil ? device : nil
+    }
+
+    private func updateLargeWindow() {
+        guard let size = wantedSize, let device = wantedDevice else { return largeWindow = false }
+        largeWindow = !compactMainWindow(size, pixelScale: device.pixelScale)
+    }
+
+    /// Tells the engine where each user window is, as the layout placed them, unless it was told already
+    public func place(_ placements: [String: Placement]) {
+        for (name, placement) in placements where sentPlacements[name] != placement {
+            sentPlacements[name] =
+                (try? engine.placeUserWindow(name, geometry: placement.geometry, floating: placement.floating)) != nil
+                ? placement : nil
+        }
+    }
+
+    /// The close button of a docked user window: the engine hides it
+    public func closeUserWindow(_ name: String) { try? engine.closeUserWindow(name) }
+
+    /// A tap on the tab of an MXP frame's page: the engine brings it forward
+    public func selectFrameTab(_ name: String) { try? engine.selectFrameTab(name) }
+
+    /// Enter on a window's command line
+    public func sendWindowCommandLine(_ name: String, text: String) {
+        flushTyping()
+        try? engine.sendWindowCommandLine(name, text: text)
+    }
+
+    public func commandLineShown(_ name: String) { commandLines[name] = nil }
+
+    public func inputFocusTaken() { focusInput = false }
+
+    /// The text box name has text typed in it that the engine has not been sent, or nothing for nil
+    public func typing(_ name: String, _ text: String?) { typing[name] = text }
+
+    /// Sends what the player has typed in a text box: the engine sets the box to it, and state holds what it keeps
+    public func flushTyping(_ name: String) {
+        guard let text = typing.removeValue(forKey: name), state.textBoxes[name] != nil else { return }
+        if let kept = try? engine.setTextBoxText(name, text: text) { state.textBoxes[name]?.text = kept }
+    }
+
+    /// Sends what the player has typed in every text box, before what may run a script that reads them
+    public func flushTyping() {
+        for name in Array(typing.keys) { flushTyping(name) }
+    }
+
+    /// A tap on a button or menu entry of buttonBars
+    public func pressButton(_ id: Int) {
+        flushTyping()
+        try? engine.pressButton(id)
+    }
+
+    /// A tap on one of the packages' commands
+    public func activateCommand(_ id: Int) {
+        flushTyping()
+        try? engine.activateCommand(id)
+    }
+
+    /// A tap on a link in a label's text: a web link opens in the browser, the rest the engine follows, as Mudlet's
+    /// GUI does a click on it; a prompt: link puts its text on the input line, which then takes the focus
+    public func followLabelLink(_ label: String, href: String) {
+        switch LabelLink(href) {
+        case .web(let url):
+            if let url = URL(string: url) { openWeb(url) }
+        case .engine(let href):
+            flushTyping()
+            guard (try? engine.followLabelLink(label, href: href)) != nil else { return }
+            if LabelLink(href).prompts { focusInput = true }
+        }
+    }
+
+    /// The link with that id in a console's text, and following it, or an item of its menu
+    public func link(window: String, id: Int) -> ConsoleLink? { try? engine.link(window: window, id: id) }
+
+    public func followLink(window: String, id: Int, item: Int? = nil) {
+        flushTyping()
+        try? engine.followLink(window: window, id: id, item: item)
+    }
+
+    /// A label's image file at size (empty for its own), or a frame of an animated one, kept for the next time it is
+    /// drawn; nil where the engine has none
+    public func image(_ path: String, size: Size = .zero, frame: Int? = nil) -> PngImage? {
+        let key = ImageKey(path: path, size: size, frame: frame)
+        if let kept = images[key] {
+            imageOrder.removeAll { $0 == key }
+            imageOrder.append(key)
+            return kept
+        }
+        guard let image = try? engine.image(path: path, size: size, frame: frame) else { return nil }
+        images[key] = image
+        imageOrder.append(key)
+        while imageOrder.count > Self.maxImages { images[imageOrder.removeFirst()] = nil }
+        return image
+    }
+
+    private struct ImageKey: Hashable {
+        var path: String
+        var size: Size
+        var frame: Int?
+    }
+}
+
+/// Where the packages the player shows anyway are kept, for each profile: UserDefaults' "packageUiShown:" before the
+/// profile's name in lower case, holding the packages' names, as Android's preference of the same name
+public struct PackageInterfacePreferences: @unchecked Sendable {
+    // UserDefaults is thread-safe, though not marked Sendable on every platform
+    private let defaults: UserDefaults
+
+    public init(defaults: UserDefaults = .standard) {
+        self.defaults = defaults
+    }
+
+    public static func key(profile: String) -> String { "packageUiShown:" + profile.lowercased() }
+
+    public func shownAnyway(profile: String) -> Set<String> {
+        Set(defaults.stringArray(forKey: Self.key(profile: profile)) ?? [])
+    }
+
+    public func setShownAnyway(_ packages: Set<String>, profile: String) {
+        if packages.isEmpty {
+            defaults.removeObject(forKey: Self.key(profile: profile))
+        } else {
+            defaults.set(packages.sorted(), forKey: Self.key(profile: profile))
+        }
+    }
+
+    /// The profile is gone, and what was kept for it goes with it
+    public func forget(profile: String) { defaults.removeObject(forKey: Self.key(profile: profile)) }
+}
