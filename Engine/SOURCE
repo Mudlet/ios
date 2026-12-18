@@ -1,0 +1,7 @@
+api/, host/'s MapPng, MudletEngine, MudletProfile, ProfileStore and SessionStore, and tests/fake_telnet.py are
+Mudlet/android's native/api/, native/enginehost/ and native/tests/ files of the same names, copied at Mudlet/android
+commit 9e9427083c4275c09bf21d6bd4f917dd1eed7e37, so both apps' engines behave alike. Copy them anew when Mudlet/android
+changes them, and move the commit above. What differs here is behind #ifdef Q_OS_IOS, so a diff against Android's
+shows only that:
+
+- MudletEngine.cpp: the client name games are told, Mudlet-iOS, and the default profile's name, iOS.

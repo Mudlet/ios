@@ -24,6 +24,17 @@ leaves in its `<out>` folder the static libraries, `THeadlessSession.h` with the
 `include(<out>/libmudlet.cmake)`. CI builds both and uploads them as the artifacts `libmudlet-ios-device` and
 `libmudlet-ios-simulator` (`.github/workflows/engine.yml`), from Mudlet's `development`, and nightly.
 
+The engine host (`Engine/`, `docs/architecture.md`, "The engine") builds against that folder, and its smoke test runs
+on the simulator against a fake game; a simulator build of libmudlet comes first:
+
+On an Apple silicon Mac, Xcode 26's simulator runs an x86_64 app only with the universal iOS platform, as Qt's iOS
+page says: `xcodebuild -downloadPlatform iOS -architectureVariant universal`. CI's Intel runners need none.
+
+```sh
+IOS_PLATFORM=simulator scripts/build-engine.sh out/libmudlet-simulator build/engine-simulator
+python3 Engine/tests/run_engine_smoke.py simulator build/engine-simulator/tests/EngineSmoke.app
+```
+
 Qt for iOS 6.12.0 decides three things:
 
 - The simulator build is x86_64 alone. Qt has no arm64 simulator libraries, so on an Apple silicon Mac the simulator

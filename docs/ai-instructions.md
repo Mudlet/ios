@@ -21,11 +21,20 @@ and run each one before writing it down.
   newest iPhone simulator it has (`.github/scripts/newest-iphone.py` picks it from `xcrun simctl list devices available
   --json`).
 - Engine scripts' lint, on Linux or a Mac (`pip install shellcheck-py pyflakes`):
-  `shellcheck -x scripts/*.sh && python3 -m pyflakes scripts/*.py`
+  `shellcheck -x scripts/*.sh && python3 -m pyflakes scripts/*.py Engine/tests/run_engine_smoke.py`
 - The engine's sources, fetched and checked against their sha256s, on Linux or a Mac:
   `FETCH_ONLY=1 scripts/build-mudlet-deps.sh /tmp/deps`
 - libmudlet for iOS, on a Mac with Xcode 26 only: the four commands in `CONTRIBUTING.md`, "Building the engine"; CI
   runs them in `.github/workflows/engine.yml`.
+- The engine and its smoke test on Linux, which needs a desktop Qt 6.12.0 with qt5compat, qtmultimedia, qtspeech,
+  qtsvg and qtdeclarative, and the packages `scripts/build-libmudlet-host.sh` names:
+  `QT_HOST_PATH=<qt>/gcc_64 scripts/build-libmudlet-host.sh ../mudlet build/libmudlet-host out/libmudlet-host`, then
+  `cmake -S Engine -B build/engine-host -G Ninja -DCMAKE_PREFIX_PATH=<qt>/gcc_64 -DLIBMUDLET_DIR=out/libmudlet-host`,
+  `cmake --build build/engine-host` and
+  `python3 Engine/tests/run_engine_smoke.py program build/engine-host/tests/engine_smoke`.
+- The same on the simulator, on a Mac, after libmudlet for it:
+  `IOS_PLATFORM=simulator scripts/build-engine.sh out/libmudlet-simulator build/engine-simulator`, then
+  `python3 Engine/tests/run_engine_smoke.py simulator build/engine-simulator/tests/EngineSmoke.app`.
 
 Xcode, `xcodebuild` and the Simulator run only on macOS. On Linux, run what does not need them (scripts, lint, tests
 of plain Swift or C++ code), and say in the pull request what was left for CI or a Mac.
@@ -68,6 +77,8 @@ release) becomes a skill of its own, added to this list.
   migration that runs before the first read, and a test that reads the old name. List each here as it lands: the
   bundle id, `UserDefaults` keys and the values they hold, Keychain services and accounts, the files and folders the
   app and the engine keep, notification categories.
+  - The engine's files under `QStandardPaths::AppDataLocation`: `mudlet/` (the profiles and `Mudlet.ini`),
+    `engine-session.json` and `engine-stopped`, named in `Engine/host/MudletEngine.cpp` as on Android.
   - Notification categories `tells` and `newText`, a game's "new game text" notification's identifier
     `newText.<the game's name>`, and the `profile` key of a notification's `userInfo` (`GameNotificationNames`).
   - `UserDefaults` "packageUiShown:" + a profile's name in lower case: the names of the packages whose interface the
@@ -102,5 +113,12 @@ removal.
   `scripts/ios-platform.sh` sets it for every engine script.
 - The engine deploys to iOS 18.0, not lower: Qt 6.12.0's objects are built for iOS 18.0 (their `LC_BUILD_VERSION`),
   and a link for 17 only warns, then fails on a device running 17 where Qt calls what 17 lacks.
+- Qt runs on a thread of its own (`Engine/host/EngineThread`), with `-platform offscreen`, though iOS has a platform
+  of its own: Qt's iOS platform takes the app's `main()` and UIKit's main thread, which SwiftUI owns. Its "QApplication
+  was not created in the main() thread" warning is expected. Nothing may make a `QObject` before `EngineThread` starts:
+  Qt would take that thread for its main thread. `docs/architecture.md`, "The engine's thread".
+- `mudlet_engine_target()` sets `qt_no_entrypoint` and `QT_DEFAULT_PLUGINS 0` on a program that links the engine:
+  without them Qt's CMake links its iOS platform and an entry point that replaces the program's `main()`.
+  `scripts/build-engine.sh` fails if the smoke test app carries Qt's iOS platform.
 - `scripts/build-mudlet-deps.sh` builds PCRE2 10.47, not the newest: it is the one Qt 6.12.0 bundles, and a static
   link keeps one of the `_pcre2_ckd_smul` both define. Move it with Qt.

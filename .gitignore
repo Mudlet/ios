@@ -17,3 +17,5 @@ AuthKey_*.p8
 # Claude Code personal files (may hold secrets)
 **/.claude/settings.local.json
 CLAUDE.local.md
+# Python
+__pycache__/
