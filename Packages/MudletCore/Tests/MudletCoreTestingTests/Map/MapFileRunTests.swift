@@ -84,7 +84,10 @@ import Testing
             }
         }
         load(try picked("map", "{\"areas\": []}"))
-        #expect(seen == [0, 1.0 / 3, 1.0 / 3])
+        // Typed apart, as an array literal of optionals inside #expect takes Xcode's type checker too long
+        let third = 1.0 / 3
+        let expected: [Double?] = [0, third, third]
+        #expect(seen == expected)
         #expect(run.ended?.outcome == .cancelled)
         #expect(session.loadedFiles.isEmpty)
         #expect(run.progress == nil)
