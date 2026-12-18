@@ -118,7 +118,6 @@ release) becomes a skill of its own, added to this list.
     value, Android's constant name; and `gamesAwaitingDefaults`, the names of the games added in the app not yet given
     the app's settings, as an array of strings.
 
-
   - A profile's backup and copies (`Packages/MudletCore/Sources/MudletCore/Profiles`), desktop's and Android's
     names: profiles in `mudlet/profiles/<name>/` under the engine's data folder, its saves in `current/*.xml` and
     its maps in `map/`; an export is `<name>-<yyyy-MM-dd>.zip` holding one folder `<name>/`; a settings-only copy's
