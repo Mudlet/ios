@@ -66,9 +66,6 @@ release) becomes a skill of its own, added to this list.
     `newText.<the game's name>`, and the `profile` key of a notification's `userInfo` (`GameNotificationNames`).
   - `UserDefaults` "packageUiShown:" + a profile's name in lower case: the names of the packages whose interface the
     player shows on a phone anyway, as Android's preference of the same name (`PackageInterfacePreferences`).
-
-
-
   - A profile's command suggestions and pinned commands (`MudletSuggest`'s `SuggestFile`): `<profile>.txt` and
     `<profile>.pins` in the folder the app gives, the profile's name encoded as Java's `URLEncoder` does, in the
     formats `mudlet-suggest 1` and `mudlet-pins 1`. Android's names and formats, so a profile's files move between them.
