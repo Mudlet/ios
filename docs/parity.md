@@ -31,6 +31,7 @@ Status is "not started", "in progress", "done" or "not on iOS" (with why).
 | Settings model | `:app` `data/Settings.kt` | not started | |
 | Profile list logic | `:app` `ui/profiles/` | not started | |
 | Input history | `:app` `ui/game/` | not started | |
+| Script library, Lua field, Variables view and error console logic | `:app` `ui/scripts/ScriptTree.kt`, `LuaEditing.kt`, `ScriptItemsClient.kt`, `VariablesClient.kt`, `ErrorConsoleClient.kt`, `:protocol` `Variables.kt` | done | 9e94270 |
 
 ## Features (Android's `docs/plan.md` lanes)
 
@@ -43,7 +44,7 @@ Status is "not started", "in progress", "done" or "not on iOS" (with why).
 | Display and input settings | not started |
 | Sound, music, text to speech | not started |
 | Map, map files, map settings, areas, map download | not started |
-| Script editor, error console, variables | not started |
+| Script editor, error console, variables | in progress: the logic is in `Packages/MudletCore/Sources/MudletCore/Scripts`; the screens are not started. Android's other editor designs (Workbench, One page, Recipes) are not ported; the current one comes first |
 | Package manager | not started |
 | Lua functions that need the app (clipboard, file dialog, web pages, speech) | not started |
 | Emergency stop and replays | not started |

@@ -1,0 +1,173 @@
+import MudletCore
+import MudletCoreTesting
+import Testing
+
+// The script library's model over the fake engine: lists, drafts, apply with its Lua check and Undo, add, move,
+// switch and delete with Undo
+@MainActor @Suite struct ScriptLibraryTests {
+    let engine = FakeEngine()
+    let library: ScriptLibrary
+    let combat: Int
+    let hit: Int
+
+    init() {
+        combat = engine.scripts.put(ScriptItem(id: 0, name: "Combat", folder: true, details: .trigger(.init())))
+        hit = engine.scripts.put(
+            ScriptItem(id: 0, parent: combat, name: "You hit", script: "echo('hit')", details: .trigger(.init(patterns: [TriggerPattern("You hit", .startOfLine)]))))
+        library = ScriptLibrary(engine: engine)
+    }
+
+    private var hitKey: ScriptItemKey { ScriptItemKey(.trigger, hit) }
+
+    @Test func aKindIsListedWhenAskedFor() {
+        #expect(library.lists[.trigger] == nil)
+        library.ask(.trigger)
+        #expect(library.lists[.trigger]?.map(\.name) == ["Combat", "You hit"])
+        #expect(library.lists[.trigger]?.last?.summary == "You hit")
+    }
+
+    @Test func anItemOpensWithItsFieldsOrSaysWhyNot() {
+        library.open(hitKey)
+        #expect(library.saved[hitKey]?.script == "echo('hit')")
+        let gone = ScriptItemKey(.trigger, 99)
+        library.open(gone)
+        #expect(library.saved[gone] == nil)
+        #expect(library.unopened[gone] == "no trigger with the id 99")
+    }
+
+    @Test func aDraftIsKeptUntilAppliedAndGoesWhenItMatchesWhatIsSaved() {
+        library.open(hitKey)
+        var draft = library.saved[hitKey]!
+        draft.name = "Hit"
+        library.edit(draft)
+        #expect(library.drafts[hitKey]?.name == "Hit")
+        draft.name = "You hit"
+        library.edit(draft)
+        #expect(library.drafts[hitKey] == nil, "changed back, it is no draft")
+    }
+
+    @Test func applySavesTheDraftAndOffersUndo() {
+        library.ask(.trigger)
+        library.open(hitKey)
+        let before = library.saved[hitKey]!
+        var draft = before
+        draft.name = "  Hit  "
+        library.edit(draft)
+        #expect(library.apply(hitKey))
+        #expect(library.drafts[hitKey] == nil)
+        #expect(library.saved[hitKey]?.name == "Hit", "as the engine keeps it")
+        #expect(library.lists[.trigger]?.last?.name == "Hit", "and lists it")
+        guard case .applied(let item, let previous) = library.notices.last else {
+            Issue.record("no Undo offered")
+            return
+        }
+        #expect(item.name == "Hit")
+        library.undo(previous)
+        #expect(library.saved[hitKey]?.name == "You hit")
+        #expect(!library.apply(hitKey), "nothing to apply")
+    }
+
+    @Test func luaThatDoesNotCompileIsSavedAndSaysWhereUntilChanged() {
+        engine.scripts.luaCheck = { $0.contains("end end") ? LuaProblem(line: 2, message: "'<eof>' expected near 'end'") : nil }
+        library.open(hitKey)
+        var draft = library.saved[hitKey]!
+        draft.script = "if x then\nend end"
+        library.edit(draft)
+        library.apply(hitKey)
+        #expect(library.saved[hitKey]?.script == "if x then\nend end", "saved all the same, as the desktop does")
+        #expect(library.saved[hitKey]?.error == "'<eof>' expected near 'end'")
+        #expect(library.luaProblem(hitKey) == LuaProblem(line: 2, message: "'<eof>' expected near 'end'"))
+        draft.script = "if x then\nend"
+        library.edit(draft)
+        #expect(library.luaProblem(hitKey) == nil, "the code it was about is gone")
+        library.apply(hitKey)
+        #expect(library.luaProblem(hitKey) == nil)
+        #expect(library.saved[hitKey]?.error == "")
+    }
+
+    @Test func aRefusedApplyKeepsTheDraftAndSaysWhy() throws {
+        library.open(hitKey)
+        var draft = library.saved[hitKey]!
+        draft.name = "Hit"
+        library.edit(draft)
+        try engine.deleteScriptItem(.trigger, item: hit)
+        #expect(!library.apply(hitKey))
+        #expect(library.drafts[hitKey]?.name == "Hit")
+        #expect(library.notices.last == .refused(EngineRefusal("no trigger with the id \(hit)")))
+    }
+
+    @Test func aNewItemGoesLastInItsFolderAndOpens() {
+        library.ask(.trigger)
+        let key = library.add(.trigger, parent: combat, folder: false, name: "Flee")
+        #expect(library.lists[.trigger]?.map(\.name) == ["Combat", "You hit", "Flee"])
+        #expect(key.flatMap { library.saved[$0]?.name } == "Flee")
+        #expect(library.notices.last == key.map { .added($0, folder: false) })
+        #expect(library.add(.trigger, parent: hit, folder: false, name: "x") == nil, "not inside an item that is no folder")
+    }
+
+    @Test func aNewTimerStartsOffAsOnTheDesktop() {
+        let key = library.add(.timer, parent: 0, folder: false, name: "tick")!
+        #expect(library.lists[.timer]?.first?.rowStatus(children: 0) == .off)
+        library.enable(key, true)
+        #expect(library.lists[.timer]?.first?.rowStatus(children: 0) == nil)
+    }
+
+    @Test func switchingAFolderOffIdlesWhatIsInIt() {
+        library.ask(.trigger)
+        library.enable(ScriptItemKey(.trigger, combat), false)
+        #expect(library.lists[.trigger]?.last?.rowStatus(children: 0) == .idle)
+    }
+
+    @Test func aMoveSaysWhereItWent() {
+        library.ask(.trigger)
+        library.move(hitKey, into: 0)
+        #expect(library.lists[.trigger]?.map(\.parent) == [0, 0])
+        #expect(library.notices.last == .moved(name: "You hit", into: nil))
+        library.move(hitKey, into: combat)
+        #expect(library.notices.last == .moved(name: "You hit", into: "Combat"))
+        library.move(ScriptItemKey(.trigger, combat), into: hit)
+        guard case .refused = library.notices.last else {
+            Issue.record("a folder went into what is in it")
+            return
+        }
+    }
+
+    @Test func aDeleteHidesTheItemUntilItsUndoGoes() {
+        library.ask(.trigger)
+        library.deleteLater(ScriptItemKey(.trigger, combat), name: "Combat")
+        #expect(library.lists[.trigger] == [], "with what is in it")
+        library.keep(ScriptItemKey(.trigger, combat))
+        #expect(library.lists[.trigger]?.count == 2)
+        library.deleteLater(hitKey, name: "You hit")
+        library.commitDeletes()
+        #expect(library.deleting.isEmpty)
+        #expect(library.lists[.trigger]?.map(\.name) == ["Combat"])
+        #expect(engine.scripts.items[.trigger]?.count == 1)
+    }
+
+    @Test func aDeleteTakesAwayTheUndoOfItsLastApply() {
+        library.open(hitKey)
+        var draft = library.saved[hitKey]!
+        draft.name = "Hit"
+        library.edit(draft)
+        library.apply(hitKey)
+        library.deleteLater(hitKey, name: "Hit")
+        #expect(library.notices == [.deleted(hitKey, name: "Hit")])
+    }
+
+    @Test func noticesAreTakenOffOnceShown() {
+        library.ask(.trigger)
+        library.move(hitKey, into: 0)
+        let notice = library.notices[0]
+        library.shown(notice)
+        #expect(library.notices.isEmpty)
+    }
+
+    @Test func theEnginesSearchIsKeptWithWhatItWasAsked() {
+        library.ask(.trigger)
+        library.search("hit", options: .init())
+        let found = searchScripts("hit", lists: library.lists, found: library.found)
+        #expect(found.map(\.item.name) == ["You hit"])
+        #expect(found[0].places.map(\.field) == [.lua], "its Lua, not its name, which its row shows")
+    }
+}

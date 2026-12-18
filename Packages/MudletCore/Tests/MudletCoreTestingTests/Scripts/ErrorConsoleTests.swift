@@ -1,0 +1,46 @@
+import MudletCore
+import MudletCoreTesting
+import Testing
+
+// The error console's entries and its count of errors not yet seen
+@MainActor @Suite struct ErrorConsoleTests {
+    @Test func itReadsWhatTheEngineHasAndAddsWhatComes() {
+        let engine = FakeEngine()
+        engine.addError("first")
+        let console = ErrorConsole(engine: engine)
+        #expect(console.entries.map(\.message) == ["first"])
+        console.entryAdded(ErrorConsoleEntry(n: 2, message: "second"))
+        console.entryAdded(ErrorConsoleEntry(n: 3, debug: true, message: "a debugc line"))
+        #expect(console.entries.map(\.n) == [1, 2, 3])
+        #expect(console.unseen == 2, "errors, not debug lines")
+        console.markSeen()
+        #expect(console.unseen == 0)
+        console.entryAdded(ErrorConsoleEntry(n: 4, message: "third"))
+        #expect(console.unseen == 1)
+    }
+
+    @Test func clearAsksTheEngineAndTheEngineSaysSo() {
+        let engine = FakeEngine()
+        let frontend = RecordingFrontend()
+        engine.frontend = frontend
+        engine.addError("first")
+        let console = ErrorConsole(engine: engine)
+        console.clear()
+        #expect(engine.errorConsole().isEmpty)
+        console.cleared()
+        #expect(console.entries.isEmpty)
+    }
+
+    @Test func itKeepsNoMoreThanTheEngineWould() {
+        let console = ErrorConsole(engine: FakeEngine())
+        for n in 1...(EngineLimits.maxErrorConsoleEntries + 5) {
+            console.entryAdded(ErrorConsoleEntry(n: Int64(n), message: "e"))
+        }
+        #expect(console.entries.count == EngineLimits.maxErrorConsoleEntries)
+        #expect(console.entries.first?.n == 6)
+        let long = String(repeating: "x", count: EngineLimits.maxErrorConsoleChars / 2 + 1)
+        console.entryAdded(ErrorConsoleEntry(n: 9000, message: long))
+        console.entryAdded(ErrorConsoleEntry(n: 9001, message: long))
+        #expect(console.entries.map(\.n) == [9001], "within its characters too")
+    }
+}
