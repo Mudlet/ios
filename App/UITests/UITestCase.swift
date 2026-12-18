@@ -57,13 +57,13 @@ class UITestCase: XCTestCase {
         add(screenshot)
     }
 
-    /// Launches with `arguments`, waits for `ready`, saves a screenshot named `name` and audits the screen.
+    /// Launches with `arguments`, waits for a button whose label begins with `ready`, saves a screenshot named `name`
+    /// and audits the screen.
     @MainActor
-    func checkScreen(
-        named name: String, arguments: [String] = [], ready: @MainActor (XCUIApplication) -> XCUIElement
-    ) throws {
+    func checkScreen(named name: String, arguments: [String] = [], ready: String) throws {
         let app = launch(arguments)
-        XCTAssertTrue(ready(app).waitForExistence(timeout: 30))
+        let button = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", ready)).firstMatch
+        XCTAssertTrue(button.waitForExistence(timeout: 30))
         screenshot(app, named: name)
         try audit(app)
     }

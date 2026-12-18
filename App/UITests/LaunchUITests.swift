@@ -1,24 +1,26 @@
 import XCTest
 
 final class LaunchUITests: UITestCase {
+    private static let firstGame = "Abandoned Realms"
+
     @MainActor
     func testProfileList() throws {
-        try checkScreen(named: "profile-list", ready: firstGame)
+        try checkScreen(named: "profile-list", ready: Self.firstGame)
     }
 
     @MainActor
     func testProfileListAtTheLargestTextSize() throws {
-        try checkScreen(named: "profile-list-largest-text", arguments: Self.largestText, ready: firstGame)
+        try checkScreen(named: "profile-list-largest-text", arguments: Self.largestText, ready: Self.firstGame)
     }
 
     @MainActor
     func testProfileListInDoubleLengthStrings() throws {
-        try checkScreen(named: "profile-list-double-length", arguments: Self.doubleLength, ready: firstGame)
+        try checkScreen(named: "profile-list-double-length", arguments: Self.doubleLength, ready: Self.firstGame)
     }
 
     @MainActor
     func testProfileListRightToLeft() throws {
-        try checkScreen(named: "profile-list-right-to-left", arguments: Self.rightToLeft, ready: firstGame)
+        try checkScreen(named: "profile-list-right-to-left", arguments: Self.rightToLeft, ready: Self.firstGame)
     }
 
     @MainActor
@@ -32,10 +34,5 @@ final class LaunchUITests: UITestCase {
             screenshot(app, named: "listed-game-details" + name)
             try audit(app)
         }
-    }
-
-    @MainActor
-    private func firstGame(_ app: XCUIApplication) -> XCUIElement {
-        app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Abandoned Realms'")).firstMatch
     }
 }
