@@ -1,0 +1,24 @@
+# The games the profile list offers
+
+Below the player's own games, under "More games", the profile list offers the games of Mudlet's connection dialog,
+each with its logo, name and the first paragraph of its description, in the game's own English, untranslated as on
+the desktop. A tap shows the whole description, the address and the game's links. A game the player has a profile for,
+of its name or at its address (any of its hosts, and its port), is left out (`ListedGames.offered`).
+
+A swipe on a game, or VoiceOver's Hide action, hides it: `HiddenGames` keeps its name in `UserDefaults` as
+`hiddenGames`, Android's name. "Show N hidden games" ends the section and lists them below it, each with Show. A hidden
+game the player now has a profile for is forgotten (`ListedGames.hiddenWithProfile`), so it is offered again once
+that profile is deleted.
+
+## Where the list comes from
+
+`App/Resources/Games` (`games.json` and `icons/`, bundled as the folder `Games`) is Mudlet/android's
+`app/src/main/assets/games`, copied unchanged by `App/Scripts/copy-android-games.sh <android checkout>`. Android's
+`scripts/sync-mudlet-games.py` writes it from Mudlet's `src/TGameDetails.h` and the logos in Mudlet's `src/icons`, at
+the Mudlet commit `games.json` names (`mudletCommit`), and leaves out the Mudlet Tutorial. Copy again to take a newer
+list, once Android has synced it.
+
+- Copied from Mudlet/android `9e9427083c4275c09bf21d6bd4f917dd1eed7e37`, Mudlet
+  `6d49337bb0a76b6488bb11a810b21cbde1d33f92`.
+- The descriptions, links and logos are the games', as Mudlet (GPL-2.0-or-later) distributes them in its connection
+  dialog; each logo's source file in Mudlet is its `iconSource` in `games.json`.
