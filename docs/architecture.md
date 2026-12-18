@@ -222,3 +222,19 @@ which holds here too. The port keeps Android's behaviour where a player could se
   `Profiles/GameNotices`, above): `SpeechEchoes` a game line and a script's speech of the same words, so the screen reader reads them once;
   `timeStamp` and `Lag` the desktop's timestamps and latency box; `LogNameFormat` how Mudlet names a game's logs;
   `ServerEncodings` the encodings `serverEncoding` takes; `MediaCache` the Lua of the desktop's "Clear stored media".
+
+  `ServerEncodings` the encodings `serverEncoding` takes; `MediaCache` the Lua of the desktop's "Clear stored media";
+  `ConnectionState` the connection as the player sees it, from status `connection` and what the app saw of its
+  changes; `EngineRestore` what status `restore` says of a profile brought back after the engine restarted;
+  `StartSizes` the sizes the app gives `IEngineControl`'s `setStart` calls, and keeps between runs; `fontFamily` the
+  kind of the device's fonts a family a script names is drawn in. The words for each are the app's localized strings.
+
+## About, reports and updates
+
+- `MudletCore/About` holds the logic of the About screen, Report a problem and the test build's update check:
+  `ReleaseNotes` each release's section of `docs/release-notes.md`; `Licences` the parser of the licence lists the app
+  bundles (`notices.json`, `qt-third-party.json`; the lists themselves are not written yet); `Redactor`,
+  `composeReport` and `newIssueUrl` a report with the player's passwords, logins, profile names and game addresses
+  taken out, cut to fit a GitHub issue; `StoredProfiles` and `readQString` what is taken out, read from the engine's
+  profile folders; `PtbUpdateCheck` at most one ask a day for a newer test build, through a `Store` and a fetch the
+  app gives it, so nothing here touches the network.
