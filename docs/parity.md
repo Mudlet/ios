@@ -41,6 +41,14 @@ Status is "not started", "in progress", "done" or "not on iOS" (with why).
 | Packages' interfaces on a phone | `:protocol` `PackageUi` (all but its `WindowLayout` test) | done | 9e9427083c |
 | Timestamps and lag | `:app` `ui/game/TimeStamps.kt` | done | 9e9427083c |
 | Log names | `:app` `data/LogNaming.kt` | done | 9e9427083c |
+| Connection state | `:app` `ui/game/ConnectionState.kt` (its state and flags; the words and icon are the app's) | done | 9e9427083c |
+| Font family of a script's font name | `:app` `ui/game/ScriptLabel.kt` `fontFamily` (`FontFamilyTest`) | done | 9e9427083c |
+| Engine restore status | `:protocol` `EngineRestore` (the status read; the words are the app's) | done | 9e9427083c |
+| Start sizes | `:protocol` `StartSizes` | done | 9e9427083c |
+| Release notes | `:app` `about/ReleaseNotes.kt` | done | 9e9427083c |
+| Licences parser | `:app` `about/Licences.kt` (the parser; Android's Gradle list and the repository's lists are not ported) | done | 9e9427083c |
+| Problem report: redaction, the report, the issue address | `:app` `report/ProblemReport.kt` | done | 9e9427083c |
+| Test build's update check | `:app` `update/PtbUpdateCheck.kt` (the check and the notes' versionCode; not Google Play's installer test, GitHub's addresses or the stream reader) | done | 9e9427083c |
 | Settings model | `:app` `data/Settings.kt` | not started | |
 | Profile list logic | `:app` `ui/profiles/` | not started | |
 | Which "new game text" notifications show while the app is away, and the notifications' names | `:protocol` `GameNotices.kt`, `:engine-service` `EngineNotifications.kt` (channels) | done: posting them is not started | 9e9427083c |
