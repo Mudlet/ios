@@ -170,4 +170,21 @@ import Testing
         #expect(found.map(\.item.name) == ["You hit"])
         #expect(found[0].places.map(\.field) == [.lua], "its Lua, not its name, which its row shows")
     }
+
+    @Test func aTriggerMadeFromALineRunsAtOnceWithItsPattern() {
+        library.ask(.trigger)
+        let pattern = TriggerPattern(#"You hit the (\w+)"#, .regex)
+        guard let key = library.addTrigger(name: "You hit the goblin", pattern: pattern) else {
+            Issue.record("not made")
+            return
+        }
+        guard case .trigger(let trigger) = library.saved[key]?.details else {
+            Issue.record("not a trigger")
+            return
+        }
+        #expect(trigger.patterns == [pattern])
+        #expect(library.lists[.trigger]?.last?.name == "You hit the goblin")
+        #expect(library.lists[.trigger]?.last?.parent == 0, "last at the top level")
+        #expect(library.notices.last == .added(key, folder: false))
+    }
 }
