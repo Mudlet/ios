@@ -80,7 +80,6 @@ release) becomes a skill of its own, added to this list.
     `dpr` and `pixelScale`). Android's key and JSON.
   - The test build's update check (`PtbUpdateCheck.Store`): `UserDefaults` keys `ptbLastCheck` (milliseconds since
     1970), `ptbNewestVersion` and `ptbDismissedVersion` (versionCodes), each an `Int64`, 0 for none. Android's keys.
-
   - `UserDefaults.standard`: each `AppSetting` by its key, which is Android's (`theStoredNamesAreAndroidsAndUnchanged`
     lists them), holding a `Bool`, an `Int` (a colour as `0xRRGGBB`), a `String`, or for a `SettingChoice` its raw
     value, Android's constant name; and `gamesAwaitingDefaults`, the names of the games added in the app not yet given
