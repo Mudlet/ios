@@ -55,12 +55,14 @@ jobs:
       fail-fast: false
       matrix:
         platform: [device, simulator]
-    runs-on: macos-26
+    # Intel: Qt for iOS's simulator libraries are x86_64 alone, which runs there without Rosetta, and the Apple silicon
+    # runners' queue is long
+    runs-on: macos-26-intel
     timeout-minutes: 150
     env:
       IOS_PLATFORM: ${{ matrix.platform }}
-      # The runner is the job's alone: all three of its cores
-      JOBS: 3
+      # The runner is the job's alone: all four of its cores
+      JOBS: 4
       CCACHE_DIR: ${{ github.workspace }}/.ccache
       CCACHE_MAXSIZE: 800M
     steps:

@@ -81,7 +81,7 @@ release) becomes a skill of its own, added to this list.
 Each looks wrong and is not. Add each as it is found, with what breaks without it and what, if anything, catches its
 removal.
 
-- The engine's simulator build is x86_64 alone, never arm64, though every Mac CI uses is Apple silicon: Qt 6.12.0 for
+- The engine's simulator build is x86_64 alone, never arm64, though most Macs are Apple silicon: Qt 6.12.0 for
   iOS has no arm64 simulator slice, so an arm64 simulator link finds none of Qt. The simulator runs it under Rosetta.
   `scripts/ios-platform.sh` sets it for every engine script.
 - The engine deploys to iOS 18.0, not lower: Qt 6.12.0's objects are built for iOS 18.0 (their `LC_BUILD_VERSION`),
