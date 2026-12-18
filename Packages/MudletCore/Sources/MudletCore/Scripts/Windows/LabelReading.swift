@@ -1,0 +1,167 @@
+import Foundation
+
+// What the game screen draws and reads of a label apart from its drawing: Android's ui/game/ScriptLabel.kt, its
+// labelReading(), AnnounceChanges(), rasterRequest(), fontPx() and fontFamily().
+
+/// How a screen reader is told of a label's new text, as setLabelLiveRegion() gave it
+public enum LiveRegion: Sendable, Hashable {
+    case off, polite, assertive
+
+    /// From LabelInfo.liveRegion; anything but "polite" and "assertive" is off
+    public init(_ wire: String) {
+        switch wire {
+        case "polite": self = .polite
+        case "assertive": self = .assertive
+        default: self = .off
+        }
+    }
+
+    /// What to say when a label's text goes from `before` to `now`, as the desktop says a live label's new text
+    /// (`TLabel::announceTextChange()`): the new text, where it changed and is not blank while the region is live;
+    /// never the text a label had when first drawn, which has no `before`
+    public func announcement(from before: String?, to now: String) -> String? {
+        guard self != .off, let before, before != now,
+            !now.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+        else { return nil }
+        return now
+    }
+}
+
+extension LabelInfo.AccessibleValue {
+    /// How far value is from min to max, as a whole percentage, as a screen reader says it; 0 for an empty range
+    public var percent: Int {
+        guard max > min else { return 0 }
+        return Int(((value - min) / (max - min) * 100).rounded())
+    }
+}
+
+/// The kind of the device's fonts nearest to a family a script names
+public enum FontKind: Sendable, Hashable {
+    case monospace, sansSerif, serif, cursive
+
+    /// By words in the name; nil for none like it, the label's default then. Mono comes before sans, so Mudlet's own
+    /// Bitstream Vera Sans Mono is monospace, and serif (and slab) before Roboto and Ubuntu, so Roboto Serif and Roboto
+    /// Slab are serif, and Roboto and Ubuntu, a proportional font Mudlet bundles, sans serif.
+    public static func of(_ family: String) -> FontKind? {
+        let name = family.lowercased()
+        func has(_ words: String...) -> Bool { words.contains { name.contains($0) } }
+        if has("mono", "courier", "consol", "fixed") { return .monospace }
+        if has("sans") { return .sansSerif }
+        if has("serif", "slab", "times", "georgia") { return .serif }
+        if has("roboto", "ubuntu") { return .sansSerif }
+        if has("cursive", "comic", "script", "dancing", "coming soon") { return .cursive }
+        return nil
+    }
+}
+
+/// An image the engine draws for a label (`ScriptWindowsSession.image(_:size:frame:)`)
+public struct LabelImageRequest: Sendable, Hashable {
+    public var path: String
+    public var size: Size
+    public var frame: Int?
+
+    public init(_ path: String, size: Size = .zero, frame: Int? = nil) {
+        self.path = path
+        self.size = size
+        self.frame = frame
+    }
+}
+
+extension LabelInfo {
+    /// Qt's default font, where neither a label's style sheet nor its window sets one: 10 pt, in Mudlet's pixels
+    public static let defaultFontPx = 10 * LabelStyle.pxPerPt
+
+    /// The raster image or movie frame shown in place of its text: a movie's first frame while it plays, as the app
+    /// does not animate it, and the frame it stopped at once paused; nil for none, and for an SVG, which is drawn
+    /// under the text
+    public var raster: LabelImageRequest? {
+        if !movie.isEmpty {
+            return LabelImageRequest(
+                movie, size: movieSize.isEmpty ? .zero : movieSize,
+                frame: moviePaused && movieFrame >= 0 ? movieFrame : nil)
+        }
+        return !image.isEmpty && !svg ? LabelImageRequest(image) : nil
+    }
+
+    /// The size of its text in Mudlet's pixels: its style sheet's, else its window's font's, else Qt's
+    public static func fontPx(_ style: LabelStyle, _ window: ScriptWindowInfo) -> Double {
+        style.fontSizePx ?? (window.fontSize > 0 ? window.fontSize * LabelStyle.pxPerPt : defaultFontPx)
+    }
+}
+
+/// What a screen reader is told of a label that is no gauge's (`GaugeAccessibility` reads those), as Android's
+/// docs/phase-f.md, "Touch and TalkBack", has it: a button by its accessible name, else its text, else its tool tip,
+/// else its window's name; a label with an accessible value as a progress bar, its text after its name where the name
+/// does not say it; a live or named one by its name and, live, its text; one whose text has images by its text without
+/// them, else its tool tip, else, where they are links, an image's `alt`, else the link's target; one with text by its
+/// text; and one with only a colour or an image not at all. Its links are actions but for a click-through label's,
+/// which the desktop's screen readers cannot reach either.
+public struct LabelReading: Sendable, Hashable {
+    /// Nothing is read: only a colour or an image
+    public var hidden: Bool
+    /// What it is read as
+    public var name: String
+    /// Its text, said after its name
+    public var text: String?
+    /// As a progress bar
+    public var value: LabelInfo.AccessibleValue?
+    public var button: Bool
+    public var links: [RichText.Link]
+
+    public init(
+        hidden: Bool = false, name: String = "", text: String? = nil, value: LabelInfo.AccessibleValue? = nil,
+        button: Bool = false, links: [RichText.Link] = []
+    ) {
+        self.hidden = hidden
+        self.name = name
+        self.text = text
+        self.value = value
+        self.button = button
+        self.links = links
+    }
+
+    public static let decoration = LabelReading(hidden: true)
+
+    /// The label named window, showing label, its text read as rich, its tool tip's text as toolTip
+    public static func of(window: String, label: LabelInfo?, rich: RichText?, toolTip: String) -> LabelReading {
+        guard let label else { return .decoration }
+        let plain = rich?.plain ?? ""
+        let images = rich?.images ?? []
+        let links = label.clickThrough ? [] : rich?.links ?? []
+        let accessibleName = label.accessibleName
+        let live = LiveRegion(label.liveRegion) != .off
+        func blank(_ text: String) -> Bool { text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
+        func besides(_ name: String) -> String? {
+            guard !blank(plain),
+                plain.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+                    != name.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+            else { return nil }
+            return plain
+        }
+        let readAs = [accessibleName, plain, toolTip].first { !$0.isEmpty } ?? ""
+        if let value = label.accessibleValue, !label.accessibleButton {
+            return LabelReading(
+                name: readAs.isEmpty ? window : readAs, text: besides(readAs), value: value, links: links)
+        }
+        if label.accessibleButton {
+            return LabelReading(
+                name: readAs.isEmpty ? window : readAs,
+                text: live && !accessibleName.isEmpty ? besides(accessibleName) : nil, button: true, links: links)
+        }
+        if accessibleName.isEmpty {
+            let read: String
+            if blank(plain), let first = links.first {
+                read = !toolTip.isEmpty ? toolTip : images.first { !$0.alt.isEmpty }?.alt ?? first.target
+            } else if blank(plain) && !images.isEmpty {
+                read = toolTip
+            } else {
+                read = plain
+            }
+            if live || (!images.isEmpty && !read.isEmpty) || (!plain.isEmpty && (images.isEmpty || !blank(plain))) {
+                return LabelReading(name: read, links: links)
+            }
+            return .decoration
+        }
+        return LabelReading(name: accessibleName, text: live ? besides(accessibleName) : nil, links: links)
+    }
+}

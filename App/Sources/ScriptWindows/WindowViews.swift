@@ -1,6 +1,5 @@
 import MudletCore
 import SwiftUI
-import UIKit
 
 /// A mini console, user window or MXP frame: its rows in their colours, following new ones while scrolled to the end,
 /// and the command line along its bottom where it has one. VoiceOver reads each row as a line of text.
@@ -138,32 +137,6 @@ struct TextBoxView: View {
     }
 }
 
-/// A label: its background, its image, and its text; a Geyser gauge's back label is read by VoiceOver as the
-/// gauge's value, its front and text labels left out
-struct LabelWindowView: View {
-    let session: ScriptWindowsSession
-    let window: ScriptWindowInfo
-
-    var body: some View {
-        let label = session.state.labels[window.name]
-        let gauges = session.state.gauges
-        let gauge = gauges.values.first { $0.parts.contains(window.key) }
-        ZStack {
-            Color(argb: window.backgroundArgb) ?? .clear
-            if let label, !label.image.isEmpty, let png = session.image(label.image)?.png,
-                let image = UIImage(data: png)
-            {
-                Image(uiImage: image).resizable().accessibilityHidden(true)
-            }
-            if let label, !label.text.isEmpty {
-                Text(verbatim: label.text).foregroundStyle(.white)
-            }
-        }
-        .allowsHitTesting(!(label?.clickThrough ?? false))
-        .modifier(GaugeAccessibility(gauge: gauge, window: window, label: label))
-    }
-}
-
 /// VoiceOver reads a gauge once, on its back label, as a progress bar: the accessible value Mudlet has, else the
 /// front's share of the back
 struct GaugeAccessibility: ViewModifier {
@@ -173,10 +146,7 @@ struct GaugeAccessibility: ViewModifier {
 
     func body(content: Content) -> some View {
         if let gauge, gauge.back.key == window.key {
-            let value = label?.accessibleValue
-            let percent =
-                value.map { $0.max > $0.min ? Int((($0.value - $0.min) / ($0.max - $0.min) * 100).rounded()) : 0 }
-                ?? gauge.percent
+            let percent = label?.accessibleValue?.percent ?? gauge.percent
             content
                 .accessibilityElement(children: .ignore)
                 .accessibilityLabel(

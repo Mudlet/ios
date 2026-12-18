@@ -34,8 +34,9 @@ public final class ScriptWindowsSession {
     private var sentPlacements: [String: Placement] = [:]
     // What the player has typed in each text box that the engine has not been sent
     private var typing: [String: String] = [:]
-    private var images: [ImageKey: PngImage] = [:]
-    private var imageOrder: [ImageKey] = []
+    // A cache that labels fill as they are drawn: observed, each draw that reads it would change it and draw again
+    @ObservationIgnored private var images: [ImageKey: PngImage] = [:]
+    @ObservationIgnored private var imageOrder: [ImageKey] = []
     /// Opens a web link of a label, which is the app's to follow, not the engine's
     public var openWeb: (URL) -> Void = { _ in }
 

@@ -72,6 +72,30 @@
           }
         }
       }
+    },
+    "windowsLabelFollowLink" : {
+      "comment" : "VoiceOver's action on a script's label that follows one of the links in its text; the link's text, or where it has none its target",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Follow link: %@"
+          }
+        }
+      }
+    },
+    "windowsLabelTextAndValue" : {
+      "comment" : "VoiceOver's value of a script's label that shows a level, such as experience: the label's text, then its level as a percentage (such as 40 percent)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@, %2$@"
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

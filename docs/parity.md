@@ -39,6 +39,7 @@ Status is "not started", "in progress", "done" or "not on iOS" (with why).
 | Area | Status |
 |---|---|
 | Main console, links, lines changed after shown | not started |
+| Script windows on the game screen | in progress: consoles, text boxes, docks, MXP frames, scroll boxes, gauges for VoiceOver, and labels with their style sheets, rich text, images, SVGs, links, tool tips and live regions (`App/Sources/ScriptWindows`, from Android's `ui/game` at 9e94270). Not yet: touches on a label as Mudlet's pointer events (tap, double tap, long press as the right button, drag, a pointer's enter, move and leave), so a clickable label is a button VoiceOver names but cannot press; a clickable label's 44-point touch area; its tool tip on a long press (only where a pointer rests, `.help`); a link's own colour where its text sets one (SwiftUI draws a link in the tint); a movie's animation (as on Android, its still) |
 | Profiles: list, editor, backup, move to and from desktop | not started |
 | Copy, search, timestamps, lag | not started |
 | Hardware keyboards and key bindings | not started |

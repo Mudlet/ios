@@ -128,6 +128,21 @@ alignment, font; colours are 0xAARRGGBB `Int`s. A port of Android's `LabelStyle.
 `RichText.kt`) into blocks of styled runs, links and images, its inline styles read by `LabelStyle`'s CSS parser, as
 Qt's own rich text and style sheets share one; positions inside it count UTF-16 units, as `QString`'s.
 
+`LabelReading.swift` is what the game screen reads of a label apart from drawing it (Android's `ScriptLabel.kt`):
+what VoiceOver says of it (`LabelReading`, as Android's `docs/phase-f.md`, "Touch and TalkBack", has TalkBack read it),
+which new text a live label has said (`LiveRegion.announcement(from:to:)`, as the desktop's
+`TLabel::announceTextChange()`), the image or movie frame it shows in place of text (`LabelInfo.raster`), its text's
+size and the kind of font its family names (`FontKind`).
+
+The app's `App/Sources/ScriptWindows/LabelView.swift` draws a label as Qt's `QLabel` does at its scale: the colour
+`setBackgroundColor()` gave it where its sheet draws no box, the sheet's fill or gradient, `background-image` tiled and
+`border-image` stretched, border, radius, margin and padding, then its raster image at its own size, or its SVG fitted,
+tinted, sheared and turned under its rich text, unwrapped, a line for each block in its alignment, with its images in
+the line. A tapped link goes to `ScriptWindowsSession.followLabelLink`, and each link is a VoiceOver action, but a
+click-through label's, which takes no touches. Its text is sized in the script's pixels at the label's scale, not by
+Dynamic Type, as on Android: the script laid the label out for that size. A live label's new text is announced, an
+assertive one's at once.
+
 `MudletCoreTesting`'s `FakeScripts` is a profile's items and variables for the fake engine: it adds, edits, switches,
 moves, deletes and searches them as THeadlessSession does, as far as the library tells the difference, and
 `luaCheck` says what `checkLua` finds.
