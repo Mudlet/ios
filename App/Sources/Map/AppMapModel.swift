@@ -3,16 +3,20 @@ import Observation
 import SwiftUI
 import UIKit
 
-/// The app's own map (IEngine.setAppMapSize, IFrontend.appMap) as the map in front shows it: the last frame and its
-/// picture, decoded off the main thread, its moves (mover) and rooms (rooms), and why the engine last refused one of
-/// its requests, shown until dismissed or the next request goes through, with the map the game offers and its download
-/// (download), and the map's files (files). The profile's GameSession, its IFrontend, gives it each frame (onFrame),
-/// each mapDownload (download.onMapDownload) and each mapFile (files.onMapFile) as its mapModel; the map's view asks for
-/// its size (ask).
+/// One of the profile's two maps as the app shows it: the app's own (target .app: IEngine.setAppMapSize,
+/// IFrontend.appMap) or the mapper window's (.mapper: IEngine.setMapScale, IFrontend.map). Its last frame and picture,
+/// decoded off the main thread, its moves (mover) and rooms (rooms), and why the engine last refused one of its
+/// requests, shown until dismissed or the next request goes through, with the map the game offers and its download
+/// (download), and the map's files (files). The profile's GameSession, its IFrontend, gives the app's own each frame
+/// (onFrame), each mapDownload (download.onMapDownload) and each mapFile (files.onMapFile) as its mapModel; the map's
+/// view asks for it at its size (ask).
 @MainActor
 @Observable
 final class AppMapModel {
     let engine: any IEngine
+    let target: MapTarget
+    /// The mapper window's size in its pixels, which its frames are drawn at, as the game screen places it
+    var windowSize = Size.zero
     let mover: MapMover
     let rooms: MapRooms
     let download: MapDownloadState
@@ -31,6 +35,8 @@ final class AppMapModel {
     /// The picture the map in front draws: the frame cut out while the text shows behind it, a frame that has no
     /// background of its own drawn as it is, and none until a cut-out frame has come
     var shownImage: UIImage? {
+        // A mapper's frame of another size is from before the window changed size
+        if target == .mapper && frame?.size != windowSize { return nil }
         guard textBehind else { return image }
         guard ground != nil else { return nil }
         return ground?.background == nil ? image : cutOut
@@ -59,10 +65,11 @@ final class AppMapModel {
 
     /// profile names the map's folder in the caches, so a profile's files left by a run that ended mid-save are the
     /// next run's to empty, not left for ever
-    init(engine: any IEngine, profile: String = "") {
+    init(engine: any IEngine, target: MapTarget = .app, profile: String = "") {
         self.engine = engine
-        mover = MapMover(target: .app, engine: engine)
-        rooms = MapRooms(target: .app, engine: engine, mover: mover)
+        self.target = target
+        mover = MapMover(target: target, engine: engine)
+        rooms = MapRooms(target: target, engine: engine, mover: mover)
         download = MapDownloadState(engine: engine)
         files = MapFileRun(engine: engine)
         // A profile's name may hold a slash or begin with a dot, which a folder's must not; "%" escaped first, so no
@@ -104,9 +111,23 @@ final class AppMapModel {
         rooms.onFrame(frame?.view)
     }
 
-    /// Asks the engine for the map at size, in points, at scale pixels to the point; again only once either changes.
-    /// None asks it to stop.
+    /// Asks the engine for the map shown at size, in points, at scale pixels to the point; again only once either
+    /// changes. The app's map is drawn at that size, none stopping it; the mapper window's at its own (windowSize), as
+    /// sharp as it is shown there, with its rooms laid out in points, as the app's map's are.
     func ask(size: CGSize, scale: CGFloat) {
+        if target == .mapper {
+            let fit = MapFit(
+                frameW: windowSize.width, frameH: windowSize.height, box: PxRect(0, 0, size.width, size.height))
+            let density = min(max(Double(scale), 1), EngineLimits.maxAppMapScale)
+            // In hundredths, down, so a box a fraction of a point larger asks for no new map
+            let render = min(max((fit.scale * Double(scale) * 100).rounded(.down) / 100, 1), EngineLimits.maxMapScale)
+            let key = Size(width: Int(render * 100), height: Int(density * 100))
+            if fit.scale <= 0 { return }
+            if let asked, asked.size == key { return }
+            asked = (key, density)
+            run { () throws(EngineRefusal) in try engine.setMapScale(render, density: density) }
+            return
+        }
         let wanted = Size(width: Int(size.width.rounded(.down)), height: Int(size.height.rounded(.down)))
         let within = min(max(Double(scale), 1), EngineLimits.maxAppMapScale)
         if let asked, asked.size == wanted, asked.scale == within { return }
@@ -165,7 +186,9 @@ final class AppMapModel {
         if onFrame {
             // Qt::LeftButton; a tap is the press alone, on the finger's lift, so that a pinch selects nothing
             let event = PointerEvent(kind: kind, position: Point(x: point.x, y: point.y), button: 1, buttons: 1)
-            let sent = run { () throws(EngineRefusal) in try engine.appMapPointer(event) }
+            let sent = run { () throws(EngineRefusal) in
+                if target == .mapper { try engine.mapPointer(event) } else { try engine.appMapPointer(event) }
+            }
             if sent && kind == .doubleClick, let room { walked(to: room.name, id: room.id) }
             if !sent { pointerRefusal = refusal }
         }

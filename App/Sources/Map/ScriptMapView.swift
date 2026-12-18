@@ -1,0 +1,178 @@
+import MudletCore
+import SwiftUI
+
+/// The mapper window a script made (a Geyser.Mapper, or openMapWidget()'s dock), at rect in the game area's points, its
+/// map model's target .mapper: the engine's last map frame of the window's size, drawn and touched as the app's map is
+/// (MapCanvas), which the engine is asked to draw at the scale it is shown at. Where corner gives room beside a window
+/// small for the game area, the map is drawn larger there and its panel shows on request; as a page of the dock, the
+/// map fills the page under the app's map's search and buttons (MapScreen); otherwise its panel is a strip at the
+/// window's top and the map fills the rest. VoiceOver reads the map before its panel, as one group.
+struct ScriptMapView: View {
+    let model: AppMapModel
+    let rect: CGRect
+    var corner: MapCorner?
+    var page = false
+
+    @State private var controls = false
+
+    var body: some View {
+        Group {
+            if let corner {
+                cornered(corner)
+            } else if page {
+                MapScreen(model: model)
+                    .frame(width: rect.width, height: rect.height)
+                    .background(Color.black)
+                    .offset(x: rect.minX, y: rect.minY)
+            } else {
+                VStack(spacing: 0) {
+                    MapPanel(model: model, maxInfoHeight: rect.height * 0.4)
+                        .frame(maxHeight: rect.height * 0.6)
+                        .fixedSize(horizontal: false, vertical: true)
+                    MapCanvas(model: model)
+                        .modifier(AskForMap(model: model))
+                        .accessibilitySortPriority(1)
+                }
+                .frame(width: rect.width, height: rect.height)
+                .background(Color.black)
+                .offset(x: rect.minX, y: rect.minY)
+            }
+        }
+        .accessibilityElement(children: .contain)
+    }
+
+    private func cornered(_ corner: MapCorner) -> some View {
+        let map = corner.map
+        return ZStack(alignment: .topLeading) {
+            // A tap anywhere else in the game area hides the controls, and goes no further, as one outside a menu does
+            if controls {
+                Color.clear
+                    .contentShape(Rectangle())
+                    .onTapGesture { controls = false }
+                    .accessibilityHidden(true)
+            }
+            MapCanvas(model: model)
+                .modifier(AskForMap(model: model))
+                .frame(width: map.w, height: map.h)
+                .background(Color.black)
+                .offset(x: map.x, y: map.y)
+            // Over the map's top corner on the side it is drawn against
+            Button {
+                controls.toggle()
+            } label: {
+                Label {
+                    Text(controls ? LocalizedStringResource.mapControlsHide : .mapControlsShow)
+                } icon: {
+                    Image(systemName: controls ? "xmark.circle.fill" : "slider.horizontal.3")
+                }
+                .labelStyle(.iconOnly)
+                .frame(width: 32, height: 32)
+                .background(.regularMaterial, in: Circle())
+                .frame(width: 44, height: 44)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .offset(x: corner.right ? map.right - 44 : map.x, y: map.y)
+            if controls {
+                ScrollView {
+                    MapPanel(model: model, maxInfoHeight: map.h * 0.4)
+                }
+                .frame(width: corner.panel.w, height: corner.panel.h, alignment: .top)
+                .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 12))
+                .offset(x: corner.panel.x, y: corner.panel.y)
+            }
+        }
+    }
+}
+
+/// Asks the engine for the map at the size it is shown at, as that changes
+struct AskForMap: ViewModifier {
+    let model: AppMapModel
+    @Environment(\.displayScale) private var displayScale
+
+    func body(content: Content) -> some View {
+        content.background {
+            GeometryReader { geometry in
+                Color.clear
+                    .onAppear { model.ask(size: geometry.size, scale: displayScale) }
+                    .onChange(of: geometry.size) { _, size in model.ask(size: size, scale: displayScale) }
+                    .onChange(of: displayScale) { _, scale in model.ask(size: geometry.size, scale: scale) }
+            }
+        }
+    }
+}
+
+/// What works a map that is not the app's map in front, beside it so none of it covers the map: the zoom buttons, the
+/// switch to editing it, the button that centres it on the player while it does not follow them, the area and level
+/// shown, and the frame's map info at most maxInfoHeight high
+struct MapPanel: View {
+    let model: AppMapModel
+    let maxInfoHeight: CGFloat
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            HStack {
+                if let frame = model.frame {
+                    let centre = MapPoint(Double(frame.size.width) / 2, Double(frame.size.height) / 2)
+                    button(.mapZoomOut, "minus.magnifyingglass") { model.zoom(in: false, centre: centre) }
+                    button(.mapZoomIn, "plus.magnifyingglass") { model.zoom(in: true, centre: centre) }
+                    Toggle(isOn: editing) {
+                        Label {
+                            Text(.mapEdit)
+                        } icon: {
+                            Image(systemName: "pencil")
+                        }
+                    }
+                    .toggleStyle(.button)
+                    .labelStyle(.iconOnly)
+                    .frame(minWidth: 44, minHeight: 44)
+                }
+                if model.mover.view != nil, !model.mover.following {
+                    button(.mapFollow, "location.fill") {
+                        model.run { () throws(EngineRefusal) in try model.mover.followPlayer() }
+                    }
+                }
+            }
+            if let view = model.mover.view, model.frame != nil {
+                MapPlaceBar(model: model, view: view)
+            }
+            if let info = model.frame?.info, !info.lines.isEmpty {
+                ScrollView {
+                    MapInfoBox(info: info)
+                }
+                .frame(maxHeight: maxInfoHeight)
+                .fixedSize(horizontal: false, vertical: true)
+            }
+            if let refusal = model.refusal {
+                Text(.mapRefused(refusal))
+                    .font(.footnote)
+            }
+            if let room = model.rooms.room {
+                RoomCard(room: room, model: model)
+            }
+        }
+        .padding(4)
+    }
+
+    // On while the map is edited: it follows the engine's next frame, not the tap
+    private var editing: Binding<Bool> {
+        Binding {
+            model.frame?.viewOnly == false
+        } set: { edit in
+            model.run { () throws(EngineRefusal) in try model.engine.setMapViewOnly(!edit) }
+        }
+    }
+
+    private func button(_ label: LocalizedStringResource, _ symbol: String, perform: @escaping () -> Void) -> some View
+    {
+        Button(action: perform) {
+            Label {
+                Text(label)
+            } icon: {
+                Image(systemName: symbol)
+            }
+            .labelStyle(.iconOnly)
+            .frame(minWidth: 44, minHeight: 44)
+        }
+    }
+}
