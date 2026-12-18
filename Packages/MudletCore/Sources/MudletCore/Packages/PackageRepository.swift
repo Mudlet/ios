@@ -273,14 +273,20 @@ public enum PackageRepository {
         return upperA == upperB || lower(upperA) == lower(upperB)
     }
 
-    private static func upper(_ unit: UInt16) -> UInt16 { caseMapped(unit) { $0.uppercaseMapping } }
-    private static func lower(_ unit: UInt16) -> UInt16 { caseMapped(unit) { $0.lowercaseMapping } }
-
-    // Java's Character.toUpperCase(char) maps a unit only to one unit: ß stays ß, where its full mapping is SS
-    private static func caseMapped(_ unit: UInt16, _ mapping: (Unicode.Scalar.Properties) -> String) -> UInt16 {
+    // Java's Character.toUpperCase(char) and toLowerCase(char) map a unit to one unit, by Unicode's simple mappings,
+    // which Swift does not give. A capital is the full mapping where that is one unit, else the unit itself: ß stays ß,
+    // where its full mapping is SS. A lower case is the first unit of the full mapping: İ is i, where its full mapping
+    // is "i̇"
+    private static func upper(_ unit: UInt16) -> UInt16 {
         guard let scalar = Unicode.Scalar(UInt32(unit)) else { return unit }
-        let mapped = mapping(scalar.properties).unicodeScalars
+        let mapped = scalar.properties.uppercaseMapping.unicodeScalars
         guard mapped.count == 1, let only = mapped.first, only.value <= 0xFFFF else { return unit }
         return UInt16(only.value)
+    }
+
+    private static func lower(_ unit: UInt16) -> UInt16 {
+        guard let scalar = Unicode.Scalar(UInt32(unit)), let first = scalar.properties.lowercaseMapping.unicodeScalars.first,
+              first.value <= 0xFFFF else { return unit }
+        return UInt16(first.value)
     }
 }

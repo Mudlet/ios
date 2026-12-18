@@ -164,3 +164,9 @@ final class PackageRepositoryTests {
             "nothing left beside it")
     }
 }
+
+// Java's Character.toLowerCase(char) gives İ (U+0130) as i, the first of its full mapping "i̇"
+@Test func aDottedCapitalIMatchesAndSortsAsAnI() {
+    #expect(PackageRepository.found("istanbul", name: "İstanbul", title: "", description: "", author: ""))
+    #expect(PackageRepository.order("İa", "ib"))
+}
