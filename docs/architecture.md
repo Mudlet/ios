@@ -538,6 +538,8 @@ assertive one's at once.
 - `MapFileStaging` copies a map file the player picked into the caches' `map-files` folder under the app's own
   name (`map.dat`, `map.json` or `map.xml`, by its extension, else how it begins), at most 256 MiB, as the engine
   reads and writes only a whole path; a saved map is written there and copied out.
+- `MapEditing` is what editing a room by touch needs of the ways (the compass of places and exits, a place's step)
+  and what it sends: the details' one `editRoom` of what changed, a room moved or dragged by whole places.
 - `MapMover` and `MapRooms` are one map's state for SwiftUI (`@Observable`, on the main actor), as Android's
   `MapMover` and `MapRooms` are for Compose: its moves, and the room shown, the search, the areas and the edits. The
   engine answers at once here, so where Android waits for an answer by its `id`, these take the call's return or its

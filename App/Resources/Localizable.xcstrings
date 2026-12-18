@@ -2659,6 +2659,18 @@
         }
       }
     },
+    "mapEdit" : {
+      "comment" : "The switch over the map that turns editing the map's rooms and exits on and off",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Edit the map"
+          }
+        }
+      }
+    },
     "mapEditing" : {
       "comment" : "VoiceOver's state of the map while the player edits it",
       "extractionState" : "manual",
@@ -3933,6 +3945,498 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Close the room"
+          }
+        }
+      }
+    },
+    "roomEditAdd" : {
+      "comment" : "A button of the room shown on an edited map: adds a room beside it",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add a room"
+          }
+        }
+      }
+    },
+    "roomEditAddTitle" : {
+      "comment" : "The title of adding a room; the argument is the name of the room it goes beside",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add a room beside %@"
+          }
+        }
+      }
+    },
+    "roomEditAreaName" : {
+      "comment" : "The field for an area's new name",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Area name"
+          }
+        }
+      }
+    },
+    "roomEditBothWays" : {
+      "comment" : "The switch that also makes, or removes, the exit back",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Both ways"
+          }
+        }
+      }
+    },
+    "roomEditCancel" : {
+      "comment" : "Closes an edit of the map without making it, or stops an exit waiting for its room",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cancel"
+          }
+        }
+      }
+    },
+    "roomEditDelete" : {
+      "comment" : "A button of the room shown on an edited map: deletes it, after asking",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Delete"
+          }
+        }
+      }
+    },
+    "roomEditDeleteConfirm" : {
+      "comment" : "Deletes the room of the map, once asked",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Delete"
+          }
+        }
+      }
+    },
+    "roomEditDeleteText" : {
+      "comment" : "What deleting a room of the map does, under its question",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The room and every exit to or from it are removed from the map."
+          }
+        }
+      }
+    },
+    "roomEditDeleteTitle" : {
+      "comment" : "Asks before a room of the map is deleted; the argument is the room's name",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Delete %@?"
+          }
+        }
+      }
+    },
+    "roomEditDone" : {
+      "comment" : "Closes the moving of a room of the map, each move already made",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Done"
+          }
+        }
+      }
+    },
+    "roomEditEnv" : {
+      "comment" : "The heading of the colours a room of the map can be drawn in",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Colour"
+          }
+        }
+      }
+    },
+    "roomEditEnvItem" : {
+      "comment" : "What VoiceOver reads a colour of the map as: Mudlet calls each an environment, by number",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Environment %lld"
+          }
+        }
+      }
+    },
+    "roomEditEnvsLoading" : {
+      "comment" : "Shown while the map's colours for rooms are asked for",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Loading colours…"
+          }
+        }
+      }
+    },
+    "roomEditExitLock" : {
+      "comment" : "Locks the exit picked, so walks never take it",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lock"
+          }
+        }
+      }
+    },
+    "roomEditExitPick" : {
+      "comment" : "Closes the exits so the player taps the room the exit leads to on the map",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pick on the map"
+          }
+        }
+      }
+    },
+    "roomEditExitReading" : {
+      "comment" : "What VoiceOver reads an exit as: its way, then the room it leads to",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@, leads to %2$@"
+          }
+        }
+      }
+    },
+    "roomEditExitReadingLocked" : {
+      "comment" : "As roomEditExitReading, for a locked exit",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@, locked, leads to %2$@"
+          }
+        }
+      }
+    },
+    "roomEditExitRemove" : {
+      "comment" : "Removes the exit picked",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Remove"
+          }
+        }
+      }
+    },
+    "roomEditExitSet" : {
+      "comment" : "Leads the exit picked to the room typed",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lead there"
+          }
+        }
+      }
+    },
+    "roomEditExitTo" : {
+      "comment" : "The field for the room an exit leads to",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Room it leads to"
+          }
+        }
+      }
+    },
+    "roomEditExitToHint" : {
+      "comment" : "The placeholder of the field for the room an exit leads to",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Number or name"
+          }
+        }
+      }
+    },
+    "roomEditExitUnlock" : {
+      "comment" : "Unlocks the exit picked",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Unlock"
+          }
+        }
+      }
+    },
+    "roomEditExits" : {
+      "comment" : "A button of the room shown on an edited map: opens its exits",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Exits"
+          }
+        }
+      }
+    },
+    "roomEditExitsTitle" : {
+      "comment" : "The title of a room's exits; the argument is the room's name",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Exits of %@"
+          }
+        }
+      }
+    },
+    "roomEditLinkPrompt" : {
+      "comment" : "Over the map while an exit waits for the room it leads to; the argument is the exit's way, such as north",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tap the room the exit %@ leads to"
+          }
+        }
+      }
+    },
+    "roomEditLocked" : {
+      "comment" : "The switch that locks a room of the map, so the map's walks never pass through it",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Locked: walks never go through it"
+          }
+        }
+      }
+    },
+    "roomEditMove" : {
+      "comment" : "A button of the room shown on an edited map: moves it on the map",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Move"
+          }
+        }
+      }
+    },
+    "roomEditMoveHint" : {
+      "comment" : "Under the moving of a room: it can also be dragged on the map",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Or drag the room on the map, while it is picked"
+          }
+        }
+      }
+    },
+    "roomEditMoveTitle" : {
+      "comment" : "The title of moving a room; the argument is the room's name",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Move %@"
+          }
+        }
+      }
+    },
+    "roomEditName" : {
+      "comment" : "The field for a room's name on the map",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Name"
+          }
+        }
+      }
+    },
+    "roomEditNoExit" : {
+      "comment" : "The way picked of a room that has no exit that way; the argument is the way, such as north",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@: no exit"
+          }
+        }
+      }
+    },
+    "roomEditNoExitReading" : {
+      "comment" : "What VoiceOver reads a way with no exit as, in a room's exits; the argument is the way",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@, no exit"
+          }
+        }
+      }
+    },
+    "roomEditPlayerHere" : {
+      "comment" : "A button of the room shown on an edited map: tells the map the player is in this room",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Place me here"
+          }
+        }
+      }
+    },
+    "roomEditPosition" : {
+      "comment" : "Where a room is on the map, by its three numbers; read out after each move",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Place: east %1$lld, north %2$lld, level %3$lld"
+          }
+        }
+      }
+    },
+    "roomEditProperties" : {
+      "comment" : "A button of the room shown on an edited map: opens its name, symbol, colour, weight and lock",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Room details"
+          }
+        }
+      }
+    },
+    "roomEditRenameArea" : {
+      "comment" : "A button of the room shown on an edited map: renames the area it is in",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rename the area"
+          }
+        }
+      }
+    },
+    "roomEditRenameAreaTitle" : {
+      "comment" : "The title of renaming the area a room of the map is in",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rename the area"
+          }
+        }
+      }
+    },
+    "roomEditSave" : {
+      "comment" : "Saves an edit of a room or an area of the map",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Save"
+          }
+        }
+      }
+    },
+    "roomEditSymbol" : {
+      "comment" : "The field for the letter or sign drawn on a room of the map",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Symbol"
+          }
+        }
+      }
+    },
+    "roomEditWeight" : {
+      "comment" : "The field for a room's weight: how much walks avoid it",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Weight"
+          }
+        }
+      }
+    },
+    "roomEditWeightHint" : {
+      "comment" : "Under a room's weight: what it does, and that it is a whole number of at least 1",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 or more: walks avoid rooms of a higher weight"
           }
         }
       }

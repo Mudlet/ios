@@ -54,6 +54,10 @@ struct MapScreen: View {
             spoken.accessibilitySpeechAnnouncementPriority = .high
             AccessibilityNotification.Announcement(spoken).post()
         }
+        // An exit waiting for its room is the edited map's: a tap on the map viewed only shows a room
+        .onChange(of: model.frame?.viewOnly) { _, viewOnly in
+            if viewOnly != false { model.rooms.pickExitRoom(nil) }
+        }
         .onChange(of: model.rooms.room?.id) { _, _ in
             guard let room = model.rooms.room else { return }
             let name = room.name.isEmpty ? String(localized: .roomUnnamed(room.id)) : room.name
@@ -113,6 +117,17 @@ private struct MapSearchBar: View {
             .labelStyle(.iconOnly)
             .fixedSize()
             .disabled(model.frame == nil)
+            Toggle(isOn: editing) {
+                Label {
+                    Text(.mapEdit)
+                } icon: {
+                    Image(systemName: "pencil")
+                }
+            }
+            .toggleStyle(.button)
+            .labelStyle(.iconOnly)
+            .frame(minWidth: 44, minHeight: 44)
+            .disabled(model.frame == nil)
         }
         .padding(8)
         .background {
@@ -125,6 +140,15 @@ private struct MapSearchBar: View {
             .keyboardShortcut("f", modifiers: .command)
             .opacity(0)
             .accessibilityHidden(true)
+        }
+    }
+
+    // On while the map is edited: it follows the engine's next frame, not the tap
+    private var editing: Binding<Bool> {
+        Binding {
+            model.frame?.viewOnly == false
+        } set: { edit in
+            model.run { () throws(EngineRefusal) in try model.engine.setMapViewOnly(!edit) }
         }
     }
 
@@ -233,6 +257,9 @@ private struct MapBottom: View {
                 }
                 .padding(.horizontal)
                 .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 12))
+            }
+            if let exit = model.rooms.linking, model.frame?.viewOnly == false {
+                ExitLinkBanner(exit: exit, model: model)
             }
             HStack(alignment: .bottom) {
                 if let view = model.mover.view, model.frame != nil {

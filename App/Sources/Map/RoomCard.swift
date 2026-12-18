@@ -70,6 +70,9 @@ struct RoomCard: View {
                 }
                 .buttonStyle(.borderedProminent)
                 .disabled(room.steps <= 0)
+                if model.frame?.viewOnly == false {
+                    RoomEditActions(room: room, model: model)
+                }
             }
             .padding()
         }

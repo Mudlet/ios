@@ -36,6 +36,22 @@ logic is merged and the screen is in a pull request, the line says both.
 | A notice that a changed game's details apply at the next connection | `ui/settings/SettingsNotices.kt` | PR #81 |
 
 ## Several games at once
+| Command suggestions, their session and pinned commands | `:suggest` (all of it) as `MudletSuggest` | done | 9e9427083c |
+| Script windows' state and layout | `:protocol` `ScriptWindows`, `WindowLayout` | not started | |
+| Labels: style sheet, rich text | `:protocol` `LabelStyle`, `RichText` (`LabelLink` and `Gauge` are #22's) | done | 9e9427083c |
+| Button bars, button style, commands' menu | `:protocol` `ButtonBarLayout`, `CommandMenu` | done | 9e9427083c |
+| Button style sheets | `:protocol` `ButtonStyle` | done | 9e9427083c |
+| Map fit, zoom notches, map behind text | `:protocol` `MapFit`, `ZoomNotches`, `MapBehindText` | done | 9e9427083c |
+| The map's moves, corner, placement, wheel, room search and download by itself | `:protocol` `MapMoves`, `MapCorner` (not `wholeIn`, which waits for `WindowLayout`), `MapPlacement`, `MapWheel` in `Mouse.kt`, `RoomSearch`, `MapAutoDownload` | done | 9e9427083c |
+| Map files staged in and out | `:app` `data/MapFileStaging.kt` | done | 9e9427083c |
+| Editing the map by touch | `:app` `ui/game/MapEdit.kt` as `MapEditing` and `App/Sources/Map/MapEdit.swift` | done, not yet built | 9e9427083c |
+| One map's moves and rooms for the UI | `:app` `ui/MapMover.kt`, `ui/MapRooms.kt` (calls in place of requests) | done | 9e9427083c |
+| The text behind the map | `:protocol` `TextBehindMap` (not `KeptPixels`, which the app's decoding settles) | done | 9e9427083c |
+| Console zoom and cells | `:protocol` `ConsoleZoom`, `ConsoleCells` | done | 9e9427083c |
+| ANSI colours and runs for the console renderer | `:app` `ui/AnsiText.kt` as `ConsoleText` | done | 9e9427083c |
+| Speech echoes for the screen reader | `:protocol` `SpeechEchoes` | done | 9e9427083c |
+| Server encodings | `:protocol` `ServerEncodings` | done | 9e9427083c |
+| Clear stored media | `:protocol` `MediaCache` | done | 9e9427083c |
 
 | Feature | Android | iOS |
 |---|---|---|
