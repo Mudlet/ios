@@ -1,0 +1,4 @@
+The patches here are Mudlet/android's scripts/mudlet-patches/, copied at Mudlet/android commit
+9e9427083c4275c09bf21d6bd4f917dd1eed7e37, so both apps run the same engine. Each keeps its "Upstream:" line: the
+Mudlet/Mudlet pull request it goes in with, after which it is dropped here as there. Copy a patch from there anew
+when Mudlet/android changes it, and move the commit above. A patch only iOS needs says so in its own text.
