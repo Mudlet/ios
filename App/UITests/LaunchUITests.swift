@@ -25,13 +25,16 @@ final class LaunchUITests: UITestCase {
     func testListedGameDetails() throws {
         for (name, arguments) in [("", []), ("-largest-text", Self.largestText), ("-right-to-left", Self.rightToLeft)] {
             let app = launch(arguments)
-            app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Achaea'")).firstMatch.tap()
+            let achaea = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Achaea'")).firstMatch
+            scrollTo(achaea, in: app)
+            achaea.tap()
             XCTAssertTrue(app.navigationBars["Achaea"].waitForExistence(timeout: 10))
             screenshot(app, named: "listed-game-details" + name)
-            try app.performAccessibilityAudit()
+            try audit(app)
         }
     }
 
+    @MainActor
     private func firstGame(_ app: XCUIApplication) -> XCUIElement {
         app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Abandoned Realms'")).firstMatch
     }

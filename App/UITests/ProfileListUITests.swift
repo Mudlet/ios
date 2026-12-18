@@ -12,19 +12,17 @@ final class ProfileListUITests: UITestCase {
         XCTAssertFalse(game.waitForExistence(timeout: 2))
 
         let showHidden = app.buttons["Show 1 hidden game"]
-        for _ in 0..<20 where !showHidden.isHittable { app.swipeUp() }
+        scrollTo(showHidden, in: app)
         showHidden.tap()
         XCTAssertTrue(app.buttons["Show fewer games"].waitForExistence(timeout: 5))
         screenshot(app, named: "profile-list-hidden-game")
-        try app.performAccessibilityAudit()
+        try audit(app)
 
         game.swipeLeft()
         app.buttons["Show"].tap()
         XCTAssertFalse(showHidden.waitForExistence(timeout: 2))
 
-        app.terminate()
-        app.launchArguments.removeAll { $0 == "-resetForUITests" }
-        app.launch()
+        relaunchKeepingState(app)
         XCTAssertTrue(game.waitForExistence(timeout: 10))
     }
 
@@ -36,9 +34,7 @@ final class ProfileListUITests: UITestCase {
         game.swipeLeft()
         app.buttons["Hide"].tap()
 
-        app.terminate()
-        app.launchArguments.removeAll { $0 == "-resetForUITests" }
-        app.launch()
+        relaunchKeepingState(app)
         XCTAssertTrue(app.navigationBars.firstMatch.waitForExistence(timeout: 30))
         XCTAssertFalse(game.waitForExistence(timeout: 2))
     }
