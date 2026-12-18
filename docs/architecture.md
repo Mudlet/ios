@@ -234,8 +234,21 @@ which holds here too. The port keeps Android's behaviour where a player could se
 - `ScrollThumb` is a console's scroll bar thumb: its place and size, how far a drag moves the rows, and whether it
   is white or black on the console's colour, as desktop picks.
 - `ScrollbackBudget.maxLines` is the most lines a console keeps, from the device's memory, as on Android.
+- `JumpSpot.jumpSpot` is where the jump to the newest line goes: the bottom end corner, else right above the
+  movement pad, else the bottom start corner, else as high above the pad as it goes.
 - They measure text in UTF-16 units, as `ColorRun` does, and compare case as Kotlin does, a unit at a time
   (`KotlinText`), so a search finds and a copy cuts what it does on Android.
+
+## The game screen's rules
+
+`MudletCore/Game` holds rules of the game's screen that need no engine:
+
+- `CalloutRules` are desktop's rules for feature callouts (`TFeatureCallout.cpp`): one at a time, each once a
+  session and at most two a session, at most five times in all, never again once the player engages with it. A
+  `CalloutStore` the app gives keeps what the player did with each across sessions.
+- `ScriptFiles` copies the file a script asked the player for into the game's folder: under its last path part, never
+  over a file there (`map (2).dat`, as downloads are named), whole or not at all, and only into a folder within the
+  app's own files.
 
 ## Maps and button bars
 

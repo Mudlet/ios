@@ -54,6 +54,9 @@ Status is "not started", "in progress", "done" or "not on iOS" (with why).
 | Searching and selecting the console's lines, and their copy | `:protocol` `ScrollbackSearch`, `LineSelection` | done | 9e9427083c |
 | The main console's links, and lines a script changes | `:protocol` `ConsoleLinks`, `LineUpdates` (and `:app` `ProfileSession`'s update of a line, as `ConsoleLine.updated`) | done | 9e9427083c |
 | The console's scroll bar thumb and scrollback length | `:protocol` `ScrollThumb`, `ScrollbackBudget` | done | 9e9427083c |
+| Where the jump to the newest line goes, clear of the movement pad | `:app` `ui/game/Console.kt` `jumpSpot` as `JumpSpot` | done | 9e9427083c |
+| Feature callouts' rules | `:app` `ui/CalloutRules.kt` | done | 9e9427083c |
+| Copying the file a script asked for into the game's folder | `:app` `ui/game/ScriptRequests.kt` `ScriptFiles` | done | 9e9427083c |
 | Settings model | `:app` `data/Settings.kt` | not started | |
 
 | Console zoom and cells | `:protocol` `ConsoleZoom`, `ConsoleCells` | not started | |
