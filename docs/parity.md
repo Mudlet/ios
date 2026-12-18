@@ -44,7 +44,7 @@ Status is "not started", "in progress", "done" or "not on iOS" (with why).
 | Display and input settings | not started |
 | Sound, music, text to speech | not started |
 | Map, map files, map settings, areas, map download | not started |
-| Script editor, error console, variables | in progress: the logic is in `Packages/MudletCore/Sources/MudletCore/Scripts`; the screens are not started. Android's other editor designs (Workbench, One page, Recipes) are not ported; the current one comes first |
+| Script editor, error console, variables | in progress: the logic is in `Packages/MudletCore/Sources/MudletCore/Scripts`; the screens are in `App/Sources/Scripts` (the library, an item's page with its kind's fields and Lua, Variables, the error console), not yet opened from the game screen. Not yet: line numbers and Lua colours in the Lua field, making a trigger from a line of the game. Android's other editor designs (Workbench, One page, Recipes) are not ported; the current one comes first |
 | Package manager | not started |
 | Lua functions that need the app (clipboard, file dialog, web pages, speech) | not started |
 | Emergency stop and replays | not started |

@@ -1,0 +1,548 @@
+import MudletCore
+import SwiftUI
+
+// What each kind has of its own on its page (Android's ScriptKindFields.kt): a trigger's patterns and how they fire,
+// an alias's pattern, a script's event handlers, a timer's time, a key binding's key and a button's commands, or a
+// toolbar's place.
+
+extension ScriptItem {
+    // Each reads the details of its own kind; the page only asks the one its item has
+    var trigger: ScriptItemDetails.Trigger {
+        get { if case .trigger(let t) = details { t } else { .init() } }
+        set { details = .trigger(newValue) }
+    }
+
+    var alias: ScriptItemDetails.Alias {
+        get { if case .alias(let a) = details { a } else { .init() } }
+        set { details = .alias(newValue) }
+    }
+
+    var scriptDetails: ScriptItemDetails.Script {
+        get { if case .script(let s) = details { s } else { .init() } }
+        set { details = .script(newValue) }
+    }
+
+    var timer: ScriptItemDetails.Timer {
+        get { if case .timer(let t) = details { t } else { .init() } }
+        set { details = .timer(newValue) }
+    }
+
+    var keyBinding: ScriptItemDetails.Key {
+        get { if case .key(let k) = details { k } else { .init() } }
+        set { details = .key(newValue) }
+    }
+
+    var button: ScriptItemDetails.Button {
+        get { if case .button(let b) = details { b } else { .init() } }
+        set { details = .button(newValue) }
+    }
+}
+
+extension Binding where Value: MutableCollection, Value.Index == Int {
+    /// The element at index, which a row bound to it may still read in the moment after it is removed
+    func safe(_ index: Int, otherwise: Value.Element) -> Binding<Value.Element> {
+        Binding<Value.Element>(
+            get: { wrappedValue.indices.contains(index) ? wrappedValue[index] : otherwise },
+            set: { if wrappedValue.indices.contains(index) { wrappedValue[index] = $0 } })
+    }
+}
+
+struct ScriptKindFields: View {
+    @Binding var item: ScriptItem
+    /// The item's kind as listed, for which part of a toolbar a button item is
+    let siblings: [ScriptItemInfo]
+
+    var body: some View {
+        switch item.kind {
+        case .trigger: if !item.folder { TriggerFields(trigger: $item.trigger) }
+        case .alias: if !item.folder { AliasFields(alias: $item.alias) }
+        case .script: if !item.folder { EventHandlerFields(handlers: $item.scriptDetails.eventHandlers) }
+        case .timer: if !item.folder { TimerFields(timer: $item.timer) }
+        case .key: if !item.folder { KeyFields(key: $item.keyBinding) }
+        case .button: ButtonFields(button: $item.button, part: part)
+        }
+    }
+
+    private var part: ButtonPart {
+        let info = ScriptItemInfo(id: item.id, parent: item.parent, folder: item.folder, package: item.package)
+        return siblings.buttonPart(info)
+    }
+}
+
+/// A text field for what Mudlet sends or matches: no autocorrection or capitals, as a game reads it as typed
+private struct CommandField: View {
+    let title: LocalizedStringResource
+    @Binding var text: String
+
+    var body: some View {
+        TextField(text: $text, axis: .vertical) {
+            Text(title)
+        }
+        .font(.body.monospaced())
+        .autocorrectionDisabled()
+        .textInputAutocapitalization(.never)
+    }
+}
+
+private struct TriggerFields: View {
+    @Binding var trigger: ScriptItemDetails.Trigger
+
+    var body: some View {
+        Section {
+            ForEach(trigger.patterns.indices, id: \.self) { index in
+                PatternRow(
+                    pattern: $trigger.patterns.safe(index, otherwise: .new(.substring)), number: index + 1,
+                    count: trigger.patterns.count,
+                    move: { trigger.patterns = trigger.patterns.moved(from: index, to: index + $0) },
+                    remove: { trigger.patterns.remove(at: index) })
+            }
+            Button {
+                trigger.patterns.append(.new(.substring))
+            } label: {
+                Label {
+                    Text(.scriptsPatternAdd)
+                } icon: {
+                    Image(systemName: "plus")
+                }
+            }
+        } header: {
+            Text(.scriptsPatterns)
+        }
+        Section {
+            CommandField(title: .scriptsCommand, text: $trigger.command)
+        } header: {
+            Text(.scriptsCommand)
+        }
+        Section {
+            if trigger.patterns.count > 1 {
+                Toggle(isOn: Binding(get: { trigger.lineDelta >= 0 }, set: { trigger = trigger.withMatchAll($0) })) {
+                    Text(.scriptsMatchAll)
+                }
+                if trigger.lineDelta >= 0 {
+                    Stepper(value: $trigger.lineDelta, in: 0...ScriptItemDetails.Trigger.maxMatchLines) {
+                        Text(.scriptsMatchWithin(trigger.lineDelta))
+                    }
+                }
+            }
+            Toggle(isOn: $trigger.matchAll) {
+                Text(.scriptsEveryOccurrence)
+            }
+            Toggle(isOn: $trigger.filter) {
+                Text(.scriptsOnlyPassMatches)
+            }
+            Stepper(value: $trigger.fireLength, in: 0...ScriptItemDetails.Trigger.maxFireLines) {
+                Text(.scriptsKeepFiring(trigger.fireLength))
+            }
+            Toggle(isOn: $trigger.highlight) {
+                Text(.scriptsHighlight)
+            }
+            if trigger.highlight {
+                RGBPicker(title: .scriptsHighlightText, color: $trigger.highlightFg)
+                RGBPicker(title: .scriptsHighlightBackground, color: $trigger.highlightBg)
+            }
+            Toggle(isOn: $trigger.sound) {
+                Text(.scriptsSound)
+            }
+            if trigger.sound {
+                CommandField(title: .scriptsSoundFile, text: $trigger.soundFile)
+            }
+        }
+    }
+}
+
+/// A pattern of a trigger: its type, from a menu that says what each matches, and its text, or a spacer's lines or a
+/// colour pattern's colours
+private struct PatternRow: View {
+    @Binding var pattern: TriggerPattern
+    let number: Int
+    let count: Int
+    let move: (Int) -> Void
+    let remove: () -> Void
+
+    var body: some View {
+        VStack(alignment: .leading) {
+            Picker(selection: Binding(get: { pattern.type }, set: { pattern = pattern.with(type: $0) })) {
+                ForEach(TriggerPatternType.allCases, id: \.self) { type in
+                    Text(type.title).tag(type)
+                }
+            } label: {
+                Text(.scriptsPatternNumber(number))
+            }
+            switch pattern.type {
+            case .spacer:
+                Stepper(
+                    value: Binding(get: { Int(pattern.text) ?? 1 }, set: { pattern.text = String($0) }),
+                    in: 1...ScriptItemDetails.Trigger.maxFireLines
+                ) {
+                    Text(.scriptsSpacerLines(Int(pattern.text) ?? 1))
+                }
+            case .color:
+                AnsiColorPicker(title: .scriptsColorText, side: colorSide(\.foreground))
+                AnsiColorPicker(title: .scriptsColorBackground, side: colorSide(\.background))
+            case .prompt:
+                EmptyView()
+            default:
+                CommandField(title: .scriptsPatternText, text: $pattern.text)
+            }
+        }
+        .swipeActions {
+            Button(role: .destructive, action: remove) {
+                Label {
+                    Text(.scriptsDelete)
+                } icon: {
+                    Image(systemName: "trash")
+                }
+            }
+        }
+        .accessibilityActions {
+            if number > 1 {
+                Button(action: { move(-1) }) { Text(.scriptsMoveUp) }
+            }
+            if number < count {
+                Button(action: { move(1) }) { Text(.scriptsMoveDown) }
+            }
+            Button(action: remove) { Text(.scriptsDelete) }
+        }
+        .contextMenu {
+            if number > 1 {
+                Button(action: { move(-1) }) { Text(.scriptsMoveUp) }
+            }
+            if number < count {
+                Button(action: { move(1) }) { Text(.scriptsMoveDown) }
+            }
+            Button(role: .destructive, action: remove) { Text(.scriptsDelete) }
+        }
+    }
+
+    private func colorSide(_ side: WritableKeyPath<ColorPattern, Int>) -> Binding<Int> {
+        Binding(
+            get: { ColorPattern.parse(pattern.text)[keyPath: side] },
+            set: {
+                var colors = ColorPattern.parse(pattern.text)
+                colors[keyPath: side] = $0
+                pattern.text = colors.text
+            })
+    }
+}
+
+extension TriggerPatternType {
+    var title: LocalizedStringResource {
+        switch self {
+        case .substring: .scriptsPatternSubstring
+        case .regex: .scriptsPatternRegex
+        case .startOfLine: .scriptsPatternStartOfLine
+        case .exact: .scriptsPatternExact
+        case .lua: .scriptsPatternLua
+        case .spacer: .scriptsPatternSpacer
+        case .color: .scriptsPatternColor
+        case .prompt: .scriptsPatternPrompt
+        }
+    }
+}
+
+/// A side of a colour pattern, as the desktop's colour trigger dialog offers it: any, the game's default, the 16
+/// named or a number up to 255
+private struct AnsiColorPicker: View {
+    let title: LocalizedStringResource
+    @Binding var side: Int
+
+    var body: some View {
+        Picker(selection: $side) {
+            Text(.scriptsColorAny).tag(ColorPattern.anyColor)
+            Text(.scriptsColorDefault).tag(ColorPattern.defaultColor)
+            ForEach(0...ColorPattern.maxAnsi, id: \.self) { color in
+                if color < 16 {
+                    Text(.scriptsColorNamed(color, String(localized: Self.names[color]))).tag(color)
+                } else {
+                    Text(verbatim: String(color)).tag(color)
+                }
+            }
+        } label: {
+            Text(title)
+        }
+    }
+
+    static let names: [LocalizedStringResource] = [
+        .ansiBlack, .ansiRed, .ansiGreen, .ansiYellow, .ansiBlue, .ansiMagenta, .ansiCyan, .ansiWhite,
+        .ansiLightBlack, .ansiLightRed, .ansiLightGreen, .ansiLightYellow, .ansiLightBlue, .ansiLightMagenta,
+        .ansiLightCyan, .ansiLightWhite,
+    ]
+}
+
+/// A highlight's colour, 0xRRGGBB, or none to keep the text's own
+private struct RGBPicker: View {
+    let title: LocalizedStringResource
+    @Binding var color: Int?
+
+    var body: some View {
+        HStack {
+            ColorPicker(
+                selection: Binding(
+                    get: {
+                        let rgb = color ?? 0
+                        return Color(
+                            red: Double(rgb >> 16 & 0xFF) / 255, green: Double(rgb >> 8 & 0xFF) / 255,
+                            blue: Double(rgb & 0xFF) / 255)
+                    },
+                    set: { picked in
+                        // UIColor's components are sRGB as Mudlet's #rrggbb is; Color.Resolved's are linear
+                        var red: CGFloat = 0
+                        var green: CGFloat = 0
+                        var blue: CGFloat = 0
+                        UIColor(picked).getRed(&red, green: &green, blue: &blue, alpha: nil)
+                        func byte(_ value: CGFloat) -> Int { Int((min(max(value, 0), 1) * 255).rounded()) }
+                        color = byte(red) << 16 | byte(green) << 8 | byte(blue)
+                    }),
+                supportsOpacity: false
+            ) {
+                Text(title)
+            }
+            if color != nil {
+                Button {
+                    color = nil
+                } label: {
+                    Image(systemName: "xmark.circle")
+                        .accessibilityLabel(Text(.scriptsColorKeep))
+                }
+                .buttonStyle(.borderless)
+            }
+        }
+    }
+}
+
+private struct AliasFields: View {
+    @Binding var alias: ScriptItemDetails.Alias
+
+    var body: some View {
+        Section {
+            CommandField(title: .scriptsPatternRegex, text: $alias.pattern)
+        } header: {
+            Text(.scriptsAliasPattern)
+        }
+        Section {
+            CommandField(title: .scriptsCommand, text: $alias.command)
+        } header: {
+            Text(.scriptsCommand)
+        }
+    }
+}
+
+private struct EventHandlerFields: View {
+    @Binding var handlers: [String]
+
+    var body: some View {
+        Section {
+            ForEach(handlers.indices, id: \.self) { index in
+                CommandField(title: .scriptsEventHandler, text: $handlers.safe(index, otherwise: ""))
+                    .swipeActions {
+                        Button(role: .destructive) {
+                            handlers.remove(at: index)
+                        } label: {
+                            Label {
+                                Text(.scriptsDelete)
+                            } icon: {
+                                Image(systemName: "trash")
+                            }
+                        }
+                    }
+            }
+            Button {
+                handlers.append("")
+            } label: {
+                Label {
+                    Text(.scriptsEventHandlerAdd)
+                } icon: {
+                    Image(systemName: "plus")
+                }
+            }
+        } header: {
+            Text(.scriptsEventHandlers)
+        }
+    }
+}
+
+private struct TimerFields: View {
+    @Binding var timer: ScriptItemDetails.Timer
+
+    var body: some View {
+        Section {
+            ForEach(TimePart.allCases, id: \.self) { part in
+                LabeledContent {
+                    TextField(
+                        value: Binding(
+                            get: { part.of(timer.time) }, set: { timer.time = part.set($0, in: timer.time) }),
+                        format: .number
+                    ) {
+                        Text(part.title)
+                    }
+                    .keyboardType(.numberPad)
+                    .multilineTextAlignment(.trailing)
+                } label: {
+                    Text(part.title)
+                }
+            }
+        } header: {
+            Text(.scriptsTimerTime)
+        }
+        Section {
+            CommandField(title: .scriptsCommand, text: $timer.command)
+        } header: {
+            Text(.scriptsCommand)
+        }
+    }
+}
+
+extension TimePart {
+    var title: LocalizedStringResource {
+        switch self {
+        case .hours: .scriptsTimeHours
+        case .minutes: .scriptsTimeMinutes
+        case .seconds: .scriptsTimeSeconds
+        case .milliseconds: .scriptsTimeMilliseconds
+        }
+    }
+}
+
+private struct KeyFields: View {
+    @Binding var key: ScriptItemDetails.Key
+
+    var body: some View {
+        Section {
+            Picker(selection: $key.key) {
+                Text(.scriptsKeyNone).tag(0)
+                if key.key != 0 && !QtKeys.pickable.contains(key.key) {
+                    Text(verbatim: key.engineKeyName).tag(key.key)
+                }
+                ForEach(QtKeys.pickable, id: \.self) { code in
+                    Text(Self.name(code)).tag(code)
+                }
+            } label: {
+                Text(.scriptsKey)
+            }
+            ForEach(KeyModifier.allCases, id: \.self) { modifier in
+                Toggle(
+                    isOn: Binding(
+                        get: { heldKeys(key.modifiers).contains(modifier) },
+                        set: { key.modifiers = withHeld(key.modifiers, modifier, $0) })
+                ) {
+                    Text(modifier.title)
+                }
+            }
+        } header: {
+            Text(.scriptsKey)
+        }
+        Section {
+            CommandField(title: .scriptsCommand, text: $key.command)
+        } header: {
+            Text(.scriptsCommand)
+        }
+    }
+
+    static func name(_ code: Int) -> LocalizedStringResource {
+        switch code {
+        case QtKeys.escape: .keyEscape
+        case QtKeys.tab: .keyTab
+        case QtKeys.backspace: .keyBackspace
+        case QtKeys.return: .keyReturn
+        case QtKeys.enter: .keyEnter
+        case QtKeys.insert: .keyInsert
+        case QtKeys.delete: .keyDelete
+        case QtKeys.pause: .keyPause
+        case QtKeys.home: .keyHome
+        case QtKeys.end: .keyEnd
+        case QtKeys.left: .keyLeft
+        case QtKeys.up: .keyUp
+        case QtKeys.right: .keyRight
+        case QtKeys.down: .keyDown
+        case QtKeys.pageUp: .keyPageUp
+        case QtKeys.pageDown: .keyPageDown
+        case QtKeys.space: .keySpace
+        default: .keySymbol(QtKeys.symbol(code) ?? "")
+        }
+    }
+}
+
+extension KeyModifier {
+    var title: LocalizedStringResource {
+        switch self {
+        case .shift: .keyShift
+        case .control: .keyControl
+        case .alt: .keyAlt
+        case .meta: .keyMeta
+        case .keypad: .keyKeypad
+        }
+    }
+}
+
+private struct ButtonFields: View {
+    @Binding var button: ScriptItemDetails.Button
+    let part: ButtonPart
+
+    var body: some View {
+        switch part {
+        case .package:
+            EmptyView()
+        case .toolbar:
+            Section {
+                Picker(selection: $button.location) {
+                    ForEach(BarLocation.allCases, id: \.self) { location in
+                        Text(location.title).tag(location)
+                    }
+                } label: {
+                    Text(.scriptsBarLocation)
+                }
+                Picker(selection: $button.vertical) {
+                    Text(.scriptsBarHorizontal).tag(false)
+                    Text(.scriptsBarVertical).tag(true)
+                } label: {
+                    Text(.scriptsBarOrientation)
+                }
+                Stepper(value: $button.columns, in: 1...maxBarColumns) {
+                    Text(.scriptsBarColumns(button.columns))
+                }
+            } header: {
+                Text(.scriptsToolbar)
+            }
+            styleSheet
+        case .menu:
+            styleSheet
+        case .button:
+            Section {
+                CommandField(title: .scriptsButtonDown, text: $button.commandDown)
+                Toggle(isOn: $button.pushDown) {
+                    Text(.scriptsButtonPushDown)
+                }
+                if button.pushDown {
+                    CommandField(title: .scriptsButtonUp, text: $button.commandUp)
+                }
+            } header: {
+                Text(.scriptsCommand)
+            }
+            styleSheet
+        }
+    }
+
+    private var styleSheet: some View {
+        Section {
+            TextEditor(text: $button.css)
+                .font(.body.monospaced())
+                .autocorrectionDisabled()
+                .textInputAutocapitalization(.never)
+                .frame(minHeight: 80)
+                .accessibilityLabel(Text(.scriptsStyleSheet))
+        } header: {
+            Text(.scriptsStyleSheet)
+        }
+    }
+}
+
+extension BarLocation {
+    var title: LocalizedStringResource {
+        switch self {
+        case .top: .scriptsBarTop
+        case .left: .scriptsBarLeft
+        case .right: .scriptsBarRight
+        case .floating: .scriptsBarFloating
+        }
+    }
+}

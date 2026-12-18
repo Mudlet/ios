@@ -1,6 +1,618 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
+    "ansiBlack" : {
+      "comment" : "ANSI colour 0",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Black"
+          }
+        }
+      }
+    },
+    "ansiBlue" : {
+      "comment" : "ANSI colour 4",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Blue"
+          }
+        }
+      }
+    },
+    "ansiCyan" : {
+      "comment" : "ANSI colour 6",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cyan"
+          }
+        }
+      }
+    },
+    "ansiGreen" : {
+      "comment" : "ANSI colour 2",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Green"
+          }
+        }
+      }
+    },
+    "ansiLightBlack" : {
+      "comment" : "ANSI colour 8",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Light black"
+          }
+        }
+      }
+    },
+    "ansiLightBlue" : {
+      "comment" : "ANSI colour 12",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Light blue"
+          }
+        }
+      }
+    },
+    "ansiLightCyan" : {
+      "comment" : "ANSI colour 14",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Light cyan"
+          }
+        }
+      }
+    },
+    "ansiLightGreen" : {
+      "comment" : "ANSI colour 10",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Light green"
+          }
+        }
+      }
+    },
+    "ansiLightMagenta" : {
+      "comment" : "ANSI colour 13",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Light magenta"
+          }
+        }
+      }
+    },
+    "ansiLightRed" : {
+      "comment" : "ANSI colour 9",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Light red"
+          }
+        }
+      }
+    },
+    "ansiLightWhite" : {
+      "comment" : "ANSI colour 15",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Light white"
+          }
+        }
+      }
+    },
+    "ansiLightYellow" : {
+      "comment" : "ANSI colour 11",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Light yellow"
+          }
+        }
+      }
+    },
+    "ansiMagenta" : {
+      "comment" : "ANSI colour 5",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Magenta"
+          }
+        }
+      }
+    },
+    "ansiRed" : {
+      "comment" : "ANSI colour 1",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Red"
+          }
+        }
+      }
+    },
+    "ansiWhite" : {
+      "comment" : "ANSI colour 7",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "White"
+          }
+        }
+      }
+    },
+    "ansiYellow" : {
+      "comment" : "ANSI colour 3",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yellow"
+          }
+        }
+      }
+    },
+    "errorsAnnounce" : {
+      "comment" : "What VoiceOver says when a script raises an error while the error console shows",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "New error: %@"
+          }
+        }
+      }
+    },
+    "errorsClear" : {
+      "comment" : "Empties the error console",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clear"
+          }
+        }
+      }
+    },
+    "errorsCopyAll" : {
+      "comment" : "Copies every entry of the error console",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Copy All"
+          }
+        }
+      }
+    },
+    "errorsDebugAt" : {
+      "comment" : "The heading of an error console entry: a debugc() line, and when",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Debug at %@"
+          }
+        }
+      }
+    },
+    "errorsEmpty" : {
+      "comment" : "Shown in the error console while it has no entries",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No errors"
+          }
+        }
+      }
+    },
+    "errorsErrorAt" : {
+      "comment" : "The heading of an error console entry: an error, and when",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Error at %@"
+          }
+        }
+      }
+    },
+    "errorsEvent" : {
+      "comment" : "What raised an error: the event whose handler it was",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "event %@"
+          }
+        }
+      }
+    },
+    "errorsFunction" : {
+      "comment" : "What raised an error: a Lua function's name",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "function %@"
+          }
+        }
+      }
+    },
+    "errorsLine" : {
+      "comment" : "What raised an error: the line of its Lua",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "line %lld"
+          }
+        }
+      }
+    },
+    "errorsMore" : {
+      "comment" : "The error console's menu",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "More"
+          }
+        }
+      }
+    },
+    "errorsTitle" : {
+      "comment" : "The title of the list of the errors a game's scripts raised",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Error Console"
+          }
+        }
+      }
+    },
+    "errorsUnseen" : {
+      "comment" : "VoiceOver's value of the error console's row: how many errors came since it last showed",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "New errors: %lld"
+          }
+        }
+      }
+    },
+    "keyAlt" : {
+      "comment" : "A key binding's switch: Option (Alt) is held with its key",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Option held"
+          }
+        }
+      }
+    },
+    "keyBackspace" : {
+      "comment" : "A key of a hardware keyboard",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Backspace"
+          }
+        }
+      }
+    },
+    "keyControl" : {
+      "comment" : "A key binding's switch: Control is held with its key",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Control held"
+          }
+        }
+      }
+    },
+    "keyDelete" : {
+      "comment" : "A key of a hardware keyboard",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Delete"
+          }
+        }
+      }
+    },
+    "keyDown" : {
+      "comment" : "A key of a hardware keyboard",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Down arrow"
+          }
+        }
+      }
+    },
+    "keyEnd" : {
+      "comment" : "A key of a hardware keyboard",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "End"
+          }
+        }
+      }
+    },
+    "keyEnter" : {
+      "comment" : "The Enter key of a keyboard's number pad",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enter"
+          }
+        }
+      }
+    },
+    "keyEscape" : {
+      "comment" : "A key of a hardware keyboard",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esc"
+          }
+        }
+      }
+    },
+    "keyHome" : {
+      "comment" : "A key of a hardware keyboard",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Home"
+          }
+        }
+      }
+    },
+    "keyInsert" : {
+      "comment" : "A key of a hardware keyboard",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Insert"
+          }
+        }
+      }
+    },
+    "keyKeypad" : {
+      "comment" : "A key binding's switch: its key is the number pad's",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "On the number pad"
+          }
+        }
+      }
+    },
+    "keyLeft" : {
+      "comment" : "A key of a hardware keyboard",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Left arrow"
+          }
+        }
+      }
+    },
+    "keyMeta" : {
+      "comment" : "A key binding's switch: Command (Meta) is held with its key",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Command held"
+          }
+        }
+      }
+    },
+    "keyPageDown" : {
+      "comment" : "A key of a hardware keyboard",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Page Down"
+          }
+        }
+      }
+    },
+    "keyPageUp" : {
+      "comment" : "A key of a hardware keyboard",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Page Up"
+          }
+        }
+      }
+    },
+    "keyPause" : {
+      "comment" : "A key of a hardware keyboard",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pause"
+          }
+        }
+      }
+    },
+    "keyReturn" : {
+      "comment" : "A key of a hardware keyboard",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Return"
+          }
+        }
+      }
+    },
+    "keyRight" : {
+      "comment" : "A key of a hardware keyboard",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Right arrow"
+          }
+        }
+      }
+    },
+    "keyShift" : {
+      "comment" : "A key binding's switch: Shift is held with its key",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Shift held"
+          }
+        }
+      }
+    },
+    "keySpace" : {
+      "comment" : "A key of a hardware keyboard",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Space"
+          }
+        }
+      }
+    },
+    "keySymbol" : {
+      "comment" : "A key of a hardware keyboard written as it is labelled: F1, a digit, a letter or a sign",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@"
+          }
+        }
+      }
+    },
+    "keyTab" : {
+      "comment" : "A key of a hardware keyboard",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tab"
+          }
+        }
+      }
+    },
+    "keyUp" : {
+      "comment" : "A key of a hardware keyboard",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Up arrow"
+          }
+        }
+      }
+    },
     "profilesEmptyDescription" : {
       "comment" : "Under the heading of the profile list while the player has no games of their own",
       "extractionState" : "manual",
@@ -33,6 +645,1578 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Profiles"
+          }
+        }
+      }
+    },
+    "scriptsAdd" : {
+      "comment" : "Adds the new script item or folder named in the field",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add"
+          }
+        }
+      }
+    },
+    "scriptsAliasPattern" : {
+      "comment" : "The heading of an alias's pattern, a regular expression for what the player types",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pattern"
+          }
+        }
+      }
+    },
+    "scriptsApply" : {
+      "comment" : "Saves the changes made on a script item's page",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apply"
+          }
+        }
+      }
+    },
+    "scriptsBack" : {
+      "comment" : "Leaves a script item's page that has changes not applied, asking first",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Back"
+          }
+        }
+      }
+    },
+    "scriptsBarColumns" : {
+      "comment" : "How many columns a toolbar's buttons are in",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Columns: %lld"
+          }
+        }
+      }
+    },
+    "scriptsBarFloating" : {
+      "comment" : "A toolbar's place: over the game, on its own",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Floating"
+          }
+        }
+      }
+    },
+    "scriptsBarHorizontal" : {
+      "comment" : "A toolbar's buttons go across",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Across"
+          }
+        }
+      }
+    },
+    "scriptsBarLeft" : {
+      "comment" : "A toolbar's place",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Left"
+          }
+        }
+      }
+    },
+    "scriptsBarLocation" : {
+      "comment" : "Where a toolbar goes on the game screen",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Place"
+          }
+        }
+      }
+    },
+    "scriptsBarOrientation" : {
+      "comment" : "Whether a toolbar's buttons go across or down",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Direction"
+          }
+        }
+      }
+    },
+    "scriptsBarRight" : {
+      "comment" : "A toolbar's place",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Right"
+          }
+        }
+      }
+    },
+    "scriptsBarTop" : {
+      "comment" : "A toolbar's place",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Top"
+          }
+        }
+      }
+    },
+    "scriptsBarVertical" : {
+      "comment" : "A toolbar's buttons go down",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Down"
+          }
+        }
+      }
+    },
+    "scriptsButtonDown" : {
+      "comment" : "What a button sends when pressed",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "When pressed"
+          }
+        }
+      }
+    },
+    "scriptsButtonPushDown" : {
+      "comment" : "A button's switch: it is a push-down button, with a command for when it comes up",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stays down until pressed again"
+          }
+        }
+      }
+    },
+    "scriptsButtonUp" : {
+      "comment" : "What a push-down button sends when it comes up",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "When released"
+          }
+        }
+      }
+    },
+    "scriptsCancel" : {
+      "comment" : "Closes a dialog of the script library without doing anything",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cancel"
+          }
+        }
+      }
+    },
+    "scriptsColorAny" : {
+      "comment" : "A colour trigger's colour: any colour matches",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Any"
+          }
+        }
+      }
+    },
+    "scriptsColorBackground" : {
+      "comment" : "Which background colour a colour trigger matches",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Background"
+          }
+        }
+      }
+    },
+    "scriptsColorDefault" : {
+      "comment" : "A colour trigger's colour: the game's default colour",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Game's default"
+          }
+        }
+      }
+    },
+    "scriptsColorKeep" : {
+      "comment" : "Takes a highlight's colour away, so the text keeps its colour",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keep the text's own colour"
+          }
+        }
+      }
+    },
+    "scriptsColorNamed" : {
+      "comment" : "One of the 16 named ANSI colours: its number, then its name",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$lld: %2$@"
+          }
+        }
+      }
+    },
+    "scriptsColorText" : {
+      "comment" : "Which colour of text a colour trigger matches",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Text"
+          }
+        }
+      }
+    },
+    "scriptsCommand" : {
+      "comment" : "What a trigger, alias, timer, key or button sends to the game",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Command"
+          }
+        }
+      }
+    },
+    "scriptsDelete" : {
+      "comment" : "Deletes a script item, or a trigger's pattern; the item can be got back with Undo for a few seconds",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Delete"
+          }
+        }
+      }
+    },
+    "scriptsDiscard" : {
+      "comment" : "Leaves a script item's page, throwing away what was not applied",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Discard Changes"
+          }
+        }
+      }
+    },
+    "scriptsDiscardTitle" : {
+      "comment" : "Asked when leaving a script item's page that has changes not applied",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Discard the changes not applied?"
+          }
+        }
+      }
+    },
+    "scriptsDismiss" : {
+      "comment" : "Closes the script library's message",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dismiss"
+          }
+        }
+      }
+    },
+    "scriptsDone" : {
+      "comment" : "Closes the script library and goes back to the game",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Done"
+          }
+        }
+      }
+    },
+    "scriptsEdit" : {
+      "comment" : "Opens the page of an item that holds other items, such as a trigger that others chain from",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Edit"
+          }
+        }
+      }
+    },
+    "scriptsEventHandler" : {
+      "comment" : "An event a script handles, such as gmcp.Char",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Event name"
+          }
+        }
+      }
+    },
+    "scriptsEventHandlerAdd" : {
+      "comment" : "Adds an event a script handles",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add Event"
+          }
+        }
+      }
+    },
+    "scriptsEventHandlers" : {
+      "comment" : "The heading of the events a script handles",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Events handled"
+          }
+        }
+      }
+    },
+    "scriptsEveryOccurrence" : {
+      "comment" : "A trigger's switch: it runs for every match in a line, not only the first",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Every occurrence"
+          }
+        }
+      }
+    },
+    "scriptsFolderEdit" : {
+      "comment" : "Opens the page of the folder shown, to rename it or move it",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Edit Folder"
+          }
+        }
+      }
+    },
+    "scriptsFolderEmpty" : {
+      "comment" : "Shown in a folder of the script library that has no items",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nothing here yet"
+          }
+        }
+      }
+    },
+    "scriptsHelp" : {
+      "comment" : "The script library's help menu",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Help"
+          }
+        }
+      }
+    },
+    "scriptsHelpIntroduction" : {
+      "comment" : "Opens Mudlet's manual on a kind of script item, such as Triggers",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "About %@"
+          }
+        }
+      }
+    },
+    "scriptsHelpLuaFunctions" : {
+      "comment" : "Opens Mudlet's manual of its Lua functions",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lua functions"
+          }
+        }
+      }
+    },
+    "scriptsHelpManual" : {
+      "comment" : "Opens Mudlet's manual",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mudlet's manual"
+          }
+        }
+      }
+    },
+    "scriptsHighlight" : {
+      "comment" : "A trigger's switch: colour the text it matches",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Highlight"
+          }
+        }
+      }
+    },
+    "scriptsHighlightBackground" : {
+      "comment" : "The background a trigger gives the text it matches",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Background colour"
+          }
+        }
+      }
+    },
+    "scriptsHighlightText" : {
+      "comment" : "The colour a trigger gives the text it matches",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Text colour"
+          }
+        }
+      }
+    },
+    "scriptsItemNotRunning" : {
+      "comment" : "At the top of a script item's page: why it cannot run, in English as Mudlet gives it",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This item does not run: %@"
+          }
+        }
+      }
+    },
+    "scriptsItemUnopened" : {
+      "comment" : "Shown in place of a script item's page when Mudlet will not give it, with why under it",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This item cannot be opened"
+          }
+        }
+      }
+    },
+    "scriptsKeepEditing" : {
+      "comment" : "Stays on a script item's page that has changes not applied",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keep Editing"
+          }
+        }
+      }
+    },
+    "scriptsKeepFiring" : {
+      "comment" : "How many more lines a trigger keeps running for after it matches",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keep firing for lines: %lld"
+          }
+        }
+      }
+    },
+    "scriptsKey" : {
+      "comment" : "The key of a hardware keyboard a key binding runs on",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Key"
+          }
+        }
+      }
+    },
+    "scriptsKeyNone" : {
+      "comment" : "A key binding with no key picked",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "None"
+          }
+        }
+      }
+    },
+    "scriptsKindAliases" : {
+      "comment" : "A kind of script item: what runs in place of a command the player types",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aliases"
+          }
+        }
+      }
+    },
+    "scriptsKindButtons" : {
+      "comment" : "A kind of script item: buttons on toolbars over the game's text",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Buttons"
+          }
+        }
+      }
+    },
+    "scriptsKindKeys" : {
+      "comment" : "A kind of script item: what runs when a key of a hardware keyboard is pressed",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keys"
+          }
+        }
+      }
+    },
+    "scriptsKindScripts" : {
+      "comment" : "A kind of script item: Lua code that runs when the game loads or an event happens",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scripts"
+          }
+        }
+      }
+    },
+    "scriptsKindTimers" : {
+      "comment" : "A kind of script item: what runs after some time",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Timers"
+          }
+        }
+      }
+    },
+    "scriptsKindTriggers" : {
+      "comment" : "A kind of script item: what runs when the game sends text that matches",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Triggers"
+          }
+        }
+      }
+    },
+    "scriptsLua" : {
+      "comment" : "The heading of a script item's Lua code",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lua"
+          }
+        }
+      }
+    },
+    "scriptsLuaGoToLine" : {
+      "comment" : "Puts the cursor on the line of a script item's Lua that does not compile",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Go to line %lld"
+          }
+        }
+      }
+    },
+    "scriptsLuaProblem" : {
+      "comment" : "Above a script item's Lua: what Lua found wrong, in English",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This code does not compile, so the item does not run: %@"
+          }
+        }
+      }
+    },
+    "scriptsLuaProblemAt" : {
+      "comment" : "Above a script item's Lua: the line Lua found wrong, and what, in English",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Line %1$lld does not compile, so the item does not run: %2$@"
+          }
+        }
+      }
+    },
+    "scriptsMatchAll" : {
+      "comment" : "A trigger's switch: all its patterns, not any, must match for it to run",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "All patterns must match"
+          }
+        }
+      }
+    },
+    "scriptsMatchWithin" : {
+      "comment" : "How many lines a trigger's patterns may be spread over",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Within lines: %lld"
+          }
+        }
+      }
+    },
+    "scriptsMove" : {
+      "comment" : "Moves a script item into another folder",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Move"
+          }
+        }
+      }
+    },
+    "scriptsMoveDown" : {
+      "comment" : "Moves a trigger's pattern down a place",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Move Down"
+          }
+        }
+      }
+    },
+    "scriptsMoveTitle" : {
+      "comment" : "The title of the list of folders a script item can be moved into; the item's name",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Move “%@”"
+          }
+        }
+      }
+    },
+    "scriptsMoveTop" : {
+      "comment" : "Where a script item can be moved: out of any folder",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Top level"
+          }
+        }
+      }
+    },
+    "scriptsMoveUp" : {
+      "comment" : "Moves a trigger's pattern up a place",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Move Up"
+          }
+        }
+      }
+    },
+    "scriptsName" : {
+      "comment" : "The name field of a script item or of a new one",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Name"
+          }
+        }
+      }
+    },
+    "scriptsNewFolder" : {
+      "comment" : "Adds a folder to the script library where it is",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "New Folder"
+          }
+        }
+      }
+    },
+    "scriptsNewItem" : {
+      "comment" : "Adds a trigger, alias, script, timer, key or button, of the kind shown, where the library is",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "New Item"
+          }
+        }
+      }
+    },
+    "scriptsNewMenu" : {
+      "comment" : "Adds a folder of buttons inside a toolbar, which shows as a menu",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "New Menu"
+          }
+        }
+      }
+    },
+    "scriptsNewToolbar" : {
+      "comment" : "Adds a toolbar, a folder of buttons, at the buttons' top level",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "New Toolbar"
+          }
+        }
+      }
+    },
+    "scriptsNoticeAdded" : {
+      "comment" : "Shown once a script item is added; the name of the item",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Added “%@”"
+          }
+        }
+      }
+    },
+    "scriptsNoticeApplied" : {
+      "comment" : "Shown once a script item is saved; the name of the item",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Saved “%@”"
+          }
+        }
+      }
+    },
+    "scriptsNoticeDeleted" : {
+      "comment" : "Shown once a script item is deleted, with Undo; the name of the item",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deleted “%@”"
+          }
+        }
+      }
+    },
+    "scriptsNoticeMoved" : {
+      "comment" : "Shown once a script item is moved; the item's name, then the folder's",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Moved “%1$@” into “%2$@”"
+          }
+        }
+      }
+    },
+    "scriptsNoticeMovedTop" : {
+      "comment" : "Shown once a script item is moved out of any folder",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Moved “%@” to the top level"
+          }
+        }
+      }
+    },
+    "scriptsNoticeRefused" : {
+      "comment" : "Shown when Mudlet refuses a change to a script item; its reason, in English",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mudlet did not do it: %@"
+          }
+        }
+      }
+    },
+    "scriptsOnlyPassMatches" : {
+      "comment" : "A trigger's switch: its chain gets only what it matched, as Mudlet's filter does",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Only pass matches"
+          }
+        }
+      }
+    },
+    "scriptsPatternAdd" : {
+      "comment" : "Adds a pattern to a trigger",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add Pattern"
+          }
+        }
+      }
+    },
+    "scriptsPatternColor" : {
+      "comment" : "A pattern type: text of some colours",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Colour trigger"
+          }
+        }
+      }
+    },
+    "scriptsPatternExact" : {
+      "comment" : "A pattern type: the whole line, exactly",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Exact match"
+          }
+        }
+      }
+    },
+    "scriptsPatternLua" : {
+      "comment" : "A pattern type: Lua code that says whether a line matches",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lua function"
+          }
+        }
+      }
+    },
+    "scriptsPatternNumber" : {
+      "comment" : "The label of a trigger's pattern, numbered from 1, with its type beside it",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pattern %lld"
+          }
+        }
+      }
+    },
+    "scriptsPatternPrompt" : {
+      "comment" : "A pattern type: the game's prompt line",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Prompt"
+          }
+        }
+      }
+    },
+    "scriptsPatternRegex" : {
+      "comment" : "A pattern type: a regular expression",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Perl regex"
+          }
+        }
+      }
+    },
+    "scriptsPatternSpacer" : {
+      "comment" : "A pattern type: a number of lines between two patterns",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Line spacer"
+          }
+        }
+      }
+    },
+    "scriptsPatternStartOfLine" : {
+      "comment" : "A pattern type: the text at the start of a line",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Begin of line"
+          }
+        }
+      }
+    },
+    "scriptsPatternSubstring" : {
+      "comment" : "A pattern type: the text anywhere in a line",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Substring"
+          }
+        }
+      }
+    },
+    "scriptsPatternText" : {
+      "comment" : "The text of a trigger's pattern",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Text to match"
+          }
+        }
+      }
+    },
+    "scriptsPatterns" : {
+      "comment" : "The heading of a trigger's patterns, the text it matches",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Patterns"
+          }
+        }
+      }
+    },
+    "scriptsRowDraft" : {
+      "comment" : "Under an item's name in the script library: the player changed it and has not applied the change",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Changed, not applied"
+          }
+        }
+      }
+    },
+    "scriptsRowError" : {
+      "comment" : "Under an item's name in the script library: why it cannot run, in English as Mudlet gives it",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Does not run: %@"
+          }
+        }
+      }
+    },
+    "scriptsRowHolds" : {
+      "comment" : "Under a folder's name in the script library: how many items are directly in it",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Items in it: %lld"
+          }
+        }
+      }
+    },
+    "scriptsRowIdle" : {
+      "comment" : "Under an item's name in the script library",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "On, but not running: its folder is off or it is not applied"
+          }
+        }
+      }
+    },
+    "scriptsRowOff" : {
+      "comment" : "Under an item's name in the script library: it is switched off",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Off"
+          }
+        }
+      }
+    },
+    "scriptsRowPackage" : {
+      "comment" : "Under an item's name in the script library: the package it came with",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "From %@"
+          }
+        }
+      }
+    },
+    "scriptsSearchMatchCase" : {
+      "comment" : "An option of the script library's search: only text in the case typed",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Match Case"
+          }
+        }
+      }
+    },
+    "scriptsSearchPrompt" : {
+      "comment" : "The script library's search field, which finds items of every kind by name, pattern or code",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Search triggers, aliases and more"
+          }
+        }
+      }
+    },
+    "scriptsSearchWholeWords" : {
+      "comment" : "An option of the script library's search: only whole words",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Whole Words"
+          }
+        }
+      }
+    },
+    "scriptsSound" : {
+      "comment" : "A trigger's switch: play a sound file when it matches",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Play a sound"
+          }
+        }
+      }
+    },
+    "scriptsSoundFile" : {
+      "comment" : "The sound file a trigger plays",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sound file"
+          }
+        }
+      }
+    },
+    "scriptsSpacerLines" : {
+      "comment" : "A trigger's line spacer: how many lines are between the patterns before and after it",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lines between: %lld"
+          }
+        }
+      }
+    },
+    "scriptsStyleSheet" : {
+      "comment" : "A button's, toolbar's or menu's Qt style sheet",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Style sheet"
+          }
+        }
+      }
+    },
+    "scriptsTimeHours" : {
+      "comment" : "A part of a timer's time",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hours"
+          }
+        }
+      }
+    },
+    "scriptsTimeMilliseconds" : {
+      "comment" : "A part of a timer's time",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Milliseconds"
+          }
+        }
+      }
+    },
+    "scriptsTimeMinutes" : {
+      "comment" : "A part of a timer's time",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Minutes"
+          }
+        }
+      }
+    },
+    "scriptsTimeSeconds" : {
+      "comment" : "A part of a timer's time",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Seconds"
+          }
+        }
+      }
+    },
+    "scriptsTimerTime" : {
+      "comment" : "The heading of how long a timer counts",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Time"
+          }
+        }
+      }
+    },
+    "scriptsTitle" : {
+      "comment" : "The title of the script library, which lists a game's triggers, aliases, scripts, timers, keys and buttons",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scripts"
+          }
+        }
+      }
+    },
+    "scriptsToolbar" : {
+      "comment" : "The heading of a toolbar's place and layout",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Toolbar"
+          }
+        }
+      }
+    },
+    "scriptsUndo" : {
+      "comment" : "Puts back what the script library's last apply or delete changed",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Undo"
+          }
+        }
+      }
+    },
+    "scriptsVariables" : {
+      "comment" : "The script library's row, and screen title, for the game's Lua variables",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Variables"
+          }
+        }
+      }
+    },
+    "variablesCollapsed" : {
+      "comment" : "VoiceOver's value of a table's row whose members do not show",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Collapsed"
+          }
+        }
+      }
+    },
+    "variablesEmptyTable" : {
+      "comment" : "An empty Lua table",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "{ }"
+          }
+        }
+      }
+    },
+    "variablesExpanded" : {
+      "comment" : "VoiceOver's value of a table's row whose members show",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Expanded"
+          }
+        }
+      }
+    },
+    "variablesHiddenLeftOut" : {
+      "comment" : "How many of Mudlet's own variables the list leaves out",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hidden variables: %lld"
+          }
+        }
+      }
+    },
+    "variablesItems" : {
+      "comment" : "A Lua table whose keys are all numbers, and how many it has",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "{ items: %lld }"
+          }
+        }
+      }
+    },
+    "variablesKeys" : {
+      "comment" : "A Lua table with keys that are not numbers, and how many it has",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "{ keys: %lld }"
+          }
+        }
+      }
+    },
+    "variablesQuoted" : {
+      "comment" : "A string variable's value, quoted",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“%@”"
+          }
+        }
+      }
+    },
+    "variablesRefresh" : {
+      "comment" : "Reads the Lua variables again, as their values change all the time",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Refresh"
+          }
+        }
+      }
+    },
+    "variablesSearchPrompt" : {
+      "comment" : "The Variables screen's search field",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Search variable names"
+          }
+        }
+      }
+    },
+    "variablesShowHidden" : {
+      "comment" : "Lists Mudlet's own variables too, as desktop Mudlet's Variables view does",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Show hidden variables"
+          }
+        }
+      }
+    },
+    "variablesShowMore" : {
+      "comment" : "Lists more of a long table's members",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Show more (%1$lld of %2$lld shown)"
+          }
+        }
+      }
+    },
+    "variablesTypeBoolean" : {
+      "comment" : "A Lua variable's type",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "boolean"
+          }
+        }
+      }
+    },
+    "variablesTypeFunction" : {
+      "comment" : "A Lua variable's type",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "function"
+          }
+        }
+      }
+    },
+    "variablesTypeNumber" : {
+      "comment" : "A Lua variable's type",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "number"
+          }
+        }
+      }
+    },
+    "variablesTypeOther" : {
+      "comment" : "A Lua variable's type: userdata or a thread",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "other"
+          }
+        }
+      }
+    },
+    "variablesTypeString" : {
+      "comment" : "A Lua variable's type",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "string"
+          }
+        }
+      }
+    },
+    "variablesTypeTable" : {
+      "comment" : "A Lua variable's type",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "table"
+          }
+        }
+      }
+    },
+    "variablesUnread" : {
+      "comment" : "Under a table whose members Mudlet would not list",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This table could not be read"
+          }
+        }
+      }
+    },
+    "variablesValue" : {
+      "comment" : "A number's or a boolean's value, as Mudlet writes it",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@"
           }
         }
       }
