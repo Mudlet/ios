@@ -32,6 +32,9 @@ Status is "not started", "in progress", "done" or "not on iOS" (with why).
 | Button bars, button style, commands' menu | `:protocol` `ButtonBarLayout`, `CommandMenu` | done | 9e9427083c |
 | Button style sheets | `:protocol` `ButtonStyle` | not started | |
 | Map fit, zoom notches, map behind text | `:protocol` `MapFit`, `ZoomNotches`, `MapBehindText` | done | 9e9427083c |
+| The map's moves, corner, placement, wheel, room search and download by itself | `:protocol` `MapMoves`, `MapCorner` (not `wholeIn`, which waits for `WindowLayout`), `MapPlacement`, `MapWheel` in `Mouse.kt`, `RoomSearch`, `MapAutoDownload` | done | 9e9427083c |
+| One map's moves and rooms for the UI | `:app` `ui/MapMover.kt`, `ui/MapRooms.kt` (calls in place of requests) | done | 9e9427083c |
+| The text behind the map | `:protocol` `TextBehindMap` (not `KeptPixels`, which the app's decoding settles) | done | 9e9427083c |
 | Console zoom and cells | `:protocol` `ConsoleZoom`, `ConsoleCells` | done | 9e9427083c |
 | ANSI colours and runs for the console renderer | `:app` `ui/AnsiText.kt` as `ConsoleText` | done | 9e9427083c |
 | Speech echoes for the screen reader | `:protocol` `SpeechEchoes` | done | 9e9427083c |
@@ -71,7 +74,7 @@ Status is "not started", "in progress", "done" or "not on iOS" (with why).
 | Hardware keyboards and key bindings | not started |
 | Display and input settings | not started |
 | Sound, music, text to speech | not started |
-| Map, map files, map settings, areas, map download | not started |
+| Map, map files, map settings, areas, map download | in progress: the logic in `MudletCore/Map`, and a fake map to test the UI with |
 | Script editor, error console, variables | in progress: the logic is in `Packages/MudletCore/Sources/MudletCore/Scripts`; the screens are not started. Android's other editor designs (Workbench, One page, Recipes) are not ported; the current one comes first |
 | Package manager | in progress: the logic is in `Packages/MudletCore/Sources/MudletCore/Scripts/Packages` (Android 9e94270); the screen is not started. Not yet: modules |
 | Lua functions that need the app (clipboard, file dialog, web pages, speech) | not started |

@@ -40,6 +40,11 @@ public final class FakeEngine: IEngine {
     public let scripts = FakeScripts()
     /// The profile's packages
     public let packageStore = FakePackages()
+    /// The profile's map, which answers the map's calls; without one they throw, but mapAreas and mapEnvs, which are
+    /// empty
+    public var map: FakeMapSession? {
+        didSet { map?.frontend = { [weak self] in self?.frontend } }
+    }
     /// The clock the lines are stamped with, in milliseconds since the epoch
     public var now: () -> Int64 = { Int64(Date().timeIntervalSince1970 * 1000) }
 
@@ -281,27 +286,27 @@ public final class FakeEngine: IEngine {
     public func pressKey(_ key: Int, modifiers: Int, text: String?) throws(EngineRefusal) -> KeyPressResult { .noBinding }
 
     public func mapPointer(_ event: PointerEvent) throws(EngineRefusal) { throw refuse() }
-    public func setMapViewOnly(_ viewOnly: Bool) throws(EngineRefusal) { throw refuse() }
+    public func setMapViewOnly(_ viewOnly: Bool) throws(EngineRefusal) { guard let map else { throw refuse() }; map.setMapViewOnly(viewOnly) }
     public func setMapScale(_ scale: Double, density: Double) throws(EngineRefusal) { throw refuse() }
-    public func setAppMapSize(_ size: Size, scale: Double) throws(EngineRefusal) { throw refuse() }
+    public func setAppMapSize(_ size: Size, scale: Double) throws(EngineRefusal) { guard let map else { throw refuse() }; try map.setAppMapSize(size, scale: scale) }
     public func appMapPointer(_ event: PointerEvent) throws(EngineRefusal) { throw refuse() }
-    public func findRooms(_ text: String) throws(EngineRefusal) -> RoomList { throw refuse() }
-    public func showRoom(_ map: MapTarget, room: Int) throws(EngineRefusal) { throw refuse() }
-    public func moveMap(_ map: MapTarget, pan: Point, zoom: Double, about: Point, seq: Int64) throws(EngineRefusal) { throw refuse() }
-    public func followPlayer(_ map: MapTarget) throws(EngineRefusal) { throw refuse() }
-    public func showMapLevel(_ map: MapTarget, level: Int) throws(EngineRefusal) { throw refuse() }
-    public func showMapArea(_ map: MapTarget, area: Int) throws(EngineRefusal) { throw refuse() }
-    public func roomInfo(_ room: Int) throws(EngineRefusal) -> RoomDetails { throw refuse() }
-    public func walkToRoom(_ room: Int) throws(EngineRefusal) { throw refuse() }
-    public func mapAreas() throws(EngineRefusal) -> [MapAreaInfo] { [] }
-    public func editRoom(_ room: Int, edit: RoomEdit) throws(EngineRefusal) -> RoomDetails { throw refuse() }
-    public func setRoomExit(_ room: Int, direction: String, to: Int, bothWays: Bool) throws(EngineRefusal) -> RoomDetails { throw refuse() }
-    public func lockRoomExit(_ room: Int, direction: String, locked: Bool) throws(EngineRefusal) -> RoomDetails { throw refuse() }
-    public func addRoom(beside: Int, direction: String) throws(EngineRefusal) -> RoomDetails { throw refuse() }
-    public func deleteRoom(_ room: Int) throws(EngineRefusal) { throw refuse() }
-    public func setPlayerRoom(_ room: Int) throws(EngineRefusal) { throw refuse() }
-    public func renameArea(_ area: Int, name: String) throws(EngineRefusal) { throw refuse() }
-    public func mapEnvs() throws(EngineRefusal) -> [MapEnvInfo] { [] }
+    public func findRooms(_ text: String) throws(EngineRefusal) -> RoomList { guard let map else { throw refuse() }; return map.findRooms(text) }
+    public func showRoom(_ target: MapTarget, room: Int) throws(EngineRefusal) { guard let map else { throw refuse() }; try map.showRoom(target, room: room) }
+    public func moveMap(_ target: MapTarget, pan: Point, zoom: Double, about: Point, seq: Int64) throws(EngineRefusal) { guard let map else { throw refuse() }; try map.moveMap(target, pan: pan, zoom: zoom, about: about, seq: seq) }
+    public func followPlayer(_ target: MapTarget) throws(EngineRefusal) { guard let map else { throw refuse() }; try map.followPlayer(target) }
+    public func showMapLevel(_ target: MapTarget, level: Int) throws(EngineRefusal) { guard let map else { throw refuse() }; try map.showMapLevel(target, level: level) }
+    public func showMapArea(_ target: MapTarget, area: Int) throws(EngineRefusal) { guard let map else { throw refuse() }; try map.showMapArea(target, area: area) }
+    public func roomInfo(_ room: Int) throws(EngineRefusal) -> RoomDetails { guard let map else { throw refuse() }; return try map.roomInfo(room) }
+    public func walkToRoom(_ room: Int) throws(EngineRefusal) { guard let map else { throw refuse() }; try map.walkToRoom(room) }
+    public func mapAreas() throws(EngineRefusal) -> [MapAreaInfo] { map?.mapAreas() ?? [] }
+    public func editRoom(_ room: Int, edit: RoomEdit) throws(EngineRefusal) -> RoomDetails { guard let map else { throw refuse() }; return try map.editRoom(room, edit: edit) }
+    public func setRoomExit(_ room: Int, direction: String, to: Int, bothWays: Bool) throws(EngineRefusal) -> RoomDetails { guard let map else { throw refuse() }; return try map.setRoomExit(room, direction: direction, to: to, bothWays: bothWays) }
+    public func lockRoomExit(_ room: Int, direction: String, locked: Bool) throws(EngineRefusal) -> RoomDetails { guard let map else { throw refuse() }; return try map.lockRoomExit(room, direction: direction, locked: locked) }
+    public func addRoom(beside: Int, direction: String) throws(EngineRefusal) -> RoomDetails { guard let map else { throw refuse() }; return try map.addRoom(beside: beside, direction: direction) }
+    public func deleteRoom(_ room: Int) throws(EngineRefusal) { guard let map else { throw refuse() }; try map.deleteRoom(room) }
+    public func setPlayerRoom(_ room: Int) throws(EngineRefusal) { guard let map else { throw refuse() }; try map.setPlayerRoom(room) }
+    public func renameArea(_ area: Int, name: String) throws(EngineRefusal) { guard let map else { throw refuse() }; try map.renameArea(area, name: name) }
+    public func mapEnvs() throws(EngineRefusal) -> [MapEnvInfo] { map?.mapEnvs() ?? [] }
     public func downloadMap() throws(EngineRefusal) { throw refuse() }
     public func cancelMapDownload() throws(EngineRefusal) { throw refuse() }
     public func answerSecureOffer(_ accept: Bool) throws(EngineRefusal) { throw refuse() }
