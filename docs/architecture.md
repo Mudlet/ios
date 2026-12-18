@@ -242,6 +242,23 @@ which holds here too. The port keeps Android's behaviour where a player could se
 - `MudletCore/Map` places and reads the map: `MapFit` where a map frame is drawn in a `PxRect` and which `MapPoint`
   of it a touch lands on, and the scale to ask the engine for; `ZoomNotches` a pinch as Mudlet's wheel notches;
   `MapBehindText` how strongly the map shows behind the console's text, so that text stays readable.
+- It also holds the rest of the map's logic from Android, whose
+  [architecture.md, "The map"](https://github.com/Mudlet/android/blob/main/docs/architecture.md#the-map) and the
+  sections after it say what each is for: `MapMoves` (a drag or pinch shown at once and sent as `moveMap`, the room a
+  tap is on, a room dragged by whole places), `MapCorner` (a small mapper grown in its corner with its panel, and the
+  app's map in the console's corner), `MapPlacement` (the map in front, beside the text or away), `MapWheel`,
+  `RoomSearch` and `MapAutoDownload`. Sizes Android gives in dp are points here.
+- `MapMover` and `MapRooms` are one map's state for SwiftUI (`@Observable`, on the main actor), as Android's
+  `MapMover` and `MapRooms` are for Compose: its moves, and the room shown, the search, the areas and the edits. The
+  engine answers at once here, so where Android waits for an answer by its `id`, these take the call's return or its
+  `EngineRefusal`, which they throw for the map to show, having closed what it leaves nothing to show for. A frame
+  comes from inside the engine's call to `IFrontend`, so what `MapRooms.onFrame` asks the engine waits until that call
+  has returned.
+- `MudletCoreTesting`'s `FakeMap` is a map of rooms, exits and areas, with the player's room, and `FakeMapSession`
+  answers the engine's map calls from it, as Mudlet would closely enough for tests and previews: the shortest walk
+  through no locked room or exit, `findRooms`' order, the edits, and the app's map (`setAppMapSize`, `appMap`) drawn
+  as a PNG of squares and lines with its `MapViewInfo`, moved, zoomed and centred as asked. `FakeEngine.map` turns it
+  on; the mapper window's map is not modelled.
 - `MudletCore/Buttons` lays out what packages add: `ButtonBarLayout` the side of the game area each `ButtonBar` is
   drawn on and its buttons' grid, as Mudlet's are, and a folder's menu; `CommandMenu` the added commands in their
   submenus.
