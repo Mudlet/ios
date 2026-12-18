@@ -94,7 +94,7 @@ struct RoomCard: View {
     }
 
     /// One of the twelve directions as the engine names them, in words; nil for a special exit, whose command is its name
-    static func way(_ direction: String) -> LocalizedStringResource? {
+    nonisolated static func way(_ direction: String) -> LocalizedStringResource? {
         switch direction {
         case "n": .exitNorth
         case "ne": .exitNortheast

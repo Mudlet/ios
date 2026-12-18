@@ -41,7 +41,9 @@ final class AppMapModel {
         }
         let png = frame.png
         Task.detached(priority: .userInitiated) {
-            let decoded = Decoded(image: UIImage(data: png)?.preparingForDisplay())
+            let image = UIImage(data: png)
+            // Nil for an image it cannot prepare, which still draws as it is
+            let decoded = Decoded(image: image?.preparingForDisplay() ?? image)
             await MainActor.run {
                 guard seq == self.decoded else { return }
                 self.show(frame, image: decoded.image)

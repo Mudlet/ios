@@ -248,8 +248,6 @@ private struct MapPlaceBar: View {
         } label: {
             Text(.mapArea(view.areaName))
                 .lineLimit(2)
-        } primaryAction: {
-            model.run { () throws(EngineRefusal) in try model.rooms.askAreas() }
         }
         .onAppear { model.run { () throws(EngineRefusal) in try model.rooms.askAreas() } }
     }
@@ -310,7 +308,7 @@ struct MapInfoBox: View {
     }
 
     /// A #rrggbb colour; nil for anything else
-    static func color(_ hex: String, alpha: Double = 1) -> Color? {
+    nonisolated static func color(_ hex: String, alpha: Double = 1) -> Color? {
         guard hex.count == 7, hex.first == "#", let rgb = Int(hex.dropFirst(), radix: 16) else { return nil }
         return Color(
             red: Double(rgb >> 16 & 0xFF) / 255, green: Double(rgb >> 8 & 0xFF) / 255, blue: Double(rgb & 0xFF) / 255,

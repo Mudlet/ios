@@ -14,6 +14,8 @@ struct MapCanvas: View {
 
     @State private var lastPan = CGSize.zero
     @State private var lastMagnification = 1.0
+    // A hardware keyboard's keys reach the map only while it has the focus, which it takes as it shows
+    @FocusState private var focused: Bool
 
     var body: some View {
         GeometryReader { geometry in
@@ -43,6 +45,8 @@ struct MapCanvas: View {
             .simultaneousGesture(taps(fit))
             .modifier(MapAccessibility(model: model, fit: fit))
             .focusable()
+            .focused($focused)
+            .onAppear { focused = true }
             .onKeyPress(keys: [.upArrow, .downArrow, .leftArrow, .rightArrow]) { press in
                 guard let fit else { return .ignored }
                 switch press.key {
