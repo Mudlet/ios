@@ -4,7 +4,9 @@ import Testing
 @testable import MudletCore
 
 // The style sheet subset the app draws of a label: Android's LabelStyleTest
-@Suite struct LabelStyleTests {
+// One test at a time: the timing tests, run together on CI's few simulator cores, slowed each other by turns and so
+// grew in time faster than their sheets did
+@Suite(.serialized) struct LabelStyleTests {
     // The light and dark themes' surfaces, which a command line is drawn over
     private let lightSurface = 0xFFFF_F8F3
     private let darkSurface = 0xFF17_130B
@@ -1050,19 +1052,24 @@ import Testing
         var style: LabelStyle?
     }
 
-    /// How much longer parsing a sheet four times as large takes than one of base: about 4 where the parser takes as
-    /// long as a sheet is long, 16 where it is quadratic. A ratio rather than a limit, as a debug build on a shared CI
+    /// How much longer parsing a sheet eight times as large takes than one of base: about 8 where the parser takes as
+    /// long as a sheet is long, 64 where it is quadratic. A ratio rather than a limit, as a debug build on a shared CI
     /// simulator is many times slower than here, and a limit loose enough for it would let a quadratic parser through
     private func growth(base: Int, _ parse: (Int) -> Void) -> Double {
         func seconds(_ n: Int) -> Double {
             let duration = ContinuousClock().measure { parse(n) }
             return Double(duration.components.seconds) + Double(duration.components.attoseconds) / 1e18
         }
-        // The fastest of a few runs, and eight times the input, so that a simulator busy with other suites does not
-        // pass for a quadratic parse: linear is 8 times as long, quadratic 64
-        func fastest(_ n: Int) -> Double { (0..<3).map { _ in seconds(n) }.min()! }
+        // The fastest of a few runs of each, taken in turn, so that a stretch of a busy simulator slows both sizes
+        // rather than only the large one
+        var small = Double.infinity
+        var large = Double.infinity
         _ = seconds(base)
-        return fastest(base * 8) / max(fastest(base), 0.000_5)
+        for _ in 0..<3 {
+            small = min(small, seconds(base))
+            large = min(large, seconds(base * 8))
+        }
+        return large / max(small, 0.000_5)
     }
 
     private static let linearGrowth = 24.0
