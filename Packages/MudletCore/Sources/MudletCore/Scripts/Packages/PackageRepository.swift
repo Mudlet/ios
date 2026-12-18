@@ -176,13 +176,67 @@ public enum PackageRepository {
 
     /// Desktop's search, in every view: the name, title, description or author has text, whatever its case
     public static func found(_ text: String, name: String, title: String, description: String, author: String) -> Bool {
-        text.isEmpty || [name, title, description, author].contains { $0.range(of: text, options: .caseInsensitive) != nil }
+        guard !text.isEmpty else { return true }
+        let wanted = Array(text.utf16)
+        return [name, title, description, author].contains { field in
+            let units = Array(field.utf16)
+            guard units.count >= wanted.count else { return false }
+            return (0...units.count - wanted.count).contains { start in
+                wanted.indices.allSatisfy { sameIgnoringCase(units[start + $0], wanted[$0]) }
+            }
+        }
     }
 
     /// Desktop's list order: by name whatever its case, then upper case first
     public static func ordered(_ a: String, _ b: String) -> Bool {
-        let byLetters = compareUnits(a.lowercased(), b.lowercased())
+        let byLetters = compareIgnoringCase(a, b)
         return byLetters != 0 ? byLetters < 0 : compareUnits(a, b) < 0
+    }
+
+    // Kotlin's compareTo(ignoreCase = true) and Char.equals(ignoreCase = true): each UTF-16 unit alone, upper cased,
+    // then that lower cased, by Java's one-character mappings. Swift's lowercased() and .caseInsensitive map whole
+    // strings, so İ would be i and a combining dot, and ß would match ss, which Android's list and search do not do
+    private static func compareIgnoringCase(_ a: String, _ b: String) -> Int {
+        var left = a.utf16.makeIterator()
+        var right = b.utf16.makeIterator()
+        while true {
+            switch (left.next(), right.next()) {
+            case (nil, nil): return 0
+            case (nil, _): return -1
+            case (_, nil): return 1
+            case let (l?, r?):
+                guard l != r else { continue }
+                let (upperL, upperR) = (upper(l), upper(r))
+                guard upperL != upperR else { continue }
+                let (lowerL, lowerR) = (lower(upperL), lower(upperR))
+                if lowerL != lowerR { return lowerL < lowerR ? -1 : 1 }
+            }
+        }
+    }
+
+    private static func sameIgnoringCase(_ a: UInt16, _ b: UInt16) -> Bool {
+        a == b || upper(a) == upper(b) || lower(upper(a)) == lower(upper(b))
+    }
+
+    // Java's Character.toUpperCase(char): a surrogate, or a letter whose upper case is more than one, stays as it is,
+    // but for the Greek letters with an iota below, whose one-character upper case is the capital with it
+    private static func upper(_ unit: UInt16) -> UInt16 {
+        switch unit {
+        case 0x1F80...0x1F87, 0x1F90...0x1F97, 0x1FA0...0x1FA7: return unit + 8
+        case 0x1FB3, 0x1FC3, 0x1FF3: return unit + 9
+        default: return oneCharacter(unit, \.uppercaseMapping)
+        }
+    }
+
+    // Java's Character.toLowerCase(char): İ, whose lower case is i and a combining dot, is i alone
+    private static func lower(_ unit: UInt16) -> UInt16 {
+        unit == 0x130 ? 0x69 : oneCharacter(unit, \.lowercaseMapping)
+    }
+
+    private static func oneCharacter(_ unit: UInt16, _ mapping: KeyPath<Unicode.Scalar.Properties, String>) -> UInt16 {
+        guard let scalar = Unicode.Scalar(unit) else { return unit }
+        let mapped = Array(scalar.properties[keyPath: mapping].utf16)
+        return mapped.count == 1 ? mapped[0] : unit
     }
 
     // QString's and Kotlin's order, by UTF-16 code unit, which Swift's own String order is not

@@ -136,6 +136,16 @@ import Testing
         #expect(["gamma", "beta", "alpha", "Beta"].sorted(by: PackageRepository.ordered) == ["alpha", "Beta", "beta", "gamma"])
     }
 
+    @Test func caseIsMatchedOneCharacterAtATimeAsAndroidMatchesIt() {
+        // Kotlin's ignoreCase maps each UTF-16 unit alone: İ is i, and ß is not ss
+        #expect(PackageRepository.ordered("İa", "ib"))
+        #expect(!PackageRepository.ordered("ib", "İa"))
+        #expect(PackageRepository.found("istanbul", name: "İstanbul", title: "", description: "", author: ""))
+        #expect(PackageRepository.found("ᾼ", name: "ᾳ", title: "", description: "", author: ""))
+        #expect(!PackageRepository.found("ss", name: "straße", title: "", description: "", author: ""))
+        #expect(PackageRepository.found("STRASSE", name: "STRASSE", title: "", description: "", author: ""))
+    }
+
     @Test func aDownloadOverItsLimitFails() throws {
         var answer = CappedData(maxBytes: 10)
         try answer.append(Data(count: 6))
