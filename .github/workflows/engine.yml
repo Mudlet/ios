@@ -299,8 +299,9 @@ jobs:
             sed 's/^/    /' out/versions.txt 2>/dev/null || sed 's/^/    /' deps/versions.txt 2>/dev/null || true
           } >> "$GITHUB_STEP_SUMMARY"
 
-  # The engine as the Swift app takes it: MudletEngineCore.xcframework from both platforms' libraries, the Swift package
-  # over it (Engine/Swift), and LiveEngineTests, the Swift engine against the fake game, on the simulator
+  # The engine as the Swift app takes it: MudletEngineCore.xcframework from both platforms' libraries, with Qt's FFmpeg
+  # XCFrameworks beside it, the Swift package over them (Engine/Swift), and LiveEngineTests, the Swift engine against the
+  # fake game, on the simulator
   package:
     needs: engine
     runs-on: macos-26-intel
@@ -320,10 +321,11 @@ jobs:
           python3 scripts/check-package-links.py Engine/Swift/MudletEngineCore.xcframework/link.json \
             Engine/Swift/Package.swift
 
+      # Every XCFramework Package.swift takes, each a folder at the artifact's top, as in Engine/Swift
       - uses: actions/upload-artifact@v7
         with:
           name: mudlet-engine-xcframework
-          path: Engine/Swift/MudletEngineCore.xcframework
+          path: Engine/Swift/*.xcframework
           if-no-files-found: error
           retention-days: 14
 

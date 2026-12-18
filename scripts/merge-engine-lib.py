@@ -6,7 +6,10 @@ links exactly what the app needs, and writes into <out>:
 
   libMudletEngine.a    the merged library, of the build's one architecture
   Headers/             MudletBridge.h and the module map that makes it the Swift module MudletBridge
-  link.json            the system frameworks and libraries the link also needs, for the app's link
+  <name>.xcframework   each dynamic framework the link takes from an XCFramework (Qt for iOS's FFmpeg), copied whole:
+                       a dynamic library cannot be merged, and the app embeds it
+  link.json            the system frameworks and libraries the link also needs, for the app's link, and the names of
+                       those XCFrameworks ("embedded_frameworks")
 
 Loose object files on that link are left out and listed: Qt's resource initialisers for its GUI's shaders and PDF
 writer and Qt Multimedia's video shaders, which an engine drawing with the raster paint engine and showing no video
@@ -29,6 +32,13 @@ def fail(message):
     sys.exit(f"merge-engine-lib.py: {message}")
 
 
+def xcframework_of(path):
+    """The XCFramework a framework on the link is a slice of, or None for the system's or Qt's static ones."""
+    if ".xcframework/" not in path:
+        return None
+    return path.split(".xcframework/")[0] + ".xcframework"
+
+
 def link_command(build):
     commands = subprocess.run(["ninja", "-C", build, "-t", "commands", APP_BINARY], check=True,
                               stdout=subprocess.PIPE, text=True).stdout.splitlines()
@@ -44,6 +54,7 @@ def main():
     build, out = (os.path.abspath(a) for a in sys.argv[1:])
     args = link_command(build)
     archives, frameworks, libraries, left_out, framework_dirs = [], [], [], [], []
+    embedded = {}
     arch = None
     i = 0
     while i < len(args):
@@ -57,7 +68,9 @@ def main():
             i += 2
             found = [os.path.join(d, f"{name}.framework", name) for d in framework_dirs]
             found = [f for f in found if os.path.exists(f)]
-            if name.startswith("Qt") and found:
+            if found and xcframework_of(found[0]):
+                embedded[name] = xcframework_of(found[0])
+            elif name.startswith("Qt") and found:
                 if found[0] not in archives:
                     archives.append(found[0])
             else:
@@ -73,7 +86,10 @@ def main():
         if arg.startswith("-"):
             continue
         path = arg if os.path.isabs(arg) else os.path.join(build, arg)
-        if path.endswith(".tbd"):
+        if xcframework_of(path):
+            framework = path.split(".framework")[0].rsplit("/", 1)[-1]
+            embedded[framework] = xcframework_of(path)
+        elif path.endswith(".tbd"):
             # Named as -l would name it: Qt's link gives the SDK's libz.1.tbd, which -lz finds
             name = re.sub(r"(\.\d+)+$", "", os.path.basename(path)[: -len(".tbd")])
             libraries.append(name[3:] if name.startswith("lib") else name)
@@ -103,12 +119,17 @@ def main():
     bridge = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "Engine", "bridge")
     for name in ("MudletBridge.h", "module.modulemap"):
         shutil.copy2(os.path.join(bridge, name), os.path.join(out, "Headers", name))
+    for name, xcframework in sorted(embedded.items()):
+        if os.path.basename(xcframework) != f"{name}.xcframework":
+            fail(f"the link takes the framework {name} from {xcframework}, which names it otherwise")
+        shutil.copytree(xcframework, os.path.join(out, f"{name}.xcframework"), symlinks=True)
     with open(os.path.join(out, "link.json"), "w") as f:
-        json.dump({"arch": arch, "frameworks": sorted(set(frameworks)), "libraries": sorted(set(libraries))}, f,
-                  indent=2)
+        json.dump({"arch": arch, "frameworks": sorted(set(frameworks)), "libraries": sorted(set(libraries)),
+                   "embedded_frameworks": sorted(embedded)}, f, indent=2)
     print(f"merged {len(archives)} archives for {arch} into {out}/libMudletEngine.a")
     print("frameworks:", " ".join(sorted(set(frameworks))))
     print("libraries:", " ".join(sorted(set(libraries))))
+    print("embedded frameworks:", " ".join(sorted(embedded)))
     for obj in left_out:
         print(f"left out: {obj}")
 
