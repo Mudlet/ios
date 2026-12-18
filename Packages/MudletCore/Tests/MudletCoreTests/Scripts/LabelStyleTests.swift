@@ -1058,11 +1058,14 @@ import Testing
             let duration = ContinuousClock().measure { parse(n) }
             return Double(duration.components.seconds) + Double(duration.components.attoseconds) / 1e18
         }
+        // The fastest of a few runs, and eight times the input, so that a simulator busy with other suites does not
+        // pass for a quadratic parse: linear is 8 times as long, quadratic 64
+        func fastest(_ n: Int) -> Double { (0..<3).map { _ in seconds(n) }.min()! }
         _ = seconds(base)
-        return seconds(base * 4) / max(seconds(base), 0.000_5)
+        return fastest(base * 8) / max(fastest(base), 0.000_5)
     }
 
-    private static let linearGrowth = 9.0
+    private static let linearGrowth = 24.0
 
     @Test func manyDeclarationsQtSkipsTakeAsLongAsTheyAreLong() {
         // Each skipped one looking for the end of its block afresh would take 160 kB of them seconds, not milliseconds
