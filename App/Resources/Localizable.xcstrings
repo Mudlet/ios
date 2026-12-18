@@ -1,0 +1,42 @@
+{
+  "sourceLanguage" : "en",
+  "strings" : {
+    "profilesEmptyDescription" : {
+      "comment" : "Under the heading of the profile list while the player has no games of their own",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Each game is a world made of text that you play together with other people."
+          }
+        }
+      }
+    },
+    "profilesEmptyTitle" : {
+      "comment" : "The heading of the profile list while the player has no games of their own",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No games of your own yet"
+          }
+        }
+      }
+    },
+    "profilesTitle" : {
+      "comment" : "The title of the first screen, the list of the player's games and Mudlet's listed ones",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Profiles"
+          }
+        }
+      }
+    }
+  },
+  "version" : "1.0"
+}

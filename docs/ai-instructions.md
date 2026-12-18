@@ -1,8 +1,9 @@
 # Mudlet for iOS
 
-Mudlet native on iOS. The repository holds no app code yet: this file, `CONTRIBUTING.md` and the skills set the
-ground rules first, and each section below grows with the code it describes. `CLAUDE.md`, `AGENTS.md` and
-`.github/copilot-instructions.md` link to this file; its paths are from the repository's top.
+Mudlet native on iOS. The app is SwiftUI, in `App/`, and its Xcode project is generated from `project.yml` by
+XcodeGen; this file, `CONTRIBUTING.md` and the skills set the ground rules, and each section below grows with the code
+it describes. `CLAUDE.md`, `AGENTS.md` and `.github/copilot-instructions.md` link to this file; its paths are from the
+repository's top.
 
 Mudlet/android is the sister app and was here first: where this file is silent, its `docs/ai-instructions.md` and
 `CONTRIBUTING.md` show how the same question was settled there. Follow it where iOS allows, and say why where it does
@@ -10,8 +11,8 @@ not.
 
 ## Commands
 
-List here each command that builds the app, runs its tests and runs its lint, one line each with what it needs first,
-and run each one before writing it down.
+From the repository's top; `CONTRIBUTING.md` says what to install first. CI runs each: the app's in
+`.github/workflows/app.yml`, MudletCore's in `.github/workflows/core.yml`.
 
 - `cd Packages/MudletCore && swift build --jobs 2 --build-tests && swift test --skip-build`: builds and tests
   MudletCore on Linux or macOS. Needs Swift 6.0 or later (on Linux, a toolchain from swift.org). CI runs it on both
@@ -36,8 +37,23 @@ and run each one before writing it down.
   `IOS_PLATFORM=simulator scripts/build-engine.sh out/libmudlet-simulator build/engine-simulator`, then
   `python3 Engine/tests/run_engine_smoke.py simulator build/engine-simulator/tests/EngineSmoke.app`.
 
-Xcode, `xcodebuild` and the Simulator run only on macOS. On Linux, run what does not need them (scripts, lint, tests
-of plain Swift or C++ code), and say in the pull request what was left for CI or a Mac.
+The app:
+
+```sh
+App/Scripts/lint.sh                    # swift-format, the strings check and its tests, ShellCheck, actionlint
+xcodegen generate                      # Mudlet.xcodeproj from project.yml, after any change to it or to App/'s files
+xcodebuild build-for-testing -project Mudlet.xcodeproj -scheme Mudlet \
+  -destination "generic/platform=iOS Simulator" -derivedDataPath build/DerivedData -jobs 2
+App/Scripts/ci-test.sh iphone "platform=iOS Simulator,name=iPhone 17,OS=26.5"   # after build-for-testing
+App/Scripts/ci-test.sh ipad "platform=iOS Simulator,name=iPad (A16),OS=26.5"
+```
+
+`lint.sh` needs Python 3 with `App/Scripts/lint-requirements.txt`, and `swift format` (Xcode, or a Swift 6
+toolchain) or Docker with `SWIFT_IMAGE` set to the image `app.yml` names. `ci-test.sh` runs the unit and the UI tests
+and puts their screenshots in `build/screenshots/<name>`.
+
+Xcode, `xcodebuild` and the Simulator run only on macOS. On Linux, run what does not need them (`lint.sh`, scripts,
+tests of plain Swift or C++ code), and say in the pull request what was left for CI or a Mac.
 
 ## Skills
 
@@ -73,12 +89,17 @@ release) becomes a skill of its own, added to this list.
 - Every screen and control works with VoiceOver alone, with Dynamic Type at its largest sizes, and with a hardware
   keyboard. The app's own text comes from its localized strings, never literals in code. Check a layout in Xcode's
   double-length and right-to-left pseudolanguages.
+- The app's text is in `App/Resources/Localizable.xcstrings`, each string added by hand with a lowerCamelCase key and
+  a comment for translators, and used through the symbol Xcode generates for it (`Text(.profilesTitle)`), so a
+  missing one fails the build. `Text(verbatim:)` is for text that is not the app's own: what a game sends, a
+  profile's name. `App/Scripts/check-strings.py`, in the lint, finds literals, unused keys and missing comments.
 - Stored names are the player's data: renaming one alone orphans what players already have. Rename one only with a
   migration that runs before the first read, and a test that reads the old name. List each here as it lands: the
   bundle id, `UserDefaults` keys and the values they hold, Keychain services and accounts, the files and folders the
   app and the engine keep, notification categories.
   - The engine's files under `QStandardPaths::AppDataLocation`: `mudlet/` (the profiles and `Mudlet.ini`),
     `engine-session.json` and `engine-stopped`, named in `Engine/host/MudletEngine.cpp` as on Android.
+  - The bundle id, `org.mudlet.mudlet` (`project.yml`), as Android's application id.
   - Notification categories `tells` and `newText`, a game's "new game text" notification's identifier
     `newText.<the game's name>`, and the `profile` key of a notification's `userInfo` (`GameNotificationNames`).
   - `UserDefaults` "packageUiShown:" + a profile's name in lower case: the names of the packages whose interface the
