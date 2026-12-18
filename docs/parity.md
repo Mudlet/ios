@@ -38,7 +38,6 @@ Status is "not started", "in progress", "done" or "not on iOS" (with why).
 | Server encodings | `:protocol` `ServerEncodings` | done | 9e9427083c |
 | Clear stored media | `:protocol` `MediaCache` | done | 9e9427083c |
 
-| Packages' interfaces on a phone | `:protocol` `PackageUi` (all but its `WindowLayout` test) | done | 9e9427083c |
 | Timestamps and lag | `:app` `ui/game/TimeStamps.kt` | done | 9e9427083c |
 | Log names | `:app` `data/LogNaming.kt` | done | 9e9427083c |
 | Connection state | `:app` `ui/game/ConnectionState.kt` (its state and flags; the words and icon are the app's) | done | 9e9427083c |

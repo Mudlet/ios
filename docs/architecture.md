@@ -229,8 +229,6 @@ which holds here too. The port keeps Android's behaviour where a player could se
   changes; `EngineRestore` what status `restore` says of a profile brought back after the engine restarted;
   `StartSizes` the sizes the app gives `IEngineControl`'s `setStart` calls, and keeps between runs; `fontFamily` the
   kind of the device's fonts a family a script names is drawn in. The words for each are the app's localized strings.
-- `MudletCore/Packages` holds `PackageUi`: which script windows and borders the app draws, leaving out those of
-  packages that declare no interface that fits a phone, unless the player shows them anyway.
 
 ## About, reports and updates
 
