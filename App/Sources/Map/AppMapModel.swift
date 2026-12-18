@@ -5,14 +5,17 @@ import UIKit
 
 /// The app's own map (IEngine.setAppMapSize, IFrontend.appMap) as the map in front shows it: the last frame and its
 /// picture, decoded off the main thread, its moves (mover) and rooms (rooms), and why the engine last refused one of
-/// its requests, shown until dismissed or the next request goes through. The game screen's IFrontend gives it each
-/// frame (onFrame) and the map's view asks for its size (ask).
+/// its requests, shown until dismissed or the next request goes through, with the map the game offers and its download
+/// (download), and the map's files (files). The game screen's IFrontend gives it each frame (onFrame), each
+/// mapDownload (download.onMapDownload) and each mapFile (files.onMapFile), and the map's view asks for its size (ask).
 @MainActor
 @Observable
 final class AppMapModel {
     let engine: any IEngine
     let mover: MapMover
     let rooms: MapRooms
+    let download: MapDownloadState
+    let files: MapFileRun
 
     /// The frame shown, and its picture; nil while the engine draws none
     private(set) var frame: MapFrame?
@@ -52,6 +55,8 @@ final class AppMapModel {
         self.engine = engine
         mover = MapMover(target: .app, engine: engine)
         rooms = MapRooms(target: .app, engine: engine, mover: mover)
+        download = MapDownloadState(engine: engine)
+        files = MapFileRun(engine: engine)
     }
 
     /// A frame from IFrontend.appMap. Shown once decoded, with its view, so the picture and the moves drawn over it are

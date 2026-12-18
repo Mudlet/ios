@@ -6,7 +6,7 @@ import UIKit
 
 @testable import Mudlet
 
-/// The map's words and colours, as the room card and the map info show them
+/// The map's words and colours, as the room card, the map info and the download and map file bars show them
 struct MapTests {
     @Test func aRoomsDistanceAndExitsReadAsWords() {
         #expect(String(localized: .roomSteps(1)) == "1 step away")
@@ -16,6 +16,19 @@ struct MapTests {
         #expect(RoomCard.way("ne").map { String(localized: $0) } == "northeast")
         // A special exit's command is its own name
         #expect(RoomCard.way("climb rope") == nil)
+    }
+
+    @Test func howADownloadAndAMapFileEndedReadAsWords() {
+        #expect(String(localized: MapTransfers.text(.loaded(host: "example.org"))) == "Map downloaded from example.org")
+        #expect(
+            String(localized: MapTransfers.text(.failed(reason: "timed out"))) == "The map download failed: timed out")
+        #expect(MapTransfers.failed(.failed(reason: "")))
+        #expect(!MapTransfers.failed(.cancelled))
+        let tooLarge = MapFileRun.Ended(seq: 1, job: .load, outcome: .failed(.tooLarge(mebibytes: 256)))
+        #expect(
+            String(localized: MapTransfers.text(tooLarge)) == "The map did not load: the file is larger than 256 MB")
+        let saved = MapFileRun.Ended(seq: 2, job: .save(.json), outcome: .done)
+        #expect(String(localized: MapTransfers.text(saved)) == "Map saved")
     }
 
     @Test func theMapInfosColoursAreTheEnginesOrNone() {

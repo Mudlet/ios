@@ -36,6 +36,22 @@ logic is merged and the screen is in a pull request, the line says both.
 | A notice that a changed game's details apply at the next connection | `ui/settings/SettingsNotices.kt` | PR #81 |
 
 ## Several games at once
+| Command suggestions, their session and pinned commands | `:suggest` (all of it) as `MudletSuggest` | done | 9e9427083c |
+| Script windows' state and layout | `:protocol` `ScriptWindows`, `WindowLayout` | not started | |
+| Labels: style sheet, rich text | `:protocol` `LabelStyle`, `RichText` (`LabelLink` and `Gauge` are #22's) | done | 9e9427083c |
+| Button bars, button style, commands' menu | `:protocol` `ButtonBarLayout`, `CommandMenu` | done | 9e9427083c |
+| Button style sheets | `:protocol` `ButtonStyle` | done | 9e9427083c |
+| Map fit, zoom notches, map behind text | `:protocol` `MapFit`, `ZoomNotches`, `MapBehindText` | done | 9e9427083c |
+| The map's moves, corner, placement, wheel, room search and download by itself | `:protocol` `MapMoves`, `MapCorner` (not `wholeIn`, which waits for `WindowLayout`), `MapPlacement`, `MapWheel` in `Mouse.kt`, `RoomSearch`, `MapAutoDownload` | done | 9e9427083c |
+| Map files staged in and out | `:app` `data/MapFileStaging.kt` | done | 9e9427083c |
+| One map's moves and rooms for the UI | `:app` `ui/MapMover.kt`, `ui/MapRooms.kt` (calls in place of requests) | done | 9e9427083c |
+| The map's download and map files for the UI | `:app` `ui/AppMapClient.kt` (its download), `ui/MapFileClient.kt` (calls in place of requests; no Share) | done | 9e9427083c |
+| The text behind the map | `:protocol` `TextBehindMap` (not `KeptPixels`, which the app's decoding settles) | done | 9e9427083c |
+| Console zoom and cells | `:protocol` `ConsoleZoom`, `ConsoleCells` | done | 9e9427083c |
+| ANSI colours and runs for the console renderer | `:app` `ui/AnsiText.kt` as `ConsoleText` | done | 9e9427083c |
+| Speech echoes for the screen reader | `:protocol` `SpeechEchoes` | done | 9e9427083c |
+| Server encodings | `:protocol` `ServerEncodings` | done | 9e9427083c |
+| Clear stored media | `:protocol` `MediaCache` | done | 9e9427083c |
 
 | Feature | Android | iOS |
 |---|---|---|
@@ -166,3 +182,24 @@ The engine runs in the app's process on iOS, so Android's engine process, its so
 (`Protocol.kt`, `EngineLink.kt`, `LineFrames.kt`) are not on iOS. The contract that takes their place
 (`Core/IEngine.swift` and its siblings, after Android's `native/api/`) and the fake engine
 (`Packages/MudletCore/Sources/MudletCoreTesting/`) are merged; the engine is in `Engine/`, with its bridge to Swift (`Engine/bridge`, `Engine/Swift`), and runs the app from PR #114.
+(`Packages/MudletCore/Sources/MudletCoreTesting/`) are merged; the engine is in `Engine/`, its bridge PR #41.
+| Area | Status |
+|---|---|
+| Main console, links, lines changed after shown | not started |
+| Profiles: list, editor, backup, move to and from desktop | not started |
+| Copy, search, timestamps, lag | in progress: the logic is in `Packages/MudletCore/Sources/MudletCore/Input`; the screens are not started |
+| Hardware keyboards and key bindings | in progress: the keys' Qt names (`HardwareKeys`); not yet the game screen's key handling, shortcuts or caret |
+| Display and input settings | not started |
+| Sound, music, text to speech | not started |
+| Map, map files, map settings, areas, map download | in progress: the logic in `MudletCore/Map`, a fake map to test the UI with, and the map in front (`App/Sources/Map`) with its download and map files menu (Android 9e9427083c's `ui/game/AppMap.kt`, `ui/game/MapFiles.kt`); the download by itself waits for the profile's session |
+| Script editor, error console, variables | in progress: the logic is in `Packages/MudletCore/Sources/MudletCore/Scripts`; the screens are not started. Android's other editor designs (Workbench, One page, Recipes) are not ported; the current one comes first |
+| Package manager | in progress: the logic is in `Packages/MudletCore/Sources/MudletCore/Scripts/Packages` (Android 9e94270); the screen is not started. Not yet: modules |
+| Lua functions that need the app (clipboard, file dialog, web pages, speech) | not started |
+| Emergency stop and replays | not started |
+| Telnet links | not started |
+| Connection security: TLS, secure port, proxy | not started |
+| Movement pad | in progress: the logic is in `Packages/MudletCore/Sources/MudletCore/Input`; the screens are not started |
+| Translations | not started |
+| Help and first steps | not started |
+| Report a problem | not started |
+| Release on the App Store | not started |

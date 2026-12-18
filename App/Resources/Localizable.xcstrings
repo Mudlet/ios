@@ -3199,6 +3199,114 @@
         }
       }
     },
+    "mapDownloadButton" : {
+      "comment" : "The button that downloads the map the game offers; the argument is the host it comes from",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Download the map from %@"
+          }
+        }
+      }
+    },
+    "mapDownloadCancel" : {
+      "comment" : "Stops the map download",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cancel"
+          }
+        }
+      }
+    },
+    "mapDownloadCancelled" : {
+      "comment" : "The player stopped the map download",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Map download cancelled"
+          }
+        }
+      }
+    },
+    "mapDownloadDismiss" : {
+      "comment" : "Hides how the map download ended",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dismiss the map download"
+          }
+        }
+      }
+    },
+    "mapDownloadFailed" : {
+      "comment" : "The map download failed; the argument is Mudlet's reason, in English",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The map download failed: %@"
+          }
+        }
+      }
+    },
+    "mapDownloadLoaded" : {
+      "comment" : "The map download ended and the map loaded; the argument is the host it came from",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Map downloaded from %@"
+          }
+        }
+      }
+    },
+    "mapDownloadOffered" : {
+      "comment" : "In the map's middle while it shows no map; the argument is the host the game offers its map from, such as example.org",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No map to show yet. The game offers its map from %@."
+          }
+        }
+      }
+    },
+    "mapDownloadProgress" : {
+      "comment" : "What VoiceOver calls the map download's progress bar",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Map download"
+          }
+        }
+      }
+    },
+    "mapDownloadRunning" : {
+      "comment" : "Over the map download's progress until Mudlet gives its own words; the argument is the host",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Downloading the map from %@…"
+          }
+        }
+      }
+    },
     "mapEdit" : {
       "comment" : "The switch over the map that turns editing the map's rooms and exits on and off",
       "extractionState" : "manual",
@@ -3219,6 +3327,210 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Editing"
+          }
+        }
+      }
+    },
+    "mapFileCancel" : {
+      "comment" : "Stops a map file loading or saving",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cancel"
+          }
+        }
+      }
+    },
+    "mapFileDismiss" : {
+      "comment" : "Hides how a map file loading or saving ended",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dismiss the map file message"
+          }
+        }
+      }
+    },
+    "mapFileLoad" : {
+      "comment" : "In the map file menu: picks a map file to load in place of the profile's map",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Load map from file…"
+          }
+        }
+      }
+    },
+    "mapFileLoadCancelled" : {
+      "comment" : "The player stopped a map file loading",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Map load cancelled"
+          }
+        }
+      }
+    },
+    "mapFileLoadFailed" : {
+      "comment" : "A map file failed to load; the argument is why, in Mudlet's or the system's words",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The map did not load: %@"
+          }
+        }
+      }
+    },
+    "mapFileLoaded" : {
+      "comment" : "A map file loaded in place of the profile's map",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Map loaded"
+          }
+        }
+      }
+    },
+    "mapFileLoading" : {
+      "comment" : "Over a map file's progress while it loads, until Mudlet gives its own words",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Loading the map…"
+          }
+        }
+      }
+    },
+    "mapFileMenu" : {
+      "comment" : "The menu that loads the map from a file or saves it to one",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Map file"
+          }
+        }
+      }
+    },
+    "mapFileProgress" : {
+      "comment" : "What VoiceOver calls a map file's progress bar",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Map file progress"
+          }
+        }
+      }
+    },
+    "mapFileSave" : {
+      "comment" : "In the map file menu: saves the map in Mudlet's own format, to a place the player chooses",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Save map to file…"
+          }
+        }
+      }
+    },
+    "mapFileSaveCancelled" : {
+      "comment" : "The player stopped the map saving, or chose no place for it",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Map save cancelled"
+          }
+        }
+      }
+    },
+    "mapFileSaveFailed" : {
+      "comment" : "The map failed to save; the argument is why, in Mudlet's or the system's words",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The map was not saved: %@"
+          }
+        }
+      }
+    },
+    "mapFileSaveJson" : {
+      "comment" : "In the map file menu: saves the map as a JSON file, to a place the player chooses",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Save map as JSON…"
+          }
+        }
+      }
+    },
+    "mapFileSaved" : {
+      "comment" : "The map was saved to the file the player chose",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Map saved"
+          }
+        }
+      }
+    },
+    "mapFileSaving" : {
+      "comment" : "Over a map file's progress while it saves, until Mudlet gives its own words",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Saving the map…"
+          }
+        }
+      }
+    },
+    "mapFileTooLarge" : {
+      "comment" : "Why a picked map file was refused, after \"The map did not load:\"; the argument is the most, in megabytes",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "the file is larger than %lld MB"
+          }
+        }
+      }
+    },
+    "mapFileUnanswered" : {
+      "comment" : "Why a map file failed when the engine said nothing of how it ended, after \"The map did not load:\" or \"The map was not saved:\"",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mudlet did not say how it went; the main console may"
           }
         }
       }

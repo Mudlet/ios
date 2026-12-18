@@ -312,8 +312,8 @@ public final class FakeEngine: IEngine {
     public func setPlayerRoom(_ room: Int) throws(EngineRefusal) { guard let map else { throw refuse() }; try map.setPlayerRoom(room) }
     public func renameArea(_ area: Int, name: String) throws(EngineRefusal) { guard let map else { throw refuse() }; try map.renameArea(area, name: name) }
     public func mapEnvs() throws(EngineRefusal) -> [MapEnvInfo] { map?.mapEnvs() ?? [] }
-    public func downloadMap() throws(EngineRefusal) { throw refuse() }
-    public func cancelMapDownload() throws(EngineRefusal) { throw refuse() }
+    public func downloadMap() throws(EngineRefusal) { guard let map else { throw refuse() }; try map.downloadMap() }
+    public func cancelMapDownload() throws(EngineRefusal) { guard let map else { throw refuse() }; try map.cancelMapDownload() }
     public func answerSecureOffer(_ accept: Bool) throws(EngineRefusal) { throw refuse() }
 
     public func setScriptsStopped(_ stopped: Bool) throws(EngineRefusal) {
@@ -334,8 +334,8 @@ public final class FakeEngine: IEngine {
     public func stopReplay() throws(EngineRefusal) { throw refuse() }
     public func changeReplaySpeed(faster: Bool) throws(EngineRefusal) { throw refuse() }
     public func dropOnMainConsole(paths: [String], text: String, x: Int, y: Int) throws(EngineRefusal) { throw refuse() }
-    public func loadMapFile(_ path: String, cancelAsked: () -> Bool) throws(EngineRefusal) { throw refuse() }
-    public func saveMapFile(_ path: String, cancelAsked: () -> Bool) throws(EngineRefusal) { throw refuse() }
+    public func loadMapFile(_ path: String, cancelAsked: () -> Bool) throws(EngineRefusal) { guard let map else { throw refuse() }; try map.loadMapFile(path, cancelAsked: cancelAsked) }
+    public func saveMapFile(_ path: String, cancelAsked: () -> Bool) throws(EngineRefusal) { guard let map else { throw refuse() }; try map.saveMapFile(path, cancelAsked: cancelAsked) }
     public func deleteMap() throws(EngineRefusal) { throw refuse() }
 
     public func proxy() throws(EngineRefusal) -> Proxy { proxySettings }
