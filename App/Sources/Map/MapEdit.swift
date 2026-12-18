@@ -372,7 +372,7 @@ private struct RoomExitsSheet: View {
             try? await Task.sleep(for: Self.searchDelay)
             guard !Task.isCancelled else { return }
             let text = to.trimmingCharacters(in: .whitespaces)
-            do {
+            do throws(EngineRefusal) {
                 found = try model.engine.findRooms(text)
             } catch {
                 found = nil
