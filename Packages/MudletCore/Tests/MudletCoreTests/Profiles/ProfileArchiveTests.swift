@@ -84,10 +84,64 @@ import ZIPFoundation
         #expect(
             ProfileArchive.folder(in: root, name: "Achaea").standardizedFileURL
                 == root.appendingPathComponent("mudlet/profiles/Achaea", isDirectory: true).standardizedFileURL)
-        var calendar = Calendar(identifier: .gregorian)
-        calendar.timeZone = try #require(TimeZone(identifier: "UTC"))
-        let day = try #require(calendar.date(from: DateComponents(year: 2026, month: 11, day: 7, hour: 23)))
-        #expect(ProfileArchive.fileName("Achaea", on: day, calendar: calendar) == "Achaea-2026-11-07.zip")
+        let utc = try #require(TimeZone(identifier: "UTC"))
+        let day = try #require(
+            Calendar(identifier: .gregorian).date(
+                from: DateComponents(timeZone: utc, year: 2026, month: 11, day: 7, hour: 23)))
+        #expect(ProfileArchive.fileName("Achaea", on: day, timeZone: utc) == "Achaea-2026-11-07.zip")
+        // The day where the player is, by the Gregorian calendar whatever theirs is
+        let tokyo = try #require(TimeZone(identifier: "Asia/Tokyo"))
+        #expect(ProfileArchive.fileName("Achaea", on: day, timeZone: tokyo) == "Achaea-2026-11-08.zip")
+    }
+
+    @Test func refusesAFileThatReadsShorterThanItsSize() throws {
+        let folder = try profile("Short")
+        try write(folder, "a", "0123456789")
+        let handle = try FileHandle(forReadingFrom: folder.appendingPathComponent("a"))
+        defer { try? handle.close() }
+        #expect(try ProfileArchive.read(handle, at: 2, count: 4) == Data("2345".utf8))
+        #expect(throws: CocoaError.self) { try ProfileArchive.read(handle, at: 5, count: 10) }
+    }
+
+    @Test func throwsForAnArchiveThatCannotBeOpenedRatherThanCallingItNoZip() throws {
+        let missing = root.appendingPathComponent("missing.zip")
+        #expect(throws: (any Error).self) { try ProfileArchive.unpack(missing, into: self.staging) }
+        #expect(throws: (any Error).self) { try ProfileArchive.check(missing) }
+        #expect(tree(staging).isEmpty)
+    }
+
+    // Mudlet loads only the saves directly in current/
+    @Test func aSaveInAFolderInsideCurrentIsNoSave() throws {
+        try expectRefused(.noSave, zip(("P/current/old/a.xml", "x")))
+    }
+
+    // A profile's folder on a Mac or an iPhone takes names whatever their case, so a secret does too
+    @Test func leavesOutSecretsWhateverTheirCase() throws {
+        let unpacked = try unpacked(
+            unpack(zip(("P/current/a.xml", "x"), ("P/Password", "hunter2"), ("P/PASSWORDS/x.dat", "sealed"))))
+        #expect(tree(unpacked) == ["current/", "current/a.xml"])
+        #expect(ProfileArchive.credential("IRC_Password", isDirectory: false))
+
+        let folder = try profile("Cased")
+        try write(folder, "current/a.xml", "<MudletPackage/>")
+        try write(folder, "Reconnect", "{}")
+        #expect(try export(folder).map(\.name) == ["Cased/", "Cased/current/", "Cased/current/a.xml"])
+    }
+
+    @Test func refusesTwoEntriesThatDifferOnlyInCase() throws {
+        try expectRefused(.unsafePath, zip(("P/current/a.xml", "1"), ("P/Current/a.xml", "2")))
+    }
+
+    // Some archivers mark a folder by its attributes alone, with no slash at the end of its name
+    @Test func takesAFolderMarkedOnlyByItsAttributes() throws {
+        let archive = try Archive(accessMode: .create)
+        try archive.addEntry(with: "P/map", type: .directory, uncompressedSize: Int64(0), provider: { _, _ in Data() })
+        let save = Data("x".utf8)
+        try archive.addEntry(
+            with: "P/current/a.xml", type: .file, uncompressedSize: Int64(save.count),
+            provider: { position, size in save.subdata(in: Int(position)..<Int(position) + size) })
+        let unpacked = try unpacked(unpack(try #require(archive.data)))
+        #expect(tree(unpacked) == ["current/", "current/a.xml", "map/"])
     }
 
     @Test func unpacksWhatItExportsLessTheSecrets() throws {
