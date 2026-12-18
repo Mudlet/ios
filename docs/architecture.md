@@ -223,7 +223,6 @@ which holds here too. The port keeps Android's behaviour where a player could se
   `timeStamp` and `Lag` the desktop's timestamps and latency box; `LogNameFormat` how Mudlet names a game's logs;
   `ServerEncodings` the encodings `serverEncoding` takes; `MediaCache` the Lua of the desktop's "Clear stored media".
 
-
   `ServerEncodings` the encodings `serverEncoding` takes; `MediaCache` the Lua of the desktop's "Clear stored media";
   `ConnectionState` the connection as the player sees it, from status `connection` and what the app saw of its
   changes; `EngineRestore` what status `restore` says of a profile brought back after the engine restarted;
