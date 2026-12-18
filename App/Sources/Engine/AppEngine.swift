@@ -58,9 +58,10 @@ final class AppEngine: IEngineHost {
         (try? passwords.has(name)) == true
     }
 
-    /// Deletes the profile and forgets its passwords.
+    /// Deletes the profile and forgets its passwords, command suggestions and pinned commands.
     func delete(_ name: String) throws {
         try control.deleteProfile(name, onlyUnused: false)
+        CommandSuggestions.forget(name)
         passwords.forget(name)
         passwords.forget(name, .proxy)
         refresh()

@@ -307,8 +307,10 @@ struct InputLine: View {
                 secretFocused = true
             } else {
                 let range = selectedRange ?? text.endIndex..<text.endIndex
+                // In UTF-16 units: what is typed can join the character before it, as a combining accent does
+                let at = text.utf16.distance(from: text.startIndex, to: range.lowerBound) + typed.utf16.count
                 text.replaceSubrange(range, with: typed)
-                let end = text.index(range.lowerBound, offsetBy: typed.count)
+                let end = text.utf16.index(text.startIndex, offsetBy: min(at, text.utf16.count))
                 selection = TextSelection(range: end..<end)
                 focused = true
             }
