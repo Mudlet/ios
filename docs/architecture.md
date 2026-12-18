@@ -472,8 +472,9 @@ for the app to take:
 
 - Inactive (the app switcher, a call over the app): `setAppState(active: false, minimized: false)`, as desktop's
   window behind another; the games' lines still count as seen.
-- Background: `setAppState(active: false, minimized: true)`, which Mudlet's "Notify on new data" goes by, a save, and,
-  while a game is connected, a request for background time.
+- Background: `setAppState(active: false, minimized: true)`, which Mudlet's "Notify on new data" goes by, and a save
+  under background time, which is kept while a game is connected, asked for again when one connects while away, and
+  given back once none is.
 - The time running out: a save, a notification once a leaving naming the games that may lose their connection, and
   the time given back. Back to active: `setAppState(active: true, minimized: false)`, and the time given back.
 

@@ -33,20 +33,22 @@ public final class AwayFromScreen {
     /// over it: still on screen, so the games count as seen there, as desktop Mudlet's window behind another.
     public func phaseChanged(to new: Phase, connected: [String]) -> [Step] {
         guard new != phase else { return [] }
-        let old = phase
         phase = new
         switch new {
         case .active:
             warned = false
             return [.appState(active: true, minimized: false)] + giveBack()
         case .inactive:
-            return old == .active ? [.appState(active: false, minimized: false)] : []
+            return [.appState(active: false, minimized: false)]
         case .background:
-            var steps: [Step] = [.appState(active: false, minimized: true), .save]
-            if !connected.isEmpty && !hasTime {
+            // The time covers the save too, which iOS could otherwise cut off a few seconds in
+            var steps: [Step] = [.appState(active: false, minimized: true)]
+            if !hasTime {
                 hasTime = true
                 steps.append(.askForTime)
             }
+            steps.append(.save)
+            if connected.isEmpty { steps += giveBack() }
             return steps
         }
     }
@@ -63,9 +65,14 @@ public final class AwayFromScreen {
         return steps + giveBack()
     }
 
-    /// The last game closed or disconnected while away: the time is not needed any more.
-    public func nothingConnected() -> [Step] {
-        giveBack()
+    /// The games connected changed while away: one connecting, by "Reconnect automatically" or a script, asks for
+    /// time again; none left gives it back.
+    public func connectionsChanged(connected: [String]) -> [Step] {
+        guard phase == .background else { return [] }
+        if connected.isEmpty { return giveBack() }
+        guard !hasTime else { return [] }
+        hasTime = true
+        return [.askForTime]
     }
 
     private func giveBack() -> [Step] {

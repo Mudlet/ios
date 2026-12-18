@@ -10,20 +10,23 @@ import Testing
         #expect(away.phaseChanged(to: .inactive, connected: ["Achaea"]) == [.appState(active: false, minimized: false)])
         #expect(
             away.phaseChanged(to: .background, connected: ["Achaea"]) == [
-                .appState(active: false, minimized: true), .save, .askForTime,
+                .appState(active: false, minimized: true), .askForTime, .save,
             ])
         #expect(away.phaseChanged(to: .background, connected: ["Achaea"]).isEmpty)
     }
 
-    @Test func leavingWithNothingConnectedAsksForNoTime() {
+    @Test func leavingWithNothingConnectedAsksForTimeOnlyToSave() {
         #expect(
-            away.phaseChanged(to: .background, connected: []) == [.appState(active: false, minimized: true), .save])
+            away.phaseChanged(to: .background, connected: []) == [
+                .appState(active: false, minimized: true), .askForTime, .save, .giveBackTime,
+            ])
         #expect(away.phaseChanged(to: .active, connected: []) == [.appState(active: true, minimized: false)])
     }
 
     @Test func comingBackGivesTheTimeBack() {
         _ = away.phaseChanged(to: .background, connected: ["Achaea"])
-        #expect(away.phaseChanged(to: .inactive, connected: ["Achaea"]).isEmpty)
+        // Back on screen behind the app switcher or a call: no longer minimized
+        #expect(away.phaseChanged(to: .inactive, connected: ["Achaea"]) == [.appState(active: false, minimized: false)])
         #expect(
             away.phaseChanged(to: .active, connected: ["Achaea"]) == [
                 .appState(active: true, minimized: false), .giveBackTime,
@@ -50,12 +53,17 @@ import Testing
         _ = away.phaseChanged(to: .background, connected: ["Achaea"])
         #expect(away.timeRunningOut(connected: []) == [.save, .giveBackTime])
         #expect(away.timeRunningOut(connected: []) == [.save])
+        #expect(away.connectionsChanged(connected: ["Achaea"]) == [.askForTime])
     }
 
-    @Test func theTimeIsGivenBackOnceTheLastGameIsGone() {
+    @Test func theTimeFollowsTheGamesConnectedWhileAway() {
         _ = away.phaseChanged(to: .background, connected: ["Achaea"])
-        #expect(away.nothingConnected() == [.giveBackTime])
-        #expect(away.nothingConnected().isEmpty)
+        #expect(away.connectionsChanged(connected: []) == [.giveBackTime])
+        #expect(away.connectionsChanged(connected: []).isEmpty)
+        // Reconnected on its own while away
+        #expect(away.connectionsChanged(connected: ["Achaea"]) == [.askForTime])
+        #expect(away.connectionsChanged(connected: ["Achaea", "Aardwolf"]).isEmpty)
+        #expect(away.connectionsChanged(connected: []) == [.giveBackTime])
         #expect(away.phaseChanged(to: .active, connected: []) == [.appState(active: true, minimized: false)])
     }
 }
