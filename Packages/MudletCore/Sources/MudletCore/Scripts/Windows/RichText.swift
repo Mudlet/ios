@@ -642,7 +642,7 @@ extension RichText {
                 guard let raw = attributes[key] else { return nil }
                 let v = RichText.trimmed(raw)
                 guard v.unicodeScalars.allSatisfy({ ("0"..."9").contains($0) || "+-.eE".unicodeScalars.contains($0) }),
-                    let n = Double(v)
+                    let n = decimalDouble(v)
                 else { return -2 }
                 return n == -1 ? nil : RichText.qRound(n)
             }
