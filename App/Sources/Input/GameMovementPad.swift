@@ -8,6 +8,9 @@ final class PadConditions {
     static let shared = PadConditions()
 
     private(set) var keyboardUp = false
+    /// The Thumb pad folded into its walking figure under the input line, giving its rows back to the text; while the
+    /// app runs, not across starts
+    var thumbFolded = false
     private(set) var hardwareKeyboard = GCKeyboard.coalesced != nil
 
     private init() {
@@ -67,6 +70,10 @@ struct GameMovementPad<Move: View>: View {
     @State private var watcher = UUID()
 
     var body: some View {
+        if !(PadConditions.shared.thumbFolded && design == MovementPadDesign.thumb.rawValue) { pad }
+    }
+
+    private var pad: some View {
         MovementPad(
             design: MovementPadDesign(rawValue: design) ?? .swipe,
             diagonals: PadDiagonals(game: game.name, on: diagonals),
@@ -79,6 +86,7 @@ struct GameMovementPad<Move: View>: View {
                 PadSettings.setDiagonals($0, game: game.name)
             },
             onSide: { side = $0 == .left ? "LEFT" : "RIGHT" },
+            onFold: { PadConditions.shared.thumbFolded = true },
             exits: game.roomExits
         ) { move }
         // On each appearing, as a pad can disappear and come back without being made again
@@ -105,6 +113,27 @@ struct GameMovementPad<Move: View>: View {
 
 extension GameMovementPad where Move == EmptyView {
     init(game: GameSession) { self.init(game: game) { EmptyView() } }
+}
+
+/// The folded Thumb pad's walking figure, at the start of the row under the input line, which unfolds it
+struct UnfoldPadButton: View {
+    @AppStorage(PadSettings.design) private var design = MovementPadDesign.swipe.rawValue
+
+    var body: some View {
+        if PadConditions.shared.thumbFolded && design == MovementPadDesign.thumb.rawValue {
+            Button {
+                PadConditions.shared.thumbFolded = false
+            } label: {
+                Label {
+                    Text(.movementPadUnfold)
+                } icon: {
+                    Image(systemName: "figure.walk")
+                }
+            }
+            .labelStyle(.iconOnly)
+            .frame(minWidth: 44, minHeight: 44)
+        }
+    }
 }
 
 /// Whether the game's pad shows at all, in a window `width` points wide: not while input is hidden, a keyboard is

@@ -49,6 +49,7 @@ struct GameInputArea: View {
             )
             .padding(.horizontal)
             QuickBar(pinned: game.hidesInput ? [] : suggestions?.pinned ?? [], onSend: send) {
+                if padOn, !game.hidesInput { UnfoldPadButton() }
                 if game.sounds.buttonShown {
                     SoundButton(allMuted: game.sounds.allMuted) {
                         _ = try? game.engine.setSettings(game.sounds.muteAllSettings)

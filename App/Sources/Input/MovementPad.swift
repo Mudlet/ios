@@ -27,6 +27,7 @@ struct MovementPad<Move: View>: View {
     let onDesign: (MovementPadDesign) -> Void
     let onDiagonals: (Bool) -> Void
     let onSide: (MovementPadSide) -> Void
+    var onFold: () -> Void = {}
     /// The ways out of the player's room, for the Room exits pad; nil while the map does not know it or no pad watches
     var exits: Set<MovementKey>? = nil
     @ViewBuilder var move: Move
@@ -136,6 +137,13 @@ struct MovementPad<Move: View>: View {
                 }
             }
             if design == .thumb {
+                Button(action: onFold) {
+                    Label {
+                        Text(.movementPadFold)
+                    } icon: {
+                        Image(systemName: "figure.walk")
+                    }
+                }
                 Button {
                     onSide(side == .left ? .right : .left)
                 } label: {
@@ -159,11 +167,11 @@ extension MovementPad where Move == EmptyView {
         onWalk: @escaping (MovementKey) -> Void,
         onHide: @escaping () -> Void, onDesign: @escaping (MovementPadDesign) -> Void,
         onDiagonals: @escaping (Bool) -> Void, onSide: @escaping (MovementPadSide) -> Void,
-        exits: Set<MovementKey>? = nil
+        onFold: @escaping () -> Void = {}, exits: Set<MovementKey>? = nil
     ) {
         self.init(
             design: design, diagonals: diagonals, side: side, onWalk: onWalk, onHide: onHide, onDesign: onDesign,
-            onDiagonals: onDiagonals, onSide: onSide, exits: exits
+            onDiagonals: onDiagonals, onSide: onSide, onFold: onFold, exits: exits
         ) { EmptyView() }
     }
 }

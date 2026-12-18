@@ -5035,6 +5035,18 @@
         }
       }
     },
+    "movementPadFold" : {
+      "comment" : "The Thumb pad's button that folds it into a walking figure under the input line, giving its room back to the game's text",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fold the movement pad"
+          }
+        }
+      }
+    },
     "movementPadHide" : {
       "comment" : "The movement pad's button that puts it away; Settings turns it on again",
       "extractionState" : "manual",
@@ -5223,6 +5235,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Move the pad to the right"
+          }
+        }
+      }
+    },
+    "movementPadUnfold" : {
+      "comment" : "The walking figure under the input line that brings the folded Thumb pad back",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Unfold the movement pad"
           }
         }
       }
