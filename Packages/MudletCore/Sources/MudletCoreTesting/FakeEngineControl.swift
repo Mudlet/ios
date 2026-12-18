@@ -1,0 +1,131 @@
+import MudletCore
+
+/// The whole engine without libmudlet: it keeps profiles in memory, and opens each as a FakeEngine playing game,
+/// telling host as libmudlet's engine would
+@MainActor
+public final class FakeEngineControl: IEngineControl {
+    public weak var host: (any IEngineHost)?
+    public var game: FakeGame
+    private var profileList: [Profile]
+    /// The open profiles' sessions, by name, in the order opened
+    public private(set) var open: [(name: String, engine: FakeEngine)] = []
+    public private(set) var front = ""
+    public private(set) var appState = (active: true, minimized: false)
+    public private(set) var saves = 0
+    public private(set) var startScreenSize = Size.zero
+    public private(set) var startMainWindowSize = Size.zero
+    public private(set) var startMainWindowDevice = MainWindowDevice()
+
+    public init(host: (any IEngineHost)?, profiles: [Profile] = [], game: FakeGame = .demo) {
+        self.host = host
+        self.profileList = profiles
+        self.game = game
+    }
+
+    public func session(_ name: String) -> FakeEngine? {
+        open.first { $0.name.caseInsensitiveCompare(name) == .orderedSame }?.engine
+    }
+
+    private func index(of name: String) -> Int? {
+        profileList.firstIndex { $0.name.caseInsensitiveCompare(name) == .orderedSame }
+    }
+
+    public func setAppState(active: Bool, minimized: Bool) {
+        let leftFront = appState.active && !active
+        appState = (active, minimized)
+        if leftFront {
+            save()
+        }
+    }
+
+    public func save() {
+        saves += 1
+    }
+
+    public func profiles() -> [Profile] { profileList }
+
+    public func saveProfile(_ profile: Profile) throws(EngineRefusal) {
+        if let at = index(of: profile.name) {
+            var saved = profile
+            saved.name = profileList[at].name
+            profileList.remove(at: at)
+            profileList.insert(saved, at: 0)
+            return
+        }
+        try EngineRefusal.check(Profile.newNameProblem(profile.name))
+        profileList.insert(profile, at: 0)
+    }
+
+    public func deleteProfile(_ name: String, onlyUnused: Bool) throws(EngineRefusal) {
+        guard let at = index(of: name) else { throw EngineRefusal("no profile \(name)") }
+        if session(name) != nil {
+            throw EngineRefusal("\(name) is open")
+        }
+        profileList.remove(at: at)
+    }
+
+    public func openProfile(_ name: String, passwords: ProfilePasswords, connect: Bool, alongside: Bool) throws(EngineRefusal) {
+        guard let at = index(of: name) else { throw EngineRefusal("no profile \(name)") }
+        let profile = profileList[at]
+        if alongside, session(name) != nil {
+            return
+        }
+        if !alongside {
+            for other in open.map(\.name) {
+                try closeProfile(other)
+            }
+        }
+        profileList.remove(at: at)
+        profileList.insert(profile, at: 0)
+
+        let engine = FakeEngine(game: game)
+        open.append((profile.name, engine))
+        front = profile.name
+        let frontend = host?.profileOpened(profile.name, session: engine, state: .starting, passwordGiven: !passwords.game.isEmpty)
+        engine.frontend = frontend
+        frontend?.status("profile", value: "\(profile.name) starting")
+        host?.profileState(profile.name, state: .loaded)
+        frontend?.status("profile", value: "\(profile.name) loaded")
+        frontend?.history([])
+        if connect {
+            engine.connectTo(host: profile.host, port: profile.port, tls: profile.tls)
+        }
+    }
+
+    public func closeProfile(_ name: String) throws(EngineRefusal) {
+        guard let at = open.firstIndex(where: { $0.name.caseInsensitiveCompare(name) == .orderedSame }) else {
+            throw EngineRefusal("\(name) is not open")
+        }
+        let (openName, engine) = open[at]
+        host?.profileState(openName, state: .closing)
+        engine.disconnectFromGame()
+        engine.frontend?.status("profile", value: "\(openName) closed")
+        open.remove(at: at)
+        engine.frontend = nil
+        host?.profileClosed(openName)
+        if front == openName {
+            front = open.last?.name ?? ""
+        }
+    }
+
+    public func defaultSession() -> (any IEngine)? { nil }
+    public func restorePending() -> Bool { false }
+
+    public func setFront(_ name: String) {
+        if session(name) != nil {
+            front = name
+        }
+    }
+
+    public func setStartScreenSize(columns: Int, rows: Int) {
+        startScreenSize = Size(width: columns, height: rows)
+    }
+
+    public func setStartMainWindowSize(width: Int, height: Int) {
+        startMainWindowSize = Size(width: width, height: height)
+    }
+
+    public func setStartMainWindowDevice(_ device: MainWindowDevice) {
+        startMainWindowDevice = device
+    }
+}
