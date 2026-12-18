@@ -22,6 +22,7 @@ struct ListedGameDetail: View {
                     }
                 } header: {
                     Text(.listedGameAddress)
+                        .foregroundStyle(.primary)
                 }
                 Section {
                     Text(verbatim: game.description)
@@ -35,6 +36,7 @@ struct ListedGameDetail: View {
                         }
                     } header: {
                         Text(.listedGameLinks)
+                            .foregroundStyle(.primary)
                     }
                 }
             }

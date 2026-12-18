@@ -18,7 +18,6 @@ struct ProfileListView: View {
                 if profiles.isEmpty {
                     Section {
                         Text(.profilesEmpty)
-                            .foregroundStyle(.secondary)
                     }
                 }
                 Section {
@@ -39,6 +38,7 @@ struct ProfileListView: View {
                     hiddenGames
                 } header: {
                     Text(.moreGamesTitle)
+                        .foregroundStyle(.primary)
                 }
             }
             .navigationTitle(Text(.profilesTitle))
@@ -111,10 +111,11 @@ struct ListedGameRow: View {
                 VStack(alignment: .leading, spacing: 4) {
                     Text(verbatim: game.name)
                         .font(.headline)
-                    Text(verbatim: game.summary)
-                        .font(.subheadline)
-                        .foregroundStyle(.secondary)
-                        .lineLimit(typeSize.isAccessibilitySize ? 6 : 3)
+                    if !game.summary.isEmpty {
+                        Text(verbatim: game.summary)
+                            .font(.subheadline)
+                            .lineLimit(typeSize.isAccessibilitySize ? 6 : 3)
+                    }
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -136,6 +137,7 @@ struct GameLogo: View {
                 Image(uiImage: image)
                     .resizable()
                     .scaledToFit()
+                    .accessibilityHidden(true)
             } else {
                 Color.clear
             }

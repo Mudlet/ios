@@ -40,21 +40,25 @@ class UITestCase: XCTestCase {
         }
     }
 
-    /// The accessibility audit, less text a view cuts on purpose: the summaries of the listed games show their first
-    /// lines only, and their whole description is a tap away
+    /// The accessibility audit, less what the app does not decide: text a view cuts on purpose (the summaries of the
+    /// listed games show their first lines only, their whole description a tap away), the contrast of a disabled
+    /// control, which WCAG exempts, and the text size of the navigation bar, which UIKit caps. Each finding is logged
+    /// with its element, as the audit's own message does not name it.
     @MainActor
     func audit(_ app: XCUIApplication) throws {
+        let bar = app.navigationBars.firstMatch
+        let barFrame = bar.exists ? bar.frame : .null
         try app.performAccessibilityAudit { issue in
-            issue.auditType == .textClipped && issue.element?.elementType == .button
+            let element = issue.element
+            let ignored =
+                (issue.auditType == .textClipped && element?.elementType == .button)
+                || (issue.auditType == .contrast && element?.isEnabled == false)
+                || (issue.auditType == .dynamicType && element.map { barFrame.contains($0.frame) } == true)
+            print(
+                "audit: \(ignored ? "ignored" : "FOUND") \(issue.compactDescription) on",
+                element.map { "\($0.elementType.rawValue) '\($0.label)' \($0.frame)" } ?? "no element")
+            return ignored
         }
-    }
-
-    @MainActor
-    func screenshot(_ app: XCUIApplication, named name: String) {
-        let screenshot = XCTAttachment(screenshot: app.screenshot())
-        screenshot.name = name
-        screenshot.lifetime = .keepAlways
-        add(screenshot)
     }
 
     /// Launches with `arguments`, waits for a button whose label begins with `ready`, saves a screenshot named `name`
@@ -63,6 +67,7 @@ class UITestCase: XCTestCase {
     func checkScreen(named name: String, arguments: [String] = [], ready: String) throws {
         let app = launch(arguments)
         let button = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", ready)).firstMatch
+        scrollTo(button, in: app)
         XCTAssertTrue(button.waitForExistence(timeout: 30))
         screenshot(app, named: name)
         try audit(app)
