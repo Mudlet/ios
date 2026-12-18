@@ -34,7 +34,7 @@ Status is "not started", "in progress", "done" or "not on iOS" (with why).
 | Map fit, zoom notches, map behind text | `:protocol` `MapFit`, `ZoomNotches`, `MapBehindText` | done | 9e9427083c |
 | The map's moves, corner, placement, wheel, room search and download by itself | `:protocol` `MapMoves`, `MapCorner` (not `wholeIn`, which waits for `WindowLayout`), `MapPlacement`, `MapWheel` in `Mouse.kt`, `RoomSearch`, `MapAutoDownload` | done | 9e9427083c |
 | One map's moves and rooms for the UI | `:app` `ui/MapMover.kt`, `ui/MapRooms.kt` (calls in place of requests) | done | 9e9427083c |
-| The text behind the map | `:protocol` `TextBehindMap` | not started | |
+| The text behind the map | `:protocol` `TextBehindMap` (not `KeptPixels`, which the app's decoding settles) | done | 9e9427083c |
 | Console zoom and cells | `:protocol` `ConsoleZoom`, `ConsoleCells` | done | 9e9427083c |
 | ANSI colours and runs for the console renderer | `:app` `ui/AnsiText.kt` as `ConsoleText` | done | 9e9427083c |
 | Speech echoes for the screen reader | `:protocol` `SpeechEchoes` | done | 9e9427083c |

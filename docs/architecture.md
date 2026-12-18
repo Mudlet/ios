@@ -247,7 +247,9 @@ which holds here too. The port keeps Android's behaviour where a player could se
   sections after it say what each is for: `MapMoves` (a drag or pinch shown at once and sent as `moveMap`, the room a
   tap is on, a room dragged by whole places), `MapCorner` (a small mapper grown in its corner with its panel, and the
   app's map in the console's corner), `MapPlacement` (the map in front, beside the text or away), `MapWheel`,
-  `RoomSearch` and `MapAutoDownload`. Sizes Android gives in dp are points here.
+  `RoomSearch`, `MapAutoDownload` and `TextBehindMap` (how strongly the console's text shows behind the map in front,
+  and the frame's background cut out for it, from a `CGImage`'s bytes as `.abgr`). Sizes Android gives in dp are
+  points here.
 - `MapMover` and `MapRooms` are one map's state for SwiftUI (`@Observable`, on the main actor), as Android's
   `MapMover` and `MapRooms` are for Compose: its moves, and the room shown, the search, the areas and the edits. The
   engine answers at once here, so where Android waits for an answer by its `id`, these take the call's return or its
