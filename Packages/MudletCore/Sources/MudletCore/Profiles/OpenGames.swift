@@ -8,9 +8,10 @@ public struct OpenGame: Sendable, Hashable, Identifiable {
     public var connection = ""
     /// The lines it showed since the player last saw it
     public var unread = 0
-    /// A script's alert(), the game's bell, or new text while the app was away asked for the player since
+    /// The game asked for the player since they last saw it: a script's alert(), the game's bell, or Mudlet's "Notify
+    /// on new data" while the app was away, each of which the engine tells as `IFrontend.attention`
     public var attention = false
-    /// Its newest line, for a notification
+    /// Its newest line that is no prompt and not blank, for a notification
     public var latestText = ""
 
     public var id: String { name }
@@ -27,18 +28,21 @@ public struct OpenGame: Sendable, Hashable, Identifiable {
 @MainActor
 @Observable
 public final class OpenGames {
-    /// The most open at once, as on Android, where it was measured at about 10 MB a game after the first
+    /// The most the engine opens at once, as on Android, where it was measured at about 10 MB a game after the first
     public static let most = 4
 
     public private(set) var games: [OpenGame] = []
     /// The game the player looks at, the last opened unless they moved since
     public private(set) var front: String?
     /// Whether the app is in front; while it is not, every game's lines are unread, the front one's too
-    public var appActive = true {
+    public var appActive: Bool {
         didSet { if appActive, let front { seen(front) } }
     }
 
-    public init() {}
+    /// `appActive` as the app starts, which may be in the background
+    public init(appActive: Bool) {
+        self.appActive = appActive
+    }
 
     public var frontGame: OpenGame? { front.flatMap(game) }
 
@@ -75,39 +79,46 @@ public final class OpenGames {
 
     // MARK: What the engine tells
 
-    /// A game began to open, or one open was opened again: it becomes the front
+    /// A game began to open, or one open was opened again: it becomes the front. One the engine restores does only
+    /// when none is, as the restore reopens the front first and the rest behind it.
     public func opened(_ name: String, state: ProfileState) {
         if let i = index(of: name) {
             games[i].state = state
         } else {
             games.append(OpenGame(name: name, state: state))
         }
-        moveFront(to: name)
+        if state != .restoring || front == nil {
+            moveFront(to: name)
+        }
     }
 
     public func stateChanged(_ name: String, state: ProfileState) {
         update(name) { $0.state = state }
     }
 
-    /// A game closed. If it was the front, the next one to the right takes over, else the one to the left.
-    public func closed(_ name: String) {
-        guard let i = index(of: name) else { return }
+    /// A game closed. If it was the front, the next one to the right takes over, else the one to the left, which is
+    /// returned for the app to give the engine with `IEngineControl.setFront`; nil when the front stays or none is
+    /// left.
+    @discardableResult
+    public func closed(_ name: String) -> String? {
+        guard let i = index(of: name) else { return nil }
         games.remove(at: i)
-        guard front == name else { return }
+        guard front == name else { return nil }
         front = nil
-        if !games.isEmpty {
-            moveFront(to: games[min(i, games.count - 1)].name)
-        }
+        guard !games.isEmpty else { return nil }
+        let next = games[min(i, games.count - 1)].name
+        moveFront(to: next)
+        return next
     }
 
     public func connectionChanged(_ name: String, connection: String) {
         update(name) { $0.connection = connection }
     }
 
-    /// A line the game showed: unread unless it is the front one and the app is in front
-    public func line(_ name: String, text: String) {
+    /// A line the game showed, a prompt too: unread unless it is the front one and the app is in front
+    public func line(_ name: String, text: String, isPrompt: Bool) {
         update(name) {
-            $0.latestText = text
+            if !isPrompt && !text.allSatisfy(\.isWhitespace) { $0.latestText = text }
             if !(appActive && front == name) { $0.unread += 1 }
         }
     }

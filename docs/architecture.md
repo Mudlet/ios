@@ -413,9 +413,10 @@ ignoring case, as the engine's do; reading throws while the Keychain is locked, 
 ## Several games at once
 
 `Packages/MudletCore/Sources/MudletCore/Profiles/OpenGames.swift` is what the game switcher shows, as Android's
-`openProfiles` has it (Android's `docs/multi-profile.md`): the open games in the order opened, at most
-`OpenGames.most`, each with its state, last `connection` status, unread lines and whether it asks for the player.
-The last opened is in front; when the front closes, the one to its right takes over, else the one to its left; next
-and previous stop at the ends. On Android the engine counts the unread lines, as the UI may be detached; here the app
-counts what each game's `IFrontend` is given: a line is unread unless its game is in front with the app active, and
-`attention` is kept until the game is seen, which bringing it to the front, or the app back, does.
+`openProfiles` has it (Android's `docs/multi-profile.md`): the open games in the order opened, of which the engine
+opens at most `OpenGames.most`, each with its state, last `connection` status, unread lines, newest text and whether
+it asks for the player. The last opened is in front, but for one a restore reopens behind the front; when the front
+closes, the one to its right takes over, else the one to its left, which the app tells the engine; next and previous
+stop at the ends. On Android the engine counts the unread lines, as the UI may be detached; here the app counts what
+each game's `IFrontend` is given: a line, a prompt too, is unread unless its game is in front with the app active,
+and `attention` is kept until the game is seen, which bringing it to the front, or the app back, does.

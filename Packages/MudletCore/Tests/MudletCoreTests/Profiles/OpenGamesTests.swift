@@ -4,7 +4,7 @@ import Testing
 // The games open at once: which is in front as they open and close, moving between them, and what each showed while
 // the player looked elsewhere
 @MainActor @Suite struct OpenGamesTests {
-    let open = OpenGames()
+    let open = OpenGames(appActive: true)
 
     init() {
         for name in ["Achaea", "Aardwolf", "Discworld"] {
@@ -22,6 +22,28 @@ import Testing
         #expect(open.game("Achaea")?.state == .loaded)
     }
 
+    @Test func aRestoredGameTakesTheFrontOnlyWhenNoneHasIt() {
+        let restored = OpenGames(appActive: false)
+        restored.opened("Achaea", state: .restoring)
+        restored.opened("Aardwolf", state: .restoring)
+        #expect(restored.front == "Achaea")
+    }
+
+    @Test func anAppStartedInTheBackgroundSeesNothingYet() {
+        let away = OpenGames(appActive: false)
+        away.opened("Achaea", state: .restoring)
+        away.line("Achaea", text: "Hello", isPrompt: false)
+        #expect(away.game("Achaea")?.unread == 1)
+    }
+
+    @Test func theNewestTextIsNoPromptOrBlankLineThoughEachCounts() {
+        open.line("Achaea", text: "Bob tells you, \"hi\"", isPrompt: false)
+        open.line("Achaea", text: "<100hp>", isPrompt: true)
+        open.line("Achaea", text: "  ", isPrompt: false)
+        #expect(open.game("Achaea")?.latestText == "Bob tells you, \"hi\"")
+        #expect(open.game("Achaea")?.unread == 3)
+    }
+
     @Test func atTheMostNoOtherOpens() {
         #expect(open.canOpenAnother)
         open.opened("Imperian", state: .starting)
@@ -30,17 +52,18 @@ import Testing
 
     @Test func theFrontsNeighbourToTheRightTakesOverAsItClosesElseTheLeft() {
         open.setFront("Aardwolf")
-        open.closed("Aardwolf")
+        // The app tells the engine the new front
+        #expect(open.closed("Aardwolf") == "Discworld")
         #expect(open.front == "Discworld")
-        open.closed("Discworld")
+        #expect(open.closed("Discworld") == "Achaea")
         #expect(open.front == "Achaea")
-        open.closed("Achaea")
+        #expect(open.closed("Achaea") == nil)
         #expect(open.front == nil)
         #expect(open.frontPosition == nil)
     }
 
     @Test func aGameClosedBehindLeavesTheFront() {
-        open.closed("Achaea")
+        #expect(open.closed("Achaea") == nil)
         #expect(open.front == "Discworld")
         open.closed("Nowhere")
         #expect(open.games.count == 2)
@@ -57,9 +80,9 @@ import Testing
     }
 
     @Test func linesBehindAreUnreadUntilTheGameIsInFront() {
-        open.line("Achaea", text: "A tell")
-        open.line("Achaea", text: "Another")
-        open.line("Discworld", text: "In front")
+        open.line("Achaea", text: "A tell", isPrompt: false)
+        open.line("Achaea", text: "Another", isPrompt: false)
+        open.line("Discworld", text: "In front", isPrompt: false)
         #expect(open.game("Achaea")?.unread == 2)
         #expect(open.game("Achaea")?.latestText == "Another")
         #expect(open.game("Discworld")?.unread == 0)
@@ -72,7 +95,7 @@ import Testing
 
     @Test func whileTheAppIsAwayTheFrontGamesLinesAreUnreadToo() {
         open.appActive = false
-        open.line("Discworld", text: "While away")
+        open.line("Discworld", text: "While away", isPrompt: false)
         open.attention("Discworld")
         #expect(open.game("Discworld")?.unread == 1)
         #expect(open.game("Discworld")?.attention == true)
