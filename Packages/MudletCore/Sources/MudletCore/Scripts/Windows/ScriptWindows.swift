@@ -112,8 +112,9 @@ public struct Gauge: Sendable, Hashable {
     public var text: ScriptWindowInfo?
     public var value: Double
 
-    /// The value as a whole percentage, as a screen reader says it
-    public var percent: Int { Int((value * 100).rounded()) }
+    /// The value as a whole percentage, as a screen reader says it. Worked out in Float, as Android's is, and rounded
+    /// as its Math.round(): 29 of 200 is 14.5 percent in Float, which rounds to 15, but 14.4999... in Double
+    public var percent: Int { Int((Float(value) * 100 + 0.5).rounded(.down)) }
 
     /// The gauge's labels
     public var parts: Set<WindowKey> { Set([back.key, front.key] + (text.map { [$0.key] } ?? [])) }
@@ -140,7 +141,7 @@ public struct Gauge: Sendable, Hashable {
         let vertical = back.geometry.width - front.geometry.width < back.geometry.height - front.geometry.height
         let (part, whole) =
             vertical ? (front.geometry.height, back.geometry.height) : (front.geometry.width, back.geometry.width)
-        return whole > 0 ? min(max(Double(part) / Double(whole), 0), 1) : 0
+        return whole > 0 ? Double(min(max(Float(part) / Float(whole), 0), 1)) : 0
     }
 }
 
