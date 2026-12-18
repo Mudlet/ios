@@ -63,8 +63,6 @@ jobs:
       IOS_PLATFORM: ${{ matrix.platform }}
       # The runner is the job's alone: all four of its cores
       JOBS: 4
-      CCACHE_DIR: ${{ github.workspace }}/.ccache
-      CCACHE_MAXSIZE: 800M
     steps:
       - uses: actions/checkout@v7
 
@@ -75,7 +73,7 @@ jobs:
           path: mudlet
 
       - id: tools
-        name: Xcode, Ninja, ccache and Lua
+        name: Xcode, Ninja and Lua
         run: |
           # Qt 6.12.0 for iOS is built with the iOS 26 SDK
           sdk=$(xcrun --sdk iphoneos --show-sdk-version)
@@ -83,8 +81,15 @@ jobs:
             echo "::error::Xcode $(xcodebuild -version | head -n 1) has the iOS $sdk SDK; Qt 6.12.0 needs iOS 26's"
             exit 1
           fi
-          # lua writes the translation statistics that mudlet.qrc embeds
-          brew install --quiet ninja ccache lua > /dev/null
+          # Not Homebrew, which builds from source on the Intel runners and took over 40 minutes there
+          pip3 install -q --break-system-packages ninja==1.13.0
+          # lua writes the translation statistics that mudlet.qrc embeds; Lua 5.1 is a few seconds' build
+          curl -fsSL -o "$RUNNER_TEMP/lua.tar.gz" https://www.lua.org/ftp/lua-5.1.5.tar.gz
+          echo "2640fc56a795f29d28ef15e13c34a47e223960b0240e8cb0a82d9b0738695333  $RUNNER_TEMP/lua.tar.gz" | shasum -a 256 -c -
+          tar -xzf "$RUNNER_TEMP/lua.tar.gz" -C "$RUNNER_TEMP"
+          make -s -C "$RUNNER_TEMP/lua-5.1.5" posix > /dev/null
+          echo "$RUNNER_TEMP/lua-5.1.5/src" >> "$GITHUB_PATH"
+          ninja --version
           {
             echo "xcode=$(xcodebuild -version | head -n 1 | tr -d ' ')"
             echo "mudlet=$(git -C mudlet rev-parse HEAD)"
@@ -122,28 +127,10 @@ jobs:
           path: deps
           key: ${{ steps.deps-cache.outputs.cache-primary-key }}
 
-      - name: Restore ccache
-        if: steps.libmudlet-cache.outputs.cache-hit != 'true'
-        uses: actions/cache/restore@v6
-        with:
-          path: .ccache
-          key: ccache-libmudlet-ios-${{ matrix.platform }}-${{ github.run_id }}
-          restore-keys: ccache-libmudlet-ios-${{ matrix.platform }}-
-
       - name: Build libmudlet
         if: steps.libmudlet-cache.outputs.cache-hit != 'true'
         run: |
-          ccache -z > /dev/null
           scripts/build-libmudlet.sh mudlet build deps out 2>&1 | tee "$RUNNER_TEMP/libmudlet.log"
-          echo "ccache $(ccache --show-stats | grep -m1 'Hits:')"
-
-      # Only main and the nightly keep a compiler cache: a pull request's could serve only that pull request
-      - name: Save ccache
-        if: ${{ steps.libmudlet-cache.outputs.cache-hit != 'true' && !cancelled() && github.event_name != 'pull_request' }}
-        uses: actions/cache/save@v6
-        with:
-          path: .ccache
-          key: ccache-libmudlet-ios-${{ matrix.platform }}-${{ github.run_id }}
 
       - name: Save libmudlet
         if: steps.libmudlet-cache.outputs.cache-hit != 'true'
