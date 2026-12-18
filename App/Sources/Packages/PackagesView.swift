@@ -1,5 +1,6 @@
 import MudletCore
 import SwiftUI
+import UIKit
 import UniformTypeIdentifiers
 
 /// The profile's packages, as desktop's Package Manager shows them (Android's PackagesScreen): Installed, Explore and
@@ -44,7 +45,7 @@ struct PackagesView: View {
             .navigationBarTitleDisplayMode(.inline)
             .searchable(text: $query, prompt: Text(.packagesSearchPrompt))
             .refreshable {
-                manager.ask()
+                await manager.ask()
                 await repository.refresh()
             }
             .onChange(of: view) { query = "" }
@@ -111,7 +112,7 @@ struct PackagesView: View {
             }
         }
         .confirmationDialog(
-            Text(.packagesRemoveTitle(removing.map(title) ?? "")),
+            Text(.packagesRemoveTitle(removing.map { title($0) } ?? "")),
             isPresented: Binding(get: { removing != nil }, set: { if !$0 { removing = nil } }),
             titleVisibility: .visible, presenting: removing
         ) { package in
