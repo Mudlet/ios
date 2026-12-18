@@ -22,8 +22,8 @@ Status is "not started", "in progress", "done" or "not on iOS" (with why).
 | Area | Android | Status | Android commit |
 |---|---|---|---|
 | Command suggestions, their session and pinned commands | `:suggest` (all of it) as `MudletSuggest` | done | 9e9427083c |
-| Script windows' state and layout | `:protocol` `ScriptWindows`, `WindowLayout` | not started | |
-| Labels: style sheet, rich text, links, gauges | `:protocol` `LabelStyle`, `RichText`, `LabelLink`, `Gauge` | not started | |
+| Script windows' state and layout | `:protocol` `ScriptWindows`, `WindowLayout` | done | 9e9427083c |
+| Labels: style sheet, rich text, links, gauges | `:protocol` `LabelStyle`, `RichText`, `LabelLink`, `Gauge` | in progress: `Gauge` is done, with the script windows; the rest is not started | 9e9427083c |
 | Button bars, button style, commands' menu | `:protocol` `ButtonBarLayout`, `CommandMenu` | done | 9e9427083c |
 | Button style sheets | `:protocol` `ButtonStyle` | not started | |
 | Map fit, zoom notches, map behind text | `:protocol` `MapFit`, `ZoomNotches`, `MapBehindText` | done | 9e9427083c |

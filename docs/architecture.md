@@ -187,6 +187,19 @@ which holds here too. The port keeps Android's behaviour where a player could se
   marks as none, by Swift's graphemes.
 - `ConsoleZoom` keeps the text size the player pinched a script console to against the size its scripts set.
 
+## Script windows
+
+- `MudletCore/Windows`'s `ScriptWindows` is what the game screen knows of a profile's script windows, an immutable
+  value the app's `IFrontend` replaces at each call with the method of its name: `afterWindows` (the whole list, with
+  the labels and text boxes; the text and links of consoles no longer listed go), `afterWindowText`, `afterMainArea`
+  (which narrows Mudlet's character width, `CharWidth`) and `afterWindowCommandLine`. It also keeps what
+  `IEngine.link` said of a console's links (`afterLink`), and the player's typing in a text box (`textBoxTyped`).
+- `WindowLayout.of` places them as Android's does (its `docs/phase-f.md`, "Layout"): the scale and the main window's
+  size to give Mudlet, the console's rectangle, each window cut to its parents, scroll boxes' content, docks, the
+  switcher's pages and the pane, MXP frames' tab headers, and where the user windows are, for `placeUserWindow`.
+- Unlike Android's, each list is whole and `setTextBoxText` returns the box's text at once: no removals, request ids
+  or counts of a text box's sends. `linksChanged` is the main console's alone, so it is not this model's.
+
 ## Maps and button bars
 
 - `MudletCore/Map` places and reads the map: `MapFit` where a map frame is drawn in a `PxRect` and which `MapPoint`
