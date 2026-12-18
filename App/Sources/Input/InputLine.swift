@@ -1,3 +1,4 @@
+import MudletCore
 import SwiftUI
 
 /// The line the player types commands in. Return or the Send button hands the line to `onSend` and leaves the
