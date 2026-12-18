@@ -30,6 +30,10 @@ public struct LicensedComponent: Sendable, Hashable, Identifiable {
 public enum Licences {
     public struct Malformed: Error, Sendable, Hashable, CustomStringConvertible {
         public var description: String
+
+        public init(description: String) {
+            self.description = description
+        }
     }
 
     /// The identifiers an SPDX expression names, which are also the names of their texts: "MIT AND (A OR B)" is MIT,
@@ -51,8 +55,8 @@ public enum Licences {
     }
 
     /// The components of every file, a group given by the file's name or else the component's own, in group order and
-    /// by name within a group. Throws on a component that lacks an id, a name, a licence or a group it can be put in, and
-    /// on an id listed twice, which the screen's rows are told apart by.
+    /// by name within a group. Throws on a component that lacks an id, a name, a licence or a group it can be put in,
+    /// and on an id listed twice, which the screen's rows are told apart by.
     public static func parse(_ files: [(group: LicenceGroup?, json: Data)]) throws(Malformed) -> [LicensedComponent] {
         var all: [LicensedComponent] = []
         for file in files {
