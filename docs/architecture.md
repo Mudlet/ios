@@ -132,3 +132,12 @@ a state (checked, pressed, enabled), into what a button draws: the touch subset 
 `MudletCoreTesting`'s `FakeScripts` is a profile's items and variables for the fake engine: it adds, edits, switches,
 moves, deletes and searches them as THeadlessSession does, as far as the library tells the difference, and
 `luaCheck` says what `checkLua` finds.
+
+## Maps and button bars
+
+- `MudletCore/Map` places and reads the map: `MapFit` where a map frame is drawn in a `PxRect` and which `MapPoint`
+  of it a touch lands on, and the scale to ask the engine for; `ZoomNotches` a pinch as Mudlet's wheel notches;
+  `MapBehindText` how strongly the map shows behind the console's text, so that text stays readable.
+- `MudletCore/Buttons` lays out what packages add: `ButtonBarLayout` the side of the game area each `ButtonBar` is
+  drawn on and its buttons' grid, as Mudlet's are, and a folder's menu; `CommandMenu` the added commands in their
+  submenus.

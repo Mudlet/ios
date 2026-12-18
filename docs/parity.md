@@ -25,8 +25,8 @@ Status is "not started", "in progress", "done" or "not on iOS" (with why).
 | Script windows' state and layout | `:protocol` `ScriptWindows`, `WindowLayout` | done (`Scripts/Windows`: `ScriptWindows`, `WindowLayout`) | 9e94270 |
 | Packages' interfaces on a phone | `:protocol` `PackageUi` | done (`Scripts/Windows/PackageInterfaces.swift`) | 9e94270 |
 | Labels: style sheet, rich text, links, gauges | `:protocol` `LabelStyle`, `RichText`, `LabelLink`, `Gauge` | in progress: `LabelLink` and `Gauge` in `Scripts/Windows`; `LabelStyle` too; `RichText` not started | 9e94270 |
-| Button bars, button style, commands' menu | `:protocol` `ButtonBarLayout`, `ButtonStyle`, `CommandMenu` | in progress: `ButtonStyle` in `Scripts/Windows` | 9e94270 |
-| Map fit, zoom notches, map behind text | `:protocol` `MapFit`, `ZoomNotches`, `MapBehindText` | not started | |
+| Button bars, button style, commands' menu | `:protocol` `ButtonBarLayout`, `ButtonStyle`, `CommandMenu` | done (`Scripts/Windows/ButtonStyle.swift`, `Buttons`) | 9e94270 |
+| Map fit, zoom notches, map behind text | `:protocol` `MapFit`, `ZoomNotches`, `MapBehindText` | done (`Map`) | 9e94270 |
 | Console zoom and cells | `:protocol` `ConsoleZoom`, `ConsoleCells` | not started | |
 | ANSI colours and runs for the console renderer | `:app` `ui/AnsiText.kt` | not started | |
 | Settings model | `:app` `data/Settings.kt` | not started | |
