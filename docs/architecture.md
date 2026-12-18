@@ -206,7 +206,10 @@ fake fetch, so they never reach GitHub.
 `Scripts/Windows/LabelStyle.swift` reads the Qt style sheets labels, text boxes and button bars carry, as Qt ranks and
 reads them, into what the app draws: fill (colour or gradient), text colour, border, radius, padding, margins,
 alignment, font; colours are 0xAARRGGBB `Int`s. A port of Android's `LabelStyle.kt` (`docs/divergences.md`,
-"Labels", for where it draws other than Qt).
+"Labels", for where it draws other than Qt). `ButtonStyle.swift` reads a bar's and a button's sheets together, for
+a state (checked, pressed, enabled), into what a button draws: the touch subset of what desktop draws, as Android's
+`ButtonStyle.kt`, keeping the app's look where the sheets set nothing, and the text's colour only where it reads at
+4.5:1 on the button.
 
 `MudletCoreTesting`'s `FakeScripts` is a profile's items and variables for the fake engine: it adds, edits, switches,
 moves, deletes and searches them as THeadlessSession does, as far as the library tells the difference, and

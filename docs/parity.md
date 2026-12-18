@@ -26,7 +26,7 @@ Status is "not started", "in progress", "done" or "not on iOS" (with why).
 | Packages' interfaces on a phone | `:protocol` `PackageUi` | done (`Scripts/Windows/PackageInterfaces.swift`) | 9e94270 |
 | Labels: style sheet, rich text, links, gauges | `:protocol` `LabelStyle`, `RichText`, `LabelLink`, `Gauge` | in progress: `LabelLink`, `Gauge` and `LabelStyle` in `Scripts/Windows`; `RichText` not started | 9e94270 |
 | Button bars, button style, commands' menu | `:protocol` `ButtonBarLayout`, `CommandMenu` | done | 9e9427083c |
-| Button style sheets | `:protocol` `ButtonStyle` | not started | |
+| Button style sheets | `:protocol` `ButtonStyle` | done (`Scripts/Windows/ButtonStyle.swift`) | 9e94270 |
 | Map fit, zoom notches, map behind text | `:protocol` `MapFit`, `ZoomNotches`, `MapBehindText` | done | 9e9427083c |
 | The map's moves, corner, placement, wheel, room search and download by itself | `:protocol` `MapMoves`, `MapCorner` (not `wholeIn`, which waits for `WindowLayout`), `MapPlacement`, `MapWheel` in `Mouse.kt`, `RoomSearch`, `MapAutoDownload` | done | 9e9427083c |
 | One map's moves and rooms for the UI | `:app` `ui/MapMover.kt`, `ui/MapRooms.kt` (calls in place of requests) | done | 9e9427083c |
