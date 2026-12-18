@@ -104,3 +104,38 @@ do apart from their screens, ported from Android's `ui/scripts/`, `ScriptItemsCl
 `MudletCoreTesting`'s `FakeScripts` is a profile's items and variables for the fake engine: it adds, edits, switches,
 moves, deletes and searches them as THeadlessSession does, as far as the library tells the difference, and
 `luaCheck` says what `checkLua` finds.
+
+## Qt and the oldest iOS
+
+The app's deployment target is the highest of Xcode's floor and Qt's (`docs/ai-instructions.md`), and Qt's is the
+higher. Each Qt's iOS page (`doc.qt.io/qt-6.<n>/ios.html`, "Supported Configurations") gives its floor:
+
+| Qt | Oldest iOS | Devices that adds over iOS 18 | Open-source releases |
+|---|---|---|---|
+| 6.12, Android's | 18 | none | current |
+| 6.10, 6.11 | 17 | none: iOS 17 and 18 run on the same iPhones (XS, XR and later) | 6.11.3 is the newest |
+| 6.8 LTS, 6.9 | 16 | iPhone 8, 8 Plus and X | 6.8.3 is the last; later 6.8 releases are for Qt's commercial licensees |
+| 6.5 LTS | 14 | more | none Mudlet can use: it needs Qt 6.8.2 or later (`find_package(Qt6 6.8.2)`) |
+
+Every one of them builds its simulator libraries for x86_64 alone.
+
+Would the engine build with an older Qt? Mudlet's `development` (6c9a182) with the patch carried in
+`scripts/mudlet-patches/`, and the engine host and its smoke test from Mudlet/ios#13, built and passed against
+Qt 6.8.3 on Linux, as they do against 6.12.0. Qt for iOS 6.8.3 itself has not been tried: what differs between Qt's
+platforms, as its fonts and its TLS backend, would only show there. Mudlet's own CI builds the core with 6.11.3.
+
+**What staying on Android's Qt 6.12 keeps:**
+
+- One Qt for both apps: the same engine behaviour, text measuring included, and the patches in
+  `scripts/mudlet-patches/`, copied from Android, tested against the Qt they run on. A difference between the apps is
+  then the app's, never Qt's.
+- Qt's fixes: 6.12 gets open-source patch releases, and the next Qt after it. 6.8.3 gets none any more; its fixes,
+  TLS's among them, go to commercial licensees only.
+- Mudlet's floor: Mudlet raises its minimum Qt over time, and 6.8.2 is already its lowest.
+- Nothing ties the iOS engine to 6.12 by private API: Android's engine uses Qt's private API (`AndroidServiceSetup`),
+  the iOS engine none, so a different Qt here costs no rewrite, only the build scripts' versions, the CI caches
+  (keyed on the scripts, so rebuilt once) and the PCRE2 that Qt bundles (`scripts/build-mudlet-deps.sh`).
+
+**What an older Qt would give:** Qt 6.10 or 6.11 gives no device that iOS 18 does not reach, only players who have
+not updated. Qt 6.8.3 adds the iPhone 8, 8 Plus and X (2017), for a Qt with no more open-source fixes and a split
+from Android's engine. The engine stays on 6.12 until the user decides otherwise.
