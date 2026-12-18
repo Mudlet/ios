@@ -175,7 +175,7 @@ private func names(_ state: ScriptWindows) -> [String] { state.windows.map(\.nam
         #expect(gauge?.parts == [back.key, front.key, text.key])
 
         let vertical = Gauge.of([window("mp_back", WindowKind.label, w: 24, h: 100), window("mp_front", WindowKind.label, x: 2, y: 62, w: 20, h: 36)])
-        #expect(vertical["mp_back"]?.value == 0.36, "vertical, inset by the back's margins: the height decides")
+        #expect(abs((vertical["mp_back"]?.value ?? 0) - 0.36) < 1e-6, "vertical, inset by the back's margins: the height decides")
         #expect(vertical["mp_back"]?.text == nil)
 
         var hidden = front
@@ -189,6 +189,13 @@ private func names(_ state: ScriptWindows) -> [String] { state.windows.map(\.nam
         var console = back
         console.kind = WindowKind.miniConsole
         #expect(Gauge.of([console, front]).isEmpty)
+    }
+
+    @Test func aGaugesPercentRoundsAsAndroidsFloatDoes() {
+        // 29 of 200 is 14.5 percent in Float, as Kotlin works it out and rounds to 15, but 14.4999... in Double
+        let back = window("hp_back", WindowKind.label, w: 200, h: 20)
+        let front = window("hp_front", WindowKind.label, w: 29, h: 20)
+        #expect(Gauge.of([back, front])["hp_back"]?.percent == 15)
     }
 
     @Test func theEngineFollowsEachLinkButAWebOne() {
