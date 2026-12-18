@@ -1,0 +1,76 @@
+# XcodeGen's spec for Mudlet.xcodeproj, which is generated and never committed: `xcodegen generate`.
+name: Mudlet
+options:
+  bundleIdPrefix: org.mudlet
+  deploymentTarget:
+    iOS: "17.0"
+  xcodeVersion: "26.5"
+  developmentLanguage: en
+  createIntermediateGroups: true
+settings:
+  base:
+    SWIFT_VERSION: "6.0"
+    MARKETING_VERSION: "0.1"
+    CURRENT_PROJECT_VERSION: "1"
+    DEVELOPMENT_TEAM: ""
+    ENABLE_USER_SCRIPT_SANDBOXING: YES
+    LOCALIZATION_PREFERS_STRING_CATALOGS: YES
+    STRING_CATALOG_GENERATE_SYMBOLS: YES
+    SWIFT_EMIT_LOC_STRINGS: YES
+targets:
+  Mudlet:
+    type: application
+    platform: iOS
+    sources:
+      - App/Sources
+      - App/Resources
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: org.mudlet.mudlet
+        PRODUCT_NAME: Mudlet
+        TARGETED_DEVICE_FAMILY: "1,2"
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
+        GENERATE_INFOPLIST_FILE: YES
+        INFOPLIST_KEY_CFBundleDisplayName: Mudlet
+        INFOPLIST_KEY_LSApplicationCategoryType: public.app-category.role-playing-games
+        INFOPLIST_KEY_UIApplicationSceneManifest_Generation: YES
+        INFOPLIST_KEY_UILaunchScreen_Generation: YES
+        INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone: >-
+          UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight
+        INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad: >-
+          UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown
+          UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight
+  MudletTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources:
+      - App/Tests
+    dependencies:
+      - target: Mudlet
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: org.mudlet.mudlet.tests
+        GENERATE_INFOPLIST_FILE: YES
+  MudletUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources:
+      - App/UITests
+    dependencies:
+      - target: Mudlet
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: org.mudlet.mudlet.uitests
+        GENERATE_INFOPLIST_FILE: YES
+        TEST_TARGET_NAME: Mudlet
+schemes:
+  Mudlet:
+    build:
+      targets:
+        Mudlet: all
+    test:
+      gatherCoverageData: true
+      targets:
+        - MudletTests
+        - MudletUITests

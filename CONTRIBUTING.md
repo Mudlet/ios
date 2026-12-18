@@ -1,9 +1,60 @@
 # Contributing
 
 How to build, test and check the app, where things are, the rules the code keeps, and how pull requests are merged.
-The repository holds no app code yet: the sections on building, testing and where things are come with it. Coding
-agents' instructions are in [`docs/ai-instructions.md`](docs/ai-instructions.md), which `CLAUDE.md` and `AGENTS.md`
-link to, and their longer procedures in `.agents/skills/`, which `.claude/skills` links to.
+Coding agents' instructions are in [`docs/ai-instructions.md`](docs/ai-instructions.md), which `CLAUDE.md` and
+`AGENTS.md` link to, and their longer procedures in `.agents/skills/`, which `.claude/skills` links to.
+
+## Where things are
+
+| Where | What |
+|---|---|
+| `project.yml` | XcodeGen's spec for `Mudlet.xcodeproj`: the app, its unit tests and its UI tests, and the `Mudlet` scheme. The project is generated, never committed |
+| `App/Sources/` | The app: SwiftUI, iPhone and iPad, iOS 17 and later |
+| `App/Resources/` | `Localizable.xcstrings`, the app's text; `Assets.xcassets`, the app icon ([`docs/app-icon.md`](docs/app-icon.md)) and the accent colour |
+| `App/Tests/` | The unit tests (Swift Testing), run in the app |
+| `App/UITests/` | The UI tests (XCTest): each screen in the largest text size, double-length strings and right to left, with an accessibility audit and a screenshot |
+| `App/Scripts/` | `lint.sh` and what it runs: `check-strings.py` with its tests; `ci-test.sh`, which runs the tests on one simulator as CI does |
+| `.github/workflows/app.yml` | The app's CI: the lint on Linux, the build and the tests on an iPhone and an iPad simulator on macOS |
+| `docs/` | [`ai-instructions.md`](docs/ai-instructions.md), [`divergences.md`](docs/divergences.md) (where the app differs from Mudlet desktop on purpose), [`app-icon.md`](docs/app-icon.md) |
+
+## Setting up
+
+A Mac with Xcode 26.5 (CI's, `XCODE` in `app.yml`) and its iOS 26.5 simulators, and from Homebrew or their
+releases:
+
+- [XcodeGen](https://github.com/yonaskolb/XcodeGen) 2.49.0, which makes the Xcode project;
+- [xcbeautify](https://github.com/cpisciotta/xcbeautify), which `ci-test.sh` reads `xcodebuild`'s output with;
+- Python 3 with the lint's tools: `python3 -m venv .venv && .venv/bin/pip install -r App/Scripts/lint-requirements.txt`,
+  then `.venv/bin` on `PATH`.
+
+The lint also runs on Linux, with a Swift 6 toolchain's `swift format`, or Docker and
+`SWIFT_IMAGE=swift:6.4.3-noble` (CI's). Nothing is signed: the app builds for the simulator with no team set.
+`DEVELOPMENT_TEAM` stays empty in `project.yml`; to run on your own device, set it in the generated project, which
+is never committed, and never commit a certificate, profile or key.
+
+## Build
+
+```sh
+xcodegen generate     # again after changing project.yml, or adding or removing a file in App/
+open Mudlet.xcodeproj # or from the command line, as CI does:
+xcodebuild build-for-testing -project Mudlet.xcodeproj -scheme Mudlet \
+  -destination "generic/platform=iOS Simulator" -derivedDataPath build/DerivedData -jobs 2
+```
+
+## Test
+
+The `Mudlet` scheme's tests are the unit tests and the UI tests; in Xcode, Product > Test. From the command line,
+after `build-for-testing`, as CI runs them, with the results in `build/<name>.xcresult` and the UI tests' screenshots
+in `build/screenshots/<name>`:
+
+```sh
+App/Scripts/ci-test.sh iphone "platform=iOS Simulator,name=iPhone 17,OS=26.5"
+App/Scripts/ci-test.sh ipad "platform=iOS Simulator,name=iPad (A16),OS=26.5"
+App/Scripts/lint.sh
+```
+
+CI uploads the screenshots as the `app-screenshots` artifact, so a pull request that changes a screen shows it before
+and after. Failures are annotations on the check run, with the counts in the job's summary.
 
 ## Merging
 

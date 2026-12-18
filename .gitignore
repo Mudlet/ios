@@ -17,3 +17,7 @@ AuthKey_*.p8
 # Claude Code personal files (may hold secrets)
 **/.claude/settings.local.json
 CLAUDE.local.md
+# XcodeGen makes it from project.yml
+Mudlet.xcodeproj/
+# Python
+__pycache__/

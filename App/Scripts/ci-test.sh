@@ -1,0 +1,61 @@
+#!/usr/bin/env bash
+# Runs the tests that `xcodebuild build-for-testing` built into build/DerivedData on one simulator, as CI does:
+#   App/Scripts/ci-test.sh <name> <xcodebuild destination>
+# Writes build/<name>.xcresult and build/<name>.log, the screenshots the tests attach to build/screenshots/<name>
+# under the names the tests give them, and, on CI, the counts and failures to the job summary. Needs xcbeautify.
+set -euo pipefail
+
+name=$1
+destination=$2
+result=build/$name.xcresult
+rm -rf "$result" "build/screenshots/$name"
+mkdir -p "build/screenshots/$name"
+
+status=0
+xcodebuild test-without-building -project Mudlet.xcodeproj -scheme Mudlet -destination "$destination" \
+  -derivedDataPath build/DerivedData -resultBundlePath "$result" 2>&1 \
+  | tee "build/$name.log" | xcbeautify --renderer github-actions || status=$?
+
+if [ -d "$result" ]; then
+  xcrun xcresulttool export attachments --path "$result" --output-path "build/screenshots/$name" > /dev/null || true
+  xcrun xcresulttool get test-results summary --path "$result" --compact > "build/$name-summary.json" || true
+fi
+
+python3 - "$name" "$destination" "build/screenshots/$name" "build/$name-summary.json" <<'PY'
+import json, os, sys
+from pathlib import Path
+
+name, destination, shots, summary_path = sys.argv[1], sys.argv[2], Path(sys.argv[3]), Path(sys.argv[4])
+
+# xcresulttool names each file by a UUID and lists the names the tests gave them in manifest.json
+manifest = shots / "manifest.json"
+if manifest.exists():
+    for test in json.loads(manifest.read_text()):
+        for attachment in test.get("attachments", []):
+            exported = shots / attachment["exportedFileName"]
+            wanted = attachment.get("suggestedHumanReadableName") or attachment["exportedFileName"]
+            if exported.exists():
+                exported.rename(shots / wanted.replace("/", "-"))
+    manifest.unlink()
+
+lines = [f"### Tests on {name} ({destination})"]
+if summary_path.exists() and summary_path.stat().st_size:
+    summary = json.loads(summary_path.read_text())
+    lines.append(
+        f"{summary.get('result', '?')}: {summary.get('passedTests', 0)} passed, {summary.get('failedTests', 0)} failed, "
+        f"{summary.get('skippedTests', 0)} skipped of {summary.get('totalTestCount', 0)}")
+    for failure in summary.get("testFailures", []):
+        text = failure.get("failureText", "").replace("\n", " ")
+        lines.append(f"- `{failure.get('testIdentifierString', failure.get('testName', '?'))}`: {text}")
+        print(f"::error title={name}: {failure.get('testName', '?')}::{text}")
+else:
+    lines.append("No test results: see the log above, or the app-test-results artifact.")
+lines.append(f"Screenshots: {len(list(shots.glob('*.png')))}, in the app-screenshots artifact")
+
+if "GITHUB_STEP_SUMMARY" in os.environ:
+    with open(os.environ["GITHUB_STEP_SUMMARY"], "a") as out:
+        out.write("\n".join(lines) + "\n\n")
+print("\n".join(lines))
+PY
+
+exit "$status"
