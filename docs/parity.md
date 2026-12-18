@@ -39,6 +39,8 @@ Status is "not started", "in progress", "done" or "not on iOS" (with why).
 | Clear stored media | `:protocol` `MediaCache` | done | 9e9427083c |
 
 | Packages' interfaces on a phone | `:protocol` `PackageUi` (all but its `WindowLayout` test) | done | 9e9427083c |
+| Package manager: the repository's index, versions and downloads | `:app` `data/PackageRepository.kt` (all but its `HTTPS` fetch, which the app makes with URLSession) | done | 9e9427083c |
+| Package manager: the installed list and the repository's views | `:app` `ui/PackagesClient.kt`, `ui/PackageRepositoryClient.kt` | done | 9e9427083c |
 | Timestamps and lag | `:app` `ui/game/TimeStamps.kt` | done | 9e9427083c |
 | Log names | `:app` `data/LogNaming.kt` | done | 9e9427083c |
 | Settings model | `:app` `data/Settings.kt` | not started | |
@@ -59,7 +61,7 @@ Status is "not started", "in progress", "done" or "not on iOS" (with why).
 | Sound, music, text to speech | not started |
 | Map, map files, map settings, areas, map download | not started |
 | Script editor, error console, variables | in progress: the logic is in `Packages/MudletCore/Sources/MudletCore/Scripts`; the screens are not started. Android's other editor designs (Workbench, One page, Recipes) are not ported; the current one comes first |
-| Package manager | not started |
+| Package manager | in progress: the logic is in `Packages/MudletCore/Sources/MudletCore/Packages`; the screens and the URLSession fetch are not started |
 | Lua functions that need the app (clipboard, file dialog, web pages, speech) | not started |
 | Emergency stop and replays | not started |
 | Telnet links | not started |

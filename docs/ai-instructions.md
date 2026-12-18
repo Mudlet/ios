@@ -75,6 +75,8 @@ release) becomes a skill of its own, added to this list.
   - A profile's command suggestions and pinned commands (`MudletSuggest`'s `SuggestFile`): `<profile>.txt` and
     `<profile>.pins` in the folder the app gives, the profile's name encoded as Java's `URLEncoder` does, in the
     formats `mudlet-suggest 1` and `mudlet-pins 1`. Android's names and formats, so a profile's files move between them.
+  - The package repository's index (`PackageRepository.indexFile`): `mpkg.packages.json` in the profile's folder, the
+    name desktop's Package Manager and the mpkg package read and write.
 - Comment only a why the code cannot show: a Qt or iOS quirk, a workaround, an ordering or threading constraint, a
   file or wire format constraint, or why the obvious alternative is wrong. Never narrate the change ("previously",
   "now", "fixes #12"): that is the commit message's. Keep translators' comments and tool directives, and update them

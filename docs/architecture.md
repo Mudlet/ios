@@ -225,3 +225,19 @@ which holds here too. The port keeps Android's behaviour where a player could se
 
 - `MudletCore/Packages` holds `PackageUi`: which script windows and borders the app draws, leaving out those of
   packages that declare no interface that fits a phone, unless the player shows them anyway.
+- `PackagesClient` keeps the profile's packages as the package manager shows them: the list as `packages()` last gave
+  it, asked again on `packagesChanged`, and each install until `packageInstalled` answers it. The engine answers each
+  call at once, so there is nothing pending as on Android: a refusal is thrown at the call and told as a
+  `PackageNotice`, and a package being replaced is removed, then its new file installed, in one go.
+- `PackageRepository` is Mudlet's package repository as desktop's Package Manager and mpkg use it: the index
+  `mpkg.packages.json` in the profile's folder, written whole as desktop's `QSaveFile` writes it, and kept only when it
+  is a JSON object with a `packages` array; the addresses of files and icons; which installed package is the
+  repository's (same name and author) and has an update, as Qt's `QVersionNumber` compares versions; desktop's search
+  and order. `RepositoryFetch` downloads bytes: the app backs it with URLSession, to `PackageRepository.hosts` over
+  HTTPS only, each redirect checked with `allowed`, with the User-Agent `Mudlet`, desktop's timeouts and a size cap.
+  The tests answer it themselves, and never reach GitHub.
+- `PackageRepositoryClient` shows the repository for one profile: the kept index read each time the package manager
+  opens and downloaded when there is none to show, or on Refresh; each package's standing, the Updates view, its icon
+  once a row shows it, and Install and Update, which download the file into a folder of its own and hand it to
+  `PackagesClient`. Files and the network are used off the main actor; each call that starts such work returns its
+  task, which the app need not wait for and the tests await.
