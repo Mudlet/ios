@@ -76,6 +76,15 @@ import Testing
         }
     }
 
+    @Test func aRefusedChangeDoesNotWaitForTheNextConnection() throws {
+        try game.loaded()
+        game.isConnected = true
+        // A script changed it since it was read, and Mudlet refuses what is given now
+        engine.configValues["enableGMCP"] = .string("odd")
+        #expect(throws: EngineRefusal.self) { try game.change(AppSetting.gmcp, to: false) }
+        #expect(!game.settingAwaitsConnection)
+    }
+
     @Test func whatANewGameDidNotTakeIsSaid() throws {
         app.setAwaitsDefaults("Achaea", true)
         engine.configValues["consoleBufferSize"] = nil
@@ -99,7 +108,11 @@ import Testing
         game.isConnected = true
         try game.change(AppSetting.mapRoomSize, to: 3)
         #expect(!game.settingAwaitsConnection)
-        // Given what it already holds, nothing waits
+        // Given what it already holds, nothing waits, read or not
+        let unread = ProfileSettings(name: "Achaea", engine: engine, app: app)
+        unread.isConnected = true
+        try unread.change(AppSetting.mssp, to: true)
+        #expect(!unread.settingAwaitsConnection)
         try game.change(AppSetting.gmcp, to: false)
         try game.reset([AppSetting.mssp])
         #expect(!game.settingAwaitsConnection)

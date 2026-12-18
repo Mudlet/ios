@@ -69,12 +69,12 @@ public final class ProfileSettings {
     }
 
     private func give(_ given: [String: Variant]) throws(EngineRefusal) {
-        let before = values
+        // What the engine holds before, not what was last read, as a script may have changed it since
+        let before = try engine.settings(Array(given.keys))
         let refused = try engine.setSettings(given)
-        for (key, value) in try engine.settings(Array(given.keys)) {
-            values[key] = value
-        }
-        let changed = given.keys.filter { values[$0] != before[$0] }
+        let after = try engine.settings(Array(given.keys))
+        values.merge(after) { $1 }
+        let changed = given.keys.filter { refused[$0] == nil && after[$0] != before[$0] }
         if isConnected && changed.contains(where: AppSetting.readAsItConnects.contains) {
             settingAwaitsConnection = true
         }
