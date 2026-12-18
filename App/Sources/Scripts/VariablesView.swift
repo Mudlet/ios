@@ -31,7 +31,7 @@ struct VariablesView: View {
         }
         .navigationTitle(Text(.scriptsVariables))
         .searchable(text: $query, prompt: Text(.variablesSearchPrompt))
-        .refreshable { variables.refresh() }
+        .refreshable { await variables.refresh() }
         .toolbar {
             ToolbarItem(placement: .primaryAction) {
                 Button {
