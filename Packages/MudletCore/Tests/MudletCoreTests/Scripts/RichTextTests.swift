@@ -262,13 +262,15 @@ import Testing
                 + "<h1><b>g<span style=\"font-size: 30px\">h</span></b></h1>"
                 + "<p style=\"font-size: 20px\"><font size=+1>e<span style=\"font-size: 30px\">f</span></font></p>")
         #expect(inside.blocks.flatMap(\.spans).map(\.text) == ["ab", "cd", "gh", "ef"])
-        #expect(inside.blocks.flatMap(\.spans).map(\.style.sizePx) == [24, 18, 24, 12 * 1.2])
+        let insideSizes: [Double] = [24, 18, 24, 12 * 1.2]
+        #expect(inside.blocks.flatMap(\.spans).map(\.style.sizePx) == insideSizes)
     }
 
     @Test func subscriptsAndSuperscriptsAreSmallerAndShifted() {
         let spans = parse("E = mc<sup>2</sup> H<sub>2</sub>O <sup><sub>q</sub></sup>").blocks.flatMap(\.spans)
         #expect(spans.map(\.text) == ["E = mc", "2", " H", "2", "O ", "q"])
-        #expect(spans.map(\.style.raise) == [0, 0.5, 0, -1.0 / 6, 0, -1.0 / 6])
+        let raised: [Double] = [0, 0.5, 0, -1.0 / 6, 0, -1.0 / 6]
+        #expect(spans.map(\.style.raise) == raised)
         // At 2/3 of the size around them, once, as Qt draws them
         #expect(spans.map(\.style.drawnSizePx) == [12, 8, 12, 8, 12, 8])
         #expect(spans[1].style.sizePx == 12)
