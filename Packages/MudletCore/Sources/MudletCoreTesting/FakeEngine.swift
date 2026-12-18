@@ -36,6 +36,8 @@ public final class FakeEngine: IEngine {
     public private(set) var timeStamps = false
     public private(set) var scriptsAreStopped = false
     public private(set) var errors: [ErrorConsoleEntry] = []
+    /// The profile's script items and Lua variables
+    public let scripts = FakeScripts()
     /// The clock the lines are stamped with, in milliseconds since the epoch
     public var now: () -> Int64 = { Int64(Date().timeIntervalSince1970 * 1000) }
 
@@ -328,23 +330,44 @@ public final class FakeEngine: IEngine {
         return refused
     }
 
-    public func scriptItems(_ kind: ScriptItemKind) throws(EngineRefusal) -> [ScriptItemInfo] { [] }
-    public func scriptItem(_ kind: ScriptItemKind, item: Int) throws(EngineRefusal) -> [String: Variant] { throw refuse() }
-    public func addScriptItem(_ kind: ScriptItemKind, parent: Int, position: Int, folder: Bool, name: String) throws(EngineRefusal) -> Int { throw refuse() }
-    public func editScriptItem(_ kind: ScriptItemKind, item: Int, fields: [String: Variant]) throws(EngineRefusal) { throw refuse() }
-    public func enableScriptItem(_ kind: ScriptItemKind, item: Int, enabled: Bool) throws(EngineRefusal) { throw refuse() }
-    public func moveScriptItem(_ kind: ScriptItemKind, item: Int, parent: Int, position: Int) throws(EngineRefusal) { throw refuse() }
-    public func deleteScriptItem(_ kind: ScriptItemKind, item: Int) throws(EngineRefusal) { throw refuse() }
+    public func scriptItems(_ kind: ScriptItemKind) throws(EngineRefusal) -> [ScriptItemInfo] { scripts.list(kind) }
 
-    public func searchScriptItems(_ text: String, caseSensitive: Bool, wholeWord: Bool, limit: Int) throws(EngineRefusal) -> ScriptSearch {
-        ScriptSearch()
+    public func scriptItem(_ kind: ScriptItemKind, item: Int) throws(EngineRefusal) -> [String: Variant] {
+        try scripts.fields(kind, item)
     }
 
-    public func variables(_ path: [VariableKey], showHidden: Bool) throws(EngineRefusal) -> Variables { throw refuse() }
+    public func addScriptItem(_ kind: ScriptItemKind, parent: Int, position: Int, folder: Bool, name: String) throws(EngineRefusal) -> Int {
+        try scripts.add(kind, parent: parent, position: position, folder: folder, name: name)
+    }
+
+    public func editScriptItem(_ kind: ScriptItemKind, item: Int, fields: [String: Variant]) throws(EngineRefusal) {
+        try scripts.edit(kind, item, fields: fields)
+    }
+
+    public func enableScriptItem(_ kind: ScriptItemKind, item: Int, enabled: Bool) throws(EngineRefusal) {
+        try scripts.enable(kind, item, enabled)
+    }
+
+    public func moveScriptItem(_ kind: ScriptItemKind, item: Int, parent: Int, position: Int) throws(EngineRefusal) {
+        try scripts.move(kind, item, parent: parent, position: position)
+    }
+
+    public func deleteScriptItem(_ kind: ScriptItemKind, item: Int) throws(EngineRefusal) {
+        try scripts.delete(kind, item)
+    }
+
+    public func searchScriptItems(_ text: String, caseSensitive: Bool, wholeWord: Bool, limit: Int) throws(EngineRefusal) -> ScriptSearch {
+        scripts.search(text, caseSensitive: caseSensitive, limit: limit)
+    }
+
+    public func variables(_ path: [VariableKey], showHidden: Bool) throws(EngineRefusal) -> Variables {
+        try scripts.variables(path, showHidden: showHidden)
+    }
+
     public func packages() throws(EngineRefusal) -> [PackageInfo] { [] }
     public func installPackage(_ path: String) throws(EngineRefusal) { throw refuse() }
     public func uninstallPackage(_ name: String) throws(EngineRefusal) { throw refuse() }
-    public func checkLua(_ code: String) -> LuaProblem? { nil }
+    public func checkLua(_ code: String) -> LuaProblem? { scripts.luaCheck(code) }
 
     /// Adds an entry to the error console, as a Lua error would, and tells the frontend
     public func addError(_ message: String) {

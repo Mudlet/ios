@@ -74,3 +74,33 @@ shipped app:
   What it does not model throws an `EngineRefusal` naming the call.
 - `FakeText` builds a line and its `ColorRun`s from coloured parts.
 - `RecordingFrontend` and `RecordingEngineHost` keep every call for a test to read back.
+
+## The script library's logic
+
+`Packages/MudletCore/Sources/MudletCore/Scripts` is what the script editor, the Variables view and the error console
+do apart from their screens, ported from Android's `ui/scripts/`, `ScriptItemsClient`, `VariablesClient` and
+`ErrorConsoleClient` (Android's `docs/architecture.md`, "The script library" and "The error console"):
+
+- `ScriptItem` is all of an item's fields as typed values: `ScriptItem(kind:fields:)` reads what `IEngine.scriptItem`
+  gives, and `fields` is what `editScriptItem` saves, by THeadlessSession's names (Android's `docs/protocol.md`,
+  `scriptItem`). A highlight's colours are `0xRRGGBB`, `#rrggbb` to the engine.
+- `ScriptTree.swift` has the library's rules: what a row says (`rowStatus`), what is gone into as a folder
+  (`holdsItems`), what can be added where (`ScriptAdds`: the buttons' top level and a package's folder take toolbars
+  only, an item that is no folder takes nothing), where an item can move (`moveTargets`), which part of a toolbar a
+  button item is (`buttonPart`), the search over names and summaries joined with the engine's (`searchScripts`), and
+  the item page's edits: patterns, colour patterns, Match all, a timer's four fields, the keys a binding takes.
+- `LuaEditing` is the Lua field's edits: a new line indented as the one above it and a step deeper under one that
+  opens a block, snippets, completing Mudlet's functions, and finding a line. Positions count UTF-16 units.
+- `ScriptLibrary` keeps each kind's list, the items opened and the player's drafts of them. The engine answers each
+  call at once, so there is nothing pending as on Android, where every request waits on the socket. Apply checks the
+  Lua with `checkLua` and saves it whether or not it compiles, as the desktop's save does, and the problem shows
+  until the code changes; Undo of an apply, and of a delete, which hides the item until `commitDelete`, are
+  `ScriptNotice`s for the screen to offer one at a time.
+- `LuaVariables` reads the Variables view's tables as they open, and `rows(query:)` lays them out. The engine gives a
+  table's members all at once, so "Show more" pages them here, 500 at a time, as Android's engine does.
+- `ErrorConsole` keeps the entries within the engine's caps, as the app's `IFrontend` passes on new ones, and counts
+  the errors not yet seen for the library's badge.
+
+`MudletCoreTesting`'s `FakeScripts` is a profile's items and variables for the fake engine: it adds, edits, switches,
+moves, deletes and searches them as THeadlessSession does, as far as the library tells the difference, and
+`luaCheck` says what `checkLua` finds.

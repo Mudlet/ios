@@ -1,0 +1,126 @@
+import Foundation
+import Testing
+
+@testable import MudletCore
+
+// The Lua field's edits, which need no screen: Android's LuaEditingTest
+@Suite struct LuaEditingTests {
+    // The text with | where the cursor is
+    private func edit(_ marked: String) -> LuaEdit {
+        let at = marked.firstIndex(of: "|")!
+        return LuaEdit(marked.replacingOccurrences(of: "|", with: ""), cursor: marked.utf16.distance(from: marked.startIndex, to: at))
+    }
+
+    private func marked(_ edit: LuaEdit) -> String {
+        let units = Array(edit.text.utf16)
+        return String(decoding: units[..<edit.cursor], as: UTF16.self) + "|" + String(decoding: units[edit.cursor...], as: UTF16.self)
+    }
+
+    /// What the editor shows once Enter is typed at the | of before
+    private func enter(_ before: String) -> String {
+        let at = edit(before)
+        return marked(LuaEditing.autoIndent(before: at.text, after: LuaEditing.insert("\n", in: at.text, from: at.cursor, to: at.cursor)))
+    }
+
+    @Test func aNewLineStartsWhereTheLineAboveDoes() {
+        #expect(enter("  local a = 1|") == "  local a = 1\n  |")
+        #expect(enter("a|") == "a\n|")
+        #expect(enter("\tx()|\nend") == "\tx()\n\t|\nend")
+    }
+
+    @Test func aLineThatOpensABlockIndentsTheNext() {
+        #expect(enter("if hp < 300 then|") == "if hp < 300 then\n  |")
+        #expect(enter("  for i = 1, 3 do -- thrice|") == "  for i = 1, 3 do -- thrice\n    |")
+        #expect(enter("else|") == "else\n  |")
+        #expect(enter("local function count(mob)|") == "local function count(mob)\n  |")
+        #expect(enter("kills = {|") == "kills = {\n  |")
+        #expect(enter("cecho(|") == "cecho(\n  |")
+        #expect(enter("undo|") == "undo\n|", "not a block: the word is inside a name")
+        #expect(enter("send(\"hi\")|") == "send(\"hi\")\n|", "nor a call that is closed")
+    }
+
+    @Test func onlyATypedNewLineIsIndented() {
+        let pasted = LuaEdit("  a\nb", cursor: 5)
+        #expect(LuaEditing.autoIndent(before: "  a", after: pasted) == pasted, "a paste with a line break in it")
+        let typed = LuaEdit("  ab", cursor: 4)
+        #expect(LuaEditing.autoIndent(before: "  a", after: typed) == typed)
+        let deleted = LuaEdit("  a", cursor: 3)
+        #expect(LuaEditing.autoIndent(before: "  a\n", after: deleted) == deleted)
+    }
+
+    @Test func anInsertReplacesWhatIsSelected() {
+        #expect(marked(LuaEditing.insert("(", in: "abc", from: 1, to: 2)) == "a(|c")
+        #expect(marked(LuaEditing.insert("(", in: "abc", from: 2, to: 1)) == "a(|c", "the selection's ends either way round")
+        #expect(marked(LuaEditing.insert("..", in: "abc", from: 9, to: 9)) == "abc..|")
+        #expect(marked(LuaEditing.insert("x", in: "é😀", from: 3, to: 3)) == "é😀x|", "positions count UTF-16 units")
+    }
+
+    /// What the editor shows once snippet is typed at the | of before
+    private func type(_ before: String, _ snippet: String) -> String {
+        let at = edit(before)
+        return marked(LuaEditing.insertSnippet(snippet, in: at.text, from: at.cursor, to: at.cursor))
+    }
+
+    @Test func aSnippetLeavesTheCursorAtItsMark() {
+        #expect(type("|", "send(\"|\")") == "send(\"|\")")
+        #expect(type("x = |", "matches[2]") == "x = matches[2]|", "with no mark, after it")
+        #expect(type("|", "a(|b|)") == "a(|b|)", "only the first mark")
+        #expect(marked(LuaEditing.insertSnippet("f(|)", in: "local x = 1", from: 6, to: 7)) == "local f(|) = 1", "over what is selected")
+    }
+
+    @Test func aSnippetsLinesStartAsDeepAsTheLineItIsTypedOn() {
+        #expect(type("  hp()\n  |", "if | then\n  \nend") == "  hp()\n  if | then\n    \n  end")
+        #expect(type("\tx = |", "f(function()\n  |\nend)") == "\tx = f(function()\n\t  |\n\tend)")
+        #expect(type("|", "for i = 1, | do\n  \nend") == "for i = 1, | do\n  \nend", "on the first line, none")
+    }
+
+    @Test func theNameAtTheCursorIsWhatIsCompleted() {
+        #expect(LuaEditing.completionPrefix("  sel", cursor: 5) == "sel")
+        #expect(LuaEditing.completionPrefix("x = gmcp.Char", cursor: 13) == "gmcp.Char")
+        #expect(LuaEditing.completionPrefix("db:fe", cursor: 5) == "db:fe")
+        #expect(LuaEditing.completionPrefix("s", cursor: 1) == nil, "too short")
+        #expect(LuaEditing.completionPrefix("x = 300", cursor: 7) == nil, "a number")
+        #expect(LuaEditing.completionPrefix("selectString", cursor: 3) == nil, "the name goes on past the cursor")
+        #expect(LuaEditing.completionPrefix("abc", cursor: 7) == nil)
+    }
+
+    private let functions = LuaEditing.functions(
+        json: Data(
+            #"{"mudletCommit": "x", "functions": {"selectString": "selectString(text, n)", "send": "send(command, [echo])", "Send": "", "setBold": "setBold([window], bool)", "echo": "echo(text)"}}"#
+                .utf8))
+
+    @Test func theFunctionListIsReadByName() {
+        #expect(functions.map(\.name) == ["echo", "selectString", "send", "Send", "setBold"])
+        #expect(functions.first { $0.name == "send" }?.signature == "send(command, [echo])")
+        #expect(LuaEditing.functions(json: Data("not json".utf8)).isEmpty)
+        #expect(LuaEditing.functions(json: Data(#"{"send": "send(command)"}"#.utf8)).isEmpty, "a list of another shape")
+    }
+
+    @Test func completionsStartWithWhatWasTypedAsTypedFirst() {
+        #expect(LuaEditing.completions("se", functions: functions).map(\.name) == ["selectString", "send", "setBold", "Send"])
+        #expect(LuaEditing.completions("sen", functions: functions).map(\.name) == ["send", "Send"])
+        #expect(LuaEditing.completions("send", functions: functions).map(\.name) == ["Send"], "a name typed in full is not offered again")
+        #expect(LuaEditing.completions("zz", functions: functions).isEmpty)
+        let many = (1...20).map { LuaFunction("get\($0)", signature: "") }
+        #expect(LuaEditing.completions("ge", functions: many).count == LuaEditing.completionMax)
+    }
+
+    @Test func aCompletionReplacesWhatWasTypedOfTheName() {
+        let selectString = functions.first { $0.name == "selectString" }!
+        #expect(marked(LuaEditing.complete("  sel\nend", cursor: 5, with: selectString)) == "  selectString(|\nend")
+    }
+
+    @Test func aLineIsFoundByItsNumber() {
+        let text = "one\ntwo\n\nfour"
+        #expect(LuaEditing.lineStart(text, line: 1) == 0)
+        #expect(LuaEditing.lineStart(text, line: 2) == 4)
+        #expect(LuaEditing.lineStart(text, line: 3) == 8)
+        #expect(LuaEditing.lineStart(text, line: 4) == 9)
+        #expect(LuaEditing.lineStart(text, line: 9) == 9, "a line past the last is the last")
+        #expect(LuaEditing.lineStart(text, line: 0) == 0)
+        #expect(LuaEditing.lineCount(text) == 4)
+        #expect(LuaEditing.lineCount("") == 1)
+        #expect(LuaEditing.line(text, at: 0) == 1)
+        #expect(LuaEditing.line(text, at: 9) == 4)
+    }
+}
