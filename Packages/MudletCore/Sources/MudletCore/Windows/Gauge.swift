@@ -14,7 +14,8 @@ public struct Gauge: Sendable, Hashable {
     public static let textSuffix = "_text"
 
     /// The value as a whole percentage, as a screen reader says it
-    public var percent: Int { Int((value * 100 + 0.5).rounded(.down)) }
+    // In Float, as Android has it: 29 of 200 is 14.5 there, which rounds up, and 14.49999 in Double
+    public var percent: Int { Int((Float(value) * 100 + 0.5).rounded(.down)) }
 
     /// The gauge's three labels, by key
     public var parts: Set<WindowKey> {

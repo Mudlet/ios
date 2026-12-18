@@ -174,6 +174,9 @@ struct ScriptWindowsTests {
         #expect(gauge.name == "hp")
         #expect(abs(gauge.value - 0.25) < 1e-6)
         #expect(gauge.percent == 25)
+        // 29 of 200 is 14.5% as Android's Float has it, which rounds up
+        let half = Gauge.of([scriptWindow("x_back", WindowKind.label, w: 200, h: 20), scriptWindow("x_front", WindowKind.label, w: 29, h: 20)])
+        #expect(half["x_back"]?.percent == 15)
         #expect(gauge.parts == [back.key, front.key, text.key])
 
         // Vertical, inset by the back's margins of 2 px: the height decides
