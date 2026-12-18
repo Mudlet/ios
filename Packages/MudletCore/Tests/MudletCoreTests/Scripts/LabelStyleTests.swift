@@ -1050,48 +1050,58 @@ import Testing
         var style: LabelStyle?
     }
 
-    private func milliseconds(_ work: () -> Void) -> Int {
-        let duration = ContinuousClock().measure(work)
-        return Int(duration.components.seconds * 1000 + duration.components.attoseconds / 1_000_000_000_000_000)
+    /// How much longer parsing a sheet four times as large takes than one of base: about 4 where the parser takes as
+    /// long as a sheet is long, 16 where it is quadratic. A ratio rather than a limit, as a debug build on a shared CI
+    /// simulator is many times slower than here, and a limit loose enough for it would let a quadratic parser through
+    private func growth(base: Int, _ parse: (Int) -> Void) -> Double {
+        func seconds(_ n: Int) -> Double {
+            let duration = ContinuousClock().measure { parse(n) }
+            return Double(duration.components.seconds) + Double(duration.components.attoseconds) / 1e18
+        }
+        _ = seconds(base)
+        return seconds(base * 4) / max(seconds(base), 0.000_5)
     }
+
+    private static let linearGrowth = 9.0
 
     @Test func manyDeclarationsQtSkipsTakeAsLongAsTheyAreLong() {
         // Each skipped one looking for the end of its block afresh would take 160 kB of them seconds, not milliseconds
-        let sheet = "QLabel { color: red; " + String(repeating: "a b; ", count: 32 * 1024) + "}"
-        var style = LabelStyle()
-        let ms = milliseconds { style = LabelStyle.parse(sheet) }
-        #expect(ms < 2000, "\(ms) ms")
+        func sheet(_ n: Int) -> String { "QLabel { color: red; " + String(repeating: "a b; ", count: n) + "}" }
+        let ratio = growth(base: 8 * 1024) { _ = LabelStyle.parse(sheet($0)) }
+        #expect(ratio < Self.linearGrowth, "\(ratio) times as long")
+        let style = LabelStyle.parse(sheet(32 * 1024))
         #expect(style.color == 0xFFFF_0000)
     }
 
     @Test func manyRulesEachOpeningWithADeclarationQtSkipsTakeAsLongAsTheyAreLong() {
         // Each skipped one looking for a `;` past its block would take 256 kB of them seconds, not milliseconds
-        let sheet = String(repeating: "Q{a}", count: 64 * 1024) + "QLabel { color: red }"
-        var style = LabelStyle()
-        let ms = milliseconds { style = LabelStyle.parse(sheet) }
-        #expect(ms < 2000, "\(ms) ms")
+        func sheet(_ n: Int) -> String { String(repeating: "Q{a}", count: n) + "QLabel { color: red }" }
+        let ratio = growth(base: 16 * 1024) { _ = LabelStyle.parse(sheet($0)) }
+        #expect(ratio < Self.linearGrowth, "\(ratio) times as long")
+        let style = LabelStyle.parse(sheet(64 * 1024))
         #expect(style.color == 0xFFFF_0000)
     }
 
     @Test func manyKeywordsWithNoBlockTakeAsLongAsTheyAreLong() {
         // Each looking for a block's brace to the sheet's end would take 2 MB of them seconds, not milliseconds
-        let sheet = String(repeating: "@a}", count: 768 * 1024) + "QLabel { color: red }"
-        var style = LabelStyle()
-        let ms = milliseconds { style = LabelStyle.parse(sheet) }
-        #expect(ms < 2000, "\(ms) ms")
+        func sheet(_ n: Int) -> String { String(repeating: "@a}", count: n) + "QLabel { color: red }" }
+        let ratio = growth(base: 64 * 1024) { _ = LabelStyle.parse(sheet($0)) }
+        #expect(ratio < Self.linearGrowth, "\(ratio) times as long")
+        let style = LabelStyle.parse(sheet(768 * 1024))
         #expect(style.color == 0xFFFF_0000)
     }
 
     @Test func aLongNumberTakesAsLongAsItIsLong() {
         // A number split every way between the parts that could take its digits would take 32 kB of them seconds
-        let digits = String(repeating: "1", count: 32 * 1024)
-        var padded = LabelStyle()
-        var bordered = LabelStyle()
-        let ms = milliseconds {
-            padded = LabelStyle.parse("padding: 3px; padding: \(digits)_")
-            bordered = LabelStyle.parse("border: 10px solid red; border: \(digits)_ solid red")
+        let ratio = growth(base: 8 * 1024) { n in
+            let digits = String(repeating: "1", count: n)
+            _ = LabelStyle.parse("padding: 3px; padding: \(digits)_")
+            _ = LabelStyle.parse("border: 10px solid red; border: \(digits)_ solid red")
         }
-        #expect(ms < 2000, "\(ms) ms")
+        #expect(ratio < Self.linearGrowth, "\(ratio) times as long")
+        let digits = String(repeating: "1", count: 32 * 1024)
+        let padded = LabelStyle.parse("padding: 3px; padding: \(digits)_")
+        let bordered = LabelStyle.parse("border: 10px solid red; border: \(digits)_ solid red")
         #expect(padded.padding == edges(3, 3, 3, 3))
         #expect(bordered.drawnBorderWidth == 0)
         #expect(
