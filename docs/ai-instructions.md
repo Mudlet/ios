@@ -97,7 +97,6 @@ release) becomes a skill of its own, added to this list.
     the app's settings, as an array of strings.
 
 
-
   - Keychain: the profiles' passwords are generic passwords under the service `org.mudlet.mudlet.profiles`, each
     account the profile's name in lower case, `proxy:` before it for the proxy's (`PasswordStore.account`, Android's
     keys), kept on this device only (`kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly`).
