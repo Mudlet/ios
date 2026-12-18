@@ -34,8 +34,10 @@ public final class ScriptWindowsSession {
     private var sentPlacements: [String: Placement] = [:]
     // What the player has typed in each text box that the engine has not been sent
     private var typing: [String: String] = [:]
-    private var images: [ImageKey: PngImage] = [:]
-    private var imageOrder: [ImageKey] = []
+    // A memo of the engine's answers, which a view's body reads: kept out of observation, so that filling it as a
+    // label draws does not draw the label again
+    @ObservationIgnored private var images: [ImageKey: PngImage] = [:]
+    @ObservationIgnored private var imageOrder: [ImageKey] = []
     /// Opens a web link of a label, which is the app's to follow, not the engine's
     public var openWeb: (URL) -> Void = { _ in }
 

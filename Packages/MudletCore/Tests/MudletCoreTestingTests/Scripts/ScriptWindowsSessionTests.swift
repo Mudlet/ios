@@ -1,3 +1,5 @@
+import Observation
+import Synchronization
 import Foundation
 import MudletCore
 import MudletCoreTesting
@@ -98,5 +100,24 @@ import Testing
         #expect(session.commandLines["chat"] == "say ")
         session.commandLineShown("chat")
         #expect(session.commandLines.isEmpty)
+    }
+}
+
+// Reading an image as a view's body does draws nothing again: the cache it fills is not observed
+@MainActor @Suite struct ScriptWindowsSessionObservationTests {
+    @Test func readingAnImageChangesNothingObserved() {
+        let engine = FakeEngine()
+        engine.images["a.png"] = PngImage(png: Data([1]), size: Size(width: 1, height: 1))
+        let session = ScriptWindowsSession(engine: engine, profile: "p", preferences: PackageInterfacePreferences(defaults: UserDefaults(suiteName: "obs-\(UUID().uuidString)")!))
+        let changed = Mutex(false)
+        withObservationTracking {
+            _ = session.image("a.png")
+        } onChange: {
+            changed.withLock { $0 = true }
+        }
+        _ = session.image("b.png")
+        engine.images["c.png"] = PngImage(png: Data([2]), size: Size(width: 1, height: 1))
+        _ = session.image("c.png")
+        #expect(!changed.withLock { $0 })
     }
 }
