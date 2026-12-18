@@ -8,7 +8,7 @@ Coding agents' instructions are in [`docs/ai-instructions.md`](docs/ai-instructi
 
 | Where | What |
 |---|---|
-| `project.yml` | XcodeGen's spec for `Mudlet.xcodeproj`: the app, its unit tests and its UI tests, and the `Mudlet` scheme. The project is generated, never committed |
+| `project.yml` | XcodeGen's spec for `Mudlet.xcodeproj`: the app, which depends on the local `Packages/MudletCore`, its unit tests and its UI tests, and the `Mudlet` scheme. The project is generated, never committed |
 | `App/Sources/` | The app: SwiftUI, iPhone and iPad, iOS 18 and later (Qt 6.12's floor: "Support the oldest iOS" in `docs/ai-instructions.md`) |
 | `App/Resources/` | `Localizable.xcstrings`, the app's text; `Assets.xcassets`, the app icon ([`docs/app-icon.md`](docs/app-icon.md)) and the accent colour |
 | `App/Tests/` | The unit tests (Swift Testing), run in the app |

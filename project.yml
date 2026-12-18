@@ -7,6 +7,9 @@ options:
   xcodeVersion: "26.5"
   developmentLanguage: en
   createIntermediateGroups: true
+packages:
+  MudletCore:
+    path: Packages/MudletCore
 settings:
   base:
     SWIFT_VERSION: "6.0"
@@ -24,6 +27,9 @@ targets:
     sources:
       - App/Sources
       - App/Resources
+    dependencies:
+      - package: MudletCore
+        product: MudletCore
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: org.mudlet.mudlet
