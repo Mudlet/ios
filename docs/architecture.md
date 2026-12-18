@@ -203,6 +203,11 @@ later as `QVersionNumber` compares them. `PackageRepository.https` fetches over 
 the User-Agent `Mudlet` and `Accept-Language: *`, within desktop's timeouts and a size cap; tests give the browser a
 fake fetch, so they never reach GitHub.
 
+`Scripts/Windows/LabelStyle.swift` reads the Qt style sheets labels, text boxes and button bars carry, as Qt ranks and
+reads them, into what the app draws: fill (colour or gradient), text colour, border, radius, padding, margins,
+alignment, font; colours are 0xAARRGGBB `Int`s. A port of Android's `LabelStyle.kt` (`docs/divergences.md`,
+"Labels", for where it draws other than Qt).
+
 `MudletCoreTesting`'s `FakeScripts` is a profile's items and variables for the fake engine: it adds, edits, switches,
 moves, deletes and searches them as THeadlessSession does, as far as the library tells the difference, and
 `luaCheck` says what `checkLua` finds.

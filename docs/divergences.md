@@ -24,3 +24,16 @@ engine keeps each line with a colour and a format for every character, so 100,00
 of megabytes, for each of the games open at once, in an app iOS ends first when memory runs short. The setting is the
 profile's own, so a player who wants more sets it for a game, or for new games, and a profile copied from the desktop
 keeps what it had.
+
+## Labels
+
+- A border whose colour the sheet does not name (`border: 2px solid`, or `border-width` and `border-style` alone) is
+  drawn in the text's colour, the sheet's `color` or else the app's; Qt draws it black whatever the `color`. One it
+  names but Qt reads no colour off (`border: 2px solid none`) is drawn as Qt draws it, in the sheet's `color`, or clear
+  where it has none (`LabelStyle.borderColor`). A black frame in dark mode would not show, and the text's colour is
+  what a frame with no colour has in CSS and in the browsers that scripts' authors test their sheets in. As on Android
+  (its `docs/divergences.md`, "Labels and TalkBack").
+- A border whose top edge is left native (`border: 2px solid red; border-top-style: native`) is not drawn on a label,
+  a text box or a bar, and leaves its content no room, as on the desktop; where the sheet also has a background, Qt
+  draws the other edges, in their style (`LabelStyle.drawnBorderWidth`). The app draws one border for all four edges,
+  and a native top edge is what Qt draws no border of where the sheet draws nothing else. As on Android.
