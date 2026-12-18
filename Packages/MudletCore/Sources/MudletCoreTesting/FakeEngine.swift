@@ -38,6 +38,8 @@ public final class FakeEngine: IEngine {
     public private(set) var errors: [ErrorConsoleEntry] = []
     /// The profile's script items and Lua variables
     public let scripts = FakeScripts()
+    /// The profile's packages
+    public let packageStore = FakePackages()
     /// The clock the lines are stamped with, in milliseconds since the epoch
     public var now: () -> Int64 = { Int64(Date().timeIntervalSince1970 * 1000) }
 
@@ -364,9 +366,9 @@ public final class FakeEngine: IEngine {
         try scripts.variables(path, showHidden: showHidden)
     }
 
-    public func packages() throws(EngineRefusal) -> [PackageInfo] { [] }
-    public func installPackage(_ path: String) throws(EngineRefusal) { throw refuse() }
-    public func uninstallPackage(_ name: String) throws(EngineRefusal) { throw refuse() }
+    public func packages() throws(EngineRefusal) -> [PackageInfo] { try packageStore.list() }
+    public func installPackage(_ path: String) throws(EngineRefusal) { try packageStore.install(path, frontend: frontend) }
+    public func uninstallPackage(_ name: String) throws(EngineRefusal) { try packageStore.uninstall(name, frontend: frontend) }
     public func checkLua(_ code: String) -> LuaProblem? { scripts.luaCheck(code) }
 
     /// Adds an entry to the error console, as a Lua error would, and tells the frontend
