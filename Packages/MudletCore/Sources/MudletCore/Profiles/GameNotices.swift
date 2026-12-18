@@ -1,0 +1,70 @@
+/// Which "new game text" notifications to show while the app is away, as each game's text comes: the phone's form of
+/// desktop Mudlet's taskbar flash, as Android's `GameNotices`. A game asks for the player's attention as desktop would
+/// flash (its "Notify on new data", a script's `alert()`, the game's bell); from then until the player comes back its
+/// one notice follows its unread count. Read and changed on the main thread, as the engine's calls come.
+@MainActor
+public final class GameNotices {
+    /// Show or update the game's notice; `latest` is its newest line, nil unless the player allows game text on
+    /// notifications.
+    public struct Show: Sendable, Hashable {
+        public var game: String
+        public var unread: Int
+        public var latest: String?
+
+        public init(game: String, unread: Int, latest: String?) {
+            self.game = game
+            self.unread = unread
+            self.latest = latest
+        }
+    }
+
+    private var away = false
+
+    // Each game that asked for attention since the app left, and the count its notice shows, nil before the first
+    private var noticed: [String: Int?] = [:]
+
+    public init() {}
+
+    /// The app left (`away`) or came back: coming back returns every game whose notice is to go, and each leaving
+    /// starts afresh.
+    public func appState(away: Bool) -> Set<String> {
+        self.away = away
+        let shown = Set(noticed.filter { $0.value != nil }.keys)
+        noticed.removeAll()
+        return away ? [] : shown
+    }
+
+    /// The game has `unread` lines the player has not seen, the newest `latest`; `attention` when it asks for the
+    /// player. `withText`: the player allows game text on notifications (`AppSetting.gameTextInNotifications`).
+    public func text(game: String, unread: Int, latest: String, attention: Bool, withText: Bool) -> Show? {
+        guard away else { return nil }
+        if attention && noticed[game] == nil {
+            noticed[game] = .some(nil)
+        }
+        guard let shown = noticed[game], shown != unread else { return nil }
+        noticed[game] = unread
+        let text = withText && !latest.allSatisfy(\.isWhitespace) ? latest : nil
+        return Show(game: game, unread: unread, latest: text)
+    }
+
+    /// The game closed: returns whether it had a notice, which goes with it.
+    public func closed(_ game: String) -> Bool {
+        noticed.removeValue(forKey: game).map { $0 != nil } ?? false
+    }
+}
+
+/// The names the app's notifications go by, which are stored names: iOS keeps the categories' settings, and a
+/// delivered notification's identifiers, across versions. The categories are Android's channels' ids.
+public enum GameNotificationNames {
+    /// A script's showNotification(), as Android's "tells" channel
+    public static let tellsCategory = "tells"
+    /// A game's unread lines while the app is away, as Android's "newText" channel
+    public static let newTextCategory = "newText"
+    /// The key of a notification's `userInfo` naming the game its tap brings to the front
+    public static let profileKey = "profile"
+
+    /// The one "new game text" notification of a game, replaced as its count changes
+    public static func newTextIdentifier(_ game: String) -> String {
+        "\(newTextCategory).\(game)"
+    }
+}

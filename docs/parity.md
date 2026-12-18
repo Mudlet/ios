@@ -30,6 +30,7 @@ Status is "not started", "in progress", "done" or "not on iOS" (with why).
 | ANSI colours and runs for the console renderer | `:app` `ui/AnsiText.kt` | not started | |
 | Settings model | `:app` `data/Settings.kt` | not started | |
 | Profile list logic | `:app` `ui/profiles/` | not started | |
+| Which "new game text" notifications show while the app is away, and the notifications' names | `:protocol` `GameNotices.kt`, `:engine-service` `EngineNotifications.kt` (channels) | done: posting them is not started | 9e9427083c |
 | Input history | `:app` `ui/game/` | not started | |
 | Script library, Lua field, Variables view and error console logic | `:app` `ui/scripts/ScriptTree.kt`, `LuaEditing.kt`, `ScriptItemsClient.kt`, `VariablesClient.kt`, `ErrorConsoleClient.kt`, `:protocol` `Variables.kt` | done | 9e94270 |
 
