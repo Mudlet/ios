@@ -40,6 +40,14 @@ class UITestCase: XCTestCase {
         }
     }
 
+    @MainActor
+    func screenshot(_ app: XCUIApplication, named name: String) {
+        let screenshot = XCTAttachment(screenshot: app.screenshot())
+        screenshot.name = name
+        screenshot.lifetime = .keepAlways
+        add(screenshot)
+    }
+
     /// The accessibility audit, less what the app does not decide: text a view cuts on purpose (the summaries of the
     /// listed games show their first lines only, their whole description a tap away), the contrast of a disabled
     /// control, which WCAG exempts, and the text size of the navigation bar, which UIKit caps. Each finding is logged
