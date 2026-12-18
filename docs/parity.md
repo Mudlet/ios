@@ -38,7 +38,6 @@ Status is "not started", "in progress", "done" or "not on iOS" (with why).
 | Server encodings | `:protocol` `ServerEncodings` | done | 9e9427083c |
 | Clear stored media | `:protocol` `MediaCache` | done | 9e9427083c |
 
-| Packages' interfaces on a phone | `:protocol` `PackageUi` (all but its `WindowLayout` test) | done | 9e9427083c |
 | Package manager: the repository's index, versions and downloads | `:app` `data/PackageRepository.kt` (all but its `HTTPS` fetch, which the app makes with URLSession) | done | 9e9427083c |
 | Package manager: the installed list and the repository's views | `:app` `ui/PackagesClient.kt`, `ui/PackageRepositoryClient.kt` | done | 9e9427083c |
 | Timestamps and lag | `:app` `ui/game/TimeStamps.kt` | done | 9e9427083c |

@@ -222,9 +222,6 @@ which holds here too. The port keeps Android's behaviour where a player could se
   `Profiles/GameNotices`, above): `SpeechEchoes` a game line and a script's speech of the same words, so the screen reader reads them once;
   `timeStamp` and `Lag` the desktop's timestamps and latency box; `LogNameFormat` how Mudlet names a game's logs;
   `ServerEncodings` the encodings `serverEncoding` takes; `MediaCache` the Lua of the desktop's "Clear stored media".
-
-- `MudletCore/Packages` holds `PackageUi`: which script windows and borders the app draws, leaving out those of
-  packages that declare no interface that fits a phone, unless the player shows them anyway.
 - `PackagesClient` keeps the profile's packages as the package manager shows them: the list as `packages()` last gave
   it, asked again on `packagesChanged`, and each install until `packageInstalled` answers it. The engine answers each
   call at once, so there is nothing pending as on Android: a refusal is thrown at the call and told as a
