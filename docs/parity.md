@@ -22,7 +22,7 @@ Status is "not started", "in progress", "done" or "not on iOS" (with why).
 | Area | Android | Status | Android commit |
 |---|---|---|---|
 | Command suggestions, their session and pinned commands | `:suggest` | not started | |
-| Script windows' state and layout | `:protocol` `ScriptWindows`, `WindowLayout` | in progress: `ScriptWindows` in `Scripts/Windows`; `WindowLayout` not started | 9e94270 |
+| Script windows' state and layout | `:protocol` `ScriptWindows`, `WindowLayout` | done (`Scripts/Windows`: `ScriptWindows`, `WindowLayout`) | 9e94270 |
 | Packages' interfaces on a phone | `:protocol` `PackageUi` | done (`Scripts/Windows/PackageInterfaces.swift`) | 9e94270 |
 | Labels: style sheet, rich text, links, gauges | `:protocol` `LabelStyle`, `RichText`, `LabelLink`, `Gauge` | in progress: `LabelLink` and `Gauge` in `Scripts/Windows`; `LabelStyle` and `RichText` not started | 9e94270 |
 | Button bars, button style, commands' menu | `:protocol` `ButtonBarLayout`, `ButtonStyle`, `CommandMenu` | not started | |

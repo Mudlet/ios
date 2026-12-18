@@ -108,7 +108,12 @@ among the labels (`Gauge`, read from its labels' sizes for VoiceOver where Mudle
 `LabelLink` says who follows a label's link: the browser for a web link, else the engine. `drawn(shownAnyway:largeWindow:)`
 leaves out the windows and borders of packages that do not declare an interface fitting a phone (Android's
 `docs/architecture.md`, "Packages' interfaces on a phone"), which scripts still see as drawn; `compactMainWindow` is
-Mudlet's size class that decides it.
+Mudlet's size class that decides it. `WindowLayout.of(_:_:)` places the console and the windows in the game area's
+points (Android's `WindowLayout.kt`): fitted, the main window's area scaled as on the desktop, docks beside it;
+stacked, the top and bottom borders above and below a console as wide as the screen and the sides' consoles and maps
+as pages; with what to tell Mudlet (`mainWindowSize`, `placements`, `device`) as though every window were drawn.
+`CharWidth` narrows Mudlet's character width down from the grids `mainArea` gives, which sets the scale. Unlike
+Android's, a scroll box's content is not capped: SwiftUI has no limit like Compose's `Constraints`.
 
 `MudletCoreTesting`'s `FakeScripts` is a profile's items and variables for the fake engine: it adds, edits, switches,
 moves, deletes and searches them as THeadlessSession does, as far as the library tells the difference, and

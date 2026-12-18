@@ -50,15 +50,24 @@ public struct ScriptWindows: Sendable, Hashable {
     public var labels: [String: LabelInfo]
     public var textBoxes: [String: TextBoxInfo]
     public var mainArea: MainArea?
+    /// Mudlet's character width in the main console, as the grids of mainArea bound it
+    public var charWidth: CharWidth?
 
     public init(
         windows: [ScriptWindowInfo] = [], labels: [String: LabelInfo] = [:], textBoxes: [String: TextBoxInfo] = [:],
-        mainArea: MainArea? = nil
+        mainArea: MainArea? = nil, charWidth: CharWidth? = nil
     ) {
         self.windows = windows
         self.labels = labels
         self.textBoxes = textBoxes
         self.mainArea = mainArea
+        self.charWidth = charWidth
+    }
+
+    /// IFrontend.mainArea, which also narrows down Mudlet's character width
+    public mutating func mainAreaChanged(_ area: MainArea) {
+        mainArea = area
+        charWidth = CharWidth.after(charWidth, area)
     }
 
     /// IFrontend.windows: everything whole, so what a window gone held goes with it
@@ -171,5 +180,34 @@ public enum LabelLink: Sendable, Hashable {
         let href = trimmed(link)
         guard let colon = href.firstIndex(of: ":"), colon > href.startIndex else { return nil }
         return href[..<colon].lowercased()
+    }
+}
+
+/// The width of a character of Mudlet's main console in its pixels: more than low and at most high. A grid of columns
+/// in a text area textW wide says it is in (textW / (columns + 1), textW / columns], and each mainArea narrows that
+/// down, until one that does not fit says the font changed
+public struct CharWidth: Sendable, Hashable {
+    public var low: Double
+    public var high: Double
+
+    public init(_ low: Double, _ high: Double) {
+        self.low = low
+        self.high = high
+    }
+
+    public var estimate: Double { (low + high) / 2 }
+
+    // Mudlet never makes the grid narrower than this, so a grid at the floor says nothing of the font
+    static let minColumns = 40
+
+    public static func after(_ known: CharWidth?, _ area: MainArea) -> CharWidth? {
+        let columns = area.grid.width
+        let textW = Double(area.textRect.width)
+        guard columns > minColumns, textW > 0 else { return known }
+        let sample = CharWidth(textW / Double(columns + 1), textW / Double(columns))
+        guard let known else { return sample }
+        let low = max(known.low, sample.low)
+        let high = min(known.high, sample.high)
+        return low < high ? CharWidth(low, high) : sample
     }
 }
