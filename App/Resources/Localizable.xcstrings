@@ -205,6 +205,18 @@
         }
       }
     },
+    "windowsFollowLink" : {
+      "comment" : "VoiceOver's action on a line of a script's window that follows a link in it; the link's tool tip, or its text",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Follow link: %@"
+          }
+        }
+      }
+    },
     "windowsGaugePercent" : {
       "comment" : "VoiceOver's value of a script's gauge, such as health, as a percentage",
       "extractionState" : "manual",

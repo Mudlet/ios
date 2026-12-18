@@ -15,7 +15,7 @@ struct ConsoleWindowView: View {
                 ScrollView {
                     LazyVStack(alignment: .leading, spacing: 0) {
                         ForEach(Array(rows.enumerated()), id: \.offset) { index, row in
-                            Text(Self.attributed(row))
+                            ConsoleRowView(session: session, window: window.name, row: row)
                                 .font(.system(size: window.fontSize > 0 ? window.fontSize : 13, design: .monospaced))
                                 .frame(maxWidth: .infinity, alignment: .leading)
                                 .id(index)
@@ -36,6 +36,9 @@ struct ConsoleWindowView: View {
         .accessibilityLabel(Text(verbatim: session.state.tabTitle(of: window) ?? window.dock?.title ?? window.name))
     }
 
+    /// The scheme of the URLs a row's links carry, which the row's own OpenURLAction takes, so that none leaves the app
+    static let linkScheme = "mudlet-console-link"
+
     /// A row's text in its runs' colours and attributes; a run's background of -1 is the window's own
     static func attributed(_ row: WindowText.Row) -> AttributedString {
         var text = AttributedString(row.text)
@@ -55,8 +58,71 @@ struct ConsoleWindowView: View {
                     .stronglyEmphasized)
             }
             if run.attributes.contains(.strikeOut) { text[range].strikethroughStyle = Text.LineStyle.single }
+            if run.link != 0 { text[range].link = URL(string: "\(Self.linkScheme):\(run.link)") }
         }
         return text
+    }
+}
+
+/// A row of a script's console: its text, whose links a tap follows and a long press opens the menu of, and which
+/// VoiceOver offers as actions, as the link is too small a target to touch by itself. The engine is asked about each
+/// link as the row shows, as a followed link turns visited and comes as new text
+struct ConsoleRowView: View {
+    let session: ScriptWindowsSession
+    let window: String
+    let row: WindowText.Row
+
+    var body: some View {
+        let ids = Array(Set(row.runs.map(\.link).filter { $0 != 0 })).sorted()
+        let links = ids.compactMap { id in session.link(window: window, id: id).map { (id, $0) } }
+        Text(ConsoleWindowView.attributed(row))
+            .environment(
+                \.openURL,
+                OpenURLAction { url in
+                    guard url.scheme == ConsoleWindowView.linkScheme,
+                        let id = Int(url.absoluteString.split(separator: ":").last ?? "")
+                    else { return .discarded }
+                    if links.first(where: { $0.0 == id })?.1.disabled != true {
+                        session.followLink(window: window, id: id)
+                    }
+                    return .handled
+                }
+            )
+            .contextMenu {
+                ForEach(links.filter { $0.1.menu }, id: \.0) { id, link in
+                    Section {
+                        ForEach(Array(link.items.enumerated()), id: \.offset) { index, item in
+                            if !item.separator {
+                                Button {
+                                    session.followLink(window: window, id: id, item: index)
+                                } label: {
+                                    Text(verbatim: item.label)
+                                }
+                                .disabled(!item.enabled)
+                            }
+                        }
+                    } header: {
+                        Text(verbatim: link.menuTitle)
+                    }
+                }
+            }
+            .accessibilityActions {
+                ForEach(links.filter { !$0.1.disabled }, id: \.0) { id, link in
+                    Button {
+                        session.followLink(window: window, id: id)
+                    } label: {
+                        Text(.windowsFollowLink(link.tooltip.isEmpty ? Self.text(of: id, in: row) : link.tooltip))
+                    }
+                }
+            }
+    }
+
+    /// What of the row the link's runs hold
+    static func text(of id: Int, in row: WindowText.Row) -> String {
+        let utf16 = Array(row.text.utf16)
+        return row.runs.filter { $0.link == id && $0.start >= 0 && $0.start + $0.length <= utf16.count }
+            .map { String(decoding: utf16[$0.start..<($0.start + $0.length)], as: UTF16.self) }
+            .joined()
     }
 }
 
