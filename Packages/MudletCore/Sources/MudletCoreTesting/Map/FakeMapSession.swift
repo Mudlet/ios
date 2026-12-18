@@ -3,8 +3,8 @@ import MudletCore
 
 /// What a FakeEngine does with its FakeMap: the app's own map (IEngine.setAppMapSize, IFrontend.appMap), drawn as a
 /// PNG of squares and lines with the MapViewInfo Mudlet would give it, moved, zoomed and centred as asked, and the
-/// rooms' queries and edits, the map the game offers and its download, and map files loaded and saved. The mapper
-/// window's map is not modelled: what asks for it throws, as the fake's other unmodelled calls do.
+/// rooms' queries and edits, the map the game offers and its download, and map files loaded and saved; and the
+/// mapper window's map (IEngine.setMapScale, IFrontend.map), a view of its own, drawn while showMapper places one.
 @MainActor
 public final class FakeMapSession {
     public var map: FakeMap
@@ -14,33 +14,41 @@ public final class FakeMapSession {
     public private(set) var viewOnly = true
 
     /// Rooms across the frame's narrow side, as Mudlet's map starts and keeps it
-    public static let startZoom = 9.0
+    nonisolated public static let startZoom = 9.0
     public static let minZoom = 3.0
     public static let maxZoom = 30.0
 
     var frontend: () -> (any IFrontend)? = { nil }
 
-    private var size = Size.zero
-    private var scale = 1.0
-    private var area = 0
-    private var level = 0
-    private var centre = (x: 0.0, y: 0.0)
-    private var zoom = startZoom
-    private var following = true
-    private var moved: Int64 = 0
+    // What one of the two maps shows: its size, which none draws, the scale its PNG is drawn at, and where it looks
+    private struct View {
+        var size = Size.zero
+        var scale = 1.0
+        var area = 0
+        var level = 0
+        var centre = (x: 0.0, y: 0.0)
+        var zoom = FakeMapSession.startZoom
+        var following = true
+        var moved: Int64 = 0
+
+        var roomSize: Double { Double(min(size.width, size.height)) / zoom }
+    }
+
+    private var views: [MapTarget: View] = [.app: View(), .mapper: View()]
 
     public init(map: FakeMap = .demo) {
         self.map = map
-        followPlayerNow()
+        followPlayerNow(.app)
+        followPlayerNow(.mapper)
     }
 
     // MARK: The view
 
     func setAppMapSize(_ size: Size, scale: Double) throws(EngineRefusal) {
         guard scale >= 1, scale <= EngineLimits.maxAppMapScale else { throw EngineRefusal("scale out of range") }
-        let stopping = size.isEmpty && !self.size.isEmpty
-        self.size = size.isEmpty ? .zero : size
-        self.scale = scale
+        let stopping = size.isEmpty && !(views[.app]?.size.isEmpty ?? true)
+        views[.app]?.size = size.isEmpty ? .zero : size
+        views[.app]?.scale = scale
         if stopping {
             frontend()?.appMap(nil)
         } else {
@@ -48,60 +56,92 @@ public final class FakeMapSession {
         }
     }
 
-    func moveMap(_ target: MapTarget, pan: Point, zoom by: Double, about: Point, seq: Int64) throws(EngineRefusal) {
-        try appOnly(target)
-        guard !size.isEmpty else { throw EngineRefusal("no map is drawn") }
-        guard by > 0, by.isFinite, pan.x.isFinite, pan.y.isFinite else { throw EngineRefusal("not a move") }
-        var cell = roomSize
-        centre.x -= pan.x / cell
-        centre.y += pan.y / cell
-        let mx = centre.x + (about.x - Double(size.width) / 2) / cell
-        let my = centre.y - (about.y - Double(size.height) / 2) / cell
-        zoom = min(max(zoom / by, Self.minZoom), Self.maxZoom)
-        cell = roomSize
-        centre.x = mx - (about.x - Double(size.width) / 2) / cell
-        centre.y = my + (about.y - Double(size.height) / 2) / cell
-        if let here = map.rooms[map.player] {
-            following = following && abs(centre.x - Double(here.x)) < 1e-9 && abs(centre.y - Double(here.y)) < 1e-9
+    /// A script's mapper window placed at size, in its pixels, as Mudlet shows one; none hides it, which sends no more
+    /// of its map
+    public func showMapper(_ size: Size?) {
+        let hiding = size == nil && !(views[.mapper]?.size.isEmpty ?? true)
+        views[.mapper]?.size = size ?? .zero
+        if hiding {
+            frontend()?.map(nil)
+        } else {
+            draw()
         }
-        moved = seq
+    }
+
+    func setMapScale(_ scale: Double, density: Double) throws(EngineRefusal) {
+        guard scale >= 1, scale <= EngineLimits.maxMapScale, density >= 1, density <= EngineLimits.maxAppMapScale else {
+            throw EngineRefusal("scale out of range")
+        }
+        views[.mapper]?.scale = scale
+        draw()
+    }
+
+    func moveMap(_ target: MapTarget, pan: Point, zoom by: Double, about: Point, seq: Int64) throws(EngineRefusal) {
+        guard var view = views[target], !view.size.isEmpty else { throw EngineRefusal("no map is drawn") }
+        guard by > 0, by.isFinite, pan.x.isFinite, pan.y.isFinite else { throw EngineRefusal("not a move") }
+        var cell = view.roomSize
+        view.centre.x -= pan.x / cell
+        view.centre.y += pan.y / cell
+        let mx = view.centre.x + (about.x - Double(view.size.width) / 2) / cell
+        let my = view.centre.y - (about.y - Double(view.size.height) / 2) / cell
+        view.zoom = min(max(view.zoom / by, Self.minZoom), Self.maxZoom)
+        cell = view.roomSize
+        view.centre.x = mx - (about.x - Double(view.size.width) / 2) / cell
+        view.centre.y = my + (about.y - Double(view.size.height) / 2) / cell
+        if let here = map.rooms[map.player] {
+            view.following = view.following && abs(view.centre.x - Double(here.x)) < 1e-9
+                && abs(view.centre.y - Double(here.y)) < 1e-9
+        }
+        view.moved = seq
+        views[target] = view
         draw()
     }
 
     func followPlayer(_ target: MapTarget) throws(EngineRefusal) {
-        try appOnly(target)
-        followPlayerNow()
+        followPlayerNow(target)
         draw()
     }
 
     func showRoom(_ target: MapTarget, room: Int) throws(EngineRefusal) {
-        try appOnly(target)
         guard let shown = map.rooms[room] else { throw EngineRefusal("no room \(room)") }
-        area = shown.area
-        level = shown.z
-        centre = (Double(shown.x), Double(shown.y))
-        following = room == map.player
+        views[target]?.area = shown.area
+        views[target]?.level = shown.z
+        views[target]?.centre = (Double(shown.x), Double(shown.y))
+        views[target]?.following = room == map.player
         draw()
     }
 
     func showMapLevel(_ target: MapTarget, level: Int) throws(EngineRefusal) {
-        try appOnly(target)
-        guard levels(of: area).contains(level) else { throw EngineRefusal("no level \(level)") }
-        self.level = level
-        following = false
+        guard let area = views[target]?.area, levels(of: area).contains(level) else {
+            throw EngineRefusal("no level \(level)")
+        }
+        views[target]?.level = level
+        views[target]?.following = false
         draw()
     }
 
     func showMapArea(_ target: MapTarget, area: Int) throws(EngineRefusal) {
-        try appOnly(target)
         guard let first = map.rooms.values.filter({ $0.area == area }).min(by: { $0.id < $1.id }) else {
             throw EngineRefusal("no area \(area)")
         }
-        self.area = area
-        level = first.z
-        centre = (Double(first.x), Double(first.y))
-        following = false
+        views[target]?.area = area
+        views[target]?.level = first.z
+        views[target]?.centre = (Double(first.x), Double(first.y))
+        views[target]?.following = false
         draw()
+    }
+
+    /// A press, release or move on that map does nothing here; a double-click on a room walks there, as on the desktop
+    func pointer(_ target: MapTarget, event: PointerEvent) throws(EngineRefusal) {
+        guard let frame = frame(target), let view = frame.view else { throw EngineRefusal("no map is drawn") }
+        guard event.kind == .doubleClick else { return }
+        let half = view.roomSize / 2
+        guard
+            let room = view.rooms.first(where: {
+                abs($0.position.x - event.position.x) <= half && abs($0.position.y - event.position.y) <= half
+            }), room.id != map.player
+        else { return }
+        try walkToRoom(room.id)
     }
 
     func setMapViewOnly(_ viewOnly: Bool) {
@@ -124,7 +164,7 @@ public final class FakeMapSession {
         guard map.path(to: room) != nil else { throw EngineRefusal("no path to room \(room)") }
         walks.append(room)
         map.player = room
-        followPlayerNow()
+        playerMoved()
         draw()
     }
 
@@ -216,7 +256,7 @@ public final class FakeMapSession {
     func setPlayerRoom(_ room: Int) throws(EngineRefusal) {
         guard map.rooms[room] != nil else { throw EngineRefusal("no room \(room)") }
         map.player = room
-        followPlayerNow()
+        playerMoved()
         draw()
     }
 
@@ -332,33 +372,36 @@ public final class FakeMapSession {
 
     // MARK: Drawing
 
-    /// A room's cell in the frame's pixels
-    private var roomSize: Double { Double(min(size.width, size.height)) / zoom }
-
-    private func appOnly(_ target: MapTarget) throws(EngineRefusal) {
-        if target == .mapper { throw EngineRefusal("the fake engine has no mapper window") }
-    }
-
     private func editing() throws(EngineRefusal) {
         if viewOnly { throw EngineRefusal("the map is not being edited") }
     }
 
-    private func followPlayerNow() {
+    private func followPlayerNow(_ target: MapTarget) {
         guard let here = map.rooms[map.player] else { return }
-        area = here.area
-        level = here.z
-        centre = (Double(here.x), Double(here.y))
-        following = true
+        views[target]?.area = here.area
+        views[target]?.level = here.z
+        views[target]?.centre = (Double(here.x), Double(here.y))
+        views[target]?.following = true
+    }
+
+    // Both maps follow the player to another room, as the desktop's views do, but for one moved away from them
+    private func playerMoved() {
+        followPlayerNow(.app)
+        followPlayerNow(.mapper)
     }
 
     private func levels(of area: Int) -> [Int] {
         Set(map.rooms.values.filter { $0.area == area }.map(\.z)).sorted()
     }
 
-    /// The frame as the engine would send it now, nil while none is asked for or the map has no rooms
-    public func frame() -> MapFrame? {
-        guard !size.isEmpty, !map.rooms.isEmpty else { return nil }
-        let cell = roomSize
+    /// The frame of that map as the engine would send it now, nil while none is asked for or the map has no rooms
+    public func frame(_ target: MapTarget = .app) -> MapFrame? {
+        guard let view = views[target], !view.size.isEmpty, !map.rooms.isEmpty else { return nil }
+        let size = view.size
+        let centre = view.centre
+        let area = view.area
+        let level = view.level
+        let cell = view.roomSize
         func place(_ room: FakeRoom) -> Point {
             Point(x: Double(size.width) / 2 + (Double(room.x) - centre.x) * cell, y: Double(size.height) / 2 - (Double(room.y) - centre.y) * cell)
         }
@@ -366,24 +409,29 @@ public final class FakeMapSession {
         let places = shown.map { MapRoomPlace(id: $0.id, position: place($0), name: $0.name) }.filter {
             $0.position.x >= -cell && $0.position.y >= -cell && $0.position.x <= Double(size.width) + cell && $0.position.y <= Double(size.height) + cell
         }
-        let view = MapViewInfo(
-            area: area, areaName: map.areas[area] ?? "", level: level, zoom: zoom, minZoom: Self.minZoom,
-            maxZoom: Self.maxZoom, following: following, playerRoom: map.player, roomSize: cell, moved: moved,
+        let info = MapViewInfo(
+            area: area, areaName: map.areas[area] ?? "", level: level, zoom: view.zoom, minZoom: Self.minZoom,
+            maxZoom: Self.maxZoom, following: view.following, playerRoom: map.player, roomSize: cell, moved: view.moved,
             rooms: places, levels: levels(of: area)
         )
-        var info = MapInfo()
+        var box = MapInfo()
         if let here = map.rooms[map.player] {
-            info = MapInfo(lines: [MapInfoLine(text: "\(here.name) (\(here.id)) in \(map.areas[here.area] ?? "")", bold: true, italic: false, color: "#ffffff")], background: "#000000", backgroundAlpha: 200)
+            box = MapInfo(lines: [MapInfoLine(text: "\(here.name) (\(here.id)) in \(map.areas[here.area] ?? "")", bold: true, italic: false, color: "#ffffff")], background: "#000000", backgroundAlpha: 200)
         }
-        return MapFrame(png: png(shown: shown, place: place, cell: cell), size: size, viewOnly: viewOnly, view: view, info: info)
+        let png = png(shown: shown, place: place, cell: cell, view: view)
+        return MapFrame(png: png, size: size, viewOnly: viewOnly, view: info, info: box)
     }
 
     private func draw() {
-        guard !size.isEmpty else { return }
-        frontend()?.appMap(frame())
+        if !(views[.app]?.size.isEmpty ?? true) { frontend()?.appMap(frame(.app)) }
+        if !(views[.mapper]?.size.isEmpty ?? true) { frontend()?.map(frame(.mapper)) }
     }
 
-    private func png(shown: [FakeRoom], place: (FakeRoom) -> Point, cell: Double) -> Data {
+    private func png(shown: [FakeRoom], place: (FakeRoom) -> Point, cell: Double, view: View) -> Data {
+        let size = view.size
+        let scale = view.scale
+        let area = view.area
+        let level = view.level
         var canvas = FakeCanvas(width: Int((Double(size.width) * scale).rounded()), height: Int((Double(size.height) * scale).rounded()))
         for room in shown {
             let from = place(room)
