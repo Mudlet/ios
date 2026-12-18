@@ -35,8 +35,13 @@ release) becomes a skill of its own, added to this list.
 - Before a commit: the lint and the tests for what changed. Formatting-only changes go in a commit of their own.
 - A new test must fail without the fix: run it on the base first. A green run proves nothing until it has been red.
 - Docs change with the code they describe. Keep a doc's facts true: run what it tells others to run.
+- Support the oldest iOS the toolchain allows. The deployment target is the highest of the floors Xcode and Qt set,
+  and nothing else: Qt 6.12 needs iOS 18 ([its iOS page](https://doc.qt.io/qt-6.12/ios.html)), while Xcode 27
+  deploys to iOS 15 ([Apple's table](https://developer.apple.com/support/xcode/)). Never raise it for a convenience:
+  an API newer than the target goes behind `if #available` with a fallback, or waits. A Qt choice that lowers the
+  floor is worth weighing against staying on Android's Qt.
 - Do not bump Qt, Xcode, the iOS deployment target or the Swift toolchain on their own: one pull request moves the
-  ones that are tied together, and says why.
+  ones that are tied together, and says which floor moved and why.
 - Changes Mudlet needs go upstream to Mudlet/Mudlet, and are carried here as patches until merged there. Each carried
   patch names its Mudlet/Mudlet pull request once it is open.
 - Mudlet desktop is the reference for anything a script or a game can see. Close a gap upstream or in the app's
