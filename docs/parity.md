@@ -66,6 +66,7 @@ Status is "not started", "in progress", "done" or "not on iOS" (with why).
 | Which "new game text" notifications show while the app is away, and the notifications' names | `:protocol` `GameNotices.kt`, `:engine-service` `EngineNotifications.kt` (channels) | done: posting them is not started | 9e9427083c |
 | Input history | `:app` `ui/game/` | not started | |
 | Script library, Lua field, Variables view and error console logic | `:app` `ui/scripts/ScriptTree.kt`, `LuaEditing.kt`, `ScriptItemsClient.kt`, `VariablesClient.kt`, `ErrorConsoleClient.kt`, `:protocol` `Variables.kt` | done | 9e94270 |
+| Profile archive and copy (backup, to and from desktop) | `:app` `data/ProfileArchive.kt`, `data/ProfileFolderCopy.kt` | done | 9e9427083c |
 
 ## Features (Android's `docs/plan.md` lanes)
 
