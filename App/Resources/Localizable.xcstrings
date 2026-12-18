@@ -180,6 +180,42 @@
           }
         }
       }
+    },
+    "windowsClose" : {
+      "comment" : "VoiceOver's label of the close button of a script's window docked beside the game; the window's title",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Close %@"
+          }
+        }
+      }
+    },
+    "windowsCommandLine" : {
+      "comment" : "VoiceOver's label of a script's command line in one of its windows; the window's name",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Command line of %@"
+          }
+        }
+      }
+    },
+    "windowsGaugePercent" : {
+      "comment" : "VoiceOver's value of a script's gauge, such as health, as a percentage",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld percent"
+          }
+        }
+      }
     }
   },
   "version" : "1.0"
