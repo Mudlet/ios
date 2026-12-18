@@ -1,0 +1,191 @@
+name: Engine
+
+# libmudlet for iOS: Mudlet's dependencies (scripts/build-mudlet-deps.sh) and Mudlet's core (scripts/build-libmudlet.sh)
+# cross-compiled for the device (arm64) and the simulator (x86_64, the only simulator Qt for iOS is built for), each
+# staged as the artifact libmudlet-ios-<platform>: static libraries, THeadlessSession.h and libmudlet.cmake.
+# The dependencies are cached under the script's hash and Xcode's version, and the staged libmudlet under the Mudlet
+# commit and every script and patch that went into it, so a change elsewhere does not build Mudlet again.
+# A failure is also an annotation with the end of its log, readable through the check run's annotations.
+on:
+  push:
+    branches: [main]
+  pull_request:
+    paths:
+      - 'Engine/**'
+      - 'scripts/**'
+      - '.github/workflows/engine.yml'
+  schedule:
+    # Nightly against Mudlet's latest development, which pull requests build only when their scripts change
+    - cron: '17 3 * * *'
+  workflow_dispatch:
+    inputs:
+      mudlet-ref:
+        description: Mudlet/Mudlet branch, tag or full commit SHA to build
+        type: string
+        default: development
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+defaults:
+  run:
+    shell: bash
+
+env:
+  MUDLET_REF: ${{ inputs.mudlet-ref || 'development' }}
+
+jobs:
+  lint:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - name: ShellCheck and pyflakes
+        run: |
+          pip install -q shellcheck-py==0.11.0.1 pyflakes==3.4.0
+          shellcheck -x scripts/*.sh
+          python3 -m pyflakes scripts/*.py
+
+  libmudlet:
+    strategy:
+      fail-fast: false
+      matrix:
+        platform: [device, simulator]
+    runs-on: macos-26
+    timeout-minutes: 150
+    env:
+      IOS_PLATFORM: ${{ matrix.platform }}
+      # The runner is the job's alone: all three of its cores
+      JOBS: 3
+      CCACHE_DIR: ${{ github.workspace }}/.ccache
+      CCACHE_MAXSIZE: 800M
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/checkout@v7
+        with:
+          repository: Mudlet/Mudlet
+          ref: ${{ env.MUDLET_REF }}
+          path: mudlet
+
+      - id: tools
+        name: Xcode, Ninja, ccache and Lua
+        run: |
+          # Qt 6.12.0 for iOS is built with the iOS 26 SDK
+          sdk=$(xcrun --sdk iphoneos --show-sdk-version)
+          if [ "${sdk%%.*}" -lt 26 ]; then
+            echo "::error::Xcode $(xcodebuild -version | head -n 1) has the iOS $sdk SDK; Qt 6.12.0 needs iOS 26's"
+            exit 1
+          fi
+          # lua writes the translation statistics that mudlet.qrc embeds
+          brew install --quiet ninja ccache lua > /dev/null
+          {
+            echo "xcode=$(xcodebuild -version | head -n 1 | tr -d ' ')"
+            echo "mudlet=$(git -C mudlet rev-parse HEAD)"
+          } >> "$GITHUB_OUTPUT"
+
+      - name: Qt
+        run: |
+          scripts/install-qt.sh "$RUNNER_TEMP/Qt" | tee "$RUNNER_TEMP/qt.log"
+          tail -n 2 "$RUNNER_TEMP/qt.log" >> "$GITHUB_ENV"
+
+      - name: Restore libmudlet
+        id: libmudlet-cache
+        uses: actions/cache/restore@v6
+        with:
+          path: out
+          key: libmudlet-ios-${{ matrix.platform }}-${{ steps.tools.outputs.mudlet }}-${{ steps.tools.outputs.xcode }}-${{ hashFiles('scripts/*.sh', 'scripts/*.py', 'scripts/mudlet-patches/**') }}
+
+      # restore and save are separate steps so the prefix is kept even when Mudlet then fails to build
+      - name: Restore dependencies
+        if: steps.libmudlet-cache.outputs.cache-hit != 'true'
+        id: deps-cache
+        uses: actions/cache/restore@v6
+        with:
+          path: deps
+          key: mudlet-deps-ios-${{ matrix.platform }}-${{ steps.tools.outputs.xcode }}-${{ hashFiles('scripts/build-mudlet-deps.sh', 'scripts/ios-platform.sh') }}
+
+      - name: Build dependencies
+        if: steps.libmudlet-cache.outputs.cache-hit != 'true' && steps.deps-cache.outputs.cache-hit != 'true'
+        run: scripts/build-mudlet-deps.sh deps
+
+      - name: Save dependencies
+        if: steps.libmudlet-cache.outputs.cache-hit != 'true' && steps.deps-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v6
+        with:
+          path: deps
+          key: ${{ steps.deps-cache.outputs.cache-primary-key }}
+
+      - name: Restore ccache
+        if: steps.libmudlet-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/restore@v6
+        with:
+          path: .ccache
+          key: ccache-libmudlet-ios-${{ matrix.platform }}-${{ github.run_id }}
+          restore-keys: ccache-libmudlet-ios-${{ matrix.platform }}-
+
+      - name: Build libmudlet
+        if: steps.libmudlet-cache.outputs.cache-hit != 'true'
+        run: |
+          ccache -z > /dev/null
+          scripts/build-libmudlet.sh mudlet build deps out 2>&1 | tee "$RUNNER_TEMP/libmudlet.log"
+          echo "ccache $(ccache --show-stats | grep -m1 'Hits:')"
+
+      # Only main and the nightly keep a compiler cache: a pull request's could serve only that pull request
+      - name: Save ccache
+        if: ${{ steps.libmudlet-cache.outputs.cache-hit != 'true' && !cancelled() && github.event_name != 'pull_request' }}
+        uses: actions/cache/save@v6
+        with:
+          path: .ccache
+          key: ccache-libmudlet-ios-${{ matrix.platform }}-${{ github.run_id }}
+
+      - name: Save libmudlet
+        if: steps.libmudlet-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v6
+        with:
+          path: out
+          key: ${{ steps.libmudlet-cache.outputs.cache-primary-key }}
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: libmudlet-ios-${{ matrix.platform }}
+          path: out
+          if-no-files-found: error
+          retention-days: 14
+
+      # The check run's annotations carry what failed, for readers who cannot open the job's log
+      - name: Annotate the failure
+        if: failure()
+        run: |
+          annotate() { # title file
+            [ -s "$2" ] || return 0
+            echo "::error title=$1::$(sed 's/%/%25/g; s/\r//g' "$2" | awk '{ printf "%s%%0A", $0 }')"
+          }
+          log=$RUNNER_TEMP/libmudlet.log
+          if [ -f "$log" ]; then
+            grep -E -m 25 '(error|fatal error):|CMake Error|FAILED:' "$log" > "$RUNNER_TEMP/errors.txt" || true
+            annotate "libmudlet ($IOS_PLATFORM): first errors" "$RUNNER_TEMP/errors.txt"
+            tail -n 40 "$log" > "$RUNNER_TEMP/tail.txt"
+            annotate "libmudlet ($IOS_PLATFORM): end of the log" "$RUNNER_TEMP/tail.txt"
+          fi
+
+      - name: Summary
+        if: always()
+        env:
+          FROM_CACHE: ${{ steps.libmudlet-cache.outputs.cache-hit }}
+        run: |
+          # shellcheck disable=SC2016 # the backticks in git's --format are Markdown
+          {
+            echo "### libmudlet for iOS ($IOS_PLATFORM)"
+            echo
+            echo "Mudlet/Mudlet \`$MUDLET_REF\` at $(git -C mudlet log -1 --format='[`%h`](https://github.com/Mudlet/Mudlet/commit/%H) %s' 2>/dev/null || echo '(not checked out)')"
+            echo
+            if [ "$FROM_CACHE" = true ]; then echo "libmudlet came from the cache: an earlier run built this commit."; echo; fi
+            if [ -f out/size-report.md ]; then cat out/size-report.md; else echo "No size report: the build did not finish."; fi
+            echo
+            sed 's/^/    /' out/versions.txt 2>/dev/null || sed 's/^/    /' deps/versions.txt 2>/dev/null || true
+          } >> "$GITHUB_STEP_SUMMARY"

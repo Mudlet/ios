@@ -20,6 +20,12 @@ and run each one before writing it down.
   -jobs 2`: the same tests on the iOS Simulator, as they ship. Needs Xcode on macOS; CI's macOS job runs it on the
   newest iPhone simulator it has (`.github/scripts/newest-iphone.py` picks it from `xcrun simctl list devices available
   --json`).
+- Engine scripts' lint, on Linux or a Mac (`pip install shellcheck-py pyflakes`):
+  `shellcheck -x scripts/*.sh && python3 -m pyflakes scripts/*.py`
+- The engine's sources, fetched and checked against their sha256s, on Linux or a Mac:
+  `FETCH_ONLY=1 scripts/build-mudlet-deps.sh /tmp/deps`
+- libmudlet for iOS, on a Mac with Xcode 26 only: the four commands in `CONTRIBUTING.md`, "Building the engine"; CI
+  runs them in `.github/workflows/engine.yml`.
 
 Xcode, `xcodebuild` and the Simulator run only on macOS. On Linux, run what does not need them (scripts, lint, tests
 of plain Swift or C++ code), and say in the pull request what was left for CI or a Mac.
@@ -72,5 +78,13 @@ release) becomes a skill of its own, added to this list.
 
 ## Traps (do not fix)
 
-Each looks wrong and is not. None yet: add each as it is found, with what breaks without it and what, if anything,
-catches its removal.
+Each looks wrong and is not. Add each as it is found, with what breaks without it and what, if anything, catches its
+removal.
+
+- The engine's simulator build is x86_64 alone, never arm64, though every Mac CI uses is Apple silicon: Qt 6.12.0 for
+  iOS has no arm64 simulator slice, so an arm64 simulator link finds none of Qt. The simulator runs it under Rosetta.
+  `scripts/ios-platform.sh` sets it for every engine script.
+- The engine deploys to iOS 18.0, not lower: Qt 6.12.0's objects are built for iOS 18.0 (their `LC_BUILD_VERSION`),
+  and a link for 17 only warns, then fails on a device running 17 where Qt calls what 17 lacks.
+- `scripts/build-mudlet-deps.sh` builds PCRE2 10.47, not the newest: it is the one Qt 6.12.0 bundles, and a static
+  link keeps one of the `_pcre2_ckd_smul` both define. Move it with Qt.
