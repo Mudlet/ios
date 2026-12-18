@@ -16,8 +16,9 @@ ios_modules=(qt5compat qtmultimedia qtspeech)
 # moc and rcc in qtbase; lrelease, for Mudlet's translations, in qttools, and it links QtQml from qtdeclarative
 host_archives=(qtbase qtdeclarative qttools)
 
-dir=$(realpath -m "${1:?usage: $0 <dir>}")
-mkdir -p "$dir"
+# macOS's realpath has no -m
+mkdir -p "${1:?usage: $0 <dir>}"
+dir=$(cd "$1" && pwd)
 
 venv=$dir/.aqt-$aqtinstall_version
 if [ ! -x "$venv/bin/aqt" ]; then

@@ -90,7 +90,7 @@ jobs:
 
       - name: Qt
         run: |
-          scripts/install-qt.sh "$RUNNER_TEMP/Qt" | tee "$RUNNER_TEMP/qt.log"
+          scripts/install-qt.sh "$RUNNER_TEMP/Qt" 2>&1 | tee "$RUNNER_TEMP/qt.log"
           tail -n 2 "$RUNNER_TEMP/qt.log" >> "$GITHUB_ENV"
 
       - name: Restore libmudlet
@@ -111,7 +111,7 @@ jobs:
 
       - name: Build dependencies
         if: steps.libmudlet-cache.outputs.cache-hit != 'true' && steps.deps-cache.outputs.cache-hit != 'true'
-        run: scripts/build-mudlet-deps.sh deps
+        run: scripts/build-mudlet-deps.sh deps 2>&1 | tee "$RUNNER_TEMP/deps.log"
 
       - name: Save dependencies
         if: steps.libmudlet-cache.outputs.cache-hit != 'true' && steps.deps-cache.outputs.cache-hit != 'true'
@@ -165,13 +165,14 @@ jobs:
             [ -s "$2" ] || return 0
             echo "::error title=$1::$(sed 's/%/%25/g; s/\r//g' "$2" | awk '{ printf "%s%%0A", $0 }')"
           }
-          log=$RUNNER_TEMP/libmudlet.log
-          if [ -f "$log" ]; then
+          for what in qt deps libmudlet; do
+            log=$RUNNER_TEMP/$what.log
+            [ -f "$log" ] || continue
             grep -E -m 25 '(error|fatal error):|CMake Error|FAILED:' "$log" > "$RUNNER_TEMP/errors.txt" || true
-            annotate "libmudlet ($IOS_PLATFORM): first errors" "$RUNNER_TEMP/errors.txt"
+            annotate "$what ($IOS_PLATFORM): first errors" "$RUNNER_TEMP/errors.txt"
             tail -n 40 "$log" > "$RUNNER_TEMP/tail.txt"
-            annotate "libmudlet ($IOS_PLATFORM): end of the log" "$RUNNER_TEMP/tail.txt"
-          fi
+            annotate "$what ($IOS_PLATFORM): end of the log" "$RUNNER_TEMP/tail.txt"
+          done
 
       - name: Summary
         if: always()
