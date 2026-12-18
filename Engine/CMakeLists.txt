@@ -36,7 +36,28 @@ if(IOS)
     # below)
     find_package(Qt6 REQUIRED COMPONENTS Multimedia TextToSpeech Svg)
     target_link_libraries(mudlet_enginehost PUBLIC Qt6::QOffscreenIntegrationPlugin Qt6::QSecureTransportBackendPlugin
-        Qt6::QDarwinMediaPlugin Qt6::QTextToSpeechDarwinPlugin Qt6::QJpegPlugin Qt6::QGifPlugin Qt6::QSvgPlugin)
+        Qt6::QFFmpegMediaPlugin Qt6::QTextToSpeechDarwinPlugin Qt6::QJpegPlugin Qt6::QGifPlugin Qt6::QSvgPlugin)
+
+    # FFmpeg, which the FFmpeg backend calls: Qt for iOS ships it as dynamic XCFrameworks in lib/ffmpeg, which neither
+    # the plugin's CMake package nor its .prl links. Not qt_add_ios_ffmpeg_libraries(): it embeds them only through the
+    # Xcode generator's XCODE_EMBED_FRAMEWORKS, and this is a Ninja build, so the engine picks the platform's slice
+    # itself, to link here and to embed in mudlet_engine_target(). The slice is named as make-xcframework.py names its
+    # own.
+    if(CMAKE_OSX_SYSROOT MATCHES "[Ss]imulator")
+        set(ffmpeg_slice "ios-${CMAKE_OSX_ARCHITECTURES}-simulator")
+    else()
+        set(ffmpeg_slice "ios-${CMAKE_OSX_ARCHITECTURES}")
+    endif()
+    set(ffmpeg_dir "${QT6_INSTALL_PREFIX}/${QT6_INSTALL_LIBS}/ffmpeg")
+    set(MUDLET_FFMPEG_FRAMEWORKS "")
+    foreach(component avcodec avformat avutil swresample swscale)
+        set(framework "${ffmpeg_dir}/lib${component}.xcframework/${ffmpeg_slice}/lib${component}.framework")
+        if(NOT EXISTS "${framework}/lib${component}")
+            message(FATAL_ERROR "Qt for iOS has no ${framework}: the FFmpeg backend needs it")
+        endif()
+        list(APPEND MUDLET_FFMPEG_FRAMEWORKS "${framework}")
+    endforeach()
+    target_link_libraries(mudlet_enginehost PUBLIC ${MUDLET_FFMPEG_FRAMEWORKS})
 endif()
 
 # The engine as the Swift app reaches it (bridge/MudletBridge.h): its public face is that header alone, so what links
@@ -52,6 +73,19 @@ function(mudlet_engine_target target)
     target_link_libraries(${target} PRIVATE mudlet_bridge)
     if(IOS)
         set_target_properties(${target} PROPERTIES qt_no_entrypoint ON QT_DEFAULT_PLUGINS 0)
+        # An app carries FFmpeg's frameworks in its Frameworks/, where they say they are (@rpath/libavcodec.framework);
+        # scripts/build-engine.sh signs them
+        get_target_property(bundle ${target} MACOSX_BUNDLE)
+        if(bundle)
+            target_link_options(${target} PRIVATE "LINKER:-rpath,@executable_path/Frameworks")
+            foreach(framework IN LISTS MUDLET_FFMPEG_FRAMEWORKS)
+                get_filename_component(name "${framework}" NAME)
+                add_custom_command(TARGET ${target} POST_BUILD
+                    COMMAND ${CMAKE_COMMAND} -E copy_directory "${framework}"
+                        "$<TARGET_BUNDLE_DIR:${target}>/Frameworks/${name}"
+                    VERBATIM)
+            endforeach()
+        endif()
     elseif(CMAKE_SYSTEM_NAME STREQUAL "Linux")
         # As Mudlet links its runner: a distribution's qt6keychain needs Qt6DBus but has no search path; unlike a
         # RUNPATH, an RPATH finds it beside our Qt
