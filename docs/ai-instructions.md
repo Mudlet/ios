@@ -16,6 +16,10 @@ and run each one before writing it down.
 - `cd Packages/MudletCore && swift build --jobs 2 --build-tests && swift test --skip-build`: builds and tests
   MudletCore on Linux or macOS. Needs Swift 6.0 or later (on Linux, a toolchain from swift.org). CI runs it on both
   (`.github/workflows/core.yml`).
+- `cd Packages/MudletCore && xcodebuild test -scheme MudletCore-Package -destination 'id=<an iPhone simulator's UDID>'
+  -jobs 2`: the same tests on the iOS Simulator, as they ship. Needs Xcode on macOS; CI's macOS job runs it on the
+  newest iPhone simulator it has (`.github/scripts/newest-iphone.py` picks it from `xcrun simctl list devices available
+  --json`).
 
 Xcode, `xcodebuild` and the Simulator run only on macOS. On Linux, run what does not need them (scripts, lint, tests
 of plain Swift or C++ code), and say in the pull request what was left for CI or a Mac.
