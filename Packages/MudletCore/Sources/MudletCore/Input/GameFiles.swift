@@ -1,0 +1,50 @@
+import Foundation
+
+/// Files the player gives the game, copied where the engine can read them: a picked document or a dropped one may be
+/// another app's, readable only while its grant lasts, and a log folder's file may still be written to as it is shared.
+public enum GameFiles {
+    /// The replay the player picked, copied into `into` in place of earlier copies, which no replay plays from then
+    public static func copyPickedReplay(_ picked: URL, into: URL) throws -> URL {
+        try replaceContents(of: into)
+        let copy = into.appending(path: "replay.dat")
+        try FileManager.default.copyItem(at: picked, to: copy)
+        return copy
+    }
+
+    /// The saved replay `file` of a profile's log folder, copied into `into` in place of earlier copies, to share
+    public static func copySavedReplay(from folder: URL, file: String, into: URL) throws -> URL {
+        guard !file.isEmpty, !file.contains("/"), file != ".", file != ".." else { throw CocoaError(.fileReadNoSuchFile) }
+        let source = folder.appending(path: file)
+        try replaceContents(of: into)
+        let copy = into.appending(path: file)
+        try FileManager.default.copyItem(at: source, to: copy)
+        return copy
+    }
+
+    /// Each dropped file, with the name it was dropped under, copied into a folder of its own in `into`, in place of
+    /// the copies of earlier drops, whose events have run. `suffixes` name, by its type, a file with no usable name.
+    public static func copyDropped(_ files: [(url: URL, name: String)], into: URL, suffixes: [String?] = []) throws -> [URL] {
+        try? FileManager.default.removeItem(at: into)
+        return try files.enumerated().map { n, file in
+            let folder = into.appending(path: String(n), directoryHint: .isDirectory)
+            try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+            let suffix = n < suffixes.count ? suffixes[n] : nil
+            let copy = folder.appending(path: droppedName(file.name, suffix: suffix))
+            try FileManager.default.copyItem(at: file.url, to: copy)
+            return copy
+        }
+    }
+
+    // packageDrop and the packages that take a drop know a file by its suffix
+    static func droppedName(_ name: String, suffix: String?) -> String {
+        let last = name.split(separator: "/", omittingEmptySubsequences: false).last.map(String.init) ?? ""
+        if !last.trimmingCharacters(in: .whitespaces).isEmpty, last != ".", last != ".." { return last }
+        return suffix.map { "dropped.\($0)" } ?? "dropped"
+    }
+
+    private static func replaceContents(of folder: URL) throws {
+        let manager = FileManager.default
+        try manager.createDirectory(at: folder, withIntermediateDirectories: true)
+        for old in try manager.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil) { try manager.removeItem(at: old) }
+    }
+}
