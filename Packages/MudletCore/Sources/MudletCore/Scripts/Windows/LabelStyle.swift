@@ -789,7 +789,7 @@ extension LabelStyle {
     /// The number `value` is, times what `pixels` gives for the unit after it; nil where either has none
     private static func measure(_ value: String, _ pixels: (String) -> Double?) -> Double? {
         guard let (number, unit) = matchLength(scalars(string(trimWhitespace(scalars(value))).lowercased())),
-            let n = Double(number), let scale = pixels(unit)
+            let n = decimalDouble(number), let scale = pixels(unit)
         else { return nil }
         // Not multiplied, as a number of hundreds of digits is infinite, and that times 0 is not a number
         return scale == 0 ? 0 : bounded(n * scale)
@@ -1488,7 +1488,7 @@ public enum CssColor {
             var token = tokens[i]
             let percent = token.last == "%"
             if percent { token.removeLast() }
-            guard isNumber(token), let number = Double(string(token)) else { return nil }
+            guard isNumber(token), let number = decimalDouble(string(token)) else { return nil }
             numbers.append(percent ? number * ((kind == "rgb" || i != 0 ? 255.0 : 359.0) / 100.0) : number)
         }
         let (a, b, c) = (rounded(numbers[0]), rounded(numbers[1]), rounded(numbers[2]))
@@ -1801,7 +1801,7 @@ private func kotlinFloat(_ text: Scalars) -> Double? {
             while j < body.count && isDigit(body[j]) { (j, mantissa) = (j + 1, mantissa + 1) }
         }
         guard mantissa > 0 else { return nil }
-        if j == body.count { return Double(sign + string(body)) }
+        if j == body.count { return decimalDouble(sign + string(body)) }
         guard body[j] == "e" || body[j] == "E" else { return nil }
         j += 1
     }
@@ -1809,7 +1809,7 @@ private func kotlinFloat(_ text: Scalars) -> Double? {
     let exponent = j
     while j < body.count && isDigit(body[j]) { j += 1 }
     guard j > exponent, j == body.count else { return nil }
-    return Double(sign + string(body))
+    return decimalDouble(sign + string(body))
 }
 
 // Kotlin's `Double.toInt()`: towards zero, NaN to 0, and the ends of a 32-bit Int past them
@@ -1877,4 +1877,49 @@ extension Array where Element == Unicode.Scalar {
         }
         return nil
     }
+}
+
+/// text, a decimal number as Kotlin's toDouble() reads one, as a Double. Swift 6.4's Double(String) gives nil for a
+/// text of tens of thousands of digits, where Kotlin reads its value, so such a number is read again from its first 40
+/// significant digits and its exponent: past them a Double holds nothing more.
+func decimalDouble(_ text: String) -> Double? {
+    if let value = Double(text) { return value }
+    var rest = Substring(text)
+    var sign = ""
+    if let first = rest.first, first == "+" || first == "-" {
+        sign = String(first)
+        rest = rest.dropFirst()
+    }
+    let isDigit: (Character) -> Bool = { $0.isASCII && $0.isNumber }
+    let whole = rest.prefix(while: isDigit)
+    rest = rest.dropFirst(whole.count)
+    var fraction = Substring()
+    if rest.first == "." {
+        rest = rest.dropFirst()
+        fraction = rest.prefix(while: isDigit)
+        rest = rest.dropFirst(fraction.count)
+    }
+    guard !whole.isEmpty || !fraction.isEmpty else { return nil }
+    var exponent = 0
+    if let e = rest.first, e == "e" || e == "E" {
+        rest = rest.dropFirst()
+        var negative = false
+        if let s = rest.first, s == "+" || s == "-" {
+            negative = s == "-"
+            rest = rest.dropFirst()
+        }
+        let digits = rest.prefix(while: isDigit)
+        guard !digits.isEmpty else { return nil }
+        rest = rest.dropFirst(digits.count)
+        // Far past where a Double is 0 or infinite, so a longer exponent changes nothing
+        exponent = Int(digits.suffix(9)) ?? 0
+        if digits.dropLast(9).contains(where: { $0 != "0" }) { exponent = 999_999_999 }
+        if negative { exponent = -exponent }
+    }
+    guard rest.isEmpty else { return nil }
+    let significant = (whole + fraction).drop { $0 == "0" }
+    if significant.isEmpty { return Double(sign + "0") }
+    let kept = significant.prefix(40)
+    let scale = exponent - fraction.count + (significant.count - kept.count)
+    return Double(sign + kept + "e" + String(min(max(scale, -999_999), 999_999)))
 }

@@ -1110,3 +1110,25 @@ import Testing
         #expect(LabelStyle.parse("") == LabelStyle())
     }
 }
+
+// Numbers of any length, as Kotlin's toDouble() reads them, whatever Swift's Double(String) takes
+@Suite struct DecimalDoubleTests {
+    @Test func aNumberOfAnyLengthIsRead() {
+        let zeros = String(repeating: "0", count: 32 * 1024)
+        #expect(decimalDouble(zeros + "10") == 10)
+        #expect(decimalDouble("-" + zeros + "2.5") == -2.5)
+        #expect(decimalDouble("0." + zeros + "1e" + String(32 * 1024 + 1)) == 1)
+        #expect(decimalDouble(String(repeating: "1", count: 32 * 1024)) == .infinity)
+        #expect(decimalDouble("1" + String(repeating: "0", count: 400) + "e-400") == 1)
+        #expect(decimalDouble("1e99999999999999") == .infinity)
+        #expect(decimalDouble("-1e-99999999999999") == 0)
+        #expect(decimalDouble(".5") == 0.5)
+        #expect(decimalDouble("5.") == 5)
+    }
+
+    @Test func whatIsNoNumberStaysNone() {
+        for text in ["", ".", "e5", "1e", "1x", "+", "--1", "1e+"] {
+            #expect(decimalDouble(text) == nil, "\(text)")
+        }
+    }
+}
