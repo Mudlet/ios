@@ -1,0 +1,364 @@
+import MudletCore
+import SwiftUI
+import UniformTypeIdentifiers
+
+/// The profile's packages, as desktop's Package Manager shows them (Android's PackagesScreen): Installed, Explore and
+/// Updates, a search over the view shown, install from a file or from a web address, and each package's details,
+/// with Remove asked first. What the engine refuses shows with its reason, in English as Mudlet gives it.
+struct PackagesView: View {
+    let manager: PackageManager
+    let repository: PackageRepositoryBrowser<UIImage>
+    /// Where a picked file is copied for the engine to read, each in a folder of its own
+    let downloads: URL
+    @State private var view = PackagesTab.installed
+    @State private var query = ""
+    @State private var picking = false
+    @State private var askingURL = false
+    @State private var url = ""
+    @State private var removing: PackageInfo?
+    @Environment(\.dismiss) private var dismiss
+
+    enum PackagesTab: Hashable { case installed, explore, updates }
+
+    var body: some View {
+        NavigationStack {
+            List {
+                Section {
+                    Picker(selection: $view) {
+                        Text(.packagesInstalled).tag(PackagesTab.installed)
+                        Text(.packagesExplore).tag(PackagesTab.explore)
+                        Text(updatesTitle).tag(PackagesTab.updates)
+                    } label: {
+                        Text(.packagesView)
+                    }
+                    .pickerStyle(.segmented)
+                    .listRowBackground(Color.clear)
+                }
+                switch view {
+                case .installed: installed(manager.packages ?? [])
+                case .updates: installed(repository.updates(manager.packages))
+                case .explore: explore
+                }
+            }
+            .navigationTitle(Text(.packagesTitle))
+            .navigationBarTitleDisplayMode(.inline)
+            .searchable(text: $query, prompt: Text(.packagesSearchPrompt))
+            .refreshable {
+                manager.ask()
+                await repository.refresh()
+            }
+            .onChange(of: view) { query = "" }
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button {
+                        dismiss()
+                    } label: {
+                        Text(.packagesDone)
+                    }
+                }
+                ToolbarItem(placement: .primaryAction) {
+                    Menu {
+                        Button {
+                            picking = true
+                        } label: {
+                            Label {
+                                Text(.packagesInstallFile)
+                            } icon: {
+                                Image(systemName: "doc")
+                            }
+                        }
+                        Button {
+                            url = ""
+                            askingURL = true
+                        } label: {
+                            Label {
+                                Text(.packagesInstallURL)
+                            } icon: {
+                                Image(systemName: "link")
+                            }
+                        }
+                    } label: {
+                        Label {
+                            Text(.packagesInstall)
+                        } icon: {
+                            Image(systemName: "plus")
+                        }
+                    }
+                }
+            }
+            .navigationDestination(for: PackageInfo.self) { package in
+                PackageDetailView(package: package) { removing = package }
+            }
+        }
+        .fileImporter(isPresented: $picking, allowedContentTypes: [.item]) { result in
+            if case .success(let file) = result { install(file) }
+        }
+        .alert(Text(.packagesInstallURL), isPresented: $askingURL) {
+            TextField(text: $url) {
+                Text(.packagesURL)
+            }
+            .keyboardType(.URL)
+            .textInputAutocapitalization(.never)
+            .autocorrectionDisabled()
+            Button {
+                manager.install(from: url.trimmingCharacters(in: .whitespaces))
+            } label: {
+                Text(.packagesInstall)
+            }
+            Button(role: .cancel) {
+            } label: {
+                Text(.packagesCancel)
+            }
+        }
+        .confirmationDialog(
+            Text(.packagesRemoveTitle(removing.map(title) ?? "")),
+            isPresented: Binding(get: { removing != nil }, set: { if !$0 { removing = nil } }),
+            titleVisibility: .visible, presenting: removing
+        ) { package in
+            Button(role: .destructive) {
+                manager.uninstall(package.name)
+            } label: {
+                Text(.packagesRemove)
+            }
+        }
+        .safeAreaInset(edge: .bottom) {
+            PackageNoticeBar(manager: manager)
+        }
+        .onAppear { manager.ask() }
+        .task { await repository.open() }
+    }
+
+    private var updatesTitle: LocalizedStringResource {
+        let count = repository.updates(manager.packages).count
+        return count > 0 ? .packagesUpdatesCount(count) : .packagesUpdates
+    }
+
+    private func title(_ package: PackageInfo) -> String { package.title.isEmpty ? package.name : package.title }
+
+    private func found(_ texts: [String]) -> Bool {
+        let text = query.trimmingCharacters(in: .whitespaces)
+        return text.isEmpty
+            || texts.contains { $0.range(of: text, options: [.caseInsensitive, .diacriticInsensitive]) != nil }
+    }
+
+    @ViewBuilder
+    private func installed(_ packages: [PackageInfo]) -> some View {
+        Section {
+            ForEach(manager.installing, id: \.self) { file in
+                HStack {
+                    ProgressView()
+                    Text(verbatim: URL(fileURLWithPath: file).lastPathComponent)
+                }
+                .accessibilityElement(children: .combine)
+            }
+            ForEach(packages.filter { found([$0.name, $0.title, $0.description, $0.author]) }, id: \.self) { package in
+                NavigationLink(value: package) {
+                    PackageRow(
+                        title: title(package), name: package.name, version: package.version, author: package.author,
+                        description: package.description, icon: nil)
+                }
+                .swipeActions {
+                    Button(role: .destructive) {
+                        removing = package
+                    } label: {
+                        Label {
+                            Text(.packagesRemove)
+                        } icon: {
+                            Image(systemName: "trash")
+                        }
+                    }
+                }
+            }
+        }
+        if manager.packages?.isEmpty == true && manager.installing.isEmpty && view == .installed {
+            Text(.packagesNone).foregroundStyle(.secondary)
+        }
+    }
+
+    @ViewBuilder
+    private var explore: some View {
+        switch repository.state {
+        case .unread, .loading:
+            ProgressView()
+        case .unavailable:
+            Text(.packagesRepositoryUnavailable).foregroundStyle(.secondary)
+        case .ready:
+            ForEach(
+                (repository.index ?? []).filter { found([$0.name, $0.title, $0.description, $0.author]) }, id: \.self
+            ) { entry in
+                HStack(alignment: .top) {
+                    PackageRow(
+                        title: entry.title.isEmpty ? entry.name : entry.title, name: entry.name, version: entry.version,
+                        author: entry.author, description: entry.description, icon: repository.icons[entry.name])
+                    Spacer()
+                    repositoryButton(entry)
+                }
+                .task { await repository.iconShown(entry.name) }
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func repositoryButton(_ entry: RepositoryPackage) -> some View {
+        if repository.busy(entry.name) {
+            ProgressView()
+        } else {
+            switch repository.standing(entry, installed: manager.packages) {
+            case .available:
+                Button {
+                    Task { await repository.install(entry.name) }
+                } label: {
+                    Text(.packagesInstall)
+                }
+                .buttonStyle(.bordered)
+            case .update:
+                Button {
+                    Task { await repository.install(entry.name) }
+                } label: {
+                    Text(.packagesUpdate)
+                }
+                .buttonStyle(.borderedProminent)
+            case .installed:
+                Text(.packagesInstalledState).font(.footnote).foregroundStyle(.secondary)
+            }
+        }
+    }
+
+    // The picker's file is the app's only while it is open, and the engine cannot read it where it is: it is copied
+    // under its own name, which Mudlet names an .xml package after, into a folder of its own
+    private func install(_ file: URL) {
+        let scoped = file.startAccessingSecurityScopedResource()
+        defer { if scoped { file.stopAccessingSecurityScopedResource() } }
+        let folder = downloads.appendingPathComponent(UUID().uuidString, isDirectory: true)
+        let copy = folder.appendingPathComponent(file.lastPathComponent)
+        do {
+            try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+            try FileManager.default.copyItem(at: file, to: copy)
+        } catch {
+            manager.tell(.refused(.install, EngineRefusal(error.localizedDescription)))
+            return
+        }
+        manager.install(copy.path)
+    }
+}
+
+/// A package's row: its icon, title, name, version and author, and the start of its description
+struct PackageRow: View {
+    let title: String
+    let name: String
+    let version: String
+    let author: String
+    let description: String
+    let icon: UIImage?
+
+    var body: some View {
+        HStack(alignment: .top, spacing: 12) {
+            if let icon {
+                Image(uiImage: icon).resizable().scaledToFit().frame(width: 40, height: 40).accessibilityHidden(true)
+            }
+            VStack(alignment: .leading, spacing: 2) {
+                Text(verbatim: title).font(.headline)
+                Text(verbatim: [name, version, author].filter { !$0.isEmpty }.joined(separator: " · "))
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+                if !description.isEmpty {
+                    Text(verbatim: description).font(.footnote).lineLimit(3)
+                }
+            }
+        }
+        .accessibilityElement(children: .combine)
+    }
+}
+
+/// A package's details: its description whole, as Markdown, as desktop renders it, and Remove
+struct PackageDetailView: View {
+    let package: PackageInfo
+    let remove: () -> Void
+
+    var body: some View {
+        List {
+            Section {
+                LabeledContent {
+                    Text(verbatim: package.name)
+                } label: {
+                    Text(.packagesName)
+                }
+                if !package.version.isEmpty {
+                    LabeledContent {
+                        Text(verbatim: package.version)
+                    } label: {
+                        Text(.packagesVersion)
+                    }
+                }
+                if !package.author.isEmpty {
+                    LabeledContent {
+                        Text(verbatim: package.author)
+                    } label: {
+                        Text(.packagesAuthor)
+                    }
+                }
+            }
+            if !package.description.isEmpty {
+                Section {
+                    Text(Self.markdown(package.description)).textSelection(.enabled)
+                }
+            }
+            Section {
+                Button(role: .destructive, action: remove) {
+                    Text(.packagesRemove)
+                }
+            }
+        }
+        .navigationTitle(Text(verbatim: package.title.isEmpty ? package.name : package.title))
+    }
+
+    /// The package's Markdown, or its text as it is where it is not Markdown Foundation reads
+    static func markdown(_ text: String) -> AttributedString {
+        let options = AttributedString.MarkdownParsingOptions(interpretedSyntax: .inlineOnlyPreservingWhitespace)
+        return (try? AttributedString(markdown: text, options: options)) ?? AttributedString(text)
+    }
+}
+
+/// The package manager's notices, one at a time, read out by VoiceOver
+struct PackageNoticeBar: View {
+    let manager: PackageManager
+
+    var body: some View {
+        if let notice = manager.notices.first {
+            HStack {
+                Text(message(notice)).frame(maxWidth: .infinity, alignment: .leading)
+                Button {
+                    manager.shown(notice)
+                } label: {
+                    Image(systemName: "xmark").accessibilityLabel(Text(.packagesDismiss))
+                }
+            }
+            .padding()
+            .background(.regularMaterial, in: .rect(cornerRadius: 12))
+            .padding(.horizontal)
+            .task(id: notice) {
+                AccessibilityNotification.Announcement(String(localized: message(notice))).post()
+                try? await Task.sleep(for: .seconds(8))
+                guard !Task.isCancelled else { return }
+                manager.shown(notice)
+            }
+        }
+    }
+
+    private func message(_ notice: PackageNotice) -> LocalizedStringResource {
+        switch notice {
+        case .installed(let file, let result, let error):
+            let name = URL(fileURLWithPath: file).lastPathComponent
+            switch result {
+            case .installed: return .packagesNoticeInstalled(name)
+            case .installedWithErrors: return .packagesNoticeInstalledWithErrors(name, error)
+            case .alreadyInstalled: return .packagesNoticeAlreadyInstalled(name)
+            case .failed: return .packagesNoticeFailed(name, error)
+            }
+        case .refused(_, let refusal): return .packagesNoticeRefused(refusal.reason)
+        case .indexFailed(let cached): return cached ? .packagesNoticeIndexCached : .packagesNoticeIndexFailed
+        case .downloadFailed(let name): return .packagesNoticeDownloadFailed(name)
+        case .notInRepository(let name): return .packagesNoticeNotInRepository(name)
+        }
+    }
+}

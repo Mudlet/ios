@@ -121,6 +121,390 @@
         }
       }
     },
+    "packagesAuthor" : {
+      "comment" : "A package's author",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Author"
+          }
+        }
+      }
+    },
+    "packagesCancel" : {
+      "comment" : "Closes a dialog of the package manager without doing anything",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cancel"
+          }
+        }
+      }
+    },
+    "packagesDismiss" : {
+      "comment" : "Closes the package manager's message",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dismiss"
+          }
+        }
+      }
+    },
+    "packagesDone" : {
+      "comment" : "Closes the package manager and goes back to the game",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Done"
+          }
+        }
+      }
+    },
+    "packagesExplore" : {
+      "comment" : "The package manager's view of Mudlet's package repository",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Explore"
+          }
+        }
+      }
+    },
+    "packagesInstall" : {
+      "comment" : "Installs a package",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Install"
+          }
+        }
+      }
+    },
+    "packagesInstallFile" : {
+      "comment" : "Picks a Mudlet package file (.mpackage, .zip or .xml) to install",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Install from a File"
+          }
+        }
+      }
+    },
+    "packagesInstallURL" : {
+      "comment" : "Installs a Mudlet package from a web address, as Mudlet downloads it",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Install from a Web Address"
+          }
+        }
+      }
+    },
+    "packagesInstalled" : {
+      "comment" : "The package manager's view of the packages the game has installed",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Installed"
+          }
+        }
+      }
+    },
+    "packagesInstalledState" : {
+      "comment" : "Beside a repository package that is installed at its version or a later one",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Installed"
+          }
+        }
+      }
+    },
+    "packagesName" : {
+      "comment" : "A package's name, as Mudlet knows it",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Name"
+          }
+        }
+      }
+    },
+    "packagesNone" : {
+      "comment" : "Shown in the package manager while the game has no packages",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No packages installed"
+          }
+        }
+      }
+    },
+    "packagesNoticeAlreadyInstalled" : {
+      "comment" : "Shown when a package file installed is one the game has; the file's name",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ is already installed"
+          }
+        }
+      }
+    },
+    "packagesNoticeDownloadFailed" : {
+      "comment" : "Shown when a package could not be downloaded from the repository; its name",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Could not download %@"
+          }
+        }
+      }
+    },
+    "packagesNoticeFailed" : {
+      "comment" : "Shown when a package file did not install; the file's name, then Mudlet's reason in English",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Could not install %1$@: %2$@"
+          }
+        }
+      }
+    },
+    "packagesNoticeIndexCached" : {
+      "comment" : "Shown when the repository's list could not be downloaded but one read before still shows",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Could not update the repository's list; showing the one kept"
+          }
+        }
+      }
+    },
+    "packagesNoticeIndexFailed" : {
+      "comment" : "Shown when the repository's list could not be downloaded",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Could not download the repository's list"
+          }
+        }
+      }
+    },
+    "packagesNoticeInstalled" : {
+      "comment" : "Shown once a package file is installed; the file's name",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Installed %@"
+          }
+        }
+      }
+    },
+    "packagesNoticeInstalledWithErrors" : {
+      "comment" : "Shown once a package file is installed with a part not working; the file's name, then Mudlet's message in English",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Installed %1$@, with errors: %2$@"
+          }
+        }
+      }
+    },
+    "packagesNoticeNotInRepository" : {
+      "comment" : "Shown when the repository's list names no file for a package; its name",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ is not in the package repository"
+          }
+        }
+      }
+    },
+    "packagesNoticeRefused" : {
+      "comment" : "Shown when Mudlet refuses a request of the package manager; its reason, in English",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mudlet did not do it: %@"
+          }
+        }
+      }
+    },
+    "packagesRemove" : {
+      "comment" : "Removes an installed package from the game",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Remove"
+          }
+        }
+      }
+    },
+    "packagesRemoveTitle" : {
+      "comment" : "Asked before removing a package; the package's title",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Remove “%@”?"
+          }
+        }
+      }
+    },
+    "packagesRepositoryUnavailable" : {
+      "comment" : "Shown in the Explore view when the repository's list could not be read or downloaded",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mudlet's package repository is not available. Check the connection and pull down to try again."
+          }
+        }
+      }
+    },
+    "packagesSearchPrompt" : {
+      "comment" : "The package manager's search field, which finds packages by name, title, description or author",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Search packages"
+          }
+        }
+      }
+    },
+    "packagesTitle" : {
+      "comment" : "The title of the package manager, which lists a game's installed Mudlet packages and Mudlet's package repository",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Packages"
+          }
+        }
+      }
+    },
+    "packagesURL" : {
+      "comment" : "The field for a Mudlet package's web address",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Web address"
+          }
+        }
+      }
+    },
+    "packagesUpdate" : {
+      "comment" : "Installs the repository's newer version of a package in place of the installed one",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Update"
+          }
+        }
+      }
+    },
+    "packagesUpdates" : {
+      "comment" : "The package manager's view of installed packages the repository has a newer version of",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Updates"
+          }
+        }
+      }
+    },
+    "packagesUpdatesCount" : {
+      "comment" : "The package manager's Updates view, with how many updates there are",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Updates (%lld)"
+          }
+        }
+      }
+    },
+    "packagesVersion" : {
+      "comment" : "A package's version",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Version"
+          }
+        }
+      }
+    },
+    "packagesView" : {
+      "comment" : "VoiceOver's label of the package manager's choice of Installed, Explore or Updates",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "View"
+          }
+        }
+      }
+    },
     "profilesEmpty" : {
       "comment" : "The profile list's text while the player has no games of their own yet, above the games Mudlet knows (More games), as on the app's first start. Written for players who have never played a MUD",
       "extractionState" : "manual",
