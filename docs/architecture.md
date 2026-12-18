@@ -502,6 +502,10 @@ assertive one's at once.
   `EngineRefusal`, which they throw for the map to show, having closed what it leaves nothing to show for. A frame
   comes from inside the engine's call to `IFrontend`, so what `MapRooms.onFrame` asks the engine waits until that call
   has returned.
+- The app's map (`App/Sources/Map/`): `AppMapModel` decodes each frame off the main thread (`MapPixels`: its tones,
+  and while the text shows behind the map in front its background cut out, from a `CGContext`'s red-first bytes),
+  `MapScreen` is the map in front, `MapBehindTextView` the map behind the text and `TextBehindMapStyle` the text
+  behind the map, and `MapCornerView` the map in the console's corner, in points as `MapCorner.ofAppMap` places it.
 - `MudletCoreTesting`'s `FakeMap` is a map of rooms, exits and areas, with the player's room, and `FakeMapSession`
   answers the engine's map calls from it, as Mudlet would closely enough for tests and previews: the shortest walk
   through no locked room or exit, `findRooms`' order, the edits, and the app's map (`setAppMapSize`, `appMap`) drawn

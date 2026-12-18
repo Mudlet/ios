@@ -17,6 +17,24 @@ final class AppMapModel {
     /// The frame shown, and its picture; nil while the engine draws none
     private(set) var frame: MapFrame?
     private(set) var image: UIImage?
+    /// The frame's colours, for how strongly it shows behind the text
+    private(set) var tones: MapBehindText.Tones?
+    /// The frame with its background cut out, and what the text behind it is weighed against, while textBehind
+    private(set) var cutOut: UIImage?
+    private(set) var ground: TextBehindMap.Ground?
+    /// The picture the map in front draws: the frame cut out while the text shows behind it, a frame that has no
+    /// background of its own drawn as it is, and none until a cut-out frame has come
+    var shownImage: UIImage? {
+        guard textBehind else { return image }
+        guard ground != nil else { return nil }
+        return ground?.background == nil ? image : cutOut
+    }
+    /// Whether the map in front shows the console's text behind it, and so wants each frame cut out
+    var textBehind = false {
+        didSet {
+            if textBehind && !oldValue, let frame { onFrame(frame) }
+        }
+    }
     /// Why the engine refused the last request that it refused, until dismissed or another goes through
     var refusal: String?
     /// Counts the walks the engine took, for the confirming tick
@@ -37,30 +55,26 @@ final class AppMapModel {
         decoded += 1
         let seq = decoded
         guard let frame, !frame.png.isEmpty else {
-            show(nil, image: nil)
+            show(nil, decoded: nil)
             return
         }
         let png = frame.png
+        let wantsCutOut = textBehind
         Task.detached(priority: .userInitiated) {
-            let image = UIImage(data: png)
-            // Nil for an image it cannot prepare, which still draws as it is
-            let decoded = Decoded(image: image?.preparingForDisplay() ?? image)
+            let decoded = MapPixels.decode(png, cutOut: wantsCutOut)
             await MainActor.run {
                 guard seq == self.decoded else { return }
-                self.show(frame, image: decoded.image)
+                self.show(frame, decoded: decoded)
             }
         }
     }
 
-    // UIImage is immutable and safe to use from any thread (UIKit's documentation), whether or not the SDK marks it
-    // Sendable
-    private struct Decoded: @unchecked Sendable {
-        let image: UIImage?
-    }
-
-    private func show(_ frame: MapFrame?, image: UIImage?) {
+    private func show(_ frame: MapFrame?, decoded: MapPixels.Decoded?) {
         self.frame = frame
-        self.image = image
+        image = decoded?.image
+        tones = decoded?.tones
+        cutOut = decoded?.cutOut
+        ground = decoded?.ground
         mover.onFrame(frame?.view)
         rooms.onFrame(frame?.view)
     }

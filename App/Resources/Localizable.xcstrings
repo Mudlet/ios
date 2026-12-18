@@ -25,6 +25,66 @@
         }
       }
     },
+    "appMapCorner" : {
+      "comment" : "What VoiceOver reads the small map in the console's corner as, before it says where the player is",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Small map of the game"
+          }
+        }
+      }
+    },
+    "appMapCornerArea" : {
+      "comment" : "What VoiceOver reads the small map in the console's corner as; the argument is the area shown",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Small map of %@"
+          }
+        }
+      }
+    },
+    "appMapCornerHide" : {
+      "comment" : "Turns off the small map in the console's corner",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hide the small map"
+          }
+        }
+      }
+    },
+    "appMapCornerOpen" : {
+      "comment" : "What a tap on the small map in the console's corner does: brings the map to the front",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Opens the map"
+          }
+        }
+      }
+    },
+    "appMapCornerRoom" : {
+      "comment" : "What VoiceOver reads the small map in the console's corner as: the area shown, then the player's room",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Small map of %1$@, at %2$@"
+          }
+        }
+      }
+    },
     "barsBar" : {
       "comment" : "VoiceOver's name of a script's button bar, a group of buttons beside the game; the bar's name",
       "extractionState" : "manual",
@@ -381,6 +441,30 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Area: %@"
+          }
+        }
+      }
+    },
+    "mapControlsHide" : {
+      "comment" : "The small button over a small map's corner, once its controls show, that hides them again",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hide the map's controls"
+          }
+        }
+      }
+    },
+    "mapControlsShow" : {
+      "comment" : "The small button over a small map's corner that shows its zoom buttons, area and level",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Show the map's controls"
           }
         }
       }

@@ -238,7 +238,7 @@ private struct MapBottom: View {
 }
 
 /// The area shown, a menu of the map's areas to show another, and the level shown between the levels above and below
-private struct MapPlaceBar: View {
+struct MapPlaceBar: View {
     let model: AppMapModel
     let view: MapViewInfo
 

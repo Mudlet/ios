@@ -1,6 +1,7 @@
 import MudletCore
 import SwiftUI
 import Testing
+import UIKit
 
 @testable import Mudlet
 
@@ -21,5 +22,25 @@ struct MapTests {
         #expect(MapInfoBox.color("ff8000") == nil)
         #expect(MapInfoBox.color("#ff80") == nil)
         #expect(MapInfoBox.color("") == nil)
+    }
+
+    @Test func aFramesPixelsAreWeighedAndItsBackgroundCutOutInTheDevicesByteOrder() throws {
+        // A dark blue map with a white room: red and blue differ, so a byte order read the wrong way round is seen
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = 1
+        // Exactly these colours, not a wide gamut's
+        format.preferredRange = .standard
+        let png = UIGraphicsImageRenderer(size: CGSize(width: 100, height: 80), format: format).pngData { context in
+            UIColor(red: 0, green: 0, blue: 0x40 / 255.0, alpha: 1).setFill()
+            context.fill(CGRect(x: 0, y: 0, width: 100, height: 80))
+            UIColor(red: 1, green: 0x80 / 255.0, blue: 0, alpha: 1).setFill()
+            context.fill(CGRect(x: 30, y: 20, width: 40, height: 40))
+        }
+        let decoded = MapPixels.decode(png, cutOut: true)
+        #expect(decoded.ground == TextBehindMap.Ground(background: 0x000040, solid: [0xFF8000]))
+        #expect(decoded.tones != nil)
+        let cut = try #require(decoded.cutOut?.cgImage)
+        #expect(cut.width == 100 && cut.height == 80)
+        #expect(MapPixels.decode(png, cutOut: false).cutOut == nil)
     }
 }
