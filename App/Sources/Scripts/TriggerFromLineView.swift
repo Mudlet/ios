@@ -127,9 +127,9 @@ struct WrappingLayout: Layout {
     var spacing: CGFloat
 
     func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
-        let rows = rows(width: proposal.width ?? .infinity, subviews: subviews)
-        let height = rows.map(\.height).reduce(0, +) + spacing * CGFloat(max(rows.count - 1, 0))
-        return CGSize(width: proposal.width ?? rows.map(\.width).max() ?? 0, height: height)
+        let laidOut = self.rows(width: proposal.width ?? .infinity, subviews: subviews)
+        let height = laidOut.map(\.height).reduce(0, +) + spacing * CGFloat(max(laidOut.count - 1, 0))
+        return CGSize(width: proposal.width ?? laidOut.map(\.width).max() ?? 0, height: height)
     }
 
     func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
