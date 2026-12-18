@@ -222,3 +222,10 @@ which holds here too. The port keeps Android's behaviour where a player could se
   `Profiles/GameNotices`, above): `SpeechEchoes` a game line and a script's speech of the same words, so the screen reader reads them once;
   `timeStamp` and `Lag` the desktop's timestamps and latency box; `LogNameFormat` how Mudlet names a game's logs;
   `ServerEncodings` the encodings `serverEncoding` takes; `MediaCache` the Lua of the desktop's "Clear stored media".
+
+## About and the licences
+
+`Packages/MudletCore/Sources/MudletCore/About/Licences.swift` reads the list of what the app bundles and under which
+licence, in Android's format (Android's `docs/licences.md`): JSON files of `components`, each with an SPDX `licence`
+whose identifiers name the texts to show, and a group the About screen heads them by (`app`, `native`, `qt`, and
+`ios` in place of Android's `android`). `Licences.paragraphs` joins a text's hard line breaks to wrap to the screen.
