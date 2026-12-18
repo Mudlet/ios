@@ -7,7 +7,8 @@ import SwiftUI
 struct ProfileListView: View {
     let engine: AppEngine
     let games: [ListedGame]
-    @Binding var path: [String]
+    /// Shows the game of that name, once it is open
+    let open: (String) -> Void
 
     @State private var hidden = HiddenGames()
     @State private var listingHidden = false
@@ -239,8 +240,8 @@ struct ProfileListView: View {
 
     private func connect(_ name: String) {
         attempt {
-            if try engine.connect(name) != nil, !path.contains(name) {
-                path.append(name)
+            if try engine.connect(name) != nil {
+                open(name)
             }
         }
     }

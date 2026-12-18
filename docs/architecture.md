@@ -714,6 +714,9 @@ its `IFrontend`, and keeps the passwords the engine does not (`PasswordStore`, i
 lane's live engine is there, `AppEngine.make()` runs `MudletCoreTesting`'s `FakeEngineControl`, so profiles last
 only as long as the app runs, and every game is the fake one.
 
+- `RootView` lays the app out by the window's width: compact (an iPhone, or an iPad window as narrow), the game is
+  pushed over the profile list; regular, the list and the game it opened are side by side (`NavigationSplitView`,
+  both columns kept in either orientation), with "Pick a game to play it, or add one." until a game is open.
 - The profile list (`App/Sources/Profiles/ProfileListView.swift`) shows the engine's profiles, last opened first, then
   "More games" ([`listed-games.md`](listed-games.md)). A tap on a profile opens it beside the games open
   (`openProfile` with `alongside`) with its stored passwords, connects it and shows its game; a tap on a listed game
