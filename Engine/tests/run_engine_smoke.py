@@ -2,7 +2,8 @@
 """Runs the engine smoke test against the fake game server (fake_telnet.py), which it starts on a free port of this
 machine, and again over TLS with a self-signed certificate made for the run (which needs the openssl command) on
 another, and checks both sides: the test's own report and its exit, that the game received the command it sent, and,
-when the test tried TLS, that the secure game saw the handshake fail as the engine refused its certificate.
+when the test tried TLS, that the engine refused the secure game's certificate: OpenSSL fails the handshake, while
+Apple's Secure Transport completes it and then closes without sending anything.
 
 usage: run_engine_smoke.py program <engine_smoke>      the test as a program of this machine (Linux)
        run_engine_smoke.py simulator <EngineSmoke.app>  the test as an app on the booted iOS simulator, which shares
@@ -99,10 +100,11 @@ def main():
         problems.append(f"the game never received \"echo smoke\"; it received {fake_telnet.RECEIVED!r}")
     # LiveEngineSmoke takes the TLS port but makes no TLS checks; EngineSmoke reports opening its secure profile
     tried_tls = "openProfile Secure" in output
-    if tried_tls and [r for r, _ in fake_telnet.TLS_HANDSHAKES] != ["failed"]:
-        problems.append(f"the secure game did not see one handshake fail: {fake_telnet.TLS_HANDSHAKES!r}")
+    refused = [h for h in fake_telnet.TLS_HANDSHAKES if h[0] == "failed" or h[2] == 0]
+    if tried_tls and (len(fake_telnet.TLS_HANDSHAKES) != 1 or not refused):
+        problems.append(f"the secure game did not see one connection refused: {fake_telnet.TLS_HANDSHAKES!r}")
     elif tried_tls:
-        print(f"the secure game saw the handshake fail: {fake_telnet.TLS_HANDSHAKES[0][1]}", flush=True)
+        print(f"the secure game saw the connection refused: {fake_telnet.TLS_HANDSHAKES[0]!r}", flush=True)
     if not problems:
         print("run_engine_smoke.py: passed")
         return 0

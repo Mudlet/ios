@@ -63,6 +63,14 @@ public:
         return mChanged.wait_for(lock, timeout, [&] { return std::count(mKinds.cbegin(), mKinds.cend(), kind) >= count; });
     }
 
+    // The certificate the engine said it refused for profile, waiting up to timeout for one
+    std::optional<mb::Certificate> waitForRefusedCertificate(const std::string& profile, std::chrono::seconds timeout)
+    {
+        std::unique_lock lock(mMutex);
+        mChanged.wait_for(lock, timeout, [&] { return mProfiles[profile].refused.has_value(); });
+        return mProfiles[profile].refused;
+    }
+
     bool hasStatus(const std::string& profile, const std::string& keyValue)
     {
         const std::lock_guard lock(mMutex);
@@ -109,6 +117,7 @@ private:
         std::vector<Line> lines;
         std::optional<Line> tail;
         std::vector<std::string> statuses;
+        std::optional<mb::Certificate> refused;
     };
 
     void take(const mb::Event& event)
@@ -123,6 +132,8 @@ private:
             shown.tail = Line{event.text, event.runs, callers};
         } else if (event.kind == mb::Event::Kind::status) {
             shown.statuses.push_back(event.key + "=" + event.text);
+        } else if (event.kind == mb::Event::Kind::certificateRefused && event.flag) {
+            shown.refused = event.certificate;
         }
         mChanged.notify_all();
     }
@@ -209,12 +220,15 @@ int runEngineSmoke(const std::string& host, int port, int tlsPort, const std::st
     check(events.waitFor(mb::Event::Kind::profileOpened, 2, std::chrono::seconds(30)), "profileOpened arrived for it");
     const auto reason = events.waitForLine("Secure", "[ ALERT ] - ", std::chrono::seconds(60));
     check(reason.has_value(), "Mudlet's alert of the refusal: \"" + (reason ? reason->text : std::string()) + "\"");
-    const auto selfSigned = events.waitForText("Secure", "self-signed", std::chrono::seconds(10));
-    check(selfSigned.has_value(), "its reason: \"" + (selfSigned ? selfSigned->text : std::string()) + "\"");
+    // Each backend words it its own way: OpenSSL's "self-signed", Secure Transport's "root CA ... not trusted"
+    const auto refused = events.waitForRefusedCertificate("Secure", std::chrono::seconds(10));
+    const bool refusedOurs = refused && !refused->errors.empty();
+    check(refusedOurs, "the engine refused the game's certificate, issued to \"" + (refused ? refused->issuedTo : std::string())
+                           + "\", for: \"" + (refused && !refused->errors.empty() ? refused->errors.front() : std::string()) + "\"");
     const std::string secureShown = events.shown("Secure");
     check(secureShown.find("Red bold") == std::string::npos, "none of the game's text arrived over it");
     check(!events.hasStatus("Secure", "connection=connected"), "it never reported connected");
-    if (!reason || !selfSigned) {
+    if (!reason || !refusedOurs) {
         report("the lines shown: " + secureShown);
     }
     const std::string closingSecure = mb::closeProfile(engine, "Secure");
