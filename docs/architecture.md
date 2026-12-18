@@ -206,6 +206,24 @@ which holds here too. The port keeps Android's behaviour where a player could se
 - `ConsoleCells.end` counts the grid cells of a row as the desktop's console does, wide characters and emoji as two,
   marks as none, by Swift's graphemes.
 - `ConsoleZoom` keeps the text size the player pinched a script console to against the size its scripts set.
+- `ConsoleLine` is a main console line as `IFrontend.line` sends it, with its `lineId`; `LineUpdated` is what
+  `IFrontend.lineUpdated` says of one. `LineUpdates.applyLineUpdates` puts each update in place of the line of its
+  `lineId`, only among the lines of the engine instance in use, and a deleted line keeps its place, drawn as nothing,
+  as each line's number is its place.
+- `ScrollbackSearch` is the search of the main console's scrollback, as desktop's search box: `matchStarts` where a
+  query is in a line, overlapping and case ignored, and `nextMatchingLine` the line found going up or down from the
+  last one.
+- `LineSelection` is a selection of whole lines by their numbers, so it stays on its lines as new ones come.
+  `copiedLines` joins them as desktop's copy does, a line feed between two and a deleted line left out, and gives
+  nothing past `mostCopiedChars`; `selectionItems` is what its toolbar offers, `commandLineText` what "Put on command
+  line" gives, and `selectedSpan`, `lineUnder` and `edgeScroll` place the toolbar and drag the handles.
+- `ConsoleLinks` reads a line's links from its runs (`linkSpans`), names a link by its tool tip (`linkLabel`), and
+  paints and blanks one as `IEngine.link` last said it looks (`linkRuns`, `concealLinks`), after `linksChanged`.
+- `ScrollThumb` is a console's scroll bar thumb: its place and size, how far a drag moves the rows, and whether it
+  is white or black on the console's colour, as desktop picks.
+- `ScrollbackBudget.maxLines` is the most lines a console keeps, from the device's memory, as on Android.
+- They measure text in UTF-16 units, as `ColorRun` does, and compare case as Kotlin does, a unit at a time
+  (`KotlinText`), so a search finds and a copy cuts what it does on Android.
 
 ## Maps and button bars
 
