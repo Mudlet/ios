@@ -19,3 +19,5 @@ AuthKey_*.p8
 CLAUDE.local.md
 # Python
 __pycache__/
+# Claude Code agents' worktrees
+.claude/worktrees/

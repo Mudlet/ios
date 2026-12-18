@@ -21,7 +21,8 @@ and run each one before writing it down.
   newest iPhone simulator it has (`.github/scripts/newest-iphone.py` picks it from `xcrun simctl list devices available
   --json`).
 - Engine scripts' lint, on Linux or a Mac (`pip install shellcheck-py pyflakes`):
-  `shellcheck -x scripts/*.sh && python3 -m pyflakes scripts/*.py Engine/tests/run_engine_smoke.py`
+  `shellcheck -x scripts/*.sh && python3 -m pyflakes scripts/*.py Engine/tests/run_engine_smoke.py
+  Engine/tests/run_engine_restore.py`
 - The engine's sources, fetched and checked against their sha256s, on Linux or a Mac:
   `FETCH_ONLY=1 scripts/build-mudlet-deps.sh /tmp/deps`
 - libmudlet for iOS, on a Mac with Xcode 26 only: the four commands in `CONTRIBUTING.md`, "Building the engine"; CI
@@ -32,6 +33,11 @@ and run each one before writing it down.
   `cmake -S Engine -B build/engine-host -G Ninja -DCMAKE_PREFIX_PATH=<qt>/gcc_64 -DLIBMUDLET_DIR=out/libmudlet-host`,
   `cmake --build build/engine-host` and
   `python3 Engine/tests/run_engine_smoke.py program build/engine-host/tests/engine_smoke`.
+  The same build's restore of the session after a kill:
+  `python3 Engine/tests/run_engine_restore.py build/engine-host/tests/engine_restore`.
+- The Swift side of the bridge on Linux, with the same host build and a Swift 6.2 toolchain from swift.org: the same
+  `cmake` with `-DMUDLET_ENGINE_SWIFT=ON -DCMAKE_Swift_COMPILER=<swift>/usr/bin/swiftc`, then
+  `python3 Engine/tests/run_engine_smoke.py program build/engine-host/LiveEngineSmoke`.
 - The same on the simulator, on a Mac, after libmudlet for it:
   `IOS_PLATFORM=simulator scripts/build-engine.sh out/libmudlet-simulator build/engine-simulator`, then
   `python3 Engine/tests/run_engine_smoke.py simulator build/engine-simulator/tests/EngineSmoke.app`.
@@ -123,5 +129,11 @@ removal.
 - `mudlet_engine_target()` sets `qt_no_entrypoint` and `QT_DEFAULT_PLUGINS 0` on a program that links the engine:
   without them Qt's CMake links its iOS platform and an entry point that replaces the program's `main()`.
   `scripts/build-engine.sh` fails if the smoke test app carries Qt's iOS platform.
+- `MudletEngine` (`Engine/Swift`) and what imports it build with C++ interoperability, though its C++ imports are
+  `internal`: Swift records them in the module all the same, and a client without it fails with "cannot load
+  underlying module for 'CxxStdlib'". The Linux build of `LiveEngineSmoke` shows it.
+- `scripts/merge-engine-lib.py` leaves Qt's loose resource initialisers (GUI shaders, PDF writer, Multimedia's video
+  shaders) out of the engine's library: a static library cannot carry them, and the engine reads none. A Qt feature
+  that does read one (Qt Quick, video) needs them linked as objects into the app.
 - `scripts/build-mudlet-deps.sh` builds PCRE2 10.47, not the newest: it is the one Qt 6.12.0 bundles, and a static
   link keeps one of the `_pcre2_ckd_smul` both define. Move it with Qt.

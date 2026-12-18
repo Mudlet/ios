@@ -33,5 +33,13 @@ if [ -d "$app" ]; then
         echo "EngineSmoke links Qt's iOS platform plugin" >&2
         exit 1
     fi
+    # Each plugin EngineThread imports, linked in: a static import of one missing fails only at the link, one the
+    # linker dropped only when Qt looks for it
+    defined=$(xcrun nm -U -j "$app/EngineSmoke")
+    for plugin in QOffscreenIntegrationPlugin QSecureTransportBackend QDarwinMediaPlugin QTextToSpeechDarwinPlugin \
+                  QJpegPlugin QGifPlugin QSvgPlugin; do
+        grep -q "qt_static_plugin_$plugin" <<< "$defined" \
+            || { echo "EngineSmoke lacks Qt's $plugin plugin" >&2; exit 1; }
+    done
     echo "built $app"
 fi

@@ -51,10 +51,90 @@ jobs:
           pip install -q shellcheck-py==0.11.0.1 pyflakes==3.4.0
           shellcheck -x scripts/*.sh
           # The macOS jobs run them directly, after an hour in the runners' queue
-          for f in scripts/*.sh scripts/*.py Engine/tests/run_engine_smoke.py; do
+          for f in scripts/*.sh scripts/*.py Engine/tests/run_engine_smoke.py Engine/tests/run_engine_restore.py; do
             [ -x "$f" ] || { echo "::error file=$f::$f is not executable (git update-index --chmod=+x $f)"; exit 1; }
           done
-          python3 -m pyflakes scripts/*.py Engine/tests/run_engine_smoke.py
+          python3 -m pyflakes scripts/*.py Engine/tests/run_engine_smoke.py Engine/tests/run_engine_restore.py
+
+  # The engine, the bridge and the Swift side on Linux, against libmudlet built for the host: the same smoke tests as the
+  # simulator's, back in minutes where the macOS jobs wait an hour for a runner. Swift's own image pins the toolchain.
+  engine-linux:
+    runs-on: ubuntu-24.04
+    container: swift:6.2.3-noble
+    timeout-minutes: 90
+    env:
+      JOBS: 4
+    steps:
+      - name: Packages
+        run: |
+          apt-get update -qq
+          # lua5.1 writes the translation statistics that mudlet.qrc embeds; openssl makes the TLS game's certificate; Qt Gui
+          # and Multimedia need the rest to run
+          apt-get install -y -qq --no-install-recommends cmake ninja-build git curl ca-certificates python3 python3-venv openssl \
+            lua5.1 libboost-dev libhunspell-dev libpcre2-dev libpugixml-dev libsqlite3-dev libyajl-dev libzip-dev \
+            qtkeychain-qt6-dev zlib1g-dev libgl-dev libopengl-dev libegl1 libxkbcommon0 libfontconfig1 libpulse0 \
+            > /dev/null
+
+      - uses: actions/checkout@v7
+
+      - uses: actions/checkout@v7
+        with:
+          repository: Mudlet/Mudlet
+          ref: ${{ env.MUDLET_REF }}
+          path: mudlet
+
+      - id: commit
+        run: |
+          git config --global --add safe.directory '*'
+          echo "mudlet=$(git -C mudlet rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+
+      - name: Qt
+        run: |
+          scripts/install-qt.sh "$RUNNER_TEMP/Qt" linux 2>&1 | tee "$RUNNER_TEMP/qt.log"
+          tail -n 1 "$RUNNER_TEMP/qt.log" >> "$GITHUB_ENV"
+
+      - name: Restore libmudlet
+        id: cache
+        uses: actions/cache/restore@v6
+        with:
+          path: out-host
+          key: libmudlet-host-${{ steps.commit.outputs.mudlet }}-${{ hashFiles('scripts/install-qt.sh', 'scripts/build-libmudlet-host.sh', 'scripts/export-libmudlet.py', 'scripts/apply-mudlet-patches.sh', 'scripts/mudlet-patches/**') }}
+
+      - name: Build libmudlet for the host
+        if: steps.cache.outputs.cache-hit != 'true'
+        run: scripts/build-libmudlet-host.sh mudlet build-host out-host 2>&1 | tee "$RUNNER_TEMP/libmudlet.log"
+
+      - name: Save libmudlet
+        if: steps.cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v6
+        with:
+          path: out-host
+          key: ${{ steps.cache.outputs.cache-primary-key }}
+
+      - name: Build the engine and the Swift side
+        run: |
+          cmake -S Engine -B build-engine -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_PREFIX_PATH="$QT_HOST_PATH" \
+            -DLIBMUDLET_DIR="$PWD/out-host" -DMUDLET_ENGINE_SWIFT=ON 2>&1 | tee "$RUNNER_TEMP/engine.log"
+          cmake --build build-engine -j "$JOBS" 2>&1 | tee -a "$RUNNER_TEMP/engine.log"
+
+      - name: Engine smoke test, through the bridge
+        run: python3 Engine/tests/run_engine_smoke.py program build-engine/tests/engine_smoke
+
+      - name: Engine smoke test, through LiveEngineControl
+        run: python3 Engine/tests/run_engine_smoke.py program build-engine/LiveEngineSmoke
+
+      - name: A killed engine restores its session
+        run: python3 Engine/tests/run_engine_restore.py build-engine/tests/engine_restore
+
+      - name: Annotate the failure
+        if: failure()
+        run: |
+          for what in qt libmudlet engine; do
+            log=$RUNNER_TEMP/$what.log
+            [ -s "$log" ] || continue
+            { grep -E -m 25 '(error|fatal error):|CMake Error|FAILED:' "$log" || true; tail -n 40 "$log"; } > "$RUNNER_TEMP/tail.txt"
+            echo "::error title=$what (Linux)::$(sed 's/%/%25/g; s/\r//g' "$RUNNER_TEMP/tail.txt" | awk '{ printf "%s%%0A", $0 }')"
+          done
 
   engine:
     name: libmudlet and the engine (${{ matrix.platform }})
@@ -163,6 +243,17 @@ jobs:
         run: |
           python3 Engine/tests/run_engine_smoke.py simulator build-engine/tests/EngineSmoke.app
 
+      # One library of everything the engine links, for the package job's XCFramework
+      - name: Merge the engine into one library
+        run: python3 scripts/merge-engine-lib.py build-engine engine-lib
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: engine-ios-${{ matrix.platform }}
+          path: engine-lib
+          if-no-files-found: error
+          retention-days: 14
+
       # The check run's annotations carry what failed, for readers who cannot open the job's log
       - name: Annotate the failure
         if: failure()
@@ -171,7 +262,7 @@ jobs:
             [ -s "$2" ] || return 0
             echo "::error title=$1::$(sed 's/%/%25/g; s/\r//g' "$2" | awk '{ printf "%s%%0A", $0 }')"
           }
-          for what in qt deps libmudlet engine; do
+          for what in qt deps libmudlet engine package; do
             log=$RUNNER_TEMP/$what.log
             [ -f "$log" ] || continue
             grep -E -m 25 '(error|fatal error):|CMake Error|FAILED:' "$log" > "$RUNNER_TEMP/errors.txt" || true
@@ -196,3 +287,53 @@ jobs:
             echo
             sed 's/^/    /' out/versions.txt 2>/dev/null || sed 's/^/    /' deps/versions.txt 2>/dev/null || true
           } >> "$GITHUB_STEP_SUMMARY"
+
+  # The engine as the Swift app takes it: MudletEngineCore.xcframework from both platforms' libraries, the Swift package
+  # over it (Engine/Swift), and LiveEngineTests, the Swift engine against the fake game, on the simulator
+  package:
+    needs: engine
+    runs-on: macos-26-intel
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/download-artifact@v7
+        with:
+          pattern: engine-ios-*
+          path: engine-libs
+
+      - name: The XCFramework
+        run: |
+          python3 scripts/make-xcframework.py engine-libs/engine-ios-device engine-libs/engine-ios-simulator \
+            Engine/Swift/MudletEngineCore.xcframework
+          python3 scripts/check-package-links.py Engine/Swift/MudletEngineCore.xcframework/link.json \
+            Engine/Swift/Package.swift
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: mudlet-engine-xcframework
+          path: Engine/Swift/MudletEngineCore.xcframework
+          if-no-files-found: error
+          retention-days: 14
+
+      # The XCTest skips without TEST_RUNNER_MUDLET_FAKE_GAME_PORT, which xcodebuild hands the test as
+      # MUDLET_FAKE_GAME_PORT; the simulator shares this machine's network
+      - name: The Swift engine against the fake game on the simulator
+        working-directory: Engine/Swift
+        run: |
+          python3 ../tests/fake_telnet.py 4000 > "$RUNNER_TEMP/fake-game.log" 2>&1 &
+          udid=$(xcrun simctl list devices available --json | python3 ../../.github/scripts/newest-iphone.py)
+          scheme=$(xcodebuild -list -json | python3 -c 'import json, sys
+          schemes = json.load(sys.stdin)["workspace"]["schemes"]
+          print(next((s for s in schemes if s.endswith("-Package")), schemes[0]))')
+          TEST_RUNNER_MUDLET_FAKE_GAME_PORT=4000 xcodebuild test -scheme "$scheme" -destination "id=$udid" \
+            -jobs 4 ARCHS=x86_64 ONLY_ACTIVE_ARCH=NO 2>&1 | tee "$RUNNER_TEMP/package.log" | grep -E '^(Test|ok:|FAILED|\*\*)|error:'
+
+      - name: Annotate the failure
+        if: failure()
+        run: |
+          log=$RUNNER_TEMP/package.log
+          [ -s "$log" ] || exit 0
+          grep -E -m 25 'error:|FAILED|failed' "$log" > "$RUNNER_TEMP/errors.txt" || true
+          tail -n 40 "$log" >> "$RUNNER_TEMP/errors.txt"
+          echo "::error title=package::$(sed 's/%/%25/g; s/\r//g' "$RUNNER_TEMP/errors.txt" | awk '{ printf "%s%%0A", $0 }')"

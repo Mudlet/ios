@@ -35,6 +35,22 @@ IOS_PLATFORM=simulator scripts/build-engine.sh out/libmudlet-simulator build/eng
 python3 Engine/tests/run_engine_smoke.py simulator build/engine-simulator/tests/EngineSmoke.app
 ```
 
+The Swift app takes the engine as the package `Engine/Swift` ("The bridge" in `docs/architecture.md`), over
+`MudletEngineCore.xcframework`, which is built, not committed. After the device's and the simulator's engine builds,
+each with its tests:
+
+```sh
+python3 scripts/merge-engine-lib.py build/engine-device out/engine-device
+python3 scripts/merge-engine-lib.py build/engine-simulator out/engine-simulator
+python3 scripts/make-xcframework.py out/engine-device out/engine-simulator Engine/Swift/MudletEngineCore.xcframework
+```
+
+CI uploads the same as the artifact `mudlet-engine-xcframework`, which can be unpacked there instead.
+
+CI also builds the engine and the Swift side on Linux against libmudlet built for the host, and runs both smoke
+tests there (`engine.yml`'s `engine-linux`, in Swift's `swift:6.2.3-noble` image): the same checks as the
+simulator's but for what only iOS has, back in minutes.
+
 Qt for iOS 6.12.0 decides three things:
 
 - The simulator build is x86_64 alone. Qt has no arm64 simulator libraries, so on an Apple silicon Mac the simulator
@@ -54,6 +70,7 @@ These are pinned to the exact version, and some must move together; each is bump
 | Xcode and the iOS SDK | 26, the SDK Qt 6.12.0 for iOS is built with | `engine.yml` checks the SDK |
 | The engine's deployment target | iOS 18.0, Qt 6.12.0's | `scripts/ios-platform.sh` |
 | PCRE2 | 10.47, the one Qt 6.12.0 bundles | `scripts/build-mudlet-deps.sh` |
+| Swift on Linux (the engine's Linux CI) | 6.2.3 | `engine.yml`'s `engine-linux` container |
 | Mudlet's other dependencies | in the script | `scripts/build-mudlet-deps.sh`, each with its sha256 |
 
 **Bumping Qt** moves the iOS deployment target, the Xcode the SDK needs and PCRE2 with it: read the new Qt's minimum

@@ -1,0 +1,591 @@
+// What the Swift app's engine, LiveEngineControl, shows of the fake game (Engine/tests/fake_telnet.py): the checks
+// Engine/tests/EngineSmoke.cpp makes of the bridge, made again where the app meets it, on the main actor through
+// MudletCore's protocols. LiveEngineTests runs it on the iOS simulator, LiveEngineSmoke as a program on Linux.
+
+import Foundation
+import MudletCore
+import MudletCoreTesting
+import MudletEngine
+
+/// Opens a profile against the fake game through LiveEngineControl and checks what the app would see, saying each check
+/// on report. Returns the number that failed.
+@MainActor
+func runLiveEngineSmoke(host hostName: String, port: Int, configDir: String, report say: (String) -> Void) -> Int {
+    var failures = 0
+    @discardableResult
+    func check(_ ok: Bool, _ what: String) -> Bool {
+        say((ok ? "ok: " : "FAILED: ") + what)
+        failures += ok ? 0 : 1
+        return ok
+    }
+
+    /// Turns the main run loop, which delivers the engine's events, until the condition holds or the time is up
+    func wait(seconds: TimeInterval, until condition: () -> Bool) -> Bool {
+        let end = Date().addingTimeInterval(seconds)
+        while !condition() && Date() < end {
+            RunLoop.main.run(until: Date().addingTimeInterval(0.05))
+        }
+        return condition()
+    }
+
+    let host = RecordingEngineHost()
+    let answering = ReenteringHost(host)
+    let control = LiveEngineControl(host: answering, configDir: configDir)
+    answering.control = control
+    say("engine started on its own thread")
+
+    do {
+        try control.saveProfile(Profile(name: "Smoke", host: hostName, port: port))
+        check(true, "saveProfile")
+    } catch {
+        check(false, "saveProfile: \(error)")
+    }
+    check(control.profiles().contains { $0.name == "Smoke" && $0.port == port }, "profiles() lists it")
+    // What the app draws the main window on, which the profile starts with
+    control.setStartMainWindowSize(width: 1000, height: 700)
+    control.setStartMainWindowDevice(MainWindowDevice(coarsePointer: true, hover: false, devicePixelRatio: 3, pixelScale: 2))
+    do {
+        try control.openProfile("Smoke", passwords: ProfilePasswords(), connect: true, alongside: false)
+        check(true, "openProfile")
+    } catch {
+        check(false, "openProfile: \(error)")
+    }
+    check(wait(seconds: 30) { host.frontends["Smoke"] != nil }, "profileOpened reached the host on the main actor")
+
+    func lines() -> [(text: String, runs: [ColorRun])] {
+        (host.frontends["Smoke"]?.events ?? []).compactMap {
+            switch $0 {
+            case let .line(text, runs, _, _, _), let .tail(text, runs, _, _): (text, runs)
+            default: nil
+            }
+        }
+    }
+
+    if check(wait(seconds: 60) { lines().contains { $0.text == "Red bold normal green" } }, "the game's banner arrived") {
+        let runs = lines().first { $0.text == "Red bold normal green" }!.runs
+        check(runs.first.map { $0.start == 0 && $0.length == 8 && $0.fg != -1 && $0.attributes.contains(.bold) } ?? false,
+              "\"Red bold\" is one bold run of a colour")
+    }
+
+    host.sessions["Smoke"]?.send("echo smoke")
+    check(wait(seconds: 30) { lines().contains { $0.text == "You said: smoke" } }, "the game answered the command")
+    check(host.frontends["Smoke"]?.statuses["connection"] == "connected", "the connection reported connected")
+
+    let session = host.sessions["Smoke"]
+    let frontendEvents = { host.frontends["Smoke"]?.events ?? [] }
+
+    // A key binding a script makes, pressed as the app passes a key: Qt::Key_F1, no modifiers
+    let f1 = 0x0100_0030
+    session?.runLua("tempKey(0, \(f1), [[send('echo key')]])")
+    check(wait(seconds: 30) {
+        frontendEvents().contains { if case let .keyBindings(bindings) = $0 { bindings.contains { $0.key == f1 } } else { false } }
+    }, "the script's key binding reached the frontend")
+    do {
+        let pressed = try session?.pressKey(f1, modifiers: 0, text: nil)
+        check(pressed == .bindingRan, "pressKey ran the binding: \(String(describing: pressed))")
+    } catch {
+        check(false, "pressKey: \(error)")
+    }
+    check(wait(seconds: 30) { lines().contains { $0.text == "You said: key" } }, "the binding's command reached the game")
+
+    // A link a script echoes, read and followed as the app does on a tap
+    session?.runLua("echoLink('clickme', [[send('echo link')]], 'the hint', true)")
+    var linkId = 0
+    check(wait(seconds: 30) {
+        linkId = lines().last { $0.text.contains("clickme") }?.runs.first { $0.link != 0 }?.link ?? 0
+        return linkId != 0
+    }, "the link arrived on a run of the console")
+    do {
+        let link = try session?.link(window: "main", id: linkId)
+        check(link?.tooltip == "the hint", "link() gives its hint: \(String(describing: link?.tooltip))")
+        try session?.followLink(window: "main", id: linkId, item: nil)
+        check(wait(seconds: 30) { lines().contains { $0.text == "You said: link" } }, "following it sent its command")
+    } catch {
+        check(false, "the link: \(error)")
+    }
+
+    // A button bar a script makes
+    session?.runLua("tempButtonToolbar('Smoke', 0, 0); tempButton('Smoke', 'Look', 0)")
+    check(wait(seconds: 30) {
+        frontendEvents().contains {
+            if case let .buttonBars(bars) = $0 { bars.contains { $0.name == "Smoke" && $0.buttons.contains { $0.name == "Look" } } } else { false }
+        }
+    }, "the script's button bar reached the frontend")
+
+    // The device the profile started on as a script reads it, then the one the app gives it
+    session?.runLua("send('echo device ' .. getMainWindowInfo().pointer)")
+    check(wait(seconds: 30) { lines().contains { $0.text == "You said: device coarse" } },
+          "the profile started on the app's device")
+    do {
+        try session?.setMainWindowDevice(MainWindowDevice())
+        session?.runLua("send('echo device ' .. getMainWindowInfo().pointer)")
+        check(wait(seconds: 30) { lines().contains { $0.text == "You said: device fine" } }, "setMainWindowDevice reached scripts")
+    } catch {
+        check(false, "setMainWindowDevice: \(error)")
+    }
+
+    // The main window's area, sent again for the size the app gives
+    do {
+        try session?.setMainWindowSize(width: 900, height: 600)
+        check(wait(seconds: 30) {
+            frontendEvents().contains { if case let .mainArea(area) = $0 { area.size == Size(width: 900, height: 600) } else { false } }
+        }, "the main area arrived at the size the app gave")
+    } catch {
+        check(false, "setMainWindowSize: \(error)")
+    }
+
+    // Script windows: a mini console and its text, a label with a link, a command line and a text box
+    session?.runLua("""
+        createMiniConsole('SmokeMini', 0, 0, 300, 200)
+        echo('SmokeMini', 'in the mini console\\n')
+        createLabel('SmokeLabel', 0, 200, 300, 30, 1)
+        echo('SmokeLabel', [[<a href="send:echo label">go</a>]])
+        createCommandLine('SmokeLine', 0, 230, 300, 30)
+        setCmdLineAction('SmokeLine', function(text) send('echo ' .. text) end)
+        createTextEdit('SmokeBox', 0, 260, 300, 60)
+        """)
+    func windowsEvent(_ holds: ([ScriptWindowInfo], [LabelInfo], [TextBoxInfo]) -> Bool) -> Bool {
+        frontendEvents().contains {
+            if case let .windows(windows, labels, textBoxes) = $0 { holds(windows, labels, textBoxes) } else { false }
+        }
+    }
+    check(wait(seconds: 30) {
+        windowsEvent { windows, labels, textBoxes in
+            windows.contains { $0.name == "SmokeMini" && $0.kind == "miniConsole" && $0.console != nil }
+                && windows.contains { $0.name == "SmokeLine" && $0.kind == "commandLine" }
+                && labels.contains { $0.name == "SmokeLabel" && $0.text.contains("send:echo label") }
+                && textBoxes.contains { $0.name == "SmokeBox" }
+        }
+    }, "windows() lists the mini console, label, command line and text box")
+    check(wait(seconds: 30) {
+        frontendEvents().contains {
+            if case let .windowText(window, text) = $0 {
+                window == "SmokeMini" && text.rows.contains { $0.text == "in the mini console" }
+            } else { false }
+        }
+    }, "the mini console's text arrived")
+    let miniText = session?.windowText("SmokeMini", first: 0, count: 10)
+    check(miniText?.rows.contains { $0.text == "in the mini console" } ?? false,
+          "windowText() reads the mini console: \(String(describing: miniText?.rows.map(\.text)))")
+    check(session?.windowText("NoSuchWindow", first: 0, count: 10) == nil, "windowText() has none for an unknown window")
+    do {
+        try session?.followLabelLink("SmokeLabel", href: "send:echo label")
+        check(wait(seconds: 30) { lines().contains { $0.text == "You said: label" } }, "the label's link sent its command")
+        try session?.sendWindowCommandLine("SmokeLine", text: "cmdline")
+        check(wait(seconds: 30) { lines().contains { $0.text == "You said: cmdline" } }, "the command line's action ran")
+        let held = try session?.setTextBoxText("SmokeBox", text: "typed")
+        check(held == "typed", "setTextBoxText gives what the box holds: \(String(describing: held))")
+        session?.runLua("send('echo box ' .. getTextEditText('SmokeBox'))")
+        check(wait(seconds: 30) { lines().contains { $0.text == "You said: box typed" } }, "a script reads the box's text")
+    } catch {
+        check(false, "the script windows: \(error)")
+    }
+
+    // A user window, placed and closed as its dock is
+    session?.runLua("openUserWindow('SmokeUser')")
+    check(wait(seconds: 30) { windowsEvent { windows, _, _ in windows.contains { $0.name == "SmokeUser" && $0.dock != nil } } },
+          "the user window arrived with its dock")
+    do {
+        try session?.placeUserWindow("SmokeUser", geometry: Rect(x: 10, y: 20, width: 400, height: 300), floating: true)
+        check(wait(seconds: 30) {
+            windowsEvent { windows, _, _ in windows.contains { $0.name == "SmokeUser" && $0.dock?.floating == true } }
+        }, "placeUserWindow floated it")
+        try session?.closeUserWindow("SmokeUser")
+        check(wait(seconds: 30) {
+            windowsEvent { windows, _, _ in windows.contains { $0.name == "SmokeUser" && !$0.visible } }
+        }, "closeUserWindow hid it")
+    } catch {
+        check(false, "the user window: \(error)")
+    }
+    do {
+        try session?.selectFrameTab("NoSuchFrame")
+        check(false, "selectFrameTab refuses a frame the profile does not have")
+    } catch {
+        check(!error.reason.contains("not carried"), "selectFrameTab reaches the engine: \(error)")
+    }
+
+    // A trigger made and edited as the app's script editor does, fired by what the game sends
+    do {
+        let trigger = try session?.addScriptItem(.trigger, parent: 0, position: 0, folder: false, name: "SmokeTrigger") ?? 0
+        check(trigger > 0, "addScriptItem made a trigger: \(trigger)")
+        try session?.editScriptItem(.trigger, item: trigger, fields: [
+            "patterns": .list([.map(["text": .string("You said: ping"), "type": .string("substring")])]),
+            "script": .string("send('echo trigger fired')"),
+        ])
+        try session?.enableScriptItem(.trigger, item: trigger, enabled: true)
+        let fields = try session?.scriptItem(.trigger, item: trigger)
+        check(fields?["patterns"] == .list([.map(["text": .string("You said: ping"), "type": .string("substring")])])
+                && fields?["enabled"] == .bool(true),
+              "scriptItem gives its patterns back: \(String(describing: fields?["patterns"]))")
+        check(try session?.scriptItems(.trigger).contains { $0.id == trigger && $0.name == "SmokeTrigger" && $0.active } ?? false,
+              "scriptItems lists it, running")
+        session?.send("echo ping")
+        check(wait(seconds: 30) { lines().contains { $0.text == "You said: trigger fired" } }, "the game's line fired it")
+        let search = try session?.searchScriptItems("trigger fired", caseSensitive: false, wholeWord: false, limit: 10)
+        check(search?.matches.contains { $0.kind == .trigger && $0.item == trigger && $0.field == .lua } ?? false,
+              "searchScriptItems finds it in its Lua: \(String(describing: search))")
+        try session?.deleteScriptItem(.trigger, item: trigger)
+        check(try session?.scriptItems(.trigger).contains { $0.id == trigger } == false, "deleteScriptItem removed it")
+    } catch {
+        check(false, "the script items: \(error)")
+    }
+
+    // The profile's settings, read, changed and read again
+    do {
+        let before = try session?.settings(["autoClearInputLine", "noSuchSetting"])
+        check(before?["noSuchSetting"] == nil, "settings leaves out a key it does not know")
+        if check(before?["autoClearInputLine"] != nil, "settings reads autoClearInputLine: \(String(describing: before))"),
+           case let .bool(cleared) = before?["autoClearInputLine"] {
+            let refused = try session?.setSettings(["autoClearInputLine": .bool(!cleared),
+                                                    "commandLineHistorySaveSize": .int(123)])
+            check(refused?.isEmpty == true, "setSettings took both: \(String(describing: refused))")
+            let after = try session?.settings(["autoClearInputLine", "commandLineHistorySaveSize"])
+            check(after?["autoClearInputLine"] == .bool(!cleared), "the bool setting changed: \(String(describing: after))")
+            check([.int(123), .double(123)].contains(after?["commandLineHistorySaveSize"]),
+                  "the number setting changed: \(String(describing: after))")
+        }
+        let refused = try session?.setSettings(["noSuchSetting": .bool(true)])
+        check(refused?["noSuchSetting"] != nil, "setSettings says why it refused a key: \(String(describing: refused))")
+        try session?.setProxy(Proxy(use: false, host: "proxy.example", port: 1080, user: "smoke"))
+        let proxy = try session?.proxy()
+        check(proxy == Proxy(use: false, host: "proxy.example", port: 1080, user: "smoke"),
+              "the proxy reads back as set: \(String(describing: proxy))")
+    } catch {
+        check(false, "the settings: \(error)")
+    }
+
+    // Lua checked, an error reaching the error console, a script's global among the variables
+    check(session?.checkLua("if then") != nil, "checkLua finds bad Lua: \(String(describing: session?.checkLua("if then")))")
+    check(session?.checkLua("smokeOk = 1") == nil, "checkLua passes good Lua")
+    session?.runLua("error('smoke error')")
+    check(wait(seconds: 30) {
+        frontendEvents().contains { if case let .errorConsoleEntry(entry) = $0 { entry.message.contains("smoke error") } else { false } }
+    }, "the error reached the frontend's error console")
+    check(session?.errorConsole().contains { $0.message.contains("smoke error") } ?? false,
+          "errorConsole() holds the error")
+    session?.clearErrorConsole()
+    check(wait(seconds: 30) { frontendEvents().contains(.errorConsoleCleared) } && session?.errorConsole().isEmpty == true,
+          "clearErrorConsole emptied it")
+    session?.runLua("smokeGlobal = 'here'")
+    do {
+        let globals = try session?.variables([], showHidden: false)
+        check(globals?.variables.contains { $0.key.name == "smokeGlobal" && $0.type == .string && $0.value == "here" } ?? false,
+              "variables() lists the script's global")
+        let packages = try session?.packages()
+        check(packages != nil, "packages() gives the profile's packages: \(packages?.map(\.name) ?? [])")
+    } catch {
+        check(false, "variables and packages: \(error)")
+    }
+
+    // The emergency stop and its way back
+    do {
+        try session?.setScriptsStopped(true)
+        check(wait(seconds: 30) { frontendEvents().contains(.scriptsStopped(true)) }, "setScriptsStopped stopped the scripts")
+        try session?.setScriptsStopped(false)
+        check(wait(seconds: 30) { frontendEvents().last { if case .scriptsStopped = $0 { true } else { false } } == .scriptsStopped(false) },
+              "and started them again")
+        try session?.setTimeStamps(true)
+        check(wait(seconds: 30) { host.frontends["Smoke"]?.statuses["timeStamps"] == "true" }, "setTimeStamps showed them")
+    } catch {
+        check(false, "the emergency stop: \(error)")
+    }
+    checkMap(session, frontendEvents: frontendEvents, lines: { lines().map(\.text) }, configDir: configDir,
+             check: { check($0, $1) }, wait: { wait(seconds: $0, until: $1) })
+
+    // What scripts ask of the app while they wait: the clipboard, whose answer itself calls into the engine first, as
+    // during a call of the app's (runLua) and while the app is idle (a timer's)
+    host.clipboard = "from the app"
+    session?.runLua("send('echo clip ' .. getClipboardText())")
+    check(wait(seconds: 30) { lines().contains { $0.text == "You said: clip from the app" } },
+          "getClipboardText() read the app's clipboard during the app's call")
+    check(answering.profilesWhileAnswering.contains(where: { $0 > 0 }),
+          "the app's answer called into the engine while the script waited: \(answering.profilesWhileAnswering)")
+    session?.runLua("tempTimer(0, function() send('echo later ' .. getClipboardText()) end)")
+    check(wait(seconds: 30) { lines().contains { $0.text == "You said: later from the app" } },
+          "getClipboardText() read the app's clipboard from a timer")
+    session?.runLua("setClipboardText('set by a script')")
+    check(wait(seconds: 30) { host.clipboard == "set by a script" }, "setClipboardText() reached the app: \(host.clipboard)")
+    session?.runLua("setClipboardText('second'); send('echo clip2 ' .. getClipboardText())")
+    check(wait(seconds: 30) { lines().contains { $0.text == "You said: clip2 second" } },
+          "getClipboardText() reads what the script set just before")
+    host.pickedFile = "/picked/file.txt"
+    session?.runLua("send('echo picked ' .. invokeFileDialog(true, 'Pick a file'))")
+    check(wait(seconds: 30) { lines().contains { $0.text == "You said: picked /picked/file.txt" } },
+          "invokeFileDialog() gave the file the app picked")
+    session?.runLua("send('echo opened ' .. tostring(openUrl('https://www.mudlet.org/')))")
+    check(wait(seconds: 30) { lines().contains { $0.text == "You said: opened true" } }, "openUrl() had the app's answer")
+    check(host.openedPages.contains(URL(string: "https://www.mudlet.org/")!),
+          "openUrl() reached the app: \(host.openedPages)")
+    session?.runLua("ttsSpeak('spoken by a script')")
+    check(wait(seconds: 30) { host.spoken.contains("spoken by a script") }, "ttsSpeak() reached the app: \(host.spoken)")
+
+    // A replay recorded, then played
+    do {
+        try session?.setReplayRecording(true)
+        check(wait(seconds: 30) {
+            frontendEvents().contains { if case .replayRecording(true, _) = $0 { true } else { false } }
+        }, "setReplayRecording(true) started a recording")
+        session?.send("echo recorded")
+        check(wait(seconds: 30) { lines().contains { $0.text == "You said: recorded" } }, "the game answered while recording")
+        try session?.setReplayRecording(false)
+        var file = ""
+        check(wait(seconds: 30) {
+            file = frontendEvents().compactMap { if case let .replayRecording(false, file) = $0 { file } else { nil } }.last ?? ""
+            return !file.isEmpty
+        }, "setReplayRecording(false) saved it: \(file)")
+        try session?.playReplay(file)
+        check(wait(seconds: 30) {
+            frontendEvents().contains { if case let .replay(replay) = $0 { replay.playing } else { false } }
+        }, "playReplay() played it")
+    } catch {
+        check(false, "the replay: \(error)")
+    }
+
+    // An image file as the UI reads it: a 1 by 1 PNG, at its own size and scaled
+    let imagePath = (configDir as NSString).appendingPathComponent("smoke.png")
+    let onePixel = Data(base64Encoded: "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==")!
+    FileManager.default.createFile(atPath: imagePath, contents: onePixel)
+    do {
+        let own = try session?.image(path: imagePath, size: .zero, frame: nil)
+        check(own?.size == Size(width: 1, height: 1) && own?.png.starts(with: [0x89, 0x50, 0x4E, 0x47]) == true,
+              "image() read the PNG at its size: \(String(describing: own?.size))")
+        let scaled = try session?.image(path: imagePath, size: Size(width: 8, height: 8), frame: nil)
+        check(scaled?.size == Size(width: 8, height: 8), "image() scaled it: \(String(describing: scaled?.size))")
+    } catch {
+        check(false, "image: \(error)")
+    }
+
+    // Text dropped on the main console, which a script hears of
+    session?.runLua("registerAnonymousEventHandler('sysDropUrlEvent', function(_, url) send('echo dropped ' .. url) end)")
+    do {
+        try session?.dropOnMainConsole(paths: [], text: "https://www.mudlet.org/", x: 10, y: 10)
+        check(wait(seconds: 30) { lines().contains { $0.text == "You said: dropped https://www.mudlet.org/" } },
+              "dropOnMainConsole() reached the script")
+    } catch {
+        check(false, "dropOnMainConsole: \(error)")
+    }
+    do {
+        try session?.answerSecureOffer(true)
+        check(false, "answerSecureOffer refuses with no offer")
+    } catch {
+        check(!error.reason.contains("not carried"), "answerSecureOffer reaches the engine: \(error)")
+    }
+
+    // A press on the mini console made above, which the engine takes for a window it knows
+    do {
+        try session?.pointer(window: "SmokeMini", event: PointerEvent(kind: .press, position: Point(x: 2, y: 2)))
+        check(true, "pointer() reaches the engine")
+    } catch {
+        check(false, "pointer() on the mini console: \(error)")
+    }
+
+    do {
+        try control.closeProfile("Smoke")
+        check(true, "closeProfile")
+    } catch {
+        check(false, "closeProfile: \(error)")
+    }
+    check(wait(seconds: 30) { host.events.contains(.closed("Smoke")) }, "the profile closed")
+
+    // The app stops the engine from inside a call it made, here a map file's cancelAsked, as it could from inside its
+    // answer to a script's file dialog: the stop waits for the call to return, as the engine's thread waits in it
+    do {
+        try control.openProfile("Smoke", passwords: ProfilePasswords(), connect: false, alongside: false)
+    } catch {
+        check(false, "openProfile again: \(error)")
+    }
+    check(wait(seconds: 30) { host.events.filter { if case .opened("Smoke", _, _) = $0 { true } else { false } }.count == 2 },
+          "the profile opened again")
+    _ = try? host.sessions["Smoke"]?.loadMapFile(configDir + "/smoke-map.json") {
+        control.stop()
+        return true
+    }
+    check(control.profiles().isEmpty, "a stop asked inside a call stopped the engine once the call returned")
+    control.stop()
+    say("engine stopped")
+    return failures
+}
+
+/// The recording host, but for its clipboard answer, which first calls into the engine as an app's may: the engine's
+/// thread must serve that call while its script waits for the answer
+@MainActor
+private final class ReenteringHost: IEngineHost {
+    let recording: RecordingEngineHost
+    weak var control: LiveEngineControl?
+    /// What profiles() counted from inside each clipboard answer
+    private(set) var profilesWhileAnswering: [Int] = []
+
+    init(_ recording: RecordingEngineHost) {
+        self.recording = recording
+    }
+
+    func profileOpened(_ name: String, session: any IEngine, state: ProfileState, passwordGiven: Bool) -> any IFrontend {
+        recording.profileOpened(name, session: session, state: state, passwordGiven: passwordGiven)
+    }
+
+    func profileState(_ name: String, state: ProfileState) { recording.profileState(name, state: state) }
+    func profilePasswordGiven(_ name: String, given: Bool) { recording.profilePasswordGiven(name, given: given) }
+    func profileClosed(_ name: String) { recording.profileClosed(name) }
+    func profilesChanged() { recording.profilesChanged() }
+    func engineStatus(_ key: String, value: String) { recording.engineStatus(key, value: value) }
+    func controlFrontend() -> any IFrontend { recording.controlFrontend() }
+
+    func clipboardText() -> String {
+        profilesWhileAnswering.append(control?.profiles().count ?? -1)
+        return recording.clipboardText()
+    }
+
+    func setClipboardText(_ text: String) { recording.setClipboardText(text) }
+    func pickFile(folder: Bool, title: String, location: String) -> String {
+        recording.pickFile(folder: folder, title: title, location: location)
+    }
+
+    func openWebPage(_ url: URL) -> Bool { recording.openWebPage(url) }
+    func speakForScripts(_ text: String) -> Bool { recording.speakForScripts(text) }
+}
+/// The map a script makes, as the app reads, draws, edits, walks, saves and loads it
+@MainActor
+private func checkMap(_ session: (any IEngine)?, frontendEvents: @escaping () -> [FrontendEvent],
+                      lines: @escaping () -> [String], configDir: String, check: (Bool, String) -> Void,
+                      wait: (TimeInterval, () -> Bool) -> Bool) {
+    func appMaps() -> [MapFrame?] {
+        frontendEvents().compactMap { if case let .appMap(frame) = $0 { frame } else { nil } }
+    }
+    func pngSize(_ png: Data) -> Size? {
+        let bytes = [UInt8](png.prefix(24))
+        guard bytes.count == 24, bytes.starts(with: [0x89, 0x50, 0x4E, 0x47]) else { return nil }
+        func word(_ at: Int) -> Int { bytes[at..<at + 4].reduce(0) { $0 << 8 | Int($1) } }
+        return Size(width: word(16), height: word(20))
+    }
+
+    // The app's own map first, as centerview() moves the player only on a map that is open; then two rooms of an area,
+    // joined both ways, with the player in the first, and a speedwalk that sends the way it goes
+    do {
+        try session?.setAppMapSize(Size(width: 300, height: 200), scale: 2)
+    } catch {
+        check(false, "setAppMapSize: \(error)")
+    }
+    session?.runLua("""
+        local area = addAreaName('SmokeArea')
+        addRoom(1); setRoomArea(1, area); setRoomCoordinates(1, 0, 0, 0); setRoomName(1, 'Smoke Hall')
+        addRoom(2); setRoomArea(2, area); setRoomCoordinates(2, 1, 0, 0); setRoomName(2, 'Smoke Garden')
+        setExit(1, 2, 'e'); setExit(2, 1, 'w')
+        centerview(1)
+        function doSpeedWalk() send('echo walked ' .. table.concat(speedWalkDir, ',')) end
+        """)
+    do {
+        let areas = try session?.mapAreas() ?? []
+        let area = areas.first { $0.name == "SmokeArea" }
+        check(area != nil, "mapAreas() lists the script's area: \(areas)")
+        let found = try session?.findRooms("smoke")
+        check(Set(found?.rooms.map(\.id) ?? []) == [1, 2] && found?.more == false
+                  && found?.rooms.allSatisfy({ $0.area == "SmokeArea" && $0.match == .prefix }) == true,
+              "findRooms() finds both rooms: \(String(describing: found))")
+        let hall = try session?.roomInfo(1)
+        check(hall?.name == "Smoke Hall" && hall?.area == "SmokeArea" && hall?.steps == 0
+                  && hall?.exits.contains { $0.direction == "e" && $0.to == 2 && $0.toName == "Smoke Garden" } == true,
+              "roomInfo() gives the room, its area and exits: \(String(describing: hall))")
+
+        check(wait(30) {
+            appMaps().contains { frame in
+                guard let frame, let view = frame.view else { return false }
+                return frame.size == Size(width: 300, height: 200) && pngSize(frame.png) == Size(width: 600, height: 400)
+                    && view.areaName == "SmokeArea" && view.playerRoom == 1 && Set(view.rooms.map(\.id)) == [1, 2]
+            }
+        }, "the app's map arrived as a PNG at its scale, with its rooms")
+        try session?.moveMap(.app, pan: Point(x: 10, y: 0), zoom: 1.5, about: Point(x: 150, y: 100), seq: 7)
+        check(wait(30) { appMaps().contains { $0?.view?.moved == 7 } }, "moveMap() drew the app's map moved")
+        try session?.showRoom(.app, room: 2)
+        try session?.followPlayer(.app)
+        try session?.showMapLevel(.app, level: 0)
+        if let area {
+            try session?.showMapArea(.app, area: area.id)
+        }
+        let hallPlace = appMaps().last??.view?.rooms.first { $0.id == 1 }?.position ?? .zero
+        try session?.appMapPointer(PointerEvent(kind: .press, position: hallPlace, button: 1))
+
+        // The mapper window's map, at the scale the app shows it
+        session?.runLua("openMapWidget()")
+        func maps() -> [MapFrame?] { frontendEvents().compactMap { if case let .map(frame) = $0 { frame } else { nil } } }
+        check(wait(30) { maps().contains { $0?.view?.areaName == "SmokeArea" } }, "the mapper window's map arrived")
+        let mapperSize = maps().last??.size ?? .zero
+        try session?.setMapScale(2, density: 1)
+        check(wait(30) {
+            maps().contains { $0.map { pngSize($0.png) == Size(width: mapperSize.width * 2, height: mapperSize.height * 2) } ?? false }
+        }, "setMapScale() drew the mapper's map at twice its size: \(mapperSize)")
+        try session?.setMapViewOnly(false)
+        check(wait(30) { maps().contains { $0?.viewOnly == false } }, "setMapViewOnly() made the map editable")
+        try session?.mapPointer(PointerEvent(kind: .wheel, position: Point(x: 10, y: 10), wheelY: 120))
+
+        // The speedwalk to a room, as a double-click on it
+        try session?.walkToRoom(2)
+        check(wait(30) { lines().contains("You said: walked e") }, "walkToRoom() walked the way there")
+
+        // Edits as the mapper makes them
+        var edit = RoomEdit(name: "Smoke Lawn", weight: 3)
+        edit.position = RoomEdit.Position(x: 2, y: 0, z: 0)
+        let lawn = try session?.editRoom(2, edit: edit)
+        check(lawn?.name == "Smoke Lawn" && lawn?.weight == 3 && lawn?.x == 2, "editRoom() renamed, weighed and moved it: \(String(describing: lawn))")
+        let added = try session?.addRoom(beside: 2, direction: "e")
+        check(added?.exits.contains { $0.direction == "w" && $0.to == 2 } == true, "addRoom() made a room with a way back: \(String(describing: added))")
+        let locked = try session?.lockRoomExit(1, direction: "e", locked: true)
+        check(locked?.exits.contains { $0.direction == "e" && $0.locked } == true, "lockRoomExit() locked the exit")
+        let unlinked = try session?.setRoomExit(1, direction: "e", to: 0, bothWays: true)
+        check(unlinked?.exits.contains { $0.direction == "e" } == false, "setRoomExit() removed the exit")
+        if let added {
+            try session?.deleteRoom(added.id)
+            do {
+                _ = try session?.roomInfo(added.id)
+                check(false, "deleteRoom() removed the room")
+            } catch {
+                check(true, "deleteRoom() removed the room")
+            }
+        }
+        try session?.setPlayerRoom(2)
+        check((try? session?.roomInfo(2))?.steps == 0, "setPlayerRoom() moved the player")
+        if let area {
+            try session?.renameArea(area.id, name: "SmokeLand")
+            check((try session?.mapAreas() ?? []).contains { $0.id == area.id && $0.name == "SmokeLand" }, "renameArea() renamed it")
+        }
+        _ = try session?.mapEnvs()
+
+        // Saved to a file and loaded again, the bridge asking the app whether to stop on this thread
+        let path = configDir + "/smoke-map.json"
+        var asked = 0
+        try session?.saveMapFile(path) {
+            asked += 1
+            return false
+        }
+        check(FileManager.default.fileExists(atPath: path), "saveMapFile() wrote the map")
+        check(asked > 0, "saveMapFile() asked whether to stop: \(asked) times")
+        try session?.loadMapFile(path) { true }
+        func mapFiles() -> [MapFile] { frontendEvents().compactMap { if case let .mapFile(file) = $0 { file } else { nil } } }
+        check(wait(30) {
+            mapFiles().contains { $0.operation == .save && $0.state == .done }
+                && mapFiles().contains { $0.operation == .load && $0.state == .cancelled }
+        }, "the save was done and the load stopped: \(mapFiles().map { ($0.operation, $0.state) })")
+
+        try session?.deleteMap()
+        check((try session?.mapAreas() ?? []).isEmpty, "deleteMap() emptied the map")
+    } catch {
+        check(false, "the map: \(error)")
+    }
+
+    // The map the game offers, and its download, which fails as nothing serves it
+    session?.send("map smoke.dat")
+    func downloads() -> [MapDownload] {
+        frontendEvents().compactMap { if case let .mapDownload(download) = $0 { download } else { nil } }
+    }
+    check(wait(30) { downloads().contains { $0.offered && $0.host == "127.0.0.1" } }, "mapDownload() told of the offer")
+    do {
+        try session?.downloadMap()
+        check(wait(30) { downloads().contains { $0.state == .failed } }, "the download failed: \(downloads().last.map { $0.error } ?? "")")
+    } catch {
+        check(false, "downloadMap: \(error)")
+    }
+    do {
+        try session?.cancelMapDownload()
+    } catch {
+        check(!error.reason.contains("not carried"), "cancelMapDownload reaches the engine: \(error)")
+    }
+}
