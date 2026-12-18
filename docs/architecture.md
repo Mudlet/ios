@@ -101,6 +101,15 @@ do apart from their screens, ported from Android's `ui/scripts/`, `ScriptItemsCl
 - `ErrorConsole` keeps the entries within the engine's caps, as the app's `IFrontend` passes on new ones, and counts
   the errors not yet seen for the library's badge.
 
+`Scripts/Windows` is the script windows' logic the game screen draws them by, from Android's `:protocol`
+`ScriptWindows.kt`, `Gauge.kt`, `LabelLink.kt` and `PackageUi.kt`: `ScriptWindows` holds what `IFrontend.windows` and
+`mainArea` last gave, whole each time, with an MXP frame's tab title, a console's command line and the Geyser gauges
+among the labels (`Gauge`, read from its labels' sizes for VoiceOver where Mudlet gives no accessible value).
+`LabelLink` says who follows a label's link: the browser for a web link, else the engine. `drawn(shownAnyway:largeWindow:)`
+leaves out the windows and borders of packages that do not declare an interface fitting a phone (Android's
+`docs/architecture.md`, "Packages' interfaces on a phone"), which scripts still see as drawn; `compactMainWindow` is
+Mudlet's size class that decides it.
+
 `MudletCoreTesting`'s `FakeScripts` is a profile's items and variables for the fake engine: it adds, edits, switches,
 moves, deletes and searches them as THeadlessSession does, as far as the library tells the difference, and
 `luaCheck` says what `checkLua` finds.
