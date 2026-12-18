@@ -228,14 +228,38 @@ public final class FakeEngine: IEngine {
         return WindowText(lineCount: rows.count, first: start, rows: start < end ? Array(rows[start..<end]) : [])
     }
 
-    public func placeUserWindow(_ name: String, geometry: Rect, floating: Bool) throws(EngineRefusal) { throw refuse() }
-    public func closeUserWindow(_ name: String) throws(EngineRefusal) { throw refuse() }
-    public func sendWindowCommandLine(_ name: String, text: String) throws(EngineRefusal) { throw refuse() }
-    public func setTextBoxText(_ name: String, text: String) throws(EngineRefusal) -> String { throw refuse() }
-    public func selectFrameTab(_ name: String) throws(EngineRefusal) { throw refuse() }
-    public func followLabelLink(_ label: String, href: String) throws(EngineRefusal) { throw refuse() }
+    public func placeUserWindow(_ name: String, geometry: Rect, floating: Bool) throws(EngineRefusal) {
+        calls.append("placeUserWindow(\(name), \(geometry.x),\(geometry.y) \(geometry.width)x\(geometry.height), \(floating))")
+    }
+
+    public func closeUserWindow(_ name: String) throws(EngineRefusal) { calls.append("closeUserWindow(\(name))") }
+
+    public func sendWindowCommandLine(_ name: String, text: String) throws(EngineRefusal) {
+        calls.append("sendWindowCommandLine(\(name), \(text))")
+    }
+
+    /// Keeps the text as plain text, as Mudlet's text box does
+    public func setTextBoxText(_ name: String, text: String) throws(EngineRefusal) -> String {
+        calls.append("setTextBoxText(\(name), \(text))")
+        return text
+    }
+
+    public func selectFrameTab(_ name: String) throws(EngineRefusal) { calls.append("selectFrameTab(\(name))") }
+
+    public func followLabelLink(_ label: String, href: String) throws(EngineRefusal) {
+        calls.append("followLabelLink(\(label), \(href))")
+    }
+
     public func pointer(window: String, event: PointerEvent) throws(EngineRefusal) { throw refuse() }
-    public func image(path: String, size: Size, frame: Int?) throws(EngineRefusal) -> PngImage { throw refuse() }
+
+    /// The images IEngine.image gives, by path, whatever the size or frame asked
+    public var images: [String: PngImage] = [:]
+
+    public func image(path: String, size: Size, frame: Int?) throws(EngineRefusal) -> PngImage {
+        calls.append("image(\(path))")
+        guard let image = images[path] else { throw EngineRefusal("no such file") }
+        return image
+    }
 
     /// Sends the button's name, as the demo's buttons are commands
     public func pressButton(_ id: Int) throws(EngineRefusal) {

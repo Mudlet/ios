@@ -64,6 +64,8 @@ release) becomes a skill of its own, added to this list.
   app and the engine keep, notification categories.
   - Notification categories `tells` and `newText`, a game's "new game text" notification's identifier
     `newText.<the game's name>`, and the `profile` key of a notification's `userInfo` (`GameNotificationNames`).
+  - `UserDefaults` "packageUiShown:" + a profile's name in lower case: the names of the packages whose interface the
+    player shows on a phone anyway, as Android's preference of the same name (`PackageInterfacePreferences`).
 - Comment only a why the code cannot show: a Qt or iOS quirk, a workaround, an ordering or threading constraint, a
   file or wire format constraint, or why the obvious alternative is wrong. Never narrate the change ("previously",
   "now", "fixes #12"): that is the commit message's. Keep translators' comments and tool directives, and update them
