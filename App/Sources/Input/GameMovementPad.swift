@@ -1,0 +1,234 @@
+import GameController
+import MudletCore
+import SwiftUI
+
+/// What decides whether the movement pad shows, besides its setting: the on-screen keyboard and a hardware one
+@MainActor @Observable
+final class PadConditions {
+    static let shared = PadConditions()
+
+    private(set) var keyboardUp = false
+    private(set) var hardwareKeyboard = GCKeyboard.coalesced != nil
+
+    private init() {
+        let center = NotificationCenter.default
+        center.addObserver(forName: UIResponder.keyboardWillShowNotification, object: nil, queue: .main) { _ in
+            MainActor.assumeIsolated { PadConditions.shared.keyboardUp = true }
+        }
+        center.addObserver(forName: UIResponder.keyboardWillHideNotification, object: nil, queue: .main) { _ in
+            MainActor.assumeIsolated { PadConditions.shared.keyboardUp = false }
+        }
+        for name in [Notification.Name.GCKeyboardDidConnect, .GCKeyboardDidDisconnect] {
+            center.addObserver(forName: name, object: nil, queue: .main) { _ in
+                MainActor.assumeIsolated { PadConditions.shared.hardwareKeyboard = GCKeyboard.coalesced != nil }
+            }
+        }
+    }
+}
+
+/// The movement pad's settings, kept in `UserDefaults` under Android's names for them, which are stored names
+enum PadSettings {
+    static let shown = "movementPad"
+    static let design = "movementPadDesign"
+    static let side = "movementPadSide"
+    static let overText = "movementPadOverText"
+    static let overTextX = "movementPadOverTextX"
+    static let overTextY = "movementPadOverTextY"
+
+    /// A game's "Diagonal directions", kept only while off, so a game from before the switch has them
+    static func diagonalsKey(_ game: String) -> String { "movementPadDiagonals:" + game.lowercased() }
+
+    static func diagonals(_ game: String) -> Bool {
+        UserDefaults.standard.object(forKey: diagonalsKey(game)) as? Bool ?? true
+    }
+
+    static func setDiagonals(_ on: Bool, game: String) {
+        if on {
+            UserDefaults.standard.removeObject(forKey: diagonalsKey(game))
+        } else {
+            UserDefaults.standard.set(false, forKey: diagonalsKey(game))
+        }
+    }
+}
+
+/// The game's movement pad with its settings, walking in `game`: under the input line, or over the text with its
+/// move button (`move`).
+struct GameMovementPad<Move: View>: View {
+    let game: GameSession
+    @ViewBuilder var move: Move
+
+    @AppStorage(PadSettings.shown) private var padOn = true
+    @AppStorage(PadSettings.design) private var design = MovementPadDesign.swipe.rawValue
+    @AppStorage(PadSettings.side) private var side = "RIGHT"
+    @State private var diagonals = true
+
+    var body: some View {
+        MovementPad(
+            design: MovementPadDesign(rawValue: design) ?? .swipe,
+            diagonals: PadDiagonals(game: game.name, on: diagonals),
+            side: side == "LEFT" ? .left : .right,
+            onWalk: walk,
+            onHide: { padOn = false },
+            onDesign: { design = $0.rawValue },
+            onDiagonals: {
+                diagonals = $0
+                PadSettings.setDiagonals($0, game: game.name)
+            },
+            onSide: { side = $0 == .left ? "LEFT" : "RIGHT" }
+        ) { move }
+        .onAppear { diagonals = PadSettings.diagonals(game.name) }
+    }
+
+    // The profile's own walking where it binds the number pad's key for the way, else the mapper's word, sent as if
+    // typed, so that aliases see it and the history and the suggestions learn it
+    private func walk(_ key: MovementKey) {
+        switch key.press(game.keyBindings) {
+        case .command(let way):
+            let word = MapperDirections.word(way, engine: game.engine)
+            game.engine.send(word)
+            CommandSuggestions.state(for: game.name).sent(word)
+        case .binding(let binding, let text):
+            _ = try? game.engine.pressKey(binding.key, modifiers: binding.modifiers, text: text)
+        }
+    }
+}
+
+extension GameMovementPad where Move == EmptyView {
+    init(game: GameSession) { self.init(game: game) { EmptyView() } }
+}
+
+/// Whether the game's pad shows at all, in a window `width` points wide: not while input is hidden, a keyboard is
+/// up or attached, or the window is too small (`MovementPadLayout.shown`)
+@MainActor
+func movementPadShown(game: GameSession, enabled: Bool, width: CGFloat, compactHeight: Bool) -> Bool {
+    let conditions = PadConditions.shared
+    return MovementPadLayout.shown(
+        enabled: enabled, hiddenInput: game.hidesInput, hardwareKeyboard: conditions.hardwareKeyboard,
+        keyboardUp: conditions.keyboardUp, width: Int(width),
+        // A compact height is a phone on its side, too low for the pad
+        height: compactHeight ? 0 : MovementPadLayout.minHeight)
+}
+
+/// The movement pad over the game's text, where the player put it (`PadPlace`), kept inside the console's area less a
+/// margin. At rest it lets the text show through; a finger on it, or VoiceOver, makes it opaque. Its move button is
+/// dragged to move it, or lists the moves, which VoiceOver has as actions and after which it says where the pad is.
+struct MovementPadOverText: View {
+    let game: GameSession
+
+    @AppStorage(PadSettings.shown) private var padOn = true
+    @AppStorage(PadSettings.overText) private var overText = true
+    @AppStorage(PadSettings.side) private var side = "RIGHT"
+    @AppStorage(PadSettings.overTextX) private var storedX = -1.0
+    @AppStorage(PadSettings.overTextY) private var storedY = -1.0
+    @Environment(\.verticalSizeClass) private var verticalSizeClass
+    @Environment(\.accessibilityVoiceOverEnabled) private var voiceOver
+    @State private var padSize = CGSize.zero
+    @State private var dragStart: PadPlace?
+    @State private var touched = false
+
+    // The text keeps an edge of this many points free around the pad
+    private let margin = 8.0
+    // At rest, the fill lets the text show through, as on Android
+    private let restOpacity = 0.55
+
+    private var padSide: MovementPadSide { side == "LEFT" ? .left : .right }
+
+    private var place: PadPlace {
+        storedX < 0 || storedY < 0 ? .corner(padSide) : PadPlace(storedX, storedY).on(padSide)
+    }
+
+    var body: some View {
+        GeometryReader { geometry in
+            let area = Size(
+                width: Int(geometry.size.width - 2 * margin), height: Int(geometry.size.height - 2 * margin))
+            let pad = Size(width: Int(padSize.width), height: Int(padSize.height))
+            if overText,
+                movementPadShown(
+                    game: game, enabled: padOn, width: geometry.size.width, compactHeight: verticalSizeClass == .compact
+                )
+            {
+                let at = place.offset(area: area, pad: pad)
+                GameMovementPad(game: game) { moveButton(area: area, pad: pad) }
+                    .padding(4)
+                    .background(
+                        .regularMaterial.opacity(touched || voiceOver ? 1 : restOpacity), in: .rect(cornerRadius: 12)
+                    )
+                    .onGeometryChange(for: CGSize.self) {
+                        $0.size
+                    } action: {
+                        padSize = $0
+                    }
+                    .simultaneousGesture(
+                        DragGesture(minimumDistance: 0).onChanged { _ in touched = true }.onEnded { _ in touched = false
+                        }
+                    )
+                    .offset(x: margin + at.x, y: margin + at.y)
+            }
+        }
+    }
+
+    private func moveButton(area: Size, pad: Size) -> some View {
+        Menu {
+            ForEach(PadMove.allCases, id: \.self) { move in
+                Button {
+                    moveTo(place.moved(move))
+                } label: {
+                    Text(moveName(move))
+                }
+            }
+        } label: {
+            Label {
+                Text(.movementPadMove)
+            } icon: {
+                Image(systemName: "arrow.up.and.down.and.arrow.left.and.right")
+            }
+        }
+        .highPriorityGesture(
+            DragGesture(minimumDistance: 4)
+                .onChanged { drag in
+                    let start = dragStart ?? place
+                    dragStart = start
+                    save(start.dragged(dx: drag.translation.width, dy: drag.translation.height, area: area, pad: pad))
+                }
+                .onEnded { _ in
+                    dragStart = nil
+                    if let crossed = place.side { side = crossed == .left ? "LEFT" : "RIGHT" }
+                }
+        )
+        .accessibilityActions {
+            ForEach(PadMove.allCases, id: \.self) { move in
+                Button {
+                    moveTo(place.moved(move))
+                } label: {
+                    Text(moveName(move))
+                }
+            }
+        }
+    }
+
+    private func moveTo(_ moved: PadPlace) {
+        save(moved)
+        if let crossed = moved.side { side = crossed == .left ? "LEFT" : "RIGHT" }
+        AccessibilityNotification.Announcement(
+            String(localized: .movementPadPlace(Int((moved.x * 100).rounded()), Int((moved.y * 100).rounded())))
+        ).post()
+    }
+
+    private func save(_ place: PadPlace) {
+        storedX = place.x
+        storedY = place.y
+    }
+
+    private func moveName(_ move: PadMove) -> LocalizedStringResource {
+        switch move {
+        case .left: .movementPadMoveLeft
+        case .right: .movementPadMoveRight
+        case .up: .movementPadMoveUp
+        case .down: .movementPadMoveDown
+        case .topLeft: .movementPadMoveTopLeft
+        case .topRight: .movementPadMoveTopRight
+        case .bottomLeft: .movementPadMoveBottomLeft
+        case .bottomRight: .movementPadMoveBottomRight
+        }
+    }
+}

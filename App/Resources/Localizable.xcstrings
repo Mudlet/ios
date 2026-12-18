@@ -4183,6 +4183,18 @@
         }
       }
     },
+    "movementGoDownAgain" : {
+      "comment" : "The Thumb pad's middle key, which walks the last way again, as VoiceOver reads it",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Go down again"
+          }
+        }
+      }
+    },
     "movementGoEast" : {
       "comment" : "A movement pad key, as VoiceOver reads it",
       "extractionState" : "manual",
@@ -4191,6 +4203,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Go east"
+          }
+        }
+      }
+    },
+    "movementGoEastAgain" : {
+      "comment" : "The Thumb pad's middle key, which walks the last way again, as VoiceOver reads it",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Go east again"
           }
         }
       }
@@ -4207,6 +4231,18 @@
         }
       }
     },
+    "movementGoInAgain" : {
+      "comment" : "The Thumb pad's middle key, which walks the last way again, as VoiceOver reads it",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Go in again"
+          }
+        }
+      }
+    },
     "movementGoNorth" : {
       "comment" : "A movement pad key, as VoiceOver reads it",
       "extractionState" : "manual",
@@ -4215,6 +4251,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Go north"
+          }
+        }
+      }
+    },
+    "movementGoNorthAgain" : {
+      "comment" : "The Thumb pad's middle key, which walks the last way again, as VoiceOver reads it",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Go north again"
           }
         }
       }
@@ -4231,6 +4279,18 @@
         }
       }
     },
+    "movementGoNortheastAgain" : {
+      "comment" : "The Thumb pad's middle key, which walks the last way again, as VoiceOver reads it",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Go north-east again"
+          }
+        }
+      }
+    },
     "movementGoNorthwest" : {
       "comment" : "A movement pad key, as VoiceOver reads it",
       "extractionState" : "manual",
@@ -4239,6 +4299,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Go north-west"
+          }
+        }
+      }
+    },
+    "movementGoNorthwestAgain" : {
+      "comment" : "The Thumb pad's middle key, which walks the last way again, as VoiceOver reads it",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Go north-west again"
           }
         }
       }
@@ -4255,6 +4327,18 @@
         }
       }
     },
+    "movementGoOutAgain" : {
+      "comment" : "The Thumb pad's middle key, which walks the last way again, as VoiceOver reads it",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Go out again"
+          }
+        }
+      }
+    },
     "movementGoSouth" : {
       "comment" : "A movement pad key, as VoiceOver reads it",
       "extractionState" : "manual",
@@ -4263,6 +4347,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Go south"
+          }
+        }
+      }
+    },
+    "movementGoSouthAgain" : {
+      "comment" : "The Thumb pad's middle key, which walks the last way again, as VoiceOver reads it",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Go south again"
           }
         }
       }
@@ -4279,6 +4375,18 @@
         }
       }
     },
+    "movementGoSoutheastAgain" : {
+      "comment" : "The Thumb pad's middle key, which walks the last way again, as VoiceOver reads it",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Go south-east again"
+          }
+        }
+      }
+    },
     "movementGoSouthwest" : {
       "comment" : "A movement pad key, as VoiceOver reads it",
       "extractionState" : "manual",
@@ -4287,6 +4395,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Go south-west"
+          }
+        }
+      }
+    },
+    "movementGoSouthwestAgain" : {
+      "comment" : "The Thumb pad's middle key, which walks the last way again, as VoiceOver reads it",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Go south-west again"
           }
         }
       }
@@ -4303,6 +4423,18 @@
         }
       }
     },
+    "movementGoUpAgain" : {
+      "comment" : "The Thumb pad's middle key, which walks the last way again, as VoiceOver reads it",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Go up again"
+          }
+        }
+      }
+    },
     "movementGoWest" : {
       "comment" : "A movement pad key, as VoiceOver reads it",
       "extractionState" : "manual",
@@ -4311,6 +4443,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Go west"
+          }
+        }
+      }
+    },
+    "movementGoWestAgain" : {
+      "comment" : "The Thumb pad's middle key, which walks the last way again, as VoiceOver reads it",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Go west again"
           }
         }
       }
@@ -4351,6 +4495,30 @@
         }
       }
     },
+    "movementPadDesignThumb" : {
+      "comment" : "A movement pad design: the keys, with one in the middle that walks the last way again",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Thumb"
+          }
+        }
+      }
+    },
+    "movementPadDiagonals" : {
+      "comment" : "A switch in the movement pad's list of designs: off, the pad has no north-east, south-east, south-west or north-west, for a game without them",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Diagonal directions"
+          }
+        }
+      }
+    },
     "movementPadHide" : {
       "comment" : "The movement pad's button that puts it away; Settings turns it on again",
       "extractionState" : "manual",
@@ -4363,6 +4531,150 @@
         }
       }
     },
+    "movementPadMove" : {
+      "comment" : "The button on the movement pad over the text: dragged, it moves the pad; tapped, it lists the moves",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Move the movement pad"
+          }
+        }
+      }
+    },
+    "movementPadMoveBottomLeft" : {
+      "comment" : "A move of the movement pad over the text",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bottom left corner"
+          }
+        }
+      }
+    },
+    "movementPadMoveBottomRight" : {
+      "comment" : "A move of the movement pad over the text",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bottom right corner"
+          }
+        }
+      }
+    },
+    "movementPadMoveDown" : {
+      "comment" : "A move of the movement pad over the text, a quarter of the room",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Down"
+          }
+        }
+      }
+    },
+    "movementPadMoveLeft" : {
+      "comment" : "A move of the movement pad over the text, a quarter of the room",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Left"
+          }
+        }
+      }
+    },
+    "movementPadMoveRight" : {
+      "comment" : "A move of the movement pad over the text, a quarter of the room",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Right"
+          }
+        }
+      }
+    },
+    "movementPadMoveTopLeft" : {
+      "comment" : "A move of the movement pad over the text",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Top left corner"
+          }
+        }
+      }
+    },
+    "movementPadMoveTopRight" : {
+      "comment" : "A move of the movement pad over the text",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Top right corner"
+          }
+        }
+      }
+    },
+    "movementPadMoveUp" : {
+      "comment" : "A move of the movement pad over the text, a quarter of the room",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Up"
+          }
+        }
+      }
+    },
+    "movementPadOverText" : {
+      "comment" : "A switch: on, the movement pad is drawn over the game's text where the player puts it; off, below the input line",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Movement pad over the text"
+          }
+        }
+      }
+    },
+    "movementPadPlace" : {
+      "comment" : "Said by VoiceOver after the movement pad over the text moves; both are per cent of the room it has",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Movement pad at %lld%% across, %lld%% down"
+          }
+        }
+      }
+    },
+    "movementPadSetting" : {
+      "comment" : "A switch in Game options that shows the movement pad, which its own button hides",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Movement pad"
+          }
+        }
+      }
+    },
     "movementPadSwipe" : {
       "comment" : "The movement pad's strip, and what VoiceOver reads for it",
       "extractionState" : "manual",
@@ -4371,6 +4683,30 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Swipe to walk, tap for every way"
+          }
+        }
+      }
+    },
+    "movementPadToLeft" : {
+      "comment" : "The Thumb pad's button that moves it to the left edge",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Move the pad to the left"
+          }
+        }
+      }
+    },
+    "movementPadToRight" : {
+      "comment" : "The Thumb pad's button that moves it to the right edge",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Move the pad to the right"
           }
         }
       }

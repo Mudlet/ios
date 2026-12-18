@@ -42,6 +42,7 @@ struct GameView: View {
                     }, onClose: { searching = false }, focusRequests: searchFocusRequests)
             }
             console
+                .overlay { MovementPadOverText(game: game) }
             Divider()
             GameInputArea(game: game, onJumpToNewest: atBottom ? nil : { jumpRequests += 1 })
         }

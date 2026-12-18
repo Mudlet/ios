@@ -158,6 +158,31 @@ final class InputUITests: UITestCase {
     }
 
     @MainActor
+    func testTheThumbPadWalksAgainAndThePadOverTheTextMoves() throws {
+        let app = openGame()
+        logIn(app)
+        app.swipeDown()
+        let pad = app.otherElements["movementPad"]
+        guard pad.waitForExistence(timeout: 5) else {
+            throw XCTSkip("The pad does not show with a hardware keyboard, which this simulator has attached")
+        }
+        app.buttons["Movement pad design"].tap()
+        app.buttons["Thumb"].tap()
+        app.buttons["Go east"].tap()
+        let again = app.buttons["Go east again"]
+        XCTAssertTrue(again.waitForExistence(timeout: 5))
+        again.tap()
+        screenshot(app, named: "movement-pad-thumb")
+
+        let bottom = pad.frame.minY
+        app.buttons["Move the movement pad"].tap()
+        app.buttons["Top left corner"].tap()
+        XCTAssertLessThan(pad.frame.minY, bottom, "the pad went up over the text")
+        screenshot(app, named: "movement-pad-over-text-top-left")
+        try app.performAccessibilityAudit()
+    }
+
+    @MainActor
     func testTheInputAreaAtTheLargestTextSizeAndRightToLeft() throws {
         for (name, arguments) in [("largest-text", Self.largestText), ("right-to-left", Self.rightToLeft)] {
             let app = openGame(arguments)

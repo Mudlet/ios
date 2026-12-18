@@ -1,4 +1,3 @@
-import GameController
 import MudletCore
 import SwiftUI
 
@@ -9,15 +8,13 @@ struct GameInputArea: View {
     let game: GameSession
     var onJumpToNewest: (() -> Void)?
 
-    // Stored names, as Android's settings of the same names
-    @AppStorage("movementPad") private var padOn = true
-    @AppStorage("movementPadDesign") private var padDesign = MovementPadDesign.swipe.rawValue
+    @AppStorage(PadSettings.shown) private var padOn = true
+    @AppStorage(PadSettings.overText) private var padOverText = true
+    @AppStorage(PadSettings.side) private var padSide = "RIGHT"
 
     @State private var suggestions: SuggestionState?
     @State private var request: InputLine.Request?
     @State private var historyShown = false
-    @State private var keyboardUp = false
-    @State private var hardwareKeyboard = GCKeyboard.coalesced != nil
     @State private var width: CGFloat = 0
     @Environment(\.verticalSizeClass) private var verticalSizeClass
     @Environment(\.scenePhase) private var scenePhase
@@ -54,16 +51,12 @@ struct GameInputArea: View {
                 }
             }
             .padding(.horizontal)
-            if padShown {
-                MovementPad(
-                    design: MovementPadDesign(rawValue: padDesign) ?? .swipe,
-                    diagonals: PadDiagonals(game: game.name, on: true),
-                    onWalk: walk,
-                    onHide: { padOn = false },
-                    onDesign: { padDesign = $0.rawValue }
-                )
-                .frame(maxWidth: .infinity, alignment: .trailing)
-                .padding(.horizontal)
+            if !padOverText,
+                movementPadShown(game: game, enabled: padOn, width: width, compactHeight: verticalSizeClass == .compact)
+            {
+                GameMovementPad(game: game)
+                    .frame(maxWidth: .infinity, alignment: padSide == "LEFT" ? .leading : .trailing)
+                    .padding(.horizontal)
             }
         }
         .onGeometryChange(for: CGFloat.self) {
@@ -99,23 +92,6 @@ struct GameInputArea: View {
             request = .commandLine(line)
             game.commandLineRequest = nil
         }
-        .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillShowNotification)) { _ in
-            keyboardUp = true
-        }
-        .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillHideNotification)) { _ in
-            keyboardUp = false
-        }
-        .onReceive(NotificationCenter.default.publisher(for: .GCKeyboardDidConnect)) { _ in hardwareKeyboard = true }
-        .onReceive(NotificationCenter.default.publisher(for: .GCKeyboardDidDisconnect)) { _ in
-            hardwareKeyboard = GCKeyboard.coalesced != nil
-        }
-    }
-
-    // The window's height is the scene's; a compact height is a phone on its side, too low for the pad
-    private var padShown: Bool {
-        MovementPadLayout.shown(
-            enabled: padOn, hiddenInput: game.hidesInput, hardwareKeyboard: hardwareKeyboard, keyboardUp: keyboardUp,
-            width: Int(width), height: verticalSizeClass == .compact ? 0 : MovementPadLayout.minHeight)
     }
 
     private func send(_ line: String) {
@@ -126,10 +102,5 @@ struct GameInputArea: View {
     private func sendHidden(_ secret: String) {
         game.engine.sendHidden(secret)
         suggestions?.sentHidden()
-    }
-
-    // The mapper's word is sent as if typed, so that aliases see it and the history and the suggestions learn it
-    private func walk(_ key: MovementKey) {
-        try? key.walk(game.engine, bindings: game.keyBindings, send: send)
     }
 }

@@ -123,8 +123,9 @@ release) becomes a skill of its own, added to this list.
   - `UserDefaults` "packageUiShown:" + a profile's name in lower case: the names of the packages whose interface the
     player shows on a phone anyway, as Android's preference of the same name (`PackageInterfacePreferences`).
   - A profile's command suggestions and pinned commands (`MudletSuggest`'s `SuggestFile`): `<profile>.txt` and
-    `<profile>.pins` in the folder the app gives, the profile's name encoded as Java's `URLEncoder` does, in the
-    formats `mudlet-suggest 1` and `mudlet-pins 1`. Android's names and formats, so a profile's files move between them.
+    `<profile>.pins` in the folder the app gives (`Application Support/suggest`, `CommandSuggestions.folder`), the
+    profile's name encoded as Java's `URLEncoder` does, in the formats `mudlet-suggest 1` and `mudlet-pins 1`.
+    Android's names and formats, so a profile's files move between them.
   - The sizes a profile starts with (`StartSizes.storedKey`): `UserDefaults` key `startSizes`, holding
     `StartSizes.encode()`'s JSON (`window`, `mainW`, `mainH`, `columns`, `rows`, and `device` with `pointer`, `hover`,
     `dpr` and `pixelScale`). Android's key and JSON.
@@ -149,6 +150,9 @@ release) becomes a skill of its own, added to this list.
   - `UserDefaults` "consoleZoom:" + a profile's name in lower case + ":" + a script console's name, both encoded as
     Java's `URLEncoder` does: the text size the player pinched that console to and its scripts' size, as
     "chosen,scripts" (`ConsoleZooms`), as Android's preference of that name.
+  - `UserDefaults` of the movement pad beyond its `AppSetting`s (`PadSettings`), as Android's settings of the same
+    names: `movementPadOverTextX` and `movementPadOverTextY`, Doubles from 0 to 1, once the pad is moved; and
+    `movementPadDiagonals:` and the game's name lowercased, `false` only while that game's diagonals are off.
 - Comment only a why the code cannot show: a Qt or iOS quirk, a workaround, an ordering or threading constraint, a
   file or wire format constraint, or why the obvious alternative is wrong. Never narrate the change ("previously",
   "now", "fixes #12"): that is the commit message's. Keep translators' comments and tool directives, and update them
