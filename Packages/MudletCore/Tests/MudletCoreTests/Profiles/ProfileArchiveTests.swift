@@ -300,8 +300,8 @@ import ZIPFoundation
         #expect(try modified(unpacked.appendingPathComponent("current"), "a.xml") == saved)
     }
 
-    // A zip from a zone whose clocks did not change can hold a wall clock in the hour this zone's skip: read as the
-    // change itself, it stays before a time after the change, as it was
+    // A zip from a zone whose clocks did not change can hold wall clocks in the hour this zone's skip: they keep their
+    // order, among themselves and with a time after the change
     @Test func aWallClockInTheHourTheClocksSkipKeepsItsOrder() throws {
         let newYork = try #require(TimeZone(identifier: "America/New_York"))
         var utc = Calendar(identifier: .gregorian)
@@ -309,8 +309,10 @@ import ZIPFoundation
         func wall(_ hour: Int, _ minute: Int) throws -> Date {
             try #require(utc.date(from: DateComponents(year: 2026, month: 3, day: 8, hour: hour, minute: minute)))
         }
+        let early = ProfileArchive.moment(try wall(2, 10), newYork)
         let skipped = ProfileArchive.moment(try wall(2, 30), newYork)
         let after = ProfileArchive.moment(try wall(3, 10), newYork)
+        #expect(early < skipped)
         #expect(skipped < after)
     }
 
