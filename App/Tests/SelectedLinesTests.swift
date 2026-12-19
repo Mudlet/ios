@@ -1,0 +1,39 @@
+import MudletCore
+import Testing
+
+@testable import Mudlet
+
+struct SelectedLinesTests {
+    private func lines(_ texts: [(Int, String)]) -> [ConsoleLine] {
+        texts.map { ConsoleLine(id: $0.0, text: $0.1, runs: [], isPrompt: false, lineId: Int64($0.0)) }
+    }
+
+    @Test func aDeletedLineIsLeftOutOfTheCopy() {
+        let all = lines([(4, "one"), (5, "two"), (7, "four"), (8, "five")])
+        let picked = SelectedLines(all, LineSelection(7, 5))
+        #expect(picked.lines.map(\.text) == ["two", "four"])
+        #expect(picked.text == "two\nfour")
+    }
+
+    @Test func tooMuchTextIsNotCopied() {
+        let long = String(repeating: "x", count: LineSelection.mostCopiedChars)
+        let all = lines([(0, long), (1, "y")])
+        #expect(SelectedLines(all, LineSelection(0, 0)).text == long)
+        #expect(SelectedLines(all, LineSelection(0, 1)).text == nil)
+    }
+
+    @Test func selectAllIsOfferedUntilEveryLineIsSelected() {
+        let all = lines([(2, "a"), (3, "b"), (5, "c")])
+        let picked = SelectedLines(all, nil)
+        #expect(picked.items(nil) == [.selectAll])
+        #expect(picked.items(LineSelection(3, 3)) == [.copy, .share, .selectAll, .toCommandLine])
+        #expect(picked.all == LineSelection(2, 5))
+        #expect(picked.items(LineSelection(5, 2)) == [.copy, .share, .toCommandLine])
+        #expect(SelectedLines([], nil).items(nil).isEmpty)
+    }
+
+    @Test func aSelectionWhoseLinesAreGoneHasNone() {
+        let all = lines([(9, "later")])
+        #expect(SelectedLines(all, LineSelection(2, 5)).lines.isEmpty)
+    }
+}

@@ -1,0 +1,108 @@
+import UIKit
+import XCTest
+
+/// Selecting whole lines of the game's text, and copying, sharing them or putting them on the command line, against
+/// the fake engine
+final class SelectLinesUITests: UITestCase {
+    private static let fountain = "A fountain splashes here. A guard watches you."
+
+    @MainActor
+    private func openGame(_ arguments: [String] = []) -> XCUIApplication {
+        let app = launch(arguments)
+        let game = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Abandoned Realms'")).firstMatch
+        scrollTo(game, in: app)
+        XCTAssertTrue(game.waitForExistence(timeout: 10))
+        game.tap()
+        XCTAssertTrue(app.staticTexts["Welcome to Fake MUD!"].waitForExistence(timeout: 10))
+        return app
+    }
+
+    @MainActor
+    private func input(_ app: XCUIApplication) -> XCUIElement {
+        app.textFields["Command"].exists ? app.textFields["Command"] : app.secureTextFields["Password"]
+    }
+
+    @MainActor
+    private func send(_ app: XCUIApplication, _ line: String) {
+        let field = input(app)
+        field.tap()
+        field.typeText(line + "\n")
+    }
+
+    /// Logs in and looks, so the game's text holds the room's three lines
+    @MainActor
+    private func openLookedRoom() -> XCUIApplication {
+        let app = openGame()
+        send(app, "Ann")
+        send(app, "secret")
+        XCTAssertTrue(app.textFields["Command"].waitForExistence(timeout: 10))
+        send(app, "look")
+        XCTAssertTrue(app.staticTexts["Exits: north, south"].waitForExistence(timeout: 10))
+        return app
+    }
+
+    @MainActor
+    private func openSheet(_ app: XCUIApplication) {
+        app.buttons["Game"].tap()
+        app.buttons["Select text"].tap()
+        XCTAssertTrue(app.navigationBars["Select lines"].waitForExistence(timeout: 10))
+    }
+
+    @MainActor
+    func testTwoTapsSelectTheLinesBetweenAndCopyCopiesThem() throws {
+        let app = openLookedRoom()
+        openSheet(app)
+        app.buttons["The Square"].tap()
+        XCTAssertTrue(app.navigationBars["1 line selected"].waitForExistence(timeout: 5))
+        app.buttons["Exits: north, south"].tap()
+        XCTAssertTrue(app.navigationBars["3 lines selected"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons[Self.fountain].isSelected)
+        screenshot(app, named: "select-lines")
+        try auditOverKeyboard(app)
+        UIPasteboard.general.string = ""
+        app.buttons["Copy"].tap()
+        XCTAssertTrue(app.navigationBars["Select lines"].waitForNonExistence(timeout: 5))
+        XCTAssertEqual(
+            UIPasteboard.general.string, ["The Square", Self.fountain, "Exits: north, south"].joined(separator: "\n"))
+    }
+
+    @MainActor
+    func testShareOffersTheLinesAndSelectAllTakesEveryLine() throws {
+        let app = openLookedRoom()
+        openSheet(app)
+        app.buttons[Self.fountain].tap()
+        XCTAssertTrue(app.buttons["Select all"].isEnabled)
+        app.typeKey("a", modifierFlags: .command)
+        XCTAssertTrue(app.buttons["Welcome to Fake MUD!"].isSelected)
+        XCTAssertFalse(app.buttons["Select all"].isEnabled)
+        app.buttons["Share"].tap()
+        XCTAssertTrue(app.otherElements["ActivityListView"].waitForExistence(timeout: 10))
+        screenshot(app, named: "select-lines-share")
+    }
+
+    @MainActor
+    func testPutOnCommandLineEditsTheLine() throws {
+        let app = openLookedRoom()
+        openSheet(app)
+        app.buttons["The Square"].tap()
+        app.buttons["Stop selecting"].tap()
+        XCTAssertTrue(app.navigationBars["Select lines"].waitForExistence(timeout: 5))
+        app.buttons["The Square"].tap()
+        app.buttons["Put on command line"].tap()
+        let shown = XCTNSPredicateExpectation(
+            predicate: NSPredicate(format: "value == %@", "The Square"), object: app.textFields["Command"])
+        XCTAssertEqual(XCTWaiter().wait(for: [shown], timeout: 5), .completed)
+    }
+
+    @MainActor
+    func testTheSheetAtTheLargestTextSizeAndRightToLeft() throws {
+        for (name, arguments) in [("largest-text", Self.largestText), ("right-to-left", Self.rightToLeft)] {
+            let app = openGame(arguments)
+            openSheet(app)
+            app.buttons["Welcome to Fake MUD!"].tap()
+            XCTAssertTrue(app.navigationBars["1 line selected"].waitForExistence(timeout: 5))
+            screenshot(app, named: "select-lines-" + name)
+            try auditOverKeyboard(app)
+        }
+    }
+}

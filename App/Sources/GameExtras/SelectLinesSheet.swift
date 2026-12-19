@@ -1,0 +1,233 @@
+import MudletCore
+import SwiftUI
+import UIKit
+
+/// The game's lines, whole lines picked as Android's selection of the main console's lines picks them
+/// (`ui/game/ConsoleSelection.kt`), then copied, shared or put on the command line. A sheet of its own over
+/// `GameSession.lines`, so it holds whatever draws the console.
+///
+/// A tap on a line selects it, and once some are selected, takes the selection from the line it began on to that one,
+/// as Android's handles and TalkBack's "Select to here" do. A line's context menu and VoiceOver's actions on it have
+/// Select from here, Select to here and Stop selecting. Copy (⌘C) and Put on command line close the sheet, as each
+/// ends Android's selection; too much text for Android to copy at once says so and keeps the selection, to be made
+/// shorter. Select all (⌘A) is off once every line is selected. VoiceOver says how many lines are selected as it
+/// changes. Lines numbered by their `ConsoleLine.id`, so the selection stays on its lines as new ones come.
+struct SelectLinesSheet: View {
+    let game: GameSession
+
+    @Environment(\.dismiss) private var dismiss
+    @State private var selection: LineSelection?
+    @State private var tooLong = false
+
+    var body: some View {
+        let picked = SelectedLines(game.lines, selection)
+        NavigationStack {
+            ScrollViewReader { proxy in
+                List(game.lines) { line in
+                    row(line, selected: selection?.contains(Int64(line.id)) == true)
+                }
+                .listStyle(.plain)
+                .onAppear {
+                    if let last = game.lines.last { proxy.scrollTo(last.id, anchor: .bottom) }
+                }
+            }
+            .navigationTitle(selection == nil ? Text(.selectLinesTitle) : Text(.selectLinesCount(picked.lines.count)))
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    if selection != nil {
+                        Button {
+                            selection = nil
+                        } label: {
+                            Text(.selectLinesStop)
+                        }
+                        .keyboardShortcut(.cancelAction)
+                    }
+                }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button {
+                        dismiss()
+                    } label: {
+                        Text(.selectLinesDone)
+                    }
+                    .keyboardShortcut(selection == nil ? KeyboardShortcut.cancelAction : nil)
+                }
+                ToolbarItemGroup(placement: .bottomBar) {
+                    actions(picked)
+                }
+            }
+        }
+        .onChange(of: selection) { _, now in
+            guard now != nil else { return }
+            announce(.selectLinesCount(SelectedLines(game.lines, now).lines.count))
+        }
+        // Lines a script deleted or a clear took leave nothing to select, which ends it, as on Android
+        .onChange(of: picked.lines.isEmpty) { _, empty in
+            if empty { selection = nil }
+        }
+        .alert(Text(.selectLinesTooLong), isPresented: $tooLong) {
+            Button(role: .cancel) {
+                tooLong = false
+            } label: {
+                Text(.gameOk)
+            }
+        }
+        .accessibilityIdentifier("selectLines")
+    }
+
+    private func row(_ line: ConsoleLine, selected: Bool) -> some View {
+        let number = Int64(line.id)
+        return Button {
+            selection = selection?.extendTo(number) ?? LineSelection(number, number)
+        } label: {
+            HStack(alignment: .firstTextBaseline) {
+                Image(systemName: selected ? "checkmark.circle.fill" : "circle")
+                    .foregroundStyle(selected ? Color.accentColor : Color.secondary)
+                    .accessibilityHidden(true)
+                Text(verbatim: line.text.isEmpty ? " " : line.text)
+                    .font(.system(.body, design: .monospaced))
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            }
+            .frame(minHeight: 44)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .listRowBackground(selected ? Color.accentColor.opacity(0.15) : Color.clear)
+        .accessibilityAddTraits(selected ? .isSelected : [])
+        .accessibilityHint(selection == nil ? Text(.selectLinesFromHint) : Text(.selectLinesToHint))
+        .accessibilityActions { lineActions(number) }
+        .contextMenu { lineActions(number) }
+        // As in the console: an empty line says nothing
+        .accessibilityHidden(line.text.trimmingCharacters(in: .whitespaces).isEmpty)
+    }
+
+    @ViewBuilder private func lineActions(_ number: Int64) -> some View {
+        Button {
+            selection = LineSelection(number, number)
+        } label: {
+            Text(.selectLinesFrom)
+        }
+        if let current = selection {
+            Button {
+                selection = current.extendTo(number)
+            } label: {
+                Text(.selectLinesTo)
+            }
+            Button {
+                selection = nil
+            } label: {
+                Text(.selectLinesStop)
+            }
+        }
+    }
+
+    @ViewBuilder private func actions(_ picked: SelectedLines) -> some View {
+        let items = picked.items(selection)
+        Button {
+            handOver { text in
+                UIPasteboard.general.string = text
+                announce(.selectLinesCopied)
+                dismiss()
+            }
+        } label: {
+            Label {
+                Text(.selectLinesCopy)
+            } icon: {
+                Image(systemName: "doc.on.doc")
+            }
+        }
+        .keyboardShortcut("c", modifiers: .command)
+        .disabled(!items.contains(.copy))
+        Spacer()
+        // The share sheet takes its text when it opens, so too long a text is a button that says so instead
+        if items.contains(.share), let text = picked.text {
+            ShareLink(item: text) { shareLabel }
+        } else {
+            Button {
+                tooLong = true
+            } label: {
+                shareLabel
+            }
+            .disabled(!items.contains(.share))
+        }
+        Spacer()
+        Button {
+            selection = picked.all
+        } label: {
+            Label {
+                Text(.selectLinesSelectAll)
+            } icon: {
+                Image(systemName: "checklist.checked")
+            }
+        }
+        .keyboardShortcut("a", modifiers: .command)
+        .disabled(!items.contains(.selectAll))
+        Spacer()
+        // While the game hides input the command line is a password field, which the lines must not go into
+        Button {
+            handOver { text in
+                game.commandLineRequest = LineSelection.commandLineText(text)
+                dismiss()
+            }
+        } label: {
+            Label {
+                Text(.selectLinesToCommandLine)
+            } icon: {
+                Image(systemName: "text.insert")
+            }
+        }
+        .disabled(!items.contains(.toCommandLine) || game.hidesInput)
+    }
+
+    private var shareLabel: some View {
+        Label {
+            Text(.selectLinesShare)
+        } icon: {
+            Image(systemName: "square.and.arrow.up")
+        }
+    }
+
+    private func handOver(_ to: (String) -> Void) {
+        guard selection != nil else { return }
+        guard let text = SelectedLines(game.lines, selection).text else {
+            tooLong = true
+            return
+        }
+        to(text)
+    }
+
+    private func announce(_ text: LocalizedStringResource) {
+        AccessibilityNotification.Announcement(String(localized: text)).post()
+    }
+}
+
+/// The lines of a selection among the game's lines, numbered by their ids, which a deleted line leaves a gap in
+struct SelectedLines {
+    /// The selected lines that are still there, oldest first
+    let lines: [ConsoleLine]
+    private let firstLine: Int64
+    private let count: Int
+
+    init(_ all: [ConsoleLine], _ selection: LineSelection?) {
+        let first = all.first?.id ?? 0
+        firstLine = Int64(first)
+        count = all.last.map { $0.id - first + 1 } ?? 0
+        lines = selection.map { selected in all.filter { selected.contains(Int64($0.id)) } } ?? []
+    }
+
+    /// The lines joined as desktop's copy joins them; nil when longer than Android copies at once
+    var text: String? {
+        LineSelection.copiedLines(LineSelection(0, Int64(lines.count) - 1), firstLine: 0, count: lines.count) {
+            lines[$0].text
+        }
+    }
+
+    /// Every line
+    var all: LineSelection? { LineSelection.allLines(firstLine: firstLine, count: count) }
+
+    /// What the sheet's bar offers for selection: with none, Select all alone. A trigger cannot be made on iOS yet.
+    func items(_ selection: LineSelection?) -> [SelectionItem] {
+        guard let selection else { return count > 0 ? [.selectAll] : [] }
+        return LineSelection.selectionItems(selection, firstLine: firstLine, count: count, oneTriggerLine: false)
+    }
+}
