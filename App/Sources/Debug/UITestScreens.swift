@@ -22,6 +22,7 @@
             "game": { AnyView(NavigationStack { GameView(game: $0.game, profile: $0.engine.profiles.first) }) },
             "profileEditor": { AnyView(ProfileEditor(engine: $0.engine, profile: $0.engine.profiles.first)) },
             "newProfile": { AnyView(ProfileEditor(engine: $0.engine, profile: nil)) },
+            "changelog": { _ in AnyView(NavigationStack { ChangelogView() }) },
             "listedGame": { _ in AnyView(ListedGameDetail(game: ListedGames.load()[0])) },
             "map": {
                 AnyView(NavigationStack { MapScreen(model: AppMapModel(engine: $0.game.engine), takesFocus: true) })

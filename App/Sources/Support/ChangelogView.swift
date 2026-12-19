@@ -56,6 +56,22 @@ struct ChangelogView: View {
     }
 }
 
+/// Help and about's row for the Changelog, as desktop's Help > "Show changelog", at the end of its Help section as on
+/// Android
+struct ChangelogLink: View {
+    var body: some View {
+        NavigationLink {
+            ChangelogView()
+        } label: {
+            Label {
+                Text(.helpChangelog)
+            } icon: {
+                Image(systemName: "list.bullet.rectangle")
+            }
+        }
+    }
+}
+
 #Preview {
     NavigationStack {
         ChangelogView()
