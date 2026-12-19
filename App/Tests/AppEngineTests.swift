@@ -254,8 +254,8 @@ struct AppEngineTests {
         #expect(control.front == "Alpha")
     }
 
-    // Connect on a game open already brings it to the switcher's front as well as the engine's, by the name it
-    // opened under, whatever case the player's list gives it
+    // Connect on a game open already brings it to the switcher's front as well as the engine's, whatever case it is
+    // asked for in
     @Test func connectingAnOpenGameBringsItToTheSwitchersFront() throws {
         let (engine, control) = try makeEngineAndControl()
         try engine.save(Profile(name: "One", host: "one.example"), password: nil)
