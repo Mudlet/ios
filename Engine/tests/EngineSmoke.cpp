@@ -38,6 +38,19 @@ public:
 
     static void sink(void* context, const mb::Event* event) { static_cast<Events*>(context)->take(*event); }
 
+    // On the test's thread, which the engine's waits for meanwhile, the script that asked still running; every other
+    // request gets the answer for none, as with no server
+    static void serve(void* context, const mb::HostRequest* request, mb::HostAnswer*)
+    {
+        auto* events = static_cast<Events*>(context);
+        if (request->kind == mb::HostRequest::Kind::pickFile && events->onPickFile) {
+            events->onPickFile(request->text);
+        }
+    }
+
+    // Given a file dialog's title; set and called on the test's thread only
+    std::function<void(const std::string& title)> onPickFile;
+
     // The first line, or the tail, of profile whose text starts with prefix, waiting up to timeout for it
     std::optional<Line> waitForLine(const std::string& profile, const std::string& prefix,
                                     std::chrono::seconds timeout)
@@ -93,7 +106,8 @@ public:
         return std::find(statuses.cbegin(), statuses.cend(), keyValue) != statuses.cend();
     }
 
-    // The values of profile's statuses of key, waiting up to timeout for count of them; an engine status's profile is ""
+    // The values of profile's statuses of key, waiting up to timeout for count of them; an engine status's profile is
+    // ""
     std::vector<std::string> waitForStatuses(const std::string& profile, const std::string& key, size_t count,
                                              std::chrono::seconds timeout)
     {
@@ -111,12 +125,22 @@ public:
         return values;
     }
 
-    // Whether a status key=value arrived after profile's profileClosed
-    bool statusAfterClose(const std::string& keyValue, const std::string& profile)
+    size_t saveAnswers() { return waitForStatuses("", "save", 0, std::chrono::seconds(0)).size(); }
+
+    // Whether the engine's save answer of index (from 0) arrived after profile's profileClosed
+    bool saveAnswerAfterClose(size_t index, const std::string& profile)
     {
         const std::lock_guard lock(mMutex);
-        const auto closed = std::find(mOrder.cbegin(), mOrder.cend(), "closed " + profile);
-        return closed != mOrder.cend() && std::find(closed, mOrder.cend(), keyValue) != mOrder.cend();
+        bool closed = false;
+        size_t answer = 0;
+        for (const auto& entry : mOrder) {
+            if (entry == "closed " + profile) {
+                closed = true;
+            } else if (entry.rfind("save=", 0) == 0 && answer++ == index) {
+                return closed;
+            }
+        }
+        return false;
     }
 
     std::string shown(const std::string& profile)
@@ -205,9 +229,11 @@ int runEngineSmoke(const std::string& host, int port, int tlsPort, int soundPort
     auto said = [](const std::string& refusal, const std::string& done) {
         return refusal.empty() ? done : refusal;
     };
+    // a - b, which may be below 0, for a count that fell short
+    auto less = [](size_t a, size_t b) { return std::to_string(static_cast<long>(a) - static_cast<long>(b)); };
 
     Events events(std::this_thread::get_id());
-    mb::Engine* engine = mb::start(configDir, &Events::sink, nullptr, &events);
+    mb::Engine* engine = mb::start(configDir, &Events::sink, &Events::serve, &events);
     report("engine started on its own thread");
 
     // The default session, named by no profile, before any profile opens
@@ -217,11 +243,21 @@ int runEngineSmoke(const std::string& host, int port, int tlsPort, int soundPort
     const std::string idleSettings = mb::settings(engine, "", {"autoClearInputLine"}, values);
     check(idleSettings == "no profile running", "the default session answers for itself: " + idleSettings);
 
-    // Each save() is answered, even with nothing to save
+    // Each save() is answered, even with nothing to save; saves counts the answers asked for so far
+    size_t saves = 1;
     mb::save(engine);
-    const auto idleSave = events.waitForStatuses("", "save", 1, std::chrono::seconds(10));
+    const auto idleSave = events.waitForStatuses("", "save", saves, std::chrono::seconds(10));
     check(idleSave.size() == 1 && idleSave[0] == "saved",
-          "a save with no profile open answers once, saved: " + (idleSave.empty() ? std::string("(none)") : idleSave[0]));
+          "a save with no profile open answers once, saved: "
+                  + (idleSave.empty() ? std::string("(none)") : idleSave[0]));
+    // Leaving the front saves, answered as one save() is; coming back saves nothing
+    mb::setAppState(engine, false, true);
+    mb::setAppState(engine, true, false);
+    ++saves;
+    const auto leftSave = events.waitForStatuses("", "save", saves, std::chrono::seconds(10));
+    std::this_thread::sleep_for(std::chrono::milliseconds(200));
+    check(events.saveAnswers() == saves && leftSave.back() == "saved",
+          "leaving the front and coming back answer one save: " + less(events.saveAnswers(), 1));
 
     mb::Profile profile;
     profile.name = "Smoke";
@@ -262,14 +298,36 @@ int runEngineSmoke(const std::string& host, int port, int tlsPort, int soundPort
     check(events.hasStatus("Smoke", "connection=connected"), "the connection reported connected");
 
     // A save asked for while one runs is answered too, after it, by a save that keeps what changed since the first
-    // began: the first takes the profile as it is when asked, and writes it in the background
-    mb::save(engine);
-    const std::string alias = mb::runLua(engine, "Smoke", "permAlias('smokeSavedBetween', '', '^smokeSavedBetween$', '')");
-    check(alias.empty(), "runLua, an alias made between two saves: " + said(alias, "ran"));
-    mb::save(engine);
-    const auto bothSaves = events.waitForStatuses("", "save", 3, std::chrono::seconds(30));
-    check(bothSaves.size() == 3 && bothSaves[1] == "saved" && bothSaves[2] == "saved",
-          "two saves asked back to back answer twice, saved: " + std::to_string(bothSaves.size()) + " save statuses in all");
+    // began: the first takes the profile as it is when asked, and writes it in the background, for long enough with
+    // this many aliases that it mostly still runs when the second is asked; else it is tried again
+    const std::string bulk = mb::runLua(engine, "Smoke",
+                                        "for i = 1, 3000 do permAlias('smokeBulk' .. i, '', '^smokeBulk' .. i .. '$', "
+                                        "'echo(\"' .. string.rep('bulk ', 200) .. '\")') end");
+    check(bulk.empty(), "runLua, 3000 aliases: " + said(bulk, "ran"));
+    std::string between;
+    int tries = 0;
+    bool stillRan = false;
+    while (!stillRan && tries < 5) {
+        between = "smokeSavedBetween" + std::to_string(++tries);
+        mb::save(engine);
+        ++saves;
+        const std::string alias = mb::runLua(engine, "Smoke",
+                                             "permAlias('" + between + "', '', '^" + between + "$', '')");
+        check(alias.empty(), "runLua, an alias made between two saves: " + said(alias, "ran"));
+        if (events.saveAnswers() < saves) {
+            mb::save(engine);
+            ++saves;
+            stillRan = true;
+        } else {
+            const auto ended = events.waitForStatuses("", "save", saves, std::chrono::seconds(0));
+            check(ended.size() == saves && ended.back() == "saved",
+                  "a save that ended before the next was asked saved");
+        }
+    }
+    check(stillRan, "the first save still ran as the second was asked, in " + std::to_string(tries) + " tries");
+    const auto bothSaves = events.waitForStatuses("", "save", saves, std::chrono::seconds(30));
+    check(bothSaves.size() == saves && bothSaves[saves - 2] == "saved" && bothSaves[saves - 1] == "saved",
+          "two saves asked back to back answer twice, saved: " + less(bothSaves.size() + 2, saves));
     const auto config = events.waitForStatuses("", "configDir", 1, std::chrono::seconds(1));
     std::string newest;
     std::error_code noSaves;
@@ -285,8 +343,49 @@ int runEngineSmoke(const std::string& host, int port, int tlsPort, int soundPort
     }
     std::ostringstream newestSave;
     newestSave << std::ifstream(newest).rdbuf();
-    check(newestSave.str().find("smokeSavedBetween") != std::string::npos,
+    check(newestSave.str().find(between) != std::string::npos,
           "the alias made between them is in the newest save: " + (newest.empty() ? std::string("(none)") : newest));
+
+    // A close asked during a save waits for it, and a save asked then for the close; a script that runs once the first
+    // save has ended refuses the close, and the save held for it is answered still, refused for that script too. The
+    // script opens a file dialog, from which the test asks for them; tried again if the save had already ended
+    bool firstSaveRan = false;
+    std::string hold;
+    std::string closingHeld = "(not asked)";
+    std::vector<std::string> heldSaves;
+    events.onPickFile = [&](const std::string& title) {
+        firstSaveRan = title == "smokeHold" && events.saveAnswers() < saves;
+        if (!firstSaveRan) {
+            return;
+        }
+        closingHeld = mb::closeProfile(engine, "Smoke");
+        mb::save(engine);
+        heldSaves = events.waitForStatuses("", "save", saves + 1, std::chrono::seconds(10));
+    };
+    for (tries = 0; !firstSaveRan && tries < 5; ++tries) {
+        mb::save(engine);
+        ++saves;
+        hold = mb::runLua(engine, "Smoke", "invokeFileDialog(true, 'smokeHold')");
+        events.waitForStatuses("", "save", saves, std::chrono::seconds(30));
+    }
+    events.onPickFile = {};
+    ++saves;
+    check(hold.empty() && firstSaveRan,
+          "a script held its file dialog open while a save ran, in " + std::to_string(tries)
+                  + " tries: " + said(hold, "ran"));
+    check(closingHeld.empty(), "closeProfile from the dialog: " + said(closingHeld, "closing"));
+    const auto smokeStates = events.waitForStatuses("Smoke", "profile", 0, std::chrono::seconds(0));
+    check(!smokeStates.empty() && smokeStates.back().rfind("Smoke not closed: ", 0) == 0,
+          "the script refused the close: " + (smokeStates.empty() ? std::string("(none)") : smokeStates.back()));
+    check(heldSaves.size() == saves && heldSaves[saves - 2] == "saved"
+                  && heldSaves[saves - 1].rfind("not saved: A profile is running a script", 0) == 0,
+          "the save held for the refused close answered as the script ran: "
+                  + (heldSaves.size() == saves ? heldSaves[saves - 1] : std::to_string(heldSaves.size()) + " answers"));
+    mb::save(engine);
+    ++saves;
+    const auto afterScript = events.waitForStatuses("", "save", saves, std::chrono::seconds(30));
+    check(afterScript.size() == saves && afterScript.back() == "saved",
+          "a save once the script ended saved: " + (afterScript.size() == saves ? afterScript.back() : "(none)"));
 
     // A game's sound in Ogg Vorbis, looped: Mudlet raises sysMediaStarted as Qt reports the player playing, which
     // takes only the file's headers, and again for the next pass only once the first reached its end, which takes
@@ -311,53 +410,107 @@ int runEngineSmoke(const std::string& host, int port, int tlsPort, int soundPort
     const std::string stopped = mb::runLua(engine, "Smoke", "stopSounds()");
     check(stopped.empty(), "runLua, stopSounds(): " + said(stopped, "ran"));
 
+    // A profile opened alongside the others, unconnected, once it runs Lua
+    auto openAlongside = [&](const std::string& name) {
+        mb::Profile alongside;
+        alongside.name = name;
+        alongside.host = host;
+        alongside.port = port;
+        const std::string savedAlongside = mb::saveProfile(engine, alongside);
+        check(savedAlongside.empty(), "saveProfile " + name + ": " + said(savedAlongside, "saved"));
+        const std::string opened = mb::openProfile(engine, name, {}, {}, false, true);
+        check(opened.empty(), "openProfile " + name + ", alongside, unconnected: " + said(opened, "opened"));
+        std::string runs = "(not asked)";
+        const auto asked = std::chrono::steady_clock::now();
+        while (!runs.empty() && std::chrono::steady_clock::now() - asked < std::chrono::seconds(30)) {
+            runs = mb::runLua(engine, name, "");
+            if (!runs.empty()) {
+                std::this_thread::sleep_for(std::chrono::milliseconds(100));
+            }
+        }
+        check(runs.empty(), name + " loaded: " + said(runs, "runs Lua"));
+    };
+    // Its sysExitEvent handler opens a file dialog, from which the test asks for a save while the profile closes;
+    // waits for the close
+    auto closeAskingSave = [&](const std::string& name) {
+        const std::string title = "smokeExit" + name;
+        const std::string handler = mb::runLua(engine, name, "registerAnonymousEventHandler('sysExitEvent', function() "
+                                                             "invokeFileDialog(true, '" + title + "') end)");
+        check(handler.empty(), "runLua, " + name + "'s sysExitEvent handler: " + said(handler, "ran"));
+        bool asked = false;
+        events.onPickFile = [&](const std::string& picked) {
+            if (picked == title) {
+                mb::save(engine);
+                asked = true;
+            }
+        };
+        const std::string closing = mb::closeProfile(engine, name);
+        check(closing.empty(), "closeProfile " + name + ": " + said(closing, "closing"));
+        const auto closeAsked = std::chrono::steady_clock::now();
+        while (!asked && std::chrono::steady_clock::now() - closeAsked < std::chrono::seconds(30)) {
+            mb::serveHost(engine);
+            std::this_thread::sleep_for(std::chrono::milliseconds(10));
+        }
+        events.onPickFile = {};
+        ++saves;
+        check(asked, "a save asked from " + name + "'s sysExitEvent, as it closed");
+    };
+    long closes = 0;
+
     // A close asked during a save goes ahead once that save ends, though saves keep being asked through another
     // profile that runs beside it
-    mb::Profile beside;
-    beside.name = "Beside";
-    beside.host = host;
-    beside.port = port;
-    const std::string savedBeside = mb::saveProfile(engine, beside);
-    check(savedBeside.empty(), "saveProfile Beside: " + said(savedBeside, "saved"));
-    const std::string openedBeside = mb::openProfile(engine, "Beside", {}, {}, false, true);
-    check(openedBeside.empty(), "openProfile Beside, alongside, unconnected: " + said(openedBeside, "opened"));
-    std::string besideRuns = "(not asked)";
-    const auto besideAsked = std::chrono::steady_clock::now();
-    while (!besideRuns.empty() && std::chrono::steady_clock::now() - besideAsked < std::chrono::seconds(30)) {
-        besideRuns = mb::runLua(engine, "Beside", "");
-        if (!besideRuns.empty()) {
-            std::this_thread::sleep_for(std::chrono::milliseconds(100));
-        }
-    }
-    check(besideRuns.empty(), "Beside loaded: " + said(besideRuns, "runs Lua"));
+    openAlongside("Beside");
     mb::save(engine);
+    const size_t besideSavesFrom = saves;
+    ++saves;
     const std::string closing = mb::closeProfile(engine, "Smoke");
     check(closing.empty(), "closeProfile: " + said(closing, "closing"));
-    size_t savesAsked = 4;
     const auto closeAsked = std::chrono::steady_clock::now();
     while (!events.waitFor(mb::Event::Kind::profileClosed, std::chrono::seconds(0))
            && std::chrono::steady_clock::now() - closeAsked < std::chrono::seconds(10)) {
         mb::save(engine);
-        ++savesAsked;
+        ++saves;
     }
+    ++closes;
     check(events.waitFor(mb::Event::Kind::profileClosed, std::chrono::seconds(0)),
-          "the profile closed while saves were asked, " + std::to_string(savesAsked - 4) + " of them");
-    const auto closeSaves = events.waitForStatuses("", "save", savesAsked, std::chrono::seconds(30));
-    check(closeSaves.size() == savesAsked, "each of the " + std::to_string(savesAsked - 3)
-                                               + " saves asked around the close answered once: "
-                                               + std::to_string(closeSaves.size() - 3));
-    check(std::all_of(closeSaves.cbegin(), closeSaves.cend(), [](const std::string& answer) { return answer == "saved"; }),
+          "the profile closed while saves were asked, " + std::to_string(saves - besideSavesFrom - 1) + " of them");
+    const auto closeSaves = events.waitForStatuses("", "save", saves, std::chrono::seconds(30));
+    check(closeSaves.size() == saves, "each of the " + std::to_string(saves - besideSavesFrom)
+                                          + " saves asked around the close answered once: "
+                                          + less(closeSaves.size(), besideSavesFrom));
+    check(std::all_of(closeSaves.cbegin() + std::min(besideSavesFrom, closeSaves.size()), closeSaves.cend(),
+                      [](const std::string& answer) { return answer == "saved"; }),
           "and each saved, the close going ahead beside them");
 
     // A save asked while the last profile closes is answered once the close, which saves it, has ended
-    const std::string closingBeside = mb::closeProfile(engine, "Beside");
-    check(closingBeside.empty(), "closeProfile Beside: " + said(closingBeside, "closing"));
+    closeAskingSave("Beside");
+    check(events.waitFor(mb::Event::Kind::profileClosed, ++closes, std::chrono::seconds(30)), "Beside closed");
+    const auto lastSave = events.waitForStatuses("", "save", saves, std::chrono::seconds(30));
+    const std::string lastAnswer = lastSave.size() == saves ? lastSave.back() : std::string("(none)");
+    check(lastAnswer == "saved" && events.saveAnswerAfterClose(saves - 1, "Beside"),
+          "a save asked as it closed answered saved, after the close: " + lastAnswer);
+    // With none open, at once
     mb::save(engine);
-    check(events.waitFor(mb::Event::Kind::profileClosed, 2, std::chrono::seconds(30)), "Beside closed");
-    const auto lastSave = events.waitForStatuses("", "save", savesAsked + 1, std::chrono::seconds(30));
-    const std::string lastAnswer = lastSave.size() > savesAsked ? lastSave[savesAsked] : std::string("(none)");
-    check(events.statusAfterClose("save=" + lastAnswer, "Beside"),
-          "a save asked as it closed answered after the close: " + lastAnswer);
+    ++saves;
+    const auto noneOpen = events.saveAnswers();
+    check(noneOpen == saves, "a save with every profile closed answered at once: " + less(noneOpen + 1, saves));
+
+    // A save asked while the last profile closes, whose own save cannot be written, as its folder is a file, answers
+    // that it was not saved
+    openAlongside("Unsaved");
+    const auto unsavedFolder =
+            std::filesystem::path(config.empty() ? std::string() : config[0]) / "profiles" / "Unsaved" / "current";
+    std::error_code moved;
+    std::filesystem::rename(unsavedFolder, unsavedFolder.string() + ".kept", moved);
+    std::ofstream(unsavedFolder) << "not a folder";
+    closeAskingSave("Unsaved");
+    check(events.waitFor(mb::Event::Kind::profileClosed, ++closes, std::chrono::seconds(30)), "Unsaved closed");
+    const auto unsavedSave = events.waitForStatuses("", "save", saves, std::chrono::seconds(30));
+    const std::string unsavedAnswer = unsavedSave.size() == saves ? unsavedSave.back() : std::string("(none)");
+    check(unsavedAnswer.rfind("not saved: Unsaved closed without its save", 0) == 0,
+          "a save asked as a profile closed unsaved answered not saved: " + unsavedAnswer);
+    std::filesystem::remove(unsavedFolder, moved);
+    std::filesystem::rename(unsavedFolder.string() + ".kept", unsavedFolder, moved);
 
     // Over TLS to a game whose certificate is self-signed, which Mudlet refuses as its GUI does unless the profile
     // accepts it: its reasons can only come from Qt's TLS backend checking the certificate
@@ -370,7 +523,7 @@ int runEngineSmoke(const std::string& host, int port, int tlsPort, int soundPort
     check(savedSecure.empty(), "saveProfile Secure, with TLS: " + said(savedSecure, "saved"));
     const std::string openedSecure = mb::openProfile(engine, "Secure", {}, {}, true, false);
     check(openedSecure.empty(), "openProfile Secure: " + said(openedSecure, "opened"));
-    check(events.waitFor(mb::Event::Kind::profileOpened, 3, std::chrono::seconds(30)), "profileOpened arrived for it");
+    check(events.waitFor(mb::Event::Kind::profileOpened, 4, std::chrono::seconds(30)), "profileOpened arrived for it");
     const auto askedAt = std::chrono::steady_clock::now();
     const auto reason = events.waitForLine("Secure", "[ ALERT ] - ", std::chrono::seconds(60));
     const auto waited = std::chrono::duration_cast<std::chrono::seconds>(std::chrono::steady_clock::now() - askedAt);
@@ -389,7 +542,7 @@ int runEngineSmoke(const std::string& host, int port, int tlsPort, int soundPort
     }
     const std::string closingSecure = mb::closeProfile(engine, "Secure");
     check(closingSecure.empty(), "closeProfile Secure: " + said(closingSecure, "closing"));
-    check(events.waitFor(mb::Event::Kind::profileClosed, 3, std::chrono::seconds(30)), "it closed");
+    check(events.waitFor(mb::Event::Kind::profileClosed, ++closes, std::chrono::seconds(30)), "it closed");
 
     mb::stop(engine);
     report("engine stopped");
