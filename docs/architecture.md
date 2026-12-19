@@ -432,6 +432,13 @@ reconnecting behind the lock screen can still read its own. Unlike Android's fil
 app is deleted, so the app forgets them all (`forgetAll`) as it first runs with no profile of its own. Names match
 ignoring case, as the engine's do; reading throws while the Keychain is locked, which is not "no password".
 
+`BackupScope` (`Packages/MudletCore/Sources/MudletCore/Profiles`) says what of the engine's data goes into the
+device's backups, as Android's: the profiles, `Mudlet.ini` and the fonts, but only each profile's latest profile save
+and map, and never its secrets and sign-ins (`ProfileArchive.credential`), its logs and replays, or this device's
+engine state. Android sends the logs and older saves to a new phone and not to the cloud; an iPhone's backup is the
+same for iCloud, a computer and a new iPhone, so the cloud's rules apply to all of them. `BackupScope.mark` gives the
+app each file and folder to mark `isExcludedFromBackup`, and leaves a folder out whole, files added to it later too.
+
 ## Several games at once
 
 `Packages/MudletCore/Sources/MudletCore/Profiles/OpenGames.swift` is what the game switcher shows, as Android's
