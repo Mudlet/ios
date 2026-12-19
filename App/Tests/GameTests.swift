@@ -68,6 +68,28 @@ struct GameSessionTests {
         #expect(game.banner == nil, "Stop ends Mudlet's retries and the banner with them")
     }
 
+    // The switcher reads each open game's state as its banner does, not the raw status, which says disconnected while
+    // Mudlet reconnects; and asks before closing a game Mudlet is reconnecting, as Android's sheet does
+    @Test func theSwitcherReadsTheStateTheBannerShows() throws {
+        let control = FakeEngineControl(
+            host: nil, profiles: [Profile(name: "Fake", host: "fake.example", autoReconnect: true)])
+        let engine = AppEngine(
+            passwords: PasswordStore(items: MemorySecrets()), control: control,
+            settings: AppSettings(store: MemorySettingsStore()))
+        control.host = engine
+        let game = try #require(try engine.connect("Fake"))
+        game.engine.send("Ann")
+        game.engine.sendHidden("secret")
+        game.engine.send("quit")
+        let open = try #require(engine.openGames.game("Fake"))
+        #expect(open.connection == "disconnected")
+        #expect(engine.connectionState(of: open) == .reconnecting)
+        #expect(engine.connectionState(of: open).live, "closing it would stop Mudlet reconnecting")
+        game.disconnect()
+        #expect(engine.connectionState(of: open) == .disconnected)
+        #expect(!engine.connectionState(of: open).live)
+    }
+
     @Test func thePlayersDisconnectShowsNoBanner() throws {
         let (_, game) = try connectedGame()
         game.disconnect()

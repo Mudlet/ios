@@ -2,8 +2,8 @@ import MudletCore
 import SwiftUI
 
 /// The game screen's title (Android's `docs/multi-profile.md`, "The switcher"): the front game's name with its state
-/// under it, and how many games are open when more than one, with a mark while another has unread lines or asks for the
-/// player, and a red stop sign while desktop Mudlet's emergency stop holds the game's scripts. It shows the switcher
+/// under it as its banner has it, red while the banner shows, and how many games are open when more than one, with a
+/// mark while another has unread lines or asks for the player, and a red stop sign while desktop Mudlet's emergency stop holds the game's scripts. It shows the switcher
 /// (`showGames`). VoiceOver reads it as "Aardwolf, Connected, game 2 of 3, scripts stopped, 5 new lines in other games"
 /// and offers Reconnect, Disconnect while there is a connection to end, and the next and previous games as actions, as
 /// Android's `GameTitle` does; the games are the Game menu's Ctrl+Tab and Ctrl+Shift+Tab too (`GameCommands`), so the
@@ -12,6 +12,8 @@ import SwiftUI
 /// a fling, switches to that game with a tick; otherwise it springs back.
 struct GameSwitcherTitle: View {
     let games: OpenGames
+    /// An open game's connection as its banner shows it (`AppEngine.connectionState(of:)`)
+    var stateOf: (OpenGame) -> ConnectionState
     var showGames: () -> Void
     var scriptsStopped = false
     /// The front game's Reconnect and Disconnect, offered to VoiceOver; nil leaves one out
@@ -41,11 +43,13 @@ struct GameSwitcherTitle: View {
 
     /// `arrivingFromRight` slides the name in from that side as the title first shows, after a switch by a key
     init(
-        games: OpenGames, arrivingFromRight: Bool? = nil, showGames: @escaping () -> Void, scriptsStopped: Bool = false,
+        games: OpenGames, stateOf: @escaping (OpenGame) -> ConnectionState, arrivingFromRight: Bool? = nil,
+        showGames: @escaping () -> Void, scriptsStopped: Bool = false,
         reconnect: (() -> Void)? = nil, disconnect: (() -> Void)? = nil,
         switchTo: @escaping (_ name: String, _ fromRight: Bool?) -> Bool, onArrived: @escaping () -> Void = {}
     ) {
         self.games = games
+        self.stateOf = stateOf
         self.showGames = showGames
         self.scriptsStopped = scriptsStopped
         self.reconnect = reconnect
@@ -59,7 +63,8 @@ struct GameSwitcherTitle: View {
 
     var body: some View {
         if let front = games.frontGame {
-            let state = ConnectionState(openGame: front).words
+            let connection = stateOf(front)
+            let state = connection.words
             let sides = GameSides(previous: games.previous?.name, next: games.next?.name)
             Button(action: showGames) {
                 HStack(spacing: 8) {
@@ -70,9 +75,9 @@ struct GameSwitcherTitle: View {
                     }
                     VStack(alignment: .leading, spacing: 0) {
                         names(front.name, sides: sides)
-                        Text(verbatim: state)
+                        Text(verbatim: connection.short)
                             .font(.caption)
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(connection.trouble ? Color.red : Color.secondary)
                     }
                     if games.games.count > 1 {
                         GameCountChip(count: games.games.count, othersWaiting: games.othersWaiting)

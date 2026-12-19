@@ -2,13 +2,15 @@ import MudletCore
 import SwiftUI
 
 /// The game switcher (Android's `docs/multi-profile.md`, "The switcher"): a row for each open game in the order opened,
-/// with its state, its unread lines and whether it asks for the player, which brings it to the front
-/// (`bringToFront`) or closes it (`close`), after asking while it is connected; then "Open another game"
-/// (`openAnother`), which says why not once `OpenGames.most` are open. Choosing a game or another closes the sheet.
-/// RootView presents it with `gameSwitcher(isPresented:games:bringToFront:close:openAnother:refusal:attachmentAnchor:)`
-/// over the game screen, pointing at its title.
+/// with its state as its banner has it (`stateOf`), its unread lines and whether it asks for the player, which brings
+/// it to the front (`bringToFront`) or closes it (`close`), after asking while that would end a connection or Mudlet's
+/// reconnecting; then "Open another game" (`openAnother`), which says why not once `OpenGames.most` are open. Choosing
+/// a game or another closes the sheet. RootView presents it with `gameSwitcher(isPresented:games:stateOf:...)` over
+/// the game screen, pointing at its title.
 struct GameSwitcherSheet: View {
     let games: OpenGames
+    /// An open game's connection as its banner shows it (`AppEngine.connectionState(of:)`)
+    var stateOf: (OpenGame) -> ConnectionState
     var bringToFront: (String) -> Void
     /// Closes the game; false when the engine refused, which the presenter says why
     var close: (String) -> Bool
@@ -24,15 +26,17 @@ struct GameSwitcherSheet: View {
             List {
                 Section {
                     ForEach(games.games) { game in
+                        let state = stateOf(game)
                         GameSwitcherRow(
                             game: game,
+                            state: state,
                             isFront: game.name == games.front,
                             bringToFront: {
                                 bringToFront(game.name)
                                 dismiss()
                             },
                             close: {
-                                if game.closeAsksFirst {
+                                if state.live {
                                     closing = game.name
                                 } else {
                                     closeNow(game.name)
@@ -105,6 +109,7 @@ extension View {
     func gameSwitcher(
         isPresented: Binding<Bool>,
         games: OpenGames,
+        stateOf: @escaping (OpenGame) -> ConnectionState,
         bringToFront: @escaping (String) -> Void,
         close: @escaping (String) -> Bool,
         openAnother: @escaping () -> Void,
@@ -112,11 +117,13 @@ extension View {
         attachmentAnchor: PopoverAttachmentAnchor = .rect(.bounds)
     ) -> some View {
         popover(isPresented: isPresented, attachmentAnchor: attachmentAnchor) {
-            GameSwitcherSheet(games: games, bringToFront: bringToFront, close: close, openAnother: openAnother)
-                .refusalAlert(refusal)
-                // A popover takes its content's ideal size, which a List has none of
-                .frame(idealWidth: 400, idealHeight: 540)
-                .presentationCompactAdaptation(.sheet)
+            GameSwitcherSheet(
+                games: games, stateOf: stateOf, bringToFront: bringToFront, close: close, openAnother: openAnother
+            )
+            .refusalAlert(refusal)
+            // A popover takes its content's ideal size, which a List has none of
+            .frame(idealWidth: 400, idealHeight: 540)
+            .presentationCompactAdaptation(.sheet)
         }
     }
 }
@@ -124,6 +131,7 @@ extension View {
 /// An open game: its name, state and badges, which brings it to the front, marked while it is; then its close button
 private struct GameSwitcherRow: View {
     let game: OpenGame
+    let state: ConnectionState
     let isFront: Bool
     var bringToFront: () -> Void
     var close: () -> Void
@@ -132,7 +140,7 @@ private struct GameSwitcherRow: View {
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     var body: some View {
-        let state = ConnectionState(openGame: game).words
+        let words = state.words
         HStack(spacing: 12) {
             Button(action: bringToFront) {
                 HStack(spacing: 12) {
@@ -150,7 +158,7 @@ private struct GameSwitcherRow: View {
                             Text(verbatim: game.name)
                                 .font(.body)
                                 .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 1)
-                            Text(verbatim: state)
+                            Text(verbatim: words)
                                 .font(.footnote)
                                 .foregroundStyle(.secondary)
                         }
@@ -166,7 +174,7 @@ private struct GameSwitcherRow: View {
             .accessibilityLabel(
                 Text(
                     verbatim: GameSwitcherText.description(
-                        name: game.name, state: state, unread: game.unread, attention: game.attention)
+                        name: game.name, state: words, unread: game.unread, attention: game.attention)
                 )
             )
             .accessibilityHint(Text(.gameShow))
