@@ -107,7 +107,7 @@ struct RootView: View {
     }
 
     private func showGame(_ name: String) {
-        front = name
+        bringIn(name)
         compactColumn = .detail
         // Open another game shows the list over the game in a regular width; the game chosen goes back to the room
         columns = .automatic
@@ -117,11 +117,17 @@ struct RootView: View {
     /// the list once none is open
     private func follow(_ next: String?) {
         if let next {
-            front = next
+            bringIn(next)
         } else {
             front = nil
             compactColumn = .sidebar
         }
+    }
+
+    /// Shows the game: in place of another, a switch, which its screen says as it shows it, as Android's does
+    private func bringIn(_ name: String) {
+        if let front, front != name { engine.game(name)?.switchedTo = true }
+        front = name
     }
 
     private func profile(_ name: String) -> Profile? {

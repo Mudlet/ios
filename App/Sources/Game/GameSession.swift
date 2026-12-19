@@ -56,8 +56,8 @@ final class GameSession: IFrontend {
     /// Called with each line of the game's text, for the command suggestions
     var onLine: ((String) -> Void)?
     private(set) var banner: ConnectionBanner?
-    /// Whether the game screen has shown this game: a game opens on its screen, so showing it again is a switch back
-    @ObservationIgnored private var shownBefore = false
+    /// Whether the game screen came to this game from another, which its screen says as it shows it
+    @ObservationIgnored var switchedTo = false
     /// The game offers its secure port, for the player to take or decline
     private(set) var secureOffered = false
     /// The certificate a secure connection was refused for, while the player has not answered for it
@@ -165,11 +165,11 @@ final class GameSession: IFrontend {
     /// Whether the Room exits pad that `pad` names shows and wants `roomExits`
     func watchRoomExits(_ on: Bool, by pad: UUID) { playerExits?.watch(on, by: pad) }
 
-    /// What VoiceOver hears as the game screen shows this game: its name and state on a switch back to it, as
-    /// Android's game screen says them; nil the first time, as the game opens on its screen
+    /// What VoiceOver hears as the game screen shows this game: its name and state when the screen came to it from
+    /// another game, as Android's game screen says them, once; nil when the screen shows it again without a switch
     func appeared(state: ConnectionState?) -> String? {
-        defer { shownBefore = true }
-        guard shownBefore, let state else { return nil }
+        defer { switchedTo = false }
+        guard switchedTo, let state else { return nil }
         return String(localized: .gameState(name, state.words))
     }
 

@@ -204,7 +204,6 @@ struct GameView: View {
             }
         }
         .onChange(of: connectionState) { _, now in
-            guard let now else { return }
             if let text = GameSwitcherText.connectionAnnouncement(
                 name: game.name, was: heardConnection, now: now, bannerShown: game.banner != nil)
             {
@@ -384,9 +383,10 @@ struct GameView: View {
         unseen = 0
     }
 
-    /// The game's connection as its title words it
-    private var connectionState: ConnectionState? {
-        engine.openGames.game(game.name).map(ConnectionState.init(openGame:))
+    /// The game's connection as its title words it, from the game's own status rather than `OpenGames`, which would
+    /// draw the screen again for every line of every game
+    private var connectionState: ConnectionState {
+        .of(engineAttached: true, connection: game.statuses["connection"].flatMap { $0.isEmpty ? nil : $0 })
     }
 
     private func scrollToNewest(_ proxy: ScrollViewProxy) {

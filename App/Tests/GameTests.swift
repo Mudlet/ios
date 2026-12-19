@@ -194,16 +194,19 @@ struct GameSessionTests {
         #expect(said.isEmpty)
     }
 
-    @Test func aSwitchBackToAGameSaysItsNameAndState() {
+    @Test func aSwitchToAGameSaysItsNameAndStateOnce() {
         let game = GameSession(name: "Aardwolf", engine: FakeEngine(), app: AppSettings(store: MemorySettingsStore()))
-        #expect(game.appeared(state: .connected) == nil, "a game opens on its screen")
+        #expect(game.appeared(state: .connected) == nil, "shown with no switch, as on opening it or coming back to it")
+        game.switchedTo = true
         #expect(game.appeared(state: .connected) == "Aardwolf, Connected")
+        #expect(game.appeared(state: .connected) == nil, "said once")
     }
 
-    @Test func aScreenShownBeforeItsStateIsKnownSaysNothingYetCountsAsShown() {
+    @Test func aSwitchToAGameWhoseStateIsNotKnownYetSaysNothing() {
         let game = GameSession(name: "Aardwolf", engine: FakeEngine(), app: AppSettings(store: MemorySettingsStore()))
+        game.switchedTo = true
         #expect(game.appeared(state: nil) == nil)
-        #expect(game.appeared(state: .connected) == "Aardwolf, Connected")
+        #expect(game.appeared(state: .connected) == nil, "the switch was the one before")
     }
 
     @Test func aDropShowsTheBannerByTheTimeTheOpenGameHasTheNewStatus() {
