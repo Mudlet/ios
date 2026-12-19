@@ -34,8 +34,8 @@ struct LabelWindowView: View {
 
 /// The label from what it shows alone, so that a change to another label, which changes the session's state, neither
 /// parses its text and style sheet again nor decodes its images: Scripts rewrite labels many times a second. Its
-/// body reads nothing of the session's observed state, which would draw it again at any change. While an image is
-/// missing, every label draws again as the windows change, to ask for it.
+/// body reads nothing of the session's observed state, which would draw it again at any change. While an image it
+/// asked for is missing, the label draws again as the windows change, to ask for it.
 private struct LabelDrawing: View, Equatable {
     let session: ScriptWindowsSession
     let window: ScriptWindowInfo

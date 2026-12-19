@@ -42,15 +42,19 @@ public final class ScriptWindowsSession {
     public var openWeb: (URL) -> Void = { _ in }
 
     // The images the engine had none of, by the label that asked, since the windows last changed, and the labels that
-    // had missed one before
+    // had missed one before and have not drawn since: kept until the label draws, as the windows can change more than
+    // once before SwiftUI draws it again
     @ObservationIgnored private var missing: [String: Set<ImageKey>] = [:]
     @ObservationIgnored private var retrying: Set<String> = []
     private var windowsChanges = 0
 
-    /// After a change of the windows, when an image the label asked for before it was missing, a number that changes
-    /// with each such change, so that the label, drawn from its own info alone, draws again and asks for it once more,
-    /// as a QLabel asks for a missing image each time it paints; nil when none was, or none was asked for again since
-    public func retryImages(for label: String) -> Int? { retrying.contains(label) ? windowsChanges : nil }
+    /// Asked as the label draws: after a change of the windows, when an image the label asked for before it was
+    /// missing, a number that changes with each such change, so that the label, drawn from its own info alone, draws
+    /// again and asks for it once more, as a QLabel asks for a missing image each time it paints; nil when none was,
+    /// or once the label has drawn again, until an image it then asks for is missing at the next change
+    public func retryImages(for label: String) -> Int? {
+        retrying.remove(label) != nil ? windowsChanges : nil
+    }
 
     /// The most images kept, the oldest let go first; one let go is asked for again when a label shows it
     public static let maxImages = 64
@@ -78,7 +82,8 @@ public final class ScriptWindowsSession {
     public func windows(_ windows: [ScriptWindowInfo], labels: [LabelInfo], textBoxes: [TextBoxInfo]) {
         state.windowsChanged(windows, labels: labels, textBoxes: textBoxes)
         windowsChanges &+= 1
-        retrying = Set(missing.keys)
+        let names = Set(windows.map(\.name))
+        retrying = retrying.union(missing.keys).filter { names.contains($0) }
         missing = [:]
         let consoles = Set(windows.filter { $0.console != nil }.map(\.name))
         texts = texts.filter { consoles.contains($0.key) }
@@ -186,8 +191,8 @@ public final class ScriptWindowsSession {
 
     /// A click of button (`PointerEvent.leftButton` or `rightButton`) at the middle of a label, as a screen reader's or
     /// a keyboard's press of it sends it: the pointer's entering, press and release, as Android's ScriptLabel.kt's
-    /// click() does, then its leaving, as no pointer stays over the label, so that what its leave callback undoes of
-    /// its enter callback's is undone; a click-through label takes none, as on the desktop
+    /// click() does; not its leaving, which would start the closing of a Geyser nested menu the click opened. A
+    /// click-through label takes none, as on the desktop
     public func click(_ label: ScriptWindowInfo, button: Int) {
         guard state.labels[label.name]?.clickThrough != true else { return }
         let middle = Point(x: Double(label.geometry.width) / 2, y: Double(label.geometry.height) / 2)
@@ -196,10 +201,7 @@ public final class ScriptWindowsSession {
             let event = PointerEvent(kind: kind, position: middle, button: button, buttons: buttons)
             return (try? engine.pointer(window: label.name, event: event)) != nil
         }
-        guard send(.enter) else { return }
-        // Left whatever became of the click, so that what the label's enter callback did is undone
-        defer { _ = send(.leave) }
-        guard send(.press, button: button, buttons: button) else { return }
+        guard send(.enter), send(.press, button: button, buttons: button) else { return }
         _ = send(.release, button: button)
     }
 

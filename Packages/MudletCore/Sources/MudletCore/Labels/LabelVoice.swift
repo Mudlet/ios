@@ -1,5 +1,6 @@
-// What VoiceOver hears of a label besides its reading (`LabelReading`): its live text and how it is said, and a
-// gauge's links and click, as Android's ScriptLabel.kt's AnnounceChanges() and labelReading() have them
+// What VoiceOver hears of a label besides its reading (`LabelReading`): its live text and how it is said, as Android's
+// ScriptLabel.kt's AnnounceChanges() and labelReading() have them, and a gauge's links and the part its click goes
+// to, as Qt's hit-testing gives a click to the gauge's labels on the desktop
 
 extension LiveRegion {
     /// Whether its announcement cuts off what VoiceOver is saying, as an assertive region's does; a polite one's waits

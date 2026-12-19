@@ -661,8 +661,8 @@ tinted, sheared and turned under its rich text, unwrapped, a line for each block
 the line. A tapped link, or linked image, goes to `ScriptWindowsSession.followLabelLink`, and each link is a VoiceOver
 action, but a click-through label's, which takes no touches. A label that takes clicks is a button that VoiceOver,
 Full Keyboard Access, and Return or Space on a keyboard's focus click (`ScriptWindowsSession.click`: the pointer's
-entering, press and release at its middle, as Android's TalkBack sends them, then its leaving), with an action for the
-right button.
+entering, press and release at its middle, as Android's TalkBack sends them, and no leaving, which would start the
+closing of a Geyser nested menu the click opened), with an action for the right button.
 Its text is sized in the script's pixels at the label's scale, not by Dynamic Type, as on Android: the script laid the
 label out for that size. A live label's new text is announced, an assertive one's at once and a polite one's after
 what VoiceOver is saying. Each label is drawn from its own `LabelInfo` (and a gauge's back label from its gauge's), in

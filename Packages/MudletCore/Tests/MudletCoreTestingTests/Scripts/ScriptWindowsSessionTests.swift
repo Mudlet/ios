@@ -84,15 +84,14 @@ import Testing
         #expect(!session.focusInput)
     }
 
-    @Test func aLabelsClickIsThePointerEnteringPressingReleasingAndLeavingAtItsMiddle() {
+    @Test func aLabelsClickIsThePointerEnteringPressingAndReleasingAtItsMiddle() {
         var nav = label("nav")
         nav.geometry = Rect(x: 5, y: 7, width: 40, height: 21)
         session.click(nav, button: PointerEvent.rightButton)
         #expect(
             engine.calls.filter { $0.hasPrefix("pointer") } == [
                 "pointer(nav, enter 20.0,10.5 0/0)", "pointer(nav, press 20.0,10.5 2/2)", "pointer(nav, release 20.0,10.5 2/0)",
-                "pointer(nav, leave 20.0,10.5 0/0)",
-            ])
+            ], "and no leave, as on Android: a leave would start the close of a Geyser nested menu")
     }
 
     @Test func anImageNotYetThereIsAskedForAgainAtTheNextChangeOfTheWindows() {
@@ -111,6 +110,13 @@ import Testing
         #expect(session.retryImages(for: "hp") == nil, "nothing missing, so it draws again no more")
     }
 
+    @Test func aLabelStillMissingAnImageDrawsAgainAfterTwoChangesBeforeItRedraws() {
+        #expect(session.image("hp.png", for: "hp") == nil)
+        session.windows([label("hp")], labels: [], textBoxes: [])
+        session.windows([label("hp")], labels: [], textBoxes: [])
+        #expect(session.retryImages(for: "hp") != nil, "it has not drawn again yet, so it has not asked again")
+    }
+
     @Test func anImageNoLabelAsksForAgainIsNoLongerMissing() {
         #expect(session.image("gone.png", for: "hp") == nil)
         session.windows([label("hp")], labels: [], textBoxes: [])
@@ -127,10 +133,10 @@ import Testing
         #expect(session.retryImages(for: "mp") == nil, "a label that missed none is drawn from its own info alone")
     }
 
-    @Test func aClickThatIsRefusedStillLeavesTheLabel() {
+    @Test func aClickWhosePressIsRefusedIsNotReleased() {
         engine.refusedPointer = [.press]
         session.click(label("nav"), button: PointerEvent.leftButton)
-        #expect(engine.calls.filter { $0.hasPrefix("pointer(nav") } == ["pointer(nav, enter 5.0,5.0 0/0)", "pointer(nav, leave 5.0,5.0 0/0)"])
+        #expect(engine.calls.filter { $0.hasPrefix("pointer(nav") } == ["pointer(nav, enter 5.0,5.0 0/0)"])
     }
 
     @Test func aClickThroughLabelTakesNoClick() {
