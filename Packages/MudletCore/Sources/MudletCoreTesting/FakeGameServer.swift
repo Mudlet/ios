@@ -21,9 +21,7 @@ public final class FakeGameServer: @unchecked Sendable {
     public let port: UInt16
 
     #if os(macOS) || os(Linux)
-        private let process: Process?
-        /// The server's input, which ends it as it closes
-        private let input: Pipe?
+        private let child: Child?
         private let stopping = Mutex(false)
     #endif
 
@@ -75,13 +73,12 @@ public final class FakeGameServer: @unchecked Sendable {
         if shared, let value = environment[Self.portVariable], let port = UInt16(value) {
             self.port = port
             #if os(macOS) || os(Linux)
-                process = nil
-                input = nil
+                child = nil
             #endif
             return
         }
         #if os(macOS) || os(Linux)
-            (process, input, port) = try Self.start(banner: banner, mapURLBase: mapURLBase, bannerPause: bannerPause)
+            (child, port) = try Self.start(banner: banner, mapURLBase: mapURLBase, bannerPause: bannerPause)
         #else
             throw Failure.noServer(
                 "No fake game: set \(Self.portVariable) to the port of Engine/tests/fake_telnet.py run on the Mac"
@@ -99,9 +96,9 @@ public final class FakeGameServer: @unchecked Sendable {
                 defer { stopped = true }
                 return !stopped
             }
-            guard let process, let input, first else { return }
-            try? input.fileHandleForWriting.close()
-            Self.reap(process)
+            guard let child, first else { return }
+            try? child.input.fileHandleForWriting.close()
+            child.reap()
         #endif
     }
 
@@ -133,12 +130,13 @@ public final class FakeGameServer: @unchecked Sendable {
             """
 
         private static func start(banner: Banner, mapURLBase: String?, bannerPause: TimeInterval?) throws
-            -> (Process, Pipe, UInt16)
+            -> (Child, UInt16)
         {
             guard FileManager.default.fileExists(atPath: script.path) else {
                 throw Failure.notStarted("No \(script.path): the fake game runs from the repository's checkout")
             }
-            let process = Process()
+            let child = Child()
+            let process = child.process
             process.executableURL = URL(fileURLWithPath: "/usr/bin/env")
             process.arguments = [
                 "python3", "-c", runner, script.deletingLastPathComponent().path, banner.rawValue, mapURLBase ?? "",
@@ -146,8 +144,7 @@ public final class FakeGameServer: @unchecked Sendable {
             ]
             let output = Pipe()
             process.standardOutput = output
-            let input = Pipe()
-            process.standardInput = input
+            process.standardInput = child.input
             do {
                 try process.run()
             } catch {
@@ -159,25 +156,38 @@ public final class FakeGameServer: @unchecked Sendable {
                 // while it runs, as the process id of one that ended may be another's by now
                 if process.isRunning {
                     kill(process.processIdentifier, SIGKILL)
-                    reap(process)
+                    child.reap()
                 }
                 throw Failure.notStarted("fake_telnet.py gave no port: \(line ?? "nothing in 10 s")")
             }
-            return (process, input, port)
+            return (child, port)
         }
 
-        /// Waits for the server to end. On Linux by waitpid, as Foundation's waitUntilExit waits there for a SIGCHLD
-        /// the test runner blocks, so the child stays unreaped until then; on macOS Foundation reaps it itself, and a
-        /// waitpid of ours would race it
-        private static func reap(_ process: Process) {
-            #if os(Linux)
-                var status: Int32
-                repeat {
-                    status = 0
-                } while waitpid(process.processIdentifier, &status, 0) == -1 && errno == EINTR
-            #else
-                process.waitUntilExit()
-            #endif
+        /// A server this process started: python3, and its input, which ends it as it closes
+        final class Child: @unchecked Sendable {
+            let process = Process()
+            let input = Pipe()
+            private let ended = DispatchSemaphore(value: 0)
+
+            init() {
+                #if !os(Linux)
+                    process.terminationHandler = { [ended] _ in ended.signal() }
+                #endif
+            }
+
+            /// Waits for it to end. On Linux by waitpid, as Foundation's waitUntilExit and terminationHandler wait there
+            /// for a SIGCHLD the test runner blocks, so the child stays unreaped until then; on macOS Foundation reaps it
+            /// itself, a waitpid of ours would race it, and waitUntilExit would run the run loop
+            func reap() {
+                #if os(Linux)
+                    var status: Int32
+                    repeat {
+                        status = 0
+                    } while waitpid(process.processIdentifier, &status, 0) == -1 && errno == EINTR
+                #else
+                    ended.wait()
+                #endif
+            }
         }
 
         /// The first line the handle gives, or nil if none comes in time
