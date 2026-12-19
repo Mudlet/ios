@@ -125,12 +125,13 @@ final class AppMapModel {
 
     /// What a tap (press) or a double tap (doubleClick) at, a point of the map as shown, does: on the room nearest it
     /// within reach of the map's pixels, or else on the point of the frame under it, while that is on the frame. A press
-    /// shows the room it is on, or none; while an exit waits for its room, a tap or a double tap leads it there instead,
-    /// and walks nowhere. A double tap walks to the room, as on the desktop.
-    func touch(_ kind: PointerEvent.Kind, at: MapPoint, reach: Double) {
+    /// shows the room it is on, or none; while an exit waits for its room, it leads it there instead, as a finger's
+    /// double tap (tapped) does too, where VoiceOver's and the keyboard's walk still walk. A double tap walks to the
+    /// room, as on the desktop.
+    func touch(_ kind: PointerEvent.Kind, at: MapPoint, reach: Double, tapped: Bool = false) {
         guard let frame else { return }
         let room = mover.roomAt(at, reach: reach)
-        if rooms.linking != nil {
+        if rooms.linking != nil, kind == .press || tapped {
             if let room { run { () throws(EngineRefusal) in try rooms.link(to: room.id) } }
             return
         }

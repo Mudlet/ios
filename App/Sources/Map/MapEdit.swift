@@ -605,6 +605,8 @@ private struct RenameAreaSheet: View {
                 Button {
                     if model.run({ () throws(EngineRefusal) in try model.rooms.renameArea(room.areaId, name: wanted) })
                     {
+                        // The areas' menu lists the new name, as Android's asks for them as it opens
+                        model.run { () throws(EngineRefusal) in try model.rooms.askAreas() }
                         dismiss()
                     }
                 } label: {

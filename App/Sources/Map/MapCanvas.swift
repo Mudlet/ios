@@ -117,10 +117,11 @@ struct MapCanvas: View {
         .sensoryFeedback(.success, trigger: model.walks)
         .onChange(of: moving) { _, now in
             guard !now else { return }
-            roomDrag = nil
             lastPan = .zero
             lastMagnification = 1
             model.flushMoves()
+            // After the drag's onEnded, which moves the room, has had its turn: a gesture's state may reset first
+            Task { roomDrag = nil }
         }
     }
 
@@ -226,7 +227,7 @@ struct MapCanvas: View {
 
     private func touch(_ kind: PointerEvent.Kind, _ location: CGPoint, _ fit: MapFit?) {
         guard let fit, fit.scale > 0, let at = fit.toMap(location.x, location.y) else { return }
-        model.touch(kind, at: at, reach: Self.tapReach / fit.scale)
+        model.touch(kind, at: at, reach: Self.tapReach / fit.scale, tapped: true)
     }
 }
 
