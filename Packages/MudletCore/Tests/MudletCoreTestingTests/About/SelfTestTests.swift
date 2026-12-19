@@ -45,6 +45,23 @@ struct SelfTestTests {
         #expect(control.session(SelfTest.profile)?.calls.filter { $0.hasPrefix("connectTo") }.count == 1)
     }
 
+    @Test func aPlayersOwnProfileOfTheSelfTestsNameIsNeverOverwritten() throws {
+        let players = Profile(name: "self-test", host: "realm.example.org", login: "Heroine", autoReconnect: true)
+        let control = FakeEngineControl(host: host, profiles: [players])
+        #expect(throws: EngineRefusal.self) {
+            try selfTest.connect(control, host: "fake.example.org", port: "23", tls: false)
+        }
+        #expect(control.profiles() == [players])
+    }
+
+    @Test func aPortOutsideWhatTcpHasIsTelnets() throws {
+        for port in ["0", "-5", "65536", "99999"] {
+            let control = FakeEngineControl(host: host)
+            #expect(try selfTest.connect(control, host: "fake.example.org", port: port, tls: false))
+            #expect(control.profiles().first?.port == SelfTest.telnetPort, "\(port)")
+        }
+    }
+
     @Test func aCommandGoesToTheGame_andLuaAfterLuaRuns() throws {
         let control = FakeEngineControl(host: host)
         _ = try selfTest.connect(control, host: "fake.example.org", port: "23", tls: false)
@@ -65,6 +82,7 @@ struct SelfTestTests {
         #expect(selfTest.tail == "HP: 10")
         selfTest.line("HP: 10>")
         #expect(selfTest.tail == nil)
+        #expect(selfTest.firstLine == 6, "the number of the oldest line kept, for the console to tell lines apart")
         selfTest.cleared()
         #expect(selfTest.lines.isEmpty)
     }

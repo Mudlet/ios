@@ -20,13 +20,16 @@
         @State private var showDebug = false
         @State private var refusal: String?
         @State private var consoleSize = CGSize.zero
+        @FocusState private var typing: Bool
+        // The most the settings above the console take, so the console keeps most of the screen; they scroll within it
+        @ScaledMetric(relativeTo: .body) private var settingsHeight: CGFloat = 220
         @ScaledMetric(relativeTo: .footnote) private var cellWidth = Self.cell.width
         @ScaledMetric(relativeTo: .footnote) private var cellHeight = Self.cell.height
 
         var body: some View {
             VStack(spacing: 8) {
-                Form {
-                    Section {
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 12) {
                         TextField(text: $host) { Text(.selfTestHost) }
                             .textContentType(.URL)
                             .keyboardType(.URL)
@@ -44,11 +47,13 @@
                             Text(verbatim: refusal)
                                 .foregroundStyle(.red)
                         }
-                    }
-                    if showDebug {
-                        Section {
+                        if showDebug {
+                            Text(.selfTestDebugHeading)
+                                .font(.headline)
+                                .accessibilityAddTraits(.isHeader)
                             Text(.selfTestProcess(Int(ProcessInfo.processInfo.processIdentifier)))
-                            ForEach(selfTest.statusLines, id: \.self) { line in
+                            // The engine's and the profile's lists may share a line, so each is told apart by its place
+                            ForEach(Array(selfTest.statusLines.enumerated()), id: \.offset) { _, line in
                                 // The engine's keys and values, as it gives them
                                 Text(verbatim: line)
                                     .font(.footnote.monospaced())
@@ -58,15 +63,16 @@
                             } label: {
                                 Text(.selfTestCrash)
                             }
-                        } header: {
-                            Text(.selfTestDebugHeading)
                         }
                     }
+                    .textFieldStyle(.roundedBorder)
+                    .padding(.horizontal)
                 }
-                .frame(maxHeight: showDebug ? .infinity : nil)
+                .frame(maxHeight: showDebug ? .infinity : settingsHeight)
                 console
                 HStack {
                     TextField(text: $command) { Text(.selfTestCommand) }
+                        .focused($typing)
                         .textInputAutocapitalization(.never)
                         .autocorrectionDisabled()
                         .onSubmit(submit)
@@ -83,7 +89,10 @@
                 ScrollView {
                     LazyVStack(alignment: .leading, spacing: 0) {
                         // The game's text, as it sends it
-                        ForEach(Array(selfTest.lines.enumerated()), id: \.offset) { _, line in
+                        // Each line by its number, so the rows stay put as the oldest are dropped
+                        let first = selfTest.firstLine
+                        ForEach(first..<(first + selfTest.lines.count), id: \.self) { number in
+                            let line = selfTest.lines[number - first]
                             // An empty Text takes no height, and the game's blank line is a row
                             Text(verbatim: line.isEmpty ? " " : line)
                         }
@@ -103,15 +112,20 @@
                 .onChange(of: selfTest.tail) { reader.scrollTo(Self.end, anchor: .bottom) }
             }
             .onChange(of: consoleSize) { tellScreenSize() }
+            // The profile's session comes as it opens, which its statuses say, after connect() has returned
+            .onChange(of: selfTest.statusLines) { tellScreenSize() }
+            .onChange(of: typing) { tellScreenSize() }
             .onChange(of: cellWidth) { tellScreenSize() }
             .onChange(of: cellHeight) { tellScreenSize() }
         }
 
         // The columns and rows of the console's font that fit, which a game that asks is told; again as the profile
-        // opens, as the console or the text size changes
+        // opens, as the console or the text size changes. Not while the keyboard is up for the command line, which
+        // leaves the console a few rows: the game would be told those, and its full size again as it goes
         private func tellScreenSize() {
-            if let screen = SelfTest.screenSize(
-                width: consoleSize.width, height: consoleSize.height, cellWidth: cellWidth, cellHeight: cellHeight)
+            if !typing,
+                let screen = SelfTest.screenSize(
+                    width: consoleSize.width, height: consoleSize.height, cellWidth: cellWidth, cellHeight: cellHeight)
             {
                 session()?.setScreenSize(columns: screen.width, rows: screen.height)
             }
