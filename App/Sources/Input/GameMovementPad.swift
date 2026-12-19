@@ -63,6 +63,8 @@ struct GameMovementPad<Move: View>: View {
     @AppStorage(PadSettings.design) private var design = MovementPadDesign.swipe.rawValue
     @AppStorage(PadSettings.side) private var side = "RIGHT"
     @State private var diagonals = true
+    // The pad under the input line and the one over the text swap in an order SwiftUI does not promise
+    @State private var watcher = UUID()
 
     var body: some View {
         MovementPad(
@@ -80,9 +82,11 @@ struct GameMovementPad<Move: View>: View {
             exits: game.roomExits
         ) { move }
         .onAppear { diagonals = PadSettings.diagonals(game.name) }
-        // Only the Room exits pad asks the engine for the player's room
-        .onChange(of: design, initial: true) { game.watchRoomExits(design == MovementPadDesign.exits.rawValue) }
-        .onDisappear { game.watchRoomExits(false) }
+        // Only the Room exits pad asks the engine for the room's exits (roomInfo)
+        .onChange(of: design, initial: true) {
+            game.watchRoomExits(design == MovementPadDesign.exits.rawValue, by: watcher)
+        }
+        .onDisappear { game.watchRoomExits(false, by: watcher) }
     }
 
     // The profile's own walking where it binds the number pad's key for the way, else the mapper's word, sent as if

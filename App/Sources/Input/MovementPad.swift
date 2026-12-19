@@ -9,7 +9,8 @@ enum MovementPadDesign: String, CaseIterable {
     case thumb = "THUMB"
     /// One strip that walks the way it is swiped, the pad a player has from the start
     case swipe = "SWIPE"
-    /// The Classic keys for the ways out of the player's room alone, each where it always is
+    /// The Classic keys for the ways out of the player's room alone, each where it always is; every key while the map
+    /// does not know the room
     case exits = "EXITS"
 }
 
@@ -26,7 +27,7 @@ struct MovementPad<Move: View>: View {
     let onDesign: (MovementPadDesign) -> Void
     let onDiagonals: (Bool) -> Void
     let onSide: (MovementPadSide) -> Void
-    /// The ways out of the player's room, for the Room exits pad; nil while the map does not know it
+    /// The ways out of the player's room, for the Room exits pad; nil while the map does not know it or no pad watches
     var exits: Set<MovementKey>? = nil
     @ViewBuilder var move: Move
 

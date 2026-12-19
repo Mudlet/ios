@@ -193,7 +193,9 @@ final class InputUITests: UITestCase {
         app.buttons["Movement pad design"].tap()
         app.buttons["Room exits"].tap()
         XCTAssertTrue(app.buttons["Go north-east"].waitForExistence(timeout: 5), "the fake game has no map")
-        XCTAssertFalse(app.buttons["Show all twelve directions"].exists)
+        for label in ["Show all twelve directions", "Show all eight directions", "Show only this room's exits"] {
+            XCTAssertFalse(app.buttons[label].exists, "no switch while the room is not known")
+        }
         screenshot(app, named: "movement-pad-room-exits")
         try app.performAccessibilityAudit()
     }

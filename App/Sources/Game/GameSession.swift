@@ -42,6 +42,7 @@ final class GameSession: IFrontend {
     /// A script's sendCmdLine or a link's prompt: the line it puts on the input line, until shown
     var commandLineRequest: String?
     /// The ways out of the player's room, for the Room exits pad while it shows (`watchRoomExits`); nil while not known
+    /// or not watched
     private(set) var roomExits: Set<MovementKey>?
     @ObservationIgnored private var playerExits: PlayerExits?
     /// Called with each line of the game's text, for the command suggestions
@@ -119,8 +120,8 @@ final class GameSession: IFrontend {
     /// The game's "Blinking text": off, its blinking text is drawn still, in italics, as desktop Mudlet draws it
     var blinkText: Bool { settings.value(AppSetting.blinkText) }
 
-    /// Whether the Room exits pad shows and wants `roomExits`
-    func watchRoomExits(_ on: Bool) { playerExits?.watch(on) }
+    /// Whether a Room exits pad, pad, shows and wants `roomExits`
+    func watchRoomExits(_ on: Bool, by pad: UUID) { playerExits?.watch(on, by: pad) }
 
     /// The player's Disconnect: the connection ends with no banner
     func disconnect() {
