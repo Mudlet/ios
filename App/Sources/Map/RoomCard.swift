@@ -40,9 +40,10 @@ struct RoomCard: View {
                         .labelStyle(.iconOnly)
                         .font(.title2)
                         .foregroundStyle(.secondary)
+                        .frame(minWidth: 44, minHeight: 44)
+                        .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
-                    .frame(minWidth: 44, minHeight: 44)
                 }
                 if !room.exits.isEmpty {
                     ScrollView(.horizontal) {
@@ -52,7 +53,6 @@ struct RoomCard: View {
                                     model.run { () throws(EngineRefusal) in try model.rooms.ask(exit.to) }
                                 } label: {
                                     Text(exitLabel(exit))
-                                        .lineLimit(1)
                                 }
                                 .buttonStyle(.bordered)
                             }

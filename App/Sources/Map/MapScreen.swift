@@ -27,11 +27,24 @@ struct MapScreen: View {
                 if let info = model.frame?.info, !info.lines.isEmpty {
                     MapInfoBox(info: info)
                         .allowsHitTesting(false)
+                        .accessibilitySortPriority(1)
                 }
+                // Read right after the search field they show under, before the map
                 if let search = model.rooms.search {
                     RoomResults(model: model, search: search)
+                        .accessibilitySortPriority(2)
                 }
             }
+        }
+        .onChange(of: model.rooms.search) { _, search in
+            guard let search else { return }
+            AccessibilityNotification.Announcement(String(localized: RoomResults.heading(for: search))).post()
+        }
+        .onChange(of: model.refusal) { _, refusal in
+            guard let refusal else { return }
+            var spoken = AttributedString(String(localized: .mapRefused(refusal)))
+            spoken.accessibilitySpeechAnnouncementPriority = .high
+            AccessibilityNotification.Announcement(spoken).post()
         }
         .onChange(of: model.rooms.room?.id) { _, _ in
             guard let room = model.rooms.room else { return }
@@ -45,9 +58,14 @@ struct MapScreen: View {
 private struct MapSearchBar: View {
     let model: AppMapModel
     @Binding var text: String
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     var body: some View {
-        HStack {
+        // At the accessibility sizes the buttons go under the field, which they would crush beside it
+        let layout =
+            dynamicTypeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading)) : AnyLayout(HStackLayout())
+        layout {
             TextField(text: $text, prompt: Text(.mapSearchPlaceholder)) {
                 Text(.mapSearchPlaceholder)
             }
@@ -128,6 +146,8 @@ private struct RoomResults: View {
                             Image(systemName: "xmark")
                         }
                         .labelStyle(.iconOnly)
+                        .frame(minWidth: 44, minHeight: 44)
+                        .contentShape(Rectangle())
                     }
                 }
             }
@@ -137,7 +157,10 @@ private struct RoomResults: View {
         .background(.regularMaterial)
     }
 
-    private var heading: LocalizedStringResource {
+    private var heading: LocalizedStringResource { Self.heading(for: search) }
+
+    /// How many rooms the search found, or that it found none
+    static func heading(for search: MapRooms.Search) -> LocalizedStringResource {
         if search.rooms.isEmpty { return .mapSearchNone(search.text) }
         return search.more ? .mapSearchMore(search.rooms.count) : .mapSearchCount(search.rooms.count)
     }
@@ -247,7 +270,6 @@ private struct MapPlaceBar: View {
             }
         } label: {
             Text(.mapArea(view.areaName))
-                .lineLimit(2)
         }
         .onAppear { model.run { () throws(EngineRefusal) in try model.rooms.askAreas() } }
     }

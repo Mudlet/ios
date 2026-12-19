@@ -5,7 +5,8 @@ import SwiftUI
 /// a pinch zooms it about where it began, a tap shows the room under it and a double tap walks there, each sent to the
 /// engine as Android's map sends it. VoiceOver reads it as the map, viewed or edited and whether it follows the player;
 /// a double tap selects the room in its middle, and its actions walk there, zoom, scroll it a third of the way, show
-/// the level above or below, and centre it on the player. A hardware keyboard's arrows scroll it, and + and - zoom it.
+/// the level above or below, and centre it on the player. A hardware keyboard's arrows scroll it, + and - zoom it, Page
+/// Up and Page Down show the level above or below, Return shows the room in its middle and Shift-Return walks there.
 struct MapCanvas: View {
     let model: AppMapModel
 
@@ -39,6 +40,8 @@ struct MapCanvas: View {
                 }
             }
             .frame(width: geometry.size.width, height: geometry.size.height)
+            // The engine's frame and its points run left to right in every language, as the game's map does
+            .environment(\.layoutDirection, .leftToRight)
             .clipped()
             .contentShape(Rectangle())
             .gesture(moves(fit))
@@ -60,6 +63,21 @@ struct MapCanvas: View {
             .onKeyPress(characters: CharacterSet(charactersIn: "+=-")) { press in
                 guard let fit else { return .ignored }
                 model.zoom(in: press.characters != "-", centre: fit.centre)
+                return .handled
+            }
+            .onKeyPress(keys: [.pageUp, .pageDown]) { press in
+                guard let view = model.frame != nil ? model.mover.view : nil else { return .ignored }
+                let level =
+                    press.key == .pageUp
+                    ? view.levels.first(where: { $0 > view.level }) : view.levels.last(where: { $0 < view.level })
+                guard let level else { return .ignored }
+                model.run { () throws(EngineRefusal) in try model.rooms.showLevel(level) }
+                return .handled
+            }
+            .onKeyPress(.return) { press in
+                guard let fit, fit.scale > 0 else { return .ignored }
+                let kind: PointerEvent.Kind = press.modifiers.contains(.shift) ? .doubleClick : .press
+                model.touch(kind, at: fit.centre, reach: Self.tapReach / fit.scale)
                 return .handled
             }
         }

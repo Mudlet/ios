@@ -1,5 +1,6 @@
 import MudletCore
 import Observation
+import SwiftUI
 import UIKit
 
 /// The app's own map (IEngine.setAppMapSize, IFrontend.appMap) as the map in front shows it: the last frame and its
@@ -112,7 +113,7 @@ final class AppMapModel {
             // Qt::LeftButton; a tap is the press alone, on the finger's lift, so that a pinch selects nothing
             let event = PointerEvent(kind: kind, position: Point(x: point.x, y: point.y), button: 1, buttons: 1)
             let sent = run { () throws(EngineRefusal) in try engine.appMapPointer(event) }
-            if sent && kind == .doubleClick && room != nil { walks += 1 }
+            if sent && kind == .doubleClick, let room { walked(to: room.name, id: room.id) }
         }
         if kind == .press {
             if let room {
@@ -141,6 +142,15 @@ final class AppMapModel {
 
     /// Walks to the room shown, with the confirming tick
     func walk(_ room: Int) {
-        if run({ () throws(EngineRefusal) in try rooms.walk(room) }) { walks += 1 }
+        if run({ () throws(EngineRefusal) in try rooms.walk(room) }) {
+            walked(to: rooms.room?.id == room ? rooms.room?.name ?? "" : "", id: room)
+        }
+    }
+
+    // The tick, and VoiceOver told where the walk goes, as a sighted player sees the map move
+    private func walked(to name: String, id: Int) {
+        walks += 1
+        let room = name.isEmpty ? String(localized: .roomUnnamed(id)) : name
+        AccessibilityNotification.Announcement(String(localized: .mapWalking(room))).post()
     }
 }

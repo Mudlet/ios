@@ -481,6 +481,18 @@
         }
       }
     },
+    "mapWalking" : {
+      "comment" : "Told to VoiceOver as the player's character sets off for a room of the map; the room's name",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Walking to %@"
+          }
+        }
+      }
+    },
     "mapWalkToMiddle" : {
       "comment" : "A VoiceOver action of the map: the player's character walks to the room in the map's middle",
       "extractionState" : "manual",
