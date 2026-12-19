@@ -278,8 +278,10 @@ struct GameView: View {
                     }
                 },
                 openSettings: { row in
-                    settingsOpening = SettingsDestination(game: game.name, row: row)
-                    game.dismissCertificate(item.certificate)
+                    // Not when a later refusal took its place: that question stays, and its own going opens nothing
+                    if game.dismissCertificate(item.certificate) {
+                        settingsOpening = SettingsDestination(game: game.name, row: row)
+                    }
                 },
                 cancel: { game.dismissCertificate(item.certificate) })
         }

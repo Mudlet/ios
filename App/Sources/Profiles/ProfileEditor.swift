@@ -203,8 +203,8 @@ struct ProfileEditor: View {
                     Section {
                         if let open {
                             Button {
-                                // engine.game can know the game before openGames has its status: with none, ask,
-                                // rather than end a connection unasked
+                                // openGames may not list it yet, or any more: with no entry, ask, rather than end a
+                                // connection unasked
                                 if engine.openGames.game(open.name)?.closeAsksFirst ?? true {
                                     closing = open.name
                                 } else {
@@ -287,8 +287,8 @@ struct ProfileEditor: View {
         }
     }
 
-    /// Closes the open game, as the game switcher does, then gives VoiceOver's focus to Delete, which takes the place
-    /// of the button that went, and says the game closed over what it reads
+    /// Closes the open game, as the game switcher does, then gives VoiceOver's focus to Delete, first in the section
+    /// once the button has gone, and says the game closed over what it reads
     private func close(_ name: String) {
         do {
             try engine.close(name)

@@ -66,7 +66,8 @@ struct ConnectionPromptsTests {
         let second = RefusedCertificate(issuedTo: "other.example", expired: true)
         game.certificateRefused(first)
         game.certificateRefused(second)
-        game.dismissCertificate(first)
+        #expect(!game.dismissCertificate(first))
         #expect(game.refusedCertificate == second)
+        #expect(game.dismissCertificate(second))
     }
 }

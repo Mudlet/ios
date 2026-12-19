@@ -26,5 +26,6 @@ struct CertificateFactsTests {
         #expect(RefusedCertificate(others: true).settingsRow?.id == "sslIgnoreAll")
         #expect(RefusedCertificate(expired: true).settingsRow == nil)
         #expect(RefusedCertificate(selfSigned: true).settingsRow == nil)
+        #expect(RefusedCertificate().settingsRow == nil, "as Android's: only for an error no narrower switch names")
     }
 }

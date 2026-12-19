@@ -130,10 +130,13 @@ final class GameSession: IFrontend {
 
     /// The certificate question put away unanswered: nothing is accepted. Only the certificate shown: one refused since
     /// is asked about in its turn
-    func dismissCertificate(_ shown: RefusedCertificate) {
-        guard refusedCertificate == shown else { return }
+    /// Returns whether it was put away.
+    @discardableResult
+    func dismissCertificate(_ shown: RefusedCertificate) -> Bool {
+        guard refusedCertificate == shown else { return false }
         dismissedCertificate = shown
         refusedCertificate = nil
+        return true
     }
 
     /// "Accept and connect": turns on the game's setting for each of the certificate's errors, as its Security settings
