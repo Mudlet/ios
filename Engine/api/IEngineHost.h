@@ -23,7 +23,8 @@ public:
     // What the engine lists of a profile changed other than by a saveProfile, as when the player took the game's
     // secure port
     virtual void profilesChanged() = 0;
-    // A status of the whole engine, as its heartbeat or font, apart from any profile
+    // A status of the whole engine, as its heartbeat or font, apart from any profile; "save" answers one
+    // IEngineControl::save(), each in turn
     virtual void engineStatus(const QString& key, const QString& value) = 0;
     // Where what an engine shows with no profile open goes
     virtual IFrontend* controlFrontend() = 0;

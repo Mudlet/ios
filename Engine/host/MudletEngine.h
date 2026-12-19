@@ -89,6 +89,8 @@ private:
     void closeRefused();
     void profileClosed(MudletProfile* profile);
     void saveFinished(MudletProfile* profile, bool saved, const QString& error);
+    void startSave();
+    void answerSaves(int& calls, const QString& answer);
 
     IEngineHost* mHost;
     // MUDLET_PROFILE, else Android: what a version 13 UI's connect and Lua start when nothing has named another
@@ -127,6 +129,9 @@ private:
     bool mMinimized = false;
     // The profile a saveAsync() was asked of, until it answers; a shutdown would be refused meanwhile
     QPointer<MudletProfile> mSaver;
+    // The save() calls the running save answers, and those asked since it began, for the save after it
+    int mSavesRunning = 0;
+    int mSavesWaiting = 0;
 
     QTimer mHeartbeat;
     qint64 mLastHeartbeatMs = 0;

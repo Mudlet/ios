@@ -14,6 +14,7 @@
 #include <QStandardPaths>
 
 #include <algorithm>
+#include <utility>
 
 namespace {
 
@@ -118,6 +119,8 @@ MudletEngine::~MudletEngine()
         QTimer::singleShot(5000, &loop, &QEventLoop::quit);
         loop.exec();
     }
+    answerSaves(mSavesRunning, QStringLiteral("not saved: closing"));
+    answerSaves(mSavesWaiting, QStringLiteral("not saved: closing"));
     // Each with its sysExitEvent and save; the last to close takes the pool with it
     for (MudletProfile* profile : std::as_const(mOpen)) {
         profile->closeAtExit();
@@ -506,8 +509,11 @@ void MudletEngine::closeRefused()
 void MudletEngine::profileClosed(MudletProfile* profile)
 {
     mOpen.removeOne(profile);
+    // A session deleted under its save tells nothing of it
     if (mSaver == profile) {
         mSaver = nullptr;
+        answerSaves(mSavesRunning, QStringLiteral("not saved: %1 closed during the save").arg(profile->name()));
+        startSave();
     }
     const QString name = profile->name();
     // The last to close takes a version 13 UI's requests, unless the one a restore waits for does
@@ -574,24 +580,45 @@ void MudletEngine::applyMainWindowDevices()
     }
 }
 
-// Every profile of the pool, as at a close but with no sysExitEvent, while they run: one save through any of them
+// Every profile of the pool, as at a close but with no sysExitEvent, while they run: one save through any of them.
+// Each call is answered once, in the order asked: one asked while a save runs waits for the save after it, as the
+// running one may have written a profile before a change made since.
 void MudletEngine::save()
 {
-    if (mClosing || mSaver) {
+    if (mClosing) {
+        mHost->engineStatus(QStringLiteral("save"), QStringLiteral("not saved: closing"));
+        return;
+    }
+    ++mSavesWaiting;
+    startSave();
+}
+
+void MudletEngine::startSave()
+{
+    if (mClosing || mSaver || mSavesWaiting == 0) {
         return;
     }
     if (anyLoading()) {
         later(this, [this] {
-            save();
+            startSave();
         });
         return;
     }
     const auto running = std::ranges::find_if(mOpen, &MudletProfile::started);
     if (running == mOpen.cend()) {
+        answerSaves(mSavesWaiting, QStringLiteral("saved"));
         return;
     }
+    mSavesRunning = std::exchange(mSavesWaiting, 0);
     mSaver = *running;
     mSaver->session().saveAsync();
+}
+
+void MudletEngine::answerSaves(int& calls, const QString& answer)
+{
+    for (; calls > 0; --calls) {
+        mHost->engineStatus(QStringLiteral("save"), answer);
+    }
 }
 
 void MudletEngine::saveFinished(MudletProfile* profile, bool saved, const QString& error)
@@ -601,14 +628,15 @@ void MudletEngine::saveFinished(MudletProfile* profile, bool saved, const QStrin
     }
     mSaver = nullptr;
     if (saved) {
-        mHost->engineStatus(QStringLiteral("save"), QStringLiteral("saved"));
+        answerSaves(mSavesRunning, QStringLiteral("saved"));
     } else {
         qWarning("MudletEngine: the profiles were not saved: %s", qPrintable(error));
-        mHost->engineStatus(QStringLiteral("save"), QStringLiteral("not saved: %1").arg(error));
+        answerSaves(mSavesRunning, QStringLiteral("not saved: %1").arg(error));
     }
     if (mClosing) {
         return;
     }
+    startSave();
     // Closes asked for during the save
     for (MudletProfile* open : std::as_const(mOpen)) {
         open->continueClose();

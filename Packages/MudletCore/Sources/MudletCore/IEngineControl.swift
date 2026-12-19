@@ -6,7 +6,10 @@ import Foundation
 public protocol IEngineControl: AnyObject {
     /// The app in front (active) or not, and its window minimized or sent to the background; leaving the front saves
     func setAppState(active: Bool, minimized: Bool)
-    /// Writes every open profile now, as the system may stop the engine without warning
+    /// Writes every open profile now, as the system may stop the engine without warning. While the engine runs, each
+    /// call is answered by one `IEngineHost.engineStatus` `save`, in the order called: `saved` (at once when no
+    /// profile runs), `not saved: ` and why, or `not saved: closing` while the engine stops. One called while a save
+    /// runs is answered after it, by the save that follows it, which keeps what changed since the running one began.
     func save()
 
     /// The last opened or created first
@@ -46,7 +49,8 @@ public protocol IEngineHost: AnyObject {
     /// What the engine lists of a profile changed other than by a saveProfile, as when the player took the game's
     /// secure port
     func profilesChanged()
-    /// A status of the whole engine, as its heartbeat or font, apart from any profile
+    /// A status of the whole engine, as its heartbeat or font, apart from any profile; `save` answers one
+    /// `IEngineControl.save()`, each in turn
     func engineStatus(_ key: String, value: String)
     /// Where what an engine shows with no profile open goes
     func controlFrontend() -> any IFrontend

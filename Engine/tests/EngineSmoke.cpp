@@ -7,10 +7,13 @@
 #include <algorithm>
 #include <chrono>
 #include <condition_variable>
+#include <filesystem>
+#include <fstream>
 #include <functional>
 #include <map>
 #include <mutex>
 #include <optional>
+#include <sstream>
 #include <thread>
 #include <utility>
 #include <vector>
@@ -114,6 +117,24 @@ public:
         return std::find(statuses.cbegin(), statuses.cend(), keyValue) != statuses.cend();
     }
 
+    // The values of profile's statuses of key, waiting up to timeout for count of them; an engine status's profile is ""
+    std::vector<std::string> waitForStatuses(const std::string& profile, const std::string& key, size_t count,
+                                             std::chrono::seconds timeout)
+    {
+        std::unique_lock lock(mMutex);
+        std::vector<std::string> values;
+        mChanged.wait_for(lock, timeout, [&] {
+            values.clear();
+            for (const auto& status : mProfiles[profile].statuses) {
+                if (status.rfind(key + "=", 0) == 0) {
+                    values.push_back(status.substr(key.size() + 1));
+                }
+            }
+            return values.size() >= count;
+        });
+        return values;
+    }
+
     std::string shown(const std::string& profile)
     {
         const std::lock_guard lock(mMutex);
@@ -167,7 +188,7 @@ private:
             shown.lines.push_back({event.text, event.runs, callers});
         } else if (event.kind == mb::Event::Kind::tail) {
             shown.tail = Line{event.text, event.runs, callers};
-        } else if (event.kind == mb::Event::Kind::status) {
+        } else if (event.kind == mb::Event::Kind::status || event.kind == mb::Event::Kind::engineStatus) {
             shown.statuses.push_back(event.key + "=" + event.text);
         } else if (event.kind == mb::Event::Kind::certificateRefused && event.flag) {
             shown.refused = event.certificate;
@@ -229,6 +250,12 @@ int runEngineSmoke(const std::string& host, int port, int tlsPort, int soundPort
     const std::string idleSettings = mb::settings(engine, "", {"autoClearInputLine"}, values);
     check(idleSettings == "no profile running", "the default session answers for itself: " + idleSettings);
 
+    // Each save() is answered, even with nothing to save
+    mb::save(engine);
+    const auto idleSave = events.waitForStatuses("", "save", 1, std::chrono::seconds(10));
+    check(idleSave.size() == 1 && idleSave[0].rfind("saved", 0) == 0,
+          "a save with no profile open answers once, saved: " + (idleSave.empty() ? std::string("(none)") : idleSave[0]));
+
     mb::Profile profile;
     profile.name = "Smoke";
     profile.host = host;
@@ -266,6 +293,33 @@ int runEngineSmoke(const std::string& host, int port, int tlsPort, int soundPort
         report("the lines shown: " + events.shown("Smoke"));
     }
     check(events.hasStatus("Smoke", "connection=connected"), "the connection reported connected");
+
+    // A save asked for while one runs is answered too, after it, by a save that keeps what changed since the first
+    // began: the first takes the profile as it is when asked, and writes it in the background
+    mb::save(engine);
+    const std::string alias = mb::runLua(engine, "Smoke", "permAlias('smokeSavedBetween', '', '^smokeSavedBetween$', '')");
+    check(alias.empty(), "runLua, an alias made between two saves: " + said(alias, "ran"));
+    mb::save(engine);
+    const auto bothSaves = events.waitForStatuses("", "save", 3, std::chrono::seconds(30));
+    check(bothSaves.size() == 3 && bothSaves[1] == "saved" && bothSaves[2] == "saved",
+          "two saves asked back to back answer twice, saved: " + std::to_string(bothSaves.size()) + " save statuses in all");
+    const auto config = events.waitForStatuses("", "configDir", 1, std::chrono::seconds(1));
+    std::string newest;
+    std::error_code noSaves;
+    if (!config.empty()) {
+        std::filesystem::file_time_type newestTime;
+        for (const auto& file : std::filesystem::directory_iterator(
+                     std::filesystem::path(config[0]) / "profiles" / "Smoke" / "current", noSaves)) {
+            if (file.path().extension() == ".xml" && (newest.empty() || file.last_write_time() >= newestTime)) {
+                newest = file.path().string();
+                newestTime = file.last_write_time();
+            }
+        }
+    }
+    std::ostringstream newestSave;
+    newestSave << std::ifstream(newest).rdbuf();
+    check(newestSave.str().find("smokeSavedBetween") != std::string::npos,
+          "the alias made between them is in the newest save: " + (newest.empty() ? std::string("(none)") : newest));
 
     // A game's sound in Ogg Vorbis, looped: Mudlet raises sysMediaStarted as Qt reports the player playing, which
     // takes only the file's headers, and again for the next pass only once the first reached its end, which takes
