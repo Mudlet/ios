@@ -73,7 +73,7 @@ jobs:
           App/Scripts/lint.sh 2>&1 | tee lint.log
           status=${PIPESTATUS[0]}
           {
-            echo "### Lint (swift-format from $SWIFT_IMAGE, the strings check, ShellCheck, actionlint)"
+            echo "### Lint (swift-format from $SWIFT_IMAGE, the strings check, ShellCheck, actionlint, pyflakes)"
             if [ "$status" = 0 ]; then echo "No findings."; else echo '```'; cat lint.log; echo '```'; fi
           } >> "$GITHUB_STEP_SUMMARY"
           exit "$status"

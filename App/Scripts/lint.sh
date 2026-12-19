@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # The app's lint, as CI runs it: swift-format over App/, the strings check and its tests, ShellCheck over App/Scripts
-# and .github/scripts, and actionlint over every workflow. Exits 1 if any finds a problem.
+# and .github/scripts, actionlint over every workflow and pyflakes over .github/scripts. Exits 1 if any finds a problem.
 #
 # Needs Python 3 with App/Scripts/lint-requirements.txt installed, and swift-format: with SWIFT_IMAGE set (CI sets
 # swift:<version>), the one in that Docker image; else `swift format` from Xcode or a Swift 6 toolchain.
@@ -44,5 +44,7 @@ run "translation import tests" python3 App/Scripts/test_import_android_translati
 run "strings check" python3 App/Scripts/check-strings.py
 run shellcheck shellcheck -f gcc App/Scripts/*.sh .github/scripts/*.sh
 run actionlint actionlint .github/workflows/*.yml
+# The workflows' Python helpers, which a pull request changing one alone reaches through this lint
+run pyflakes python3 -m pyflakes .github/scripts/*.py
 
 exit "$status"

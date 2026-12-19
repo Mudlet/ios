@@ -27,7 +27,6 @@ on:
       # against Mudlet's latest development, so a failure inside Mudlet's own build is upstream's, which the nightly
       # shows too, not the pull request's
       - 'Packages/MudletCore/**'
-      - '.github/scripts/newest-iphone.py'
       - '.github/workflows/engine.yml'
   schedule:
     # Nightly against Mudlet's latest development, which pull requests build only when their scripts change
