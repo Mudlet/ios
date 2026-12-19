@@ -133,8 +133,8 @@ that the Settings app offers, so the two never disagree.
 
 A link's host is read as desktop's `QUrl::toAce` reads it, but for one case of a zero width non-joiner (U+200C): RFC
 5892's CONTEXTJ rule wants a letter that joins to its right after it, with only transparent marks between, and Qt's
-checkContextJRules (qurlidna.cpp) also takes, as the character after a ZWNJ, a letter that joins neither way or is join
-causing (an Arabic beh, a ZWNJ and a hamza, or a tatweel), or a joiner after a virama. The app refuses such a host, as
-the RFC and Python's IDNA2008 package do. A joiner is invisible, so a host Qt takes and the rule does not reads like
-another name, which is what the rule is there to stop; a registry following IDNA2008 gives out no such name, so a game
-is unlikely to be at one (`docs/architecture.md`, "Telnet links").
+checkContextJRules (qurlidna.cpp) also takes, as the character after a ZWNJ, a letter that joins neither way (a hamza
+after an Arabic beh and a ZWNJ), a join-causing tatweel, or a joiner after a virama. The app refuses such a host, as the
+RFC and Python's `idna` package (IDNA2008) do. A joiner is invisible, so a host Qt takes and the rule does not reads
+like another name, which is what the rule is there to stop; a registry following IDNA2008 gives out no such name, so a
+game is unlikely to be at one (`docs/architecture.md`, "Telnet links").

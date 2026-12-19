@@ -86,6 +86,8 @@ struct IDNATests {
             "ZWNJ between a dual-joining and a right-joining letter"
         )
         #expect(IDNA.toASCII("\u{628}\u{200C}\u{628}.example") == "xn--ngba799q.example")
+        #expect(IDNA.toASCII("\u{B95}\u{BCD}\u{200C}\u{BB7}.example") == "xn--clc2ezc646i.example", "a Tamil virama")
+        #expect(IDNA.toASCII("\u{D15}\u{D4D}\u{200D}.example") == "xn--bwc6iy31d.example", "a Malayalam virama")
         #expect(IDNA.toASCII("\u{1E922}\u{200C}\u{1E923}.example") == "xn--0ug1411pea.example", "Adlam joins too")
         #expect(
             IDNA.toASCII("\u{A872}\u{200C}\u{A840}.example") == "xn--0ug4674ciea.example",
@@ -102,6 +104,8 @@ struct IDNATests {
         #expect(IDNA.toASCII("\u{628}\u{200C}.example") == nil, "ZWNJ before nothing")
         #expect(IDNA.toASCII("\u{1820}\u{200C}a.example") == nil, "ZWNJ before a letter that joins neither way")
         #expect(IDNA.toASCII("\u{628}\u{200C}\u{621}.example") == nil, "nor a hamza, which Qt takes")
+        #expect(
+            IDNA.toASCII("\u{628}\u{200C}\u{640}\u{628}.example") == nil, "nor a join-causing tatweel, which Qt takes")
         for format: UInt32 in [0x0600, 0x0605, 0x0890, 0x0891, 0x08E2, 0x110BD, 0x110CD, 0x2066, 0x2069] {
             #expect(
                 IDNA.toASCII(scalars([0x628, 0x200C, format, 0x628]) + ".example") == nil,
