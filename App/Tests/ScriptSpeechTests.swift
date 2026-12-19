@@ -76,7 +76,7 @@ struct ScriptSpeechTests {
         game.line("A rat arrives.", runs: [], isPrompt: false, time: 0, lineId: 1)
         #expect(engine.speakForScripts("A rat arrives."))
         await game.linesRead()
-        #expect(said == ["A cat leaves.", "A rat arrives."])
+        #expect(said == ["A cat leaves.\nA rat arrives."], "one announcement, as a second would cut off the first")
     }
 
     @Test func linesNoOneSaidAreNotTakenForSpeechesEchoes() async throws {

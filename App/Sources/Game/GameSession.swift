@@ -171,23 +171,25 @@ final class GameSession: IFrontend {
         }
     }
 
-    // The first `first` lines not said yet (all of them by default), and those dropped before them, said as one.
-    // Only the lines said are recorded as read, so a script's speech of the others is not taken for their echo.
-    private func sayUnannounced(first: Int? = nil) {
+    private func sayUnannounced() {
+        if let said = takeUnannounced() { announcer?(said) }
+    }
+
+    // The first `first` lines not said yet (all of them by default), and those dropped before them, as one
+    // announcement; nil for none, or with no announcer. Only the lines said are recorded as read, so a script's speech
+    // of the others is not taken for their echo.
+    private func takeUnannounced(first: Int? = nil) -> String? {
         let taken = first ?? unannounced.count
         let count = taken + unannouncedDropped
         let lines = unannounced.prefix(taken).map(\.text)
         unannounced.removeFirst(taken)
         unannouncedDropped = 0
         if unannounced.isEmpty { unannouncedSince = nil }
-        guard !lines.isEmpty, let announcer else { return }
+        guard !lines.isEmpty, announcer != nil else { return nil }
         let said = count <= Self.burstLines ? lines : Array(lines.suffix(Self.burstTail))
-        if count <= Self.burstLines {
-            announcer(said.joined(separator: "\n"))
-        } else {
-            announcer(String(localized: .announceBurst(count)) + " " + said.joined(separator: "\n"))
-        }
         for line in said { echoes.lineRead(line, nowMs: nowMs()) }
+        let text = said.joined(separator: "\n")
+        return count <= Self.burstLines ? text : String(localized: .announceBurst(count)) + " " + text
     }
 
     /// Once the lines waiting to be read are read
@@ -202,7 +204,11 @@ final class GameSession: IFrontend {
         if waiting >= 0 {
             // The line is answered here: a record of the speech would take the game's next same line too
             unannounced.remove(at: waiting)
-            if waiting > 0 { sayUnannounced(first: waiting) }
+            // One announcement, as an unqueued one after the lines before would cut them off
+            if waiting > 0, let before = takeUnannounced(first: waiting) {
+                announcer(before + "\n" + text)
+                return true
+            }
         } else if echoes.speechEchoesLine(text, nowMs: nowMs()) {
             return true
         } else {
