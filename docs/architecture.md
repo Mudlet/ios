@@ -751,6 +751,9 @@ ported from Android's `data/ProfileArchive.kt` and `data/ProfileFolderCopy.kt`:
   TLS, Connect and Disconnect, the game's text, a command line where `lua ` runs Lua, and behind "Show debug" the
   engine's and the profile's statuses and a button that crashes the app, to try the crash notice. It is given the
   engine's `IEngineControl` and the `Self-test` profile's session.
+- `ChangelogView` is desktop Mudlet's Help > "Show changelog": each stable release's section of
+  `docs/release-notes.md`, which `project.yml` copies into the app, read by `ReleaseNotes.parse`, the newest first, a
+  row a line. `ChangelogTests` checks the app carries the file.
 
 ## The app
 

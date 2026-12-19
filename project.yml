@@ -32,6 +32,8 @@ targets:
       # A folder, so the bundle keeps Games/games.json and Games/icons/ as ListedGames looks for them
       - path: App/Resources/Games
         type: folder
+      - path: docs/release-notes.md
+        buildPhase: resources
     dependencies:
       - package: MudletCore
         product: MudletCore

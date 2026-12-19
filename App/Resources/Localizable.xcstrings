@@ -619,6 +619,54 @@
         }
       }
     },
+    "changelogLoading" : {
+      "comment" : "Changelog: shown while the release notes are read",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Loading…"
+          }
+        }
+      }
+    },
+    "changelogNone" : {
+      "comment" : "Changelog: shown while no stable release has notes yet",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No release notes yet: they start with the first stable release."
+          }
+        }
+      }
+    },
+    "changelogTitle" : {
+      "comment" : "The title of the Changelog, what each stable release said is new, as desktop Mudlet's Help > Show changelog",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Changelog"
+          }
+        }
+      }
+    },
+    "changelogVersion" : {
+      "comment" : "Changelog: the heading over what a release said is new. %1$@ is its version, such as 1.2.0",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Version %1$@"
+          }
+        }
+      }
+    },
     "close" : {
       "comment" : "The button that closes a sheet, such as a known game's details",
       "extractionState" : "manual",
