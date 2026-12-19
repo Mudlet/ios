@@ -1549,6 +1549,18 @@
         }
       }
     },
+    "connectionAnnounce" : {
+      "comment" : "What VoiceOver says as an open game's connection changes, such as \"Aardwolf: Connected\"; the first placeholder is the game's (profile's) name, the second its new state",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@: %2$@"
+          }
+        }
+      }
+    },
     "connectionConnected" : {
       "comment" : "An open game's connection state while the app is connected to the game",
       "extractionState" : "manual",

@@ -56,6 +56,9 @@ final class GameSession: IFrontend {
     /// Called with each line of the game's text, for the command suggestions
     var onLine: ((String) -> Void)?
     private(set) var banner: ConnectionBanner?
+    /// Whether the game screen has shown this game: a game opens on its screen, so showing it again is a switch
+    /// back to it, which VoiceOver hears as the game and its state
+    @ObservationIgnored var shownBefore = false
     /// The game offers its secure port, for the player to take or decline
     private(set) var secureOffered = false
     /// The certificate a secure connection was refused for, while the player has not answered for it

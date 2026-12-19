@@ -62,6 +62,27 @@ struct GameSwitcherTests {
                 == "Aardwolf, Connected")
     }
 
+    @Test func aNewKindOfConnectionStateIsSaidWithTheGamesName() {
+        #expect(
+            GameSwitcherText.connectionAnnouncement(
+                name: "Aardwolf", was: .connecting(target: "aardmud.org"), now: .connected)
+                == "Aardwolf: Connected")
+        #expect(
+            GameSwitcherText.connectionAnnouncement(name: "Aardwolf", was: .connected, now: .reconnecting)
+                == "Aardwolf: \(ConnectionState.reconnecting.words)")
+    }
+
+    @Test func theFirstStateHeardAndAChangeOfTargetOrReasonAloneAreNotSaid() {
+        #expect(GameSwitcherText.connectionAnnouncement(name: "Aardwolf", was: nil, now: .connected) == nil)
+        #expect(GameSwitcherText.connectionAnnouncement(name: "Aardwolf", was: .connected, now: .connected) == nil)
+        #expect(
+            GameSwitcherText.connectionAnnouncement(
+                name: "Aardwolf", was: .connecting(target: nil), now: .connecting(target: "aardmud.org")) == nil)
+        #expect(
+            GameSwitcherText.connectionAnnouncement(
+                name: "Aardwolf", was: .failed(reason: "refused"), now: .failed(reason: "timed out")) == nil)
+    }
+
     @Test func theTitleSaysTheEmergencyStopHoldsTheScriptsAfterTheState() {
         let connected = ConnectionState.connected.words
         #expect(

@@ -19,6 +19,8 @@ struct GameView: View {
     @State private var aboutShown = false
     @State private var filesPicking = false
     @State private var selectingLines = false
+    /// The connection state VoiceOver last heard of, so it hears a change of state and not each status
+    @State private var heardConnection: ConnectionState?
     @State private var unseen = 0
     // ⌘↓ on the input line, which is outside the console's ScrollViewReader: each one scrolls to the newest
     @State private var jumpRequests = 0
@@ -196,6 +198,23 @@ struct GameView: View {
         .onAppear {
             game.readSettings()
             announceWhileVoiceOverRuns()
+            heardConnection = connectionState
+            if game.shownBefore, let connectionState {
+                AccessibilityNotification.Announcement(
+                    String(localized: .gameState(game.name, connectionState.words))
+                ).post()
+            }
+            game.shownBefore = true
+        }
+        .onChange(of: connectionState) { _, now in
+            guard let now else { return }
+            // A banner takes VoiceOver to its own words, which say the same
+            if game.banner == nil,
+                let text = GameSwitcherText.connectionAnnouncement(name: game.name, was: heardConnection, now: now)
+            {
+                AccessibilityNotification.Announcement(text).post()
+            }
+            heardConnection = now
         }
         .onChange(of: voiceOver) { announceWhileVoiceOverRuns() }
         .onChange(of: scenePhase) { announceWhileVoiceOverRuns() }
@@ -367,6 +386,11 @@ struct GameView: View {
     private func jumpToNewest(_ proxy: ScrollViewProxy) {
         scrollToNewest(proxy)
         unseen = 0
+    }
+
+    /// The game's connection as its title words it
+    private var connectionState: ConnectionState? {
+        engine.openGames.game(game.name).map(ConnectionState.init(openGame:))
     }
 
     private func scrollToNewest(_ proxy: ScrollViewProxy) {

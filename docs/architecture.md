@@ -1035,7 +1035,9 @@ only as long as the app runs, and every game is the fake one.
   a connection that ends without the player's Disconnect shows "Connection to … lost." with Reconnect, a connect that
   ends before it connected says what may be wrong for a player new to these games, and an `error: …` shows the
   engine's reason; both with Try again. A new connect takes the banner away. VoiceOver goes to the banner's words as
-  it shows, with its button next.
+  it shows, with its button next. Any other move to a new state is said with the game's name, "Aardwolf: Connected"
+  (`GameSwitcherText.connectionAnnouncement`), as Android's game screen says it; a change of where to or why alone is
+  not. A switch back to a game says its name and state (`GameSession.shownBefore`), as Android's does.
 - The game's offer of its secure port (`IFrontend.secureOffer`) is asked in the app's own words: "Connect securely" and
   "No, don't ask again" answer it as desktop Mudlet's question does (`IEngine.answerSecureOffer`); "Not now" answers
   neither, and the game asks again with its next offer. A certificate a secure connection was refused for
