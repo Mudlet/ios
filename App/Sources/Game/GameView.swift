@@ -18,6 +18,7 @@ struct GameView: View {
     @State private var extrasShown = false
     @State private var aboutShown = false
     @State private var filesPicking = false
+    @State private var selectingLines = false
     @State private var unseen = 0
     // ⌘↓ on the input line, which is outside the console's ScrollViewReader: each one scrolls to the newest
     @State private var jumpRequests = 0
@@ -112,6 +113,15 @@ struct GameView: View {
                             Text(.searchOpen)
                         } icon: {
                             Image(systemName: "magnifyingglass")
+                        }
+                    }
+                    Button {
+                        selectingLines = true
+                    } label: {
+                        Label {
+                            Text(.selectLinesOpen)
+                        } icon: {
+                            Image(systemName: "selection.pin.in.out")
                         }
                     }
                     Button {
@@ -213,6 +223,7 @@ struct GameView: View {
         .sheet(isPresented: $extrasShown) { GameExtrasSheet(game: game) }
         .aboutScreen(isPresented: $aboutShown, engine: engine)
         .focusedSceneValue(\.openAbout, { aboutShown = true })
+        .sheet(isPresented: $selectingLines) { SelectLinesSheet(game: game) }
         .onDisappear { game.announcer = nil }
         .alert(
             Text(.secureOfferTitle),

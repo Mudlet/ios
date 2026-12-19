@@ -12463,6 +12463,198 @@
         }
       }
     },
+    "selectLinesCopied" : {
+      "comment" : "Said by VoiceOver once the selected lines of the game's text are copied",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lines copied"
+          }
+        }
+      }
+    },
+    "selectLinesCopy" : {
+      "comment" : "The bar's button in the sheet of the game's text: copies the selected lines and closes the sheet; Command-C does the same. Keep it short",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Copy"
+          }
+        }
+      }
+    },
+    "selectLinesCount" : {
+      "comment" : "The title of the sheet of the game's text while lines are selected, which VoiceOver also says as it changes; %lld is how many",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld line selected"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld lines selected"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "selectLinesDone" : {
+      "comment" : "Closes the sheet of the game's text",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Done"
+          }
+        }
+      }
+    },
+    "selectLinesFrom" : {
+      "comment" : "A line's menu item and VoiceOver's action on a line in the sheet of the game's text: starts a new selection at this line",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Select from here"
+          }
+        }
+      }
+    },
+    "selectLinesFromHint" : {
+      "comment" : "VoiceOver's hint on a line in the sheet of the game's text while none is selected: what a double tap does",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Selects this line"
+          }
+        }
+      }
+    },
+    "selectLinesOpen" : {
+      "comment" : "The game screen's menu item that opens a sheet of the game's text, to select whole lines of it and copy, share or put them on the command line",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Select text"
+          }
+        }
+      }
+    },
+    "selectLinesSelectAll" : {
+      "comment" : "The bar's button in the sheet of the game's text: selects every line the game's text keeps; Command-A does the same. Keep it short",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Select all"
+          }
+        }
+      }
+    },
+    "selectLinesShare" : {
+      "comment" : "The bar's button in the sheet of the game's text: offers the selected lines to the share sheet. Keep it short",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Share"
+          }
+        }
+      }
+    },
+    "selectLinesStop" : {
+      "comment" : "In the sheet of the game's text, its bar's button, a line's menu item and VoiceOver's action on a line: ends the selection without doing anything with it; Escape does the same",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stop selecting"
+          }
+        }
+      }
+    },
+    "selectLinesTitle" : {
+      "comment" : "The title of the sheet of the game's text while no line is selected; the player taps a line to select it",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Select lines"
+          }
+        }
+      }
+    },
+    "selectLinesTo" : {
+      "comment" : "A line's menu item and VoiceOver's action on a line in the sheet of the game's text, while some are selected: selects every line from where the selection began to this one",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Select to here"
+          }
+        }
+      }
+    },
+    "selectLinesToCommandLine" : {
+      "comment" : "The bar's button in the sheet of the game's text: puts the selected lines, joined on one line, on the command line to edit and send, and closes the sheet. Keep it short",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Put on command line"
+          }
+        }
+      }
+    },
+    "selectLinesToHint" : {
+      "comment" : "VoiceOver's hint on a line in the sheet of the game's text while some are selected: what a double tap does",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Selects the lines from where the selection began to this one"
+          }
+        }
+      }
+    },
+    "selectLinesTooLong" : {
+      "comment" : "An alert when the selected lines of the game's text are too much text to copy or share at once",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Too much text to copy or share at once: select fewer lines"
+          }
+        }
+      }
+    },
     "selfTestCommand" : {
       "comment" : "Self-test: the field for a command to send, or Lua after \"lua \"",
       "extractionState" : "manual",

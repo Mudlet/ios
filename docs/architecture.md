@@ -1074,6 +1074,15 @@ only as long as the app runs, and every game is the fake one.
   (`LogList`), from its log folder in the engine's `profiles` folder (`GameSession.logFolder`, `LogFiles.folder`, as
   Android finds it), newest first, each opened in Quick Look or shared from a copy made at the tap, and an alert if the
   copy fails.
+- The menu's "Select text" opens `SelectLinesSheet` (`App/Sources/GameExtras`) over the game's lines and its prompt not
+  ended yet, a sheet of its own so it does not hang on how the console draws: whole lines are selected as Android's
+  selection picks them (`LineSelection`, numbered by `ConsoleLine.id`, so a deleted line leaves a gap the copy skips,
+  and the prompt by the id it takes once ended, as Android numbers its tail). A tap selects a line, then takes the
+  selection to the line tapped; a line's context menu and VoiceOver's actions have Select from here, Select to here and
+  Stop selecting. The bar copies (⌘C), shares, selects all (⌘A) and puts the lines on the command line on one line, off
+  while the game hides input. Copy and Put on command line close the sheet, as they end Android's selection, and too
+  much text for one copy says so and keeps the selection. Android's Make a trigger waits for a trigger editor, and its
+  apps that take text are the share sheet's on iOS.
 - A script's speech (`ttsSpeak()`, `IEngineHost.speakForScripts`) is said by VoiceOver while the game screen shows
   and VoiceOver runs (`GameSession.scriptSpeech`), so it does not talk over VoiceOver in a second voice; a game line
   and speech of the same words are read once (`SpeechEchoes`), and lines waiting before the one it says go first.
