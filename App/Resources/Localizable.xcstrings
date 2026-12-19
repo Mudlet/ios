@@ -5785,30 +5785,6 @@
         }
       }
     },
-    "profilesEmptyDescription" : {
-      "comment" : "Under the heading of the profile list while the player has no games of their own",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Each game is a world made of text that you play together with other people."
-          }
-        }
-      }
-    },
-    "profilesEmptyTitle" : {
-      "comment" : "The heading of the profile list while the player has no games of their own",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "No games of your own yet"
-          }
-        }
-      }
-    },
     "profilesPick" : {
       "comment" : "On a wide screen, where a game opens beside the list of games: what that space shows until one is open",
       "extractionState" : "manual",
