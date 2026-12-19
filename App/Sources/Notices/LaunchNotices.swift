@@ -130,7 +130,7 @@ struct LaunchNoticeAlerts: ViewModifier {
     }
 }
 
-/// The launch notices and the window they know a view's by, so what a notice's answer opens shows in that window
+/// The launch notices and the window a view is in, so what a notice's answer opens shows in that window
 struct LaunchNoticesPlace {
     let notices: LaunchNotices
     let window: UUID
