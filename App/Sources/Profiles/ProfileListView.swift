@@ -1,50 +1,174 @@
+import MudletCore
 import SwiftUI
 
-/// The first screen: the player's games, and below them the games Mudlet's connection dialog offers that the player
-/// has no profile for ("More games"), each hidden by a swipe, with the hidden ones listed again on demand.
+/// The first screen: the player's games, a tap connecting one, and below them the games Mudlet's connection dialog
+/// offers that the player has no profile for ("More games"), a tap adding and connecting one, each hidden by a swipe,
+/// with the hidden ones listed again on demand.
 struct ProfileListView: View {
+    let engine: AppEngine
     let games: [ListedGame]
-    var profiles: [ProfileAddress] = []
+    @Binding var path: [String]
 
     @State private var hidden = HiddenGames()
     @State private var listingHidden = false
     @State private var details: ListedGame?
+    @State private var editing: EditorTarget?
+    @State private var deleting: Profile?
+    @State private var refusal: String?
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    private var offered: [ListedGame] { ListedGames.offered(games, profiles: profiles) }
+    private var addresses: [ProfileAddress] {
+        engine.profiles.map { ProfileAddress(name: $0.name, host: $0.host, port: $0.port) }
+    }
+
+    private var offered: [ListedGame] { ListedGames.offered(games, profiles: addresses) }
 
     var body: some View {
-        NavigationStack {
-            List {
-                if profiles.isEmpty {
-                    Section {
-                        Text(.profilesEmpty)
-                    }
-                }
+        List {
+            if engine.profiles.isEmpty {
                 Section {
-                    ForEach(offered.filter { !hidden.names.contains($0.name) }) { game in
-                        ListedGameRow(game: game) { details = game }
-                            .swipeActions {
-                                hideButton(game)
-                            }
-                            // A trackpad's or mouse's right click, where a swipe is a finger's
-                            .contextMenu {
-                                hideButton(game)
-                            }
+                    Text(.profilesEmpty)
+                }
+            } else {
+                Section {
+                    ForEach(engine.profiles, id: \.name) { profile in
+                        profileRow(profile)
                     }
-                    hiddenGames
                 } header: {
-                    Text(.moreGamesTitle)
+                    Text(.profilesYours)
                         .sectionHeading()
                 }
             }
-            .navigationTitle(Text(.profilesTitle))
-            .sheet(item: $details) { game in
-                ListedGameDetail(game: game)
+            Section {
+                ForEach(offered.filter { !hidden.names.contains($0.name) }) { game in
+                    listedRow(game)
+                        .swipeActions {
+                            hideButton(game)
+                        }
+                        // A trackpad's or mouse's right click, where a swipe is a finger's
+                        .contextMenu {
+                            hideButton(game)
+                        }
+                }
+                hiddenGames
+            } header: {
+                Text(.moreGamesTitle)
+                    .sectionHeading()
             }
-            .onChange(of: profiles, initial: true) {
-                hidden.show(ListedGames.hiddenWithProfile(games, profiles: profiles, hidden: hidden.names))
+        }
+        .navigationTitle(Text(.profilesTitle))
+        .toolbar {
+            ToolbarItem(placement: .primaryAction) {
+                Button {
+                    editing = EditorTarget(profile: nil)
+                } label: {
+                    Label {
+                        Text(.profileAdd)
+                    } icon: {
+                        Image(systemName: "plus")
+                    }
+                }
+                .keyboardShortcut("n", modifiers: .command)
             }
+        }
+        .sheet(item: $details) { game in
+            ListedGameDetail(game: game)
+        }
+        .sheet(item: $editing) { target in
+            ProfileEditor(engine: engine, profile: target.profile)
+        }
+        .confirmationDialog(
+            Text(.profileDeleteQuestion(deleting?.name ?? "")),
+            isPresented: Binding(get: { deleting != nil }, set: { if !$0 { deleting = nil } }),
+            titleVisibility: .visible, presenting: deleting
+        ) { profile in
+            Button(role: .destructive) {
+                attempt { try engine.delete(profile.name) }
+            } label: {
+                Text(.profileDelete)
+            }
+        } message: { _ in
+            Text(.profileDeleteMessage)
+        }
+        .refusalAlert($refusal)
+        .onChange(of: addresses, initial: true) {
+            hidden.show(ListedGames.hiddenWithProfile(games, profiles: addresses, hidden: hidden.names))
+        }
+    }
+
+    private func profileRow(_ profile: Profile) -> some View {
+        Button {
+            connect(profile.name)
+        } label: {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(verbatim: profile.name)
+                    .font(.headline)
+                Text(verbatim: "\(profile.host):\(profile.port)")
+                    .font(.subheadline)
+                    .accessibilityLabel(
+                        profile.tls
+                            ? Text(.addressSpokenSecure(profile.host, String(profile.port)))
+                            : Text(.addressSpoken(profile.host, String(profile.port))))
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .contentShape(.hoverEffect, RoundedRectangle(cornerRadius: 8))
+        .hoverEffect(.highlight)
+        .swipeActions {
+            Button(role: .destructive) {
+                deleting = profile
+            } label: {
+                Label {
+                    Text(.profileDelete)
+                } icon: {
+                    Image(systemName: "trash")
+                }
+            }
+            Button {
+                editing = EditorTarget(profile: profile)
+            } label: {
+                Label {
+                    Text(.profileEdit)
+                } icon: {
+                    Image(systemName: "pencil")
+                }
+            }
+        }
+        .contextMenu {
+            Button {
+                editing = EditorTarget(profile: profile)
+            } label: {
+                Label {
+                    Text(.profileEdit)
+                } icon: {
+                    Image(systemName: "pencil")
+                }
+            }
+            Button(role: .destructive) {
+                deleting = profile
+            } label: {
+                Label {
+                    Text(.profileDelete)
+                } icon: {
+                    Image(systemName: "trash")
+                }
+            }
+        }
+    }
+
+    private func listedRow(_ game: ListedGame) -> some View {
+        HStack(alignment: .top) {
+            ListedGameRow(game: game) { add(game) }
+            Button {
+                details = game
+            } label: {
+                Image(systemName: "info.circle")
+                    .imageScale(.large)
+            }
+            .buttonStyle(.borderless)
+            .accessibilityLabel(Text(.listedGameInfo(game.name)))
         }
     }
 
@@ -62,7 +186,7 @@ struct ProfileListView: View {
             }
             if listingHidden {
                 ForEach(hiddenOffered) { game in
-                    ListedGameRow(game: game) { details = game }
+                    listedRow(game)
                         .swipeActions {
                             showButton(game)
                         }
@@ -103,6 +227,37 @@ struct ProfileListView: View {
         }
         .tint(.accentColor)
     }
+
+    /// Saves a profile of the game's name, so Mudlet treats it as that game, as one made from its dialog, and
+    /// connects it.
+    private func add(_ game: ListedGame) {
+        attempt {
+            try engine.save(Profile(name: game.name, host: game.host, port: game.port, tls: game.tls), password: nil)
+        }
+        connect(game.name)
+    }
+
+    private func connect(_ name: String) {
+        attempt {
+            if try engine.connect(name) != nil, !path.contains(name) {
+                path.append(name)
+            }
+        }
+    }
+
+    private func attempt(_ action: () throws -> Void) {
+        do {
+            try action()
+        } catch {
+            refusal = String(describing: error)
+        }
+    }
+}
+
+/// Which profile the editor sheet edits: nil for a new one.
+struct EditorTarget: Identifiable {
+    let id = UUID()
+    let profile: Profile?
 }
 
 /// A listed game in the list: its logo, its name and the first paragraph of its description, in the game's own words.
@@ -162,8 +317,4 @@ struct GameLogo: View {
         .background(.white, in: RoundedRectangle(cornerRadius: 6))
         .accessibilityHidden(true)
     }
-}
-
-#Preview {
-    ProfileListView(games: ListedGames.load())
 }

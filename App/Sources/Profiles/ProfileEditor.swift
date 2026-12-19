@@ -1,0 +1,195 @@
+import MudletCore
+import SwiftUI
+
+/// A profile's editor, as a sheet: a new game's name, its address, port and TLS, the character and password it logs
+/// in with, Reconnect automatically, and for a saved game, Delete. The password is never shown: a new one replaces
+/// the stored one, and Forget password removes it.
+struct ProfileEditor: View {
+    let engine: AppEngine
+    /// nil for a new game
+    let original: Profile?
+
+    @State private var profile: Profile
+    @State private var password = ""
+    @State private var forgetPassword = false
+    @State private var refusal: String?
+    @State private var askingDelete = false
+    @Environment(\.dismiss) private var dismiss
+
+    init(engine: AppEngine, profile: Profile?) {
+        self.engine = engine
+        original = profile
+        _profile = State(initialValue: profile ?? Profile())
+    }
+
+    private var nameProblem: String {
+        original == nil ? Profile.newNameProblem(profile.name) : ""
+    }
+
+    private var canSave: Bool {
+        nameProblem.isEmpty && !profile.host.trimmingCharacters(in: .whitespaces).isEmpty
+            && (1...65535).contains(profile.port)
+    }
+
+    private var hasStoredPassword: Bool {
+        guard let original else { return false }
+        return !forgetPassword && engine.hasPassword(original.name)
+    }
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                Section {
+                    if original == nil {
+                        LabeledContent {
+                            TextField(text: $profile.name) { Text(.editorName) }
+                                .textInputAutocapitalization(.words)
+                                .autocorrectionDisabled()
+                        } label: {
+                            Text(.editorName)
+                        }
+                    }
+                    LabeledContent {
+                        TextField(text: $profile.host, prompt: Text(.editorHostPrompt)) { Text(.editorHost) }
+                            .accessibilityLabel(Text(.editorHost))
+                            .keyboardType(.URL)
+                            .textInputAutocapitalization(.never)
+                            .autocorrectionDisabled()
+                    } label: {
+                        Text(.editorHost)
+                    }
+                    LabeledContent {
+                        TextField(value: $profile.port, format: .number.grouping(.never)) { Text(.editorPort) }
+                            .keyboardType(.numberPad)
+                    } label: {
+                        Text(.editorPort)
+                    }
+                    Toggle(isOn: $profile.tls) { Text(.editorTls) }
+                } footer: {
+                    if !profile.name.isEmpty && !nameProblem.isEmpty {
+                        Text(verbatim: nameProblem)
+                    }
+                }
+                Section {
+                    LabeledContent {
+                        TextField(text: $profile.login) { Text(.editorCharacter) }
+                            .textInputAutocapitalization(.never)
+                            .autocorrectionDisabled()
+                            .textContentType(.username)
+                    } label: {
+                        Text(.editorCharacter)
+                    }
+                    LabeledContent {
+                        SecureField(text: $password) { Text(.editorPassword) }
+                            .textContentType(.password)
+                    } label: {
+                        Text(.editorPassword)
+                    }
+                    if hasStoredPassword {
+                        Button(role: .destructive) {
+                            forgetPassword = true
+                        } label: {
+                            Text(.editorForgetPassword)
+                        }
+                    }
+                } header: {
+                    Text(.editorLoginSection)
+                        .sectionHeading()
+                } footer: {
+                    if hasStoredPassword {
+                        Text(.editorPasswordStored)
+                    }
+                }
+                Section {
+                    Toggle(isOn: $profile.autoReconnect) { Text(.editorAutoReconnect) }
+                }
+                if let original {
+                    Section {
+                        Button(role: .destructive) {
+                            askingDelete = true
+                        } label: {
+                            Text(.profileDelete)
+                        }
+                        .disabled(engine.game(original.name) != nil)
+                    } footer: {
+                        if engine.game(original.name) != nil {
+                            Text(.profileDeleteWhileOpen)
+                        }
+                    }
+                }
+            }
+            .navigationTitle(original.map { Text(verbatim: $0.name) } ?? Text(.editorNewTitle))
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button {
+                        dismiss()
+                    } label: {
+                        Text(.cancel)
+                    }
+                    .keyboardShortcut(.cancelAction)
+                }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button {
+                        save()
+                    } label: {
+                        Text(.save)
+                    }
+                    .disabled(!canSave)
+                    .keyboardShortcut("s", modifiers: .command)
+                }
+            }
+            .refusalAlert($refusal)
+            .confirmationDialog(
+                Text(.profileDeleteQuestion(profile.name)), isPresented: $askingDelete, titleVisibility: .visible
+            ) {
+                Button(role: .destructive) {
+                    delete()
+                } label: {
+                    Text(.profileDelete)
+                }
+            } message: {
+                Text(.profileDeleteMessage)
+            }
+        }
+    }
+
+    private func save() {
+        var saved = profile
+        saved.host = saved.host.trimmingCharacters(in: .whitespaces)
+        do {
+            try engine.save(saved, password: password, forgetPassword: forgetPassword && password.isEmpty)
+            dismiss()
+        } catch {
+            refusal = String(describing: error)
+        }
+    }
+
+    private func delete() {
+        guard let original else { return }
+        do {
+            try engine.delete(original.name)
+            dismiss()
+        } catch {
+            refusal = String(describing: error)
+        }
+    }
+}
+
+extension View {
+    /// An alert with what the engine said when it refused, in its English, as Android shows it.
+    func refusalAlert(_ refusal: Binding<String?>) -> some View {
+        alert(
+            Text(.refusalTitle),
+            isPresented: Binding(get: { refusal.wrappedValue != nil }, set: { if !$0 { refusal.wrappedValue = nil } })
+        ) {
+            Button {
+                refusal.wrappedValue = nil
+            } label: {
+                Text(.ok)
+            }
+        } message: {
+            Text(verbatim: refusal.wrappedValue ?? "")
+        }
+    }
+}

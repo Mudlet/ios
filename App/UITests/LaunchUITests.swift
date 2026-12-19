@@ -31,7 +31,7 @@ final class LaunchUITests: UITestCase {
         ]
         for (name, arguments) in variants {
             let app = launch(arguments)
-            let achaea = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Achaea'")).firstMatch
+            let achaea = app.buttons["About Achaea"]
             scrollTo(achaea, in: app)
             achaea.tap()
             XCTAssertTrue(app.navigationBars["Achaea"].waitForExistence(timeout: 10))

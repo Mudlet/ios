@@ -1,0 +1,93 @@
+import MudletCore
+import Observation
+
+/// One line of the main console as the engine sent it.
+struct ConsoleLine: Identifiable, Hashable, Sendable {
+    let id: Int
+    var text: String
+    var runs: [ColorRun]
+    var isPrompt: Bool
+    var lineId: Int64
+}
+
+/// What one open profile shows, as the engine tells it through IFrontend; the game screen draws it. What the app
+/// does not show yet is taken and dropped, so the engine's calls never fail.
+@MainActor
+@Observable
+final class GameSession: IFrontend {
+    let name: String
+    let engine: any IEngine
+    private(set) var lines: [ConsoleLine] = []
+    private(set) var tailLine: ConsoleLine?
+    private(set) var statuses: [String: String] = [:]
+    private(set) var hidesInput = false
+    private(set) var historyLines: [String] = []
+    private var nextLine = 0
+
+    init(name: String, engine: any IEngine) {
+        self.name = name
+        self.engine = engine
+    }
+
+    /// The connection's state, as the status "connection" gives it: "connecting host:port", "connected",
+    /// "disconnected", or "error: …"
+    var connection: String { statuses["connection"] ?? "disconnected" }
+
+    func line(_ text: String, runs: [ColorRun], isPrompt: Bool, time: Int64, lineId: Int64) {
+        tailLine = nil
+        lines.append(ConsoleLine(id: nextLine, text: text, runs: runs, isPrompt: isPrompt, lineId: lineId))
+        nextLine += 1
+    }
+
+    func lineUpdated(_ lineId: Int64, text: String, runs: [ColorRun], isPrompt: Bool, deleted: Bool) {
+        guard lineId != 0, let at = lines.lastIndex(where: { $0.lineId == lineId }) else { return }
+        if deleted {
+            lines.remove(at: at)
+        } else {
+            lines[at].text = text
+            lines[at].runs = runs
+            lines[at].isPrompt = isPrompt
+        }
+    }
+
+    func tail(_ text: String, runs: [ColorRun], isPrompt: Bool, time: Int64) {
+        tailLine = text.isEmpty ? nil : ConsoleLine(id: -1, text: text, runs: runs, isPrompt: isPrompt, lineId: 0)
+    }
+
+    func cleared() {
+        lines.removeAll()
+        tailLine = nil
+    }
+
+    func status(_ key: String, value: String) { statuses[key] = value }
+    func hiddenInput(_ wanted: Bool) { hidesInput = wanted }
+    func history(_ lines: [String]) { historyLines = lines }
+
+    func notify(title: String, text: String, expireMs: Int) {}
+    func commandLine(_ text: String) {}
+    func announce(_ text: String, assertive: Bool) {}
+    func linksChanged(_ ids: [Int]) {}
+    func attention(_ ms: Int) {}
+    func moveTypedLine() {}
+    func windows(_ windows: [ScriptWindowInfo], labels: [LabelInfo], textBoxes: [TextBoxInfo]) {}
+    func windowText(_ window: String, text: WindowText) {}
+    func mainArea(_ area: MainArea) {}
+    func windowCommandLine(_ name: String, text: String) {}
+    func buttonBars(_ bars: [ButtonBar]) {}
+    func commands(_ commands: [AddonCommandInfo]) {}
+    func keyBindings(_ bindings: [KeyBinding]) {}
+    func map(_ frame: MapFrame?) {}
+    func appMap(_ frame: MapFrame?) {}
+    func mapDownload(_ download: MapDownload) {}
+    func mapFile(_ file: MapFile) {}
+    func sounds(_ sounds: Sounds) {}
+    func packagesChanged() {}
+    func packageInstalled(_ path: String, result: PackageInstallResult, error: String) {}
+    func errorConsoleEntry(_ entry: ErrorConsoleEntry) {}
+    func errorConsoleCleared() {}
+    func secureOffer(_ offered: Bool) {}
+    func certificateRefused(_ certificate: RefusedCertificate?) {}
+    func scriptsStopped(_ stopped: Bool) {}
+    func replayRecording(_ recording: Bool, file: String) {}
+    func replay(_ replay: Replay) {}
+}

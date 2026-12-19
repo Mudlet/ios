@@ -35,6 +35,9 @@ targets:
     dependencies:
       - package: MudletCore
         product: MudletCore
+      # The engine until the Engine lane's LiveEngine takes its place (AppEngine.make)
+      - package: MudletCore
+        product: MudletCoreTesting
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: org.mudlet.mudlet

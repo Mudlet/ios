@@ -1,0 +1,153 @@
+import Foundation
+import MudletCore
+import MudletCoreTesting
+import Observation
+
+/// The app's side of the engine: its profiles, the games open, and the passwords the engine does not keep. It is the
+/// engine's IEngineHost, and gives each profile that opens a GameSession as its frontend.
+@MainActor
+@Observable
+final class AppEngine: IEngineHost {
+    let control: any IEngineControl
+    private(set) var profiles: [Profile] = []
+    /// The games open, in the order opened
+    private(set) var games: [GameSession] = []
+    let passwords: PasswordStore
+    private let quietFrontend = QuietFrontend()
+
+    /// The engine the app runs: FakeEngineControl until the Engine lane's LiveEngine is there to take its place.
+    static func make(profiles: [Profile] = []) -> AppEngine {
+        let control = FakeEngineControl(host: nil, profiles: profiles)
+        let engine = AppEngine(passwords: PasswordStore(items: KeychainSecrets()), control: control)
+        control.host = engine
+        return engine
+    }
+
+    /// The control's host must be set to the AppEngine before it opens a profile.
+    init(passwords: PasswordStore, control: any IEngineControl) {
+        self.passwords = passwords
+        self.control = control
+        profiles = control.profiles()
+    }
+
+    func refresh() {
+        profiles = control.profiles()
+    }
+
+    func game(_ name: String) -> GameSession? {
+        games.first { $0.name.caseInsensitiveCompare(name) == .orderedSame }
+    }
+
+    /// Saves the profile, and its password: a new one replaces the stored one, `forgetPassword` removes it, and nil
+    /// leaves it as it is.
+    func save(_ profile: Profile, password: String?, forgetPassword: Bool = false) throws {
+        try control.saveProfile(profile)
+        let kept: Bool
+        if forgetPassword {
+            kept = passwords.forget(profile.name)
+        } else if let password, !password.isEmpty {
+            kept = passwords.set(profile.name, password)
+        } else {
+            kept = true
+        }
+        refresh()
+        if !kept { throw PasswordNotKept() }
+    }
+
+    func hasPassword(_ name: String) -> Bool {
+        (try? passwords.has(name)) == true
+    }
+
+    /// Deletes the profile and forgets its passwords.
+    func delete(_ name: String) throws {
+        try control.deleteProfile(name, onlyUnused: false)
+        passwords.forget(name)
+        passwords.forget(name, .proxy)
+        refresh()
+    }
+
+    /// Opens the profile beside the games open, with its stored passwords, and connects it; returns its game.
+    @discardableResult
+    func connect(_ name: String) throws -> GameSession? {
+        let stored = ProfilePasswords(
+            game: (try? passwords.password(name)) ?? "",
+            proxy: (try? passwords.password(name, .proxy)) ?? "")
+        try control.openProfile(name, passwords: stored, connect: true, alongside: true)
+        control.setFront(name)
+        refresh()
+        return game(name)
+    }
+
+    func close(_ name: String) throws {
+        try control.closeProfile(name)
+    }
+
+    // MARK: IEngineHost
+
+    func profileOpened(_ name: String, session: any IEngine, state: ProfileState, passwordGiven: Bool)
+        -> any IFrontend
+    {
+        let game = GameSession(name: name, engine: session)
+        games.removeAll { $0.name == name }
+        games.append(game)
+        return game
+    }
+
+    func profileState(_ name: String, state: ProfileState) {}
+    func profilePasswordGiven(_ name: String, given: Bool) {}
+
+    func profileClosed(_ name: String) {
+        games.removeAll { $0.name == name }
+    }
+
+    func profilesChanged() { refresh() }
+    func engineStatus(_ key: String, value: String) {}
+    func controlFrontend() -> any IFrontend { quietFrontend }
+    func clipboardText() -> String { "" }
+    func setClipboardText(_ text: String) {}
+    func pickFile(folder: Bool, title: String, location: String) -> String { "" }
+    func openWebPage(_ url: URL) -> Bool { false }
+    func speakForScripts(_ text: String) -> Bool { false }
+}
+
+/// The Keychain did not take the password, or let it be removed
+struct PasswordNotKept: Error {}
+
+/// Where what the engine shows with no profile open goes, until the app shows it.
+@MainActor
+private final class QuietFrontend: IFrontend {
+    func line(_ text: String, runs: [ColorRun], isPrompt: Bool, time: Int64, lineId: Int64) {}
+    func lineUpdated(_ lineId: Int64, text: String, runs: [ColorRun], isPrompt: Bool, deleted: Bool) {}
+    func tail(_ text: String, runs: [ColorRun], isPrompt: Bool, time: Int64) {}
+    func cleared() {}
+    func notify(title: String, text: String, expireMs: Int) {}
+    func status(_ key: String, value: String) {}
+    func hiddenInput(_ wanted: Bool) {}
+    func history(_ lines: [String]) {}
+    func commandLine(_ text: String) {}
+    func announce(_ text: String, assertive: Bool) {}
+    func linksChanged(_ ids: [Int]) {}
+    func attention(_ ms: Int) {}
+    func moveTypedLine() {}
+    func windows(_ windows: [ScriptWindowInfo], labels: [LabelInfo], textBoxes: [TextBoxInfo]) {}
+    func windowText(_ window: String, text: WindowText) {}
+    func mainArea(_ area: MainArea) {}
+    func windowCommandLine(_ name: String, text: String) {}
+    func buttonBars(_ bars: [ButtonBar]) {}
+    func commands(_ commands: [AddonCommandInfo]) {}
+    func keyBindings(_ bindings: [KeyBinding]) {}
+    func map(_ frame: MapFrame?) {}
+    func appMap(_ frame: MapFrame?) {}
+    func mapDownload(_ download: MapDownload) {}
+    func mapFile(_ file: MapFile) {}
+    func sounds(_ sounds: Sounds) {}
+    func packagesChanged() {}
+    func packageInstalled(_ path: String, result: PackageInstallResult, error: String) {}
+    func errorConsoleEntry(_ entry: ErrorConsoleEntry) {}
+    func errorConsoleCleared() {}
+    func secureOffer(_ offered: Bool) {}
+    func certificateRefused(_ certificate: RefusedCertificate?) {}
+    func scriptsStopped(_ stopped: Bool) {}
+    func replayRecording(_ recording: Bool, file: String) {}
+    func replay(_ replay: Replay) {}
+}

@@ -8,7 +8,9 @@ struct ListedGameDetail: View {
 
     /// The address as VoiceOver reads it: "host:port" is no word
     private var spokenAddress: Text {
-        game.tls ? Text(.addressSpokenSecure(game.host, game.port)) : Text(.addressSpoken(game.host, game.port))
+        game.tls
+            ? Text(.addressSpokenSecure(game.host, String(game.port)))
+            : Text(.addressSpoken(game.host, String(game.port)))
     }
 
     var body: some View {

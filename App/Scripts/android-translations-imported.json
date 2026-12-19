@@ -1,1 +1,44 @@
-{}
+{
+  "cancel": {
+    "ar": "إلغاء",
+    "cs": "Zrušit",
+    "de": "Abbrechen",
+    "el": "Ακύρωση",
+    "es": "Cancelar",
+    "fi": "Peruuta",
+    "fr": "Annuler",
+    "he": "ביטול",
+    "it": "Annulla",
+    "ko": "취소",
+    "nl": "Annuleren",
+    "pl": "Anuluj",
+    "pt-BR": "Cancelar",
+    "pt-PT": "Cancelar",
+    "ru": "Отменить",
+    "sv": "Avbryt",
+    "tr": "İptal",
+    "zh-Hans": "取消",
+    "zh-Hant": "取消"
+  },
+  "packagesCancel": {
+    "ar": "إلغاء",
+    "cs": "Zrušit",
+    "de": "Abbrechen",
+    "el": "Ακύρωση",
+    "es": "Cancelar",
+    "fi": "Peruuta",
+    "fr": "Annuler",
+    "he": "ביטול",
+    "it": "Annulla",
+    "ko": "취소",
+    "nl": "Annuleren",
+    "pl": "Anuluj",
+    "pt-BR": "Cancelar",
+    "pt-PT": "Cancelar",
+    "ru": "Отменить",
+    "sv": "Avbryt",
+    "tr": "İptal",
+    "zh-Hans": "取消",
+    "zh-Hant": "取消"
+  }
+}

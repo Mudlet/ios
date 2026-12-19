@@ -8,6 +8,9 @@ on Android, where the system can freeze the UI's process but not the engine's.
 |---|---|
 | `App/` | The Xcode app: SwiftUI screens, the console renderer, settings and the profiles' passwords. Its section here comes with it. |
 | `Packages/MudletCore/` | A SwiftPM package that builds and tests on Linux and macOS: the contract between the app and the engine (`MudletCore`), the fake engine (`MudletCoreTesting`), the input line's suggestions (`MudletSuggest`), and the other logic that needs neither (the parts of Android's `:protocol` not tied to the wire, as they are ported). |
+
+| `App/` | The Xcode app: SwiftUI screens, the console renderer, settings and the profiles' passwords ("The app" below). |
+| `Packages/MudletCore/` | A SwiftPM package that builds and tests on Linux and macOS: the contract between the app and the engine, the fake engine, and the logic that does not need either (Android's `:suggest` and the parts of `:protocol` not tied to the wire, as they are ported). |
 | `Engine/` | libmudlet and Qt for iOS, and the C++ side of the bridge that implements the contract. Its section here comes with it. |
 
 ```
@@ -694,3 +697,24 @@ ported from Android's `data/ProfileArchive.kt` and `data/ProfileFolderCopy.kt`:
   TLS, Connect and Disconnect, the game's text, a command line where `lua ` runs Lua, and behind "Show debug" the
   engine's and the profile's statuses and a button that crashes the app, to try the crash notice. It is given the
   engine's `IEngineControl` and the `Self-test` profile's session.
+
+## The app
+
+`App/Sources/Engine/AppEngine.swift` is the app's side of the contract: the `IEngineHost` it hands the engine, which
+keeps the engine's profiles for the screens, gives each profile that opens a `GameSession` (`App/Sources/Game`) as
+its `IFrontend`, and keeps the passwords the engine does not (`PasswordStore`, in the Keychain). Until the Engine
+lane's live engine is there, `AppEngine.make()` runs `MudletCoreTesting`'s `FakeEngineControl`, so profiles last
+only as long as the app runs, and every game is the fake one.
+
+- The profile list (`App/Sources/Profiles/ProfileListView.swift`) shows the engine's profiles, last opened first, then
+  "More games" ([`listed-games.md`](listed-games.md)). A tap on a profile opens it beside the games open
+  (`openProfile` with `alongside`) with its stored passwords, connects it and shows its game; a tap on a listed game
+  saves a profile of its name and connects it the same way. A swipe or the context menu edits or deletes a profile.
+- The editor (`ProfileEditor.swift`, a sheet) asks for what connecting needs: a new game's name, which cannot change
+  later as the engine keeps the name a profile was created with, the address, port and TLS, then the character and
+  password it logs in with and Reconnect automatically. The name is checked as the engine checks it
+  (`Profile.newNameProblem`) and a refusal shows the engine's reason, in its English, as on Android. A stored
+  password is never shown: a new one replaces it, Forget password removes it, and deleting the profile forgets it and
+  its proxy's. Delete is off while the game is open, as the engine would refuse it.
+- The game screen (`GameView`) shows the main console's text and sends the input line, masked while the game hides
+  input (`sendHidden`).
