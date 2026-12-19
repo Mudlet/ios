@@ -141,26 +141,33 @@ enum ReportCollector {
         // StoreKit may wait on the App Store's servers, so the secrets and the log are read meanwhile
         async let source = UpdateSource.current()
         let device = await deviceLines()
-        // The reads and the redaction are detached, so they are off the caller's actor whatever the concurrency settings
-        let read = Task.detached(priority: .userInitiated) { () -> (Redactor, [String]?) in
+        // The reads and the redaction are detached, so they are off the caller's actor in any concurrency setting
+        let read = Task.detached(priority: .userInitiated) { () -> (Redactor, [String]?, [String]) in
+            // What could not be read is said in the report too, as the app's log saying it is left out of it
+            var unread: [String] = []
             let passwords: [String]?
             do {
                 passwords = try KeychainSecrets.everySecret()
             } catch {
-                let why = error.localizedDescription
+                let why = String(describing: error)
                 log.error("Log left out: the Keychain could not be read: \(why, privacy: .public)")
+                unread.append("the Keychain (\(why))")
                 passwords = nil
             }
             let stored = StoredProfiles.read(folder, engineListsProfiles: !engine.profiles.isEmpty)
             if stored == nil {
                 log.error("Log left out: the profile folders are missing or unreadable at \(folder, privacy: .private)")
+                unread.append("the profile folders")
             }
+            if engine.proxies == nil { unread.append("an open game's proxy") }
             let (redactor, complete) = reportRedaction(
                 passwords: passwords, stored: stored, known: engine.profiles, proxies: engine.proxies)
-            return (redactor, complete ? readLog() : nil)
+            return (redactor, complete ? readLog() : nil, unread)
         }
-        let (redactor, logLines) = await read.value
-        let top = header(now: now, info: Bundle.main.infoDictionary ?? [:], source: await source, device: device)
+        let (redactor, logLines, unread) = await read.value
+        let top =
+            header(now: now, info: Bundle.main.infoDictionary ?? [:], source: await source, device: device)
+            + unread.map { "Not read: \($0)" }
         return await Task.detached(priority: .userInitiated) {
             let (header, text) = redactedReport(header: top, log: logLines, redactor: redactor)
             return CollectedReport(header: header, text: text)
