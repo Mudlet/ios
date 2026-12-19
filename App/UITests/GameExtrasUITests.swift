@@ -72,6 +72,22 @@ final class GameExtrasUITests: UITestCase {
     }
 
     @MainActor
+    func testTheSearchStepsWithCommandGAndClosesWithEscape() throws {
+        let app = openGame()
+        app.buttons["Game"].tap()
+        app.buttons["Search the text"].tap()
+        let field = app.textFields["Search the game's text"]
+        XCTAssertTrue(field.waitForExistence(timeout: 10))
+        field.typeText("welcome")
+        app.typeKey("g", modifierFlags: .command)
+        XCTAssertTrue(app.staticTexts["Found"].waitForExistence(timeout: 5))
+        app.typeKey("g", modifierFlags: .command)
+        XCTAssertTrue(app.staticTexts["No more above"].waitForExistence(timeout: 5))
+        app.typeKey(XCUIKeyboardKey.escape.rawValue, modifierFlags: [])
+        XCTAssertTrue(field.waitForNonExistence(timeout: 5), "Escape closes the search")
+    }
+
+    @MainActor
     func testTheOptionsAtTheLargestTextSizeAndRightToLeft() throws {
         for (name, arguments) in [("largest-text", Self.largestText), ("right-to-left", Self.rightToLeft)] {
             let app = openGame(arguments)

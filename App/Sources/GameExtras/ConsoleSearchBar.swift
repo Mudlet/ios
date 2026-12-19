@@ -4,7 +4,8 @@ import SwiftUI
 /// The bar over the main console that searches its scrollback, as desktop's search box: up for older, down for newer,
 /// from the line last found, which `onFound` scrolls to by its `ConsoleLine.id`. What it says is read by VoiceOver once
 /// typing pauses and after each step, a find with the line's text. Command-F opens it from the game screen, or with it
-/// open goes back to its field (`focusRequests`); Return steps up, as desktop's Enter.
+/// open goes back to its field (`focusRequests`); Return steps up, as desktop's Enter, and Command-G too,
+/// Shift-Command-G down, and Escape closes it, as in Apple's apps.
 struct ConsoleSearchBar: View {
     let lines: SearchedLines
     @Binding var search: ConsoleSearch
@@ -42,8 +43,11 @@ struct ConsoleSearchBar: View {
             }
             Group {
                 button("chevron.up", .searchUp) { step(up: true) }
+                    .keyboardShortcut("g", modifiers: .command)
                 button("chevron.down", .searchDown) { step(up: false) }
+                    .keyboardShortcut("g", modifiers: [.command, .shift])
                 button("xmark", .searchClose, action: onClose)
+                    .keyboardShortcut(.cancelAction)
             }
             .labelStyle(.iconTarget)
             .frame(minWidth: 44, minHeight: 44)

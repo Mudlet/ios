@@ -56,6 +56,7 @@ struct GameExtrasSheet: View {
                     } label: {
                         Text(.gameExtrasDone)
                     }
+                    .keyboardShortcut(.defaultAction)
                 }
             }
         }
