@@ -536,7 +536,8 @@ which holds here too. The port keeps Android's behaviour where a player could se
 label's, text box's or command line's style sheet into its `LabelFill`, border, `Edges`, font and alignment, with
 `CssColor` for Qt's colours; `RichText.parse` a label's rich text into `Block`s of styled `Span`s, images and links,
 whose `LabelLink` (`Scripts/Windows`) says who follows a tapped one; and `ButtonStyle.of` a bar's button from its own
-sheet over its bar's, in a `ButtonState`, with its room and the colour its text reads in.
+sheet over its bar's, in a `ButtonState`, with its room and the colour its text reads in, and `ButtonStyle.barBorder`
+the border a bar's own sheet draws, shrunk as a button's room is.
 
 Scripts rewrite labels many times a second and some echo long HTML, so `LabelStyle.parse` and `RichText.parse` take as
 long as what they read is long: their tests read input 8 times as long and hold the time to under 24 times, where a
@@ -608,7 +609,10 @@ assertive one's at once.
   0.1 s at 250 rooms and 6.6 s at 2,000, 69 times as long. Android's docs give no figures for its map.
 - `MudletCore/Buttons` lays out what packages add: `ButtonBarLayout` the side of the game area each `ButtonBar` is
   drawn on and its buttons' grid, as Mudlet's are, and a folder's menu; `CommandMenu` the added commands in their
-  submenus.
+  submenus. A command's keyboard shortcut is the engine's: `IEngine.pressKey` runs a key binding on a key first and
+  the command after, as on the desktop. It works once the input line sends a hardware keyboard's keys there, which
+  it doesn't yet (`docs/parity.md`, "Hardware keyboard keys"); the app adds no shortcut of its own, which would take
+  such keys from a game's bindings.
 
 ## Game notices and packages
 

@@ -289,6 +289,18 @@
         }
       }
     },
+    "barsBarUnnamed" : {
+      "comment" : "VoiceOver's name of a script's button bar, a group of buttons beside the game, that has no name",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Button bar"
+          }
+        }
+      }
+    },
     "barsButtonOff" : {
       "comment" : "VoiceOver's value of a script's push-down button while it is up",
       "extractionState" : "manual",
@@ -326,7 +338,7 @@
       }
     },
     "barsEntryUnnamed" : {
-      "comment" : "An entry with no name in the menu of a script's button bar whose folder has no name either; its place among the entries",
+      "comment" : "An entry with no name in the menu of a script's button bar, and VoiceOver's name of a button of the bar that shows only an icon, where the menu or the bar has no name either; its place among them",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
@@ -10566,9 +10578,21 @@
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld percent"
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld percent"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld percent"
+                }
+              }
+            }
           }
         }
       }

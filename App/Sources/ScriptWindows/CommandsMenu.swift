@@ -33,14 +33,16 @@ struct CommandsMenu: View {
                     Image(systemName: "puzzlepiece.extension")
                         .overlay(alignment: .topTrailing) {
                             if pulsing {
-                                Circle().fill(.red).frame(width: 8, height: 8).offset(x: 3, y: -3)
+                                // Padding, unlike an offset, has its trailing side on the left in right to left
+                                Circle().fill(.red).frame(width: 8, height: 8).padding([.top, .trailing], -3)
                             }
                         }
                 }
             }
             .help(title)
-            .task(id: session.commands.map(\.icon)) {
-                images.load(session.commands.map(\.icon), from: session, iconSide: BarMetrics.icon * displayScale)
+            .task(id: EngineImages.Request(paths: [session.commands.map(\.icon)], enabled: enabled)) {
+                images.load(
+                    session.commands.map(\.icon), from: session, iconSide: BarMetrics.icon, scale: displayScale)
             }
         }
     }
