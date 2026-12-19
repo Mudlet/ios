@@ -45,17 +45,19 @@ private final class Client {
 
     func send(_ line: String) { send(Array((line + "\r\n").utf8)) }
 
-    /// Reads until what it has read ends with end, and gives all of it since the last read; nil if the game closed or
-    /// went quiet first
+    /// Reads until end comes, and gives what came since the last read, through end; what came after it waits for the
+    /// next read, as one read from the socket can take several replies. nil if the game closed or went quiet first
     func read(until end: [UInt8]) -> [UInt8]? {
         var buffer = [UInt8](repeating: 0, count: 4096)
-        while !received.ends(with: end) {
+        while true {
+            if let at = received.firstEnd(of: end) {
+                defer { received.removeFirst(at) }
+                return Array(received[..<at])
+            }
             let count = recv(socket, &buffer, buffer.count, 0)
             if count <= 0 { return nil }
             received += buffer[0..<count]
         }
-        defer { received = [] }
-        return received
     }
 
     func read(until end: String) -> String? {
@@ -64,7 +66,11 @@ private final class Client {
 }
 
 extension Array where Element == UInt8 {
-    fileprivate func ends(with end: [UInt8]) -> Bool { count >= end.count && Array(suffix(end.count)) == end }
+    /// Where the first part like end, ends
+    fileprivate func firstEnd(of end: [UInt8]) -> Int? {
+        guard end.count <= count else { return nil }
+        return (0...(count - end.count)).first { Array(self[$0..<($0 + end.count)]) == end }.map { $0 + end.count }
+    }
 
     fileprivate func contains(_ part: [UInt8]) -> Bool {
         guard part.count <= count else { return false }
@@ -132,6 +138,19 @@ struct FakeGameServerTests {
         let flood = try #require(client.read(until: "FLOOD DONE\r\n"))
         #expect(flood.components(separatedBy: "\r\n").count == 602)
         #expect(flood.hasPrefix("\u{1b}[30mLine 0000000\u{1b}[0m of the flood"))
+    }
+
+    @Test func repliesThatComeTogetherAreReadOneAtATime() throws {
+        // Two lines in one write, whose replies a single read can take together: the client finds the first one's end
+        // inside what it read, not only at its end
+        let server = try FakeGameServer()
+        defer { server.stop() }
+        let client = try Client(port: server.port)
+        _ = client.read(until: Banner.prompt)
+        client.send(Array("echo one\r\necho two\r\n".utf8))
+        Thread.sleep(forTimeInterval: 0.2)
+        #expect(client.read(until: "\r\n") == "You said: one\r\n")
+        #expect(client.read(until: "\r\n") == "You said: two\r\n")
     }
 
     @Test func aPasswordIsHiddenWithEchoAndNeverSentBack() throws {
