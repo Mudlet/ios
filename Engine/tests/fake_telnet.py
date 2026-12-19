@@ -18,6 +18,8 @@ Commands a client may send (one per line):
   map <path>      -> GMCP Client.Map offering MAP_URL_BASE + "/" + <path> as the game's map, then "Map offered", so the
                      URL, which can hold a user name and password, is never a line the client sent
   gmcp <package> <json> -> GMCP <package> with <json>, as a game sends MCMP's Client.Media.Play, then "GMCP sent"
+  sound <name>    -> GMCP Client.Media.Play of the sound <name> from SOUND_URL_BASE, its key "smoke", looped until
+                     stopped, then "Sound sent"
   mssp <port>     -> IAC WILL MSSP and the MSSP variable TLS with <port>, as a game tells of its secure port, then
                      "MSSP sent"
   identify        -> each way a game asks what the client is called: DO TTYPE and its SEND, DO NEW-ENVIRON and a SEND
@@ -65,6 +67,8 @@ NAWS_SIZES = []
 SUBNEGOTIATIONS = []
 # Where "map <path>" offers maps from, as a test sets it
 MAP_URL_BASE = "http://127.0.0.1:1"
+# Where "sound <name>" has the client fetch sounds from, as a test sets it
+SOUND_URL_BASE = "http://127.0.0.1:1"
 
 PROMPT = b"HP:100> " + bytes([IAC, GA])
 BANNER = (
@@ -240,6 +244,9 @@ class Session(threading.Thread):
             conn.sendall(bytes([IAC, SB, GMCP]) + b"Client.Map " + offer + bytes([IAC, SE]) + b"Map offered\r\n")
         elif line.startswith("gmcp "):
             conn.sendall(bytes([IAC, SB, GMCP]) + line[5:].encode() + bytes([IAC, SE]) + b"GMCP sent\r\n")
+        elif line.startswith("sound "):
+            play = json.dumps({"name": line[6:], "url": f"{SOUND_URL_BASE}/", "type": "sound", "key": "smoke", "loops": -1})
+            conn.sendall(bytes([IAC, SB, GMCP]) + b"Client.Media.Play " + play.encode() + bytes([IAC, SE]) + b"Sound sent\r\n")
         elif line.startswith("mssp "):
             variables = bytes([MSSP_VAR]) + b"TLS" + bytes([MSSP_VAL]) + line[5:].encode()
             conn.sendall(bytes([IAC, WILL, MSSP, IAC, SB, MSSP]) + variables + bytes([IAC, SE]) + b"MSSP sent\r\n")

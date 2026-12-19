@@ -268,6 +268,14 @@ imports, as Android does (Mudlet/android's "Sound: FFmpeg"): Ogg Vorbis, Opus, W
 there, besides MP3, AAC, WAV, AIFF and FLAC. Qt for iOS's own Darwin backend (`QDarwinMediaPlugin`, AVFoundation) plays
 none of the first four, so it is not linked.
 
+The engine smoke test plays a game's sound in Ogg Vorbis: the fake game sends MCMP's `Client.Media.Play` of
+`Engine/tests/sounds/tone.ogg` (one second, looped), which `run_engine_smoke.py` serves over HTTP, and `EngineSmoke`
+waits for Mudlet's `sysMediaStarted` twice. The first comes as Qt reports the player playing, which takes only the
+file's headers; the second only once the first pass reached its end, which takes FFmpeg demuxing and decoding all of
+it, into Mudlet's mixer (`TAudioMixer`, through a `QAudioBufferOutput`), which needs no sound device: on Linux, with
+none, the output stays silent and the passes go on. Without the FFmpeg plugin, or with a file it cannot read, no second
+pass starts and the test fails. The bridge's `sounds` event says only that a sound was asked for.
+
 FFmpeg itself comes with Qt for iOS as five dynamic XCFrameworks in `lib/ffmpeg` (`libavcodec`, `libavformat`,
 `libavutil`, `libswresample`, `libswscale`; 17 MB for a device), the only dynamic code the engine has. Neither the
 plugin's CMake package nor its `.prl` links them: Qt leaves that to the app (`qt_add_ios_ffmpeg_libraries()`), whose
