@@ -97,6 +97,9 @@ final class AppEngine: IEngineHost {
             // In memory, as the fake engine's profiles are: it has none at each launch, which start() takes for a
             // first run and would forget the Keychain's passwords for
             let control = FakeEngineControl(host: nil, profiles: profiles)
+            // As Mudlet starts a profile, so the settings it keeps take changes
+            control.settings = Dictionary(
+                uniqueKeysWithValues: AppSetting.mudletSettings.map { ($0.key, $0.mudletDefaultVariant) })
             let engine = AppEngine(
                 passwords: PasswordStore(items: MemorySecrets()), control: control, settings: settings)
             control.host = engine

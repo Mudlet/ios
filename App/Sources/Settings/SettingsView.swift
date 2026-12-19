@@ -7,7 +7,8 @@ import SwiftUI
 /// regular width they are a sidebar beside the page chosen. The page chosen and the search outlive a change of width.
 /// `close`, in a toolbar whatever the width, and Escape put it away. `settingsScreen` presents it. Opened from a game,
 /// it has that game's pages and the app's own, without "New games", as Android's opened from a game, and may open at a
-/// page's row.
+/// page's row. A change to one of `games` that Mudlet reads as it connects, while it is connected, is said in a toast
+/// (`nextConnectionNotice`).
 struct SettingsView: View {
     let settings: AppSettings
     let games: [ProfileSettings]
@@ -31,6 +32,12 @@ struct SettingsView: View {
     }
 
     var body: some View {
+        // Over every page and the search, whichever game's setting it was, as Android's settings screen
+        content
+            .nextConnectionNotice(games)
+    }
+
+    @ViewBuilder private var content: some View {
         if sizeClass == .regular {
             NavigationSplitView {
                 pages(selection: selection)

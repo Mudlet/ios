@@ -41,7 +41,7 @@ logic is merged and the screen is in a pull request, the line says both.
 | The game's offer of a secure port | `ui/game/GameScreen.kt` | merged (`App/Sources/Game/GameView.swift`) |
 | The refused certificate question's Game settings, for a certificate only "Ignore all certificate errors" lets through | `ui/game/GameScreen.kt` | merged (#200) |
 | Lag | `ui/game/GameSheet.kt` | merged (`Core/Game/TimeStamps.swift`, `App/Sources/GameExtras/GameControls.swift`) |
-| A notice that a changed game's details apply at the next connection | `ui/settings/SettingsNotices.kt` | PR #81 |
+| A notice that a changed game's details apply at the next connection | `ui/settings/SettingsNotices.kt` | merged (`App/Sources/Notices/ConnectionNotices.swift`, #81), on the settings (`App/Sources/Settings/SettingsView.swift`) |
 
 ## Several games at once
 

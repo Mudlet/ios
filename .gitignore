@@ -24,3 +24,4 @@ App/Info.plist
 __pycache__/
 # Claude Code agents' worktrees
 .claude/worktrees/
+*.profraw
