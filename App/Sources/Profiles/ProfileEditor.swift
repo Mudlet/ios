@@ -10,6 +10,7 @@ struct ProfileEditor: View {
     let original: Profile?
 
     @State private var profile: Profile
+    @State private var portText: String
     @State private var password = ""
     @State private var forgetPassword = false
     @State private var refusal: String?
@@ -20,6 +21,7 @@ struct ProfileEditor: View {
         self.engine = engine
         original = profile
         _profile = State(initialValue: profile ?? Profile())
+        _portText = State(initialValue: String((profile ?? Profile()).port))
     }
 
     private var nameProblem: String {
@@ -30,8 +32,23 @@ struct ProfileEditor: View {
     private var saveProblem: String? {
         if !nameProblem.isEmpty { return nameProblem }
         if profile.host.trimmingCharacters(in: .whitespaces).isEmpty { return String(localized: .editorHostNeeded) }
-        if !(1...65535).contains(profile.port) { return String(localized: .editorPortRange) }
+        if !(1...65535).contains(typedPort) { return String(localized: .editorPortRange) }
         return nil
+    }
+
+    /// The port as typed, in any script's decimal digits, as the region's keyboard gives them; 0 for anything else.
+    /// Read digit by digit: a number parse takes the number at the start of "4000x" or "23.9" and drops the rest
+    private var typedPort: Int {
+        let scalars = portText.trimmingCharacters(in: .whitespaces).unicodeScalars
+        guard (1...5).contains(scalars.count) else { return 0 }
+        var port = 0
+        for scalar in scalars {
+            guard scalar.properties.numericType == .decimal, let digit = scalar.properties.numericValue else {
+                return 0
+            }
+            port = port * 10 + Int(digit)
+        }
+        return port
     }
 
     private var canSave: Bool { saveProblem == nil }
@@ -69,7 +86,9 @@ struct ProfileEditor: View {
                         Text(.editorHost)
                     }
                     LabeledContent {
-                        TextField(value: $profile.port, format: .number.grouping(.never)) { Text(.editorPort) }
+                        // As text, read as the port wherever it is needed: a number field writes its value back only
+                        // as the edit commits, which a Return in it need not wait for
+                        TextField(text: $portText) { Text(.editorPort) }
                             .keyboardType(.numberPad)
                     } label: {
                         Text(.editorPort)
@@ -150,14 +169,16 @@ struct ProfileEditor: View {
                     .keyboardShortcut("s", modifiers: .command)
                 }
             }
-            // Return in a field saves, as Save would
+            // Return in a field saves, as Save would, or says why it cannot: the footer is read only when swiped to,
+            // and said as the player types it would cut into each letter's echo. Said over what VoiceOver reads as
+            // the keyboard goes
             .onSubmit {
-                if canSave { save() }
-            }
-            // VoiceOver says a new problem as it comes, as a footer is read only when swiped to
-            .onChange(of: shownProblem) { _, problem in
-                if let problem {
-                    AccessibilityNotification.Announcement(problem).post()
+                if let saveProblem {
+                    var spoken = AttributedString(saveProblem)
+                    spoken.accessibilitySpeechAnnouncementPriority = .high
+                    AccessibilityNotification.Announcement(spoken).post()
+                } else {
+                    save()
                 }
             }
             .refusalAlert($refusal)
@@ -177,6 +198,7 @@ struct ProfileEditor: View {
 
     private func save() {
         var saved = profile
+        saved.port = typedPort
         saved.host = saved.host.trimmingCharacters(in: .whitespaces)
         do {
             try engine.save(saved, password: password, forgetPassword: forgetPassword && password.isEmpty)
