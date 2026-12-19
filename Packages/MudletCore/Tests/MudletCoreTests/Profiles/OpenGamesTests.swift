@@ -165,15 +165,17 @@ import Testing
         #expect(open.game("Achaea")?.state == .closing)
     }
 
-    @Test func closingAsksFirstOnlyWhileTheGameIsConnectedOrOnTheWay() {
-        #expect(open.game("Achaea")?.closeAsksFirst == false, "no connection status yet")
+    // From the last status alone, as the app reads a game it has no session for
+    @Test func aGameIsLiveFromItsStatusOnlyWhileConnectedOrOnTheWay() {
+        func live() -> Bool? { open.game("Achaea").map { ConnectionState(openGame: $0).live } }
+        #expect(live() == false, "no connection status yet")
         open.connectionChanged("Achaea", connection: "connecting fake.example:23")
-        #expect(open.game("Achaea")?.closeAsksFirst == true)
+        #expect(live() == true)
         open.connectionChanged("Achaea", connection: "connected")
-        #expect(open.game("Achaea")?.closeAsksFirst == true)
+        #expect(live() == true)
         open.connectionChanged("Achaea", connection: "disconnected")
-        #expect(open.game("Achaea")?.closeAsksFirst == false)
+        #expect(live() == false)
         open.connectionChanged("Achaea", connection: "error: Connection refused")
-        #expect(open.game("Achaea")?.closeAsksFirst == false)
+        #expect(live() == false)
     }
 }

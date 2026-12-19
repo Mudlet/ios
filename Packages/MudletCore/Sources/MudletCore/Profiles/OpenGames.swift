@@ -213,9 +213,3 @@ public final class OpenGames {
         change(&games[i])
     }
 }
-
-extension OpenGame {
-    /// Whether closing it would end a connection, or one on its way, from its last status alone: the app asks from
-    /// the state its banner shows (`AppEngine.connectionState(of:)`), which knows Mudlet's reconnecting too.
-    public var closeAsksFirst: Bool { ConnectionState(openGame: self).live }
-}

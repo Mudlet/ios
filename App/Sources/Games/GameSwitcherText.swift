@@ -19,8 +19,8 @@ extension ConnectionState {
         }
     }
 
-    /// The state in the few words the title's line under the name has room for, as Android's `GameTitle` says it; the
-    /// banner says the rest
+    /// The state in the few words the title's line under the name has room for, as Android's `GameTitle` says it: where
+    /// to and why are left to the banner, when one shows, and to VoiceOver, which reads `words`
     var short: String {
         switch self {
         case .connecting: String(localized: .connectionConnecting)
