@@ -873,3 +873,38 @@ used it here would need a patch writing them `kSecAttrAccessibleAfterFirstUnlock
 
 After a restore no profile has a stored password, as on Android: the game's own prompt asks, and the player types it
 in.
+
+`App/Sources/Games` shows them, as Android's `GameSheet` and `GameTitle` do. `GameSwitcherSheet` lists the open
+games, each with its state in words from its `connection` status, its unread lines ("99+" past 99) and a bell for
+`attention`, which VoiceOver hears in the row's label rather than from the badges; a row brings its game to the front,
+its close button closes it, asking first while it is connected, and "Open another game" says why not at the cap.
+`GameSwitcherTitle` is the front game's name and state, with a chip counting the games and a mark while another waits;
+VoiceOver reads "Aardwolf, Connected, game 2 of 3, 5 new lines in other games" and offers the next and previous games
+as actions, which Ctrl+Tab and Ctrl+Shift+Tab are too, with no wrap-around; those two shortcuts exist only while
+there is a game to go to, so the list a held Command shows never names an empty one. Neither is wired yet: the game
+screen is to show the title and to give the engine `setFront`, `closeProfile` and the profile list that each calls
+for. It presents the switcher with `.gameSwitcher(isPresented:games:bringToFront:close:openAnother:)` on the title
+itself, which makes it a popover pointing at the title at regular width and a sheet at compact width
+(`presentationCompactAdaptation(.sheet)`); the title's `showGames` sets `isPresented`.
+
+`App/Sources/Games` shows them, as Android's `GameSheet` and `GameTitle` do. `GameSwitcherSheet` lists the open games,
+each with its state in words (MudletCore's `ConnectionState` from its `connection` status, a status it does not know as
+the engine sent it), its unread lines ("99+" past 99) and a bell for `attention`, which VoiceOver hears in the row's
+label rather than from the badges; a row brings its game to the front, its close button closes it, asking first while it
+is connected, and "Open another game" says why not at the cap. `GameSwitcherTitle` is the front game's name and state,
+with a chip counting the games and a mark while another waits; VoiceOver reads "Aardwolf, Connected, game 2 of 3, 5 new
+lines in other games" and offers the next and previous games as actions, which Ctrl+Tab and Ctrl+Shift+Tab are too, with
+no wrap-around; those two shortcuts exist only while there is a game to go to, so the list a held Command shows never
+names an empty one. Neither is wired yet: the game screen is to show the title and to give the engine `setFront`,
+`closeProfile` and the profile list that each calls for. It presents the switcher with
+`.gameSwitcher(isPresented:games:bringToFront:close:openAnother:)` on the title itself, which makes it a popover
+pointing at the title at regular width and a sheet at compact width (`presentationCompactAdaptation(.sheet)`); the
+title's `showGames` sets `isPresented`. From the status alone, a game that Mudlet reconnects on its own reads as
+disconnected between attempts and closes without the question; Android's sheet reads the session's dropped and retrying
+flags as well, which `OpenGame` does not carry yet.
+
+A row closes its game from its close button or its context menu (a right click or a long press), both through the
+same question while it is connected. Once it closes, VoiceOver hears "Achaea closed" and its focus moves to the next
+row, else the one before, else "Open another game" (`GameSwitcherSheet.focusAfterClosing`). The badges and the chip
+are bold numbers in white on the accent in light mode and black on it in dark mode, where the accent is light gold;
+the chip's mark that another game waits is an asterisk in a red disc, a shape as well as a colour.

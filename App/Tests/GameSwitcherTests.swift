@@ -1,0 +1,73 @@
+import MudletCore
+import Testing
+
+@testable import Mudlet
+
+@MainActor
+struct GameSwitcherTests {
+    @Test func anOpenGamesStateReadsAsAndroidsSheetSaysIt() {
+        func words(_ status: String) -> String {
+            var game = OpenGame(name: "Aardwolf", state: .loaded)
+            game.connection = status
+            return ConnectionState(openGame: game).words
+        }
+        #expect(words("") == "Disconnected")
+        #expect(words("disconnected") == "Disconnected")
+        #expect(words("connected") == "Connected")
+        #expect(words("connecting") == "Connecting…")
+        #expect(words("connecting aardmud.org:4000") == "Connecting to aardmud.org:4000…")
+        #expect(words("error: Connection refused") == "Connection error: Connection refused")
+        // A status the app does not know yet, shown as the engine sent it
+        #expect(words("proxying") == "proxying")
+        #expect(ConnectionState.reconnecting.words == "Connection lost, reconnecting automatically")
+    }
+
+    @Test func aBadgeCountsTo99() {
+        #expect(GameSwitcherText.badge(unread: 0) == nil)
+        #expect(GameSwitcherText.badge(unread: 1) == "1")
+        #expect(GameSwitcherText.badge(unread: 99) == "99")
+        #expect(GameSwitcherText.badge(unread: 100) == "99+")
+        #expect(GameSwitcherText.badge(unread: 12_345) == "99+")
+    }
+
+    @Test func aRowSaysWhatItsBadgesShow() {
+        let connected = ConnectionState.connected.words
+        #expect(
+            GameSwitcherText.description(name: "Achaea", state: connected, unread: 0, attention: false)
+                == "Achaea, Connected")
+        #expect(
+            GameSwitcherText.description(name: "Achaea", state: connected, unread: 1, attention: false)
+                == "Achaea, Connected, 1 new line")
+        #expect(
+            GameSwitcherText.description(name: "Achaea", state: connected, unread: 12, attention: true)
+                == "Achaea, Connected, 12 new lines, wants attention")
+        #expect(
+            GameSwitcherText.description(name: "Achaea", state: connected, unread: 0, attention: true)
+                == "Achaea, Connected, wants attention")
+    }
+
+    @Test func theTitleSaysWhereTheGameIsAndWhatTheOthersShowed() {
+        let connected = ConnectionState.connected.words
+        #expect(
+            GameSwitcherText.titleDescription(
+                name: "Aardwolf", state: connected, position: (2, 3), othersUnread: 5, othersAttention: false)
+                == "Aardwolf, Connected, game 2 of 3, 5 new lines in other games")
+        #expect(
+            GameSwitcherText.titleDescription(
+                name: "Aardwolf", state: connected, position: (1, 2), othersUnread: 1, othersAttention: true)
+                == "Aardwolf, Connected, game 1 of 2, 1 new line in other games, another game wants attention")
+        #expect(
+            GameSwitcherText.titleDescription(
+                name: "Aardwolf", state: connected, position: nil, othersUnread: 0, othersAttention: false)
+                == "Aardwolf, Connected")
+    }
+
+    @Test func closingAGameFocusesTheOneAfterElseTheOneBefore() {
+        let names = ["Achaea", "Aardwolf", "Imperian"]
+        #expect(GameSwitcherSheet.focusAfterClosing("Achaea", in: names) == "Aardwolf")
+        #expect(GameSwitcherSheet.focusAfterClosing("Aardwolf", in: names) == "Imperian")
+        #expect(GameSwitcherSheet.focusAfterClosing("Imperian", in: names) == "Aardwolf")
+        #expect(GameSwitcherSheet.focusAfterClosing("Achaea", in: ["Achaea"]) == nil)
+        #expect(GameSwitcherSheet.focusAfterClosing("Lusternia", in: names) == nil)
+    }
+}
