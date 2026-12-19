@@ -69,6 +69,14 @@ import Testing
         #expect(
             read(LabelInfo(text: "N", image: "n.svg", svg: true), toolTip: "North") == LabelReading(name: "N"),
             "an SVG is drawn under the text")
+        #expect(
+            read(LabelInfo(text: "N", image: "n.png", accessibleButton: true))
+                == LabelReading(name: "win", button: true),
+            "a button's undrawn text is not its name")
+        #expect(
+            read(LabelInfo(text: #"<a href="north">N</a>"#, image: "n.png"), toolTip: "North")
+                == LabelReading(name: "North"),
+            "nor are its undrawn links followed")
     }
 
     @Test func aLabelOfOnlyImagesIsReadByItsToolTipElseItsLinksAltElseItsTarget() {
