@@ -2431,6 +2431,18 @@
         }
       }
     },
+    "gameDropFiles" : {
+      "comment" : "An item in the game screen's menu that picks files and drops them on the game's text, as dragging them there does, for the game's scripts to take",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Drop files on the game…"
+          }
+        }
+      }
+    },
     "gameDropRefused" : {
       "comment" : "An alert when Mudlet does not take what was dragged onto the game's text; %@ is why, in Mudlet's words",
       "extractionState" : "manual",
@@ -5047,6 +5059,18 @@
         }
       }
     },
+    "movementPadFold" : {
+      "comment" : "The Thumb pad's button that folds it into a walking figure under the input line, giving its room back to the game's text",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fold the movement pad"
+          }
+        }
+      }
+    },
     "movementPadHide" : {
       "comment" : "The movement pad's button that puts it away; Settings turns it on again",
       "extractionState" : "manual",
@@ -5180,13 +5204,13 @@
       }
     },
     "movementPadPlace" : {
-      "comment" : "Said by VoiceOver after the movement pad over the text moves; both are per cent of the room it has",
+      "comment" : "Said by VoiceOver after the movement pad over the text moves; %1$@ is how far across the room it has it is, %2$@ how far down, each a percentage formatted for the language, as 40%",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Movement pad at %lld%% across, %lld%% down"
+            "value" : "Movement pad at %1$@ across, %2$@ down"
           }
         }
       }
@@ -5235,6 +5259,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Move the pad to the right"
+          }
+        }
+      }
+    },
+    "movementPadUnfold" : {
+      "comment" : "The walking figure under the input line that brings the folded Thumb pad back",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Unfold the movement pad"
           }
         }
       }
@@ -8469,6 +8505,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Found"
+          }
+        }
+      }
+    },
+    "searchFoundLine" : {
+      "comment" : "Said by VoiceOver when the search bar finds a line, which the text scrolls to; %@ is the line's text, as the game sent it",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Found: %@"
           }
         }
       }

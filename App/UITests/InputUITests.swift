@@ -173,6 +173,10 @@ final class InputUITests: UITestCase {
         XCTAssertTrue(again.waitForExistence(timeout: 5))
         again.tap()
         screenshot(app, named: "movement-pad-thumb")
+        app.buttons["Fold the movement pad"].tap()
+        XCTAssertFalse(app.buttons["Go east"].waitForExistence(timeout: 2), "folded")
+        app.buttons["Unfold the movement pad"].tap()
+        XCTAssertTrue(app.buttons["Go east"].waitForExistence(timeout: 5))
 
         let bottom = pad.frame.minY
         app.buttons["Move the movement pad"].tap()

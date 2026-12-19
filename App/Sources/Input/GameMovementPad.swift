@@ -8,6 +8,9 @@ final class PadConditions {
     static let shared = PadConditions()
 
     private(set) var keyboardUp = false
+    /// The Thumb pad folded into its walking figure under the input line, giving its rows back to the text; while the
+    /// app runs, not across starts
+    var thumbFolded = false
     private(set) var hardwareKeyboard = GCKeyboard.coalesced != nil
 
     private init() {
@@ -26,6 +29,12 @@ final class PadConditions {
             MainActor.assumeIsolated { PadConditions.shared.hardwareKeyboard = GCKeyboard.coalesced != nil }
         }
     }
+}
+
+/// Whether the pad of `design` is the Thumb pad folded into its walking figure, so not drawn
+@MainActor
+func thumbPadFolded(design: String) -> Bool {
+    PadConditions.shared.thumbFolded && design == MovementPadDesign.thumb.rawValue
 }
 
 /// The movement pad's settings, kept in `UserDefaults` under Android's names for them, which are stored names
@@ -67,6 +76,10 @@ struct GameMovementPad<Move: View>: View {
     @State private var watcher = UUID()
 
     var body: some View {
+        if !thumbPadFolded(design: design) { pad }
+    }
+
+    private var pad: some View {
         MovementPad(
             design: MovementPadDesign(rawValue: design) ?? .swipe,
             diagonals: PadDiagonals(game: game.name, on: diagonals),
@@ -79,6 +92,7 @@ struct GameMovementPad<Move: View>: View {
                 PadSettings.setDiagonals($0, game: game.name)
             },
             onSide: { side = $0 == .left ? "LEFT" : "RIGHT" },
+            onFold: { PadConditions.shared.thumbFolded = true },
             exits: game.roomExits
         ) { move }
         // On each appearing, as a pad can disappear and come back without being made again
@@ -107,6 +121,26 @@ extension GameMovementPad where Move == EmptyView {
     init(game: GameSession) { self.init(game: game) { EmptyView() } }
 }
 
+/// The folded Thumb pad's walking figure, at the start of the row under the input line, which unfolds it
+struct UnfoldPadButton: View {
+    @AppStorage(PadSettings.design) private var design = MovementPadDesign.swipe.rawValue
+
+    var body: some View {
+        if thumbPadFolded(design: design) {
+            Button {
+                PadConditions.shared.thumbFolded = false
+            } label: {
+                Label {
+                    Text(.movementPadUnfold)
+                } icon: {
+                    Image(systemName: "figure.walk")
+                }
+            }
+            .labelStyle(.iconTarget)
+        }
+    }
+}
+
 /// Whether the game's pad shows at all, in a window `width` points wide: not while input is hidden, a keyboard is
 /// up or attached, or the window is too small (`MovementPadLayout.shown`)
 @MainActor
@@ -120,11 +154,13 @@ func movementPadShown(game: GameSession, enabled: Bool, width: CGFloat, compactH
 }
 
 /// The movement pad over the game's text, where the player put it (`PadPlace`), kept inside the console's area less a
-/// margin. At rest it lets the text show through; a finger on it, or VoiceOver, makes it opaque. Its move button is
-/// dragged to move it, or lists the moves, which VoiceOver has as actions and after which it says where the pad is.
+/// margin. At rest it lets the text show through; a finger on it, VoiceOver, Increase Contrast or Reduce Transparency
+/// makes it opaque. Its move button is dragged to move it, or lists the moves, which VoiceOver has as actions and after
+/// which it says where the pad is.
 /// Where the console, with the `spare` height the pad under the input line takes from it, is too small to hold it
 /// whole, it is not drawn, and `fits` says so, for the pad under the input line to take its place; `placed` is where
-/// it is drawn, in the console's space from its left, for the jump to the newest line to keep clear of.
+/// it is drawn, in the console's space from its left, for the jump to the newest line to keep clear of: nil while it is
+/// not, the folded Thumb pad among them.
 struct MovementPadOverText: View {
     let game: GameSession
     let spare: CGFloat
@@ -141,6 +177,8 @@ struct MovementPadOverText: View {
     @Environment(\.accessibilityVoiceOverEnabled) private var voiceOver
     @Environment(\.layoutDirection) private var direction
     @Environment(\.dynamicTypeSize) private var typeSize
+    @Environment(\.colorSchemeContrast) private var contrast
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
     // The size it had when last drawn, kept while it is not, to tell when it fits again: until its design, the text
     // size or the console's width changes it
     @State private var padSize = CGSize.zero
@@ -151,6 +189,11 @@ struct MovementPadOverText: View {
     private let margin = 8.0
     // At rest, the fill lets the text show through, as on Android
     private let restOpacity = 0.55
+
+    // Increase Contrast and Reduce Transparency ask for no text showing through the keys
+    private var opaque: Bool {
+        touched || voiceOver || contrast == .increased || reduceTransparency
+    }
 
     private var padSide: MovementPadSide { side == "LEFT" ? .left : .right }
 
@@ -166,7 +209,7 @@ struct MovementPadOverText: View {
             // As if the pad under the line were not there, or the console it shrinks would keep it there for good
             let fitting = PadPlace.fits(area: Size(width: area.width, height: area.height + Int(spare)), pad: pad)
             let wanted =
-                overText
+                overText && !thumbPadFolded(design: design)
                 && movementPadShown(
                     game: game, enabled: padOn, width: geometry.size.width, compactHeight: verticalSizeClass == .compact
                 )
@@ -179,8 +222,7 @@ struct MovementPadOverText: View {
                         .environment(\.layoutDirection, direction)
                         .padding(4)
                         .background(
-                            .regularMaterial.opacity(touched || voiceOver ? 1 : restOpacity),
-                            in: .rect(cornerRadius: 12)
+                            .regularMaterial.opacity(opaque ? 1 : restOpacity), in: .rect(cornerRadius: 12)
                         )
                         .onGeometryChange(for: CGSize.self) {
                             $0.size
@@ -249,8 +291,9 @@ struct MovementPadOverText: View {
 
     private func moveTo(_ moved: PadPlace) {
         put(moved)
+        let percent = FloatingPointFormatStyle<Double>.Percent().precision(.fractionLength(0))
         AccessibilityNotification.Announcement(
-            String(localized: .movementPadPlace(Int((moved.x * 100).rounded()), Int((moved.y * 100).rounded())))
+            String(localized: .movementPadPlace(moved.x.formatted(percent), moved.y.formatted(percent)))
         ).post()
     }
 

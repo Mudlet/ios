@@ -16,4 +16,10 @@ struct SearchedLines {
         for line in lines { texts[line.id - first] = line.text }
         self.texts = texts
     }
+
+    /// The text of the line a search found, nil for one not among them
+    func text(ofLine line: Int) -> String? {
+        let at = line - (linesAdded - texts.count)
+        return texts.indices.contains(at) ? texts[at] : nil
+    }
 }

@@ -2,8 +2,8 @@ import MudletCore
 import SwiftUI
 
 /// The bottom of the game screen: the replay bar while a replay plays, the input line with its suggestions and
-/// history, the row of the Sound button and the pinned commands, and the movement pad. ⌘↓ on the input line calls
-/// `onJumpToNewest`, while there is one.
+/// history, the row of the folded Thumb pad's walking figure, the Sound button and the pinned commands, and the movement
+/// pad. ⌘↓ on the input line calls `onJumpToNewest`, while there is one.
 struct GameInputArea: View {
     let game: GameSession
     var onJumpToNewest: (() -> Void)?
@@ -15,6 +15,7 @@ struct GameInputArea: View {
     @AppStorage(PadSettings.shown) private var padOn = true
     @AppStorage(PadSettings.overText) private var padOverText = true
     @AppStorage(PadSettings.side) private var padSide = "RIGHT"
+    @AppStorage(PadSettings.design) private var padDesign = MovementPadDesign.swipe.rawValue
 
     @State private var suggestions: SuggestionState?
     @State private var request: InputLine.Request?
@@ -49,6 +50,12 @@ struct GameInputArea: View {
             )
             .padding(.horizontal)
             QuickBar(pinned: game.hidesInput ? [] : suggestions?.pinned ?? [], onSend: send) {
+                // Only where the pad would show once unfolded, or the tap would bring nothing back
+                if movementPadShown(
+                    game: game, enabled: padOn, width: width, compactHeight: verticalSizeClass == .compact)
+                {
+                    UnfoldPadButton()
+                }
                 if game.sounds.buttonShown {
                     SoundButton(allMuted: game.sounds.allMuted) {
                         _ = try? game.engine.setSettings(game.sounds.muteAllSettings)
@@ -56,7 +63,7 @@ struct GameInputArea: View {
                 }
             }
             .padding(.horizontal)
-            if !padOverText || !padFitsOverText,
+            if !padOverText || !padFitsOverText, !thumbPadFolded(design: padDesign),
                 movementPadShown(game: game, enabled: padOn, width: width, compactHeight: verticalSizeClass == .compact)
             {
                 // The pad's side is the screen's, in a language written from the right too

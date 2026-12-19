@@ -3,8 +3,9 @@ import SwiftUI
 
 /// The bar over the main console that searches its scrollback, as desktop's search box: up for older, down for newer,
 /// from the line last found, which `onFound` scrolls to by its `ConsoleLine.id`. What it says is read by VoiceOver once
-/// typing pauses and after each step. Command-F opens it from the game screen, or with it open goes back to its field
-/// (`focusRequests`); Return steps up, as desktop's Enter.
+/// typing pauses and after each step, a find with the line's text. Command-F opens it from the game screen, or with it
+/// open goes back to its field (`focusRequests`); Return steps up, as desktop's Enter, and Command-G too,
+/// Shift-Command-G down, and Escape closes it, as in Apple's apps.
 struct ConsoleSearchBar: View {
     let lines: SearchedLines
     @Binding var search: ConsoleSearch
@@ -42,11 +43,13 @@ struct ConsoleSearchBar: View {
             }
             Group {
                 button("chevron.up", .searchUp) { step(up: true) }
+                    .keyboardShortcut("g", modifiers: .command)
                 button("chevron.down", .searchDown) { step(up: false) }
+                    .keyboardShortcut("g", modifiers: [.command, .shift])
                 button("xmark", .searchClose, action: onClose)
+                    .keyboardShortcut(.cancelAction)
             }
-            .labelStyle(.iconOnly)
-            .frame(minWidth: 44, minHeight: 44)
+            .labelStyle(.iconTarget)
         }
         .padding(.horizontal)
         .safeAreaInset(edge: .bottom, spacing: 0) {
@@ -75,15 +78,16 @@ struct ConsoleSearchBar: View {
         search.step(lines.texts, linesAdded: lines.linesAdded, up: up)
         if let found = search.found, !search.exhausted {
             onFound(found)
-            say(.searchFound)
+            say(.searchFound, spoken: lines.text(ofLine: found).map { LocalizedStringResource.searchFoundLine($0) })
         } else {
             say(up ? .searchNoneAbove : .searchNoneBelow)
         }
     }
 
-    private func say(_ text: LocalizedStringResource) {
+    // VoiceOver's focus stays in the field, so the line found is read out rather than shown under the bar
+    private func say(_ text: LocalizedStringResource, spoken: LocalizedStringResource? = nil) {
         announced = text
-        AccessibilityNotification.Announcement(String(localized: text)).post()
+        AccessibilityNotification.Announcement(String(localized: spoken ?? text)).post()
     }
 
     private func button(_ symbol: String, _ label: LocalizedStringResource, action: @escaping () -> Void) -> some View {

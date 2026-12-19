@@ -8,11 +8,15 @@ import os
 /// so a package's drop handler knows it by its suffix, then `dropOnMainConsole` with the copies' paths, the first
 /// link's or text's text, and the point where it fell in the screen's pixels from the console's top left, as the
 /// engine's main window is the console's area, for `sysDropEvent` and `sysDropUrlEvent`. The console is outlined while
-/// a drag is over it. A drop that cannot be read, or that the engine refuses, is told in an alert.
+/// a drag is over it. A drop that cannot be read, or that the engine refuses, is told in an alert. While `picking`
+/// holds, the files picker shows, for a player who cannot drag, and the files picked are dropped as these are, at the
+/// console's middle.
 struct ConsoleFileDrop: ViewModifier {
     let game: GameSession
+    @Binding var picking: Bool
 
     @State private var targeted = false
+    @State private var size = CGSize.zero
     @State private var problem: LocalizedStringResource?
     @Environment(\.displayScale) private var displayScale
 
@@ -31,6 +35,21 @@ struct ConsoleFileDrop: ViewModifier {
                 take(items, at: location)
                 return true
             }
+            .onGeometryChange(for: CGSize.self) {
+                $0.size
+            } action: {
+                size = $0
+            }
+            .fileImporter(isPresented: $picking, allowedContentTypes: [.item], allowsMultipleSelection: true) {
+                result in
+                switch result {
+                case .success(let picked):
+                    take(picked)
+                case .failure(let error):
+                    Self.log.warning("the picked files were not given: \(String(describing: error), privacy: .private)")
+                    problem = .gameDropFailed
+                }
+            }
             .alert(
                 Text(problem ?? .gameDropFailed),
                 isPresented: Binding(get: { problem != nil }, set: { if !$0 { problem = nil } })
@@ -41,6 +60,17 @@ struct ConsoleFileDrop: ViewModifier {
                     Text(.gameOk)
                 }
             }
+    }
+
+    // A picked file can be read only while its access is held, so it is copied then
+    private func take(_ picked: [URL]) {
+        let granted = picked.map { $0.startAccessingSecurityScopedResource() }
+        defer {
+            for (url, held) in zip(picked, granted) where held { url.stopAccessingSecurityScopedResource() }
+        }
+        drop(
+            picked.map { (url: $0, name: $0.lastPathComponent, suffix: nil) }, text: "",
+            at: CGPoint(x: size.width / 2, y: size.height / 2))
     }
 
     private static func item(_ provider: NSItemProvider) -> ConsoleDrop.Item {

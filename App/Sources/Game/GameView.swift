@@ -17,6 +17,7 @@ struct GameView: View {
     @State private var searchFocusRequests = 0
     @State private var extrasShown = false
     @State private var aboutShown = false
+    @State private var filesPicking = false
     @State private var unseen = 0
     // ⌘↓ on the input line, which is outside the console's ScrollViewReader: each one scrolls to the newest
     @State private var jumpRequests = 0
@@ -51,7 +52,7 @@ struct GameView: View {
                     MovementPadOverText(
                         game: game, spare: padUnderLine, fits: $padFitsOverText, placed: $padOverText)
                 }
-                .modifier(ConsoleFileDrop(game: game))
+                .modifier(ConsoleFileDrop(game: game, picking: $filesPicking))
             Divider()
             GameInputArea(
                 game: game, onJumpToNewest: atBottom ? nil : { jumpRequests += 1 }, padFitsOverText: padFitsOverText,
@@ -77,6 +78,15 @@ struct GameView: View {
                             Text(.searchOpen)
                         } icon: {
                             Image(systemName: "magnifyingglass")
+                        }
+                    }
+                    Button {
+                        filesPicking = true
+                    } label: {
+                        Label {
+                            Text(.gameDropFiles)
+                        } icon: {
+                            Image(systemName: "doc.badge.plus")
                         }
                     }
                     Button {

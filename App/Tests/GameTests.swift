@@ -142,6 +142,10 @@ struct SearchedLinesTests {
         var search = ConsoleSearch(query: "TROLL")
         step(&search, before, up: true)
         #expect(search.found == 3)
+        // The lines kept start at 2, not 0: a line is found by its id, not its place among them
+        #expect(before.text(ofLine: 3) == "a troll's club")
+        #expect(before.text(ofLine: 1) == nil)
+        #expect(before.text(ofLine: 5) == nil)
 
         let after = SearchedLines(lines([(3, "a troll's club"), (4, "a fountain")]), linesAdded: 5)
         step(&search, after, up: true)
@@ -161,6 +165,8 @@ struct SearchedLinesTests {
         step(&search, after, up: true)
         #expect(search.found == 0)
         #expect(search.matchingLines(after.texts) == 2)
+        #expect(after.text(ofLine: 2) == "a troll waves")
+        #expect(after.text(ofLine: 3) == nil)
     }
 
     @Test func noLinesAreNoTexts() {
