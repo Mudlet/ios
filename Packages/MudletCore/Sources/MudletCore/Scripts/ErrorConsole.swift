@@ -28,7 +28,12 @@ public final class ErrorConsole {
         add(engine.errorConsole())
     }
 
-    public func entryAdded(_ entry: ErrorConsoleEntry) { add([entry]) }
+    /// An entry the engine added. One numbered no later than the newest held is dropped: an errorConsoleEntry queued
+    /// before the first read, as a profile's load errors are behind profileOpened, is in that read already.
+    public func entryAdded(_ entry: ErrorConsoleEntry) {
+        if let newest = entries.last?.n, entry.n <= newest { return }
+        add([entry])
+    }
 
     public func cleared() {
         entries = []

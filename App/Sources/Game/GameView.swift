@@ -40,6 +40,9 @@ struct GameView: View {
     @State private var scriptMapperDrawn = false
     private var mapInFront: Bool { mapPlacement.place(fits: mapFits) == .inFront }
     @State private var settingsShown = false
+    @State private var scriptsShown = false
+    /// Whether the library's cover is up, which an ask swallowed by a presentation this screen cannot see leaves false
+    @State private var scriptsUp = false
     /// Where the settings open: set by the certificate question's "Game settings", and shown once the question's
     /// sheet has gone
     @State private var settingsOpening: SettingsDestination?
@@ -132,10 +135,22 @@ struct GameView: View {
                     switchTo: navigation.show, onArrived: navigation.arrived
                 )
             }
-            // Before the map's button, as Android's Extensions button is
+            // Before the scripts' and the map's buttons, as Android's Extensions button is
             if CommandsMenu.shown(game.scriptWindows) {
                 ToolbarItem(placement: .primaryAction) {
                     CommandsMenu(session: game.scriptWindows)
+                }
+            }
+            // Before the map's button, as Android's title bar has it
+            ToolbarItem(placement: .primaryAction) {
+                Button {
+                    openScripts()
+                } label: {
+                    Label {
+                        Text(.scriptsOpen(game.name))
+                    } icon: {
+                        Image(systemName: "wand.and.stars")
+                    }
                 }
             }
             ToolbarItem(placement: .primaryAction) {
@@ -288,19 +303,33 @@ struct GameView: View {
             search.queryChanged(search.query)
             searchFound = nil
         }
+        // None while the library is up: the menu's keys would act on the game behind it, and a presentation asked for
+        // then is not shown, its flag left set
         .focusedSceneValue(
             \.gameScreen,
-            GameScreenActions(
-                game: game, profile: profile,
-                search: {
-                    searching = true
-                    searchFocusRequests += 1
-                },
-                games: engine.openGames.names, showGames: navigation.showGames, switchTo: { switchTo($0) })
+            scriptsUp
+                ? nil
+                : GameScreenActions(
+                    game: game, profile: profile,
+                    search: {
+                        searching = true
+                        searchFocusRequests += 1
+                    },
+                    games: engine.openGames.names, showGames: navigation.showGames, switchTo: { switchTo($0) },
+                    openScripts: { openScripts() })
         )
+        // The whole screen, as Android's: the Lua field wants the room, and the library has a Done of its own
+        .fullScreenCover(isPresented: $scriptsShown) {
+            ScriptLibraryView(library: game.scripts, variables: game.variables, errors: game.errors)
+                .onAppear { scriptsUp = true }
+                .onDisappear { scriptsUp = false }
+        }
         .sheet(isPresented: $extrasShown) { GameExtrasSheet(game: game) }
         .aboutScreen(isPresented: $aboutShown, engine: engine)
+        // Not nil while the library is up, which would leave the key to the profile list's, whose About cannot show
+        // over it: blocked instead, so the menu's item is disabled
         .focusedSceneValue(\.openAbout, { aboutShown = true })
+        .focusedSceneValue(\.aboutBlocked, scriptsUp)
         .sheet(isPresented: $selectingLines) { SelectLinesSheet(game: game) }
         .onDisappear { game.setAnnouncer(nil, screen: screen) }
         .alert(
@@ -357,6 +386,18 @@ struct GameView: View {
         )
         .onChange(of: settingsShown) { if !settingsShown { settingsOpening = nil } }
         .refusalAlert($refusal)
+    }
+
+    /// Asked for while something this screen cannot see is presented over it (the history sheet, a pad or map
+    /// dialog), the cover is not shown and its flag stays set: set again on a later turn, so the next ask, the button's
+    /// or the key's, shows it
+    private func openScripts() {
+        guard scriptsShown else {
+            scriptsShown = true
+            return
+        }
+        scriptsShown = false
+        Task { scriptsShown = true }
     }
 
     /// Brings an open game to the front from the keyboard, its title coming in from the side the swipe would bring it

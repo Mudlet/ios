@@ -12,12 +12,15 @@ struct GameScreenActions {
     var showGames: () -> Void = {}
     /// Brings an open game to the front, its title coming in from the side it lies on
     var switchTo: (String) -> Void = { _ in }
+    var openScripts: () -> Void = {}
 }
 
 extension FocusedValues {
     @Entry var gameScreen: GameScreenActions?
     /// Opens Help and about over the profile list or the game screen, whichever has the focus: each presents its own
     @Entry var openAbout: (() -> Void)?
+    /// True while the game screen that gives openAbout has the script library over it, where About cannot show
+    @Entry var aboutBlocked: Bool?
 }
 
 /// Search and the game screen's keys, desktop Mudlet's on macOS (`GameShortcuts`), in the app's menu: a shortcut on a
@@ -26,6 +29,7 @@ extension FocusedValues {
 struct GameCommands: Commands {
     @FocusedValue(\.gameScreen) private var shown
     @FocusedValue(\.openAbout) private var openAbout
+    @FocusedValue(\.aboutBlocked) private var aboutBlocked
 
     var body: some Commands {
         // The app's Help menu and Command-?, iPadOS's key for help: one item for the profile list and the game screen,
@@ -37,7 +41,7 @@ struct GameCommands: Commands {
                 Text(.aboutTitle)
             }
             .keyboardShortcut("?", modifiers: .command)
-            .disabled(openAbout == nil)
+            .disabled(openAbout == nil || aboutBlocked == true)
         }
         // SwiftUI's: MudletCore has a CommandMenu of its own, the packages' commands
         SwiftUI.CommandMenu(Text(.gameMenu)) {
@@ -62,6 +66,13 @@ struct GameCommands: Commands {
             }
             .keyboardShortcut("d", modifiers: .command)
             .disabled(shown?.game.connectionState.canDisconnect != true)
+            Button {
+                shown?.openScripts()
+            } label: {
+                Text(.scriptsTitle)
+            }
+            .keyboardShortcut("e", modifiers: .command)
+            .disabled(shown == nil)
             Divider()
             // No key: desktop's Option+Command+C is left to the game screen's own keys (`GameShortcuts.desktop`)
             Button {

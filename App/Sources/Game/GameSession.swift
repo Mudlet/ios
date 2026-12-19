@@ -80,6 +80,11 @@ final class GameSession: IFrontend {
 
     /// This game's own settings, as Mudlet keeps them with its profile; the game screen shows a change to them at once
     let settings: ProfileSettings
+    /// The profile's script library, its Lua variables and its error console, as Android's ProfileSession has them:
+    /// the console's entries kept while the library is closed, for its count of errors not seen
+    let scripts: ScriptLibrary
+    let variables: LuaVariables
+    let errors: ErrorConsole
     /// What VoiceOver is to say of the game's new text and scripts' speech: one of the game screens' (`setAnnouncer`),
     /// each set while it shows the game, VoiceOver runs and its window is not in the background
     var announcer: ((String) -> Void)?
@@ -134,6 +139,9 @@ final class GameSession: IFrontend {
         self.openGames = openGames
         self.notifications = notifications
         settings = ProfileSettings(name: name, engine: engine, app: app)
+        scripts = ScriptLibrary(engine: engine)
+        variables = LuaVariables(engine: engine)
+        errors = ErrorConsole(engine: engine)
         mapModel = AppMapModel(engine: engine, profile: name)
         mapperModel = AppMapModel(engine: engine, target: .mapper, profile: name)
         mapAutoDownload = MapAutoDownloader(profile: name, engine: engine, download: mapModel.download)
@@ -504,8 +512,8 @@ final class GameSession: IFrontend {
     func sounds(_ sounds: Sounds) { self.sounds = sounds }
     func packagesChanged() {}
     func packageInstalled(_ path: String, result: PackageInstallResult, error: String) {}
-    func errorConsoleEntry(_ entry: ErrorConsoleEntry) {}
-    func errorConsoleCleared() {}
+    func errorConsoleEntry(_ entry: ErrorConsoleEntry) { errors.entryAdded(entry) }
+    func errorConsoleCleared() { errors.cleared() }
     func secureOffer(_ offered: Bool) { secureOffered = offered }
 
     func certificateRefused(_ certificate: RefusedCertificate?) {
