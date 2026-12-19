@@ -67,7 +67,8 @@ public protocol IFrontend: AnyObject {
     /// IEngine.clearErrorConsole() emptied it
     func errorConsoleCleared()
     /// The game offers its secure port while the connection is not encrypted, for IEngine.answerSecureOffer; not
-    /// offered once answered, once its connection ends and with no profile open
+    /// offered once answered, once its connection ends and with no profile open; offered again after an answer refused
+    /// as the profile was busy
     func secureOffer(_ offered: Bool)
     /// Why the last secure connection ended, when it was the game's certificate; none once the next connection is
     /// tried and with no profile open
