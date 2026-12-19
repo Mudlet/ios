@@ -11149,6 +11149,78 @@
         }
       }
     },
+    "updatesAppStore" : {
+      "comment" : "Help and about, in a copy installed from the App Store",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Updates come from the App Store."
+          }
+        }
+      }
+    },
+    "updatesFromSource" : {
+      "comment" : "Help and about, in a copy built from its source code, as with Xcode, which neither the App Store nor TestFlight updates",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This copy was built from its source code, so nothing updates it: new versions are on GitHub."
+          }
+        }
+      }
+    },
+    "updatesHeading" : {
+      "comment" : "Help and about: the heading over where the app's updates come from",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Updates"
+          }
+        }
+      }
+    },
+    "updatesOpenReleases" : {
+      "comment" : "Help and about: the button that opens the page of the app's releases on GitHub in the browser",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open the releases page"
+          }
+        }
+      }
+    },
+    "updatesOpenTestFlight" : {
+      "comment" : "Help and about: the button that opens Apple's TestFlight app, which installs the test builds",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open TestFlight"
+          }
+        }
+      }
+    },
+    "updatesTestFlight" : {
+      "comment" : "Help and about, in a test build installed through Apple's TestFlight app",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This is a test build. TestFlight tells you when a newer one is out, and installs it."
+          }
+        }
+      }
+    },
     "variablesCollapsed" : {
       "comment" : "VoiceOver's value of a table's row whose members do not show",
       "extractionState" : "manual",
