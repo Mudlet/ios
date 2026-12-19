@@ -21,6 +21,18 @@ public enum FakeOutput: Sendable, Hashable {
     case disconnect
 }
 
+/// A link a fake game's lines name, as MXP's `<send>` makes one: what IEngine.link says of it, and the command each
+/// choice sends, a tap the first and each item of its menu the one at its place
+public struct FakeLink: Sendable, Hashable {
+    public var info: ConsoleLink
+    public var sends: [String]
+
+    public init(info: ConsoleLink = ConsoleLink(), sends: [String]) {
+        self.info = info
+        self.sends = sends
+    }
+}
+
 /// A game the fake engine plays: what it sends on connect, its login, and its answer to each command
 public struct FakeGame: Sendable {
     public var greeting: [FakeOutput]
@@ -33,19 +45,22 @@ public struct FakeGame: Sendable {
     public var responses: [String: [FakeOutput]]
     /// The answer to any other command
     public var otherwise: [FakeOutput]
+    /// The links its lines name, by id
+    public var links: [Int: FakeLink]
 
-    public init(greeting: [FakeOutput] = [], askPassword: [FakeOutput]? = nil, afterPassword: [FakeOutput] = [], responses: [String: [FakeOutput]] = [:], otherwise: [FakeOutput] = []) {
+    public init(greeting: [FakeOutput] = [], askPassword: [FakeOutput]? = nil, afterPassword: [FakeOutput] = [], responses: [String: [FakeOutput]] = [:], otherwise: [FakeOutput] = [], links: [Int: FakeLink] = [:]) {
         self.greeting = greeting
         self.askPassword = askPassword
         self.afterPassword = afterPassword
         self.responses = responses
         self.otherwise = otherwise
+        self.links = links
     }
 
     static let prompt = FakeOutput.prompt(FakeText("HP:", fg: 7).plus("100", fg: 10).plus(" MP:", fg: 7).plus("50", fg: 12).plus(" > "))
 
-    /// A small world with colours, a prompt, a password, a chat window, a button bar and a way out, for the app's
-    /// previews and UI tests
+    /// A small world with colours, a prompt, a password, a chat window, a button bar, links, one with a menu, and a way
+    /// out, for the app's previews and UI tests
     public static let demo = FakeGame(
         greeting: [
             .line(FakeText("Welcome to ", fg: 7).plus("Fake MUD", fg: 11, attributes: .bold).plus("!", fg: 7)),
@@ -93,6 +108,15 @@ public struct FakeGame: Sendable {
         otherwise: [
             .line(FakeText("Huh?", fg: 9)),
             prompt,
+        ],
+        links: [
+            1: FakeLink(info: ConsoleLink(tooltip: "Go north"), sends: ["north"]),
+            2: FakeLink(
+                info: ConsoleLink(
+                    tooltip: "Go south", menu: true, items: [ConsoleLink.Item(label: "Go south"), ConsoleLink.Item(label: "Look around")]
+                ),
+                sends: ["south", "look"]
+            ),
         ]
     )
 }

@@ -92,7 +92,8 @@ shipped app:
   starts with its `settings`, which `AppEngine.make()` fills with Mudlet's defaults so the settings take changes.
 - `FakeEngine` plays a `FakeGame` to its frontend, synchronously: a greeting on `connectTo`, a login that hides input
   for the password, an answer to each command (echoed in Mudlet's command colour), lines into script windows, a
-  button bar whose buttons send their names, and a game that closes the connection. `FakeGame.demo` has one of each.
+  button bar whose buttons send their names, links (`FakeLink`) whose tap and menu items send commands, as MXP's
+  `<send>` does, and a game that closes the connection. `FakeGame.demo` has one of each.
   What it does not model throws an `EngineRefusal` naming the call.
 - `FakeText` builds a line and its `ColorRun`s from coloured parts.
 - `RecordingFrontend` and `RecordingEngineHost` keep every call for a test to read back.

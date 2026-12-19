@@ -106,9 +106,22 @@ import Testing
     @Test func linksAreLookedUp() throws {
         engine.links[1] = ConsoleLink(tooltip: "go north")
         #expect(try engine.link(window: "", id: 1).tooltip == "go north")
-        #expect(throws: EngineRefusal("unknown")) { try engine.link(window: "", id: 2) }
+        #expect(throws: EngineRefusal("unknown")) { try engine.link(window: "", id: 4) }
         engine.links[3] = ConsoleLink(disabled: true)
         #expect(throws: EngineRefusal("disabled")) { try engine.followLink(window: "main", id: 3, item: nil) }
+    }
+
+    @Test func theDemosLinksSendTheirCommands() throws {
+        engine.connectTo(host: "game.example", port: 4000, tls: nil)
+        engine.send("Ann")
+        engine.sendHidden("pw")
+        #expect(try engine.link(window: "", id: 2).items.map(\.label) == ["Go south", "Look around"])
+        try engine.followLink(window: "", id: 1, item: nil)
+        #expect(engine.sent.last == "north")
+        try engine.followLink(window: "", id: 2, item: 1)
+        #expect(engine.sent.last == "look")
+        try engine.followLink(window: "", id: 2, item: 5)
+        #expect(engine.sent.last == "look")
     }
 
     @Test func whatTheFakeLacksIsRefusedByName() {

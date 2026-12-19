@@ -25,7 +25,7 @@ public final class FakeEngine: IEngine {
     public private(set) var luaRun: [String] = []
     public private(set) var calls: [String] = []
     private var historyLines: [String] = []
-    /// The links the console's runs name, by id, and each console window's rows, by name
+    /// The links the console's runs name, by id, over the game's own, and each console window's rows, by name
     public var links: [Int: ConsoleLink] = [:]
     public private(set) var windowRows: [String: [WindowText.Row]] = [:]
     private var bars: [ButtonBar] = []
@@ -224,7 +224,9 @@ public final class FakeEngine: IEngine {
     }
 
     public func link(window: String, id: Int) throws(EngineRefusal) -> ConsoleLink {
-        guard window.isEmpty || window == "main", let link = links[id] else { throw EngineRefusal("unknown") }
+        guard window.isEmpty || window == "main", let link = links[id] ?? game.links[id]?.info else {
+            throw EngineRefusal("unknown")
+        }
         return link
     }
 
@@ -234,6 +236,9 @@ public final class FakeEngine: IEngine {
             throw EngineRefusal("disabled")
         }
         calls.append("followLink(\(id))")
+        if let sends = game.links[id]?.sends, let command = sends.dropFirst(item ?? 0).first {
+            send(command)
+        }
     }
 
     public func setMainWindowSize(width: Int, height: Int) throws(EngineRefusal) {
