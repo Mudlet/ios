@@ -122,7 +122,7 @@ struct IDNATests {
         for format: UInt32 in [0x0600, 0x0605, 0x0890, 0x0891, 0x08E2, 0x110BD, 0x110CD, 0x1171E, 0x2066, 0x2069] {
             #expect(
                 IDNA.toASCII(scalars([0x628, 0x200C, format, 0x628]) + ".example") == nil,
-                "U+\(String(format, radix: 16)), a format character Unicode gives no joining type, is no transparent one"
+                "U+\(String(format, radix: 16)), a mark or format character Unicode gives no joining type, is no transparent one"
             )
         }
         #expect(IDNA.toASCII("\u{628}\u{200C}.\u{628}.example") == nil, "a ZWNJ's letters are in its label")
