@@ -8,10 +8,12 @@ import SwiftUI
 /// not follow them, and the room picked (RoomCard). It asks the engine for the map at its own size, at the screen's
 /// scale. With takesFocus the map takes the keyboard's focus as it shows (MapCanvas). Command-F goes to the search,
 /// Command-= and Command-- zoom, and Command-L centres the map on the player. At regular width the search's results and
-/// the room card keep to the leading side, as Maps' cards do.
+/// the room card keep to the leading side, as Maps' cards do. Without transfers, as a script's mapper on a page of the
+/// dock, as Android's: no map files menu, MapTransfers or MapOffer, which are the app's map's.
 struct MapScreen: View {
     let model: AppMapModel
     var takesFocus = false
+    var transfers = true
 
     @State private var searchText = ""
     @Environment(\.displayScale) private var displayScale
@@ -20,8 +22,10 @@ struct MapScreen: View {
     var body: some View {
         let cardWidth: CGFloat? = sizeClass == .regular ? 420 : nil
         VStack(spacing: 0) {
-            MapSearchBar(model: model, text: $searchText)
-            MapTransfers(model: model)
+            MapSearchBar(model: model, text: $searchText, files: transfers)
+            if transfers {
+                MapTransfers(model: model)
+            }
             ZStack(alignment: .topLeading) {
                 GeometryReader { geometry in
                     MapCanvas(model: model, takesFocus: takesFocus)
@@ -29,7 +33,7 @@ struct MapScreen: View {
                         .onChange(of: geometry.size) { _, size in model.ask(size: size, scale: displayScale) }
                         .onChange(of: displayScale) { _, scale in model.ask(size: geometry.size, scale: scale) }
                         .overlay {
-                            if model.frame == nil, model.download.canDownload {
+                            if transfers, model.frame == nil, model.download.canDownload {
                                 MapOffer(model: model)
                             }
                         }
@@ -59,10 +63,11 @@ struct MapScreen: View {
     }
 }
 
-/// The search for rooms, and the zoom buttons and the map files menu beside it
+/// The search for rooms, and the zoom buttons beside it, with the map files menu unless files is false
 private struct MapSearchBar: View {
     let model: AppMapModel
     @Binding var text: String
+    let files: Bool
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @FocusState private var searching: Bool
 
@@ -121,7 +126,9 @@ private struct MapSearchBar: View {
             .labelStyle(.iconOnly)
             .frame(minWidth: 44, minHeight: 44)
             .disabled(model.frame == nil)
-            MapFilesMenu(model: model)
+            if files {
+                MapFilesMenu(model: model)
+            }
         }
         .padding(8)
         .background {
@@ -311,23 +318,7 @@ private struct MapBottom: View {
     var body: some View {
         VStack(spacing: 8) {
             if let refusal = model.refusal {
-                HStack {
-                    Text(.mapRefused(refusal))
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                    Button {
-                        model.refusal = nil
-                    } label: {
-                        Label {
-                            Text(.mapRefusalDismiss)
-                        } icon: {
-                            Image(systemName: "xmark")
-                        }
-                        .labelStyle(.iconOnly)
-                        .frame(minWidth: 44, minHeight: 44)
-                    }
-                }
-                .padding(.horizontal)
-                .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 12))
+                MapRefusal(refusal: refusal, model: model)
             }
             if let exit = model.rooms.linking, model.frame?.viewOnly == false {
                 ExitLinkBanner(exit: exit, model: model)
@@ -363,6 +354,32 @@ private struct MapBottom: View {
             }
         }
         .padding(8)
+    }
+}
+
+/// Why the engine refused the last request about the map, with a button that puts it away
+struct MapRefusal: View {
+    let refusal: String
+    let model: AppMapModel
+
+    var body: some View {
+        HStack {
+            Text(.mapRefused(refusal))
+                .frame(maxWidth: .infinity, alignment: .leading)
+            Button {
+                model.refusal = nil
+            } label: {
+                Label {
+                    Text(.mapRefusalDismiss)
+                } icon: {
+                    Image(systemName: "xmark")
+                }
+                .labelStyle(.iconOnly)
+                .frame(minWidth: 44, minHeight: 44)
+            }
+        }
+        .padding(.horizontal)
+        .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 12))
     }
 }
 

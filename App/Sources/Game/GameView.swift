@@ -114,6 +114,8 @@ struct GameView: View {
                             }
                         }
                     }
+                    .environment(\.escapeTaken, searching || mapInFront)
+                    .environment(\.appMapInFront, mapInFront)
                 }
                 // The action is not isolated to the main actor in the SDK, though SwiftUI calls it there
                 .onPreferenceChange(MapFitsBeside.self) { fits in MainActor.assumeIsolated { mapFits = fits } }

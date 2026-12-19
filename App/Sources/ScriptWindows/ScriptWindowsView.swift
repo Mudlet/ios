@@ -3,18 +3,26 @@ import SwiftUI
 
 /// The script windows over and around the main console, where WindowLayout puts them (Android's ScriptWindowsArea):
 /// each window drawn by its kind, docked user windows under a title row with a close button, MXP frames' tab headers
-/// above the page in front, and the page the switcher opened in a pane over the console. The game screen gives it the
-/// layout for its area and tells the session what Mudlet is to be told of it.
+/// above the page in front, and the page the switcher opened in a pane over the console. A script's mapper window with
+/// room beside it for its panel is drawn in its corner of area, the game area less the switcher's row, grown when
+/// small, over the windows it grows among (WindowLayout.mapperCorner). The game screen gives it the layout for its area
+/// and tells the session what Mudlet is to be told of it.
 struct ScriptWindowsView: View {
     let session: ScriptWindowsSession
     let layout: WindowLayout
+    let area: LayoutRect
     /// Closes the page open in the pane
     let closePage: () -> Void
 
     var body: some View {
+        let mapperCorner = layout.mapperCorner(in: area)
         ZStack(alignment: .topLeading) {
-            ForEach(DrawnWindow.of(layout.windows), id: \.placed.window.key) { drawn in
-                DrawnWindowView(session: session, drawn: drawn)
+            ForEach(layout.drawn(mapperCorner: mapperCorner), id: \.placed.window.key) { drawn in
+                if let mapperCorner, drawn.placed.window.key == mapperCorner.key {
+                    ScriptMapperWindow(window: drawn.placed.window, corner: mapperCorner.corner)
+                } else {
+                    DrawnWindowView(session: session, drawn: drawn)
+                }
             }
             ForEach(layout.dockHeaders, id: \.window.key) { header in
                 DockHeaderView(title: header.window.dock?.title ?? header.window.name) {
@@ -40,10 +48,12 @@ extension View {
     }
 }
 
-/// A window and, for a scroll box, the windows that scroll in it
+/// A window and, for a scroll box, the windows that scroll in it; page, one of the page open in the pane, outside any
+/// scroll box, as Android's
 struct DrawnWindowView: View {
     let session: ScriptWindowsSession
     let drawn: DrawnWindow
+    var page = false
 
     var body: some View {
         let placed = drawn.placed
@@ -58,7 +68,7 @@ struct DrawnWindowView: View {
             }
             .placed(placed.rect)
         } else {
-            WindowContentView(session: session, window: placed.window)
+            WindowContentView(session: session, window: placed.window, page: page)
                 // A window cut by its parent shows the part of it inside: drawn whole, clipped to what shows
                 .frame(width: max(placed.full.w, 0), height: max(placed.full.h, 0))
                 .offset(x: placed.full.x - placed.rect.x, y: placed.full.y - placed.rect.y)
@@ -69,10 +79,11 @@ struct DrawnWindowView: View {
     }
 }
 
-/// What a window shows, by its kind
+/// What a window shows, by its kind; page, as a window of the page open in the pane
 struct WindowContentView: View {
     let session: ScriptWindowsSession
     let window: ScriptWindowInfo
+    var page = false
 
     var body: some View {
         switch window.kind {
@@ -85,7 +96,7 @@ struct WindowContentView: View {
         case WindowKind.commandLine:
             WindowCommandLineView(session: session, name: window.name)
         case WindowKind.mapper:
-            ScriptMapperWindow(window: window)
+            ScriptMapperWindow(window: window, page: page)
         default:
             // A scroll box draws only what is in it
             Color.clear
@@ -193,7 +204,7 @@ struct PaneView: View {
                 .placed(
                     LayoutRect(pane.x, pane.y, pane.w, max((layout.paneWindows.first?.rect.y ?? pane.y) - pane.y, 0)))
             ForEach(DrawnWindow.of(layout.paneWindows), id: \.placed.window.key) { drawn in
-                DrawnWindowView(session: session, drawn: drawn)
+                DrawnWindowView(session: session, drawn: drawn, page: true)
             }
             ForEach(layout.paneFrameTabs, id: \.frame.key) { strip in
                 FrameTabsView(session: session, strip: strip).placed(strip.rect)
