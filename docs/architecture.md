@@ -564,10 +564,8 @@ assertive one's at once.
   0.1 s at 250 rooms and 6.6 s at 2,000, 69 times as long. Android's docs give no figures for its map.
 - `MudletCore/Buttons` lays out what packages add: `ButtonBarLayout` the side of the game area each `ButtonBar` is
   drawn on and its buttons' grid, as Mudlet's are, and a folder's menu; `CommandMenu` the added commands in their
-  submenus; `CommandShortcut` a command's keyboard shortcut as Qt's `QKeySequence` reads it, and whether the app or
-  the system holds that key (`takenByTheApp`). The app's `CommandShortcuts`, in `ButtonBarsView`, is to run each
-  command on its key, as a key on an item of a closed menu does nothing: the first command on a key, and none on one
-  the app holds. Nothing puts `ButtonBarsView` on the game screen yet, so no shortcut runs today.
+  submenus. A command's keyboard shortcut needs nothing of the app: a key pressed on the input line goes to
+  `IEngine.pressKey`, which runs a key binding on it first and the command after, as on the desktop.
 
 ## Game notices and packages
 

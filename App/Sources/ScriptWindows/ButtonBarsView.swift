@@ -6,8 +6,9 @@ import UIKit
 /// `content`, and strips at its sides, as ButtonBarLayout places them. `content` gets what the bars leave, so that
 /// Mudlet's main window is that, as the GUI's bars take their room from its main console. `fitted` is whether the game
 /// screen lays the area out fitted, which decides where a side or floating bar goes. A tap on a button sends
-/// pressButton; the engine's next buttonBars shows what it did. `enabled` is false while no engine can be told. The
-/// area holds the keyboard shortcuts of the commands packages added too (CommandShortcuts).
+/// pressButton; the engine's next buttonBars shows what it did. `enabled` is false while no engine can be told. A
+/// command's keyboard shortcut is the engine's: a key pressed on the input line goes to IEngine.pressKey, which runs
+/// a key binding on it first and the command after, as on the desktop.
 struct ButtonBarsView<Content: View>: View {
     let session: ScriptWindowsSession
     let fitted: Bool
@@ -42,7 +43,6 @@ struct ButtonBarsView<Content: View>: View {
                 }
             }
         }
-        .background { CommandShortcuts(session: session, enabled: enabled) }
     }
 }
 
