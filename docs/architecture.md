@@ -1236,3 +1236,4 @@ the versions filled in until Report a problem has a screen. The game screen is t
 (`-resetForUITests YES`) shows neither, as XCTest ends each run the way a crash does, nor does a UI test's relaunch
 keeping the app's state (`-appRun ended`). The device's start is the kernel's boot time (`LaunchNotices.bootedAt`),
 not one made from the uptime, which stops while the device sleeps.
+
