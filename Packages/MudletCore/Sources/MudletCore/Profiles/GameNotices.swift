@@ -96,9 +96,9 @@ public final class GameAlerts {
         self.games = games
         self.poster = poster
         self.withText = withText
-        precondition(games.waiting == nil, "one GameAlerts to a game list: a second would take the first's place")
+        precondition(games.alerts == nil, "one GameAlerts to a game list: a second would take the first's place")
         _ = notices.appState(away: !games.appActive)
-        games.waiting = { [weak self] in self?.waiting($0) }
+        games.alerts = self
     }
 
     /// The app came to the front (`active`) or left it; coming back takes every notice away.
@@ -113,7 +113,7 @@ public final class GameAlerts {
         if notices.closed(game) { poster.cancelNewText([game]) }
     }
 
-    private func waiting(_ game: OpenGame) {
+    func waiting(_ game: OpenGame) {
         guard
             let show = notices.text(
                 game: game.name, unread: game.unread, latest: game.latestText, attention: game.attention,

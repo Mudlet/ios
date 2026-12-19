@@ -12,7 +12,8 @@ final class GameNotifications: NSObject, GameNotificationPosting {
 
     /// The game a tapped notification is about, for `RootView` to bring to the front; returns whether the game is open.
     /// A tap that launched the app comes before `RootView` has set this and before the engine has reopened its game,
-    /// so it waits, tried again in `gamesChanged()`, until the app leaves the front or another tap takes its place.
+    /// so it waits, tried again in `gamesChanged()`, until the app goes to the background or another tap takes its
+    /// place.
     var opened: ((String) -> Bool)? {
         didSet { gamesChanged() }
     }
@@ -27,15 +28,16 @@ final class GameNotifications: NSObject, GameNotificationPosting {
     /// Whether the app is in front: a tell then makes no sound, as Android's is silent there. Coming back takes away
     /// the tells whose time ran out while the app was suspended or ended, when nothing of it ran to take them.
     var appActive = true {
-        didSet {
-            if appActive {
-                removeExpiredTells()
-            } else if let game = tappedBeforeOpened {
-                // Not to bring it to the front long after, as the player opens it themselves
-                tappedBeforeOpened = nil
-                Self.log.info("A tapped notification's game did not open: \(game, privacy: .private)")
-            }
-        }
+        didSet { if appActive { removeExpiredTells() } }
+    }
+
+    /// The app went to the background: a tap still waiting for its game goes, not to bring the game to the front long
+    /// after, as the player opens it themselves. Not as it is only inactive, as it is on its way to the front at
+    /// launch.
+    func leftForTheBackground() {
+        guard let game = tappedBeforeOpened else { return }
+        tappedBeforeOpened = nil
+        Self.log.notice("A tapped notification's game did not open: \(game, privacy: .private)")
     }
 
     /// The player tapped a notification about `game`.
@@ -46,8 +48,8 @@ final class GameNotifications: NSObject, GameNotificationPosting {
     private var center: UNUserNotificationCenter { .current() }
     private static let log = Logger(subsystem: "org.mudlet.mudlet", category: "Notifications")
 
-    // UNUserNotificationCenter drops a request without a word otherwise; one the player did not allow is logged as info,
-    // not an error, as it is their choice
+    // UNUserNotificationCenter drops a request without a word otherwise; one the player did not allow is logged as
+    // info, not an error, as it is their choice
     private nonisolated static func added(_ error: (any Error)?) {
         guard let error else { return }
         if (error as? UNError)?.code == .notificationsNotAllowed {

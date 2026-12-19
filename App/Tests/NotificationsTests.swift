@@ -73,8 +73,8 @@ import UserNotifications
         #expect(brought == ["Achaea"], "once")
     }
 
-    // A waiting tap goes as another tap is answered or the app leaves the front: the game is never pulled to the front
-    // long after, as the player opens it themselves
+    // A waiting tap goes as another tap is answered or the app goes to the background: the game is never pulled to the
+    // front long after, as the player opens it themselves
     @Test func aWaitingTapGoesAsAnotherIsAnsweredOrTheAppLeaves() {
         let notifications = GameNotifications()
         var open: Set<String> = ["Aardwolf"]
@@ -92,9 +92,16 @@ import UserNotifications
 
         notifications.tapped("Lusternia")
         notifications.appActive = false
+        notifications.gamesChanged()
         open.insert("Lusternia")
         notifications.gamesChanged()
-        #expect(brought == ["Aardwolf"])
+        #expect(brought == ["Aardwolf", "Lusternia"], "inactive, as at launch, still waits")
+
+        notifications.tapped("Imperian")
+        notifications.leftForTheBackground()
+        open.insert("Imperian")
+        notifications.gamesChanged()
+        #expect(brought == ["Aardwolf", "Lusternia"])
     }
 
     @Test func newTextShowsInTheListOnlyWhileTheAppIsNotActive() {

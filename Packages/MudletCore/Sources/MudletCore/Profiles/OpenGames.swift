@@ -56,7 +56,7 @@ public final class OpenGames {
     }
 
     /// Told each time a game the player is not looking at gets a line or asks for attention, for `GameAlerts`
-    var waiting: ((OpenGame) -> Void)?
+    weak var alerts: GameAlerts?
 
     /// `appActive` as the app starts, which may be in the background
     public init(appActive: Bool) {
@@ -148,7 +148,7 @@ public final class OpenGames {
             }
             if !(appActive && front == name) { $0.unread += 1 }
         }
-        if !(appActive && front == name), let game = game(name) { waiting?(game) }
+        if !(appActive && front == name), let game = game(name) { alerts?.waiting(game) }
     }
 
     /// A script changed or deleted a line already shown. It stays counted, as Android's engine counts it.
@@ -177,7 +177,7 @@ public final class OpenGames {
         update(name) {
             if !(appActive && front == name) { $0.attention = true }
         }
-        if !(appActive && front == name), let game = game(name) { waiting?(game) }
+        if !(appActive && front == name), let game = game(name) { alerts?.waiting(game) }
     }
 
     // MARK: What the player does

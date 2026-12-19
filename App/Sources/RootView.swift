@@ -59,6 +59,7 @@ struct RootView: View {
             // Inactive, as under the app switcher, still shows the game, so its lines count as seen
             engine.alerts.appState(active: scenePhase != .background)
             GameNotifications.shared.appActive = scenePhase == .active
+            if scenePhase == .background { GameNotifications.shared.leftForTheBackground() }
         }
         .onAppear {
             GameNotifications.shared.opened = { show($0, fromRight: nil) }

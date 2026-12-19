@@ -42,6 +42,17 @@ import Testing
         _ = alerts
     }
 
+    // A line a script changed or deleted stays counted, as Android's engine counts it, so is no new notice
+    @Test func aChangedLineIsNoNewNotice() {
+        alerts.appState(active: false)
+        games.attention("Achaea")
+        games.line("Achaea", text: "A dragon lands.", isPrompt: false, lineId: 7)
+        let shown = posted.shown.count
+        games.lineUpdated("Achaea", lineId: 7, text: "A red dragon lands.", isPrompt: false, deleted: false)
+        games.cleared("Achaea")
+        #expect(posted.shown.count == shown)
+    }
+
     @Test func nothingWhileTheAppIsInFront() {
         games.attention("Achaea")
         games.line("Achaea", text: "A dragon lands.", isPrompt: false)

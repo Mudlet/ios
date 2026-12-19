@@ -451,17 +451,18 @@ unread count, with its newest line only when the player allows game text on noti
 away. A script's `showNotification()` (`IFrontend.notify`) is a tell. `GameNotificationNames` has the categories,
 Android's channels' ids, and the identifiers, which iOS keeps.
 
-`App/Sources/Notifications/GameNotifications.swift` posts them through `UNUserNotificationCenter`, whose delegate it
-is from launch (`AppDelegate`), so a tap that launches the app reaches the game it names (`opened`, which keeps a tap
-until a screen sets it). A tell is filed under its game (its thread and subtitle), and makes no sound while the app is
-active, as Android's is silent there. One the script gave a time goes after it: it carries its deadline in its
-`userInfo`, as iOS may end the app before then, and the delivered tells past theirs go as the app launches or comes
-back. A game's "new game text" is one notification per game, replaced as its count changes, passive (no sound), and on
-a locked screen that hides previews says only "New text in a game", never the game's text. It is made only while the
-app is in the background (`GameAlerts`); one iOS delivers with the app in front goes to the list if the app is not
-active (Notification Center or a call over it), and nowhere while it is, where the game screen shows the text. Taking a notification away takes it whether or not
-iOS has delivered it yet, so a count the player has come back to never arrives after them. Android's ongoing "Keeping
-3 games connected" notification belongs to its foreground service, which iOS has none of (`docs/divergences.md`).
+`App/Sources/Notifications/GameNotifications.swift` posts them through `UNUserNotificationCenter`, whose delegate it is
+from launch (`AppDelegate`), so a tap that launches the app reaches the game it names (`opened`, which keeps a tap until
+a screen sets it and its game is open). A tell is filed under its game (its thread and subtitle), and makes no sound
+while the app is active, as Android's is silent there. One the script gave a time goes after it: it carries its deadline
+in its `userInfo`, as iOS may end the app before then, and the delivered tells past theirs go as the app launches or
+comes back. A game's "new game text" is one notification per game, replaced as its count changes, passive (no sound),
+and on a locked screen that hides previews says only "New text in a game", never the game's text. It is made only while
+the app is in the background (`GameAlerts`); one iOS delivers with the app in front goes to the list if the app is not
+active (Notification Center or a call over it), and nowhere while it is, where the game screen shows the text. Taking a
+notification away takes it whether or not iOS has delivered it yet, so a count the player has come back to never arrives
+after them. Android's ongoing "Keeping 3 games connected" notification belongs to its foreground service, which iOS has
+none of (`docs/divergences.md`).
 
 `GameAlerts` (beside `GameNotices`) gives `GameNotices` what `OpenGames` counts each time a game gets a line or asks
 for attention while unseen, as Android's engine tells its `EngineNotifications`; `AppEngine` makes it, with the
