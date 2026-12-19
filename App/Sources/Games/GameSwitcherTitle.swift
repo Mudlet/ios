@@ -24,11 +24,14 @@ struct GameSwitcherTitle: View {
     @State private var dragged: Double?
     /// Whether a finger drags, which the system may take away with no end to the drag, as for its own gestures
     @GestureState private var dragging = false
-    /// The title's width, which a drag's points and the names' slide are a share of
+    /// The title's width, at least `leastSlideWidth`, which a drag's points and the names' slide are a share of
     @State private var width = 1.0
 
     /// A drag this fast as the finger lifts is a fling, however short, as on Android
     private static let flingSpeed = 500.0
+    /// The least width a drag is a share of, so a short name's title does not switch at a nudge: about what a phone's
+    /// bar leaves the title
+    private static let leastSlideWidth = 160.0
 
     /// `arrivingFromRight` slides the name in from that side as the title first shows, after a switch by a key
     init(
@@ -65,7 +68,7 @@ struct GameSwitcherTitle: View {
                 .onGeometryChange(for: Double.self) {
                     Double($0.size.width)
                 } action: {
-                    width = max($0, 1)
+                    width = max($0, Self.leastSlideWidth)
                 }
                 .clipped()
                 .contentShape(Rectangle())
@@ -138,11 +141,13 @@ struct GameSwitcherTitle: View {
             .font(.headline)
             .lineLimit(1)
             .offset(x: CGFloat(slide * width))
-            .overlay {
+            // At the name's start, where the title draws it once it is the front game's, and whole: the title's clip
+            // cuts what is past its edge
+            .overlay(alignment: rightToLeft ? .trailing : .leading) {
                 if let beside {
                     Text(verbatim: beside)
                         .font(.headline)
-                        .lineLimit(1)
+                        .fixedSize()
                         .offset(x: CGFloat((slide < 0 ? slide + 1 : slide - 1) * width))
                 }
             }
