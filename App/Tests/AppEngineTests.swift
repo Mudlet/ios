@@ -196,6 +196,7 @@ struct AppEngineTests {
 
         #expect(try engine.openOffline("One") === one)
         #expect(control.front == "One")
+        #expect(engine.openGames.front == "One")
         #expect(control.open.count == 2)
         #expect(one.connection == .connected)
     }

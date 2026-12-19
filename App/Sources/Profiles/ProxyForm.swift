@@ -28,12 +28,9 @@ struct ProxyForm: Hashable {
     /// The port typed: 0 for none, nil for what is no port
     var portNumber: Int? { Self.port(port) }
 
-    /// A number pad types the locale's digits, which Int(_:) does not read
-    static func port(_ text: String, locale: Locale = .autoupdatingCurrent) -> Int? {
-        let typed = text.trimmingCharacters(in: .whitespaces)
-        if typed.isEmpty { return 0 }
-        let number = Int(typed) ?? (try? IntegerFormatStyle<Int>(locale: locale).parseStrategy.parse(typed))
-        guard let number, (1...65535).contains(number) else { return nil }
+    static func port(_ text: String) -> Int? {
+        if text.trimmingCharacters(in: .whitespaces).isEmpty { return 0 }
+        guard let number = readPort(text), (1...65535).contains(number) else { return nil }
         return number
     }
 
@@ -48,4 +45,17 @@ struct ProxyForm: Hashable {
             use: use, host: host.trimmingCharacters(in: .whitespaces), port: portNumber,
             user: user.trimmingCharacters(in: .whitespaces))
     }
+}
+
+/// A port as typed, in any script's decimal digits, as the region's keyboard gives them; nil for anything else. Read
+/// digit by digit: a number parse takes the number at the start of "4000x" or "23.9" and drops the rest
+func readPort(_ text: String) -> Int? {
+    let scalars = text.trimmingCharacters(in: .whitespaces).unicodeScalars
+    guard (1...5).contains(scalars.count) else { return nil }
+    var port = 0
+    for scalar in scalars {
+        guard scalar.properties.numericType == .decimal, let digit = scalar.properties.numericValue else { return nil }
+        port = port * 10 + Int(digit)
+    }
+    return port
 }

@@ -39,7 +39,7 @@ struct ProxyFormTests {
         var form = ProxyForm()
         #expect(!form.hostMissing)
         #expect(!form.portWrong)
-        for wrong in ["0", "65536", "-1", "port"] {
+        for wrong in ["0", "65536", "-1", "port", "1080x", "23.9", "1,080"] {
             form.port = wrong
             #expect(form.portWrong, "\(wrong)")
             #expect(form.proxy == nil, "\(wrong)")
@@ -55,10 +55,9 @@ struct ProxyFormTests {
         #expect(form.differs(from: held))
     }
 
-    @Test func aPortInTheLocalesDigitsIsRead() {
-        let arabic = Locale(identifier: "ar-EG")
-        #expect(ProxyForm.port("\u{0661}\u{0660}\u{0668}\u{0660}", locale: arabic) == 1080)
-        #expect(ProxyForm.port("1080", locale: arabic) == 1080)
-        #expect(ProxyForm.port("\u{0660}", locale: arabic) == nil)
+    @Test func aPortInAnyScriptsDigitsIsRead() {
+        #expect(ProxyForm.port("\u{0661}\u{0660}\u{0668}\u{0660}") == 1080)
+        #expect(ProxyForm.port("1080") == 1080)
+        #expect(ProxyForm.port("\u{0660}") == nil)
     }
 }

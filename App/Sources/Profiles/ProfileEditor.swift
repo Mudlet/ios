@@ -45,20 +45,8 @@ struct ProfileEditor: View {
         return nil
     }
 
-    /// The port as typed, in any script's decimal digits, as the region's keyboard gives them; 0 for anything else.
-    /// Read digit by digit: a number parse takes the number at the start of "4000x" or "23.9" and drops the rest
-    private var typedPort: Int {
-        let scalars = portText.trimmingCharacters(in: .whitespaces).unicodeScalars
-        guard (1...5).contains(scalars.count) else { return 0 }
-        var port = 0
-        for scalar in scalars {
-            guard scalar.properties.numericType == .decimal, let digit = scalar.properties.numericValue else {
-                return 0
-            }
-            port = port * 10 + Int(digit)
-        }
-        return port
-    }
+    /// The port as typed; 0 for anything else
+    private var typedPort: Int { readPort(portText) ?? 0 }
 
     /// Why an edited proxy cannot be saved: Mudlet would refuse it
     private var proxyProblem: String? {
@@ -192,6 +180,7 @@ struct ProfileEditor: View {
                             Text(.editorOpenOffline)
                         }
                         .disabled(unsaved && !canSave)
+                        .accessibilityHint(Text(verbatim: unsaved ? saveProblem ?? proxyProblem ?? "" : ""))
                     } footer: {
                         Text(.editorOpenOfflineFooter)
                     }
