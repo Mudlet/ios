@@ -721,6 +721,54 @@
         }
       }
     },
+    "calloutAnnouncement" : {
+      "comment" : "What VoiceOver says as a feature callout appears: the first value is its title (such as calloutSwitchGamesTitle), the second its text",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@. %2$@"
+          }
+        }
+      }
+    },
+    "calloutGotIt" : {
+      "comment" : "The button on a feature callout, a short note pointing out a control, that closes it for good",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Got it"
+          }
+        }
+      }
+    },
+    "calloutSwitchGames" : {
+      "comment" : "The text of the callout titled calloutSwitchGamesTitle, at the game's name. Ctrl+Tab is the key on a hardware keyboard",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Swipe the game's name sideways to bring another open game to the front. With a keyboard, Ctrl+Tab does it too."
+          }
+        }
+      }
+    },
+    "calloutSwitchGamesTitle" : {
+      "comment" : "The title of the callout at the game's name, once two games are open",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Switch between your games"
+          }
+        }
+      }
+    },
     "cancel" : {
       "comment" : "The button that closes a sheet without saving",
       "extractionState" : "manual",

@@ -1,0 +1,71 @@
+import XCTest
+
+/// A feature callout over the notices gallery's stand-in for the game's name (`-noticesGallery YES`): shown once its
+/// control settles, screenshot and audited, and never again once Got it is tapped.
+final class FeatureCalloutUITests: XCTestCase {
+    override func setUpWithError() throws {
+        continueAfterFailure = false
+    }
+
+    @MainActor
+    func testACalloutShowsAndGotItEndsItForGood() throws {
+        let app = launch(["-resetForUITests", "YES"])
+        let title = app.staticTexts["Switch between your games"]
+        XCTAssertTrue(title.waitForExistence(timeout: 30))
+        try check(app, named: "callout")
+        app.buttons["Got it"].tap()
+        XCTAssertTrue(title.waitForNonExistence(timeout: 10))
+
+        app.terminate()
+        let again = launch()
+        XCTAssertTrue(again.staticTexts["Achaea"].waitForExistence(timeout: 30))
+        XCTAssertFalse(again.staticTexts["Switch between your games"].waitForExistence(timeout: 5))
+    }
+
+    @MainActor
+    func testACalloutAtTheLargestTextSize() throws {
+        let app = launch(
+            [
+                "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL", "-resetForUITests",
+                "YES",
+            ])
+        XCTAssertTrue(app.buttons["Got it"].waitForExistence(timeout: 30))
+        try check(app, named: "callout-largest-text")
+    }
+
+    @MainActor
+    func testACalloutInDoubleLengthStringsAndRightToLeft() throws {
+        let app = launch([
+            "-NSDoubleLocalizedStrings", "YES", "-AppleTextDirection", "YES", "-NSForceRightToLeftWritingDirection",
+            "YES", "-resetForUITests", "YES",
+        ])
+        XCTAssertTrue(app.popovers.firstMatch.waitForExistence(timeout: 30))
+        try check(app, named: "callout-double-length-right-to-left")
+    }
+
+    @MainActor
+    private func launch(_ arguments: [String] = []) -> XCUIApplication {
+        let app = XCUIApplication()
+        app.launchArguments += ["-noticesGallery", "YES"] + arguments
+        app.launch()
+        return app
+    }
+
+    @MainActor
+    private func check(_ app: XCUIApplication, named name: String) throws {
+        let screenshot = XCTAttachment(screenshot: app.screenshot())
+        screenshot.name = name
+        screenshot.lifetime = .keepAlways
+        add(screenshot)
+        // The callout alone: the gallery's stand-in under it is no screen of the app's
+        let callout = app.popovers.firstMatch.frame
+        try app.performAccessibilityAudit { issue in
+            let inCallout = issue.element.map { callout.contains(CGPoint(x: $0.frame.midX, y: $0.frame.midY)) }
+            let ignored = inCallout != true
+            print(
+                "audit: \(ignored ? "ignored" : "FOUND") \(issue.compactDescription) on",
+                issue.element.map { "\($0.elementType.rawValue) '\($0.label)' \($0.frame)" } ?? "no element")
+            return ignored
+        }
+    }
+}

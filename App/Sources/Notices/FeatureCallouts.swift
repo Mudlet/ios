@@ -1,0 +1,140 @@
+import MudletCore
+import SwiftUI
+
+/// A part of the UI a callout points out. The raw value names what is stored of it, so it is never renamed.
+enum Feature: String, CaseIterable {
+    /// Swiping the game's name, or Ctrl+Tab, to switch games, once two are open
+    case gameSwitching
+
+    var title: LocalizedStringResource {
+        switch self {
+        case .gameSwitching: .calloutSwitchGamesTitle
+        }
+    }
+
+    var body: LocalizedStringResource {
+        switch self {
+        case .gameSwitching: .calloutSwitchGames
+        }
+    }
+}
+
+/// The app's feature callouts under desktop Mudlet's rules (`CalloutRules`), kept in `UserDefaults` (`StoredCallouts`).
+/// One session is the app's run; one callout shows at a time.
+@MainActor @Observable
+final class FeatureCallouts {
+    static let shared = FeatureCallouts(defaults: .standard)
+
+    /// The callout on the screen, or nil
+    private(set) var showing: Feature?
+    /// Dismissed in this run, so a callout showing closes wherever the player reaches its feature
+    private(set) var dismissedNow: Set<Feature> = []
+
+    private let stored: StoredCallouts
+    private let rules: CalloutRules
+
+    /// A UI test's run (`-resetForUITests YES`) starts with every callout never shown, and not dismissed
+    init(defaults: UserDefaults) {
+        stored = StoredCallouts(store: defaults)
+        if defaults.bool(forKey: "resetForUITests") {
+            stored.reset(Feature.allCases.map(\.rawValue), dismissed: false)
+        }
+        rules = CalloutRules(store: stored)
+    }
+
+    /// The player reached feature another way than its callout: it never shows again, and closes if it shows.
+    func dismiss(_ feature: Feature) {
+        rules.dismiss(feature.rawValue)
+        dismissedNow.insert(feature)
+    }
+
+    func dismissed(_ feature: Feature) -> Bool { dismissedNow.contains(feature) || rules.dismissed(feature.rawValue) }
+
+    /// Whether nothing else shows, so that feature's callout may
+    func free(for feature: Feature) -> Bool { showing == nil || showing == feature }
+
+    /// feature's callout appears, if the rules let it: an appearance is spent only once it is on the screen
+    func appear(_ feature: Feature) -> Bool {
+        guard rules.appear(feature.rawValue) else { return false }
+        showing = feature
+        return true
+    }
+
+    func gone(_ feature: Feature) {
+        rules.gone(feature.rawValue)
+        if showing == feature { showing = nil }
+    }
+}
+
+extension EnvironmentValues {
+    /// Whether callouts wait: while the game screen's tour, or something more urgent over the screen, shows
+    @Entry var calloutsHeld = false
+}
+
+/// A callout, its title, text and Got it, at the control it points out, as desktop Mudlet's TFeatureCallout: a popover
+/// that stays until it is dealt with. It shows while wanted, once the control has settled, unless `calloutsHeld`, and
+/// as `FeatureCallouts`' rules allow; VoiceOver says it as it appears. Got it dismisses it for good, as
+/// `FeatureCallouts.dismiss` does wherever the player reaches the feature; a tap elsewhere only hides it, until a later
+/// run.
+struct FeatureCallout: ViewModifier {
+    let feature: Feature
+    let wanted: Bool
+    let callouts: FeatureCallouts
+
+    @Environment(\.calloutsHeld) private var held
+    @State private var presented = false
+
+    private var due: Bool {
+        wanted && !held && callouts.free(for: feature) && !callouts.dismissed(feature)
+    }
+
+    func body(content: Content) -> some View {
+        content
+            .task(id: due) {
+                guard due, !presented else { return }
+                // As desktop's, for the control to settle where it stays
+                try? await Task.sleep(for: .milliseconds(800))
+                guard !Task.isCancelled, callouts.appear(feature) else { return }
+                AccessibilityNotification.Announcement(
+                    String(
+                        localized: .calloutAnnouncement(
+                            String(localized: feature.title), String(localized: feature.body)))
+                ).post()
+                presented = true
+            }
+            .onChange(of: due) { _, isDue in
+                if !isDue && presented { presented = false }
+            }
+            .popover(isPresented: $presented) {
+                VStack(alignment: .leading, spacing: 8) {
+                    Text(feature.title)
+                        .font(.headline)
+                        .accessibilityAddTraits(.isHeader)
+                    Text(feature.body)
+                    HStack {
+                        Spacer()
+                        Button {
+                            callouts.dismiss(feature)
+                            presented = false
+                        } label: {
+                            Text(.calloutGotIt)
+                        }
+                    }
+                }
+                .fixedSize(horizontal: false, vertical: true)
+                .padding()
+                .frame(idealWidth: 360, maxWidth: 420)
+                .presentationCompactAdaptation(.popover)
+            }
+            .onChange(of: presented) { _, isPresented in
+                if !isPresented { callouts.gone(feature) }
+            }
+    }
+}
+
+extension View {
+    /// Points out feature at this control while wanted (`FeatureCallout`).
+    func featureCallout(_ feature: Feature, wanted: Bool, callouts: FeatureCallouts = .shared) -> some View {
+        modifier(FeatureCallout(feature: feature, wanted: wanted, callouts: callouts))
+    }
+}

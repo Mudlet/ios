@@ -26,6 +26,8 @@ struct MudletApp: App {
                 #if DEBUG
                     if let name = UITestScreens.requested {
                         UITestScreens.Host(name: name)
+                    } else if UserDefaults.standard.bool(forKey: "noticesGallery") {
+                        NoticesGallery()
                     } else {
                         RootView()
                     }
