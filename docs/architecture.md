@@ -529,6 +529,21 @@ assertive one's at once.
   through no locked room or exit, `findRooms`' order, the edits, and the app's map (`setAppMapSize`, `appMap`) drawn
   as a PNG of squares and lines with its `MapViewInfo`, moved, zoomed and centred as asked. `FakeEngine.map` turns it
   on; the mapper window's map is not modelled.
+- Big MUDs' maps have 20,000 to 50,000 rooms. libmudlet lays them out, draws them and searches them; what of them
+  comes here takes only as long as there are rooms, which `MapScaleTests` and `FakeMapScaleTests` hold at 10,000 rooms
+  and 80,000 by the ratio of the thread's CPU time (under 24 for 8 times the rooms, where their square is 64), as
+  `LabelStyleTests` does. On a Linux runner, in a debug build, the least of five runs:
+
+  | What | 10,000 rooms | 80,000 rooms | Ratio |
+  | --- | --- | --- | --- |
+  | `MapMoves`: a frame of all of them, a move and 20 taps (`roomAt`) | 21 ms | 177 ms | 8.3 |
+  | `MapMover`: two frames of all of them, the second as the first | 7 ms | 66 ms | 9.4 |
+  | `RoomSearch`: `roomAreas` and `matchRange` over results of all of them | 5.5 ms | 46 ms | 8.4 |
+  | `FakeMap.find`, every room found | 45 ms | 420 ms | 9.4 |
+  | `FakeMapSession`: a frame, most of it its PNG | 38 ms | 165 ms | 4.3 |
+
+  `FakeMap.find` walks the map once for all the rooms it finds (`stepsToAll`): a walk for each (`steps(to:)`) took
+  0.1 s at 250 rooms and 6.6 s at 2,000, 69 times as long. Android's docs give no figures for its map.
 - `MudletCore/Buttons` lays out what packages add: `ButtonBarLayout` the side of the game area each `ButtonBar` is
   drawn on and its buttons' grid, as Mudlet's are, and a folder's menu; `CommandMenu` the added commands in their
   submenus.

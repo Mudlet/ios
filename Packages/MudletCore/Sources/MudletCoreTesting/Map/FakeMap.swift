@@ -111,6 +111,26 @@ public struct FakeMap: Sendable {
         return nil
     }
 
+    /// The fewest exits from the player's room to each room there is a way to, as steps(to:) counts them: one walk of
+    /// the map for all the rooms a search finds, where steps(to:) walks it again for each
+    func stepsToAll() -> [Int: Int] {
+        guard rooms[player] != nil else { return [:] }
+        var steps = [player: 0]
+        var queue = [player]
+        var next = 0
+        while next < queue.count {
+            let at = queue[next]
+            next += 1
+            guard let here = rooms[at], let far = steps[at] else { continue }
+            for (direction, to) in here.exits where steps[to] == nil && !here.lockedExits.contains(direction) {
+                guard let there = rooms[to], !there.locked else { continue }
+                steps[to] = far + 1
+                queue.append(to)
+            }
+        }
+        return steps
+    }
+
     /// As IEngine.findRooms: the name the text, then names that begin with it, then those that hold it, ignoring case,
     /// and the room whose id it is; within each the rooms of the player's area, then the fewest steps, then by name
     /// and id
@@ -125,14 +145,17 @@ public struct FakeMap: Sendable {
             case .contains: 2
             }
         }
+        let wantedId = Int(wanted).flatMap { String($0) == wanted ? $0 : nil }
+        let wantedLower = wanted.lowercased()
         var found: [RoomMatch] = []
+        var steps: [Int: Int]?
         for room in rooms.values {
             let match: RoomMatch.Match?
-            if String(room.id) == wanted {
+            if room.id == wantedId {
                 match = .id
             } else if room.name.caseInsensitiveCompare(wanted) == .orderedSame {
                 match = .exact
-            } else if room.name.lowercased().hasPrefix(wanted.lowercased()) {
+            } else if room.name.lowercased().hasPrefix(wantedLower) {
                 match = .prefix
             } else if room.name.range(of: wanted, options: .caseInsensitive) != nil {
                 match = .contains
@@ -140,7 +163,8 @@ public struct FakeMap: Sendable {
                 match = nil
             }
             guard let match else { continue }
-            found.append(RoomMatch(id: room.id, name: room.name, areaId: room.area, area: areas[room.area] ?? "", match: match, steps: steps(to: room.id)))
+            if steps == nil { steps = stepsToAll() }
+            found.append(RoomMatch(id: room.id, name: room.name, areaId: room.area, area: areas[room.area] ?? "", match: match, steps: steps?[room.id] ?? -1))
         }
         found.sort { a, b in
             if rank(a.match) != rank(b.match) { return rank(a.match) < rank(b.match) }

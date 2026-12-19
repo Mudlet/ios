@@ -44,6 +44,25 @@ import Testing
         #expect(FakeMap.demo.find(" ").rooms.isEmpty)
     }
 
+    @Test func aSearchsStepsAreEachRoomsOwnThroughLockedRoomsAndExits() {
+        var map = FakeMapScaleTests.grid(400)
+        // The player's room locked, which a walk starts from all the same, and others locked, and exits
+        for id in map.rooms.keys {
+            if id == 1 || id % 7 == 0 { map.rooms[id]?.locked = true }
+            if id % 5 == 0 { map.rooms[id]?.lockedExits = ["e", "n"] }
+        }
+        map.rooms[2]?.exits["out"] = 300
+        var checked = Set<Int>()
+        for id in map.rooms.keys {
+            for room in map.find("Road \(id)").rooms {
+                #expect(room.steps == map.steps(to: room.id), "room \(room.id)")
+                checked.insert(room.id)
+            }
+        }
+        #expect(checked.count == 400)
+        #expect(map.find("Road 14").rooms.first?.steps == -1)
+    }
+
     @Test func aRoomsDetailsNameItsExitsInMudletsOrder() throws {
         let hall = try engine.roomInfo(1)
         #expect(hall.name == "Great Hall")
