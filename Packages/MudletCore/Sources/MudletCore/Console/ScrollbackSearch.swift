@@ -22,7 +22,7 @@ public enum ScrollbackSearch {
     public static func nextMatchingLine(_ texts: [String], query: String, from: Int, up: Bool) -> Int? {
         if query.isEmpty { return nil }
         let wanted = KotlinText.folded(query.utf16)
-        func holds(_ i: Int) -> Bool { KotlinText.index(KotlinText.folded(texts[i].utf16), of: wanted, from: 0) >= 0 }
+        func holds(_ i: Int) -> Bool { (0..<texts[i].utf16.count).contains { KotlinText.index(KotlinText.folded(texts[i].utf16), of: wanted, from: $0) == $0 } }
         if up {
             return stride(from: min(from, texts.count) - 1, through: 0, by: -1).first(where: holds)
         }
