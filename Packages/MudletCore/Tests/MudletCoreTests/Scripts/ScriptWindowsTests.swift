@@ -23,6 +23,15 @@ private func names(_ state: ScriptWindows) -> [String] { state.windows.map(\.nam
 
 // Which packages' interfaces are drawn on a phone: Android's PackageUiTest
 @Suite struct PackageInterfacesTests {
+    @Test func aMapperAPackageMadeStaysWithWhatHoldsIt() {
+        let state = ScriptWindows(windows: [
+            window("frame", WindowKind.label, packages: ["GUI"], mobile: false),
+            window("map", WindowKind.mapper, parent: "frame", parentKind: WindowKind.label, packages: ["GUI"], mobile: false),
+            window("chat", parent: "frame", parentKind: WindowKind.label, packages: ["GUI"], mobile: false),
+        ])
+        #expect(state.drawn(shownAnyway: []).windows.map(\.name) == ["frame", "map"])
+    }
+
     @Test func anUndeclaredPackagesWindowsAreLeftOutAndTheRestDrawn() {
         let state = ScriptWindows(windows: [
             window("hp", WindowKind.label, packages: ["GUI"], mobile: false),

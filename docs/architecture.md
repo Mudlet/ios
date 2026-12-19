@@ -375,7 +375,10 @@ console and the windows in the game area's points (Android's `WindowLayout.kt`):
 as on the desktop, docks beside it; stacked, the top and bottom borders above and below a console as wide as the screen
 and the sides' consoles and maps as pages; with what to tell Mudlet (`mainWindowSize`, `placements`, `device`) as though
 every window were drawn. `CharWidth` narrows Mudlet's character width down from the grids `mainArea` gives, which sets
-the scale. Unlike Android's, a scroll box's content is not capped: SwiftUI has no limit like Compose's `Constraints`.
+the scale. Unlike Android's, a scroll box's content is not capped: SwiftUI has no limit like Compose's `Constraints`;
+and two fixes are here ahead of Android's: stacked, Mudlet's main window is the area in landscape whichever way it is
+turned, where Android's swaps its sides; and a mapper a package made stays though its package declares no fit for a
+phone, as the frame holding it does, unless it is the starter UI's, standing aside.
 `ScriptWindowsSession` is the game screen's model of them (Android's `ScriptWindowsClient`): the app's `IFrontend`
 passes on `windows`, `windowText`, `mainArea`, `windowCommandLine`, `buttonBars`, `commands` and `keyBindings`, and the
 screen calls it for what the player does: the main window's size and device and the user windows' places, sent only

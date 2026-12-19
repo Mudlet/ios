@@ -343,7 +343,10 @@ private struct Builder {
             }
             pane = console
             pages += docks
-            mainWindowSize = scale.map { Size(width: max(Int((area.h / $0).rounded()), 1), height: max(Int((area.w / $0).rounded()), 1)) }
+            // The area as it would be in landscape, whichever way it is turned
+            let long = max(area.w, area.h)
+            let short = min(area.w, area.h)
+            mainWindowSize = scale.map { Size(width: max(Int((long / $0).rounded()), 1), height: max(Int((short / $0).rounded()), 1)) }
         }
 
         // openMapWidget()'s map, a dock the main window's size, is a page in either layout
@@ -368,9 +371,9 @@ private struct Builder {
 
         // An MXP frame's tabs go above the page in front, as tall as Mudlet's scaled but never less than a header, and
         // no higher than the page may show
-        let clips = clips
         let headerHeight = area.headerHeight
-        func tabsAbove(_ p: PlacedWindow) -> FrameTabStrip? {
+        // Clips read only once the pane's windows are placed: a tab strip in a page is held under what the page shows
+        func tabsAbove(_ p: PlacedWindow, _ clips: [WindowKey: LayoutRect]) -> FrameTabStrip? {
             guard let (frame, tabs) = headerShowing(p.window) else { return nil }
             let height = Double(p.window.geometry.height)
             let h = max(headerHeight, height > 0 ? WindowLayoutLimits.frameTabsHeight * p.full.h / height : WindowLayoutLimits.frameTabsHeight)
@@ -391,14 +394,15 @@ private struct Builder {
             var paneClips = self.clips
             tree.placeChildren(selected, content, content, &paneWindows, &paneClips)
             self.clips = paneClips
-            paneFrameTabs += paneWindows.dropFirst().compactMap(tabsAbove)
+            paneFrameTabs += paneWindows.dropFirst().compactMap { tabsAbove($0, paneClips) }
         }
 
+        let clips = clips
         return WindowLayout(
             fitted: area.fitted, scale: scale, mainWindowSize: mainWindowSize, console: console,
             main: area.fitted ? pane : whole, windows: placed, dockHeaders: headers, pages: pages,
             pane: selected != nil ? pane : nil, paneWindows: paneWindows, placements: placements,
-            frameTabs: placed.compactMap(tabsAbove), paneFrameTabs: paneFrameTabs, selectedPage: selected?.key)
+            frameTabs: placed.compactMap { tabsAbove($0, clips) }, paneFrameTabs: paneFrameTabs, selectedPage: selected?.key)
     }
 
     private static func textRect(_ area: MainArea) -> LayoutRect? {
