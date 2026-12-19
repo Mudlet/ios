@@ -51,8 +51,6 @@ struct MovementPad: View {
             case .swipe: SwipeStrip(diagonals: diagonals, onWalk: onWalk)
             }
         }
-        // West stays on the left, as on a map, in a language written from the right too
-        .environment(\.layoutDirection, .leftToRight)
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("movementPad")
     }
@@ -125,6 +123,8 @@ private struct ClassicKeys: View {
                 }
             }
         }
+        // West stays on the left, as on a map, in a language written from the right too
+        .environment(\.layoutDirection, .leftToRight)
     }
 }
 
@@ -143,13 +143,6 @@ private struct SwipeStrip: View {
         let ways = MovementPadLayout.listed(diagonals: diagonals.on)
         RoundedRectangle(cornerRadius: 12)
             .fill(.fill.tertiary)
-            .overlay {
-                Text(.movementPadSwipe)
-                    .font(.footnote)
-                    .foregroundStyle(.secondary)
-                    .multilineTextAlignment(.center)
-                    .padding(4)
-            }
             .frame(width: side * 5, height: side * 2)
             .contentShape(Rectangle())
             .gesture(
@@ -161,6 +154,17 @@ private struct SwipeStrip: View {
                         if let way { onWalk(way) } else { listing = true }
                     }
             )
+            // A swipe to the left walks west in a language written from the right too; the footnote over it is
+            // laid out in the language's own direction
+            .environment(\.layoutDirection, .leftToRight)
+            .overlay {
+                Text(.movementPadSwipe)
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+                    .multilineTextAlignment(.center)
+                    .padding(4)
+                    .allowsHitTesting(false)
+            }
             .confirmationDialog(Text(.movementPadWays), isPresented: $listing) {
                 ForEach(ways, id: \.self) { key in
                     Button {
