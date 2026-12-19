@@ -88,6 +88,20 @@ struct AppEngineTests {
         #expect(control.front == "Alpha")
     }
 
+    @Test func aScriptsGagOrClearReachesTheSwitchersNewestText() throws {
+        let engine = try makeEngine()
+        try engine.save(Profile(name: "Alpha", host: "fake.example", port: 4001), password: nil)
+        try engine.connect("Alpha")
+        let alpha = try #require(engine.game("Alpha"))
+        alpha.line("A rat arrives.", runs: [], isPrompt: false, time: 0, lineId: 7)
+        alpha.line("A cat leaves.", runs: [], isPrompt: false, time: 0, lineId: 8)
+        #expect(engine.openGames.game("Alpha")?.latestText == "A cat leaves.")
+        alpha.lineUpdated(8, text: "", runs: [], isPrompt: false, deleted: true)
+        #expect(engine.openGames.game("Alpha")?.latestText == "A rat arrives.", "a gagged line is not the newest")
+        alpha.cleared()
+        #expect(engine.openGames.game("Alpha")?.latestText == "")
+    }
+
     @Test func closingTheFrontGameBringsTheOneToItsRight_inTheEngineToo() throws {
         let engine = try makeEngine()
         let control = try #require(engine.control as? FakeEngineControl)

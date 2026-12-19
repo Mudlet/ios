@@ -110,7 +110,7 @@ final class GameSession: IFrontend {
         lines.append(ConsoleLine(id: linesAdded, text: text, runs: runs, isPrompt: isPrompt, lineId: lineId))
         linesAdded += 1
         onLine?(text)
-        openGames?.line(name, text: text, isPrompt: isPrompt)
+        openGames?.line(name, text: text, isPrompt: isPrompt, lineId: lineId)
         speak(text, lineId: lineId)
     }
 
@@ -164,6 +164,8 @@ final class GameSession: IFrontend {
     }
 
     func lineUpdated(_ lineId: Int64, text: String, runs: [ColorRun], isPrompt: Bool, deleted: Bool) {
+        // Before the guard: the switcher keeps lines the console has already let go
+        openGames?.lineUpdated(name, lineId: lineId, text: text, isPrompt: isPrompt, deleted: deleted)
         guard lineId != 0, let at = lines.lastIndex(where: { $0.lineId == lineId }) else { return }
         if deleted {
             lines.remove(at: at)
@@ -187,6 +189,7 @@ final class GameSession: IFrontend {
     }
 
     func cleared() {
+        openGames?.cleared(name)
         lines.removeAll()
         tailLine = nil
         clears += 1
