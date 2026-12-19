@@ -111,7 +111,7 @@ struct GameView: View {
                     arrivingFromRight: navigation.arrival?.name == game.name ? navigation.arrival?.fromRight : nil,
                     showGames: navigation.showGames, scriptsStopped: game.scriptsStopped,
                     reconnect: { game.reconnect(to: profile) },
-                    disconnect: game.connection == .disconnected ? nil : { game.disconnect() },
+                    disconnect: game.connectionState.canDisconnect ? { game.disconnect() } : nil,
                     switchTo: navigation.show, onArrived: navigation.arrived
                 )
             }
@@ -225,12 +225,13 @@ struct GameView: View {
         .onAppear {
             game.readSettings()
             announceWhileVoiceOverRuns()
-            heardConnection = connectionState
-            if let text = game.appeared(state: game.statuses["connection"] == nil ? nil : connectionState) {
+            heardConnection = game.connectionState
+            if let text = game.appeared(state: game.statuses["connection"] == nil ? nil : game.connectionState) {
                 GameSession.post(text, assertive: false)
             }
         }
-        .onChange(of: connectionState) { _, now in
+        // The game's own status rather than `OpenGames`', which would draw the screen again for every line of every game
+        .onChange(of: game.connectionState) { _, now in
             if let text = GameSwitcherText.connectionAnnouncement(
                 name: game.name, was: heardConnection, now: now, bannerShown: game.banner != nil)
             {
@@ -421,12 +422,6 @@ struct GameView: View {
     private func jumpToNewest(_ proxy: ScrollViewProxy) {
         scrollToNewest(proxy)
         unseen = 0
-    }
-
-    /// The game's connection as its title words it, from the game's own status rather than `OpenGames`, which would
-    /// draw the screen again for every line of every game
-    private var connectionState: ConnectionState {
-        .of(engineAttached: true, connection: game.statuses["connection"].flatMap { $0.isEmpty ? nil : $0 })
     }
 
     private func scrollToNewest(_ proxy: ScrollViewProxy) {

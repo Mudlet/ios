@@ -189,7 +189,7 @@ final class GameSession: IFrontend {
     /// The connection as the player sees it, through Mudlet's own reconnecting and retrying
     var connectionState: ConnectionState {
         watch.state(
-            connection: statuses["connection"], autoReconnect: autoReconnect(),
+            connection: statuses["connection"].flatMap { $0.isEmpty ? nil : $0 }, autoReconnect: autoReconnect(),
             certificateRefused: refusedCertificate != nil)
     }
 
