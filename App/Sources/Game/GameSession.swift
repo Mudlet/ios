@@ -268,6 +268,8 @@ final class GameSession: IFrontend {
         // Before the guard: the switcher keeps lines the console has already let go
         openGames?.lineUpdated(name, lineId: lineId, text: text, isPrompt: isPrompt, deleted: deleted)
         guard lineId != 0, let at = lines.lastIndex(where: { $0.lineId == lineId }) else { return }
+        // Removed, not kept empty as LineUpdates keeps it: the console finds each line by its `id`, which the others
+        // keep, SearchedLines gives the gap its number, and Jump to newest counts by linesAdded
         if deleted {
             lines.remove(at: at)
         } else {

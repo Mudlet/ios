@@ -1009,17 +1009,17 @@ only as long as the app runs, and every game is the fake one.
   hardware keyboard walk the input history (MudletCore's `HistoryPosition`), newest first, and back to what was being
   typed. The console keeps the game's newest lines, as many as its Scrollback length allows on this device
   (`ScrollbackTrim`), each with its number since the game opened (`ConsoleLine.id`, under `GameSession.linesAdded`), so
-  a search and a script's edit of a line keep to their lines as the oldest are dropped. It follows the newest line until
-  the player scrolls back; then a button counts the lines that came since (by `linesAdded`, as the count kept stays the
-  same once lines are dropped) and jumps to the newest (⌘↓, which the input line passes on, as its field would take it
-  as the end of its text), its fill see-through over the text at rest and opaque while the player is at it, VoiceOver
-  runs or Reduce Transparency is on (`SeeThroughButtonStyle`, MudletCore's `SeeThrough`, Android's `SeeThrough.kt`).
-  The title holds
-  the game's name with its connection's state under it, read as one heading, kept to the bar's height at the largest
-  text sizes with a long press showing it large, and switches games ("Several games at once"). Its menu has Reconnect,
-  Disconnect and Games…, and so does the app's Game menu (`GameCommands`), with desktop Mudlet's macOS keys ⌘R and ⌘D
-  (MudletCore's `GameShortcuts`) and the switcher's: a key on an item of the toolbar's menu works only while that menu
-  is open.
+  a search and a script's edit of a line keep to their lines as the oldest are dropped, or as a script deletes one,
+  which the console removes, where `LineUpdates` keeps it empty, as it finds each line by its `id`. It follows the
+  newest line until the player scrolls back; then a button counts the lines that came since (by `linesAdded`, as the
+  count kept stays the same once lines are dropped) and jumps to the newest (⌘↓, which the input line passes on, as its
+  field would take it as the end of its text), its fill see-through over the text at rest and opaque while the player is
+  at it, VoiceOver runs or Reduce Transparency is on (`SeeThroughButtonStyle`, MudletCore's `SeeThrough`, Android's
+  `SeeThrough.kt`). The title holds the game's name with its connection's state under it, read as one heading, kept to
+  the bar's height at the largest text sizes with a long press showing it large, and switches games ("Several games at
+  once"). Its menu has Reconnect, Disconnect and Games…, and so does the app's Game menu (`GameCommands`), with desktop
+  Mudlet's macOS keys ⌘R and ⌘D (MudletCore's `GameShortcuts`) and the switcher's: a key on an item of the toolbar's
+  menu works only while that menu is open.
 - The status `connection` (`Connection`) drives the banner under the title (`ConnectionBanner.after`), as on Android:
   a connection that ends without the player's Disconnect shows "Connection to … lost." with Reconnect, a connect that
   ends before it connected says what may be wrong for a player new to these games, and an `error: …` shows the
