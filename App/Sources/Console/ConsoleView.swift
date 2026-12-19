@@ -26,8 +26,13 @@ struct ConsoleView: View {
     @State private var unseen = 0
     @State private var pinchFrom: Int?
     @State private var consoleSize = CGSize.zero
+    @State private var scroll = ScrollPosition()
+    @State private var wheel = ConsoleWheel()
+    @State private var wheelRoom: WheelRoom?
 
     private static let sidePadding: CGFloat = 16
+    // How near the bottom still counts as at it, and following new text
+    private static let bottomSlack: CGFloat = 24
     // The keyboard and a pinch resize the console in many small steps: only where it comes to rest goes to the game
     private static let screenSizeSettle = Duration.milliseconds(200)
 
@@ -54,11 +59,18 @@ struct ConsoleView: View {
             // which keep the system's colours
             .background { Color(colors.background).ignoresSafeArea(edges: .horizontal) }
             .defaultScrollAnchor(.bottom)
+            .scrollPosition($scroll)
+            .onScrollGeometryChange(for: WheelRoom.self) {
+                WheelRoom($0)
+            } action: { _, room in
+                wheelRoom = room
+            }
+            .gesture(ConsoleWheelScroll { notches, shift, control in turned(notches, shift: shift, control: control) })
             .onScrollGeometryChange(for: Bool.self) { geometry in
                 // Text that fits the view is all at the bottom, wherever the offset puts it: on a short console the
                 // offset read as scrolled back, and Jump to newest showed over text all in view
                 geometry.contentSize.height <= geometry.visibleRect.height
-                    || geometry.visibleRect.maxY >= geometry.contentSize.height - 24
+                    || geometry.visibleRect.maxY >= geometry.contentSize.height - Self.bottomSlack
             } action: { _, bottom in
                 atBottom = bottom
                 if bottom { unseen = 0 }
@@ -120,6 +132,24 @@ struct ConsoleView: View {
         ConsoleLineView(
             line: line, colors: colors, links: game.links, timeStamps: game.timeStampsShown, blinkText: blinkText,
             actions: lineActions)
+    }
+
+    /// A mouse wheel's turn scrolls as far as desktop's console does, a row's height for each of its rows
+    private func turned(_ notches: Double, shift: Bool, control: Bool) {
+        // Text shorter than the view sits at its bottom, where the offset's ends do not reach
+        guard var room = wheelRoom, room.ends.lowerBound < room.ends.upperBound, let screen else { return }
+        let rows = wheel.rows(notches: notches, shift: shift, control: control, screenRows: screen.rows)
+        guard rows != 0 else { return }
+        room.offset = ConsoleWheel.offset(
+            room.offset, rows: rows, rowHeight: ConsoleMetrics.cell(points: points).height, within: room.ends)
+        // Any turn up leaves the bottom, as on desktop, though a small text's rows fall within its slack: else new text
+        // would scroll it back
+        if rows < 0 {
+            room.offset = max(min(room.offset, room.ends.upperBound - Self.bottomSlack - 1), room.ends.lowerBound)
+        }
+        // Kept at once, as a quick turn's next notch may come before the scroll view reports where it went
+        wheelRoom = room
+        scroll.scrollTo(y: room.offset)
     }
 
     /// The console's own colours, where a run sets none; the screen around it keeps the system's, as on Android
@@ -188,5 +218,18 @@ private struct JumpPlace<Jump: View>: View {
         }
         // The spot is from the console's left, as the pad's place is, in a language written from the right too
         .environment(\.layoutDirection, .leftToRight)
+    }
+}
+
+/// Where the console is scrolled to and how far it can go, which a wheel's turn moves within
+private struct WheelRoom: Equatable {
+    var offset: Double
+    let ends: ClosedRange<Double>
+
+    init(_ geometry: ScrollGeometry) {
+        offset = geometry.contentOffset.y
+        let top = -geometry.contentInsets.top
+        let bottom = geometry.contentSize.height - geometry.containerSize.height + geometry.contentInsets.bottom
+        ends = top...max(top, bottom)
     }
 }

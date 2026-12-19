@@ -32,6 +32,14 @@ import Testing
         #expect(upAgain == -3)
     }
 
+    @Test func theRowsMoveTheConsolesOffsetARowsHeightEachWithinItsEnds() {
+        // 3 rows of 20 points from 100, between -10 (the top's inset) and 500
+        #expect(ConsoleWheel.offset(100, rows: 3, rowHeight: 20, within: -10...500) == 160)
+        #expect(ConsoleWheel.offset(100, rows: -3, rowHeight: 20, within: -10...500) == 40)
+        #expect(ConsoleWheel.offset(480, rows: 3, rowHeight: 20, within: -10...500) == 500, "no further than the end")
+        #expect(ConsoleWheel.offset(20, rows: -3, rowHeight: 20, within: -10...500) == -10, "nor the top")
+    }
+
     @Test func aRightClickOnALinkRevealsASpoilerFirstThenOpensAMenuAndOffALinkTheLines() {
         #expect(RightClick(onLink: false, link: nil) == .lineMenu)
         #expect(RightClick(onLink: true, link: ConsoleLink(menu: true)) == .linkMenu)

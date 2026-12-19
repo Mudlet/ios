@@ -959,8 +959,8 @@ main console's links", "A mouse on the text" and "Searching the game's text"):
 
 - `ConsoleSearch` is the search bar's state over `ScrollbackSearch`: the query, the line last found, and whether the
   last step found nothing more that way.
-- `ConsoleWheel` turns a wheel's or a trackpad's scroll into rows, and `RightClick` says what a right click on the
-  text does, as desktop's console.
+- `ConsoleWheel` turns a wheel's turn into rows, and the offset those rows move a console to, and `RightClick` says what
+  a right click on the text does, as desktop's console.
 - `MainConsoleLinks` keeps what `IEngine.link(window:id:)` last said of each link the main console shows, asks again
   after `linksChanged`, and follows them; the engine answers at once, so there is nothing pending.
 - `HardwareKeys` names a hardware keyboard's key as Qt does, so the profile's key bindings and `pressKey` see what a
@@ -1399,11 +1399,13 @@ its `IFrontend`, and keeps the passwords the engine does not (`PasswordStore`, i
   much text for one copy says so and keeps the selection. Android's Make a trigger on a selection of one line is the
   line's own menu here, and its apps that take text are the share sheet's on iOS.
 - A right click on a line of the main console with a mouse or trackpad, or a long press, opens the line's menu
-  (`ConsoleLineMenu`, `App/Sources/GameExtras`): Copy line, Share, Make a trigger from this line and Search the text,
-  as desktop's console opens its menu off a link (`RightClick`); VoiceOver has Copy line and Make a trigger from this
-  line as the line's actions, as TalkBack has. The wheel and the trackpad scroll the
-  console as iOS scrolls any list, not in `ConsoleWheel`'s rows, and links' menus and tool tips wait for the console's
-  renderer, which draws the runs `MainConsoleLinks` needs.
+  (`ConsoleLineMenu`, `App/Sources/GameExtras`): Copy line, Share, Make a trigger from this line and Search the text, as
+  desktop's console opens its menu off a link (`RightClick`); VoiceOver has Copy line and Make a trigger from this line
+  as the line's actions, as TalkBack has. A mouse wheel's notches scroll the main console by desktop's rows
+  (`ConsoleWheelScroll`, `ConsoleWheel`), the scroll view's own pan waiting for it to fail so a notch does not also
+  scroll by UIKit's distance; a trackpad's scroll, which UIKit tells apart as continuous, stays the scroll view's, with
+  its glide, and so does a script's console's wheel. Links' menus and tool tips wait for the console's renderer, which
+  draws the runs `MainConsoleLinks` needs.
 - A script's speech (`ttsSpeak()`, `IEngineHost.speakForScripts`) is said by VoiceOver while the game screen shows
   and VoiceOver runs (`GameSession.scriptSpeech`), so it does not talk over VoiceOver in a second voice; a game line
   and speech of the same words are read once (`SpeechEchoes`), and lines waiting before the one it says go first.

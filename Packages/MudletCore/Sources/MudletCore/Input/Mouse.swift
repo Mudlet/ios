@@ -1,4 +1,5 @@
-// A mouse or trackpad on the game's text: Android's protocol/Mouse.kt, without its map's wheel.
+// A mouse or trackpad on the game's text: Android's protocol/Mouse.kt, without its map's wheel, and the offset its
+// console's wheelScroll moves to.
 
 /// A mouse wheel's turns on a console, as desktop Mudlet's console takes them (`TTextEdit::wheelEvent()`): three rows
 /// a notch, one with Shift, half the rows on the screen with Control. A turn of less than a row is kept, in whole
@@ -20,6 +21,14 @@ public struct ConsoleWheel: Sendable, Hashable {
         // Desktop keeps it in a QPoint, which drops the fraction
         remainderDegrees = Int(degrees - Self.notchDegrees * Double(rows))
         return rows
+    }
+
+    /// Where a console scrolled to `offset` goes for a turn of `rows`, each `rowHeight` high, kept `within` its ends,
+    /// as Android's console scrolls by its rows' pixels rather than the platform's distance
+    public static func offset(_ offset: Double, rows: Int, rowHeight: Double, within ends: ClosedRange<Double>)
+        -> Double
+    {
+        min(max(offset + Double(rows) * rowHeight, ends.lowerBound), ends.upperBound)
     }
 }
 
