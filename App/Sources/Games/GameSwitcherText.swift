@@ -19,6 +19,18 @@ extension ConnectionState {
         }
     }
 
+    /// The state in the few words the title's line under the name has room for, as Android's `GameTitle` says it; the
+    /// banner says the rest
+    var short: String {
+        switch self {
+        case .connecting: String(localized: .connectionConnecting)
+        case .reconnecting: String(localized: .connectionReconnectingShort)
+        case .retrying: String(localized: .connectionRetryingShort)
+        case .failed: String(localized: .connectionErrorShort)
+        default: words
+        }
+    }
+
     /// Whether two states are the same but for what they carry (where to, why), as Android compares their classes
     func isLike(_ other: ConnectionState) -> Bool {
         switch (self, other) {

@@ -42,7 +42,7 @@ struct RootView: View {
             // Here rather than on the game screen, which a close of the game in front replaces with the next, and the
             // switcher with it; the top's middle is where the title is
             .gameSwitcher(
-                isPresented: $showingGames, games: engine.openGames,
+                isPresented: $showingGames, games: engine.openGames, stateOf: engine.connectionState(of:),
                 bringToFront: { _ = show($0, fromRight: nil) }, close: { close($0) }, openAnother: { showProfiles() },
                 refusal: $closeRefusal, attachmentAnchor: .point(.top))
         }

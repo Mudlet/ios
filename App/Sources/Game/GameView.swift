@@ -109,7 +109,7 @@ struct GameView: View {
         .toolbar {
             ToolbarItem(placement: .principal) {
                 GameSwitcherTitle(
-                    games: engine.openGames,
+                    games: engine.openGames, stateOf: engine.connectionState(of:),
                     arrivingFromRight: navigation.arrival?.name == game.name ? navigation.arrival?.fromRight : nil,
                     showGames: navigation.showGames, scriptsStopped: game.scriptsStopped,
                     reconnect: { game.reconnect(to: profile) },

@@ -22,6 +22,16 @@ struct GameSwitcherTests {
         #expect(ConnectionState.reconnecting.words == "Connection lost, reconnecting automatically")
     }
 
+    // The title's line under the name, in the few words it has room for, as Android's GameTitle; the banner says the rest
+    @Test func theTitleSaysTheStateShort() {
+        #expect(ConnectionState.connecting(target: "aardmud.org:4000").short == "Connecting…")
+        #expect(ConnectionState.reconnecting.short == "Reconnecting…")
+        #expect(ConnectionState.retrying.short == "Trying again…")
+        #expect(ConnectionState.failed(reason: "Connection refused").short == "Connection error")
+        #expect(ConnectionState.lost.short == ConnectionState.lost.words)
+        #expect(ConnectionState.connected.short == "Connected")
+    }
+
     @Test func aBadgeCountsTo99() {
         #expect(GameSwitcherText.badge(unread: 0) == nil)
         #expect(GameSwitcherText.badge(unread: 1) == "1")

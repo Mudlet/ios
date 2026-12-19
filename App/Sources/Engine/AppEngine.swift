@@ -85,6 +85,12 @@ final class AppEngine: IEngineHost {
         games.first { $0.name.caseInsensitiveCompare(name) == .orderedSame }
     }
 
+    /// An open game's connection as its banner and the switcher show it, through Mudlet's reconnecting and retrying;
+    /// from its last status alone while it has no session here
+    func connectionState(of open: OpenGame) -> ConnectionState {
+        game(open.name)?.connectionState ?? ConnectionState(openGame: open)
+    }
+
     /// Saves the profile, and its password: a new one replaces the stored one, `forgetPassword` removes it, and nil
     /// leaves it as it is.
     func save(_ profile: Profile, password: String?, forgetPassword: Bool = false) throws {

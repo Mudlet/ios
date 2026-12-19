@@ -101,7 +101,9 @@
                 games.opened($0.game.name, state: .loaded)
                 games.opened("Another game", state: .loaded)
                 return AnyView(
-                    GameSwitcherSheet(games: games, bringToFront: { _ in }, close: { _ in true }, openAnother: {}))
+                    GameSwitcherSheet(
+                        games: games, stateOf: ConnectionState.init(openGame:), bringToFront: { _ in },
+                        close: { _ in true }, openAnother: {}))
             },
             "certificate": { _ in
                 AnyView(
