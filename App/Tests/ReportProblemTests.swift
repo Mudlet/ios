@@ -75,6 +75,7 @@ struct ReportProblemTests {
         let marker = UUID().uuidString
         Logger(subsystem: "org.mudlet.mudlet", category: "ReportTest").notice(
             "\(marker, privacy: .public) Zq9Realm zq9.example proxy-Zq9.example zq9-login")
+        _ = try #require(try? KeychainSecrets.everySecret(), "the test host reads the Keychain")
         let report = await ReportCollector.collect(knows, folder: try profilesFolder())
         #expect(!report.text.contains(logWithheld), "the Keychain and the folders are read in the test host")
         #expect(report.text.contains(marker), "this run's log is read")

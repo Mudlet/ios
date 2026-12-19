@@ -127,14 +127,13 @@ enum ReportCollector {
             do {
                 proxies.append(try game.engine.proxy())
             } catch {
-                log.error("Log left out: \(game.name, privacy: .private)'s proxy unread: \(error, privacy: .public)")
+                log.error("Log left out: \(game.name, privacy: .private)'s proxy unread: \(error, privacy: .private)")
                 return EngineKnows(profiles: engine.profiles, proxies: nil)
             }
         }
         return EngineKnows(profiles: engine.profiles, proxies: proxies)
     }
 
-    // The reads and the redaction are detached, so they are off the caller's actor whatever the concurrency settings
     /// A secret that could not be read leaves the log out: a proxy, a password, or the engine's profile folders, which
     /// count as unreadable when folder is missing while the engine lists a profile (`StoredProfiles.read`).
     static func collect(_ engine: EngineKnows, folder: URL = profilesFolder) async -> CollectedReport {
@@ -142,19 +141,19 @@ enum ReportCollector {
         // StoreKit may wait on the App Store's servers, so the secrets and the log are read meanwhile
         async let source = UpdateSource.current()
         let device = await deviceLines()
+        // The reads and the redaction are detached, so they are off the caller's actor whatever the concurrency settings
         let read = Task.detached(priority: .userInitiated) { () -> (Redactor, [String]?) in
             let passwords: [String]?
             do {
                 passwords = try KeychainSecrets.everySecret()
             } catch {
-                log.error("The report leaves the log out: the Keychain could not be read: \(error, privacy: .public)")
+                let why = error.localizedDescription
+                log.error("Log left out: the Keychain could not be read: \(why, privacy: .public)")
                 passwords = nil
             }
             let stored = StoredProfiles.read(folder, engineListsProfiles: !engine.profiles.isEmpty)
             if stored == nil {
-                log.error(
-                    "The report leaves the log out: the profile folders could not be read: \(folder, privacy: .private)"
-                )
+                log.error("Log left out: the profile folders are missing or unreadable at \(folder, privacy: .private)")
             }
             let (redactor, complete) = reportRedaction(
                 passwords: passwords, stored: stored, known: engine.profiles, proxies: engine.proxies)

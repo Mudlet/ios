@@ -255,7 +255,7 @@ public func reportRedaction(passwords: [String]?, stored: StoredProfiles?, known
     return (redactor, passwords != nil && stored != nil && proxies != nil)
 }
 
-/// The last count of lines, holding no more than twice that meanwhile, as a log can be long
+/// The newest count lines; while reading, no more than twice that many are held, as a log can be long
 public func newestLines(_ lines: some Sequence<String>, keeping count: Int) -> [String] {
     precondition(count >= 0)
     var kept: [String] = []
