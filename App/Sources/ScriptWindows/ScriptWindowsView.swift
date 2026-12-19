@@ -4,9 +4,9 @@ import SwiftUI
 /// The script windows over and around the main console, where WindowLayout puts them (Android's ScriptWindowsArea):
 /// each window drawn by its kind, docked user windows under a title row with a close button, MXP frames' tab headers
 /// above the page in front, and the page the switcher opened in a pane over the console. A script's mapper window with
-/// room beside it for its panel is drawn in its corner of area, the game area less the switcher's row, grown when small,
-/// over the windows it grows among (WindowLayout.mapperCorner). The game screen gives it the layout for its area and
-/// tells the session what Mudlet is to be told of it.
+/// room beside it for its panel is drawn in its corner of area, the game area less the switcher's row, grown when
+/// small, over the windows it grows among (WindowLayout.mapperCorner). The game screen gives it the layout for its area
+/// and tells the session what Mudlet is to be told of it.
 struct ScriptWindowsView: View {
     let session: ScriptWindowsSession
     let layout: WindowLayout
@@ -48,7 +48,8 @@ extension View {
     }
 }
 
-/// A window and, for a scroll box, the windows that scroll in it; page, those of the page open in the pane
+/// A window and, for a scroll box, the windows that scroll in it; page, one of the page open in the pane, outside any
+/// scroll box, as Android's
 struct DrawnWindowView: View {
     let session: ScriptWindowsSession
     let drawn: DrawnWindow
@@ -60,7 +61,7 @@ struct DrawnWindowView: View {
             ScrollView([.horizontal, .vertical]) {
                 ZStack(alignment: .topLeading) {
                     ForEach(drawn.scrolled, id: \.placed.window.key) { inner in
-                        DrawnWindowView(session: session, drawn: inner, page: page)
+                        DrawnWindowView(session: session, drawn: inner)
                     }
                 }
                 .frame(width: content.w, height: content.h, alignment: .topLeading)

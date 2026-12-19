@@ -8,10 +8,10 @@ extension EnvironmentValues {
 }
 
 /// A script's mapper window as the script windows' host shows it: the profile's mapper map (scriptMapper), told the
-/// window's size in its pixels, which its frames are drawn at, drawn by ScriptMapView. Given a corner, it is drawn there
-/// in the game area's points, with its panel beside it on request; otherwise in the space the host gives it, filling a
-/// page of the dock under the map's own controls when page, else under its panel. Nothing while the game screen gives
-/// no map.
+/// window's size in its pixels, which its frames are drawn at, drawn by ScriptMapView. Given a corner, it is drawn
+/// there in the game area's points, with its panel beside it on request; otherwise in the space the host gives it,
+/// filling a page of the dock under the map's own controls when page, else under its panel. Nothing while the game
+/// screen gives no map.
 struct ScriptMapperWindow: View {
     let window: ScriptWindowInfo
     var corner: MapCorner?
