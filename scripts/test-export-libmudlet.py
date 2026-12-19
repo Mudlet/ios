@@ -68,6 +68,27 @@ class ExportLibmudlet(unittest.TestCase):
         self.assertIn("${_libmudlet_dir}/lib/libyajl.a;-lz;Qt6::Core", cmake)
         self.assertTrue(os.path.isfile(os.path.join(self.out, "include", "TTypes.h")))
 
+    def test_stages_again_over_its_own_staging(self):
+        for _ in range(2):
+            result = self.run_export(self.build, self.qt, self.out)
+            self.assertEqual(result.returncode, 0, result.stderr)
+
+    def test_stages_again_over_a_staging_that_failed(self):
+        os.remove(os.path.join(self.build, "libmudlet_headless.a"))
+        self.assertNotEqual(self.run_export(self.build, self.qt, self.out).returncode, 0)
+        subprocess.run(["cmake", "--build", self.build, "--target", "mudlet_headless"],
+                       check=True, stdout=subprocess.DEVNULL)
+        result = self.run_export(self.build, self.qt, self.out)
+        self.assertEqual(result.returncode, 0, result.stderr)
+
+    def test_leaves_a_folder_it_did_not_stage(self):
+        for out in (self.out, self.root):
+            write(os.path.join(out, "keep.txt"))
+            result = self.run_export(self.build, self.qt, out)
+            self.assertNotEqual(result.returncode, 0)
+            self.assertIn("not a libmudlet staging", result.stderr)
+            self.assertTrue(os.path.isfile(os.path.join(out, "keep.txt")))
+
 
 if __name__ == "__main__":
     unittest.main()

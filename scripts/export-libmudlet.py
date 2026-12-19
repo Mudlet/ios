@@ -17,7 +17,8 @@ own Qt link to choose. The target carries none of Mudlet's compile definitions, 
 THeadlessSession's public API.
 
 usage: export-libmudlet.py --query <build-dir>          before the configure: asks the file API for the codemodel
-       export-libmudlet.py <build-dir> <qt-dir> <out>   after the build: stages libmudlet into <out>
+       export-libmudlet.py <build-dir> <qt-dir> <out>   after the build: stages libmudlet into <out>, which is new,
+                                                        empty or an earlier staging, and replaced whole
 """
 import json
 import os
@@ -32,6 +33,8 @@ QT_FRAMEWORK = re.compile(r"/Qt([A-Za-z0-9]+)\.framework/Qt\1$")
 # A shared Qt's, as a Linux host build links
 QT_SHARED = re.compile(r"/libQt6([A-Za-z0-9]+)\.so(?:\.[0-9.]+)?$")
 LOCAL_INCLUDE = re.compile(r'^\s*#\s*include\s+"([^"]+)"', re.M)
+# The first line of every libmudlet.cmake this writes, which marks <out> as a folder it may delete
+HEADER = "# Written by Mudlet/ios's scripts/export-libmudlet.py"
 
 
 def fail(message):
@@ -109,8 +112,21 @@ def export(build, qt, out):
     source = os.path.join(build, paths["source"])
     qt = os.path.realpath(qt)
     libs = os.path.join(out, "lib")
+    if os.path.isdir(out) and os.listdir(out):
+        try:
+            with open(os.path.join(out, "libmudlet.cmake")) as f:
+                staged = f.readline().startswith(HEADER)
+        except OSError:
+            staged = False
+        if not staged:
+            fail(f"{out} is not a libmudlet staging and is not empty, so it is left as it is: give a new or empty <out>, "
+                 "or delete it yourself if it is what is left of a staging that failed")
     shutil.rmtree(out, ignore_errors=True)
     os.makedirs(libs)
+    # Until the real one replaces it, so that a staging that fails can be staged over again, and is not linked
+    with open(os.path.join(out, "libmudlet.cmake"), "w") as f:
+        f.write(f"{HEADER}; staging did not finish\n")
+        f.write('message(FATAL_ERROR "libmudlet in ${CMAKE_CURRENT_LIST_DIR} was not staged to the end")\n')
 
     items, qt_modules, copied = [], [], {}
     for item in link_items(target):
@@ -166,8 +182,7 @@ def export(build, qt, out):
         shutil.copy2(os.path.join(src, rel), os.path.join(out, "include", rel))
 
     with open(os.path.join(out, "libmudlet.cmake"), "w") as f:
-        f.write("# Written by Mudlet/ios's scripts/export-libmudlet.py from the link line of Mudlet's mudlet-headless "
-                "runner; do not edit\n")
+        f.write(f"{HEADER} from the link line of Mudlet's mudlet-headless runner; do not edit\n")
         f.write("set(_libmudlet_dir \"${CMAKE_CURRENT_LIST_DIR}\")\n")
         f.write(f"find_package(Qt6 REQUIRED COMPONENTS {' '.join(qt_modules)})\n")
         f.write("if(NOT TARGET libmudlet::headless)\n")
