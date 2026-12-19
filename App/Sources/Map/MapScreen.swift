@@ -166,6 +166,9 @@ struct RoomResults: View {
 
     var body: some View {
         let areas = RoomSearch.roomAreas(search.rooms, least: Self.filterLeastAreas)
+        // Only while its chip shows: a filter left from a search with more areas hides nothing
+        let picked = areas.contains { $0.id == area } ? area : nil
+        let shown = search.rooms.filter { picked == nil || $0.areaId == picked }
         List {
             Section {
                 if search.more {
@@ -176,12 +179,8 @@ struct RoomResults: View {
                 if !areas.isEmpty {
                     areaFilter(areas)
                 }
-                // Only while its chip shows: a filter left from a search with more areas hides nothing
-                ForEach(
-                    search.rooms.filter { room in
-                        area == nil || !areas.contains { $0.id == area } || room.areaId == area
-                    }, id: \.id
-                ) { room in
+                ForEach(shown, id: \.id) { room in
+                    let name = Self.name(of: room)
                     HStack {
                         Button {
                             model.showFound(room.id)
@@ -197,10 +196,10 @@ struct RoomResults: View {
                         }
                         .buttonStyle(.plain)
                         Button {
-                            if model.walk(room.id, name: Self.name(of: room)) { model.rooms.closeSearch() }
+                            if model.walk(room.id, name: name) { model.rooms.closeSearch() }
                         } label: {
                             Label {
-                                Text(.mapWalkTo(Self.name(of: room)))
+                                Text(.mapWalkTo(name))
                             } icon: {
                                 Image(systemName: "figure.walk")
                             }
