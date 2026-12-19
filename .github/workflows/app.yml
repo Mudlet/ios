@@ -14,6 +14,7 @@ on:
       - .swift-format
       - .github/workflows/app.yml
   pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
     paths:
       - App/**
       - Packages/**
@@ -69,6 +70,9 @@ jobs:
           exit "$status"
 
   test:
+    # macOS runners are the organization's scarcest: a pull request stacked on another's branch, or a draft, runs them
+    # once it is ready and based on main
+    if: github.event_name != 'pull_request' || (github.base_ref == 'main' && !github.event.pull_request.draft)
     runs-on: macos-26
     timeout-minutes: 60
     steps:
