@@ -69,6 +69,10 @@ final class ScreensUITests: UITestCase {
     }
 
     @MainActor
+    func testThePackageManager() throws {
+        try checkScreen(uiTestScreen: "packages", ready: "Packages")
+    }
+
     func testTheCommandHistory() throws {
         try checkScreen(uiTestScreen: "history", ready: "Command history")
     }

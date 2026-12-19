@@ -72,6 +72,28 @@
                             recent: ["You see a brass lantern here.", "The lantern flickers."], made: { _ in })
                     })
             },
+            "packages": {
+                // Two installed, one with a newer version in the repository; once, as the closure runs again
+                if let fake = $0.game.engine as? FakeEngine, fake.packageStore.installed.isEmpty {
+                    fake.packageStore.put(PackageInfo(name: "generic_mapper", title: "Generic Mapper", version: "1.0"))
+                    fake.packageStore.put(PackageInfo(name: "deleteOldProfiles", title: "Delete old profiles"))
+                }
+                let manager = PackageManager(engine: $0.game.engine)
+                let downloads = FileManager.default.temporaryDirectory.appendingPathComponent(
+                    "uiTestDownloads", isDirectory: true)
+                let index = #"""
+                    {"packages": [
+                    {"mpackage": "generic_mapper", "title": "Generic Mapper", "author": "Mudlet", "version": "2.0",
+                     "description": "A mapper for most games", "filename": "generic_mapper.mpackage", "icon": ""},
+                    {"mpackage": "enable-accessibility", "title": "Enable accessibility", "author": "Mudlet",
+                     "version": "1.0", "description": "Reads the game aloud", "filename": "enable-accessibility.mpackage",
+                     "icon": ""}]}
+                    """#
+                let repository = PackageRepositoryBrowser<UIImage>(
+                    profileFolder: nil, downloads: downloads, packages: manager, fetch: { _ in Data(index.utf8) },
+                    decode: { UIImage(data: $0) })
+                return AnyView(PackagesView(manager: manager, repository: repository, downloads: downloads))
+            },
             "history": {
                 AnyView(
                     HistorySheet(state: CommandSuggestions.state(for: $0.game.name), onPick: { _ in }, onSend: { _ in })
