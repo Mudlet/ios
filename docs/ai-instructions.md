@@ -138,6 +138,9 @@ release) becomes a skill of its own, added to this list.
   - How the app's last run ended (`AppRuns`): `UserDefaults` keys `appRun`, holding `front`, `away`, `awayConnected` or
     `ended`; `appRunBoot`, when the device started as that run read it, in seconds since 1970, a `Double`; and
     `engineStoppedAnswered`, a `Bool`, whether the player answered the notice that iOS stopped Mudlet, Android's key.
+  - Feature callouts (`StoredCallouts`): `UserDefaults` keys `callout:<id>:dismissed` (a `Bool`) and
+    `callout:<id>:shown` (an `Int`, the times it appeared), each `id` a `Feature`'s raw value (`gameSwitching`).
+    Android's keys.
   - `UserDefaults.standard`: each `AppSetting` by its key, which is Android's (`theStoredNamesAreAndroidsAndUnchanged`
     lists them), holding a `Bool`, an `Int` (a colour as `0xRRGGBB`), a `String`, or for a `SettingChoice` its raw
     value, Android's constant name; and `gamesAwaitingDefaults`, the names of the games added in the app not yet given

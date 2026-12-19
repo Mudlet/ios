@@ -721,6 +721,42 @@
         }
       }
     },
+    "calloutGotIt" : {
+      "comment" : "The button on a feature callout, a short note pointing out a control, that closes it for good",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Got it"
+          }
+        }
+      }
+    },
+    "calloutSwitchGames" : {
+      "comment" : "The text of the callout titled calloutSwitchGamesTitle, at the game's name, which a tap opens the list of open games from and VoiceOver's actions switch with. Ctrl+Tab is the key on a hardware keyboard",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tap the game's name to switch to another open game. With a keyboard, Ctrl+Tab does it too."
+          }
+        }
+      }
+    },
+    "calloutSwitchGamesTitle" : {
+      "comment" : "The title of the callout at the game's name, once two games are open",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Switch between your games"
+          }
+        }
+      }
+    },
     "cancel" : {
       "comment" : "The button that closes a sheet without saving",
       "extractionState" : "manual",
