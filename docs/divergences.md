@@ -89,6 +89,7 @@ two-finger scroll pans the map instead, and a pinch on it zooms (`MapCanvas`, `M
 and Maps do. A trackpad sends many small scrolls, so one that zoomed would leave the trackpad no way to pan but a
 click and drag, while its pinch already zooms. A mouse's wheel, which only zooms on the desktop, is not taken yet
 (`docs/parity.md`, "Mouse and trackpad").
+
 ## A test build does not look for a newer one itself, yet
 
 Desktop Mudlet's public test builds, and Android's from GitHub, ask the project once a day whether a newer test

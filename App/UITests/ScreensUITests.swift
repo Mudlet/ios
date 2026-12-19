@@ -4,6 +4,11 @@ import XCTest
 // size, in double-length strings and right to left, each photographed and audited
 final class ScreensUITests: UITestCase {
     @MainActor
+    func testHelpAndAbout() throws {
+        try checkScreen(uiTestScreen: "about", ready: "Version")
+    }
+
+    @MainActor
     func testTheGameScreen() throws {
         try checkScreen(uiTestScreen: "game", ready: "Welcome to Fake MUD!")
     }
