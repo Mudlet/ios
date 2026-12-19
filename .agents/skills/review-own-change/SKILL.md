@@ -29,8 +29,7 @@ When the change is ready for a pull request:
 6. Do this on a loop until it is good enough. The fixes are a new diff, so they go through the same steps.
 
 Never skip the loop or cut it short to save time, or because a change is small: a fix of one line, a "Build:" fix
-and a pull request a subagent wrote go through it too. Merging on Linux checks alone, without waiting for macOS,
-leaves it all the more needed.
+and a pull request a subagent wrote go through it too.
 
 Then open the pull request with the `open-pr` skill. Its "Other info" names what reviewed the change and how many
 rounds ran.
