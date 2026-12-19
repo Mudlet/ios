@@ -10,7 +10,7 @@ struct GameExtrasSheet: View {
     var body: some View {
         NavigationStack {
             Form {
-                if let lag = Lag(status: game.statuses["lag"]) {
+                if let lag = Lag.of(game.statuses["lag"]) {
                     Section {
                         LagText(lag: lag)
                     }
