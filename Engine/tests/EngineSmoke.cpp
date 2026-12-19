@@ -734,8 +734,8 @@ int runEngineSmoke(const std::string& host, int port, int tlsPort, int soundPort
     if (!passed) {
         report("the lines shown: " + events.shown("Smoke"));
     }
-    const std::string stopped = mb::runLua(engine, "Smoke", "stopSounds()");
-    check(stopped.empty(), "runLua, stopSounds(): " + said(stopped, "ran"));
+    const std::string soundsStopped = mb::runLua(engine, "Smoke", "stopSounds()");
+    check(soundsStopped.empty(), "runLua, stopSounds(): " + said(soundsStopped, "ran"));
 
     // fake_telnet.py's mssp command, as a game tells of its secure port, which Mudlet offers for a game named, not for
     // an IP address. An answer while another profile loads is refused, and a UI puts the offer away on a refusal, so
