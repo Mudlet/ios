@@ -22,7 +22,7 @@ if [ -d "$result" ]; then
 fi
 
 python3 - "$name" "$destination" "build/screenshots/$name" "build/$name-summary.json" <<'PY'
-import json, os, sys
+import json, os, re, sys
 from pathlib import Path
 
 name, destination, shots, summary_path = sys.argv[1], sys.argv[2], Path(sys.argv[3]), Path(sys.argv[4])
@@ -35,7 +35,8 @@ if manifest.exists():
             exported = shots / attachment["exportedFileName"]
             wanted = attachment.get("suggestedHumanReadableName") or attachment["exportedFileName"]
             if exported.exists():
-                exported.rename(shots / wanted.replace("/", "-"))
+                # upload-artifact refuses these in a file name, and XCTest's own attachments have them
+                exported.rename(shots / re.sub(r'[\\/"<>|*?:\r\n]', "-", wanted))
     manifest.unlink()
 
 lines = [f"### Tests on {name} ({destination})"]
