@@ -19,8 +19,8 @@ import Testing
         }
     }
 
-    // A folder (1) with an item (2) and a folder (3) in it, which has an item (4); a trigger (5) that another (6) chains
-    // from
+    // A folder (1) with an item (2) and a folder (3) in it, which has an item (4); a trigger (5) that another (6)
+    // chains from
     private var items: [ScriptItemInfo] {
         [node(1, 0, folder: true), node(2, 1), node(3, 1, folder: true), node(4, 3), node(5, 0), node(6, 5)]
     }
@@ -58,7 +58,8 @@ import Testing
         entries.map {
             switch $0 {
             case .heading(let heading):
-                "h\(heading.folder?.id ?? 0):\(heading.path.map(\.id)):\(heading.count)" + (heading.collapsed ? "-" : "")
+                "h\(heading.folder?.id ?? 0):\(heading.path.map(\.id)):\(heading.count)"
+                    + (heading.collapsed ? "-" : "")
             case .item(let item): "i\(item.item.id)@\(item.index)/\(item.count)+\(item.depth)"
             }
         }
@@ -95,8 +96,32 @@ import Testing
                 == ["h0:[]:0", "h1:[1]:2", "i2@0/2+0", "i3@1/2+1"])
     }
 
-    @Test func headingsAndItemsOfOneKeyHaveTheirOwnIds() {
-        let entries = pageEntries([.trigger: triggers], kinds: [.trigger], collapsed: [])
-        #expect(Set(entries.map(\.id)).count == entries.count)
+    @Test func anItemThatHoldsNothingOpensToNothing() {
+        #expect(shown(treeRows(items, open: [2, 4])) == shown(treeRows(items, open: [])))
+    }
+
+    @Test func kindsComeInTheOrderAskedFor() {
+        let lists: [ScriptItemKind: [ScriptItemInfo]] = [.trigger: [node(1, 0)], .alias: [node(2, 0)]]
+        #expect(
+            pageEntries(lists, kinds: [.alias, .trigger], collapsed: []).map(\.kind)
+                == [.alias, .alias, .trigger, .trigger])
+    }
+
+    @Test func aCollapsedTopLevelHidesTheWholeKind() {
+        #expect(
+            shown(pageEntries([.trigger: triggers], kinds: [.trigger], collapsed: [ScriptItemKey(.trigger, 0)]))
+                == ["h0:[]:2-"])
+    }
+
+    @Test func aCollapsedFolderOfAnotherKindHidesNothing() {
+        #expect(
+            pageEntries([.trigger: triggers], kinds: [.trigger], collapsed: [ScriptItemKey(.alias, 3)])
+                == pageEntries([.trigger: triggers], kinds: [.trigger], collapsed: []))
+    }
+
+    @Test func entriesOfTheSameIdInTwoKindsHaveTheirOwnIds() {
+        let lists: [ScriptItemKind: [ScriptItemInfo]] = [.trigger: [node(1, 0)], .alias: [node(1, 0)]]
+        let entries = pageEntries(lists, kinds: [.trigger, .alias], collapsed: [])
+        #expect(Set(entries.map(\.id)).count == 4)
     }
 }
