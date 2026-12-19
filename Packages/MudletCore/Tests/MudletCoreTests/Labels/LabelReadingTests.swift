@@ -45,6 +45,32 @@ import Testing
         #expect(LabelInfo.AccessibleValue(value: 5, min: 5, max: 5).percent == 0)
     }
 
+    @Test func aLabelOfOnlyWhiteSpaceIsNoStopUnlessLiveOrALink() {
+        #expect(read(LabelInfo(text: " ")) == .decoration)
+        #expect(read(LabelInfo(text: "&nbsp;")) == .decoration)
+        #expect(read(LabelInfo(text: " ", liveRegion: "polite")) != .decoration, "its next text is heard")
+        #expect(
+            read(LabelInfo(text: #"<a href="send:look">&nbsp;</a>"#))
+                == LabelReading(name: "send:look", links: [RichText.Link("", "send:look")]),
+            "a link stays, to be followed")
+        #expect(read(LabelInfo(text: #"<a href="send:look">&nbsp;</a>"#), toolTip: "\u{a0}").name == "send:look")
+        #expect(read(LabelInfo(text: #"<a href="send:look"><img src="l.png" alt=" "></a>"#)).name == "send:look")
+        #expect(read(LabelInfo(text: #"<a href=" ">&nbsp;</a>"#)).name == "win", "where nothing reads, the window")
+    }
+
+    @Test func aLabelShowingAPictureOfItsOwnIsReadByItsToolTip() {
+        #expect(read(LabelInfo(image: "compass.png"), toolTip: "Compass") == LabelReading(name: "Compass"))
+        #expect(read(LabelInfo(movie: "fire.gif"), toolTip: "Fire") == LabelReading(name: "Fire"))
+        #expect(read(LabelInfo(image: "bg.png")) == .decoration, "without one, a picture is decoration")
+        #expect(read(LabelInfo(image: "bg.png"), toolTip: "\u{a0}") == .decoration, "nor with one of white space")
+        #expect(
+            read(LabelInfo(text: "N", image: "n.png"), toolTip: "North") == LabelReading(name: "North"),
+            "its text is not drawn")
+        #expect(
+            read(LabelInfo(text: "N", image: "n.svg", svg: true), toolTip: "North") == LabelReading(name: "N"),
+            "an SVG is drawn under the text")
+    }
+
     @Test func aLabelOfOnlyImagesIsReadByItsToolTipElseItsLinksAltElseItsTarget() {
         let image = #"<img src="a.png" alt="Map">"#
         #expect(read(LabelInfo(), html: image, toolTip: "The map") == LabelReading(name: "The map"))
