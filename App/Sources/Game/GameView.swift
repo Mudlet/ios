@@ -9,8 +9,6 @@ struct GameView: View {
     let profile: Profile?
 
     @State private var atBottom = true
-    /// The player's finger or wheel moves the console, so leaving the bottom is theirs, not the text's or a keyboard's
-    @State private var playerScrolling = false
     @State private var searching = false
     @State private var search = ConsoleSearch()
     @State private var searchFound: Int?
@@ -187,19 +185,13 @@ struct GameView: View {
             .background(Color(colors.background))
             .defaultScrollAnchor(.bottom)
             .onScrollGeometryChange(for: Bool.self) { geometry in
-                geometry.contentOffset.y + geometry.containerSize.height >= geometry.contentSize.height - 24
+                // Text that fits the view is all at the bottom, wherever the offset puts it: on a short console the
+                // offset read as scrolled back, and Jump to newest showed over text all in view
+                geometry.contentSize.height <= geometry.visibleRect.height
+                    || geometry.visibleRect.maxY >= geometry.contentSize.height - 24
             } action: { _, bottom in
-                // Only the player leaves the bottom: the text growing or the view shrinking under a keyboard can
-                // report it left for a moment, and the console would stop following with nothing new to jump to
-                if bottom {
-                    atBottom = true
-                    unseen = 0
-                } else if playerScrolling {
-                    atBottom = false
-                }
-            }
-            .onScrollPhaseChange { _, phase in
-                playerScrolling = phase == .interacting || phase == .decelerating || phase == .tracking
+                atBottom = bottom
+                if bottom { unseen = 0 }
             }
             .onChange(of: searchSteps) {
                 if let searchFound { proxy.scrollTo(searchFound, anchor: .center) }
