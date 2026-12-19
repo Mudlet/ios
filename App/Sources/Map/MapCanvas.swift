@@ -3,14 +3,15 @@ import SwiftUI
 import UIKit
 
 /// The app's map, model's frame drawn as large as fits and moved by what the engine has not drawn yet: a drag pans it,
-/// a pinch zooms it about where it began, a tap shows the room under it and a double tap walks there, each sent to the
-/// engine as Android's map sends it. VoiceOver reads it as the map, viewed or edited and whether it follows the player;
-/// a double tap selects the room in its middle, and its actions walk there, zoom, scroll it a third of the way, show
-/// the level above or below, and centre it on the player. A hardware keyboard's arrows scroll it, + and - zoom it, Page
-/// Up and Page Down show the level above or below, Return shows the room in its middle and Shift-Return walks there.
-/// It takes the keyboard's focus as it shows only with takesFocus, as the map in front does, so that a map beside the
-/// text leaves the keys to the input line. A trackpad's two-finger scroll pans it, where the desktop's and Android's
-/// zoom it (docs/divergences.md), and a right click on a room shows it, as Android's map does.
+/// and glides on when let go quickly, a pinch zooms it about where it began, a tap shows the room under it and a double
+/// tap walks there, each sent to the engine as Android's map sends it. VoiceOver reads it as the map, viewed or edited
+/// and whether it follows the player; a double tap selects the room in its middle, and its actions walk there, zoom,
+/// scroll it a third of the way, show the level above or below, and centre it on the player. A hardware keyboard's
+/// arrows scroll it, + and - zoom it, Page Up and Page Down show the level above or below, Return shows the room in its
+/// middle and Shift-Return walks there. It takes the keyboard's focus as it shows only with takesFocus, as the map in
+/// front does, so that a map beside the text leaves the keys to the input line. A trackpad's two-finger scroll pans it,
+/// where the desktop's and Android's zoom it (docs/divergences.md), and a right click on a room shows it, as Android's
+/// map does.
 struct MapCanvas: View {
     let model: AppMapModel
     var takesFocus = false
@@ -19,6 +20,11 @@ struct MapCanvas: View {
     private static let tapReach = 24.0
 
     @State private var lastPan = CGSize.zero
+    /// The map gliding on after a flick, which the next touch stops
+    @State private var glide: Task<Void, Never>?
+    /// Whether the gesture under way pinched, after which it does not glide
+    @State private var pinched = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var lastMagnification = 1.0
     // True while a drag or pinch goes on: it resets on the gesture's end and on its cancelling, which calls no onEnded,
     // so a room drag cut short leaves no ghost and no room to move at the next pan's end
@@ -74,6 +80,7 @@ struct MapCanvas: View {
             .modifier(MapAccessibility(model: model, fit: fit))
             .gesture(
                 MapScroll { dx, dy in
+                    stopGlide()
                     pan(dx: dx, dy: dy, fit)
                 } onEnd: {
                     model.flushMoves()
@@ -121,15 +128,20 @@ struct MapCanvas: View {
             lastMagnification = 1
             model.flushMoves()
             // After the drag's onEnded, which moves the room, has had its turn: a gesture's state may reset first
-            Task { roomDrag = nil }
+            Task {
+                roomDrag = nil
+                pinched = false
+            }
         }
         .modifier(MapAnnouncements(model: model))
+        .onDisappear { stopGlide() }
     }
 
     private func moves(_ fit: MapFit?) -> some Gesture {
         let pan = DragGesture(minimumDistance: 8)
             .onChanged { value in
                 guard let fit, fit.scale > 0 else { return }
+                if lastPan == .zero { stopGlide() }
                 // Not while a pinch goes on, which zooms the map under where the drag began
                 if lastPan == .zero, roomDrag == nil, lastMagnification == 1,
                     let start = roomDragStart(value.startLocation, fit),
@@ -155,7 +167,7 @@ struct MapCanvas: View {
                         dx: dx / fit.scale, dy: dy / fit.scale, zoom: 1, about: fit.centre, middle: fit.centre)
                 }
             }
-            .onEnded { _ in
+            .onEnded { value in
                 lastPan = .zero
                 if let drag = roomDrag {
                     roomDrag = nil
@@ -165,11 +177,20 @@ struct MapCanvas: View {
                     model.run { () throws(EngineRefusal) in
                         try model.rooms.edit(room.id, edit: RoomEdit(position: place))
                     }
+                    return
                 }
+                // A drag let go quickly glides on, as Android's map does; not while a pinch goes on, nor with Reduce
+                // Motion on
+                guard let fit, fit.scale > 0, !pinched, !reduceMotion,
+                    hypot(value.velocity.width, value.velocity.height) >= Self.minFlingSpeed
+                else { return }
+                glide = Task { await glideOn(value.velocity, fit) }
             }
         let pinch = MagnifyGesture()
             .onChanged { value in
                 guard let fit, let about = fit.toMap(value.startLocation.x, value.startLocation.y) else { return }
+                stopGlide()
+                pinched = true
                 let zoom = value.magnification / lastMagnification
                 lastMagnification = value.magnification
                 // A room drag that a pinch joins moves no room: its start was on the map at the zoom before
@@ -205,9 +226,58 @@ struct MapCanvas: View {
         return CGRect(x: x - side / 2, y: y - side / 2, width: side, height: side)
     }
 
+    // A drag let go slower than this, in points a second, does not glide on, as on Android; a glide stops below the
+    // second
+    private static let minFlingSpeed = 50.0
+    private static let stopSpeed = 10.0
+
+    private func stopGlide() {
+        glide?.cancel()
+        glide = nil
+    }
+
+    // The map moved on at velocity, in points a second, slowing as a scroll view's normal deceleration does, until it
+    // is slow enough to stop, is stopped, a move is refused or the player asks anything else of the map, a key's or
+    // VoiceOver's move among them; what it moved is sent as it ends
+    private func glideOn(_ velocity: CGSize, _ fit: MapFit) async {
+        var speed = velocity
+        var last = ContinuousClock.now
+        let requests = model.requests
+        while hypot(speed.width, speed.height) >= Self.stopSpeed {
+            do {
+                try await Task.sleep(for: .milliseconds(16))
+            } catch {
+                // Stopped by a touch, which may move nothing to send what this one moved
+                model.flushMoves()
+                return
+            }
+            guard model.requests == requests else { break }
+            let now = ContinuousClock.now
+            let elapsed = now - last
+            last = now
+            let ms = Double(elapsed.components.seconds) * 1000 + Double(elapsed.components.attoseconds) / 1e15
+            let dx = speed.width * ms / 1000
+            let dy = speed.height * ms / 1000
+            let moved = model.run(repeating: true) { () throws(EngineRefusal) in
+                try model.mover.move(
+                    dx: dx / fit.scale, dy: dy / fit.scale, zoom: 1, about: fit.centre, middle: fit.centre)
+            }
+            guard moved else { return }
+            let kept = pow(UIScrollView.DecelerationRate.normal.rawValue, ms)
+            speed = CGSize(width: speed.width * kept, height: speed.height * kept)
+        }
+        model.flushMoves()
+    }
+
     private func taps(_ fit: MapFit?) -> some Gesture {
-        let double = SpatialTapGesture(count: 2).onEnded { value in touch(.doubleClick, value.location, fit) }
-        let single = SpatialTapGesture(count: 1).onEnded { value in touch(.press, value.location, fit) }
+        let double = SpatialTapGesture(count: 2).onEnded { value in
+            stopGlide()
+            touch(.doubleClick, value.location, fit)
+        }
+        let single = SpatialTapGesture(count: 1).onEnded { value in
+            stopGlide()
+            touch(.press, value.location, fit)
+        }
         return double.exclusively(before: single)
     }
 
