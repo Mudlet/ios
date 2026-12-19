@@ -430,6 +430,15 @@ func runLiveEngineSmoke(host hostName: String, port: Int, configDir: String, rep
     check(control.profiles().isEmpty, "a stop asked inside a call stopped the engine once the call returned")
     control.stop()
     say("engine stopped")
+
+    // Another engine once the first has stopped, as LiveEngineControl allows: Qt's application one at a time
+    let againHost = RecordingEngineHost()
+    let again = LiveEngineControl(host: againHost, configDir: configDir)
+    check(wait(seconds: 30) {
+        againHost.events.contains { if case .engineStatus("platform", "offscreen") = $0 { true } else { false } }
+    }, "a second engine started once the first had stopped")
+    check(again.profiles().contains { $0.name == "Smoke" }, "and reads the first's profiles")
+    again.stop()
     return failures
 }
 
