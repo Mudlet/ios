@@ -346,13 +346,6 @@ private struct EventHandlerFields: View {
                             }
                         }
                     }
-                    .contextMenu {
-                        Button(role: .destructive) {
-                            handlers.remove(at: index)
-                        } label: {
-                            Text(.scriptsDelete)
-                        }
-                    }
             }
             Button {
                 handlers.append("")

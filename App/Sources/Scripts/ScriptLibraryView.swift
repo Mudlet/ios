@@ -47,16 +47,19 @@ struct ScriptLibraryView: View {
             .searchable(text: $query, prompt: Text(.scriptsSearchPrompt))
             .searchFocused($searching)
             .background {
-                // Command-F, as a search field takes it in Apple's apps: a button no one sees, for its key command alone
-                Button {
-                    searching = true
-                } label: {
-                    Text(.scriptsSearchPrompt)
+                // Command-F, as a search field takes it in Apple's apps: a button no one sees, for its key command
+                // alone, and only while this page is on top, so that Variables' own takes it there
+                if path.isEmpty {
+                    Button {
+                        searching = true
+                    } label: {
+                        Text(.scriptsSearchPrompt)
+                    }
+                    .keyboardShortcut("f", modifiers: .command)
+                    .opacity(0)
+                    .allowsHitTesting(false)
+                    .accessibilityHidden(true)
                 }
-                .keyboardShortcut("f", modifiers: .command)
-                .opacity(0)
-                .allowsHitTesting(false)
-                .accessibilityHidden(true)
             }
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
