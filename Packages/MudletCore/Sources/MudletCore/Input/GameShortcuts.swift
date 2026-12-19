@@ -52,10 +52,9 @@ public enum GameShortcuts {
         items.append(Shortcut(action: .search, usage: letter("f"), held: [.command]))
         // Control, not Command: Command+R reconnects, as on the desktop
         items.append(Shortcut(action: .history, usage: letter("r"), held: [.control]))
-        if caretKey != .ctrlTab {
-            items.append(Shortcut(action: .nextGame, usage: Usage.tab, held: [.control]))
-            items.append(Shortcut(action: .previousGame, usage: Usage.tab, held: [.control, .shift]))
-        }
+        if caretKey != .ctrlTab { items.append(Shortcut(action: .nextGame, usage: Usage.tab, held: [.control])) }
+        // Control+Shift+Tab is Qt's Backtab, which no caret key is
+        items.append(Shortcut(action: .previousGame, usage: Usage.tab, held: [.control, .shift]))
         if caretKey != .tab { items.append(Shortcut(action: .complete, usage: Usage.tab, held: [])) }
         items.append(Shortcut(action: .earlierCommand, usage: Usage.upArrow, held: []))
         items.append(Shortcut(action: .laterCommand, usage: Usage.downArrow, held: []))

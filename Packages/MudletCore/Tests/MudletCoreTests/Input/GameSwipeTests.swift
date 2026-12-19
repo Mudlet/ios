@@ -53,6 +53,25 @@ import Testing
         #expect(abs(swipe.offset - 0.5) < 1e-9)
     }
 
+    @Test func aDragDuringTheRubberBandsSpringBackTakesOverWithoutAJump() {
+        func banded(_ dragged: Double) -> Double { dragged * GameSwipe.band / (GameSwipe.band + dragged) }
+        var swipe = GameSwipe()
+        swipe.startDrag()
+        swipe.drag(0.3, canLeft: true, canRight: false)
+        swipe.startDrag()
+        swipe.drag(0.01, canLeft: true, canRight: false)
+        #expect(abs(swipe.offset - banded(0.31)) < 1e-9, "on from where the finger had got")
+        swipe.slid(to: banded(0.2))
+        swipe.startDrag()
+        swipe.drag(0, canLeft: true, canRight: false)
+        #expect(abs(swipe.offset - banded(0.2)) < 1e-9, "from partway back")
+        swipe.slid(to: 0.6)
+        swipe.slid(to: 0.1)
+        swipe.startDrag()
+        swipe.drag(0.05, canLeft: true, canRight: true)
+        #expect(abs(swipe.offset - 0.15) < 1e-9, "a game sliding in is where it is")
+    }
+
     @Test func noFlingOrReleaseSwitchesTowardASideWithNoGame() {
         var swipe = GameSwipe()
         swipe.startDrag()
