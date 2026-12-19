@@ -91,6 +91,8 @@ struct InputLine: View {
             TextField(text: $text) {
                 Text(.gameInput)
             }
+            // A text field's label is only its placeholder: VoiceOver's name for it is its own
+            .accessibilityLabel(Text(.gameInput))
             .focused($focused)
             .textInputAutocapitalization(.never)
             .autocorrectionDisabled()
@@ -202,6 +204,7 @@ struct InputLine: View {
             SecureField(text: $secret) {
                 Text(.inputPasswordLabel)
             }
+            .accessibilityLabel(Text(.inputPasswordLabel))
             .focused($secretFocused)
             .submitLabel(.send)
             .onSubmit(submitHidden)

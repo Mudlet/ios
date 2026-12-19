@@ -11,11 +11,16 @@ extension UITestCase {
         let keyboardFrame = keyboard.exists ? keyboard.frame.insetBy(dx: 0, dy: -60) : .null
         try app.performAccessibilityAudit { issue in
             let element = issue.element
-            return (issue.auditType == .textClipped && element?.elementType == .button)
+            let ignored =
+                (issue.auditType == .textClipped && element?.elementType == .button)
                 || (issue.auditType == .contrast && element?.isEnabled == false)
                 || (issue.auditType == .dynamicType && element.map { barFrame.contains($0.frame) } == true)
                 || (issue.auditType == .sufficientElementDescription
                     && element.map { keyboardFrame.contains($0.frame) } == true)
+            print(
+                "audit: \(ignored ? "ignored" : "FOUND") \(issue.compactDescription) on",
+                element.map { "\($0.elementType.rawValue) '\($0.label)' \($0.frame)" } ?? "no element")
+            return ignored
         }
     }
 }
