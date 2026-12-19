@@ -20,6 +20,7 @@ struct ColourDialog: View {
     // What is typed, kept apart from rgb while it is not yet a whole colour
     @State private var typed: String
     @State private var fineTuning = false
+    @FocusState private var typing: Bool
 
     init(
         title: Text, initial: Int, mudlets: Int, preview: ColourPreview, otherRgb: Int,
@@ -114,6 +115,7 @@ struct ColourDialog: View {
             ) {
                 Text(.colourDialogName)
             }
+            .focused($typing)
             .font(.body.monospaced())
             .textInputAutocapitalization(.never)
             .autocorrectionDisabled()
@@ -123,6 +125,9 @@ struct ColourDialog: View {
                 if parseColourName(typed) != nil {
                     onPick(rgb)
                     dismiss()
+                } else {
+                    // Return ends the field's editing; a colour not yet whole is still being typed
+                    typing = true
                 }
             }
             if parseColourName(typed) == nil {
