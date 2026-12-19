@@ -255,9 +255,10 @@ import Testing
     // An earlier hold's end would present again what a later one holds back, while what it replaces still goes
     @Test func aLaterHoldOutlastsAnEarlier() async throws {
         transfers.hold([.alert, .importSheet], for: .milliseconds(100))
-        transfers.hold([.alert], for: .seconds(60))
+        transfers.hold([.alert], for: .milliseconds(1500))
         try await settled { !self.transfers.holding.contains(.importSheet) }
         #expect(transfers.holding == [.alert])
+        try await settled { self.transfers.holding.isEmpty }
     }
 
     // MARK: Links
@@ -315,11 +316,12 @@ import Testing
     }
 
     // Not in the update that closes the editor up, which SwiftUI would drop it from
-    @Test func aNewerLinksEditorReplacesTheOneUpOnceThatHasGone() throws {
+    @Test func aNewerLinksEditorReplacesTheOneUpOnceThatHasGone() async throws {
         transfers.opened(try #require(URL(string: "telnet://elsewhere.example:4000")), games: [])
         transfers.opened(try #require(URL(string: "telnet://other.example:23")), games: [])
 
         #expect(transfers.holding == [.linkDraft])
+        try await settled { self.transfers.holding.isEmpty }
         #expect(transfers.linkDraft?.profile.host == "other.example")
     }
 
