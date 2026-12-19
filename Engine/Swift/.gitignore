@@ -2,3 +2,5 @@
 *.xcframework/
 # What scripts/fetch-engine.sh moves the engine through, left if it is killed
 .fetch-engine.*/
+# The Mudlet version and commit scripts/make-xcframework.py writes beside the XCFramework
+MudletEngineInfo.plist

@@ -10,6 +10,7 @@ links exactly what the app needs, and writes into <out>:
                        a dynamic library cannot be merged, and the app embeds it
   link.json            the system frameworks and libraries the link also needs, for the app's link, and the names of
                        those XCFrameworks ("embedded_frameworks")
+  MudletEngineInfo.plist  the Mudlet version and commit of the libmudlet the build linked (its LIBMUDLET_DIR's)
 
 Loose object files on that link are left out and listed: Qt's resource initialisers for its GUI's shaders and PDF
 writer and Qt Multimedia's video shaders, which an engine drawing with the raster paint engine and showing no video
@@ -46,6 +47,14 @@ def link_command(build):
     if not links:
         fail(f"no link of {APP_BINARY} in {build}: was it built by scripts/build-engine.sh with the tests?")
     return shlex.split(links[-1])
+
+
+def libmudlet_dir(build):
+    with open(os.path.join(build, "CMakeCache.txt")) as f:
+        found = re.search(r"^LIBMUDLET_DIR:[A-Z]+=(.*)$", f.read(), re.M)
+    if not found or not found.group(1):
+        fail(f"no LIBMUDLET_DIR in {build}/CMakeCache.txt: was it configured by scripts/build-engine.sh?")
+    return found.group(1)
 
 
 def main():
@@ -119,6 +128,10 @@ def main():
     bridge = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "Engine", "bridge")
     for name in ("MudletBridge.h", "module.modulemap"):
         shutil.copy2(os.path.join(bridge, name), os.path.join(out, "Headers", name))
+    info = os.path.join(libmudlet_dir(build), "MudletEngineInfo.plist")
+    if not os.path.isfile(info):
+        fail(f"{info} is missing: stage libmudlet again with scripts/build-libmudlet.sh, which writes it")
+    shutil.copy2(info, os.path.join(out, "MudletEngineInfo.plist"))
     for name, xcframework in sorted(embedded.items()):
         if os.path.basename(xcframework) != f"{name}.xcframework":
             fail(f"the link takes the framework {name} from {xcframework}, which names it otherwise")

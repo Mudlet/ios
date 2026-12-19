@@ -139,9 +139,11 @@ python3 scripts/merge-engine-lib.py build/engine-simulator out/engine-simulator
 python3 scripts/make-xcframework.py out/engine-device out/engine-simulator Engine/Swift/MudletEngineCore.xcframework
 ```
 
-The last writes `MudletEngineCore.xcframework` and copies `libavcodec.xcframework` and the other four beside it. CI
-uploads the same as the artifact `mudlet-engine-xcframework`, which `scripts/fetch-engine.sh` unpacks there instead
-("Build").
+The last writes `MudletEngineCore.xcframework` and copies `libavcodec.xcframework` and the other four beside it, and
+writes `MudletEngineInfo.plist`, the Mudlet version and commit the engine was built from, beside them and into
+`Engine/Info`, which the app bundles. CI uploads the same as the artifact `mudlet-engine-xcframework`, which
+`scripts/fetch-engine.sh` unpacks there instead ("Build"). Run `xcodegen generate` after either: the project takes
+`Engine/Info` only if it was there.
 
 CI also builds the engine and the Swift side on Linux against libmudlet built for the host, and runs both smoke
 tests there (`engine.yml`'s `engine-linux`, in Swift's `swift:6.2.3-noble` image): the same checks as the

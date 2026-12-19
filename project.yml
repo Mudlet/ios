@@ -40,6 +40,12 @@ targets:
         type: folder
       - path: docs/release-notes.md
         buildPhase: resources
+      # MudletEngineInfo.plist, the Mudlet the engine was built from (EngineInfo), which scripts/fetch-engine.sh puts
+      # there. A folder that may be missing, as without a fetched engine: XcodeGen leaves out an optional group, where
+      # an optional file it would still reference, and the build fail on it
+      - path: Engine/Info
+        optional: true
+        buildPhase: resources
     dependencies:
       - package: MudletCore
         product: MudletCore

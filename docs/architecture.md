@@ -222,6 +222,16 @@ engine draws with the raster paint engine and shows no video, so none is read. `
 frameworks and libraries the engine's link needs, and FFmpeg's XCFrameworks, which `scripts/check-package-links.py`
 holds to the XCFramework's `link.json`. `scripts/fetch-engine.sh` fetches CI's ("The app").
 
+Which Mudlet the engine is goes with it as `MudletEngineInfo.plist`: `MudletVersion`, the version as desktop Mudlet
+shows it (its `APP_VERSION` and the build's `APP_BUILD`, `5.1.0-dev-6c9a182`), and `MudletCommit`, the Mudlet commit
+built. `scripts/write-engine-info.py`, run by `scripts/build-libmudlet.sh`, writes it into libmudlet's `<out>`;
+`merge-engine-lib.py` copies it from the `LIBMUDLET_DIR` the engine was built against, and `make-xcframework.py` puts
+it beside the XCFramework once the device's and the simulator's agree, where CI's package job uploads it in the
+`mudlet-engine-xcframework` artifact; for an XCFramework made in `Engine/Swift`, the engine the app builds against, it
+replaces `Engine/Info`'s too, as `fetch-engine.sh` does for CI's, so that one never names another engine's Mudlet. The
+app bundles it from `Engine/Info` (`project.yml`, an optional folder, so a build without it still works), and
+MudletCore's `EngineInfo.bundled` reads it, both strings empty without it.
+
 `Engine/tests/EngineSmoke` drives the engine through the bridge alone, built without Qt's headers, which shows the
 header needs none; `Engine/Swift/Tests/MudletEngineTests/LiveEngineSmoke.swift` makes the same checks through
 `LiveEngineControl` on the main actor, and presses a key a script bound, follows a link it echoed, sees the button bar
@@ -1106,15 +1116,16 @@ its `IFrontend`, and keeps the passwords the engine does not (`PasswordStore`, i
   objcxx`), and its simulator build leaves out arm64, as the engine's simulator libraries are x86_64 alone
   (`EXCLUDED_ARCHS[sdk=iphonesimulator*]`, which reaches the app's targets but not the Swift packages': `xcodebuild` for
   a generic simulator is given `ARCHS=x86_64 ONLY_ACTIVE_ARCH=NO` too, as CI does). `MudletEngineCore.xcframework` is
-  not in git: `scripts/fetch-engine.sh` unpacks CI's into `Engine/Swift`, only an engine of this checkout's bridge; its
-  header says which run it takes, and its exit codes. `app.yml`'s `when` job runs it with `--check` first: a push with
-  no engine of its bridge skips the tests while an Engine run of `main` of that bridge is under way, and fails while
-  none is; the completion of an Engine run on `main` (`workflow_run`) tests `main`'s newest commit if its push skipped
-  them and an engine of its bridge is there, or else the Engine run's own commit if its push skipped them; a run by hand
-  on a branch takes that branch's engines, or `main`'s, and fails with neither. That completion fails too where it
-  leaves a skipped push untested and no Engine run of its bridge is under way. Each skip is a notice, written in the
-  run's summary too, as is one of a commit from before `fetch-engine.sh`. The test job then fetches the engine, with
-  its commit, and says in a warning when it takes the branch's newest instead of its commit's own.
+  not in git: `scripts/fetch-engine.sh` unpacks CI's into `Engine/Swift`, only an engine of this checkout's bridge, and
+  its `MudletEngineInfo.plist` into `Engine/Info` ("The bridge"), removing an older engine's where the artifact has
+  none; its header says which run it takes, and its exit codes. `app.yml`'s `when` job runs it with `--check` first: a
+  push with no engine of its bridge skips the tests while an Engine run of `main` of that bridge is under way, and fails
+  while none is; the completion of an Engine run on `main` (`workflow_run`) tests `main`'s newest commit if its push
+  skipped them and an engine of its bridge is there, or else the Engine run's own commit if its push skipped them; a run
+  by hand on a branch takes that branch's engines, or `main`'s, and fails with neither. That completion fails too where
+  it leaves a skipped push untested and no Engine run of its bridge is under way. Each skip is a notice, written in the
+  run's summary too, as is one of a commit from before `fetch-engine.sh`. The test job then fetches the engine, with its
+  commit, and says in a warning when it takes the branch's newest instead of its commit's own.
 - `RootView` is one `NavigationSplitView` driven by the game in front, so a window resized across the widths keeps
   it: compact (an iPhone, or an iPad window as narrow), the game is pushed over the profile list; regular, the list
   and the game it opened are side by side, the game given the room (`.prominentDetail`), with "Pick a game to play
