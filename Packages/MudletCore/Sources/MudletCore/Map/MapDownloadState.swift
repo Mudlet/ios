@@ -62,7 +62,8 @@ public final class MapDownloadState {
         let was = heard ? download.state : nil
         // One the player asked for and Mudlet ended before saying it ran is told as one that ran, where Android's
         // shows nothing
-        let wasAsked = asked
+        // Not the last one's end again, as the live engine's frames queued before the tap may come after it
+        let wasAsked = asked && next != download
         heard = true
         download = next
         asked = false

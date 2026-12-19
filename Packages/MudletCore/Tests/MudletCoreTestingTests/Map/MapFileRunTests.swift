@@ -59,6 +59,16 @@ import Testing
         #expect(run.saved == MapFileStaging.file(folder: folder, format: .json))
     }
 
+    @Test func oneWhoseEndNeverComesIsGivenUpUnanswered() throws {
+        defer { try? FileManager.default.removeItem(at: root) }
+        session.fileHeard = { _ in }
+        load(try picked("Achaea.dat", "binary map"))
+        #expect(run.waiting)
+        run.giveUpWaiting()
+        #expect(run.ended?.outcome == .failed(.unanswered))
+        #expect(!run.busy)
+    }
+
     @Test func aSecondAsksNothingWhileOneRuns() throws {
         defer { try? FileManager.default.removeItem(at: root) }
         #expect(run.beginLoad())

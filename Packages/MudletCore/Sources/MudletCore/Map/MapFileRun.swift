@@ -73,6 +73,16 @@ public final class MapFileRun {
 
     public var busy: Bool { job != nil }
 
+    /// Whether its call returned and its end has yet to come, which an engine that stopped meanwhile never sends
+    public var waiting: Bool { awaiting != nil }
+
+    /// Gives up one whose end never came, as the player's next choice does, ending it unanswered
+    public func giveUpWaiting() {
+        guard let done = awaiting else { return }
+        awaiting = nil
+        complete(done, .failed(.unanswered))
+    }
+
     /// Whether the engine can still stop it: a JSON map's, once its progress has begun
     public var cancelable: Bool { progress?.state == .running && progress?.cancelable == true && !cancelAsked }
 

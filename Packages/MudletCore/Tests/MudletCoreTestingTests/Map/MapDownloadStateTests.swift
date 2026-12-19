@@ -61,6 +61,18 @@ import Testing
         #expect(state.ended?.readOut == true)
     }
 
+    @Test func theLastEndAgainAfterATapIsNoAnswerToIt() throws {
+        session.offer(host: "example.org")
+        try state.start()
+        session.endDownload(loaded: nil, error: "timed out")
+        let last = session.download
+        session.downloadHeard = nil
+        try state.start()
+        // The live engine's frame of the last end, queued before the tap, comes after it
+        state.onMapDownload(last)
+        #expect(state.ended?.readOut != true)
+    }
+
     @Test func aRefusedDownloadThrowsAndCanBeAskedAgain() throws {
         session.offer(host: "example.org")
         try state.start()

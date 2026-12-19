@@ -273,8 +273,9 @@ struct MapFilesMenu: View {
             .labelStyle(.iconOnly)
             .frame(minWidth: 44, minHeight: 44)
         }
-        // A saved map waiting for its mover holds nothing back: one whose mover never came up is given up by the next
-        .disabled(model.files.busy && model.files.saved == nil)
+        // A saved map waiting for its mover, or a run waiting for an end, holds nothing back: one whose mover or end
+        // never came is given up by the next
+        .disabled(model.files.busy && model.files.saved == nil && !model.files.waiting)
         .fileImporter(isPresented: $picking, allowedContentTypes: [.data]) { result in
             guard case .success(let picked) = result, model.files.beginLoad() else { return }
             let folder = model.filesFolder
@@ -313,6 +314,7 @@ struct MapFilesMenu: View {
 
     private func dropUnmoved() {
         if model.files.saved != nil { model.files.moveCancelled() }
+        model.files.giveUpWaiting()
     }
 
     private func save(_ format: MapFileStaging.Format) {

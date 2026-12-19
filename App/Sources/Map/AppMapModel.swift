@@ -62,8 +62,10 @@ final class AppMapModel {
         rooms = MapRooms(target: .app, engine: engine, mover: mover)
         download = MapDownloadState(engine: engine)
         files = MapFileRun(engine: engine)
-        // A profile's name may hold a slash or begin with a dot, which a folder's must not
-        let name = profile.lowercased().replacingOccurrences(of: "/", with: "%2F")
+        // A profile's name may hold a slash or begin with a dot, which a folder's must not; "%" escaped first, so no
+        // two names meet
+        let name = profile.lowercased().replacingOccurrences(of: "%", with: "%25")
+            .replacingOccurrences(of: "/", with: "%2F")
         filesFolder = MapFileStaging.folder(caches: URL.cachesDirectory).appending(
             path: "_" + name, directoryHint: .isDirectory)
     }
