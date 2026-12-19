@@ -6,6 +6,7 @@ final class GameExtrasUITests: UITestCase {
     private func openGame(_ arguments: [String] = []) -> XCUIApplication {
         let app = launch(arguments)
         let game = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Abandoned Realms'")).firstMatch
+        scrollTo(game, in: app)
         XCTAssertTrue(game.waitForExistence(timeout: 10))
         game.tap()
         XCTAssertTrue(app.staticTexts["Welcome to Fake MUD!"].waitForExistence(timeout: 10))
@@ -27,7 +28,7 @@ final class GameExtrasUITests: UITestCase {
         let stop = app.switches.matching(NSPredicate(format: "label BEGINSWITH 'Emergency stop'")).firstMatch
         XCTAssertTrue(stop.waitForExistence(timeout: 10))
         screenshot(app, named: "game-options")
-        try audit(app)
+        try auditOverKeyboard(app)
         stop.switches.firstMatch.tap()
         XCTAssertTrue(
             app.staticTexts["Scripts are stopped. What you type goes to the game as it is."].waitForExistence(
@@ -49,7 +50,7 @@ final class GameExtrasUITests: UITestCase {
         app.buttons["Find older"].tap()
         XCTAssertTrue(app.staticTexts["No more above"].waitForExistence(timeout: 5))
         screenshot(app, named: "console-search")
-        try audit(app)
+        try auditOverKeyboard(app)
     }
 
     @MainActor
@@ -62,7 +63,7 @@ final class GameExtrasUITests: UITestCase {
                 app.switches.matching(NSPredicate(format: "label BEGINSWITH 'Emergency stop'")).firstMatch
                     .waitForExistence(timeout: 10))
             screenshot(app, named: "game-options-" + name)
-            try audit(app)
+            try auditOverKeyboard(app)
         }
     }
 }

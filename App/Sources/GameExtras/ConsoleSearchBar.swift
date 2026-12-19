@@ -41,7 +41,6 @@ struct ConsoleSearchBar: View {
                     .foregroundStyle(.secondary)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding([.horizontal, .bottom])
-                    .accessibilityHidden(true)
             }
         }
         .background(.bar)
