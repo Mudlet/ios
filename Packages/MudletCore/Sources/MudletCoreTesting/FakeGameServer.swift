@@ -101,9 +101,7 @@ public final class FakeGameServer: @unchecked Sendable {
             }
             guard let process, let input, first else { return }
             try? input.fileHandleForWriting.close()
-            // Not waitUntilExit, which on Linux waits for a SIGCHLD the test runner blocks
-            var status: Int32 = 0
-            _ = waitpid(process.processIdentifier, &status, 0)
+            Self.reap(process)
         #endif
     }
 
@@ -161,12 +159,25 @@ public final class FakeGameServer: @unchecked Sendable {
                 // while it runs, as the process id of one that ended may be another's by now
                 if process.isRunning {
                     kill(process.processIdentifier, SIGKILL)
-                    var status: Int32 = 0
-                    _ = waitpid(process.processIdentifier, &status, 0)
+                    reap(process)
                 }
                 throw Failure.notStarted("fake_telnet.py gave no port: \(line ?? "nothing in 10 s")")
             }
             return (process, input, port)
+        }
+
+        /// Waits for the server to end. On Linux by waitpid, as Foundation's waitUntilExit waits there for a SIGCHLD
+        /// the test runner blocks, so the child stays unreaped until then; on macOS Foundation reaps it itself, and a
+        /// waitpid of ours would race it
+        private static func reap(_ process: Process) {
+            #if os(Linux)
+                var status: Int32
+                repeat {
+                    status = 0
+                } while waitpid(process.processIdentifier, &status, 0) == -1 && errno == EINTR
+            #else
+                process.waitUntilExit()
+            #endif
         }
 
         /// The first line the handle gives, or nil if none comes in time
