@@ -72,8 +72,8 @@ public final class PackageManager {
     }
 
     /// What the player typed as a package's web address, without the blanks and line breaks a paste brings, or nil
-    /// unless it starts as Mudlet's Lua installPackage() asks of an address it downloads: anything else it would take
-    /// for a file (Android's UrlDialog)
+    /// unless it is an http or https one, as Android's UrlDialog asks. Mudlet's Lua installPackage() downloads only
+    /// such an address that names a package file, and takes anything else for a file's path.
     public static func webAddress(_ text: String) -> String? {
         let address = text.trimmingCharacters(in: .whitespacesAndNewlines)
         return address.hasPrefix("https://") || address.hasPrefix("http://") ? address : nil
