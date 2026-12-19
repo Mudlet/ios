@@ -193,10 +193,7 @@ struct GameView: View {
                         }
                     }
                     .accessibilityIdentifier(AccessibilityIDs.gameMenuMap)
-                    Button {
-                        searching = true
-                        searchFocusRequests += 1
-                    } label: {
+                    Button(action: openSearch) {
                         Label {
                             Text(.searchOpen)
                         } icon: {
@@ -347,10 +344,7 @@ struct GameView: View {
                 ? nil
                 : GameScreenActions(
                     game: game, profile: profile,
-                    search: {
-                        searching = true
-                        searchFocusRequests += 1
-                    },
+                    search: openSearch,
                     games: engine.openGames.names, showGames: navigation.showGames, switchTo: { switchTo($0) },
                     openScripts: { openScripts() }, covered: { cover.covered })
         )
@@ -464,6 +458,11 @@ struct GameView: View {
         return shown
     }
 
+    private func openSearch() {
+        searching = true
+        searchFocusRequests += 1
+    }
+
     private var console: some View {
         let blinkText = game.blinkText
         return ScrollViewReader { proxy in
@@ -474,20 +473,14 @@ struct GameView: View {
                             text: line.text.isEmpty ? " " : line.text, runs: line.runs, colors: colors,
                             blinkText: blinkText
                         )
-                        .consoleLineMenu(line.text) {
-                            searching = true
-                            searchFocusRequests += 1
-                        }
+                        .consoleLineMenu(line.text, onSearch: openSearch)
                         .id(line.id)
                         .accessibilityIdentifier(AccessibilityIDs.consoleLine)
                         .accessibilityHidden(line.text.trimmingCharacters(in: .whitespaces).isEmpty)
                     }
                     if let tail = game.tailLine {
                         ConsoleLineText(text: tail.text, runs: tail.runs, colors: colors, blinkText: blinkText)
-                            .consoleLineMenu(tail.text) {
-                                searching = true
-                                searchFocusRequests += 1
-                            }
+                            .consoleLineMenu(tail.text, onSearch: openSearch)
                             .id(tail.id)
                             .accessibilityIdentifier(AccessibilityIDs.consoleLine)
                     }
