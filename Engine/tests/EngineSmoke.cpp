@@ -143,15 +143,16 @@ public:
         return mPicks[count - 1];
     }
 
-    // The first status of profile, as "key=text", that starts with prefix, waiting up to timeout for it
+    // The count-th status of profile, from 1, as "key=text", that starts with prefix, waiting up to timeout for it
     std::optional<std::string> waitForStatus(const std::string& profile, const std::string& prefix,
-                                             std::chrono::seconds timeout)
+                                             std::chrono::seconds timeout, size_t count = 1)
     {
         std::unique_lock lock(mMutex);
         std::optional<std::string> found;
         mChanged.wait_for(lock, timeout, [&] {
+            size_t seen = 0;
             for (const auto& status : mProfiles[profile].statuses) {
-                if (status.rfind(prefix, 0) == 0) {
+                if (status.rfind(prefix, 0) == 0 && ++seen == count) {
                     found = status;
                     return true;
                 }
@@ -840,6 +841,15 @@ int runEngineSmoke(const std::string& host, int port, int tlsPort, int soundPort
         check(notClosed.has_value(), "the close was refused: \"" + notClosed.value_or(std::string()) + "\"");
         check(!events.waitFor(mb::Event::Kind::profileClosed, 3, std::chrono::seconds(0)),
               "and the profile stayed open");
+        // A switch to another profile closes this one first, which is refused the same way: the switch is called
+        // off, not left to happen once the pick is answered and the profile closes
+        const std::string switching = mb::openProfile(engine, "Busy", {}, {}, false, false);
+        check(switching.empty(), "openProfile Busy in its place while it waits: " + said(switching, "asked"));
+        const auto switchRefused =
+            events.waitForStatus("Smoke", "profile=Smoke not closed", std::chrono::seconds(30), 2);
+        check(switchRefused.has_value(), "its close for the switch was refused too");
+        check(!events.waitForPick(5, std::chrono::seconds(0)) && events.endedPicks().size() == 1,
+              "and the pick still waits, unreplaced and not ended");
         mb::answerFilePick(engine, kept->id, "/kept");
         const auto keptLine = events.waitForLine("Smoke", "You said: kept", std::chrono::seconds(30));
         check(keptLine && keptLine->text == "You said: kept [/kept]",
@@ -926,6 +936,9 @@ int runEngineSmoke(const std::string& host, int port, int tlsPort, int soundPort
     looseClosesUnsaved("Unsaved");
     check(mb::closeProfile(engine, "Unsaved").empty(), "closeProfile Unsaved");
     check(events.waitFor(mb::Event::Kind::profileClosed, ++closes, std::chrono::seconds(30)), "Unsaved closed again");
+    check(events.waitFor(mb::Event::Kind::profileClosed, 3, std::chrono::seconds(30)), "the profile closed");
+    check(!events.waitFor(mb::Event::Kind::profileOpened, 4, std::chrono::seconds(3)),
+          "and Busy, whose switch its refused close called off, did not open in its place");
 
     // Over TLS to a game whose certificate is self-signed, which Mudlet refuses as its GUI does unless the profile
     // accepts it: its reasons can only come from Qt's TLS backend checking the certificate
