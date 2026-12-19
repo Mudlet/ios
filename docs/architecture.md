@@ -1271,6 +1271,11 @@ its `IFrontend`, and keeps the passwords the engine does not (`PasswordStore`, i
   while the game hides input. Copy and Put on command line close the sheet, as they end Android's selection, and too
   much text for one copy says so and keeps the selection. Android's Make a trigger waits for a trigger editor, and its
   apps that take text are the share sheet's on iOS.
+- A right click on a line of the main console with a mouse or trackpad, or a long press, opens the line's menu
+  (`ConsoleLineMenu`, `App/Sources/GameExtras`): Copy line, Share and Search the text, as desktop's console opens its
+  menu off a link (`RightClick`); VoiceOver has Copy line as the line's action. The wheel and the trackpad scroll the
+  console as iOS scrolls any list, not in `ConsoleWheel`'s rows, and links' menus and tool tips wait for the console's
+  renderer, which draws the runs `MainConsoleLinks` needs.
 - A script's speech (`ttsSpeak()`, `IEngineHost.speakForScripts`) is said by VoiceOver while the game screen shows
   and VoiceOver runs (`GameSession.scriptSpeech`), so it does not talk over VoiceOver in a second voice; a game line
   and speech of the same words are read once (`SpeechEchoes`), and lines waiting before the one it says go first.

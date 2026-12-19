@@ -115,6 +115,18 @@ final class GameExtrasUITests: UITestCase {
     }
 
     @MainActor
+    func testALinesMenuCopiesItAndOpensTheSearch() throws {
+        let app = openGame()
+        // A long press opens the menu a mouse's right click does, which XCUITest cannot make
+        app.staticTexts["Welcome to Fake MUD!"].press(forDuration: 1)
+        XCTAssertTrue(app.buttons["Copy line"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["Share"].exists)
+        screenshot(app, named: "console-line-menu")
+        app.buttons["Search the text"].tap()
+        XCTAssertTrue(app.textFields["Search the game's text"].waitForExistence(timeout: 10))
+    }
+
+    @MainActor
     func testTheOptionsAtTheLargestTextSizeAndRightToLeft() throws {
         for (name, arguments) in [("largest-text", Self.largestText), ("right-to-left", Self.rightToLeft)] {
             let app = openGame(arguments)
