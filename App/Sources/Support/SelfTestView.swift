@@ -20,31 +20,16 @@
         @State private var showDebug = false
         @State private var refusal: String?
         @State private var consoleSize = CGSize.zero
-        /// How much of the view the on-screen keyboard covers now; none with a hardware keyboard, or one undocked
-        @State private var keyboardHeight: CGFloat = 0
-        /// Where the view ends, in the screen's coordinates the keyboard's frame is given in
-        @State private var viewBottom: CGFloat = 0
         /// The size last told, and the session told it, so each game is told a size once, not on every status
-        @State private var told: (session: ObjectIdentifier, size: Size)?
+        @State private var told = Told()
         @ScaledMetric(relativeTo: .footnote) private var cellWidth = Self.cell.width
         @ScaledMetric(relativeTo: .footnote) private var cellHeight = Self.cell.height
 
         var body: some View {
             GeometryReader { screen in
                 content(screenHeight: screen.size.height)
-                    .onAppear { viewBottom = screen.frame(in: .global).maxY }
-                    .onChange(of: screen.frame(in: .global).maxY) { _, bottom in viewBottom = bottom }
             }
             .navigationTitle(Text(.selfTestTitle))
-            .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillChangeFrameNotification)) {
-                note in
-                let frame = (note.userInfo?[UIResponder.keyboardFrameEndUserInfoKey] as? CGRect) ?? .zero
-                // What it covers, not its height: an undocked or floating keyboard, or one sliding away, covers nothing
-                keyboardHeight = max(0, viewBottom - frame.minY)
-            }
-            .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillHideNotification)) { _ in
-                keyboardHeight = 0
-            }
         }
 
         // The settings scroll within a share of the screen, so the console keeps the rest at any text size
@@ -140,27 +125,25 @@
         }
 
         // The columns and rows of the console's font that fit, which a game that asks is told; again as the profile
-        // opens, as the console or the text size changes; once for each size. Not while the on-screen keyboard is up,
-        // which leaves the console a few rows: the game would be told those, and its full size again as it goes. A
-        // hardware keyboard's bar is no keyboard here; as the keyboard goes, the console's growing tells its size.
+        // opens, as the console or the text size changes, the on-screen keyboard too, as Android's self-test does; once
+        // for each size and session
         private func tellScreenSize() {
-            guard keyboardHeight < Self.keyboardShown, let engine = session(),
+            guard let engine = session(),
                 let screen = SelfTest.screenSize(
                     width: consoleSize.width, height: consoleSize.height, cellWidth: cellWidth, cellHeight: cellHeight)
             else { return }
-            let session = ObjectIdentifier(engine)
-            if let told, told.session == session, told.size == screen { return }
-            told = (session, screen)
+            if told.session === engine && told.size == screen { return }
+            told = Told(session: engine, size: screen)
             engine.setScreenSize(columns: screen.width, rows: screen.height)
         }
-
-        // Taller than a hardware keyboard's shortcut bar, shorter than any on-screen keyboard
-        private static let keyboardShown: CGFloat = 120
 
         private func connect() {
             do {
                 refusal = nil
-                if try selfTest.connect(control, host: host, port: port, tls: tls) { tellScreenSize() }
+                if try selfTest.connect(control, host: host, port: port, tls: tls) {
+                    told = Told()
+                    tellScreenSize()
+                }
             } catch {
                 refusal = error.reason
             }
@@ -173,6 +156,12 @@
         }
 
         private static let end = "end"
+
+        // Weak, so a closed session's place, which a new one may take, is no match for it
+        struct Told {
+            weak var session: AnyObject?
+            var size: Size?
+        }
 
         // A character of the console's font at the footnote size of Dynamic Type's default, which @ScaledMetric takes
         // for its base and scales with the player's text size
