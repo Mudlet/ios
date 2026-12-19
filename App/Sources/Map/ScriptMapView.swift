@@ -15,6 +15,7 @@ struct ScriptMapView: View {
     var page = false
 
     @State private var controls = false
+    @Environment(\.escapeTaken) private var escapeTaken
 
     var body: some View {
         Group {
@@ -64,7 +65,7 @@ struct ScriptMapView: View {
                 // Over the map rather than in the panel, which is closed until asked for: a room tapped, a request
                 // refused and the exit link's Cancel are seen without it
                 .overlay(alignment: .bottom) {
-                    MapNotices(model: model, maxCardHeight: map.h / 2)
+                    MapNotices(model: model, maxHeight: map.h)
                 }
                 .offset(x: map.x, y: map.y)
                 .accessibilitySortPriority(3)
@@ -97,6 +98,10 @@ struct ScriptMapView: View {
             // VoiceOver moves on to what the panel shows, as a sighted player's eye does
             if shown { AccessibilityNotification.LayoutChanged().post() }
         }
+        // What takes Escape covers the panel or is the player's next step, as a touch elsewhere is
+        .onChange(of: escapeTaken) { _, taken in
+            if taken { controls = false }
+        }
     }
 
     // The panel against the map and the side of the area the map is drawn on, as small as what it shows, scrolling
@@ -119,8 +124,9 @@ struct ScriptMapView: View {
                 Text(.mapControlsHide)
             }
             .keyboardShortcut(.cancelAction)
-            // An exit waiting for its room has Escape for its own Cancel (ExitLinkBanner)
-            .disabled(model.rooms.linking != nil)
+            // An exit waiting for its room has Escape for its own Cancel (ExitLinkBanner), and the search bar and the
+            // app's map in front theirs (escapeTaken): two owners of a key command leave which one runs to chance
+            .disabled(model.rooms.linking != nil || escapeTaken)
             .opacity(0)
             .accessibilityHidden(true)
         }
@@ -134,12 +140,21 @@ struct ScriptMapView: View {
 }
 
 /// What a map in a corner shows over its bottom, as the app's map does (MapScreen): why the engine refused a request,
-/// the exit waiting for its room and the room picked, at most maxCardHeight high
+/// the exit waiting for its room and the room picked, the card at most half of maxHeight high, and all of it at most
+/// maxHeight, the map's, scrolling where it is more, so that its dismiss and Cancel stay on the map at the largest text
 private struct MapNotices: View {
     let model: AppMapModel
-    let maxCardHeight: CGFloat
+    let maxHeight: CGFloat
 
     var body: some View {
+        ViewThatFits(in: .vertical) {
+            notices
+            ScrollView { notices }
+        }
+        .frame(maxHeight: maxHeight, alignment: .bottom)
+    }
+
+    private var notices: some View {
         VStack(spacing: 4) {
             if let refusal = model.refusal {
                 MapRefusal(refusal: refusal, model: model)
@@ -149,7 +164,7 @@ private struct MapNotices: View {
             }
             if let room = model.rooms.room {
                 RoomCard(room: room, model: model)
-                    .frame(maxHeight: maxCardHeight)
+                    .frame(maxHeight: maxHeight / 2)
                     .fixedSize(horizontal: false, vertical: true)
             }
         }

@@ -90,17 +90,20 @@ the cost of leaving them behind on a new phone. A player who wants a log on the 
 
 ## A script's small mapper
 
-A mapper window smaller than two fifths of the game area is drawn that large on the screen, its shape kept, and its
+A mapper window smaller than a box two fifths of the game area's width and height, each side between 120 and 320
+points, is grown on the screen, its shape kept, until it fills that box one way or reaches another window, and its
 zoom buttons, edit switch, the button that centres it on the player, its area and level and its map info go in a panel
 beside it rather than over it (`docs/architecture.md`, "The map"), as on Android. The window's size scripts see stays
 what the script set. A desktop's mapper is laid out for a screen many times a phone's: scaled to fit, a 200 pixel
 mapper is a few points across, too small to read a room or touch one, and controls drawn over it hide most of it. The
 panel shows only once a small button over the map's top corner is pressed, and Escape, VoiceOver's escape or a touch
-elsewhere hides it again; that touch goes no further, as one outside a menu does, so a drag that closes it scrolls
+elsewhere hides it again, as opening the console's search or bringing the app's map in front does, which then have
+Escape; that touch goes no further, as one outside a menu does, so a drag that closes it scrolls
 nothing. Desktop's mapper shows its panel until the player hides it with the thin button between the two; beside a map
 that small on a phone, a panel left showing covers the game's text, so it shows only while the player wants it. What
 the map says of itself stays over its bottom, panel or none, as on the app's map: why the engine refused a request,
-the exit waiting for the room it leads to, with its Cancel, and the room tapped. The map grown over the area stops
+the exit waiting for the room it leads to, with its Cancel, and the room tapped, scrolling where the largest text
+makes them higher than the map. The map grown over the area stops
 short of the other windows, but is drawn over any label or window a script stacked over the mapper's own rect, which
 cannot be touched while the map is in its corner, as on Android.
 

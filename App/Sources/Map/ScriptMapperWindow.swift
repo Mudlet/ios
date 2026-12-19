@@ -5,6 +5,9 @@ extension EnvironmentValues {
     /// The profile's mapper window's map (an AppMapModel of target .mapper), which the game screen gives the script
     /// windows it shows, so a window of kind mapper draws it
     @Entry var scriptMapper: AppMapModel?
+    /// Whether something the game screen shows over or beside the script windows has Escape for its own key command
+    /// (the search bar's close, the app's map in front sending it back), which a mapper's panel then leaves to it
+    @Entry var escapeTaken = false
 }
 
 /// A script's mapper window as the script windows' host shows it: the profile's mapper map (scriptMapper), told the
