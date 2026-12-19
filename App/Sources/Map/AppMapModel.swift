@@ -37,6 +37,8 @@ final class AppMapModel {
     }
     /// Why the engine refused the last request that it refused, until dismissed or another goes through
     var refusal: String?
+    /// Counts the refusals, so that the same reason given twice is told twice
+    private(set) var refusals = 0
     /// Counts the walks the engine took, for the confirming tick
     private(set) var walks = 0
 
@@ -85,8 +87,11 @@ final class AppMapModel {
         let wanted = Size(width: Int(size.width.rounded(.down)), height: Int(size.height.rounded(.down)))
         let within = min(max(Double(scale), 1), EngineLimits.maxAppMapScale)
         if let asked, asked.size == wanted, asked.scale == within { return }
-        asked = (wanted, within)
-        run { () throws(EngineRefusal) in try engine.setAppMapSize(wanted.isEmpty ? .zero : wanted, scale: within) }
+        // A refused size is asked for again the next time, as the engine took none
+        let sent = run { () throws(EngineRefusal) in
+            try engine.setAppMapSize(wanted.isEmpty ? .zero : wanted, scale: within)
+        }
+        asked = sent ? (wanted, within) : nil
     }
 
     /// The map's last size forgotten, as the engine forgets it when its UI goes, so the next ask asks again
@@ -103,6 +108,7 @@ final class AppMapModel {
             return true
         } catch {
             refusal = error.reason
+            refusals += 1
             return false
         }
     }
@@ -119,6 +125,8 @@ final class AppMapModel {
             return
         }
         let point = room.map { MapPoint($0.position.x, $0.position.y) } ?? mover.shift.invert(at)
+        // Why the pointer was refused outlives the room's details coming, which would otherwise clear it unseen
+        var pointerRefusal: String?
         let onFrame =
             room != nil
             || (point.x >= 0 && point.y >= 0 && point.x < Double(frame.size.width)
@@ -128,6 +136,7 @@ final class AppMapModel {
             let event = PointerEvent(kind: kind, position: Point(x: point.x, y: point.y), button: 1, buttons: 1)
             let sent = run { () throws(EngineRefusal) in try engine.appMapPointer(event) }
             if sent && kind == .doubleClick, let room { walked(to: room.name, id: room.id) }
+            if !sent { pointerRefusal = refusal }
         }
         if kind == .press {
             if let room {
@@ -135,6 +144,15 @@ final class AppMapModel {
             } else {
                 rooms.close()
             }
+        }
+        if let pointerRefusal, refusal == nil { refusal = pointerRefusal }
+    }
+
+    /// Centres the map on a room the search found and shows it, as one request: a refusal of either is kept
+    func showFound(_ room: Int) {
+        run { () throws(EngineRefusal) in
+            try rooms.showRoom(room)
+            try rooms.ask(room)
         }
     }
 

@@ -47,8 +47,9 @@ struct MapScreen: View {
             guard let search else { return }
             AccessibilityNotification.Announcement(String(localized: RoomResults.heading(for: search))).post()
         }
-        .onChange(of: model.refusal) { _, refusal in
-            guard let refusal else { return }
+        // By the count, so that the same reason given again is told again
+        .onChange(of: model.refusals) { _, _ in
+            guard let refusal = model.refusal else { return }
             var spoken = AttributedString(String(localized: .mapRefused(refusal)))
             spoken.accessibilitySpeechAnnouncementPriority = .high
             AccessibilityNotification.Announcement(spoken).post()
@@ -145,8 +146,7 @@ private struct RoomResults: View {
             Section {
                 ForEach(search.rooms, id: \.id) { room in
                     Button {
-                        model.run { () throws(EngineRefusal) in try model.rooms.showRoom(room.id) }
-                        model.run { () throws(EngineRefusal) in try model.rooms.ask(room.id) }
+                        model.showFound(room.id)
                     } label: {
                         VStack(alignment: .leading) {
                             Text(marked(room))

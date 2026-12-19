@@ -20,6 +20,8 @@ struct MapCanvas: View {
 
     @State private var lastPan = CGSize.zero
     @State private var lastMagnification = 1.0
+    // True while a drag or pinch goes on: it resets on the gesture's end and on its cancelling, which calls no onEnded
+    @GestureState private var moving = false
     // A hardware keyboard's keys reach the map only while it has the focus, which it takes as it shows
     @FocusState private var focused: Bool
 
@@ -89,6 +91,12 @@ struct MapCanvas: View {
             }
         }
         .sensoryFeedback(.success, trigger: model.walks)
+        .onChange(of: moving) { _, now in
+            guard !now else { return }
+            lastPan = .zero
+            lastMagnification = 1
+            model.run { () throws(EngineRefusal) in try model.mover.flush() }
+        }
     }
 
     private func moves(_ fit: MapFit?) -> some Gesture {
@@ -103,10 +111,6 @@ struct MapCanvas: View {
                         dx: dx / fit.scale, dy: dy / fit.scale, zoom: 1, about: fit.centre, middle: fit.centre)
                 }
             }
-            .onEnded { _ in
-                lastPan = .zero
-                model.run { () throws(EngineRefusal) in try model.mover.flush() }
-            }
         let pinch = MagnifyGesture()
             .onChanged { value in
                 guard let fit, let about = fit.toMap(value.startLocation.x, value.startLocation.y) else { return }
@@ -116,11 +120,7 @@ struct MapCanvas: View {
                     try model.mover.move(dx: 0, dy: 0, zoom: zoom, about: about, middle: fit.centre)
                 }
             }
-            .onEnded { _ in
-                lastMagnification = 1
-                model.run { () throws(EngineRefusal) in try model.mover.flush() }
-            }
-        return pan.simultaneously(with: pinch)
+        return pan.simultaneously(with: pinch).updating($moving) { _, moving, _ in moving = true }
     }
 
     private func taps(_ fit: MapFit?) -> some Gesture {
