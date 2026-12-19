@@ -164,7 +164,6 @@ enum ColourDialogPicks {
         ColourPicking.quickPicks(palette: palette.map(\.rgb), mudlets: mudlets)
     }
 
-    /// What VoiceOver reads for `pick`: its name, and that it is Mudlet's default where it is.
     /// What VoiceOver reads for `pick`: its name, or its "#rrggbb" where it has none, and that it is Mudlet's default
     /// where it is.
     static func description(

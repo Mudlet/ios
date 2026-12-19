@@ -44,12 +44,16 @@ final class AppearanceUITests: XCTestCase {
         tap(app, row: "Foreground")
         app.buttons["Red"].tap()
         app.buttons["Cancel"].tap()
-        XCTAssertTrue(row(app, "Foreground", showing: "#c0c0c0").waitForExistence(timeout: 5))
+        // The colour is kept as the sheet finishes closing, so the row is read only once it has
+        XCTAssertTrue(app.buttons["Cancel"].waitForNonExistence(timeout: 5))
+        XCTAssertTrue(row(app, "Foreground", showing: "#c0c0c0").exists)
+        XCTAssertFalse(row(app, "Foreground", showing: "#800000").exists)
 
         tap(app, row: "Foreground")
         app.buttons["Red"].tap()
         app.buttons["OK"].tap()
-        XCTAssertTrue(row(app, "Foreground", showing: "#800000").waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["OK"].waitForNonExistence(timeout: 5))
+        XCTAssertTrue(row(app, "Foreground", showing: "#800000").exists)
     }
 
     // OK waits for a whole colour; Return in the field keeps one
@@ -61,15 +65,15 @@ final class AppearanceUITests: XCTestCase {
         let field = app.textFields.firstMatch
         XCTAssertTrue(field.waitForExistence(timeout: 10))
         field.tap()
-        field.press(forDuration: 1.2)
-        if app.menuItems["Select All"].waitForExistence(timeout: 2) {
-            app.menuItems["Select All"].tap()
-        }
-        field.typeText("#12")
+        // "#c0c0c0" is seven characters; deletes clear it whatever the field's selection
+        field.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: 7) + "#12")
         XCTAssertFalse(app.buttons["OK"].isEnabled)
         XCTAssertTrue(app.staticTexts["Not a colour yet"].exists)
+        field.typeText("\n")
+        XCTAssertTrue(app.buttons["OK"].exists, "Return on a partial colour leaves the dialog open")
         field.typeText("3456\n")
-        XCTAssertTrue(row(app, "Foreground", showing: "#123456").waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["OK"].waitForNonExistence(timeout: 5))
+        XCTAssertTrue(row(app, "Foreground", showing: "#123456").exists)
     }
 
     @MainActor
