@@ -40,7 +40,8 @@
             @State private var failure: String?
 
             var body: some View {
-                Group {
+                // A ZStack is there before anything is in it, so its task runs; an empty Group may start none
+                ZStack {
                     if let failure {
                         Text(verbatim: failure)
                     } else if let context {
@@ -49,6 +50,8 @@
                         } else {
                             Text(verbatim: "No UI test screen named \(name): \(UITestScreens.screens.keys.sorted())")
                         }
+                    } else {
+                        ProgressView()
                     }
                 }
                 .task {
