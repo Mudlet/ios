@@ -26,7 +26,8 @@ struct InputLine: View {
     enum Request: Equatable {
         /// A script's sendCmdLine or a link's prompt: the line, replaced
         case commandLine(String)
-        /// A command picked in the history: the line, replaced, with the focus
+        /// A command picked in the history, or a script's line with the focus a label's prompt: link asks for: the
+        /// line, replaced, with the focus
         case picked(String)
         /// What a hardware key typed while the console had the focus: in at the cursor, with the focus
         case typed(String)

@@ -19,6 +19,23 @@ final class ScreensUITests: UITestCase {
     }
 
     @MainActor
+    func testTheGameScreenWithItsScriptsWindowsAndBar() throws {
+        try checkScreen(uiTestScreen: "gameScriptWindows", ready: "say hello")
+    }
+
+    @MainActor
+    func testThePackagesCommandsAreInTheExtensionsMenu() throws {
+        let app = launch(["-uiTestScreen", "gameScriptWindows"])
+        let chat = app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "Ann: hi all")).firstMatch
+        XCTAssertTrue(chat.waitForExistence(timeout: 30), "the chat window's line")
+        let extensions = app.buttons["Extensions"]
+        XCTAssertTrue(extensions.waitForExistence(timeout: 10))
+        extensions.tap()
+        XCTAssertTrue(app.buttons["Show the chat"].waitForExistence(timeout: 5))
+        screenshot(app, named: "extensions-menu")
+    }
+
+    @MainActor
     func testTheProfileEditor() throws {
         try checkScreen(uiTestScreen: "profileEditor", ready: "Address")
     }

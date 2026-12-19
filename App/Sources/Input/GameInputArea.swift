@@ -109,10 +109,25 @@ struct GameInputArea: View {
             suggestions?.hiddenChanged(hidden)
             if hidden { historyShown = false }
         }
-        .onChange(of: game.commandLineRequest, initial: true) { _, line in
-            guard let line else { return }
-            request = .commandLine(line)
+        .onChange(of: game.commandLineRequest, initial: true) { takeRequests() }
+        .onChange(of: game.scriptWindows.focusInput, initial: true) { takeRequests() }
+    }
+
+    /// A script's line for the input line, and the focus a label's prompt: link asks for, which come together, its
+    /// line first: each change would put its own request in place of the other's
+    private func takeRequests() {
+        let focus = game.scriptWindows.focusInput
+        if focus { game.scriptWindows.inputFocusTaken() }
+        if let line = game.commandLineRequest {
             game.commandLineRequest = nil
+            let taken: InputLine.Request = focus ? .picked(line) : .commandLine(line)
+            request = taken
+        } else if focus {
+            if case .commandLine(let line) = request {
+                request = .picked(line)
+            } else {
+                request = .focus
+            }
         }
     }
 

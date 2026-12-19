@@ -56,6 +56,19 @@
                     NavigationStack { GameView(game: $0.game, profile: $0.engine.profiles.first) }.environment(
                         $0.engine))
             },
+            "gameScriptWindows": {
+                // The fake game's chat window and button bar, as it gives them once logged in, and a package's command
+                // for the Extensions menu. Once: the closure runs again as the host's view does
+                if let fake = $0.game.engine as? FakeEngine, $0.game.scriptWindows.buttonBars.isEmpty {
+                    fake.play(FakeGame.demo.afterPassword)
+                    $0.game.commands([
+                        AddonCommandInfo(id: 1, package: "Fake UI", name: "Show the chat", onMenu: true)
+                    ])
+                }
+                return AnyView(
+                    NavigationStack { GameView(game: $0.game, profile: $0.engine.profiles.first) }.environment(
+                        $0.engine))
+            },
             "map": {
                 AnyView(NavigationStack { MapScreen(model: $0.game.mapModel, takesFocus: true) })
             },

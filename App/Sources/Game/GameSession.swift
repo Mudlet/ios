@@ -3,6 +3,7 @@ import MudletCore
 import OSLog
 import Observation
 import SwiftUI
+import UIKit
 
 /// One line of the main console as the engine sent it.
 struct ConsoleLine: Identifiable, Hashable, Sendable {
@@ -117,6 +118,9 @@ final class GameSession: IFrontend {
     /// The map the game offers, downloaded by itself once in the profile's life, with the game screen's notice of it
     let mapAutoDownload: MapAutoDownloader
 
+    /// The windows, button bars and commands the profile's scripts made, which the game screen draws
+    let scriptWindows: ScriptWindowsSession
+
     /// app is the app's settings, which this game's own fall back on until Mudlet gives them, and which it is given as
     /// it loads if it was added in the app
     init(
@@ -133,9 +137,12 @@ final class GameSession: IFrontend {
         mapModel = AppMapModel(engine: engine, profile: name)
         mapperModel = AppMapModel(engine: engine, target: .mapper, profile: name)
         mapAutoDownload = MapAutoDownloader(profile: name, engine: engine, download: mapModel.download)
+        scriptWindows = ScriptWindowsSession(engine: engine, profile: name)
         playerExits = PlayerExits(
             roomInfo: { [engine] (room: Int) throws(EngineRefusal) -> RoomDetails in try engine.roomInfo(room) },
             onChange: { [weak self] in self?.roomExits = $0 })
+        // A label's web link opens in the app the system gives it to, as Android's does
+        scriptWindows.openWeb = { UIApplication.shared.open($0) }
     }
 
     /// The player's answer to the secure port's offer: yes moves the game there and connects securely, no connects
@@ -465,13 +472,18 @@ final class GameSession: IFrontend {
         }
     }
     func moveTypedLine() {}
-    func windows(_ windows: [ScriptWindowInfo], labels: [LabelInfo], textBoxes: [TextBoxInfo]) {}
-    func windowText(_ window: String, text: WindowText) {}
-    func mainArea(_ area: MainArea) {}
-    func windowCommandLine(_ name: String, text: String) {}
-    func buttonBars(_ bars: [ButtonBar]) {}
-    func commands(_ commands: [AddonCommandInfo]) {}
-    func keyBindings(_ bindings: [KeyBinding]) { keyBindings = Set(bindings) }
+    func windows(_ windows: [ScriptWindowInfo], labels: [LabelInfo], textBoxes: [TextBoxInfo]) {
+        scriptWindows.windows(windows, labels: labels, textBoxes: textBoxes)
+    }
+    func windowText(_ window: String, text: WindowText) { scriptWindows.windowText(window, text: text) }
+    func mainArea(_ area: MainArea) { scriptWindows.mainArea(area) }
+    func windowCommandLine(_ name: String, text: String) { scriptWindows.windowCommandLine(name, text: text) }
+    func buttonBars(_ bars: [ButtonBar]) { scriptWindows.buttonBars(bars) }
+    func commands(_ commands: [AddonCommandInfo]) { scriptWindows.commands(commands) }
+    func keyBindings(_ bindings: [KeyBinding]) {
+        keyBindings = Set(bindings)
+        scriptWindows.keyBindings(bindings)
+    }
     func map(_ frame: MapFrame?) {
         mapperModel.onFrame(frame)
         playerExits?.onFrame(.mapper, view: frame?.view)

@@ -233,6 +233,33 @@ struct GameSessionTests {
         #expect(game.appeared(state: nil) == nil)
         #expect(game.appeared(state: .connected) == nil, "the switch was the one before")
     }
+
+    @Test func whatTheEngineSaysOfTheScriptsWindowsReachesTheGameScreen() {
+        let game = GameSession(name: "Fake", engine: FakeEngine(), app: AppSettings(store: MemorySettingsStore()))
+        let chat = ScriptWindowInfo(
+            name: "chat", kind: WindowKind.miniConsole, visible: true, shown: true,
+            console: ScriptWindowInfo.Console(columns: 50, rows: 6))
+        let area = MainArea(size: Size(width: 800, height: 600), grid: Size(width: 80, height: 30))
+        let bar = ButtonBar(id: 1, name: "moves", place: "top", buttons: [BarButton(id: 2, name: "look")])
+        let command = AddonCommandInfo(id: 3, package: "Fake UI", name: "Show the chat", onMenu: true)
+        let binding = KeyBinding(key: 65)
+        game.windows([chat], labels: [], textBoxes: [])
+        game.windowText("chat", text: WindowText(rows: [WindowText.Row(text: "hi")]))
+        game.mainArea(area)
+        game.windowCommandLine("chat", text: "say ")
+        game.buttonBars([bar])
+        game.commands([command])
+        game.keyBindings([binding])
+        let windows = game.scriptWindows
+        #expect(windows.state.windows == [chat])
+        #expect(windows.texts["chat"]?.rows.map(\.text) == ["hi"])
+        #expect(windows.state.mainArea == area)
+        #expect(windows.commandLines["chat"] == "say ")
+        #expect(windows.buttonBars == [bar])
+        #expect(windows.commands == [command])
+        #expect(windows.keyBindings == [binding])
+        #expect(game.keyBindings == [binding], "the movement pad's too")
+    }
 }
 
 struct InputLineKeyTests {

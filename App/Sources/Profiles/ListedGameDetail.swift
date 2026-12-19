@@ -83,6 +83,8 @@ extension Text {
 enum AccessibilityIDs {
     static let sectionHeading = "sectionHeading"
     static let consoleLine = "consoleLine"
+    /// A row of a script's console, in the colours the game's scripts chose
+    static let windowLine = "windowLine"
     /// The game menu's Map item, which the title bar's map button shares its label with
     static let gameMenuMap = "gameMenuMap"
     /// The game menu's Settings item, which the profile list's settings button, beside it in a split view, shares its

@@ -386,6 +386,21 @@ when they change; text boxes' typing, sent before anything that may run a script
 link); buttons and commands; images, kept for the labels that show them. The packages the player shows anyway are
 kept for each profile by `PackageInterfacePreferences`.
 
+The game screen hosts them as Android's `GameScreen` does. `GameSession` owns the profile's `ScriptWindowsSession`
+and passes those calls on to it. `ScriptWindowsArea` (`App/Sources/ScriptWindows`) is the game area: the button bars
+round it (`ButtonBarsView`), and in what they leave the console, placed by `WindowLayout` with the windows round and
+over it (`ScriptWindowsView`), the movement pad and the map's notices over them at the console's place, and along the
+bottom, while there are pages, the window switcher's row, whose tab opens a page in the pane over the console and
+closes it again. It lays out fitted from 600 points wide (`LayoutMode.auto`), at the width of a character of the
+console's monospaced body font at the player's text size, and gives the session the main window's size and device
+(a fine pointer that hovers while `GCMouse` finds a mouse or trackpad) and the user windows' places, laid out with
+every window drawn. VoiceOver reads the console, then the windows, then the bars, as TalkBack does on Android. What
+the windows, bars and borders draw round or over the console goes to `GameMapLayers` (`WindowsOverConsole`), whose
+map in the console's corner keeps clear of it. A label's web link opens in the app the system gives it to; a
+`prompt:` link gives the input line the focus (`GameInputArea`). The packages' commands are the title bar's
+Extensions menu (`CommandsMenu`), before the map's button, as on Android. The start sizes (`StartSizes`) are not
+given yet.
+
 `Scripts/Packages` is the package manager's logic (Android's `PackagesClient`, `PackageRepositoryClient` and
 `data/PackageRepository.kt`): `PackageManager` lists, installs (a file, or a repository download replacing the
 installed one) and removes the profile's packages over `IEngine`, the app's `IFrontend` passing on `packagesChanged`

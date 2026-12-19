@@ -16,6 +16,7 @@ struct ConsoleWindowView: View {
                         ForEach(Array(rows.enumerated()), id: \.offset) { index, row in
                             ConsoleRowView(session: session, window: window.name, row: row)
                                 .font(.system(size: window.fontSize > 0 ? window.fontSize : 13, design: .monospaced))
+                                .accessibilityIdentifier(AccessibilityIDs.windowLine)
                                 .frame(maxWidth: .infinity, alignment: .leading)
                                 .id(index)
                         }

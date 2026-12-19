@@ -34,6 +34,9 @@ struct GameView: View {
     /// Whether the map fits beside the text, as the map's layers measure it (MapFitsBeside)
     @State private var mapFits = false
     @State private var cornerHidden = false
+    /// What the scripts' windows, bars and borders draw over the console and round it, which the map in its corner
+    /// keeps clear of
+    @State private var windowsOverConsole: [CGRect] = []
     private var mapInFront: Bool { mapPlacement.place(fits: mapFits) == .inFront }
     @State private var settingsShown = false
     /// Where the settings open: set by the certificate question's "Game settings", and shown once the question's
@@ -66,25 +69,26 @@ struct GameView: View {
                 behindText: game.settings.value(AppSetting.mapBehindText),
                 inCorner: game.settings.value(AppSetting.mapInCorner),
                 besideText: game.settings.value(AppSetting.mapBesideText), scriptMapper: false,
-                placement: $mapPlacement,
+                placement: $mapPlacement, windows: windowsOverConsole,
                 hideCorner: {
                     engine.settings.set(AppSetting.mapInCorner, false)
                     cornerHidden = true
                 }
             ) {
-                console
-                    .overlay {
+                ScriptWindowsArea(session: game.scriptWindows) {
+                    console.modifier(ConsoleFileDrop(game: game, picking: $filesPicking))
+                } overConsole: {
+                    // Over the console alone, as on Android: the scripts' bars, borders and windows' switcher round it
+                    // stay in reach
+                    ZStack(alignment: .top) {
                         // The map in front hides the text and what is over it, so the pad goes under the input
                         // line, as on Android
                         if !mapInFront {
                             MovementPadOverText(
                                 game: game, spare: padUnderLine, fits: $padFitsOverText, placed: $padOverText)
                         }
-                    }
-                    .modifier(ConsoleFileDrop(game: game, picking: $filesPicking))
-                    // The map in front and the map beside show the download in their own bar. At the top, where
-                    // Android's is at the bottom: the pad over the text and the jump to the newest line are there
-                    .overlay(alignment: .top) {
+                        // The map in front and the map beside show the download in their own bar. At the top, where
+                        // Android's is at the bottom: the pad over the text and the jump to the newest line are there
                         if mapPlacement.place(fits: mapFits) == .none {
                             VStack(spacing: 0) {
                                 MapAutoDownloadNotice(auto: game.mapAutoDownload, model: game.mapModel)
@@ -94,9 +98,13 @@ struct GameView: View {
                             }
                         }
                     }
+                }
             }
             // The action is not isolated to the main actor in the SDK, though SwiftUI calls it there
             .onPreferenceChange(MapFitsBeside.self) { fits in MainActor.assumeIsolated { mapFits = fits } }
+            .onPreferenceChange(WindowsOverConsole.self) { rects in
+                MainActor.assumeIsolated { windowsOverConsole = rects }
+            }
             Divider()
             GameInputArea(
                 game: game, onJumpToNewest: atBottom ? nil : { jumpRequests += 1 },
@@ -117,6 +125,12 @@ struct GameView: View {
                     disconnect: game.connectionState.canDisconnect ? { game.disconnect() } : nil,
                     switchTo: navigation.show, onArrived: navigation.arrived
                 )
+            }
+            // Before the map's button, as Android's Extensions button is
+            if CommandsMenu.shown(game.scriptWindows) {
+                ToolbarItem(placement: .primaryAction) {
+                    CommandsMenu(session: game.scriptWindows)
+                }
             }
             ToolbarItem(placement: .primaryAction) {
                 MapToggleButton(placement: $mapPlacement, fits: mapFits)
