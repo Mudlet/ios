@@ -11,6 +11,8 @@ struct TriggerFromLineView: View {
     let recent: [String]
     let made: (ScriptItemKey) -> Void
     @State private var draft: TriggerFromLine
+    // Until the engine answers: a second tap, or a second Return, would make a second trigger
+    @State private var making = false
 
     init(library: ScriptLibrary, line: String, recent: [String], made: @escaping (ScriptItemKey) -> Void) {
         self.library = library
@@ -93,19 +95,27 @@ struct TriggerFromLineView: View {
                 Text(.lineTriggerUnusable).foregroundStyle(.red)
             }
         }
+        // The library's notices, as on its own screens: a refusal to make the trigger shows here. A trigger made opens
+        // its page at once instead, so the bar has nowhere to go
+        .safeAreaInset(edge: .bottom) {
+            ScriptNoticeBar(library: library, path: .constant([]))
+        }
         .navigationTitle(Text(.lineTriggerTitle))
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .confirmationAction) {
                 Button {
+                    making = true
                     if let key = library.addTrigger(name: draft.name, pattern: draft.pattern) {
                         library.shown(.added(key, folder: false))
                         made(key)
+                    } else {
+                        making = false
                     }
                 } label: {
                     Text(.lineTriggerMake)
                 }
-                .disabled(!draft.usable)
+                .disabled(!draft.usable || making)
             }
         }
     }
@@ -136,7 +146,7 @@ struct WrappingLayout: Layout {
         for row in rows(width: bounds.width, subviews: subviews) {
             var x = bounds.minX
             for index in row.indices {
-                let size = subviews[index].sizeThatFits(.unspecified)
+                let size = fitted(subviews[index], width: bounds.width)
                 subviews[index].place(at: CGPoint(x: x, y: y), proposal: ProposedViewSize(size))
                 x += size.width + spacing
             }
@@ -154,7 +164,7 @@ struct WrappingLayout: Layout {
         var rows: [Row] = []
         var row = Row()
         for index in subviews.indices {
-            let size = subviews[index].sizeThatFits(.unspecified)
+            let size = fitted(subviews[index], width: width)
             if !row.indices.isEmpty && row.width + spacing + size.width > width {
                 rows.append(row)
                 row = Row()
@@ -165,5 +175,13 @@ struct WrappingLayout: Layout {
         }
         if !row.indices.isEmpty { rows.append(row) }
         return rows
+    }
+
+    // A view as wide as it wants, but no wider than a row: a word longer than the row, at the largest text sizes or in
+    // a long translation, wraps within it rather than running past its edge
+    private func fitted(_ subview: LayoutSubview, width: CGFloat) -> CGSize {
+        let ideal = subview.sizeThatFits(.unspecified)
+        guard width.isFinite, ideal.width > width else { return ideal }
+        return subview.sizeThatFits(ProposedViewSize(width: width, height: nil))
     }
 }
