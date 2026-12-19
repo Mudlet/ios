@@ -1168,6 +1168,14 @@ and the link to Qt's source are constants of `HelpLink`, so no list the app fail
 holds the list's Qt entry to them. `AboutView` pushes `LicenceView` onto whatever navigation stack presents it, and
 does not make one of its own.
 
+The profile list's top bar and the game menu open it, as on Android, so help is in reach from inside a game:
+`aboutScreen(isPresented:engine:)` presents it as a sheet in a navigation stack of its own, with Done, which Escape also
+presses. A keyboard opens it by the app's Help menu, Command-?, which `GameCommands` holds: the profile list and the
+game screen each offer `openAbout` as a focused scene value, and whichever SwiftUI takes presents the sheet over itself.
+Android's engine lines ("Engine: Mudlet x", the commit it was built from) and its link on rebuilding the app with
+another Qt wait for the app to run on the engine: until then there is no engine whose version a line could give, nor an
+app with Qt in it to rebuild.
+
 ## Telnet links
 
 `TelnetLink` (`Packages/MudletCore/Sources/MudletCore/Profiles`) reads a `telnet://` or `telnets://` link as desktop's

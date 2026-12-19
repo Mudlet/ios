@@ -155,11 +155,11 @@ logic is merged and the screen is in a pull request, the line says both.
 
 | Feature | Android | iOS |
 |---|---|---|
-| About and licences | `ui/about/AboutScreen.kt`, `LicenceScreen.kt` | parser merged (`Core/About/Licences.swift`); screens built, not reachable (`App/Sources/About/AboutView.swift`, `LicenceView.swift`, #60: nothing in the app opens Help and about) |
-| Help links | `ui/about/Help.kt` | built, not reachable (`App/Sources/About/AboutView.swift`, #60), as Help and about |
-| Changelog | `ui/about/ChangelogScreen.kt` | parser merged (`Core/About/ReleaseNotes.swift`); screen built, not reachable (`App/Sources/Support/ChangelogView.swift`, #83), opened only from Help and about |
-| Report a problem, its secrets redacted | `ui/report/ReportProblemScreen.kt` | report merged (`Core/About/ProblemReport.swift`); screen built, not reachable (`App/Sources/Support/ReportProblemView.swift`, #115), opened only from Help and about |
-| Test build updates | `ui/about/UpdateCheck.kt`, `update/PtbUpdates.kt` | check merged (`Core/About/PtbUpdateCheck.swift`); where updates come from built, not reachable (`App/Sources/Support/UpdatesSection.swift`, #84), in Help and about |
+| About and licences | `ui/about/AboutScreen.kt`, `LicenceScreen.kt` | parser merged (`Core/About/Licences.swift`); screens merged (`App/Sources/About/AboutView.swift`, `LicenceView.swift`), opened from the profile list's top bar, the game menu and Command-?; the engine's version and commit, and how to rebuild the app with another Qt, wait for the app to run on the engine (PR #114) |
+| Help links | `ui/about/Help.kt` | merged (`App/Sources/About/AboutView.swift`) |
+| Changelog | `ui/about/ChangelogScreen.kt` | parser merged (`Core/About/ReleaseNotes.swift`); screen merged (`App/Sources/Support/ChangelogView.swift`), in Help and about |
+| Report a problem, its secrets redacted | `ui/report/ReportProblemScreen.kt` | report merged (`Core/About/ProblemReport.swift`); screen merged (`App/Sources/Support/ReportProblemView.swift`), in Help and about |
+| Test build updates | `ui/about/UpdateCheck.kt`, `update/PtbUpdates.kt` | check merged (`Core/About/PtbUpdateCheck.swift`); where updates come from merged (`App/Sources/Support/UpdatesSection.swift`), in Help and about |
 | Self-test | `ui/selftest/SelfTestScreen.kt` | logic merged (`Core/About/SelfTest.swift`); screen built, debug builds only, not reachable (`App/Sources/Support/SelfTestView.swift`); opened from the profile list PR #152 |
 | Backup and moving to a new phone | `data/MudletBackupAgent.kt` | logic merged (`Core/Profiles/BackupScope.swift`, #100); the app's part PR #101 |
 
