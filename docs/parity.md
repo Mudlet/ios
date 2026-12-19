@@ -78,7 +78,7 @@ logic is merged and the screen is in a pull request, the line says both.
 | Labels: style sheets, rich text, links, images | `ui/game/ScriptLabel.kt` | logic merged (`Core/Labels/`, `Core/Scripts/Windows/`, `Core/Game/FontFamily.swift`, `Core/Game/MediaCache.swift`); screen merged (`App/Sources/ScriptWindows/LabelView.swift`) |
 | Gauges | `ui/game/ScriptWindowsArea.kt` | logic merged (`Core/Scripts/Windows/`); screen merged (`App/Sources/ScriptWindows/WindowViews.swift`) |
 | A script's text boxes and command lines | `ui/game/ScriptTextBox.kt` | merged (`App/Sources/ScriptWindows/WindowViews.swift`) |
-| Tabbed frames, see-through windows | `ui/game/ScriptFrameTabs.kt`, `SeeThrough.kt` | tabbed frames merged (`App/Sources/ScriptWindows/`); see-through windows missing, the Scripts lane's |
+| Tabbed frames, see-through windows | `ui/game/ScriptFrameTabs.kt`, `SeeThrough.kt` | tabbed frames merged (`App/Sources/ScriptWindows/`), and a window's own background alpha; `SeeThrough.kt`'s see-through movement pad and jump-to-newest button missing, the Input lane's |
 | Button bars | `ui/game/ScriptButtonBars.kt` | logic merged (`Core/Buttons/ButtonBarLayout.swift`, `Core/Labels/ButtonStyle.swift`); screen merged (`App/Sources/ScriptWindows/ButtonBarsView.swift`) |
 | The commands packages add | `ui/game/ScriptCommands.kt` | merged (`App/Sources/ScriptWindows/CommandsMenu.swift`) |
 | Packages' interfaces for larger screens, hidden on a phone | `:protocol` `PackageUi.kt` | logic merged (`Core/Scripts/Windows/PackageInterfaces.swift`); shown anyway PR #121 |
@@ -103,7 +103,7 @@ logic is merged and the screen is in a pull request, the line says both.
 |---|---|---|
 | Script library: tree, folders, search, enable, add, delete with Undo | `ui/scripts/ScriptLibraryScreen.kt` | logic merged (`Core/Scripts/`); screen PR #15 |
 | An item's page and the Lua field | `ui/scripts/ScriptItemScreen.kt`, `LuaField.kt` | logic merged (`Core/Scripts/LuaEditing.swift`); screen PR #15 |
-| Move an item to another folder | `ui/scripts/ScriptMoveSheet.kt` | missing, the Scripts lane's |
+| Move an item to another folder | `ui/scripts/ScriptMoveSheet.kt` | PR #15 |
 | A trigger from a line of the game's text | `ui/scripts/TriggerFromLineScreen.kt` | logic merged (`Core/Scripts/TriggerFromLine.swift`); screen PR #79 |
 | The editor's other designs (Workbench, Recipes, One page) | `ui/scripts/designs/` | not on iOS yet: the current design comes first |
 | Script help menu | `ui/scripts/ScriptHelp.kt` | PR #15 |
