@@ -62,18 +62,29 @@ final class AppEngine: IEngineHost {
 
     /// Deletes the profile and forgets its passwords, command suggestions and pinned commands.
     func delete(_ name: String) throws {
-        // The passwords first, both tried whatever the first gives: one left behind would be given to the next profile
-        // of the name, so the profile stays till they go; put back if the engine then refuses the delete
-        let gamePassword = try? passwords.password(name)
-        let proxyPassword = try? passwords.password(name, .proxy)
-        let forgotGame = passwords.forget(name)
-        let forgotProxy = passwords.forget(name, .proxy)
-        if !forgotGame || !forgotProxy { throw PasswordNotKept() }
+        // The passwords first: one left behind would be given to the next profile of the name, so the profile stays
+        // till they go. Read first, to be put back if a forget or the engine's delete fails
+        let gamePassword: String?
+        let proxyPassword: String?
+        do {
+            gamePassword = try passwords.password(name)
+            proxyPassword = try passwords.password(name, .proxy)
+        } catch {
+            throw PasswordNotKept()
+        }
+        func putBack() -> Bool {
+            let game = gamePassword.map { passwords.set(name, $0) } ?? true
+            let proxy = proxyPassword.map { passwords.set(name, $0, .proxy) } ?? true
+            return game && proxy
+        }
+        guard passwords.forget(name), passwords.forget(name, .proxy) else {
+            _ = putBack()
+            throw PasswordNotKept()
+        }
         do {
             try control.deleteProfile(name, onlyUnused: false)
         } catch {
-            if let gamePassword = gamePassword ?? nil { _ = passwords.set(name, gamePassword) }
-            if let proxyPassword = proxyPassword ?? nil { _ = passwords.set(name, proxyPassword, .proxy) }
+            guard putBack() else { throw PasswordNotKept() }
             throw error
         }
         CommandSuggestions.forget(name)
