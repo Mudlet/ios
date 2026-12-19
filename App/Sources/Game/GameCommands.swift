@@ -13,6 +13,8 @@ struct GameScreenActions {
     /// Brings an open game to the front, its title coming in from the side it lies on
     var switchTo: (String) -> Void = { _ in }
     var openScripts: () -> Void = {}
+    /// Whether something is presented over the game screen (`CoverProbe`), read as an item's action runs
+    var covered: () -> Bool = { false }
 }
 
 extension FocusedValues {
@@ -31,6 +33,13 @@ struct GameCommands: Commands {
     @FocusedValue(\.openAbout) private var openAbout
     @FocusedValue(\.aboutBlocked) private var aboutBlocked
 
+    /// The game screen for an item's action: none while something is presented over it, as the keys are then for what
+    /// is in front, and a sheet asked for under it would not be shown. Read as the action runs, as UIKit tells no one
+    /// of a presentation, so the items stay enabled.
+    private var acting: GameScreenActions? {
+        shown?.covered() == true ? nil : shown
+    }
+
     var body: some Commands {
         // The app's Help menu and Command-?, iPadOS's key for help: one item for the profile list and the game screen,
         // where a key on the game menu's item would work only while that menu is open
@@ -46,28 +55,28 @@ struct GameCommands: Commands {
         // SwiftUI's: MudletCore has a CommandMenu of its own, the packages' commands
         SwiftUI.CommandMenu(Text(.gameMenu)) {
             Button {
-                shown?.search()
+                acting?.search()
             } label: {
                 Text(.searchOpen)
             }
             .keyboardShortcut("f", modifiers: .command)
             .disabled(shown == nil)
             Button {
-                shown?.game.reconnect(to: shown?.profile)
+                acting.map { $0.game.reconnect(to: $0.profile) }
             } label: {
                 Text(.gameReconnect)
             }
             .keyboardShortcut("r", modifiers: .command)
             .disabled(shown == nil)
             Button {
-                shown?.game.disconnect()
+                acting?.game.disconnect()
             } label: {
                 Text(.gameDisconnect)
             }
             .keyboardShortcut("d", modifiers: .command)
             .disabled(shown?.game.connectionState.canDisconnect != true)
             Button {
-                shown?.openScripts()
+                acting?.openScripts()
             } label: {
                 Text(.scriptsTitle)
             }
@@ -76,7 +85,7 @@ struct GameCommands: Commands {
             Divider()
             // No key: desktop's Option+Command+C is left to the game screen's own keys (`GameShortcuts.desktop`)
             Button {
-                shown?.showGames()
+                acting?.showGames()
             } label: {
                 Text(.gamesMenu)
             }
@@ -92,7 +101,7 @@ struct GameCommands: Commands {
             let sides = GameSides.around(shown.game.name, in: shown.games)
             if let next = sides.next {
                 Button {
-                    shown.switchTo(next)
+                    acting?.switchTo(next)
                 } label: {
                     Text(.gameNext(next))
                 }
@@ -100,7 +109,7 @@ struct GameCommands: Commands {
             }
             if let previous = sides.previous {
                 Button {
-                    shown.switchTo(previous)
+                    acting?.switchTo(previous)
                 } label: {
                     Text(.gamePrevious(previous))
                 }
@@ -108,7 +117,7 @@ struct GameCommands: Commands {
             }
             ForEach(Array(shown.games.prefix(9).enumerated()), id: \.element) { number, name in
                 Button {
-                    shown.switchTo(name)
+                    acting?.switchTo(name)
                 } label: {
                     Text(verbatim: name)
                 }

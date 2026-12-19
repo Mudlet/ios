@@ -17,6 +17,7 @@ struct GameView: View {
     @State private var searchFocusRequests = 0
     @State private var extrasShown = false
     @State private var aboutShown = false
+    @State private var cover = CoverProbe()
     @State private var filesPicking = false
     @State private var selectingLines = false
     /// The connection state VoiceOver last heard of, so it hears a change of state and not each status
@@ -316,8 +317,9 @@ struct GameView: View {
                         searchFocusRequests += 1
                     },
                     games: engine.openGames.names, showGames: navigation.showGames, switchTo: { switchTo($0) },
-                    openScripts: { openScripts() })
+                    openScripts: { openScripts() }, covered: { cover.covered })
         )
+        .coverProbe(cover)
         // The whole screen, as Android's: the Lua field wants the room, and the library has a Done of its own
         .fullScreenCover(isPresented: $scriptsShown) {
             ScriptLibraryView(library: game.scripts, variables: game.variables, errors: game.errors)
@@ -327,8 +329,9 @@ struct GameView: View {
         .sheet(isPresented: $extrasShown) { GameExtrasSheet(game: game) }
         .aboutScreen(isPresented: $aboutShown, engine: engine)
         // Not nil while the library is up, which would leave the key to the profile list's, whose About cannot show
-        // over it: blocked instead, so the menu's item is disabled
-        .focusedSceneValue(\.openAbout, { aboutShown = true })
+        // over it: blocked instead, so the menu's item is disabled. Not under anything else presented over this
+        // screen either, the history say, which would drop it and leave its flag set.
+        .focusedSceneValue(\.openAbout, { if !cover.covered { aboutShown = true } })
         .focusedSceneValue(\.aboutBlocked, scriptsUp)
         .sheet(isPresented: $selectingLines) { SelectLinesSheet(game: game) }
         .onDisappear { game.setAnnouncer(nil, screen: screen) }

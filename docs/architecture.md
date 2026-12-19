@@ -1172,7 +1172,9 @@ its `IFrontend`, and keeps the passwords the engine does not (`PasswordStore`, i
   the bar's height at the largest text sizes with a long press showing it large, and switches games ("Several games at
   once"). Its menu has Reconnect, Disconnect and Games…, and so does the app's Game menu (`GameCommands`), with desktop
   Mudlet's macOS keys ⌘R and ⌘D (MudletCore's `GameShortcuts`) and the switcher's: a key on an item of the toolbar's
-  menu works only while that menu is open.
+  menu works only while that menu is open. The Game menu's items do nothing while anything is presented over the game
+  screen, its own sheets or the history's, a pad's, a launch notice's or the transfers' window's (`CoverProbe`, which
+  asks UIKit as the item runs, as UIKit tells no one of a presentation): the keys are then for what is in front.
 - The status `connection`, as `ConnectionWatch` follows it with the profile's "Reconnect automatically", gives the
   game's `ConnectionState`, which drives the banner under the title (`ConnectionBannerView`), as Android's
   `ConnectionBanner`: a drop shows "Connection to … lost." with Reconnect, or, with "Reconnect automatically", says
@@ -1410,7 +1412,9 @@ does not make one of its own.
 The profile list's top bar and the game menu open it, as on Android, so help is in reach from inside a game:
 `aboutScreen(isPresented:engine:)` presents it as a sheet in a navigation stack of its own, with Done, which Escape also
 presses. A keyboard opens it by the app's Help menu, Command-?, which `GameCommands` holds: the profile list and the
-game screen each offer `openAbout` as a focused scene value, and whichever SwiftUI takes presents the sheet over itself.
+game screen each offer `openAbout` as a focused scene value, and whichever SwiftUI takes presents the sheet over itself,
+unless something is presented over that screen (`CoverProbe`): SwiftUI drops a sheet asked for under another and leaves
+its flag set, so About would not open again.
 Android's engine lines ("Engine: Mudlet x", the commit it was built from) and its link on rebuilding the app with
 another Qt wait for the app to run on the engine: until then there is no engine whose version a line could give, nor an
 app with Qt in it to rebuild.

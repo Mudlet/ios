@@ -42,6 +42,7 @@ struct ProfileListView: View {
     @State private var pendingRow: ListRow?
     @State private var showingSettings = false
     @State private var showingAbout = false
+    @State private var cover = CoverProbe()
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var importing = false
     @Environment(ProfileTransfers.self) private var transfers
@@ -196,7 +197,9 @@ struct ProfileListView: View {
         }
         .settingsScreen(isPresented: $showingSettings, settings: engine.settings)
         .aboutScreen(isPresented: $showingAbout, engine: engine)
-        .focusedSceneValue(\.openAbout, { showingAbout = true })
+        // Not under what is presented over this screen, an editor say, which would drop it and leave its flag set
+        .focusedSceneValue(\.openAbout, { if !cover.covered { showingAbout = true } })
+        .coverProbe(cover)
         .screenReaderOffer(engine: engine)
         .profileFileDrop(transfers)
         .sheet(item: $details, onDismiss: connectFromDetails) { game in
