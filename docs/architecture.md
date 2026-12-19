@@ -446,6 +446,8 @@ which holds here too. The port keeps Android's behaviour where a player could se
 - `ConsoleCells.end` counts the grid cells of a row as the desktop's console does, wide characters and emoji as two,
   marks as none, by Swift's graphemes.
 - `ConsoleZoom` keeps the text size the player pinched a script console to against the size its scripts set.
+- `ConsoleZooms` is one profile's: the sizes kept across restarts under Android's stored names, each sent to the
+  engine as `setFontSize()`, set back when a script changes it, and given back to the scripts on a reset.
 - `ConsoleLine` is a main console line as `IFrontend.line` sends it, with its `lineId`; `LineUpdated` is what
   `IFrontend.lineUpdated` says of one. `LineUpdates.applyLineUpdates` puts each update in place of the line of its
   `lineId`, only among the lines of the engine instance in use, and a deleted line keeps its place, drawn as nothing,

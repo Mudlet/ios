@@ -87,7 +87,7 @@ public struct Redactor: Sendable {
     private static func forms(_ secret: String) -> [String] {
         if secret.isEmpty { return [] }
         let escaped = secret.replacingOccurrences(of: "\\", with: "\\\\").replacingOccurrences(of: "\"", with: "\\\"")
-        let encoded = formEncoded(secret)
+        let encoded = FormEncoding.encode(secret)
         var forms: [String] = []
         for form in [secret, escaped, encoded, encoded.replacingOccurrences(of: "+", with: "%20")] where !forms.contains(form) {
             forms.append(form)
@@ -238,7 +238,7 @@ public func newIssueUrl(_ summary: [String]) -> String {
     var body = "**What happened**\n\n\n**What you expected**\n\n\n**Report**\n"
     for line in summary { body += line + "\n" }
     body += "\nThe full report, with the log, is on the clipboard: paste it here.\n"
-    return "\(issuesUrl)?body=" + formEncoded(body).replacingOccurrences(of: "+", with: "%20")
+    return "\(issuesUrl)?body=" + FormEncoding.encode(body).replacingOccurrences(of: "+", with: "%20")
 }
 
 /// One of Mudlet's profile items, as the engine's ProfileStore writes it: a QString in a QDataStream at Qt_5_12, its
@@ -262,20 +262,3 @@ public let maxReportChars = 60_000
 private let logHeading = "Log (newest last):"
 public let logWithheld = "Log: left out, as a saved password or a profile's name, game address or login could not be read to take it out of the log."
 
-// java.net.URLEncoder.encode(text, "UTF-8"): letters, digits and . - * _ kept, a space as +, every other byte of its
-// UTF-8 as %XX
-private func formEncoded(_ text: String) -> String {
-    var out = ""
-    for byte in text.utf8 {
-        switch byte {
-        case UInt8(ascii: "a")...UInt8(ascii: "z"), UInt8(ascii: "A")...UInt8(ascii: "Z"), UInt8(ascii: "0")...UInt8(ascii: "9"),
-             UInt8(ascii: "."), UInt8(ascii: "-"), UInt8(ascii: "*"), UInt8(ascii: "_"):
-            out.unicodeScalars.append(Unicode.Scalar(byte))
-        case UInt8(ascii: " "):
-            out.append("+")
-        default:
-            out.append(String(format: "%%%02X", byte))
-        }
-    }
-    return out
-}

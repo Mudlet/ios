@@ -136,6 +136,9 @@ release) becomes a skill of its own, added to this list.
     save is `current/Copied profile (settings only).xml`, beside the items `url`, `port`, `ssl_tsl`, `login` and
     `description`. The secrets and sign-ins no export, import or copy takes, at the top of the folder: `password`,
     `irc_password`, `encryption_key`, `reconnect` and the folder `passwords/`.
+  - `UserDefaults` "consoleZoom:" + a profile's name in lower case + ":" + a script console's name, both encoded as
+    Java's `URLEncoder` does: the text size the player pinched that console to and its scripts' size, as
+    "chosen,scripts" (`ConsoleZooms`), as Android's preference of that name.
 - Comment only a why the code cannot show: a Qt or iOS quirk, a workaround, an ordering or threading constraint, a
   file or wire format constraint, or why the obvious alternative is wrong. Never narrate the change ("previously",
   "now", "fixes #12"): that is the commit message's. Keep translators' comments and tool directives, and update them

@@ -1,0 +1,134 @@
+import Foundation
+import Testing
+
+@testable import MudletCore
+
+final class MemoryZoomStore: ConsoleZoomStore {
+    var values: [String: String] = [:]
+
+    init(_ values: [String: String] = [:]) {
+        self.values = values
+    }
+
+    func strings(withPrefix prefix: String) -> [String: String] { values.filter { $0.key.hasPrefix(prefix) } }
+
+    func setString(_ value: String?, forKey key: String) {
+        values[key] = value
+    }
+}
+
+// The sizes the player pinches script consoles to: kept under Android's names, sent to the engine as setFontSize(),
+// set back when a script changes them, and given back to the scripts on a reset
+@MainActor @Suite struct ConsoleZoomsTests {
+    let store = MemoryZoomStore()
+
+    func zooms(_ profile: String = "Achaea", goes: Bool = true, log: @escaping (String) -> Void = { _ in })
+        -> ConsoleZooms
+    {
+        ConsoleZooms(profile: profile, store: store) { lua in
+            log(lua)
+            return goes
+        }
+    }
+
+    @Test func aPinchIsSentAndKeptUnderAndroidsName() {
+        var lua: [String] = []
+        let zooms = zooms("My Game") { lua.append($0) }
+        zooms.choose("chat window", size: 14, reported: 10)
+        #expect(zooms.chosen("chat window") == 14)
+        #expect(lua == [ConsoleZoom.setFontSizeLua("chat window", size: 14)])
+        #expect(store.values == ["consoleZoom:my+game:chat+window": "14,10"])
+    }
+
+    @Test func theSizesComeBackForTheProfileWhateverItsCase() {
+        store.values = ["consoleZoom:achaea:chat": "14,10", "consoleZoom:other:chat": "20,10", "unrelated": "1,2"]
+        let zooms = zooms("ACHAEA")
+        #expect(zooms.chosen("chat") == 14)
+        #expect(zooms.chosen("other") == nil)
+    }
+
+    @Test func aScriptsLaterSizeIsSetBackToThePlayers() {
+        var lua: [String] = []
+        let zooms = zooms { lua.append($0) }
+        zooms.choose("chat", size: 14, reported: 10)
+        zooms.reported("chat", size: 14)
+        lua.removeAll()
+        zooms.reported("chat", size: 8)
+        #expect(lua == [ConsoleZoom.setFontSizeLua("chat", size: 14)])
+        #expect(store.values["consoleZoom:achaea:chat"] == "14,8")
+    }
+
+    @Test func aResetGivesTheScriptsSizeBackAndForgetsIt() {
+        var lua: [String] = []
+        let zooms = zooms { lua.append($0) }
+        zooms.choose("chat", size: 14, reported: 10)
+        lua.removeAll()
+        zooms.reset("chat", reported: 14)
+        #expect(lua == [ConsoleZoom.setFontSizeLua("chat", size: 10)])
+        #expect(zooms.chosen("chat") == nil)
+        #expect(store.values.isEmpty)
+    }
+
+    @Test func aResetThatCannotGoKeepsThePlayersSize() {
+        let zooms = zooms(goes: false)
+        store.values = [:]
+        zooms.choose("chat", size: 14, reported: 10)
+        zooms.reset("chat", reported: 14)
+        #expect(zooms.chosen("chat") == 14)
+        #expect(store.values["consoleZoom:achaea:chat"] == "14,10")
+    }
+
+    // Unsent, it is not awaited: the engine's next report of the scripts' size sends it again
+    @Test func aSendThatDidNotGoIsSentAgainAtTheNextReport() {
+        var goes = false
+        var lua: [String] = []
+        let zooms = ConsoleZooms(profile: "Achaea", store: store) { line in
+            lua.append(line)
+            return goes
+        }
+        zooms.choose("chat", size: 14, reported: 10)
+        goes = true
+        zooms.reported("chat", size: 10)
+        #expect(lua.last == ConsoleZoom.setFontSizeLua("chat", size: 14))
+        #expect(lua.count == 2)
+    }
+
+    @Test func theMainConsoleAndPixelSizedOnesAreNotPinched() {
+        var lua: [String] = []
+        let zooms = zooms { lua.append($0) }
+        zooms.choose("main", size: 14, reported: 10)
+        zooms.choose("", size: 14, reported: 10)
+        zooms.choose("chat", size: 14, reported: 0)
+        #expect(lua.isEmpty && store.values.isEmpty)
+    }
+
+    @Test func aPinchBackToTheScriptsSizeKeepsNothingNew() {
+        let zooms = zooms()
+        zooms.choose("chat", size: 10, reported: 10)
+        #expect(zooms.chosen("chat") == nil && store.values.isEmpty)
+    }
+
+    @Test func aDeletedProfilesSizesAreForgottenAndNoOneElses() {
+        store.values = ["consoleZoom:achaea:chat": "14,10", "consoleZoom:achaea2:chat": "14,10"]
+        ConsoleZooms.forget("Achaea", in: store)
+        #expect(store.values == ["consoleZoom:achaea2:chat": "14,10"])
+    }
+
+    @Test func javasFormEncodingRoundTrips() {
+        #expect(FormEncoding.encode("a b/ä*.-_") == "a+b%2F%C3%A4*.-_")
+        for text in ["", "chat window", "ä:%+,", "日本"] {
+            #expect(FormEncoding.decode(FormEncoding.encode(text)) == text)
+        }
+        #expect(FormEncoding.decode("%zz") == nil)
+        #expect(FormEncoding.decode("%C3") == nil)
+    }
+
+    @Test func userDefaultsKeepsThem() throws {
+        let defaults = try #require(UserDefaults(suiteName: "ConsoleZoomsTests"))
+        defer { defaults.removePersistentDomain(forName: "ConsoleZoomsTests") }
+        ConsoleZooms(profile: "Achaea", store: defaults) { _ in true }.choose("chat", size: 14, reported: 10)
+        #expect(ConsoleZooms(profile: "Achaea", store: defaults) { _ in true }.chosen("chat") == 14)
+        ConsoleZooms.forget("Achaea", in: defaults)
+        #expect(defaults.strings(withPrefix: "consoleZoom:").isEmpty)
+    }
+}
