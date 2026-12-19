@@ -236,6 +236,16 @@ import Testing
         #expect(host.events.last == .passwordGiven("Alpha", false))
     }
 
+    @Test func connectingAnOpenProfileAlongsideListsItFirst() throws {
+        try control.openProfile("Alpha", passwords: ProfilePasswords(), connect: false, alongside: false)
+        try control.openProfile("Beta", passwords: ProfilePasswords(), connect: false, alongside: true)
+        try control.openProfile("Alpha", passwords: ProfilePasswords(), connect: false, alongside: true)
+        #expect(control.profiles().map(\.name) == ["Beta", "Alpha"])
+        try control.openProfile("Alpha", passwords: ProfilePasswords(), connect: true, alongside: true)
+        #expect(control.profiles().map(\.name) == ["Alpha", "Beta"])
+        #expect(control.open.map(\.name) == ["Alpha", "Beta"])
+    }
+
     @Test func onlyUnusedLeavesAUsedProfile() throws {
         control.usedProfiles = ["alpha"]
         try control.deleteProfile("Alpha", onlyUnused: true)
