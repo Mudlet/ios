@@ -181,10 +181,10 @@ enum IDNA {
         return joined.utf8.count <= maxHost ? joined : nil
     }
 
-    // Each label is ASCII or not before nameprep, where Qt's toAce looks at the whole name before mapping; either way an
-    // ASCII label is only lower-cased, so an "xn--" one that does not decode is taken as it is, as Qt takes it. The
-    // letter-digit-hyphen rule is STD3's, as Java's: Qt's toAce also takes "_" in a label, and refuses a Unicode label
-    // with "--" third and fourth, which this takes.
+    // Whether a label is ASCII is decided per label, before nameprep; Qt's toAce decides it for the whole name. Either
+    // way an ASCII label is only lower-cased, so an "xn--" one that does not decode is taken as it is, as Qt takes it.
+    // The letter-digit-hyphen rule is STD3's, as Java's: Qt's toAce also takes "_" in a label, and refuses a Unicode
+    // label with "--" third and fourth, which this takes unless it starts "xn--" (`docs/divergences.md`).
     private static func labelToASCII(_ label: String) -> String? {
         var text = label
         if !text.unicodeScalars.allSatisfy(\.isASCII) {
