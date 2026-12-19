@@ -16,6 +16,7 @@
 #include <regex>
 #include <sstream>
 #include <thread>
+#include <utility>
 #include <vector>
 
 namespace {
@@ -98,6 +99,30 @@ public:
         std::unique_lock lock(mMutex);
         mChanged.wait_for(lock, timeout, [&] { return mProfiles[profile].refused.has_value(); });
         return mProfiles[profile].refused;
+    }
+
+    // Waits until profile's secure port has been offered count times in all
+    bool waitForSecureOffers(const std::string& profile, long count, std::chrono::seconds timeout)
+    {
+        std::unique_lock lock(mMutex);
+        return mChanged.wait_for(lock, timeout, [&] { return mProfiles[profile].secureOffers >= count; });
+    }
+
+    // Calls call on the engine's thread as profile reports the status keyValue, which the engine tells while in the
+    // state it reports, for a call that must reach it in that state rather than at the test's next call
+    void callOn(const std::string& profile, const std::string& keyValue, std::function<std::string()> call)
+    {
+        const std::lock_guard lock(mMutex);
+        mCallOn = {profile, keyValue, std::move(call)};
+        mCalled.reset();
+    }
+
+    // What that call returned, waiting up to timeout for it to be made
+    std::optional<std::string> waitForCalled(std::chrono::seconds timeout)
+    {
+        std::unique_lock lock(mMutex);
+        mChanged.wait_for(lock, timeout, [&] { return mCalled.has_value(); });
+        return mCalled;
     }
 
     bool hasStatus(const std::string& profile, const std::string& keyValue)
@@ -200,11 +225,12 @@ private:
         std::optional<Line> tail;
         std::vector<std::string> statuses;
         std::optional<mb::Certificate> refused;
+        long secureOffers = 0;
     };
 
     void take(const mb::Event& event)
     {
-        const std::lock_guard lock(mMutex);
+        std::unique_lock lock(mMutex);
         mKinds.push_back(event.kind);
         const bool callers = std::this_thread::get_id() == mCaller;
         auto& shown = mProfiles[event.profile];
@@ -219,8 +245,20 @@ private:
             mOrder.push_back("closed " + event.profile);
         } else if (event.kind == mb::Event::Kind::certificateRefused && event.flag) {
             shown.refused = event.certificate;
+        } else if (event.kind == mb::Event::Kind::secureOffer && event.flag) {
+            ++shown.secureOffers;
         }
         mChanged.notify_all();
+        if (mCallOn && event.kind == mb::Event::Kind::status && event.profile == mCallOn->profile
+            && event.key + "=" + event.text == mCallOn->keyValue) {
+            const auto call = std::exchange(mCallOn, std::nullopt)->call;
+            // Unlocked, as the call's own events come back here
+            lock.unlock();
+            std::string called = call();
+            lock.lock();
+            mCalled = std::move(called);
+            mChanged.notify_all();
+        }
     }
 
     long lastIndexOf(const std::string& entry) const
@@ -229,11 +267,20 @@ private:
         return found == mOrder.crend() ? -1 : static_cast<long>(mOrder.crend() - found) - 1;
     }
 
+    struct CallOn
+    {
+        std::string profile;
+        std::string keyValue;
+        std::function<std::string()> call;
+    };
+
     std::thread::id mCaller;
     std::mutex mMutex;
     std::condition_variable mChanged;
     std::vector<mb::Event::Kind> mKinds;
     std::map<std::string, Shown> mProfiles;
+    std::optional<CallOn> mCallOn;
+    std::optional<std::string> mCalled;
     // The statuses and closes, in the order they arrived
     std::vector<std::string> mOrder;
 };
@@ -631,6 +678,47 @@ int runEngineSmoke(const std::string& host, int port, int tlsPort, int soundPort
     const std::string stopped = mb::runLua(engine, "Smoke", "stopSounds()");
     check(stopped.empty(), "runLua, stopSounds(): " + said(stopped, "ran"));
 
+    // fake_telnet.py's mssp command, as a game tells of its secure port, which Mudlet offers for a game named, not for
+    // an IP address. An answer while another profile loads is refused, and a UI puts the offer away on a refusal, so
+    // the engine offers it again, once, when no profile loads
+    mb::Profile offer;
+    offer.name = "Offer";
+    offer.host = "localhost";
+    offer.port = port;
+    const std::string savedOffer = mb::saveProfile(engine, offer);
+    check(savedOffer.empty(), "saveProfile Offer, by name: " + said(savedOffer, "saved"));
+    const std::string openedOffer = mb::openProfile(engine, "Offer", {}, {}, true, true);
+    check(openedOffer.empty(), "openProfile Offer, beside Smoke: " + said(openedOffer, "opened"));
+    check(events.waitForLine("Offer", "Red bold", std::chrono::seconds(60)).has_value(), "Offer connected");
+    const std::string offered = mb::send(engine, "Offer", "mssp " + std::to_string(tlsPort));
+    check(offered.empty(), "send, for the game's secure port: " + said(offered, "sent"));
+    check(events.waitForSecureOffers("Offer", 1, std::chrono::seconds(30)), "the game's secure port was offered");
+    mb::Profile busy;
+    busy.name = "Busy";
+    busy.host = host;
+    busy.port = port;
+    const std::string savedBusy = mb::saveProfile(engine, busy);
+    check(savedBusy.empty(), "saveProfile Busy: " + said(savedBusy, "saved"));
+    // Busy's load is over before the test's next call reaches the engine, so the answers are made from its middle
+    events.callOn("Busy", "profile=Busy loaded", [engine] {
+        return mb::answerSecureOffer(engine, "Offer", false) + "|" + mb::answerSecureOffer(engine, "Offer", false);
+    });
+    const std::string openedBusy = mb::openProfile(engine, "Busy", {}, {}, false, true);
+    check(openedBusy.empty(), "openProfile Busy, beside them: " + said(openedBusy, "opened"));
+    const auto whileBusy = events.waitForCalled(std::chrono::seconds(60));
+    const auto busyAt = whileBusy ? whileBusy->find("busy") : std::string::npos;
+    check(busyAt != std::string::npos && whileBusy->find("busy", busyAt + 1) != std::string::npos,
+          "two answers while Busy loads are refused: " + (whileBusy ? said(*whileBusy, "taken") : "never made"));
+    check(events.waitForSecureOffers("Offer", 2, std::chrono::seconds(60)), "the offer was made again once Busy loaded");
+    check(!events.waitForSecureOffers("Offer", 3, std::chrono::seconds(2)), "and only once for the two refusals");
+    const std::string declined = mb::answerSecureOffer(engine, "Offer", false);
+    check(declined.empty(), "the offer made again is answered: " + said(declined, "declined"));
+    for (const char* name : {"Busy", "Offer"}) {
+        const std::string closingOther = mb::closeProfile(engine, name);
+        check(closingOther.empty(), std::string("closeProfile ") + name + ": " + said(closingOther, "closing"));
+    }
+    closes += 2;
+    check(events.waitFor(mb::Event::Kind::profileClosed, closes, std::chrono::seconds(30)), "Busy and Offer closed");
 
     // A close asked during a save goes ahead once that save ends, though saves keep being asked through another
     // profile that runs beside it
@@ -670,8 +758,21 @@ int runEngineSmoke(const std::string& host, int port, int tlsPort, int soundPort
     const auto noneOpen = events.saveAnswers();
     check(noneOpen == saves, "a save with every profile closed answered at once: " + counted(noneOpen, saves));
 
-    // A save asked while the last profile closes, whose own save cannot be written, answers that it was not saved
+    // A save asked while a profile loads is answered once the load has ended, as nothing can be saved meanwhile
+    events.callOn("Unsaved", "profile=Unsaved loaded", [&] {
+        mb::save(engine);
+        return std::to_string(events.saveAnswers());
+    });
     openAlongside("Unsaved");
+    ++saves;
+    const auto answersAsLoading = events.waitForCalled(std::chrono::seconds(30));
+    const auto loadSave = events.waitForStatuses("", "save", saves, std::chrono::seconds(30));
+    const std::string loadAnswer = loadSave.size() == saves ? loadSave.back() : std::string("(none)");
+    check(answersAsLoading && *answersAsLoading == std::to_string(saves - 1) && loadAnswer == "saved",
+          "a save asked as Unsaved loaded answered saved, once the load had ended: " + loadAnswer + ", "
+                  + (answersAsLoading ? *answersAsLoading : std::string("(not asked)")) + " answers as it was asked");
+
+    // A save asked while the last profile closes, whose own save cannot be written, answers that it was not saved
     breakSaves("Unsaved");
     closeAskingSave("Unsaved");
     check(events.waitFor(mb::Event::Kind::profileClosed, ++closes, std::chrono::seconds(30)), "Unsaved closed");
@@ -756,7 +857,7 @@ int runEngineSmoke(const std::string& host, int port, int tlsPort, int soundPort
                   && (atStop[saves - 1] == "saved" || atStop[saves - 1] == "not saved: closing"),
           "the running save answered saved, and the one waiting saved or not saved: closing: "
                   + counted(atStop.size(), saves)
-                  + (atStop.empty() ? std::string() : ", the last " + atStop.back()));
+                  + (atStop.size() < 2 ? std::string() : ", the last two " + atStop[atStop.size() - 2] + " | " + atStop.back()));
     report("engine stopped");
     report(failures ? "engine smoke test FAILED" : "engine smoke test passed");
     return failures ? 1 : 0;

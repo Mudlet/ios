@@ -100,7 +100,10 @@ func runLiveEngineSmoke(host hostName: String, port: Int, configDir: String, rep
 
     // Each save() is answered by one engineStatus "save"; the short wait after the first answer catches a second
     func saveAnswers() -> [String] {
-        host.events.compactMap { if case let .engineStatus("save", value) = $0 { value } else { nil } }
+        host.events.compactMap { event -> String? in
+            if case let .engineStatus("save", value) = event { return value }
+            return nil
+        }
     }
     let answeredBefore = saveAnswers().count
     control.save()
