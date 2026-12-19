@@ -694,7 +694,8 @@ smaller controls do apart from their screens, ported from Android's `ui/game/` (
   way, eight or four without the diagonals (`PadDiagonals`); `PadPlace` is where the pad is over the text, as a share
   of the room the console leaves it.
 - `PlayerExits` is the ways out of the player's room for the Room exits pad: the room the app's map's frames name, or
-  the mapper window's, and `roomInfo` of it, asked only while that pad shows; `roomKeys` the keys the pad then has.
+  the mapper window's, and `roomInfo` of it, asked only while that pad shows, once the frame's call has returned, and
+  again after an edit of another room, which can change it both ways; `roomKeys` the keys the pad then has.
 - `GameShortcuts` is the game screen's keyboard shortcuts and the list the system shows of them, Android's
   `KeyboardShortcuts` with desktop Mudlet's macOS keys in place of its Alt ones (`mudlet.cpp`: Command where Qt's
   Control is, Control+Tab between games, Command and a digit to a game), as an iPad's keyboard is a Mac's and Option

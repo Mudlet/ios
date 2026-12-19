@@ -2,8 +2,8 @@ import Testing
 
 @testable import MudletCore
 
-// The ways out of the player's room for the Room exits pad: Android's PlayerExitsTest, without its request ids and
-// late answers, as roomInfo answers at once here
+// The ways out of the player's room for the Room exits pad: Android's PlayerExitsTest, without its request ids, as
+// roomInfo answers at once here; a frame's is asked once the engine's call has returned, at once here unless later
 @MainActor
 @Suite struct PlayerExitsTests {
     private final class Engine {
@@ -16,7 +16,10 @@ import Testing
         RoomDetails(id: id, name: "Room \(id)", exits: directions.map { RoomExitInfo(direction: $0, to: id + 1) })
     }
 
-    private func exits(_ engine: Engine, changes: @escaping ([Set<MovementKey>?]) -> Void = { _ in }) -> PlayerExits {
+    private func exits(
+        _ engine: Engine, changes: @escaping ([Set<MovementKey>?]) -> Void = { _ in },
+        later: @escaping (@escaping @MainActor () -> Void) -> Void = { $0() }
+    ) -> PlayerExits {
         var seen: [Set<MovementKey>?] = []
         return PlayerExits(
             roomInfo: { (id: Int) throws(EngineRefusal) -> RoomDetails in
@@ -27,7 +30,7 @@ import Testing
             onChange: {
                 seen.append($0)
                 changes(seen)
-            })
+            }, later: later)
     }
 
     @Test func aFrameWithThePlayersRoomAsksForItAndGivesTheTwelveWaysItHas() {
@@ -103,8 +106,63 @@ import Testing
         exits.onFrame(.app, view: view(player: 7))
         exits.roomEdited(room(7, "n", "in"))
         #expect(exits.exits == [.north, .in])
-        exits.roomEdited(room(9, "s"))
-        #expect(exits.exits == [.north, .in], "another room's edit")
+        #expect(engine.asked == [7], "the edit's answer is the room as it now is")
+    }
+
+    @Test func aFrameAsksOnlyOnceTheEngineHasReturned() async {
+        // A frame comes from inside the engine's call to IFrontend, which the engine is not called back from
+        let engine = Engine()
+        engine.rooms[7] = room(7, "n")
+        var inFrame = false
+        var askedInFrame = false
+        let exits = PlayerExits(
+            roomInfo: { (id: Int) throws(EngineRefusal) -> RoomDetails in
+                askedInFrame = askedInFrame || inFrame
+                engine.asked.append(id)
+                return engine.rooms[id]!
+            },
+            onChange: { _ in })
+        exits.watch(true)
+        inFrame = true
+        exits.onFrame(.app, view: view(player: 7))
+        inFrame = false
+        for _ in 0..<100 where engine.asked.isEmpty { await Task.yield() }
+        #expect(engine.asked == [7])
+        #expect(!askedInFrame)
+        #expect(exits.exits == [.north])
+    }
+
+    @Test func whatAFrameAsksIsOfTheRoomThePlayerIsInWhenItIsAsked() {
+        let engine = Engine()
+        engine.rooms[7] = room(7, "n")
+        engine.rooms[8] = room(8, "s")
+        var waiting: [@MainActor () -> Void] = []
+        let exits = exits(engine, later: { waiting.append($0) })
+        exits.watch(true)
+        exits.onFrame(.app, view: view(player: 7))
+        exits.onFrame(.app, view: view(player: 8))
+        #expect(engine.asked.isEmpty, "not from inside the frame")
+        waiting.forEach { $0() }
+        #expect(engine.asked == [8], "once, of the room the last frame named")
+        #expect(exits.exits == [.south])
+        waiting = []
+        exits.onFrame(.app, view: view(player: 7))
+        exits.watch(false)
+        waiting.forEach { $0() }
+        #expect(engine.asked == [8], "nothing for a pad gone")
+        #expect(exits.exits == nil)
+    }
+
+    @Test func anEditOfAnotherRoomAsksForThePlayersAgain() {
+        // A two-way exit made or taken away from room 8 changes room 7's too, which the edit's answer does not give
+        let engine = Engine()
+        engine.rooms[7] = room(7, "n")
+        let exits = exits(engine)
+        exits.watch(true)
+        exits.onFrame(.app, view: view(player: 7))
+        engine.rooms[7] = room(7, "n", "e")
+        exits.roomEdited(RoomDetails(id: 8, name: "Room 8", exits: [RoomExitInfo(direction: "w", to: 7)]))
+        #expect(exits.exits == [.north, .east])
     }
 
     @Test func aRefusalLeavesTheRoomUnknown() {
