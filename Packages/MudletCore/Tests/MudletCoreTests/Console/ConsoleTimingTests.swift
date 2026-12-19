@@ -63,11 +63,14 @@ struct ConsoleTimingTests {
         #expect(ratio < 24, "8 times the lines took \(ratio) times as long")
     }
 
+    // Read as the search reads each line, by MudletCore's own folding: a baseline in the standard library runs at its
+    // optimization whatever the test's build, so a Simulator's unoptimized build with coverage made the search look
+    // ten times slower against it than it is
     @Test func aSearchTakesLittleLongerThanReadingTheText() {
         let texts = Self.scrollback(10_000).map(\.text)
         var read = 0
         let ratio = growth(
-            { for text in texts { read += Array(text.utf16).count } },
+            { for text in texts { read += KotlinText.folded(text.utf16).count } },
             { #expect(ScrollbackSearch.nextMatchingLine(texts, query: "Dragon", from: texts.count, up: true) == nil) }
         )
         #expect(read > 0)
