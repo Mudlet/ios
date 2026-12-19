@@ -125,13 +125,8 @@ struct GameInputArea: View {
         suggestions?.sentHidden()
     }
 
-    // The profile's own walking where it binds the number pad's key for the way, else the mapper's word, sent as if
-    // typed, so that aliases see it and the history and the suggestions learn it
+    // The mapper's word is sent as if typed, so that aliases see it and the history and the suggestions learn it
     private func walk(_ key: MovementKey) {
-        switch key.press(game.keyBindings) {
-        case .command(let way): send(MapperDirections.word(way, engine: game.engine))
-        case .binding(let binding, let text):
-            _ = try? game.engine.pressKey(binding.key, modifiers: binding.modifiers, text: text)
-        }
+        try? key.walk(game.engine, bindings: game.keyBindings, send: send)
     }
 }

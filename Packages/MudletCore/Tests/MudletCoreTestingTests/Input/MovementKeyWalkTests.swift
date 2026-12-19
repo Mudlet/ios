@@ -38,4 +38,14 @@ import Testing
         #expect(engine.calls.contains("pressKey(56, \(KeyModifier.keypad.bit), 8)"))
         #expect(engine.sent == ["n"])
     }
+
+    @Test func theWordGoesThroughTheSendGiven() throws {
+        // The app's, which the suggestions and the history learn from too
+        var sent: [String] = []
+        let eight = KeyBinding(key: 0x38, modifiers: KeyModifier.keypad.bit)
+        try MovementKey.north.walk(engine, bindings: [eight]) { sent.append($0) }
+        try MovementKey.south.walk(engine, bindings: []) { sent.append($0) }
+        #expect(sent == ["n", "s"])
+        #expect(engine.sent.isEmpty)
+    }
 }
