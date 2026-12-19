@@ -31,7 +31,7 @@
             "changelog": { _ in AnyView(NavigationStack { ChangelogView() }) },
             "listedGame": { _ in AnyView(ListedGameDetail(game: ListedGames.load()[0])) },
             "map": {
-                AnyView(NavigationStack { MapScreen(model: AppMapModel(engine: $0.game.engine), takesFocus: true) })
+                AnyView(NavigationStack { MapScreen(model: $0.game.mapModel, takesFocus: true) })
             },
             "scripts": {
                 let engine = $0.game.engine

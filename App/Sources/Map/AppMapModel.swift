@@ -6,9 +6,9 @@ import UIKit
 /// The app's own map (IEngine.setAppMapSize, IFrontend.appMap) as the map in front shows it: the last frame and its
 /// picture, decoded off the main thread, its moves (mover) and rooms (rooms), and why the engine last refused one of
 /// its requests, shown until dismissed or the next request goes through, with the map the game offers and its download
-/// (download), and the map's files (files). The game screen's IFrontend is to give it each frame (onFrame), each
-/// mapDownload (download.onMapDownload) and each mapFile (files.onMapFile), which waits for the game screen's map;
-/// until it does, a map file's run ends as unanswered. The map's view asks for its size (ask).
+/// (download), and the map's files (files). The profile's GameSession, its IFrontend, gives it each frame (onFrame),
+/// each mapDownload (download.onMapDownload) and each mapFile (files.onMapFile) as its mapModel; the map's view asks for
+/// its size (ask).
 @MainActor
 @Observable
 final class AppMapModel {
