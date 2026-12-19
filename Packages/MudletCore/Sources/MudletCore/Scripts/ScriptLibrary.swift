@@ -268,12 +268,13 @@ public final class ScriptLibrary {
         commitDeletes()
     }
 
-    /// Whether key is deleted with its Undo still offered, or is in a folder that is
-    public func beingDeleted(_ key: ScriptItemKey) -> Bool {
+    /// Whether key is folder, or is in it or in a folder within it
+    public func isIn(_ key: ScriptItemKey, _ folder: ScriptItemKey) -> Bool {
+        guard key.kind == folder.kind else { return false }
         let items = listed[key.kind] ?? []
         var id = key.id
         while id != 0 {
-            if deleting.contains(ScriptItemKey(key.kind, id)) { return true }
+            if id == folder.id { return true }
             guard let parent = items.first(where: { $0.id == id })?.parent else { return false }
             id = parent
         }

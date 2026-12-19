@@ -187,16 +187,15 @@ import Testing
         #expect(library.notices == [.refused(EngineRefusal("no trigger with the id \(hit)"))])
     }
 
-    @Test func whatIsInAFolderBeingDeletedIsBeingDeletedToo() {
+    @Test func anItemIsInItsFolderAndInTheFoldersThatHoldIt() {
+        let inner = engine.scripts.put(ScriptItem(id: 0, parent: hit, name: "Inner", details: .trigger(.init())))
         library.ask(.trigger)
         let combatKey = ScriptItemKey(.trigger, combat)
-        library.deleteLater(combatKey, name: "Combat")
-        #expect(library.beingDeleted(combatKey))
-        #expect(library.beingDeleted(hitKey), "in the folder")
-        library.keep(combatKey)
-        #expect(!library.beingDeleted(hitKey))
-        library.deleteLater(hitKey, name: "You hit")
-        #expect(!library.beingDeleted(combatKey), "the folder an item is in stays")
+        #expect(library.isIn(combatKey, combatKey))
+        #expect(library.isIn(hitKey, combatKey))
+        #expect(library.isIn(ScriptItemKey(.trigger, inner), combatKey), "in a folder within it")
+        #expect(!library.isIn(combatKey, hitKey), "the folder an item is in is not in the item")
+        #expect(!library.isIn(ScriptItemKey(.alias, hit), combatKey), "another kind's")
     }
 
     @Test func anApplysNoticeSaysWhatWasWrongWithItsLuaThen() {

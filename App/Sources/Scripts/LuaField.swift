@@ -9,8 +9,6 @@ struct LuaField: View {
     @Binding var code: String
     let problem: LuaProblem?
     @State private var selection: TextSelection?
-    /// The text and cursor as last seen together, for where a new line went in
-    @State private var seen: LuaEdit?
     @FocusState private var focused: Bool
 
     /// Mudlet's functions, from its lua-function-list.json as Android's assets have it
@@ -54,10 +52,10 @@ struct LuaField: View {
                 .focused($focused)
                 .accessibilityLabel(Text(.scriptsLua))
                 .onChange(of: code) { before, after in
-                    indent(before: before, after: after)
-                }
-                .onChange(of: selection) {
-                    seen = cursor.map { LuaEdit(code, cursor: $0) }
+                    guard after.utf16.count == before.utf16.count + 1 else { return }
+                    // The field tells its new text and its new cursor one after the other, in an order of its own:
+                    // the cursor is read once both have come
+                    Task { @MainActor in indent(before: before, after: after) }
                 }
                 .toolbar {
                     if focused {
@@ -117,15 +115,15 @@ struct LuaField: View {
     private var cursor: Int? { selectedRange.map { $0.1 } }
 
     private func indent(before: String, after: String) {
-        guard after.utf16.count == before.utf16.count + 1 else { return }
-        // The text changes before or after the selection does, so the cursor comes from the two as last seen together
-        let cursor = LuaEditing.typedCursor(before: before, after: after, seen: seen)
-        let edit = LuaEditing.autoIndent(before: before, after: LuaEdit(after, cursor: cursor))
+        // Something else was typed since
+        guard code == after else { return }
+        let now = cursor.map { LuaEdit(after, cursor: $0) }
+        let typedAt = LuaEditing.typedCursor(before: before, after: after, seen: now)
+        let edit = LuaEditing.autoIndent(before: before, after: LuaEdit(after, cursor: typedAt))
         if edit.text != after { apply(edit) }
     }
 
     private func apply(_ edit: LuaEdit) {
-        seen = edit
         code = edit.text
         let utf16 = edit.text.utf16
         let at = utf16.index(utf16.startIndex, offsetBy: min(edit.cursor, utf16.count))

@@ -550,7 +550,7 @@ struct ScriptNoticeBar: View {
     private func finish(_ notice: ScriptNotice) {
         if case .deleted(let key, _) = notice {
             // Before the delete, while the library still knows what was in it
-            path.leave { library.beingDeleted($0) }
+            path.leave { library.isIn($0, key) }
             library.commitDelete(key)
         }
         library.shown(notice)

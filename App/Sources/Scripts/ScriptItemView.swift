@@ -67,7 +67,7 @@ struct ScriptItemView: View {
                     Button(role: .destructive) {
                         library.discard(key)
                         library.deleteLater(key, name: item.name)
-                        if !path.leave({ library.beingDeleted($0) }) { dismiss() }
+                        if !path.leave({ library.isIn($0, key) }) { dismiss() }
                     } label: {
                         Label {
                             Text(.scriptsDelete)
