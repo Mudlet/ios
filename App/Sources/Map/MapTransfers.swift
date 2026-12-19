@@ -237,6 +237,7 @@ struct MapFilesMenu: View {
     var body: some View {
         Menu {
             Button {
+                dropUnmoved()
                 picking = true
             } label: {
                 Label {
@@ -246,6 +247,7 @@ struct MapFilesMenu: View {
                 }
             }
             Button {
+                dropUnmoved()
                 model.files.save(.dat, folder: model.filesFolder)
             } label: {
                 Label {
@@ -255,6 +257,7 @@ struct MapFilesMenu: View {
                 }
             }
             Button {
+                dropUnmoved()
                 model.files.save(.json, folder: model.filesFolder)
             } label: {
                 Label {
@@ -272,7 +275,8 @@ struct MapFilesMenu: View {
             .labelStyle(.iconOnly)
             .frame(minWidth: 44, minHeight: 44)
         }
-        .disabled(model.files.busy)
+        // A saved map waiting for its mover holds nothing back: one whose mover never came up is given up by the next
+        .disabled(model.files.busy && model.files.saved == nil)
         .fileImporter(isPresented: $picking, allowedContentTypes: [.data]) { result in
             guard case .success(let picked) = result, model.files.beginLoad() else { return }
             let folder = model.filesFolder
@@ -307,5 +311,9 @@ struct MapFilesMenu: View {
         .onChange(of: model.files.saved, initial: true) { _, saved in
             Task { moving = saved != nil }
         }
+    }
+
+    private func dropUnmoved() {
+        if model.files.saved != nil { model.files.moveCancelled() }
     }
 }
