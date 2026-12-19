@@ -721,6 +721,18 @@
         }
       }
     },
+    "calloutAnnouncement" : {
+      "comment" : "What VoiceOver says as a callout appears: %1$@ is its title (such as calloutSwitchGamesTitle), %2$@ its text",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@. %2$@"
+          }
+        }
+      }
+    },
     "calloutGotIt" : {
       "comment" : "The button on a feature callout, a short note pointing out a control, that closes it for good",
       "extractionState" : "manual",

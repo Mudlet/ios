@@ -160,8 +160,8 @@ logic is merged and the screen is in a pull request, the line says both.
 | A new connection state, and the game after a switch, said by the screen reader | `ui/game/GameScreen.kt` | merged (`App/Sources/Game/GameView.swift`, `App/Sources/Games/GameSwitcherText.swift`) |
 | "New activity in" a game behind that asks for the player, said by the screen reader | `ui/ProfileSession.kt` | merged (`App/Sources/Game/GameSession.swift`) |
 | The game title's Reconnect and Disconnect for the screen reader | `ui/game/GameTitle.kt` | merged (`App/Sources/Games/GameSwitcherTitle.swift`) |
-| First game's tour | `ui/game/GameTour.kt` | PR #240, on the game screen and taken again from Help and about; the tour itself merged (#74, `App/Sources/Notices/GameTour.swift`) |
-| Feature callouts, shown once | `ui/FeatureCallout.kt` | rules merged (`Core/Game/CalloutRules.swift`); callouts built, not reachable (`App/Sources/Notices/FeatureCallouts.swift`), the game's name to wear one in the game screen |
+| First game's tour | `ui/game/GameTour.kt` | merged (#74, #240, `App/Sources/Notices/GameTour.swift`), on the game screen and taken again from Help and about |
+| Feature callouts, shown once | `ui/FeatureCallout.kt` | rules merged (`Core/Game/CalloutRules.swift`); callouts merged (`App/Sources/Notices/FeatureCallouts.swift`); the game's name's on the game screen, PR #241 |
 
 ## Help, about, reports and updates
 
