@@ -52,3 +52,21 @@ that their games may lose their connection. Scripts see the leaving as desktop's
 reconnects it once the app runs again. When iOS has ended the suspended app, the next launch brings the profiles
 back and reconnects them, as Android does after a kill (`docs/architecture.md`, "Restoring the session"). Matching the
 desktop would take a background mode the app has no right to, and that App Review rejects.
+
+## "Not now" on the game's offer of a secure port
+
+The question asked when a game offers its secure port has the desktop's Yes and No ("Connect securely", "No, don't
+ask again"), and a third answer, "Not now", that answers neither: the alert goes, the connection stays as it is, and
+the game's next offer asks again (`GameView`), as Back does on Android. On the desktop Escape is No, which connects
+again and turns "Offer a secure connection" off for good (`mudlet.cpp`, `signal_promptTlsAvailable`). An iOS alert's
+cancel button is tapped far more readily than Escape is pressed on a question, and a stray tap should not cost a
+reconnect and the game's future offers.
+
+## Asked about a refused certificate
+
+When a game's certificate is refused, the desktop prints the reasons in the console and shows the certificate on the
+Security tab of the profile's preferences, where the player may tick "Accept self-signed certificates" or "Accept
+expired certificates" and connect again. The app asks as the connection ends, in a sheet with the same facts
+(`CertificateQuestion`), and its "Accept and connect" turns on those same settings for the game. A certificate with
+any other error gets no such button, only where "Ignore all certificate errors" is: the desktop puts that box beside
+the other two, but a phone's sheet is tapped through too readily for it. As on Android.

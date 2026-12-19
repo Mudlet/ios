@@ -24,6 +24,12 @@ final class GameSession: IFrontend {
     private(set) var historyLines: [String] = []
     private(set) var connection = Connection.disconnected
     private(set) var banner: ConnectionBanner?
+    /// The game offers its secure port, for the player to take or decline
+    private(set) var secureOffered = false
+    /// The certificate a secure connection was refused for, while the player has not answered for it
+    private(set) var refusedCertificate: RefusedCertificate?
+    /// The one the player put away unanswered: not asked again until another refusal, as on Android
+    private var dismissedCertificate: RefusedCertificate?
     /// Set by the player's Disconnect, so the connection ending then is no drop
     private var playerDisconnected = false
     private var nextLine = 0
@@ -35,6 +41,31 @@ final class GameSession: IFrontend {
     init(name: String, engine: any IEngine) {
         self.name = name
         self.engine = engine
+    }
+
+    /// The player's answer to the secure port's offer: yes moves the game there and connects securely, no connects
+    /// again where it was and asks no more, both as desktop Mudlet does. Throws why the engine did not take it.
+    func answerSecureOffer(_ accept: Bool) throws {
+        secureOffered = false
+        try engine.answerSecureOffer(accept)
+    }
+
+    /// The certificate question put away unanswered: nothing is accepted
+    func dismissCertificate() {
+        dismissedCertificate = refusedCertificate
+        refusedCertificate = nil
+    }
+
+    /// "Accept and connect": turns on the game's setting for each of the certificate's errors, as its Security settings
+    /// would, and connects again. Only for a certificate those settings let through (`RefusedCertificate.switches`).
+    func acceptCertificate(reconnectingTo profile: Profile?) throws {
+        guard let certificate = refusedCertificate else { return }
+        let keys = certificate.switches.map(\.key)
+        let values = Dictionary(uniqueKeysWithValues: keys.map { ($0, Variant.bool(true)) })
+        refusedCertificate = nil
+        let refused = try engine.setSettings(values)
+        if let reason = refused.values.first { throw EngineRefusal(reason) }
+        reconnect(to: profile)
     }
 
     /// The player's Disconnect: the connection ends with no banner
@@ -127,8 +158,12 @@ final class GameSession: IFrontend {
     func packageInstalled(_ path: String, result: PackageInstallResult, error: String) {}
     func errorConsoleEntry(_ entry: ErrorConsoleEntry) {}
     func errorConsoleCleared() {}
-    func secureOffer(_ offered: Bool) {}
-    func certificateRefused(_ certificate: RefusedCertificate?) {}
+    func secureOffer(_ offered: Bool) { secureOffered = offered }
+
+    func certificateRefused(_ certificate: RefusedCertificate?) {
+        if certificate == nil { dismissedCertificate = nil }
+        refusedCertificate = certificate == dismissedCertificate ? nil : certificate
+    }
     func scriptsStopped(_ stopped: Bool) {}
     func replayRecording(_ recording: Bool, file: String) {}
     func replay(_ replay: Replay) {}

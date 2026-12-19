@@ -740,6 +740,14 @@ only as long as the app runs, and every game is the fake one.
   ends before it connected says what may be wrong for a player new to these games, and an `error: …` shows the
   engine's reason; both with Try again. A new connect takes the banner away. VoiceOver goes to the banner's words as
   it shows, with its button next.
+- The game's offer of its secure port (`IFrontend.secureOffer`) is asked in the app's own words: "Connect securely" and
+  "No, don't ask again" answer it as desktop Mudlet's question does (`IEngine.answerSecureOffer`); "Not now" answers
+  neither, and the game asks again with its next offer. A certificate a secure connection was refused for
+  (`certificateRefused`) shows its names, expiry, serial number and Qt's reasons in a sheet (`CertificateQuestion`).
+  "Accept and connect" turns on the game's setting for each error, `sslIgnoreExpired` and `sslIgnoreSelfSigned`
+  (`RefusedCertificate.switches`, MudletCore's, Android's keys), and connects again; a certificate with any other error
+  gets no such button, only where "Ignore all certificate errors" is, so ignoring every error is never one tap away. A
+  certificate put away unanswered is not asked about again until a later connection is refused, as on Android.
 - VoiceOver says the game's new text as it comes (`GameSession.announcer`, set while the game screen shows and
   VoiceOver runs): the lines of a burst are said together once the game pauses for 150 ms, so one is not cut off by the
   next, and empty lines are skipped, in the console as in what is said.

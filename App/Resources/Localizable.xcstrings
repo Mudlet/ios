@@ -283,6 +283,150 @@
         }
       }
     },
+    "certificateAccept" : {
+      "comment" : "The button that turns on the game's settings for the certificate's errors and connects again",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Accept and connect"
+          }
+        }
+      }
+    },
+    "certificateExpires" : {
+      "comment" : "When the refused certificate expires; %@ is the date and time, or the text for none given",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Expires: %@"
+          }
+        }
+      }
+    },
+    "certificateExpiryUnknown" : {
+      "comment" : "In Expires: when the certificate gives no expiry",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "not given"
+          }
+        }
+      }
+    },
+    "certificateIssuedTo" : {
+      "comment" : "The name the refused certificate was issued to; %@ is that name",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Issued to: %@"
+          }
+        }
+      }
+    },
+    "certificateIssuer" : {
+      "comment" : "Who issued the refused certificate; %@ is their name",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Issued by: %@"
+          }
+        }
+      }
+    },
+    "certificateOnlyIgnoreAll" : {
+      "comment" : "Shown in place of Accept and connect for a certificate with an error no narrower setting lets past, such as one for another server",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Only “Ignore all certificate errors”, in this game's Security settings, lets this certificate through. The connection would still be encrypted, but nothing would check that it goes to the game."
+          }
+        }
+      }
+    },
+    "certificateRefusedText" : {
+      "comment" : "Above the reasons, in English as the engine gives them, why the game's certificate was refused",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The secure connection was closed because this game's certificate did not pass the check:"
+          }
+        }
+      }
+    },
+    "certificateRefusedTitle" : {
+      "comment" : "The title of the sheet shown when a secure connection was closed because of the game's certificate",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Certificate not trusted"
+          }
+        }
+      }
+    },
+    "certificateRisk" : {
+      "comment" : "The warning above Accept and connect",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Accept only if you trust this game: someone could pretend to be it."
+          }
+        }
+      }
+    },
+    "certificateSerial" : {
+      "comment" : "The refused certificate's serial number; %@ is that number",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Serial number: %@"
+          }
+        }
+      }
+    },
+    "certificateTurnsOnExpired" : {
+      "comment" : "What Accept and connect does for an expired certificate; keep the setting's name as the game's Security settings show it",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Accepting turns on “Accept an expired certificate” in this game's Security settings, where you can turn it off again."
+          }
+        }
+      }
+    },
+    "certificateTurnsOnSelfSigned" : {
+      "comment" : "What Accept and connect does for a self-signed certificate; keep the setting's name as the game's Security settings show it",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Accepting turns on “Accept a self-signed certificate” in this game's Security settings, where you can turn it off again."
+          }
+        }
+      }
+    },
     "close" : {
       "comment" : "The button that closes a sheet, such as a known game's details",
       "extractionState" : "manual",
@@ -1965,6 +2109,66 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Save"
+          }
+        }
+      }
+    },
+    "secureOfferAccept" : {
+      "comment" : "The answer that stores the game's secure port with encryption on and connects there",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Connect securely"
+          }
+        }
+      }
+    },
+    "secureOfferDecline" : {
+      "comment" : "The answer that connects again where it was and stops this game asking",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No, don't ask again"
+          }
+        }
+      }
+    },
+    "secureOfferLater" : {
+      "comment" : "The answer that leaves the question for the game's next offer, changing nothing",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Not now"
+          }
+        }
+      }
+    },
+    "secureOfferText" : {
+      "comment" : "The question asked when the game says it has a secure port, as desktop Mudlet asks it",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "For data transfer protection and privacy, this game advertises a secure port. Switch this game to it and connect again with encryption?"
+          }
+        }
+      }
+    },
+    "secureOfferTitle" : {
+      "comment" : "The title of the question the game screen asks when the game says it has a secure (encrypted) port",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Secure connection available"
           }
         }
       }

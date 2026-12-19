@@ -12,6 +12,7 @@ struct GameView: View {
     @State private var history = HistoryPosition()
     @State private var atBottom = true
     @State private var unseen = 0
+    @State private var refusal: String?
     @FocusState private var inputFocused: Bool
     @AccessibilityFocusState private var bannerFocused: Bool
     @Environment(\.accessibilityVoiceOverEnabled) private var voiceOver
@@ -75,6 +76,43 @@ struct GameView: View {
         }
         .focusedSceneValue(\.gameScreen, GameScreenActions(game: game, profile: profile))
         .onDisappear { game.announcer = nil }
+        .alert(
+            Text(.secureOfferTitle),
+            isPresented: Binding(get: { game.secureOffered }, set: { _ in })
+        ) {
+            Button {
+                answerSecureOffer(true)
+            } label: {
+                Text(.secureOfferAccept)
+            }
+            Button {
+                answerSecureOffer(false)
+            } label: {
+                Text(.secureOfferDecline)
+            }
+            Button(role: .cancel) {
+                // Answers neither: the game asks again with its next offer
+            } label: {
+                Text(.secureOfferLater)
+            }
+        } message: {
+            Text(.secureOfferText)
+        }
+        .sheet(
+            item: Binding(get: { game.refusedCertificate.map(IdentifiedCertificate.init) }, set: { _ in })
+        ) { item in
+            CertificateQuestion(
+                certificate: item.certificate,
+                accept: {
+                    do {
+                        try game.acceptCertificate(reconnectingTo: profile)
+                    } catch {
+                        refusal = String(describing: error)
+                    }
+                },
+                cancel: { game.dismissCertificate() })
+        }
+        .refusalAlert($refusal)
     }
 
     private var console: some View {
@@ -164,6 +202,14 @@ struct GameView: View {
         .submitLabel(.send)
         .onSubmit(send)
         .padding()
+    }
+
+    private func answerSecureOffer(_ accept: Bool) {
+        do {
+            try game.answerSecureOffer(accept)
+        } catch {
+            refusal = String(describing: error)
+        }
     }
 
     private func scrollToNewest(_ proxy: ScrollViewProxy) {
