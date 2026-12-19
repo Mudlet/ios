@@ -192,13 +192,7 @@ struct PackagesView: View {
     @ViewBuilder
     private func installed(_ packages: [PackageInfo]) -> some View {
         Section {
-            ForEach(manager.installing, id: \.self) { file in
-                HStack {
-                    ProgressView()
-                    Text(.packagesInstalling(URL(fileURLWithPath: file).lastPathComponent))
-                }
-                .accessibilityElement(children: .combine)
-            }
+            installingRows
             ForEach(packages.filter { found([$0.name, $0.title, $0.description, $0.author]) }, id: \.self) { package in
                 NavigationLink(value: package) {
                     PackageRow(
@@ -214,6 +208,16 @@ struct PackagesView: View {
         }
         if manager.packages?.isEmpty == true && manager.installing.isEmpty {
             Text(.packagesNone).foregroundStyle(.secondary)
+        }
+    }
+
+    private var installingRows: some View {
+        ForEach(manager.installing, id: \.self) { file in
+            HStack {
+                ProgressView()
+                Text(.packagesInstalling(URL(fileURLWithPath: file).lastPathComponent))
+            }
+            .accessibilityElement(children: .combine)
         }
     }
 
@@ -259,10 +263,12 @@ struct PackagesView: View {
             Text(.packagesRepositoryUnavailable).foregroundStyle(.secondary)
         case .ready:
             let mine = repository.updates(manager.packages)
+            // An update removes the package before it installs the new version, which leaves this list until then
+            installingRows
             ForEach(mine.filter { found([$0.name, $0.title, $0.description, $0.author]) }, id: \.self) { package in
                 if let entry = repository.entry(package.name) { repositoryRow(entry) }
             }
-            if mine.isEmpty {
+            if mine.isEmpty && manager.installing.isEmpty {
                 Text(.packagesUpToDate).foregroundStyle(.secondary)
             }
         }
