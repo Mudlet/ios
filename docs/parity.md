@@ -167,7 +167,7 @@ logic is merged and the screen is in a pull request, the line says both.
 
 | Feature | Android | iOS |
 |---|---|---|
-| About and licences | `ui/about/AboutScreen.kt`, `LicenceScreen.kt` | parser merged (`Core/About/Licences.swift`); screens merged (`App/Sources/About/AboutView.swift`, `LicenceView.swift`), opened from the profile list's top bar, the game menu and Command-?; the engine's version and commit, the source of that Mudlet, and how to rebuild the app with another Qt, PR #243 (`EngineInfo`, #242) |
+| About and licences | `ui/about/AboutScreen.kt`, `LicenceScreen.kt` | parser merged (`Core/About/Licences.swift`); screens merged (`App/Sources/About/AboutView.swift`, `LicenceView.swift`), opened from the profile list's top bar, the game menu and Command-?; the engine's version and commit, and how to rebuild the app with another Qt, wait for the app to run on the engine (PR #114) |
 | Help links | `ui/about/Help.kt` | merged (`App/Sources/About/AboutView.swift`) |
 | Changelog | `ui/about/ChangelogScreen.kt` | parser merged (`Core/About/ReleaseNotes.swift`); screen merged (`App/Sources/Support/ChangelogView.swift`), in Help and about |
 | Report a problem, its secrets redacted | `ui/report/ReportProblemScreen.kt` | report merged (`Core/About/ProblemReport.swift`); screen merged (`App/Sources/Support/ReportProblemView.swift`), in Help and about |

@@ -1171,11 +1171,6 @@ ported from Android's `data/ProfileArchive.kt` and `data/ProfileFolderCopy.kt`:
 - `ChangelogView` is desktop Mudlet's Help > "Show changelog": each stable release's section of
   `docs/release-notes.md`, which `project.yml` copies into the app, read by `ReleaseNotes.parse`, the newest first, a
   row a line. `ChangelogTests` checks the app carries the file.
-- `AboutView` is Android's `AboutScreen`: under the app's version, the Mudlet the engine was built from
-  (`EngineInfo.bundled`), its version and the start of its commit, or that the commit is not known; with the source
-  links, "Source code of Mudlet" opens that commit's tree, and "How to rebuild the app with your own Qt",
-  which Qt's LGPL asks for, CONTRIBUTING.md's "Relinking with your own Qt". An app built without the engine's details,
-  as without a fetched engine, leaves the version line out and says the commit is not known.
 - `UpdatesSection`, under the version in Help and about, is Android's `UpdateCheck`: where this copy's updates come
   from, by where StoreKit's `AppTransaction` says it came from (`UpdateSource`): TestFlight, the App Store, or its
   source code. It asks no server (`docs/divergences.md`, "A test build does not look for a newer one itself, yet").

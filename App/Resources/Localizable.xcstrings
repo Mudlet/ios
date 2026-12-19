@@ -49,42 +49,6 @@
         }
       }
     },
-    "aboutEngineCommit" : {
-      "comment" : "Help and about: %@ is the start of the git commit (a hexadecimal identifier) of Mudlet's source code the engine was built from",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Built from Mudlet commit %@"
-          }
-        }
-      }
-    },
-    "aboutEngineCommitUnknown" : {
-      "comment" : "Help and about, instead of the commit, when it is not known which Mudlet source code the engine was built from",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Built from a Mudlet source tree whose commit is not known"
-          }
-        }
-      }
-    },
-    "aboutEngineMudlet" : {
-      "comment" : "Help and about, under the app's version: %@ is Mudlet's version, such as 4.19.1",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Engine: Mudlet %@"
-          }
-        }
-      }
-    },
     "aboutFreeSoftware" : {
       "comment" : "Help and about. The GNU General Public License (GPL) is the licence's name: keep it recognisable, and the version numbers as they are",
       "extractionState" : "manual",
@@ -225,18 +189,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Qt is used under the GNU Lesser General Public License, version 3. You can get Qt's source code from the link below."
-          }
-        }
-      }
-    },
-    "aboutQtRelink" : {
-      "comment" : "Help and about: a link to the instructions for rebuilding the app with a changed Qt, which Qt's licence (LGPL) asks for",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "How to rebuild the app with your own Qt"
           }
         }
       }

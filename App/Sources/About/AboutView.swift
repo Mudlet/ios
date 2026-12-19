@@ -6,8 +6,6 @@ import SwiftUI
 struct AboutView: View {
     /// The app's engine, for Report a problem; nil where there is none, as in a preview
     let engine: AppEngine?
-    /// The Mudlet the engine was built from, as the app's bundle says
-    var engineInfo = EngineInfo.bundled
     @State private var licences = LicenceListState.load()
     @Environment(\.dismiss) private var dismiss
 
@@ -15,13 +13,6 @@ struct AboutView: View {
         List {
             Section {
                 Text(.aboutVersion(Self.version, Self.build))
-                // Left out where the app carries no engine's details, rather than an empty "Mudlet"
-                if !engineInfo.version.isEmpty {
-                    Text(.aboutEngineMudlet(engineInfo.version))
-                }
-                Text(
-                    engineInfo.commit.isEmpty
-                        ? .aboutEngineCommitUnknown : .aboutEngineCommit(String(engineInfo.commit.prefix(12))))
             }
             UpdatesSection()
             Section {
@@ -65,10 +56,9 @@ struct AboutView: View {
             Section {
                 Text(.aboutFreeSoftware)
                 Link(destination: HelpLink.appSource) { Text(.aboutSourceApp) }
-                Link(destination: HelpLink.mudletSource(commit: engineInfo.commit)) { Text(.aboutSourceMudlet) }
+                Link(destination: HelpLink.mudletSource) { Text(.aboutSourceMudlet) }
                 Text(.aboutQtNotice)
                 Link(destination: HelpLink.qtSource) { Text(.aboutQtSource(HelpLink.qtVersion)) }
-                Link(destination: HelpLink.qtRelink) { Text(.aboutQtRelink) }
             } header: {
                 Text(.aboutFreeSoftwareHeading)
             }
@@ -163,13 +153,6 @@ struct HelpLink: Identifiable {
 
     static let appSource = page("https://github.com/Mudlet/ios")
     static let mudletSource = page("https://github.com/Mudlet/Mudlet")
-    /// LGPL-3.0's requirement that the player can relink the app with another Qt: CONTRIBUTING.md's steps
-    static let qtRelink = page("https://github.com/Mudlet/ios/blob/main/CONTRIBUTING.md#relinking-with-your-own-qt")
-
-    /// The exact Mudlet the engine was built from, its commit's tree, or the repository where the commit is not known
-    static func mudletSource(commit: String) -> URL {
-        commit.isEmpty ? mudletSource : URL(string: "https://github.com/Mudlet/Mudlet/tree/\(commit)") ?? mudletSource
-    }
 
     // The LGPL notice's, here rather than from the licence list, so that no list it fails to read takes it away; the
     // list's Qt entry is held to them by AboutTests
