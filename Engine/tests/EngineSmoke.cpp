@@ -655,6 +655,16 @@ int runEngineSmoke(const std::string& host, int port, int tlsPort, int soundPort
                   + (pairAnswers.size() == saves ? pairAnswers[saves - 2] + " | " + pairAnswers[saves - 1]
                                                  : counted(pairAnswers.size(), saves)));
 
+    // A save that cannot write a profile still running answers not saved, with why
+    breakSaves("Smoke");
+    mb::save(engine);
+    ++saves;
+    const auto brokenSave = events.waitForStatuses("", "save", saves, std::chrono::seconds(30));
+    const std::string brokenAnswer = brokenSave.size() == saves ? brokenSave.back() : std::string("(none)");
+    check(brokenAnswer.rfind("not saved: ", 0) == 0 && brokenAnswer.find("Smoke") != std::string::npos,
+          "a save that could not write Smoke answered not saved, for Smoke: " + brokenAnswer);
+    mendSaves("Smoke");
+
     // A game's sound in Ogg Vorbis, looped: Mudlet raises sysMediaStarted as Qt reports the player playing, which
     // takes only the file's headers, and again for the next pass only once the first reached its end, which takes
     // FFmpeg demuxing and decoding all of it. The purge makes the engine fetch it from the game every run
@@ -758,19 +768,25 @@ int runEngineSmoke(const std::string& host, int port, int tlsPort, int soundPort
     const auto noneOpen = events.saveAnswers();
     check(noneOpen == saves, "a save with every profile closed answered at once: " + counted(noneOpen, saves));
 
-    // A save asked while a profile loads is answered once the load has ended, as nothing can be saved meanwhile
+    // Saves asked while a profile loads are answered once the load has ended, as nothing can be saved meanwhile, each
+    // once
     events.callOn("Unsaved", "profile=Unsaved loaded", [&] {
+        mb::save(engine);
+        mb::save(engine);
         mb::save(engine);
         return std::to_string(events.saveAnswers());
     });
     openAlongside("Unsaved");
-    ++saves;
+    saves += 3;
     const auto answersAsLoading = events.waitForCalled(std::chrono::seconds(30));
-    const auto loadSave = events.waitForStatuses("", "save", saves, std::chrono::seconds(30));
-    const std::string loadAnswer = loadSave.size() == saves ? loadSave.back() : std::string("(none)");
-    check(answersAsLoading && *answersAsLoading == std::to_string(saves - 1) && loadAnswer == "saved",
-          "a save asked as Unsaved loaded answered saved, once the load had ended: " + loadAnswer + ", "
-                  + (answersAsLoading ? *answersAsLoading : std::string("(not asked)")) + " answers as it was asked");
+    const auto loadSaves = events.waitForStatuses("", "save", saves, std::chrono::seconds(30));
+    std::this_thread::sleep_for(std::chrono::milliseconds(200));
+    const bool eachSaved = loadSaves.size() == saves && events.saveAnswers() == saves
+            && std::all_of(loadSaves.cend() - 3, loadSaves.cend(), [](const std::string& answer) { return answer == "saved"; });
+    check(answersAsLoading && *answersAsLoading == std::to_string(saves - 3) && eachSaved,
+          "three saves asked as Unsaved loaded each answered saved, once the load had ended: "
+                  + counted(events.saveAnswers(), saves) + ", "
+                  + (answersAsLoading ? *answersAsLoading : std::string("(not asked)")) + " answers as they were asked");
 
     // A save asked while the last profile closes, whose own save cannot be written, answers that it was not saved
     breakSaves("Unsaved");
@@ -858,6 +874,10 @@ int runEngineSmoke(const std::string& host, int port, int tlsPort, int soundPort
           "the running save answered saved, and the one waiting saved or not saved: closing: "
                   + counted(atStop.size(), saves)
                   + (atStop.size() < 2 ? std::string() : ", the last two " + atStop[atStop.size() - 2] + " | " + atStop.back()));
+    if (atStop.size() == saves) {
+        report("the save that waited at the stop " + std::string(atStop.back() == "saved" ? "ran before it" : "did not run")
+               + ": " + atStop.back());
+    }
     report("engine stopped");
     report(failures ? "engine smoke test FAILED" : "engine smoke test passed");
     return failures ? 1 : 0;
