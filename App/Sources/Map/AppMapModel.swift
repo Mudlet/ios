@@ -37,7 +37,8 @@ final class AppMapModel {
     }
     /// Why the engine refused the last request that it refused, until dismissed or another goes through
     var refusal: String?
-    /// Counts the refusals, so that the same reason given twice is told twice
+    /// Counts the refusals to tell: each of a tap's or a button's, so the same reason given twice is told twice, but of
+    /// a drag's or a pinch's many moves only one that gives a new reason
     private(set) var refusals = 0
     /// Counts the walks the engine took, for the confirming tick
     private(set) var walks = 0
@@ -99,16 +100,17 @@ final class AppMapModel {
         asked = nil
     }
 
-    /// Runs a request of the map, keeping why the engine refused it to show. False when refused.
+    /// Runs a request of the map, keeping why the engine refused it to show. False when refused. A continuous one, one
+    /// of a drag's or a pinch's moves, tells its refusal again only when the reason changes.
     @discardableResult
-    func run(_ request: () throws(EngineRefusal) -> Void) -> Bool {
+    func run(continuous: Bool = false, _ request: () throws(EngineRefusal) -> Void) -> Bool {
         do {
             try request()
             refusal = nil
             return true
         } catch {
+            if !continuous || refusal != error.reason { refusals += 1 }
             refusal = error.reason
-            refusals += 1
             return false
         }
     }
@@ -148,12 +150,13 @@ final class AppMapModel {
         if let pointerRefusal, refusal == nil { refusal = pointerRefusal }
     }
 
-    /// Centres the map on a room the search found and shows it, as one request: a refusal of either is kept
+    /// Centres the map on a room the search found and shows it: its details come though the centring is refused, and
+    /// why it was is kept
     func showFound(_ room: Int) {
-        run { () throws(EngineRefusal) in
-            try rooms.showRoom(room)
-            try rooms.ask(room)
-        }
+        let centred = run { () throws(EngineRefusal) in try rooms.showRoom(room) }
+        let kept = centred ? nil : refusal
+        run { () throws(EngineRefusal) in try rooms.ask(room) }
+        if let kept, refusal == nil { refusal = kept }
     }
 
     /// Zooms in (in) or out about the map's middle, centre, by a quarter, as the zoom buttons do

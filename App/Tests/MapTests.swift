@@ -61,6 +61,11 @@ struct MapTests {
         model.run { () throws(EngineRefusal) in throw EngineRefusal("no") }
         model.run { () throws(EngineRefusal) in throw EngineRefusal("no") }
         #expect(model.refusals == 2)
+        // A drag's moves refused for one reason are told once
+        model.run(continuous: true) { () throws(EngineRefusal) in throw EngineRefusal("no") }
+        #expect(model.refusals == 2)
+        model.run(continuous: true) { () throws(EngineRefusal) in throw EngineRefusal("gone") }
+        #expect(model.refusals == 3)
     }
 
     @MainActor @Test func aFoundRoomRefusedIsTold() {
