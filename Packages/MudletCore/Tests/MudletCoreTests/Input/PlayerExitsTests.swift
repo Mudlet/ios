@@ -163,6 +163,9 @@ import Testing
         engine.rooms[7] = room(7, "n", "e")
         exits.roomEdited(RoomDetails(id: 8, name: "Room 8", exits: [RoomExitInfo(direction: "w", to: 7)]))
         #expect(exits.exits == [.north, .east])
+        engine.rooms[7] = nil
+        exits.roomEdited(room(8))
+        #expect(exits.exits == [.north, .east], "a refusal then is no news of the player's room")
     }
 
     @Test func aRefusalLeavesTheRoomUnknown() {

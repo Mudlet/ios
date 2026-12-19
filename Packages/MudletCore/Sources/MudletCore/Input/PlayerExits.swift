@@ -57,10 +57,15 @@ public final class PlayerExits {
     }
 
     /// A map's edit of a room, as IEngine.editRoom and the exits' calls answer it: the player's room's changes the
-    /// exits, and another's may, by an exit made or taken away both ways, so the player's room is asked for again
+    /// exits, and another's may, by an exit made or taken away both ways, so the player's room is asked for again; a
+    /// refusal of that keeps the exits, as the edit was not of the player's room
     public func roomEdited(_ details: RoomDetails) {
         guard watching, room > 0 else { return }
-        if details.id == room { change(Self.ways(details)) } else { ask() }
+        if details.id == room {
+            change(Self.ways(details))
+        } else if let now = try? roomInfo(room) {
+            change(Self.ways(now))
+        }
     }
 
     private func ask() {
