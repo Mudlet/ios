@@ -6,12 +6,14 @@ import UIKit
 /// `content`, and strips at its sides, as ButtonBarLayout places them. `content` gets what the bars leave, so that
 /// Mudlet's main window is that, as the GUI's bars take their room from its main console. `fitted` is whether the game
 /// screen lays the area out fitted, which decides where a side or floating bar goes. A tap on a button sends
-/// pressButton; the engine's next buttonBars shows what it did. `enabled` is false while no engine can be told.
+/// pressButton; the engine's next buttonBars shows what it did. `enabled` is false while no engine can be told. The
+/// area holds the keyboard shortcuts of the commands packages added too (CommandShortcuts).
 struct ButtonBarsView<Content: View>: View {
     let session: ScriptWindowsSession
     let fitted: Bool
     var enabled = true
     @ViewBuilder let content: () -> Content
+    @ScaledMetric(relativeTo: .body) private var stripWidth = BarMetrics.maxStripWidth
 
     var body: some View {
         GeometryReader { proxy in
@@ -21,17 +23,18 @@ struct ButtonBarsView<Content: View>: View {
                 width: max(proxy.size.width, BarMetrics.minButton), height: max(proxy.size.height, BarMetrics.minButton)
             )
             let rowHeight = proxy.size.height * BarMetrics.maxRowShare
+            let stripMax = min(stripWidth, max(BarMetrics.maxStripWidth, proxy.size.width * BarMetrics.maxStripShare))
             VStack(spacing: 0) {
                 if let bars = sides[.top] {
                     BarRowView(session: session, bars: bars, maxHeight: rowHeight, area: area, enabled: enabled)
                 }
                 HStack(spacing: 0) {
                     if let bars = sides[.start] {
-                        BarStripView(session: session, bars: bars, area: area, enabled: enabled)
+                        BarStripView(session: session, bars: bars, maxWidth: stripMax, area: area, enabled: enabled)
                     }
                     content().frame(maxWidth: .infinity, maxHeight: .infinity)
                     if let bars = sides[.end] {
-                        BarStripView(session: session, bars: bars, area: area, enabled: enabled)
+                        BarStripView(session: session, bars: bars, maxWidth: stripMax, area: area, enabled: enabled)
                     }
                 }
                 if let bars = sides[.bottom] {
@@ -39,6 +42,7 @@ struct ButtonBarsView<Content: View>: View {
                 }
             }
         }
+        .background { CommandShortcuts(session: session, enabled: enabled) }
     }
 }
 
@@ -47,9 +51,11 @@ enum BarMetrics {
     // smaller
     static let minButton: CGFloat = 44
     static let icon: CGFloat = 24
-    // A strip at a side of the game area takes no more of its width than this, and the rows above and below no more
-    // of its height than this share each; they scroll instead
+    // A strip at a side of the game area takes no more of its width than this at the default text size, and as the
+    // player's text grows, no more than maxStripShare of it; the rows above and below no more of its height than
+    // maxRowShare each. They scroll instead.
     static let maxStripWidth: CGFloat = 160
+    static let maxStripShare: CGFloat = 1.0 / 3
     static let maxRowShare: CGFloat = 0.25
     // A button's room around its content and around itself, in the sheet's pixels, where its style sheet sets none
     static let padding = Edges(0, 12, 0, 12)
@@ -84,11 +90,12 @@ struct BarRowView: View {
     }
 }
 
-/// Bars one above the other in a strip at a side of the game area, as wide as they are up to
-/// BarMetrics.maxStripWidth, scrolling when they do not fit
+/// Bars one above the other in a strip at a side of the game area, as wide as they are up to maxWidth, scrolling when
+/// they do not fit
 struct BarStripView: View {
     let session: ScriptWindowsSession
     let bars: [PlacedBar]
+    let maxWidth: CGFloat
     let area: CGSize
     let enabled: Bool
     @State private var contentWidth: CGFloat = BarMetrics.minButton
@@ -107,7 +114,7 @@ struct BarStripView: View {
             }
         }
         .frame(maxHeight: .infinity, alignment: .top)
-        .frame(width: min(contentWidth, BarMetrics.maxStripWidth))
+        .frame(width: min(contentWidth, maxWidth))
         .background(Color(uiColor: .secondarySystemBackground))
     }
 }
@@ -123,6 +130,10 @@ struct BarGridView: View {
 
     var body: some View {
         let barStyle = MudletCore.ButtonStyle.bar(placed.bar.styleSheet)
+        let border = MudletCore.ButtonStyle.barBorder(
+            barStyle, width: Float(area.width - BarMetrics.minButton),
+            height: Float(area.height - BarMetrics.minButton))
+        let sheetImages = [barStyle.backgroundImage, barStyle.borderImage].compactMap { $0 }
         let cells = Dictionary(
             placed.cells.map { (GridPlace(row: $0.row, column: $0.column), $0) },
             uniquingKeysWith: { first, _ in first })
@@ -141,11 +152,11 @@ struct BarGridView: View {
                 }
             }
         }
-        .modifier(BarFrame(style: barStyle, images: images))
+        .modifier(BarFrame(style: barStyle, border: CGFloat(border), images: images))
         .accessibilityElement(children: .contain)
-        .accessibilityLabel(Text(.barsBar(placed.bar.name)))
-        .task(id: [barStyle.backgroundImage, barStyle.borderImage]) {
-            images.load([barStyle.backgroundImage, barStyle.borderImage].compactMap { $0 }, from: session)
+        .accessibilityLabel(placed.bar.name.isEmpty ? Text(.barsBarUnnamed) : Text(.barsBar(placed.bar.name)))
+        .task(id: EngineImages.Request(paths: [sheetImages], enabled: enabled)) {
+            images.load(sheetImages, from: session)
         }
     }
 
@@ -156,16 +167,16 @@ struct BarGridView: View {
 }
 
 /// What a bar draws of its own style sheet: its background, images and border around its buttons, the border in the
-/// sheet's text colour, else the app's, where the sheet names none
+/// sheet's text colour, else the app's, where the sheet names none, as wide as ButtonStyle.barBorder leaves it
 struct BarFrame: ViewModifier {
     let style: MudletCore.LabelStyle
+    let border: CGFloat
     let images: EngineImages
 
     func body(content: Content) -> some View {
         if style == MudletCore.LabelStyle() {
             content
         } else {
-            let border = CGFloat(style.drawnBorderWidth)
             let radius = CGFloat(style.borderRadius)
             content
                 .padding(border)
@@ -181,10 +192,11 @@ struct BarFrame: ViewModifier {
     }
 }
 
-/// A button of a bar: its icon and name, or "Button n of <bar>" for VoiceOver with only an icon. A push-down one is a
-/// toggle, on with a checkmark while down; a folder opens a menu of its entries. Drawn with its own style sheet over its
-/// bar's, on the bar drawn as barStyle, with the app's own look where they set none, and no bigger than area: its
-/// margin, border and padding shrink to leave its content a button's least size, and a longer name is cut.
+/// A button of a bar: its icon and name, or "Button n of <bar>" for VoiceOver with only an icon, "Button n" in a bar
+/// with no name. A push-down one is a toggle, on with a checkmark while down; a folder opens a menu of its entries.
+/// Drawn with its own style sheet over its bar's, on the bar drawn as barStyle, with the app's own look where they set
+/// none, and no bigger than area: its margin, border and padding shrink to leave its content a button's least size,
+/// and a longer name is cut, shown whole by the large content viewer at the largest text sizes.
 struct BarButtonView: View {
     let session: ScriptWindowsSession
     let button: BarButton
@@ -198,7 +210,8 @@ struct BarButtonView: View {
     @Environment(\.displayScale) private var displayScale
 
     var body: some View {
-        let unnamed = Text(.barsButtonUnnamed(number, bar.name))
+        let unnamed =
+            bar.name.isEmpty ? Text(.barsEntryUnnamed(number)) : Text(.barsButtonUnnamed(number, bar.name))
         Group {
             if button.menu {
                 Menu {
@@ -230,8 +243,9 @@ struct BarButtonView: View {
         )
         .disabled(!enabled)
         .modifier(UnnamedLabel(unnamed: button.name.isEmpty ? unnamed : nil))
-        .task(id: [icons, sheetImages]) {
-            images.load(icons, from: session, iconSide: BarMetrics.icon * displayScale)
+        .accessibilityShowsLargeContentViewer()
+        .task(id: EngineImages.Request(paths: [icons, sheetImages], enabled: enabled)) {
+            images.load(icons, from: session, iconSide: BarMetrics.icon, scale: displayScale)
             images.load(sheetImages, from: session)
         }
     }
@@ -570,17 +584,30 @@ struct EngineImages {
     private var images: [String: UIImage] = [:]
     private var icons: [String: UIImage] = [:]
 
+    /// The id of the task a view loads its images in: their paths, and whether there is an engine to ask, so that an
+    /// image that did not come while there was none is asked for again once there is
+    struct Request: Hashable {
+        let paths: [[String]]
+        let enabled: Bool
+    }
+
     /// A style sheet's image at its own size
     subscript(path: String) -> UIImage? { images[path] }
 
     func icon(_ path: String) -> UIImage? { icons[path] }
 
-    /// Loads paths' images not yet held: icons iconSide pixels square, or else images at their own size
+    /// Loads paths' images not yet held: icons iconSide points square, made at the screen's scale, so that one drawn at
+    /// its own size, as a menu draws an entry's, is that size, or else images at their own size
     @MainActor
-    mutating func load(_ paths: [String], from session: ScriptWindowsSession, iconSide: CGFloat? = nil) {
-        let size = iconSide.map { Size(width: Int($0.rounded()), height: Int($0.rounded())) } ?? .zero
+    mutating func load(
+        _ paths: [String], from session: ScriptWindowsSession, iconSide: CGFloat? = nil, scale: CGFloat = 1
+    ) {
+        let pixels = iconSide.map { Int(($0 * scale).rounded()) }
+        let size = pixels.map { Size(width: $0, height: $0) } ?? .zero
         for path in paths where !path.isEmpty && (iconSide == nil ? images[path] : icons[path]) == nil {
-            guard let png = session.image(path, size: size)?.png, let image = UIImage(data: png) else { continue }
+            guard let png = session.image(path, size: size)?.png,
+                let image = UIImage(data: png, scale: iconSide == nil ? 1 : scale)
+            else { continue }
             if iconSide == nil { images[path] = image } else { icons[path] = image }
         }
     }

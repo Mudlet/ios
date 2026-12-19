@@ -61,6 +61,14 @@ public struct ButtonStyle: Sendable, Hashable {
         return ButtonRoom(margin: Self.shrunk(outside, across, down), border: border * min(across, down), padding: Self.shrunk(inside, across, down))
     }
 
+    /// The width of the border a bar draws of its own sheet, which ButtonStyle.bar read as bar, where there is width by
+    /// height of the sheet's pixels for it: shrunk as a button's room is, to what there is across and down, so that a
+    /// border made for a desktop's window leaves the bar's buttons their place.
+    public static func barBorder(_ bar: LabelStyle, width: Float, height: Float) -> Float {
+        let border = max(bar.drawnBorderWidth, 0)
+        return border * min(share(width, border, border), share(height, border, border))
+    }
+
     /// The colour of the button's text, 0xAARRGGBB, on the bar whose sheet ButtonStyle.bar read as bar. appColour is
     /// the opaque colour the app draws under the sheets': its button's where appFill, or else its bars', and appText
     /// the app's text on it.

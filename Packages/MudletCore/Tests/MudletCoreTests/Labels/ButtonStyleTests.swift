@@ -334,4 +334,19 @@ struct ButtonStyleTests {
         #expect(ButtonStyle.bar("QWidget { background: #202020 } * { background: red }").background == solid(0xFF20_2020))
         #expect(ButtonStyle.bar("QWidget:!hover { background: #202020 }").background == solid(0xFF20_2020))
     }
+
+    @Test func aBarsBorderTakesNoMoreThanThereIs() {
+        func border(_ sheet: String, _ width: Float, _ height: Float) -> Float {
+            ButtonStyle.barBorder(ButtonStyle.bar(sheet), width: width, height: height)
+        }
+        #expect(border("border: 3px solid red", 312, 400) == 3)
+        #expect(border("border: 3px", 312, 400) == 0)
+        // Its two sides across and its two down each take no more than there is, the less of the two
+        #expect(border("border: 100px solid red", 100, 400) == 50)
+        #expect(border("border: 100px solid red", 400, 40) == 20)
+        for (width, height) in [(Float(0), Float(0)), (-48, 100), (100, -48)] {
+            #expect(border("border: 99999px solid red", width, height) == 0)
+        }
+        #expect(border("border: 3px solid red", .infinity, .nan) == 3)
+    }
 }

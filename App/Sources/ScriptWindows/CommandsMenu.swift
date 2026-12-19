@@ -33,14 +33,16 @@ struct CommandsMenu: View {
                     Image(systemName: "puzzlepiece.extension")
                         .overlay(alignment: .topTrailing) {
                             if pulsing {
-                                Circle().fill(.red).frame(width: 8, height: 8).offset(x: 3, y: -3)
+                                // Padding, unlike an offset, has its trailing side on the left in right to left
+                                Circle().fill(.red).frame(width: 8, height: 8).padding([.top, .trailing], -3)
                             }
                         }
                 }
             }
             .help(title)
-            .task(id: session.commands.map(\.icon)) {
-                images.load(session.commands.map(\.icon), from: session, iconSide: BarMetrics.icon * displayScale)
+            .task(id: EngineImages.Request(paths: [session.commands.map(\.icon)], enabled: enabled)) {
+                images.load(
+                    session.commands.map(\.icon), from: session, iconSide: BarMetrics.icon, scale: displayScale)
             }
         }
     }
@@ -111,5 +113,68 @@ private struct CommandItem: View {
                 Image(systemName: "exclamationmark.circle")
             }
         }
+    }
+}
+
+/// The keyboard shortcuts of the commands packages added, where CommandShortcut reads one, as buttons no one sees that
+/// run them: a shortcut on an entry of CommandsMenu is only there while its menu is open, and the GUI's work wherever
+/// its focus is. ButtonBarsView holds them, with the game area. The system's list of shortcuts names each by its
+/// command.
+struct CommandShortcuts: View {
+    let session: ScriptWindowsSession
+    let enabled: Bool
+
+    var body: some View {
+        ZStack {
+            ForEach(session.commands.filter { $0.onMenu && CommandShortcut.of($0.shortcut) != nil }, id: \.id) {
+                command in
+                if let shortcut = CommandShortcut.of(command.shortcut) {
+                    Button {
+                        session.activateCommand(command.id)
+                    } label: {
+                        Text(verbatim: command.name)
+                    }
+                    .keyboardShortcut(shortcut.key.equivalent, modifiers: shortcut.held.eventModifiers)
+                    .disabled(!enabled || !command.enabled)
+                }
+            }
+        }
+        .frame(width: 0, height: 0)
+        .opacity(0)
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
+    }
+}
+
+extension CommandShortcut.Key {
+    fileprivate var equivalent: KeyEquivalent {
+        switch self {
+        case .character(let character): KeyEquivalent(character)
+        case .upArrow: .upArrow
+        case .downArrow: .downArrow
+        case .leftArrow: .leftArrow
+        case .rightArrow: .rightArrow
+        case .escape: .escape
+        case .delete: .delete
+        case .deleteForward: .deleteForward
+        case .home: .home
+        case .end: .end
+        case .pageUp: .pageUp
+        case .pageDown: .pageDown
+        case .tab: .tab
+        case .space: .space
+        case .returnKey: .return
+        }
+    }
+}
+
+extension HardwareKeys.Held {
+    fileprivate var eventModifiers: EventModifiers {
+        var modifiers: EventModifiers = []
+        if contains(.shift) { modifiers.insert(.shift) }
+        if contains(.control) { modifiers.insert(.control) }
+        if contains(.alt) { modifiers.insert(.option) }
+        if contains(.command) { modifiers.insert(.command) }
+        return modifiers
     }
 }
