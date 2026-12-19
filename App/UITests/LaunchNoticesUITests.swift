@@ -36,6 +36,22 @@ final class LaunchNoticesUITests: XCTestCase {
     }
 
     @MainActor
+    func testReportOpensReportAProblem() throws {
+        let report = reportFromTheCrashOffer()
+        report.buttons["Close"].tap()
+        XCTAssertTrue(report.waitForNonExistence(timeout: 10))
+    }
+
+    @MainActor
+    func testReportAProblemFromTheCrashOfferGoesWithASwipe() throws {
+        let report = reportFromTheCrashOffer()
+        report.swipeDown(velocity: .fast)
+        XCTAssertTrue(report.waitForNonExistence(timeout: 10))
+        // Not shown again: the swipe answered it as Close does
+        XCTAssertFalse(report.waitForExistence(timeout: 3))
+    }
+
+    @MainActor
     func testACrashOfferInDoubleLengthStringsAndRightToLeft() throws {
         let app = launch(
             lastRun: "front",
@@ -58,6 +74,18 @@ final class LaunchNoticesUITests: XCTestCase {
         }
         app.launch()
         return app
+    }
+
+    /// Report a problem's bar, once the crash's offer was answered with Report
+    @MainActor
+    private func reportFromTheCrashOffer() -> XCUIElement {
+        let app = launch(lastRun: "front", largest: false)
+        let alert = app.alerts["Mudlet crashed"]
+        XCTAssertTrue(alert.waitForExistence(timeout: 30))
+        alert.buttons["Report"].tap()
+        let report = app.navigationBars["Report a problem"]
+        XCTAssertTrue(report.waitForExistence(timeout: 10))
+        return report
     }
 
     @MainActor

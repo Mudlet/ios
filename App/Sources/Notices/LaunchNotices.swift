@@ -1,6 +1,5 @@
 import MudletCore
 import SwiftUI
-import UIKit
 
 /// The notice the app shows as it starts, about how its last run ended (`AppRuns`): that iOS stopped Mudlet away from
 /// the screen with games connected, as Android's `EngineStoppedExplanation`, or that it crashed, with an offer to
@@ -15,6 +14,9 @@ final class LaunchNotices {
 
     /// The window that shows it: on an iPad each of the app's windows has the alerts, and one shows the notice
     private(set) var shownIn: UUID?
+
+    /// The window whose player asked to report the crash, which opens Report a problem, as Android's `reportsAsked`
+    private(set) var reportIn: UUID?
 
     /// How many games are connected now, which the run records as the app goes away: the game screen sets it, and
     /// until it does none are
@@ -59,6 +61,7 @@ final class LaunchNotices {
     /// window goes, and another may claim the notice
     func release(from window: UUID) {
         if shownIn == window { shownIn = nil }
+        if reportIn == window { reportIn = nil }
     }
 
     func ending() {
@@ -71,37 +74,20 @@ final class LaunchNotices {
         if showing == notice { showing = nil }
     }
 
-    /// A new issue on the app's GitHub about a crash, with the versions in it: GitHub shows the player all of it
-    /// before anything is sent.
-    static func crashIssue(app: String, build: String, system: String, device: String) -> URL? {
-        let body = """
-            **What happened**
-            Mudlet crashed.
-
-            **What you were doing**
-
-
-            **Versions**
-            Mudlet \(app) (\(build)), iOS \(system), \(device)
-            """
-        var address = URLComponents(string: issuesUrl)
-        address?.queryItems = [URLQueryItem(name: "title", value: "Crash"), URLQueryItem(name: "body", value: body)]
-        return address?.url
+    /// The player answered the crash's offer with Report, in window
+    func report(in window: UUID) {
+        answer(.crashed)
+        reportIn = window
     }
 
-    static func crashIssueForThisDevice() -> URL? {
-        let info = Bundle.main.infoDictionary
-        return crashIssue(
-            app: info?["CFBundleShortVersionString"] as? String ?? "?",
-            build: info?["CFBundleVersion"] as? String ?? "?",
-            system: UIDevice.current.systemVersion, device: UIDevice.current.model)
+    func reportClosed() {
+        reportIn = nil
     }
 }
 
 /// The launch notices' alerts over the app's first screen.
 struct LaunchNoticeAlerts: ViewModifier {
     let notices: LaunchNotices
-    @Environment(\.openURL) private var openURL
     @State private var window = UUID()
 
     func body(content: Content) -> some View {
@@ -118,8 +104,7 @@ struct LaunchNoticeAlerts: ViewModifier {
             }
             .alert(Text(.crashOfferTitle), isPresented: shown(.crashed)) {
                 Button {
-                    notices.answer(.crashed)
-                    if let issue = LaunchNotices.crashIssueForThisDevice() { openURL(issue) }
+                    notices.report(in: window)
                 } label: {
                     Text(.crashOfferReport)
                 }
@@ -132,6 +117,7 @@ struct LaunchNoticeAlerts: ViewModifier {
             } message: {
                 Text(.crashOfferMessage)
             }
+            .environment(\.launchNotices, LaunchNoticesPlace(notices: notices, window: window))
             .onAppear { notices.claim(for: window) }
             .onDisappear { notices.release(from: window) }
     }
@@ -142,6 +128,16 @@ struct LaunchNoticeAlerts: ViewModifier {
             // Each button answers for itself; this only follows the alert as it goes
             set: { _ in })
     }
+}
+
+/// The launch notices and the window a view is in, so what a notice's answer opens shows in that window
+struct LaunchNoticesPlace {
+    let notices: LaunchNotices
+    let window: UUID
+}
+
+extension EnvironmentValues {
+    @Entry var launchNotices: LaunchNoticesPlace?
 }
 
 extension View {

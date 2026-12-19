@@ -5,7 +5,7 @@ import Testing
 @testable import Mudlet
 
 // Which notice a start shows after the last run's record, that answering the one about iOS stopping Mudlet keeps it
-// away, and what a crash's report says
+// away, and that a crash's Report opens Report a problem in the window that asked
 @MainActor struct LaunchNoticesTests {
     private let defaults: UserDefaults
 
@@ -60,13 +60,28 @@ import Testing
         #expect(LaunchNotices(defaults: defaults).showing == nil)
     }
 
-    @Test func aCrashsIssueHasTheVersionsAndNothingElse() throws {
-        let url = try #require(LaunchNotices.crashIssue(app: "0.1", build: "7", system: "18.6", device: "iPhone"))
-        let items = try #require(URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems)
-        #expect(url.absoluteString.hasPrefix("https://github.com/Mudlet/ios/issues/new?"))
-        #expect(items.first { $0.name == "title" }?.value == "Crash")
-        let body = try #require(items.first { $0.name == "body" }?.value)
-        #expect(body.contains("Mudlet 0.1 (7), iOS 18.6, iPhone"))
+    @Test func reportOpensReportAProblemInTheWindowThatAsked() {
+        LaunchNotices(defaults: defaults).moved(to: .active)
+        let notices = LaunchNotices(defaults: defaults)
+        let window = UUID()
+        notices.claim(for: window)
+        notices.report(in: window)
+        #expect(notices.showing == nil)
+        #expect(notices.reportIn == window)
+        notices.reportClosed()
+        #expect(notices.reportIn == nil)
+    }
+
+    @Test func aReportGoesWithItsWindow() {
+        LaunchNotices(defaults: defaults).moved(to: .active)
+        let notices = LaunchNotices(defaults: defaults)
+        let window = UUID()
+        notices.claim(for: window)
+        notices.report(in: window)
+        notices.release(from: UUID())
+        #expect(notices.reportIn == window)
+        notices.release(from: window)
+        #expect(notices.reportIn == nil)
     }
 
     @Test func oneWindowShowsTheNoticeUntilItGoes() {

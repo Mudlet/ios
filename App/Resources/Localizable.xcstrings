@@ -1730,13 +1730,13 @@
       }
     },
     "crashOfferMessage" : {
-      "comment" : "The text of the offer titled crashOfferTitle. Report (crashOfferReport) opens a new issue on Mudlet's GitHub page with the versions filled in, which the player sends or not",
+      "comment" : "The text of the offer titled crashOfferTitle. Report (crashOfferReport) opens Report a problem (reportTitle), where the player sees the report and sends it or not",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Mudlet stopped unexpectedly and was started again. You can tell the developers about it on GitHub, where you see what the report holds before you send it. Nothing is sent unless you send it."
+            "value" : "Mudlet stopped unexpectedly and was started again. You can tell the developers about it in Report a problem, where you see what a report holds before you send it. Nothing is sent unless you send it."
           }
         }
       }
@@ -1754,7 +1754,7 @@
       }
     },
     "crashOfferReport" : {
-      "comment" : "The button on the offer titled crashOfferTitle that opens a new report of the crash on Mudlet's GitHub page",
+      "comment" : "The button on the offer titled crashOfferTitle that opens Report a problem (reportTitle), to report the crash",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
