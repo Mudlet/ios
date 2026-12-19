@@ -133,6 +133,10 @@ struct BarGridView: View {
         let border = MudletCore.ButtonStyle.barBorder(
             barStyle, width: Float(area.width - BarMetrics.minButton),
             height: Float(area.height - BarMetrics.minButton))
+        // The buttons have what the bar's border leaves of the area, so border and buttons together keep within it
+        let inner = CGSize(
+            width: max(area.width - 2 * CGFloat(border), BarMetrics.minButton),
+            height: max(area.height - 2 * CGFloat(border), BarMetrics.minButton))
         let sheetImages = [barStyle.backgroundImage, barStyle.borderImage].compactMap { $0 }
         let cells = Dictionary(
             placed.cells.map { (GridPlace(row: $0.row, column: $0.column), $0) },
@@ -144,7 +148,7 @@ struct BarGridView: View {
                         if let cell = cells[GridPlace(row: row, column: column)] {
                             BarButtonView(
                                 session: session, button: cell.button, bar: placed.bar, barStyle: barStyle,
-                                number: (placed.cells.firstIndex(of: cell) ?? 0) + 1, area: area, enabled: enabled)
+                                number: (placed.cells.firstIndex(of: cell) ?? 0) + 1, area: inner, enabled: enabled)
                         } else {
                             Color.clear.frame(width: BarMetrics.minButton, height: BarMetrics.minButton)
                         }

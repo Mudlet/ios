@@ -116,7 +116,8 @@ private struct CommandItem: View {
     }
 }
 
-/// The keyboard shortcuts of the commands packages added, where CommandShortcut reads one, as buttons no one sees that
+/// The keyboard shortcuts of the commands packages added, where CommandShortcut reads one and the app does not hold
+/// it (CommandShortcut.takenByTheApp), as buttons no one sees that
 /// run them: a shortcut on an entry of CommandsMenu is only there while its menu is open, and the GUI's work wherever
 /// its focus is. ButtonBarsView holds them, with the game area. The system's list of shortcuts names each by its
 /// command.
@@ -126,9 +127,12 @@ struct CommandShortcuts: View {
 
     var body: some View {
         ZStack {
-            ForEach(session.commands.filter { $0.onMenu && CommandShortcut.of($0.shortcut) != nil }, id: \.id) {
-                command in
-                if let shortcut = CommandShortcut.of(command.shortcut) {
+            ForEach(
+                session.commands.filter {
+                    $0.onMenu && CommandShortcut.of($0.shortcut).map { !$0.takenByTheApp } ?? false
+                }, id: \.id
+            ) { command in
+                if let shortcut = CommandShortcut.of(command.shortcut), !shortcut.takenByTheApp {
                     Button {
                         session.activateCommand(command.id)
                     } label: {

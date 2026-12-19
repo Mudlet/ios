@@ -55,4 +55,9 @@ public struct CommandShortcut: Sendable, Hashable {
         }
         return named[name]
     }
+
+    /// Whether the app or the system holds this key, which a package's command then does not take: Command with any
+    /// key is theirs (copy, paste, undo, the game's Cmd+R, Cmd+D, the map's Cmd+F), and Ctrl+Tab goes to the next game.
+    /// Two of SwiftUI's shortcuts on one key leave which runs to chance
+    public var takenByTheApp: Bool { held.contains(.command) || (held.contains(.control) && key == .tab) }
 }
