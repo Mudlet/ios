@@ -33,6 +33,15 @@ final class GameSwitcherUITests: UITestCase {
         XCTAssertEqual(app.buttons.matching(NSPredicate(format: "label CONTAINS ', game '")).count, 1)
     }
 
+    /// A game's row in the switcher, read as its name and state, then what it has unseen
+    @MainActor
+    private func row(_ app: XCUIApplication, _ name: String) -> XCUIElement {
+        // Not the title, which reads the same and then its place
+        app.buttons.matching(
+            NSPredicate(format: "label BEGINSWITH %@ AND NOT label CONTAINS ', game '", "\(name), Connected")
+        ).firstMatch
+    }
+
     @MainActor
     private func swipeTitle(_ app: XCUIApplication, left: Bool) {
         let title = app.buttons.matching(NSPredicate(format: "label CONTAINS ', game '")).firstMatch
@@ -77,9 +86,9 @@ final class GameSwitcherUITests: UITestCase {
         title(app, "3Kingdoms", place: 3, of: 3).tap()
         let sheet = app.navigationBars["Open games"]
         XCTAssertTrue(sheet.waitForExistence(timeout: 10))
-        XCTAssertTrue(app.buttons["3Kingdoms, Connected"].isSelected)
+        XCTAssertTrue(row(app, "3Kingdoms").isSelected)
 
-        app.buttons["Abandoned Realms, Connected"].tap()
+        row(app, "Abandoned Realms").tap()
         XCTAssertTrue(sheet.waitForNonExistence(timeout: 10))
         showing(app, "Abandoned Realms", place: 1)
 
@@ -91,15 +100,15 @@ final class GameSwitcherUITests: UITestCase {
         let close = app.buttons["Close game"]
         XCTAssertTrue(close.waitForExistence(timeout: 10))
         close.tap()
-        XCTAssertTrue(app.buttons["Achaea, Connected"].waitForNonExistence(timeout: 10))
+        XCTAssertTrue(row(app, "Achaea").waitForNonExistence(timeout: 10))
 
         // The game in front closed: the one to its right takes over, and the switcher stays
         app.buttons["Close Abandoned Realms"].tap()
         XCTAssertTrue(close.waitForExistence(timeout: 10))
         close.tap()
-        XCTAssertTrue(app.buttons["Abandoned Realms, Connected"].waitForNonExistence(timeout: 10))
+        XCTAssertTrue(row(app, "Abandoned Realms").waitForNonExistence(timeout: 10))
         XCTAssertTrue(sheet.exists)
-        XCTAssertTrue(app.buttons["3Kingdoms, Connected"].isSelected)
+        XCTAssertTrue(row(app, "3Kingdoms").isSelected)
 
         app.buttons["Open another game"].tap()
         XCTAssertTrue(app.navigationBars["Profiles"].waitForExistence(timeout: 10))
