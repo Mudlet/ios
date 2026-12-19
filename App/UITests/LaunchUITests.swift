@@ -3,6 +3,25 @@ import XCTest
 final class LaunchUITests: UITestCase {
     private static let firstGame = "Abandoned Realms"
 
+    // A new install explains why it would notify before iOS asks, as Android does, and Not now is the last of it. It
+    // needs a simulator that never answered iOS's own prompt, as on CI's fresh runner: the reset leaves iOS's answer,
+    // and a UI test can neither read nor reset it
+    @MainActor
+    func testNotificationsAreExplainedOnceUntilNotNow() throws {
+        let app = XCUIApplication()
+        app.launchArguments += Self.reset
+        app.launch()
+        let alert = app.alerts["Allow notifications?"]
+        XCTAssertTrue(
+            alert.waitForExistence(timeout: 30), "no explanation: has this simulator answered iOS's prompt before?")
+        screenshot(app, named: "notifications-explained")
+        try audit(app)
+        alert.buttons["Not now"].tap()
+        XCTAssertTrue(alert.waitForNonExistence(timeout: 5))
+        relaunchKeepingState(app)
+        XCTAssertFalse(app.alerts["Allow notifications?"].waitForExistence(timeout: 5))
+    }
+
     @MainActor
     func testProfileList() throws {
         try checkScreen(named: "profile-list", ready: Self.firstGame)

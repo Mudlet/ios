@@ -1,25 +1,29 @@
 import MudletCore
+import OSLog
 import SwiftUI
 import UserNotifications
 
 /// The app's notifications, as Android's `EngineNotifications`: a script's `showNotification()` as a tell, filed under
-/// its game, and each game's "new game text" while the app is away, which `GameNotices` decides. A tap brings the game
+/// its game, and each game's "new game text" while the app is away, which `GameAlerts` gives it. A tap brings the game
 /// it is about to the front, through `opened`.
 @MainActor
-final class GameNotifications: NSObject {
+final class GameNotifications: NSObject, GameNotificationPosting {
     static let shared = GameNotifications()
 
-    /// The game a tapped notification is about, for the game screen to bring to the front. A tap that launched the
-    /// app comes before any screen has set it, so it waits here until one does.
-    var opened: ((String) -> Void)? {
-        didSet {
-            if let opened, let game = tappedBeforeOpened {
-                tappedBeforeOpened = nil
-                opened(game)
-            }
-        }
+    /// The game a tapped notification is about, for `RootView` to bring to the front; returns whether the game is open.
+    /// A tap that launched the app comes before `RootView` has set this and before the engine has reopened its game,
+    /// so it waits, tried again in `gamesChanged()`, until the app goes to the background or another tap takes its
+    /// place.
+    var opened: ((String) -> Bool)? {
+        didSet { gamesChanged() }
     }
     private var tappedBeforeOpened: String?
+
+    /// The open games changed: a tap waiting for its game to open goes to it now if it has.
+    func gamesChanged() {
+        guard let game = tappedBeforeOpened, let opened, opened(game) else { return }
+        tappedBeforeOpened = nil
+    }
 
     /// Whether the app is in front: a tell then makes no sound, as Android's is silent there. Coming back takes away
     /// the tells whose time ran out while the app was suspended or ended, when nothing of it ran to take them.
@@ -27,16 +31,38 @@ final class GameNotifications: NSObject {
         didSet { if appActive { removeExpiredTells() } }
     }
 
+    /// The app went to the background: a tap still waiting for its game goes, not to bring the game to the front long
+    /// after, as the player opens it themselves. Not as it is only inactive, as it is on its way to the front at
+    /// launch.
+    func leftForTheBackground() {
+        guard let game = tappedBeforeOpened else { return }
+        tappedBeforeOpened = nil
+        Self.log.notice("A tapped notification's game did not open: \(game, privacy: .private)")
+    }
+
     /// The player tapped a notification about `game`.
     func tapped(_ game: String) {
-        if let opened {
-            opened(game)
-        } else {
-            tappedBeforeOpened = game
+        if opened?(game) == true {
+            tappedBeforeOpened = nil
+            return
         }
+        tappedBeforeOpened = game
+        Self.log.notice("A tapped notification waits for its game to open: \(game, privacy: .private)")
     }
 
     private var center: UNUserNotificationCenter { .current() }
+    private static let log = Logger(subsystem: "org.mudlet.mudlet", category: "Notifications")
+
+    // UNUserNotificationCenter drops a request without a word otherwise; one the player did not allow is logged as
+    // info, not an error, as it is their choice
+    private nonisolated static func added(_ error: (any Error)?) {
+        guard let error else { return }
+        if (error as? UNError)?.code == .notificationsNotAllowed {
+            log.info("A notification was not posted: the player has not allowed them")
+        } else {
+            log.error("A notification was not posted: \(String(describing: error), privacy: .public)")
+        }
+    }
 
     /// Must run before the app finishes launching, so a tap that launches the app reaches `opened`.
     func start() {
@@ -52,18 +78,45 @@ final class GameNotifications: NSObject {
         removeExpiredTells()
     }
 
-    /// Asks the player once whether the app may notify them, as the first game opens; an answer they gave stands.
-    func askIfNotAsked() async {
-        guard await center.notificationSettings().authorizationStatus == .notDetermined else { return }
-        _ = try? await center.requestAuthorization(options: [.alert, .sound, .badge])
+    /// `UserDefaults` key, Android's preference of the name: true once the player turned down being asked, with Not now
+    static let declinedKey = "notificationsDeclined"
+
+    /// Whether to explain why the app would notify before iOS asks, as Android does: iOS has not asked yet, and the
+    /// player has not turned it down. iOS asks only once, so there is no asking again after a refusal, as Android may.
+    func shouldExplain(_ defaults: UserDefaults = .standard) async -> Bool {
+        guard !defaults.bool(forKey: Self.declinedKey) else { return false }
+        return await center.notificationSettings().authorizationStatus == .notDetermined
     }
 
-    /// A script's `showNotification()` from `game`, which goes after `expireMs` if it gave one.
+    /// The player turned down being asked: the explanation is not shown again.
+    func decline(_ defaults: UserDefaults = .standard) {
+        defaults.set(true, forKey: Self.declinedKey)
+    }
+
+    /// Asks the player whether the app may notify them; an answer they gave stands. Should iOS fail to ask, the
+    /// explanation shows again at the next launch, as neither iOS nor the player has answered.
+    func askIfNotAsked() async {
+        guard await center.notificationSettings().authorizationStatus == .notDetermined else {
+            Self.log.info("Notifications not asked for: iOS already has the player's answer")
+            return
+        }
+        do {
+            let allowed = try await center.requestAuthorization(options: [.alert, .sound, .badge])
+            Self.log.info("Notifications allowed: \(allowed, privacy: .public)")
+        } catch {
+            Self.log.error("Notifications could not be asked for: \(String(describing: error), privacy: .public)")
+        }
+    }
+
+    /// A script's `showNotification()` from `game`, empty for the engine's own; it goes after `expireMs`, if one was
+    /// given.
     func postTell(game: String, title: String, text: String, expireMs: Int) {
         let identifier = "\(GameNotificationNames.tellsCategory).\(UUID().uuidString)"
         let expires = expireMs > 0 ? Date().addingTimeInterval(Double(expireMs) / 1000) : nil
         let content = Self.tell(game: game, title: title, text: text, expires: expires)
-        center.add(UNNotificationRequest(identifier: identifier, content: content, trigger: nil))
+        center.add(
+            UNNotificationRequest(identifier: identifier, content: content, trigger: nil),
+            withCompletionHandler: Self.added)
         guard expires != nil else { return }
         Task {
             try? await Task.sleep(for: .milliseconds(expireMs))
@@ -100,11 +153,11 @@ final class GameNotifications: NSObject {
         center.add(
             UNNotificationRequest(
                 identifier: GameNotificationNames.newTextIdentifier(show.game), content: Self.newText(show),
-                trigger: nil))
+                trigger: nil), withCompletionHandler: Self.added)
     }
 
     /// Takes away the "new game text" notifications of these games.
-    func cancelNewText(_ games: some Collection<String>) {
+    func cancelNewText(_ games: [String]) {
         Self.remove(games.map(GameNotificationNames.newTextIdentifier), from: center)
     }
 

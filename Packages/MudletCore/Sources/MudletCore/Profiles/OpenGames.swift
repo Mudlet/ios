@@ -49,10 +49,14 @@ public final class OpenGames {
     public private(set) var names: [String] = []
     /// The game the player looks at, the last opened unless they moved since
     public private(set) var front: String?
-    /// Whether the app is in front; while it is not, every game's lines are unread, the front one's too
-    public var appActive: Bool {
+    /// Whether the app is in front; while it is not, every game's lines are unread, the front one's too. Set through
+    /// `GameAlerts.appState`, which keeps the notices in step.
+    public internal(set) var appActive: Bool {
         didSet { if appActive, let front { seen(front) } }
     }
+
+    /// Told each time a game the player is not looking at gets a line or asks for attention, for `GameAlerts`
+    weak var alerts: GameAlerts?
 
     /// `appActive` as the app starts, which may be in the background
     public init(appActive: Bool) {
@@ -137,13 +141,15 @@ public final class OpenGames {
     /// A line the game showed, a prompt too: unread unless it is the front one and the app is in front. `lineId` is
     /// the engine's, 0 for a line it never updates.
     public func line(_ name: String, text: String, isPrompt: Bool, lineId: Int64 = 0) {
+        let unseen = !(appActive && front == name)
         update(name) {
             if Self.isText(text, isPrompt: isPrompt) {
                 $0.textLines.append(OpenGame.TextLine(lineId: lineId, text: text))
                 if $0.textLines.count > Self.textLinesKept { $0.textLines.removeFirst() }
             }
-            if !(appActive && front == name) { $0.unread += 1 }
+            if unseen { $0.unread += 1 }
         }
+        if unseen, let game = game(name) { alerts?.waiting(game) }
     }
 
     /// A script changed or deleted a line already shown. It stays counted, as Android's engine counts it.
@@ -169,9 +175,11 @@ public final class OpenGames {
 
     /// The game asked for the player's attention: kept until they see it, unless they are looking at it now
     public func attention(_ name: String) {
+        let unseen = !(appActive && front == name)
         update(name) {
-            if !(appActive && front == name) { $0.attention = true }
+            if unseen { $0.attention = true }
         }
+        if unseen, let game = game(name) { alerts?.waiting(game) }
     }
 
     // MARK: What the player does

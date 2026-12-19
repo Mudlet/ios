@@ -451,19 +451,29 @@ unread count, with its newest line only when the player allows game text on noti
 away. A script's `showNotification()` (`IFrontend.notify`) is a tell. `GameNotificationNames` has the categories,
 Android's channels' ids, and the identifiers, which iOS keeps.
 
-`App/Sources/Notifications/GameNotifications.swift` posts them through `UNUserNotificationCenter`, whose delegate it
-is from launch (`AppDelegate`), so a tap that launches the app reaches the game it names (`opened`, which keeps a tap
-until a screen sets it). A tell is filed under its game (its thread and subtitle), and makes no sound while the app is
-active, as Android's is silent there. One the script gave a time goes after it: it carries its deadline in its
-`userInfo`, as iOS may end the app before then, and the delivered tells past theirs go as the app launches or comes
-back. A game's "new game text" is one notification per game, replaced as its count changes, passive (no sound), and on
-a locked screen that hides previews says only "New text in a game", never the game's text. With the app in the
-foreground but not active (Notification Center or a call over it) it goes to the list, as it would from the
-background; while active, the game screen shows the text instead. Taking a notification away takes it whether or not
-iOS has delivered it yet, so a count the player has come back to never arrives after them. Android's ongoing "Keeping
-3 games connected" notification belongs to its foreground service, which iOS has none of (`docs/divergences.md`). The
-game screen's `IFrontend` is to call it: `notify` as a tell, `GameNotices` for the new text, the scene phase for
-`appActive`, and `askIfNotAsked` as the first game opens.
+`App/Sources/Notifications/GameNotifications.swift` posts them through `UNUserNotificationCenter`, whose delegate it is
+from launch (`AppDelegate`), so a tap that launches the app reaches the game it names (`opened`, which keeps a tap until
+a screen sets it and its game is open, unless the app goes to the background or another tap comes first). A tell is
+filed under its game (its thread and subtitle), and makes no sound while the app is active, as Android's is silent
+there. One the script gave a time goes after it: it carries its deadline in its `userInfo`, as iOS may end the app
+before then, and the delivered tells past theirs go as the app launches or comes back. A game's "new game text" is one
+notification per game, replaced as its count changes, passive (no sound), and on a locked screen that hides previews
+says only "New text in a game", never the game's text. It is made only while the app is in the background
+(`GameAlerts`); one iOS delivers with the app in front goes to the list if the app is not active (Notification Center or
+a call over it), and nowhere while it is, where the game screen shows the text. Taking a notification away takes it
+whether or not iOS has delivered it yet, so a count the player has come back to never arrives after them. Android's
+ongoing "Keeping 3 games connected" notification belongs to its foreground service, which iOS has none of
+(`docs/divergences.md`).
+
+`GameAlerts` (beside `GameNotices`) gives `GameNotices` what `OpenGames` counts each time a game gets a line or asks
+for attention while unseen, as Android's engine tells its `EngineNotifications`; `AppEngine` makes it, with the
+player's "game text in notifications" read from its `AppSettings`, and tells it of a game closing. `RootView` tells it
+of the scene phase (away is the background, as `OpenGames` counts it), tells `GameNotifications` whether the app is
+active, and is `GameNotifications`'s `opened`: a tapped notification brings its game to the front, or waits for it to
+open, as on a launch from the tap. A game's `IFrontend.notify` is a tell under its name; the engine's own
+(`controlFrontend`) one under none; both through the `GameNotificationPosting` `AppEngine` is given. As the app starts,
+`RootView` explains why it would notify before iOS asks, as Android's `MainActivity` does, while iOS has not asked; Not
+now keeps it from showing again (`notificationsDeclined`).
 
 With VoiceOver, being passive keeps a game's new text from waking a locked screen and speaking over the player's
 silence, as Android's low-importance channel does; it waits in Notification Center, where VoiceOver reads its title,

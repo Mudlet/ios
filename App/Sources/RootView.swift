@@ -15,6 +15,7 @@ struct RootView: View {
     @State private var arrival: GameArrival?
     @State private var showingGames = false
     @State private var closeRefusal: String?
+    @State private var explainNotifications = false
     @Environment(\.scenePhase) private var scenePhase
 
     var body: some View {
@@ -56,7 +57,30 @@ struct RootView: View {
         }
         .onChange(of: scenePhase, initial: true) {
             // Inactive, as under the app switcher, still shows the game, so its lines count as seen
-            engine.openGames.appActive = scenePhase != .background
+            engine.alerts.appState(active: scenePhase != .background)
+            // A tell is silent only while the app is active, as Android's is in front
+            GameNotifications.shared.appActive = scenePhase == .active
+            if scenePhase == .background { GameNotifications.shared.leftForTheBackground() }
+        }
+        .onAppear {
+            GameNotifications.shared.opened = { show($0, fromRight: nil) }
+        }
+        .onChange(of: engine.openGames.names) { GameNotifications.shared.gamesChanged() }
+        // Shown as the app starts, as Android's MainActivity does before Android asks
+        .task { explainNotifications = await GameNotifications.shared.shouldExplain() }
+        .alert(Text(.notificationsExplainTitle), isPresented: $explainNotifications) {
+            Button {
+                Task { await GameNotifications.shared.askIfNotAsked() }
+            } label: {
+                Text(.notificationsExplainContinue)
+            }
+            Button(role: .cancel) {
+                GameNotifications.shared.decline()
+            } label: {
+                Text(.notificationsExplainNotNow)
+            }
+        } message: {
+            Text(.notificationsExplainText)
         }
     }
 

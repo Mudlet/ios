@@ -19,6 +19,55 @@ struct AppEngineTests {
         return (engine, control)
     }
 
+    final class PostedNotifications: GameNotificationPosting {
+        var shown: [GameNotices.Show] = []
+        var cancelled: [[String]] = []
+        var tells: [String] = []
+        func postTell(game: String, title: String, text: String, expireMs: Int) {
+            tells.append("\(game): \(title) \(text) \(expireMs)")
+        }
+        func show(_ show: GameNotices.Show) { shown.append(show) }
+        func cancelNewText(_ games: [String]) { cancelled.append(games) }
+    }
+
+    // A game's text reaches its "new game text" notification while the app is away, with the line where the player
+    // allows it, and the notification goes as the game closes
+    @Test func aGameThatAsksWhileTheAppIsAwayIsNoticed_untilItCloses() throws {
+        let posted = PostedNotifications()
+        let control = FakeEngineControl(host: nil)
+        let settings = AppSettings(store: MemorySettingsStore())
+        settings.set(AppSetting.gameTextInNotifications, true)
+        let engine = AppEngine(
+            passwords: PasswordStore(items: MemorySecrets()), control: control, settings: settings,
+            notifications: posted)
+        control.host = engine
+        try engine.save(Profile(name: "Fake", host: "fake.example", port: 4000), password: nil)
+        let game = try #require(try engine.connect("Fake"))
+        game.attention(0)
+        #expect(posted.shown.isEmpty, "the app is in front")
+        engine.alerts.appState(active: false)
+        game.attention(0)
+        game.line("Bob tells you: hi", runs: [], isPrompt: false, time: 0, lineId: 0)
+        #expect(posted.shown.last == GameNotices.Show(game: "Fake", unread: 1, latest: "Bob tells you: hi"))
+        try engine.close("Fake")
+        #expect(posted.cancelled == [["Fake"]])
+    }
+
+    // A script's showNotification() is a tell under its game's name, the engine's own under none
+    @Test func tellsAreFiledUnderTheirGame() throws {
+        let posted = PostedNotifications()
+        let control = FakeEngineControl(host: nil)
+        let engine = AppEngine(
+            passwords: PasswordStore(items: MemorySecrets()), control: control,
+            settings: AppSettings(store: MemorySettingsStore()), notifications: posted)
+        control.host = engine
+        try engine.save(Profile(name: "Fake", host: "fake.example", port: 4000), password: nil)
+        let game = try #require(try engine.connect("Fake"))
+        game.notify(title: "Bob", text: "hi", expireMs: 5000)
+        engine.controlFrontend().notify(title: "Mudlet", text: "updated", expireMs: 0)
+        #expect(posted.tells == ["Fake: Bob hi 5000", ": Mudlet updated 0"])
+    }
+
     @Test func aGameAddedInTheAppAwaitsTheAppsSettings_untilItIsDeleted() throws {
         let engine = try makeEngine()
         try engine.save(Profile(name: "Fake", host: "fake.example", port: 4000), password: nil)

@@ -13,11 +13,14 @@ class UITestCase: XCTestCase {
 
     /// After the other arguments, as each `-key` takes the argument after it as its value
     static let reset = ["-resetForUITests", "YES"]
+    /// The notifications' explanation, which a new install shows over everything, held back for the tests about
+    /// something else: a launch argument sets that `UserDefaults` key for the run
+    static let noNotificationsExplanation = ["-notificationsDeclined", "YES"]
 
     @MainActor
     func launch(_ arguments: [String] = []) -> XCUIApplication {
         let app = XCUIApplication()
-        app.launchArguments += arguments + Self.reset
+        app.launchArguments += arguments + Self.noNotificationsExplanation + Self.reset
         app.launch()
         XCTAssertTrue(app.navigationBars.firstMatch.waitForExistence(timeout: 30))
         return app

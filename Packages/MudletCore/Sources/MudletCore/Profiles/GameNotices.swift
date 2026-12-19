@@ -71,3 +71,58 @@ public enum GameNotificationNames {
         "\(newTextCategory).\(game)"
     }
 }
+
+/// What posts the app's notifications; the app implements it, and tests record it.
+@MainActor
+public protocol GameNotificationPosting: AnyObject {
+    /// A tell: a script's `showNotification()` from `game` (empty for the engine's own). It goes after `expireMs`, if
+    /// one was given.
+    func postTell(game: String, title: String, text: String, expireMs: Int)
+    /// Shows or updates a game's "new game text" notification
+    func show(_ show: GameNotices.Show)
+    /// Takes away these games' "new game text" notifications
+    func cancelNewText(_ games: [String])
+}
+
+/// The open games' text and calls for attention reaching the "new game text" notifications, as Android's engine tells
+/// its `EngineNotifications` of them: `GameNotices` decides, from what `OpenGames` counts, while the app is away.
+@MainActor
+public final class GameAlerts {
+    private let games: OpenGames
+    private let notices = GameNotices()
+    private let poster: any GameNotificationPosting
+    private let withText: () -> Bool
+
+    /// withText: whether the player allows game text on notifications, read as each notice is made. games holds it only
+    /// weakly, so its owner keeps it for as long as the notices are to follow the games.
+    public init(games: OpenGames, poster: any GameNotificationPosting, withText: @escaping () -> Bool) {
+        self.games = games
+        self.poster = poster
+        self.withText = withText
+        precondition(games.alerts == nil, "one GameAlerts to a game list: a second would take the first's place")
+        // From the app's state as it starts, which may be the background; nothing is shown yet to take away
+        _ = notices.appState(away: !games.appActive)
+        games.alerts = self
+    }
+
+    /// The app came to the front (`active`) or left it; coming back takes every notice away.
+    public func appState(active: Bool) {
+        games.appActive = active
+        let gone = notices.appState(away: !active)
+        if !gone.isEmpty { poster.cancelNewText(gone.sorted()) }
+    }
+
+    /// The game closed: its notice goes with it.
+    public func closed(_ game: String) {
+        if notices.closed(game) { poster.cancelNewText([game]) }
+    }
+
+    func waiting(_ game: OpenGame) {
+        guard
+            let show = notices.text(
+                game: game.name, unread: game.unread, latest: game.latestText, attention: game.attention,
+                withText: withText())
+        else { return }
+        poster.show(show)
+    }
+}

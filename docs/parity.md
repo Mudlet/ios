@@ -139,7 +139,8 @@ logic is merged and the screen is in a pull request, the line says both.
 | Feature | Android | iOS |
 |---|---|---|
 | Staying connected away from the screen | `:engine-service` `EngineService.kt` | logic merged (`Core/Profiles/AwayFromScreen.swift`); the app's part PR #85 |
-| "New game text" and tells notifications | `:engine-service` `EngineNotifications.kt` | rules merged (`Core/Profiles/GameNotices.swift`); posting built, not reachable (`App/Sources/Notifications/GameNotifications.swift`, #64: nothing posts a notification or asks for permission, as `GameSession.notify` drops what the engine sends) |
+| "New game text" and tells notifications | `:engine-service` `EngineNotifications.kt` | PR #187 (`Core/Profiles/GameNotices.swift`, `App/Sources/Notifications`): tells, each game's new text while away, a tap opening the game |
+| Asking to notify, explained first | `ui/MainActivity.kt` (`NotificationsExplanation`) | PR #187, as the app starts; iOS asks only once, so not again after a refusal as Android may |
 | Notice that the system stopped the engine | `ui/EngineStopped.kt` | PR #72, with how the last run ended (`Core/Game/AppRuns.swift`), without Android's Battery settings, which iOS has nothing like |
 | Offer to report a problem after a crash | `ui/EngineCrash.kt` | PR #72: to a new issue on GitHub until Report a problem has a screen |
 

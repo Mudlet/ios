@@ -20,7 +20,11 @@ final class AppEngine: IEngineHost {
     /// The open games' states, by name in lower case: `openGames.games` changes with each line, which the editor
     /// reading it would be drawn again for
     private var states: [String: ProfileState] = [:]
-    private let quietFrontend = QuietFrontend()
+    /// The "new game text" notifications, from what openGames counts while the app is away
+    let alerts: GameAlerts
+    /// What posts the notifications: the app's `GameNotifications`, or a test's record
+    private let notifications: any GameNotificationPosting
+    private let quietFrontend: QuietFrontend
 
     /// The engine the app runs: FakeEngineControl until the Engine lane's LiveEngine is there to take its place.
     static func make(profiles: [Profile] = []) -> AppEngine {
@@ -35,11 +39,16 @@ final class AppEngine: IEngineHost {
     /// The control's host must be set to the AppEngine before it opens a profile.
     init(
         passwords: PasswordStore, control: any IEngineControl,
-        settings: AppSettings
+        settings: AppSettings, notifications: any GameNotificationPosting = GameNotifications.shared
     ) {
         self.passwords = passwords
         self.control = control
         self.settings = settings
+        self.notifications = notifications
+        quietFrontend = QuietFrontend(notifications: notifications)
+        alerts = GameAlerts(
+            games: openGames, poster: notifications,
+            withText: { [settings] in settings[AppSetting.gameTextInNotifications] })
         profiles = control.profiles()
     }
 
@@ -195,7 +204,8 @@ final class AppEngine: IEngineHost {
     func profileOpened(_ name: String, session: any IEngine, state: ProfileState, passwordGiven: Bool)
         -> any IFrontend
     {
-        let game = GameSession(name: name, engine: session, app: settings, openGames: openGames)
+        let game = GameSession(
+            name: name, engine: session, app: settings, openGames: openGames, notifications: notifications)
         games.removeAll { $0.name == name }
         games.append(game)
         openGames.opened(name, state: state)
@@ -213,6 +223,7 @@ final class AppEngine: IEngineHost {
     func profileClosed(_ name: String) {
         games.removeAll { $0.name == name }
         states[name.lowercased()] = nil
+        alerts.closed(name)
         if let next = openGames.closed(name) {
             control.setFront(next)
         }
@@ -242,11 +253,21 @@ struct GameNotLoaded: Error {}
 /// Where what the engine shows with no profile open goes, until the app shows it.
 @MainActor
 private final class QuietFrontend: IFrontend {
+    private let notifications: any GameNotificationPosting
+
+    init(notifications: any GameNotificationPosting) {
+        self.notifications = notifications
+    }
+
     func line(_ text: String, runs: [ColorRun], isPrompt: Bool, time: Int64, lineId: Int64) {}
     func lineUpdated(_ lineId: Int64, text: String, runs: [ColorRun], isPrompt: Bool, deleted: Bool) {}
     func tail(_ text: String, runs: [ColorRun], isPrompt: Bool, time: Int64) {}
     func cleared() {}
-    func notify(title: String, text: String, expireMs: Int) {}
+
+    // The engine's own tells, of no game: posted under an empty profile, as Android's with no profile
+    func notify(title: String, text: String, expireMs: Int) {
+        notifications.postTell(game: "", title: title, text: text, expireMs: expireMs)
+    }
     func status(_ key: String, value: String) {}
     func hiddenInput(_ wanted: Bool) {}
     func history(_ lines: [String]) {}
