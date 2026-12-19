@@ -235,10 +235,11 @@ final class AppMapModel {
     }
 
     /// Walks to the room shown, with the confirming tick
-    func walk(_ room: Int) {
-        if run({ () throws(EngineRefusal) in try rooms.walk(room) }) {
-            walked(to: rooms.room?.id == room ? rooms.room?.name ?? "" : "", id: room)
-        }
+    @discardableResult
+    func walk(_ room: Int, name: String? = nil) -> Bool {
+        guard run({ () throws(EngineRefusal) in try rooms.walk(room) }) else { return false }
+        walked(to: name ?? (rooms.room?.id == room ? rooms.room?.name ?? "" : ""), id: room)
+        return true
     }
 
     // The tick, and VoiceOver told where the walk goes, as a sighted player sees the map move

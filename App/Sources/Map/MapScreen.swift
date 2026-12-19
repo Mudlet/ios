@@ -158,21 +158,54 @@ struct RoomResults: View {
     let search: MapRooms.Search
     // Grows with the text, so that as many rooms show at the largest sizes
     @ScaledMetric(relativeTo: .body) private var maxHeight = 360.0
+    /// The area the results are filtered to, nil for all
+    @State private var area: Int?
+
+    // Fewer areas than this need no filter, as on Android
+    private static let filterLeastAreas = 3
 
     var body: some View {
+        let areas = RoomSearch.roomAreas(search.rooms, least: Self.filterLeastAreas)
         List {
             Section {
-                ForEach(search.rooms, id: \.id) { room in
-                    Button {
-                        model.showFound(room.id)
-                    } label: {
-                        VStack(alignment: .leading) {
-                            Text(marked(room))
-                                .font(.body)
-                            Text(.roomPlace(room.area, room.id))
-                                .font(.subheadline)
-                                .foregroundStyle(.secondary)
+                if search.more {
+                    Text(.mapSearchMoreHint)
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                }
+                if !areas.isEmpty {
+                    areaFilter(areas)
+                }
+                ForEach(search.rooms.filter { area == nil || $0.areaId == area }, id: \.id) { room in
+                    HStack {
+                        Button {
+                            model.showFound(room.id)
+                        } label: {
+                            VStack(alignment: .leading) {
+                                Text(marked(room))
+                                    .font(.body)
+                                Text(place(room))
+                                    .font(.subheadline)
+                                    .foregroundStyle(.secondary)
+                            }
+                            .frame(maxWidth: .infinity, alignment: .leading)
                         }
+                        .buttonStyle(.plain)
+                        Button {
+                            if model.walk(room.id, name: room.name) { model.rooms.closeSearch() }
+                        } label: {
+                            Label {
+                                Text(.mapWalkTo(Self.name(of: room)))
+                            } icon: {
+                                Image(systemName: "figure.walk")
+                            }
+                            .labelStyle(.iconOnly)
+                            .frame(minWidth: 44, minHeight: 44)
+                            .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.borderless)
+                        // Nowhere to walk to: the player is there, or there is no way
+                        .disabled(room.steps <= 0)
                     }
                 }
             } header: {
@@ -202,6 +235,45 @@ struct RoomResults: View {
 
     private var heading: LocalizedStringResource { Self.heading(for: search) }
 
+    private static func name(of room: RoomMatch) -> String {
+        room.name.isEmpty ? String(localized: .roomUnnamed(room.id)) : room.name
+    }
+
+    // The room's area and number, and how far it is where the engine knows
+    private func place(_ room: RoomMatch) -> LocalizedStringResource {
+        room.steps < 0
+            ? .roomPlace(room.area, room.id)
+            : .roomPlaceSteps(room.area, room.id, String(localized: RoomCard.distance(steps: room.steps)))
+    }
+
+    // All areas, then each area the rooms found are in, one picked at a time, read as selected
+    private func areaFilter(_ areas: [MapAreaInfo]) -> some View {
+        ScrollView(.horizontal) {
+            HStack {
+                filterButton(Text(.mapSearchAllAreas), picked: area == nil) { area = nil }
+                ForEach(areas, id: \.id) { each in
+                    filterButton(Text(verbatim: each.name), picked: area == each.id) {
+                        area = area == each.id ? nil : each.id
+                    }
+                }
+            }
+        }
+        .scrollIndicators(.hidden)
+        .onChange(of: search) { _, _ in area = nil }
+    }
+
+    @ViewBuilder
+    private func filterButton(_ label: Text, picked: Bool, action: @escaping () -> Void) -> some View {
+        if picked {
+            Button(action: action) { label.lineLimit(1) }
+                .buttonStyle(.borderedProminent)
+                .accessibilityAddTraits(.isSelected)
+        } else {
+            Button(action: action) { label.lineLimit(1) }
+                .buttonStyle(.bordered)
+        }
+    }
+
     /// How many rooms the search found, or that it found none
     static func heading(for search: MapRooms.Search) -> LocalizedStringResource {
         if search.rooms.isEmpty { return .mapSearchNone(search.text) }
@@ -210,7 +282,7 @@ struct RoomResults: View {
 
     // The room's name in bold, the text found in it marked
     private func marked(_ room: RoomMatch) -> AttributedString {
-        let name = room.name.isEmpty ? String(localized: .roomUnnamed(room.id)) : room.name
+        let name = Self.name(of: room)
         var text = AttributedString(name)
         text.font = .body.bold()
         if let range = RoomSearch.matchRange(name: name, text: search.text),
@@ -316,7 +388,16 @@ struct MapPlaceBar: View {
                     Button {
                         model.run { () throws(EngineRefusal) in try model.rooms.showArea(area.id) }
                     } label: {
-                        Text(verbatim: area.name)
+                        // The area shown is ticked, as a menu marks its choice
+                        if area.id == view.area {
+                            Label {
+                                Text(verbatim: area.name)
+                            } icon: {
+                                Image(systemName: "checkmark")
+                            }
+                        } else {
+                            Text(verbatim: area.name)
+                        }
                     }
                 }
             }
