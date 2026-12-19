@@ -4705,6 +4705,18 @@
         }
       }
     },
+    "passwordNotKept" : {
+      "comment" : "In an alert when the device's Keychain, where the app keeps games' passwords, would not save, remove or give back a game's password",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The game's password could not be saved, removed or read in this device's Keychain. Try again, or restart the device if it keeps happening."
+          }
+        }
+      }
+    },
     "pinnedCommand" : {
       "comment" : "What VoiceOver reads for a pinned command's button under the input line; %@ is the command",
       "extractionState" : "manual",

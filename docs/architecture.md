@@ -921,7 +921,8 @@ only as long as the app runs, and every game is the fake one.
   (`Profile.newNameProblem`) and a refusal shows the engine's reason, in its English, as on Android. While Save is off,
   why is under the address and in Save's VoiceOver hint, and Return in a field saves, or says why it cannot. A stored
   password is never shown: a new one replaces it, Forget password removes it, and deleting the profile forgets it and
-  its proxy's. Delete is off while the game is open, as the engine would refuse it.
+  its proxy's. Delete is off while the game is open, as the engine would refuse it. A Keychain that will not save,
+  remove or read a password is said in an alert, and a game whose password cannot be read does not connect without it.
 - The game screen (`App/Sources/Game/GameView.swift`) shows the main console's text and sends the input line, masked
   while the game hides input (`sendHidden`). The console draws each line's runs in their colours and styles
   (`ConsoleRendering`, from `ConsoleText.spans`, a span that ends inside a character taking it whole) on the console's

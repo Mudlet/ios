@@ -62,19 +62,54 @@ final class AppEngine: IEngineHost {
 
     /// Deletes the profile and forgets its passwords, command suggestions and pinned commands.
     func delete(_ name: String) throws {
-        try control.deleteProfile(name, onlyUnused: false)
+        // The passwords first: one left behind would be given to the next profile of the name, so the profile stays
+        // till they go. Read first, to be put back if a forget or the engine's delete fails
+        let gamePassword: String?
+        let proxyPassword: String?
+        do {
+            gamePassword = try passwords.password(name)
+            proxyPassword = try passwords.password(name, .proxy)
+        } catch {
+            throw PasswordNotKept()
+        }
+        func putBack() -> Bool {
+            let game = gamePassword.map { passwords.set(name, $0) } ?? true
+            let proxy = proxyPassword.map { passwords.set(name, $0, .proxy) } ?? true
+            return game && proxy
+        }
+        guard passwords.forget(name), passwords.forget(name, .proxy) else {
+            _ = putBack()
+            throw PasswordNotKept()
+        }
+        do {
+            try control.deleteProfile(name, onlyUnused: false)
+        } catch {
+            guard putBack() else { throw PasswordNotKept() }
+            throw error
+        }
         CommandSuggestions.forget(name)
-        passwords.forget(name)
-        passwords.forget(name, .proxy)
         refresh()
     }
 
     /// Opens the profile beside the games open, with its stored passwords, and connects it; returns its game.
     @discardableResult
     func connect(_ name: String) throws -> GameSession? {
-        let stored = ProfilePasswords(
-            game: (try? passwords.password(name)) ?? "",
-            proxy: (try? passwords.password(name, .proxy)) ?? "")
+        // Open already: brought to the front, its passwords given when it opened
+        if game(name) != nil {
+            control.setFront(name)
+            return game(name)
+        }
+        // A Keychain that cannot be read is not one with no password: a profile that logs in would connect with none,
+        // unsaid. One with no character to log in needs none
+        let logsIn = profiles.first { $0.name.caseInsensitiveCompare(name) == .orderedSame }?.login.isEmpty == false
+        let gamePassword: String
+        do {
+            gamePassword = try passwords.password(name) ?? ""
+        } catch {
+            if logsIn { throw PasswordNotKept() }
+            gamePassword = ""
+        }
+        let stored = ProfilePasswords(game: gamePassword, proxy: (try? passwords.password(name, .proxy)) ?? "")
         try control.openProfile(name, passwords: stored, connect: true, alongside: true)
         // The engine may tell of the game only later, from its queue, and the open makes it the front all the same
         control.setFront(name)
@@ -130,8 +165,10 @@ final class AppEngine: IEngineHost {
     func speakForScripts(_ text: String) -> Bool { false }
 }
 
-/// The Keychain did not take the password, or let it be removed
-struct PasswordNotKept: Error {}
+/// The Keychain did not take the password, let it be removed, or be read; the alerts show its description
+struct PasswordNotKept: Error, CustomStringConvertible {
+    var description: String { String(localized: .passwordNotKept) }
+}
 
 /// Where what the engine shows with no profile open goes, until the app shows it.
 @MainActor
