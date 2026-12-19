@@ -301,16 +301,20 @@ struct GameView: View {
             search.queryChanged(search.query)
             searchFound = nil
         }
+        // None while something is presented over the screen: the menu's keys would act on the game behind it, and a
+        // second presentation asked for then is not shown, its flag left set
         .focusedSceneValue(
             \.gameScreen,
-            GameScreenActions(
-                game: game, profile: profile,
-                search: {
-                    searching = true
-                    searchFocusRequests += 1
-                },
-                games: engine.openGames.names, showGames: navigation.showGames, switchTo: { switchTo($0) },
-                openScripts: { scriptsShown = true })
+            presenting
+                ? nil
+                : GameScreenActions(
+                    game: game, profile: profile,
+                    search: {
+                        searching = true
+                        searchFocusRequests += 1
+                    },
+                    games: engine.openGames.names, showGames: navigation.showGames, switchTo: { switchTo($0) },
+                    openScripts: { scriptsShown = true })
         )
         // The whole screen, as Android's: the Lua field wants the room, and the library has a Done of its own
         .fullScreenCover(isPresented: $scriptsShown) {
@@ -318,7 +322,7 @@ struct GameView: View {
         }
         .sheet(isPresented: $extrasShown) { GameExtrasSheet(game: game) }
         .aboutScreen(isPresented: $aboutShown, engine: engine)
-        .focusedSceneValue(\.openAbout, { aboutShown = true })
+        .focusedSceneValue(\.openAbout, presenting ? nil : { aboutShown = true })
         .sheet(isPresented: $selectingLines) { SelectLinesSheet(game: game) }
         .onDisappear { game.setAnnouncer(nil, screen: screen) }
         .alert(
@@ -375,6 +379,11 @@ struct GameView: View {
         )
         .onChange(of: settingsShown) { if !settingsShown { settingsOpening = nil } }
         .refusalAlert($refusal)
+    }
+
+    private var presenting: Bool {
+        scriptsShown || extrasShown || aboutShown || selectingLines || filesPicking || settingsShown
+            || game.secureOffered || game.refusedCertificate != nil
     }
 
     /// Brings an open game to the front from the keyboard, its title coming in from the side the swipe would bring it

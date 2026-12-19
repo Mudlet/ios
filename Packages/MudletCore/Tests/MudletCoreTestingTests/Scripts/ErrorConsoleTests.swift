@@ -19,6 +19,18 @@ import Testing
         #expect(console.unseen == 1)
     }
 
+    // The engine sends profileOpened and then loads the profile, whose errors are queued behind it: the console made on
+    // profileOpened has them in its first read already when their errorConsoleEntry calls come.
+    @Test func anEntryItsFirstReadHadIsNotAddedAgain() {
+        let engine = FakeEngine()
+        engine.addError("while loading")
+        let console = ErrorConsole(engine: engine)
+        console.entryAdded(ErrorConsoleEntry(n: 1, message: "while loading"))
+        console.entryAdded(ErrorConsoleEntry(n: 2, message: "after"))
+        #expect(console.entries.map(\.n) == [1, 2])
+        #expect(console.unseen == 2)
+    }
+
     @Test func attachingReadsTheEngineAfreshAndANewInstancesErrorsAreUnseen() {
         let engine = FakeEngine()
         for message in ["first", "second", "third"] { engine.addError(message) }

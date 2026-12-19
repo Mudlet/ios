@@ -50,6 +50,22 @@ final class ScreensUITests: UITestCase {
     }
 
     @MainActor
+    func testCommandEOpensTheScriptLibraryAndEscapeClosesIt() throws {
+        let app = launch(["-uiTestScreen", "game"])
+        let scripts = app.buttons["Scripts of Fake"]
+        XCTAssertTrue(scripts.waitForExistence(timeout: 30))
+        app.typeKey("e", modifierFlags: .command)
+        let triggers = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Triggers")).firstMatch
+        XCTAssertTrue(triggers.waitForExistence(timeout: 10), "the library's kinds")
+        // The game's menu is not there behind the library: a second Command-E leaves it as it is
+        app.typeKey("e", modifierFlags: .command)
+        XCTAssertTrue(triggers.exists)
+        app.typeKey(.escape, modifierFlags: [])
+        XCTAssertTrue(triggers.waitForNonExistence(timeout: 10), "Escape is the library's Done")
+        XCTAssertTrue(scripts.waitForExistence(timeout: 10), "back on the game screen")
+    }
+
+    @MainActor
     func testTheProfileEditor() throws {
         try checkScreen(uiTestScreen: "profileEditor", ready: "Address")
     }

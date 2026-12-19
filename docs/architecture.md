@@ -346,7 +346,9 @@ do apart from their screens, ported from Android's `ui/scripts/`, `ScriptItemsCl
   which `captures(_:)` tries here, as Mudlet will. `ScriptLibrary.addTrigger(name:pattern:)` makes it and saves its
   pattern at once, so it runs.
 - `ErrorConsole` keeps the entries within the engine's caps, as the app's `IFrontend` passes on new ones, and counts
-  the errors not yet seen for the library's badge. Whatever keeps one across the engine's restarts calls
+  the errors not yet seen for the library's badge. It drops a new one numbered no later than the newest it holds: the
+  engine loads a profile just after `profileOpened`, so the console made then reads the load's errors before their
+  `errorConsoleEntry` calls come, where Android's list and additions arrive in order on one stream. Whatever keeps one across the engine's restarts calls
   `attached(sameInstance:)` each time it attaches, as Android's `onAttached`: the console reads the engine afresh, and
   a new instance numbers its entries from 1 again, so it counts none of them as seen. The app needs none: the engine
   opening a profile, at its start or again after a restart, makes a new `GameSession`, whose console reads it afresh.
@@ -357,8 +359,8 @@ stack of its own (the kinds, Variables and the error console, a search over ever
 asks before a draft is lost, `TriggerFromLineView` a trigger made from a line of the game (a button for each word,
 `WrappingLayout` laying them out in rows), and `ScriptNoticeBar` the notices with their Undo, read out by VoiceOver. The
 Lua field's completions come from `LuaFunctions.json`, Android's copy of Mudlet's `lua-function-list.json`.
-`GameSession` keeps the three models for its profile, and passes on the error console's entries while the library is
-closed, for its count of errors not seen. The game screen presents the library over the whole screen, as Android's, from
+`GameSession` keeps the three models for its profile, and passes on the error console's entries, so they and the count
+of errors not seen are kept while the library is closed. The game screen presents the library over the whole screen, as Android's, from
 its title bar's Scripts button, before the map's, and from the Game menu's Scripts item with Command-E, desktop Mudlet's
 key on macOS. Nothing opens the trigger page yet: a line of the game's text is to.
 
