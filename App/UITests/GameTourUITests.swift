@@ -77,6 +77,8 @@ final class GameTourUITests: XCTestCase {
 
     @MainActor
     private func check(_ app: XCUIApplication, named name: String) throws {
+        // A step's card may still be moving into place, and the audit reads what shows through it meanwhile
+        sleep(1)
         let screenshot = XCTAttachment(screenshot: app.screenshot())
         screenshot.name = name
         screenshot.lifetime = .keepAlways
