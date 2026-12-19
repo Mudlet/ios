@@ -66,14 +66,16 @@ struct ScriptFileRequestsTests {
         #expect(!requests.notCopied)
     }
 
-    @Test func theFileChosenIsCopiedIntoTheGamesFolder() async throws {
+    // Not async, and answered before chosen returns: a pick asked during a main-thread call into the engine is answered
+    // from the picker's callback, as a main-actor job queued for later may never run in the engine's nested run loop
+    @Test func theFileChosenIsCopiedIntoTheGamesFolderAndAnsweredBeforeChosenReturns() throws {
         defer { cleanUp() }
         let answers = Answers()
         let requests = requests(answers)
         try "old".write(to: game.appendingPathComponent("map.dat"), atomically: true, encoding: .utf8)
         requests.ask(id: 5, folder: false, title: "", location: game.path)
         requests.choose()
-        await requests.chosen(try picked("the map", named: "map.dat"))
+        requests.chosen(try picked("the map", named: "map.dat"))
 
         let copy = game.appendingPathComponent("map (2).dat")
         #expect(answers.given.map(\.0) == [5])
@@ -83,15 +85,28 @@ struct ScriptFileRequestsTests {
         #expect(requests.pending == nil)
     }
 
-    @Test func aFolderOutsideTheAppsFilesGetsNoCopy() async throws {
+    @Test func aFolderOutsideTheAppsFilesGetsNoCopy() throws {
         defer { cleanUp() }
         let answers = Answers()
         let requests = requests(answers)
         requests.ask(id: 6, folder: false, title: "", location: outside.path)
         requests.choose()
-        await requests.chosen(try picked("x", named: "x.txt"))
+        requests.chosen(try picked("x", named: "x.txt"))
         #expect(answers.given.map(\.1) == [""])
         #expect(requests.notCopied)
+    }
+
+    @Test func aPickAskedWhileTheFileCouldNotBeCopiedIsPromptedOnceThatAlertGoes() throws {
+        defer { cleanUp() }
+        let answers = Answers()
+        let requests = requests(answers)
+        requests.ask(id: 13, folder: false, title: "", location: outside.path)
+        requests.choose()
+        requests.chosen(try picked("x", named: "x.txt"))
+        requests.ask(id: 14, folder: false, title: "again", location: game.path)
+        #expect(!requests.prompting, "one alert at a time: the prompt would be lost under the one showing")
+        requests.notCopied = false
+        #expect(requests.prompting)
     }
 
     @Test func aFolderPickIsAnsweredAtOnceWithNone() {
@@ -104,7 +119,7 @@ struct ScriptFileRequestsTests {
         #expect(requests.pending == nil)
     }
 
-    @Test func aNewerPickReplacesThePendingOneAndALateAnswerIsDropped() async throws {
+    @Test func aNewerPickReplacesThePendingOneAndALateAnswerIsDropped() throws {
         defer { cleanUp() }
         let answers = Answers()
         let requests = requests(answers)
@@ -119,7 +134,7 @@ struct ScriptFileRequestsTests {
         #expect(answers.given.map(\.1) == [""])
 
         // The first pick's picker answering late
-        await requests.chosen(try picked("late", named: "late.txt"))
+        requests.chosen(try picked("late", named: "late.txt"))
         requests.pickerCancelled()
         #expect(answers.given.count == 1)
         #expect(requests.pending?.id == 9)
@@ -143,51 +158,6 @@ struct ScriptFileRequestsTests {
         requests.pickerCancelled()
         requests.cancel()
         #expect(answers.given.isEmpty)
-    }
-
-    @Test func aPickReplacedWhileItsFileIsCopiedIsNotAnswered() async throws {
-        defer { cleanUp() }
-        let answers = Answers()
-        let copying = Gate()
-        let requests = ScriptFileRequests(root: root) { file, into, root in
-            await copying.wait()
-            return ScriptFileRequests.copy(file, into: into, root: root)
-        }
-        requests.answer = { answers.given.append(($0, $1)) }
-        requests.ask(id: 10, folder: false, title: "", location: game.path)
-        requests.choose()
-        let file = try picked("first", named: "first.txt")
-        let copy = Task { await requests.chosen(file) }
-        await copying.reached()
-        requests.ask(id: 11, folder: false, title: "", location: game.path)
-        await copying.open()
-        await copy.value
-        #expect(answers.given.map(\.0) == [10], "only the replaced pick's none")
-        #expect(answers.given.map(\.1) == [""])
-        #expect(requests.pending?.id == 11)
-        #expect(!requests.notCopied)
-    }
-
-    /// Holds whoever waits until opened, and tells whether one is waiting
-    private actor Gate {
-        private var waiting: CheckedContinuation<Void, Never>?
-        private var arrived: CheckedContinuation<Void, Never>?
-
-        func wait() async {
-            arrived?.resume()
-            arrived = nil
-            await withCheckedContinuation { waiting = $0 }
-        }
-
-        func reached() async {
-            if waiting != nil { return }
-            await withCheckedContinuation { arrived = $0 }
-        }
-
-        func open() {
-            waiting?.resume()
-            waiting = nil
-        }
     }
 
     @Test func thePromptShowsTheScriptsTitleAboveWhy() {
@@ -271,6 +241,21 @@ struct ScriptWebPageOpenerTests {
         system.opens = true
         #expect(opener.open(page))
         #expect(system.opened.count == 2)
+    }
+
+    // The turn is given back outside open(), whose access to the page rules is still going on: a trap otherwise
+    @Test func aSystemThatAnswersAtOnceGivesTheTurnBackLater() async {
+        var opened = 0
+        let opener = ScriptWebPageOpener { _, done in
+            opened += 1
+            done(false)
+        }
+        opener.screenAppeared()
+        opener.phase(.active, was: nil)
+        #expect(opener.open(page))
+        for _ in 0..<10 { await Task.yield() }
+        #expect(opener.open(page))
+        #expect(opened == 2)
     }
 }
 

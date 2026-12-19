@@ -8,6 +8,10 @@ import UniformTypeIdentifiers
 /// the system's picker shows no title of its own; the file chosen there is copied into the folder the script's dialog
 /// would have opened at, and its path is the script's answer. Cancel, or the picker's own, gives the script none. The
 /// file's name and content are the player's: they are never logged.
+///
+/// Every answer is given synchronously, from the alert's button or the picker's own callback, never after an await or
+/// from a Task: a pick asked during a main-thread call into the engine holds that call until it is answered, while the
+/// engine runs the main run loop nested, where a job queued for the main actor may never run.
 @MainActor
 @Observable
 final class ScriptFileRequests {
@@ -27,27 +31,19 @@ final class ScriptFileRequests {
     /// The id of the pick whose system picker is open or whose file is being copied
     private(set) var choosing: Int64?
 
-    /// Whether the prompt shows: a pick is pending and its picker is not open
-    var prompting: Bool { pending != nil && choosing != pending?.id }
+    /// Whether the prompt shows: a pick is pending, its picker is not open, and the alert that the last file could not
+    /// be copied has gone, as a view shows one alert at a time
+    var prompting: Bool { pending != nil && choosing != pending?.id && !notCopied }
 
     /// Where each answer goes (IEngineControl.answerFilePick), the pick's id with the path of the file now in its folder,
-    /// or empty for none
+    /// or empty for none. AppEngine's filePick, which answers none at once, calls ask instead once this is wired.
     @ObservationIgnored var answer: (Int64, String) -> Void = { _, _ in }
 
     // The app's own files, the only place a script's file is copied to
     @ObservationIgnored private let root: URL
-    @ObservationIgnored private let copier: @Sendable (_ file: URL, _ into: URL, _ root: URL) async -> URL?
 
-    /// copier copies a file the player chose into a folder within root, giving the copy or nil
-    init(
-        root: URL = .applicationSupportDirectory,
-        copier: @escaping @Sendable (_ file: URL, _ into: URL, _ root: URL) async -> URL? = { file, into, root in
-            await Task.detached(priority: .userInitiated) { ScriptFileRequests.copy(file, into: into, root: root) }
-                .value
-        }
-    ) {
+    init(root: URL = .applicationSupportDirectory) {
         self.root = root
-        self.copier = copier
     }
 
     /// A script asks for a file (IEngineHost.filePick). One asked for while another is pending replaces it, and the
@@ -98,13 +94,11 @@ final class ScriptFileRequests {
     }
 
     /// The system's picker gave a file: it is copied into the pick's folder, then the script is answered with its path,
-    /// or none if it could not be copied.
-    func chosen(_ file: URL) async {
+    /// or none if it could not be copied. The copy is made here, on the main thread, so the answer is given before the
+    /// picker's callback returns: a script's file is small.
+    func chosen(_ file: URL) {
         guard let pick = picking else { return }
-        let into = URL(fileURLWithPath: pick.location, isDirectory: true)
-        let copied = await copier(file, into, root)
-        // A pick that ended meanwhile, as one a newer pick replaced, is not answered: its script stopped waiting
-        guard picking?.id == pick.id else { return }
+        let copied = Self.copy(file, into: URL(fileURLWithPath: pick.location, isDirectory: true), root: root)
         if copied == nil { notCopied = true }
         finish(pick.id, copied?.path ?? "")
     }
@@ -128,7 +122,7 @@ final class ScriptFileRequests {
     }
 
     // A file from the system's picker is another app's: it is read only inside its security-scoped access
-    nonisolated static func copy(_ file: URL, into: URL, root: URL) -> URL? {
+    private static func copy(_ file: URL, into: URL, root: URL) -> URL? {
         guard ScriptFiles.inside(into, root) else { return nil }
         let scoped = file.startAccessingSecurityScopedResource()
         defer { if scoped { file.stopAccessingSecurityScopedResource() } }
@@ -185,7 +179,7 @@ private struct ScriptFileRequestPrompt: ViewModifier {
                     switch result {
                     case .success(let files):
                         if let file = files.first {
-                            Task { await requests.chosen(file) }
+                            requests.chosen(file)
                         } else {
                             requests.pickerCancelled()
                         }
