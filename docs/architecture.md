@@ -914,3 +914,14 @@ same question while it is connected. Once it closes, VoiceOver hears "Achaea clo
 row, else the one before, else "Open another game" (`GameSwitcherSheet.focusAfterClosing`). The badges and the chip
 are bold numbers in white on the accent in light mode and black on it in dark mode, where the accent is light gold;
 the chip's mark that another game waits is an asterisk in a red disc, a shape as well as a colour.
+
+`App/Sources/Notifications/GameNotifications.swift` posts them through `UNUserNotificationCenter`, whose delegate it
+is from launch (`AppDelegate`), so a tap that launches the app reaches the game it names (`opened`, which keeps a tap
+until a screen sets it). A tell is filed
+under its game (its thread and subtitle), goes after the time the script gave (or as the app comes back, when it was
+suspended then), and makes no sound while the app is in
+front, as Android's is silent there. A game's "new game text" is one notification per game, replaced as its count
+changes, passive (no sound), and on a locked screen that hides previews says only "New text in a game", never the
+game's text. Android's ongoing "Keeping 3 games connected" notification belongs to its foreground service, which iOS
+has none of (`docs/divergences.md`). The game screen's `IFrontend` is to call it: `notify` as a tell, `GameNotices`
+for the new text, the scene phase for `appActive`, and `askIfNotAsked` as the first game opens.
