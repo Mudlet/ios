@@ -100,9 +100,14 @@ struct GameView: View {
         }
         .onChange(of: voiceOver) { announceWhileVoiceOverRuns() }
         // VoiceOver goes to the banner's words, so a player listening to the game hears the connection end, and
-        // Reconnect is the next swipe: an announcement alone would be cut off by the game's text that follows
+        // Reconnect is the next swipe: an announcement alone would be cut off by the game's text that follows. A turn
+        // after the banner changes, as focus set in the update that adds an element can find it not there yet
         .onChange(of: game.banner) { _, banner in
-            if banner != nil { bannerFocused = true }
+            if banner == nil {
+                bannerFocused = false
+            } else {
+                Task { if game.banner != nil { bannerFocused = true } }
+            }
         }
         .onChange(of: game.clears) {
             search.queryChanged(search.query)
@@ -237,6 +242,8 @@ struct GameView: View {
     private func announceWhileVoiceOverRuns() {
         game.announcer =
             voiceOver
+            // Not queued: in a flood the newest is said over the last, so what is heard keeps up with the game, as
+            // Android's polite live region replaces what it has not read
             ? { text in AccessibilityNotification.Announcement(text).post() }
             : nil
     }

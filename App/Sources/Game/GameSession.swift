@@ -50,8 +50,13 @@ final class GameSession: IFrontend {
     private var playerDisconnected = false
     /// What VoiceOver is to say of the game's new text: set while the game screen shows, and VoiceOver runs
     var announcer: ((String) -> Void)?
-    private var unannounced: [String] = []
+    /// The game's lines not said yet, by their ids, so a script's change to a line changes what is said; past
+    /// unannouncedLimit the oldest go, counted in unannouncedDropped
+    private var unannounced: [(lineId: Int64, text: String)] = []
+    private var unannouncedDropped = 0
     private var announcing: Task<Void, Never>?
+    /// When the lines not said yet began to come: a game that never pauses is still heard
+    private var unannouncedSince: ContinuousClock.Instant?
 
     init(name: String, engine: any IEngine) {
         self.name = name
@@ -102,20 +107,55 @@ final class GameSession: IFrontend {
         lines.append(ConsoleLine(id: linesAdded, text: text, runs: runs, isPrompt: isPrompt, lineId: lineId))
         linesAdded += 1
         onLine?(text)
-        speak(text)
+        speak(text, lineId: lineId)
     }
 
-    /// VoiceOver says the game's new text a moment after it stops coming, as one announcement, so a burst of lines
-    /// is not cut off line by line.
-    private func speak(_ text: String) {
+    // Android's Announcer's: lines this close together are said as one, a steady stream still each MAX_WAIT, and a
+    // burst of more than burstLines as its count and its last burstTail
+    static let quiet = Duration.milliseconds(300)
+    static let maxWait = Duration.seconds(2)
+    static let burstLines = 5
+    static let burstTail = 3
+    static let unannouncedLimit = 200
+
+    /// VoiceOver says the game's new lines a moment after they stop coming, as one announcement, so a burst is not
+    /// cut off line by line, as Android's TalkBack does.
+    private func speak(_ text: String, lineId: Int64) {
         guard announcer != nil, !text.trimmingCharacters(in: .whitespaces).isEmpty else { return }
-        unannounced.append(text)
+        if unannounced.count == Self.unannouncedLimit {
+            unannounced.removeFirst()
+            unannouncedDropped += 1
+        }
+        unannounced.append((lineId, text))
+        let now = ContinuousClock.now
+        let since = unannouncedSince ?? now
+        unannouncedSince = since
+        let wait = min(Self.quiet, max(.zero, since + Self.maxWait - now))
         announcing?.cancel()
+        // Past the longest wait, said now: a task a next line would cancel might never run in a flood
+        if wait == .zero {
+            sayUnannounced()
+            return
+        }
         announcing = Task { [weak self] in
-            try? await Task.sleep(for: .milliseconds(150))
-            guard !Task.isCancelled, let self, !self.unannounced.isEmpty else { return }
-            self.announcer?(self.unannounced.joined(separator: "\n"))
-            self.unannounced.removeAll()
+            try? await Task.sleep(for: wait)
+            guard !Task.isCancelled, let self else { return }
+            self.sayUnannounced()
+        }
+    }
+
+    private func sayUnannounced() {
+        let count = unannounced.count + unannouncedDropped
+        let said = unannounced.map(\.text)
+        unannounced.removeAll()
+        unannouncedDropped = 0
+        unannouncedSince = nil
+        guard !said.isEmpty else { return }
+        if count <= Self.burstLines {
+            announcer?(said.joined(separator: "\n"))
+        } else {
+            let last = said.suffix(Self.burstTail).joined(separator: "\n")
+            announcer?(String(localized: .announceBurst(count)) + " " + last)
         }
     }
 
@@ -128,6 +168,14 @@ final class GameSession: IFrontend {
             lines[at].runs = runs
             lines[at].isPrompt = isPrompt
         }
+        // A script's gag or rewrite reaches what is still to be said too
+        if let queued = unannounced.firstIndex(where: { $0.lineId == lineId }) {
+            if deleted || text.trimmingCharacters(in: .whitespaces).isEmpty {
+                unannounced.remove(at: queued)
+            } else {
+                unannounced[queued].text = text
+            }
+        }
     }
 
     func tail(_ text: String, runs: [ColorRun], isPrompt: Bool, time: Int64) {
@@ -138,6 +186,9 @@ final class GameSession: IFrontend {
         lines.removeAll()
         tailLine = nil
         clears += 1
+        // What came before the clear is still said, now, and the next burst starts afresh
+        announcing?.cancel()
+        sayUnannounced()
     }
 
     func status(_ key: String, value: String) {
