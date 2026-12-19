@@ -1,22 +1,13 @@
 import SwiftUI
 import UIKit
 
-/// What a line's menu does beyond copying and sharing, which the game screen gives
-struct ConsoleLineActions {
-    /// Opens the search of the game's text
-    var search: () -> Void = {}
-    /// Opens the page that makes a trigger from the line's text (Android's onMakeTrigger)
-    var makeTrigger: (String) -> Void = { _ in }
-}
-
-/// The menu of a line of the main console: Copy line, Share, Make a trigger from this line and Search the text. A right
-/// click with a mouse or trackpad opens it, as desktop's console opens its own menu off a link
-/// (`RightClick.lineMenu`), and so does a long press, as on Android, where a long press does what a right click does.
-/// VoiceOver has Copy line and Make a trigger from this line as actions of the line, as TalkBack has on Android. A
-/// blank line has none, as on Android: there is nothing on it to copy, and alone it matches nothing.
+/// The menu of a line of the main console: Copy line, Share and Search the text. A right click with a mouse or
+/// trackpad opens it, as desktop's console opens its own menu off a link (`RightClick.lineMenu`), and so does a long
+/// press, as on Android, where a long press does what a right click does. VoiceOver has Copy line as an action of the
+/// line. A blank line has none, as on Android: there is nothing on it to copy.
 struct ConsoleLineMenu: ViewModifier {
     let text: String
-    let actions: ConsoleLineActions
+    let onSearch: () -> Void
 
     /// Whether a line of text has the menu: Kotlin's isNotBlank, as Android's line has its actions
     static func offered(for text: String) -> Bool {
@@ -30,10 +21,9 @@ struct ConsoleLineMenu: ViewModifier {
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .contentShape(Rectangle())
                 .contextMenu {
-                    Items(text: text, actions: actions)
+                    Items(text: text, onSearch: onSearch)
                 }
                 .accessibilityAction(named: Text(.consoleCopyLine)) { Self.copy(text) }
-                .accessibilityAction(named: Text(.consoleMakeTrigger)) { actions.makeTrigger(text) }
         } else {
             content
         }
@@ -46,7 +36,7 @@ struct ConsoleLineMenu: ViewModifier {
     /// The line's items, for a menu that holds a line's links' menus too
     struct Items: View {
         let text: String
-        let actions: ConsoleLineActions
+        let onSearch: () -> Void
 
         var body: some View {
             Button {
@@ -59,16 +49,7 @@ struct ConsoleLineMenu: ViewModifier {
                 }
             }
             ShareLink(item: text)
-            Button {
-                actions.makeTrigger(text)
-            } label: {
-                Label {
-                    Text(.consoleMakeTrigger)
-                } icon: {
-                    Image(systemName: "bolt")
-                }
-            }
-            Button(action: actions.search) {
+            Button(action: onSearch) {
                 Label {
                     Text(.searchOpen)
                 } icon: {
@@ -81,7 +62,7 @@ struct ConsoleLineMenu: ViewModifier {
 
 extension View {
     /// The line's menu (ConsoleLineMenu) for a line of the main console that reads text
-    func consoleLineMenu(_ text: String, actions: ConsoleLineActions) -> some View {
-        modifier(ConsoleLineMenu(text: text, actions: actions))
+    func consoleLineMenu(_ text: String, onSearch: @escaping () -> Void) -> some View {
+        modifier(ConsoleLineMenu(text: text, onSearch: onSearch))
     }
 }

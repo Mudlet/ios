@@ -15,7 +15,7 @@ struct ConsoleLineView: View {
     let links: MainConsoleLinks
     let timeStamps: Bool
     let blinkText: Bool
-    let actions: ConsoleLineActions
+    let onSearch: () -> Void
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
@@ -28,7 +28,7 @@ struct ConsoleLineView: View {
             )
             .accessibilityIdentifier(AccessibilityIDs.consoleLine)
             .accessibilityHidden(Self.isBlank(line.text))
-            .consoleLineMenu(line.text, actions: actions)
+            .consoleLineMenu(line.text, onSearch: onSearch)
         } else {
             linked(spans, stamp: stamp)
         }
@@ -70,11 +70,6 @@ struct ConsoleLineView: View {
                         } label: {
                             Text(.consoleCopyLine)
                         }
-                        Button {
-                            actions.makeTrigger(line.text)
-                        } label: {
-                            Text(.consoleMakeTrigger)
-                        }
                     }
                     ForEach(Self.actions(reachable, answers: answers, text: line.text)) { action in
                         Button {
@@ -84,7 +79,7 @@ struct ConsoleLineView: View {
                         }
                     }
                 }
-                .linkMenus(menus, line: line.text, actions: actions) { links.follow($0, item: $1) }
+                .linkMenus(menus, line: line.text, onSearch: onSearch) { links.follow($0, item: $1) }
                 .linkHint(Self.hint(reachable, answers: answers))
             }
             .task(id: links.changes) {
@@ -187,14 +182,14 @@ extension View {
     /// enabled is greyed out, and one with no label takes its menu's title
     @ViewBuilder
     fileprivate func linkMenus(
-        _ menus: [ConsoleLineView.LinkMenu], line: String, actions: ConsoleLineActions,
+        _ menus: [ConsoleLineView.LinkMenu], line: String, onSearch: @escaping () -> Void,
         follow: @escaping @MainActor (_ link: Int, _ item: Int) -> Void
     ) -> some View {
-        // The line's Copy line and Make a trigger actions are the caller's, among the links' actions
+        // The line's Copy line action is the caller's, among the links' actions
         if menus.isEmpty {
             if ConsoleLineMenu.offered(for: line) {
                 contextMenu {
-                    ConsoleLineMenu.Items(text: line, actions: actions)
+                    ConsoleLineMenu.Items(text: line, onSearch: onSearch)
                 }
             } else {
                 self
@@ -221,7 +216,7 @@ extension View {
                 }
                 if ConsoleLineMenu.offered(for: line) {
                     Section {
-                        ConsoleLineMenu.Items(text: line, actions: actions)
+                        ConsoleLineMenu.Items(text: line, onSearch: onSearch)
                     }
                 }
             }

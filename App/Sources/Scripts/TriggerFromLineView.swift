@@ -103,6 +103,8 @@ struct TriggerFromLineView: View {
             }
         }
         .task(id: draft) { matched = draft.matches(recent) }
+        // Back from the page of the trigger made, Make is for another
+        .onAppear { making = false }
         .navigationTitle(Text(.lineTriggerTitle))
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
