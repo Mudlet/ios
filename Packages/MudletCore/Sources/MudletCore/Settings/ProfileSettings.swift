@@ -11,11 +11,16 @@ public final class ProfileSettings {
     @ObservationIgnored private let app: AppSettings
     private var values: [String: Variant] = [:]
 
-    /// Whether the game is connected now, which the game screen keeps up to date from the engine's status.
-    public var isConnected = false
+    /// Whether the game is connected now, which the game screen keeps up to date from the engine's status. As it ends,
+    /// what waited for the next connection no longer does: Mudlet reads it as the game connects again.
+    public var isConnected = false {
+        didSet {
+            if !isConnected { settingAwaitsConnection = false }
+        }
+    }
 
     /// A setting Mudlet reads only as the game connects was changed while it was connected: the screen says it waits
-    /// for the next connection, then calls `settingAwaitsConnectionShown()`.
+    /// for the next connection, then calls `settingAwaitsConnectionShown()`, or the connection ends.
     public private(set) var settingAwaitsConnection = false
 
     public init(name: String, engine: any IEngine, app: AppSettings) {

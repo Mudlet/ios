@@ -122,6 +122,15 @@ import Testing
         #expect(!game.settingAwaitsConnection)
     }
 
+    @Test func whatWaitsForTheNextConnectionIsDroppedAsTheConnectionEnds() throws {
+        try game.loaded()
+        game.isConnected = true
+        try game.change(AppSetting.gmcp, to: false)
+        #expect(game.settingAwaitsConnection)
+        game.isConnected = false
+        #expect(!game.settingAwaitsConnection)
+    }
+
     @Test func aSettingForEveryGameIsTheAppsAndEachOpenGamesSayingWhichRefused() throws {
         let other = FakeEngine()
         let second = ProfileSettings(name: "Other", engine: other, app: app)
