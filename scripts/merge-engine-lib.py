@@ -16,6 +16,7 @@ usage: merge-engine-lib.py <engine-build-dir> <out>    (macOS: it runs ninja, li
 """
 import json
 import os
+import re
 import shlex
 import shutil
 import subprocess
@@ -73,7 +74,8 @@ def main():
             continue
         path = arg if os.path.isabs(arg) else os.path.join(build, arg)
         if path.endswith(".tbd"):
-            name = os.path.basename(path)[: -len(".tbd")]
+            # Named as -l would name it: Qt's link gives the SDK's libz.1.tbd, which -lz finds
+            name = re.sub(r"(\.\d+)+$", "", os.path.basename(path)[: -len(".tbd")])
             libraries.append(name[3:] if name.startswith("lib") else name)
         elif path.endswith(".a") or ".framework/" in path:
             if ".framework/" in path and not path.endswith(".a"):
@@ -91,6 +93,8 @@ def main():
     if not any(os.path.basename(a) == "libmudlet_bridge.a" for a in archives):
         fail("the link has no libmudlet_bridge.a: has Engine/CMakeLists.txt changed how the app links?")
 
+    # clang++ links the C++ standard library without naming it; an app's link, driven by Swift or clang, must
+    libraries.append("c++")
     shutil.rmtree(out, ignore_errors=True)
     os.makedirs(os.path.join(out, "Headers"))
     # Qt's archives are fat (arm64 for devices, x86_64 for the simulator): libtool takes this build's slice alone

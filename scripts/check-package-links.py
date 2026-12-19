@@ -22,12 +22,12 @@ def main():
         "libraries": set(re.findall(r'\.linkedLibrary\("([^"]+)"\)', package)),
     }
     problems = []
-    for kind in ("frameworks", "libraries"):
+    for kind, one in (("frameworks", "framework"), ("libraries", "library")):
         wanted = set(need[kind])
         for name in sorted(wanted - have[kind]):
-            problems.append(f"Package.swift lacks the {kind[:-1]} {name}")
+            problems.append(f"Package.swift lacks the {one} {name}")
         for name in sorted(have[kind] - wanted):
-            problems.append(f"Package.swift links the {kind[:-1]} {name}, which the engine's link does not")
+            problems.append(f"Package.swift links the {one} {name}, which the engine's link does not")
     for problem in problems:
         print(f"::error file={sys.argv[2]}::{problem}")
     if problems:
