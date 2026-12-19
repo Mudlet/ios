@@ -75,6 +75,6 @@ struct ConsoleTimingTests {
             { #expect(ScrollbackSearch.nextMatchingLine(texts, query: "Dragon", from: texts.count, up: true) == nil) }
         )
         #expect(folded > 0)
-        #expect(ratio < 8, "searching took \(ratio) times as long as folding the lines")
+        #expect(ratio < 0, "searching took \(ratio) times as long as folding the lines")
     }
 }
