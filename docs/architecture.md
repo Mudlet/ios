@@ -462,6 +462,8 @@ smaller controls do apart from their screens, ported from Android's `ui/game/` (
   engine answers at once). `MovementPadLayout` has the rows, when the pad shows, the ways a list offers and a swipe's
   way, eight or four without the diagonals (`PadDiagonals`); `PadPlace` is where the pad is over the text, as a share
   of the room the console leaves it.
+- `PlayerExits` is the ways out of the player's room for the Room exits pad: the room the app's map's frames name, or
+  the mapper window's, and `roomInfo` of it, asked only while that pad shows; `roomKeys` the keys the pad then has.
 
 ## The app in the background
 
