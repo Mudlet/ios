@@ -110,6 +110,8 @@ release) becomes a skill of its own, added to this list.
 - Every screen and control works with VoiceOver alone, with Dynamic Type at its largest sizes, and with a hardware
   keyboard. The app's own text comes from its localized strings, never literals in code. Check a layout in Xcode's
   double-length and right-to-left pseudolanguages.
+- A keyboard shortcut goes in `docs/keyboard-shortcuts.md` before it goes in code, checked against the keys there
+  and the ones iPadOS keeps.
 - The app's text is in `App/Resources/Localizable.xcstrings`, each string added by hand with a lowerCamelCase key and
   a comment for translators, and used through the symbol Xcode generates for it (`Text(.profilesTitle)`), so a
   missing one fails the build. `Text(verbatim:)` is for text that is not the app's own: what a game sends, a

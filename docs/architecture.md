@@ -884,6 +884,9 @@ main console's links", "A mouse on the text" and "Searching the game's text"):
   Control and Command as Meta, Option as Alt (no AltGr: UIKit does not tell the Options apart), a keypad key with the
   keypad's bit, and Num Lock taken as on, as iOS reports none. It also matches desktop's caret key, moves the
   console's caret past deleted lines, and says which keys go from the caret to the input line.
+- `BoundKeyCommand` is the way back from `HardwareKeys.of`: a profile's binding as a key command names its key (the
+  character it types, a letter in lower case, or a named key, with the modifier flags and the number pad's), and what
+  the key types for `pressKey`; `all` leaves out the keys a main window shortcut takes.
 
 ## The profiles' passwords
 
@@ -1166,8 +1169,8 @@ its `IFrontend`, and keeps the passwords the engine does not (`PasswordStore`, i
   system's colours. Blinking text pulses, or with Reduce Motion stays still in italics. The up and down arrows of a
   hardware keyboard walk the input history (MudletCore's `HistoryPosition`), newest first, and back to what was being
   typed. The console keeps the game's newest lines, as many as its Scrollback length allows on this device
-  (`ScrollbackTrim`), each with its number since the game opened (`ConsoleLine.id`, under `GameSession.linesAdded`), so
-  a search and a script's edit of a line keep to their lines as the oldest are dropped, or as a script deletes one,
+  (`ScrollbackTrim`), each with its number since the game opened (`ConsoleLine.id`, under `GameSession.linesAdded`),
+  so a search and a script's edit of a line keep to their lines as the oldest are dropped, or as a script deletes one,
   which the console removes, where `LineUpdates` keeps it empty, as it finds each line by its `id`. It follows the
   newest line until the player scrolls back; then a button counts the lines that came since (by `linesAdded`, as the
   count kept stays the same once lines are dropped) and jumps to the newest (⌘↓, which the input line passes on, as its
@@ -1180,6 +1183,12 @@ its `IFrontend`, and keeps the passwords the engine does not (`PasswordStore`, i
   menu works only while that menu is open. The Game menu's items do nothing while anything is presented over the game
   screen, its own sheets or the history's, a pad's, a launch notice's or the transfers' window's (`CoverProbe`, which
   asks UIKit as the item runs, as UIKit tells no one of a presentation): the keys are then for what is in front.
+- A hardware key the profile binds goes to the binding (`pressKey`) before the input line, the search bar or the
+  input line's arrows and Tab take it, as on Android (`App/Sources/Input/BoundKeys.swift`): each binding is a
+  `UIKeyCommand` (`BoundKeyCommand`) on a view controller above the game screen's content, which has a hosting
+  controller of its own for that, as a key command is matched before a focused text field types the key only from a
+  responder above the field. A key a main window shortcut takes (⌘R, ⌘D) stays the shortcut's, and a binding on
+  Control+R takes it from the history, as Android's bindings come before its Control keys.
 - The status `connection`, as `ConnectionWatch` follows it with the profile's "Reconnect automatically", gives the
   game's `ConnectionState`, which drives the banner under the title (`ConnectionBannerView`), as Android's
   `ConnectionBanner`: a drop shows "Connection to … lost." with Reconnect, or, with "Reconnect automatically", says
