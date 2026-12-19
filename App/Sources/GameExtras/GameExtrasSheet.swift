@@ -34,7 +34,8 @@ struct GameExtrasSheet: View {
                         } catch {
                             return error.reason
                         }
-                    })
+                    },
+                    onShareReplay: shareReplay)
                 LogList(folder: game.logFolder)
                 Section {
                     Toggle(isOn: $padOn) {
@@ -70,6 +71,16 @@ struct GameExtrasSheet: View {
             } catch {
                 refusal = error.reason
             }
+        }
+    }
+
+    // Mudlet saves a replay beside the logs, in the profile's log folder
+    private var shareReplay: (() -> URL?)? {
+        guard let file = game.shareableReplay else { return nil }
+        let folder = game.logFolder
+        return {
+            let into = URL.cachesDirectory.appending(path: "shared-replays", directoryHint: .isDirectory)
+            return try? GameFiles.copySavedReplay(from: folder, file: file, into: into)
         }
     }
 }

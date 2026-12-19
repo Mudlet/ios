@@ -38,6 +38,8 @@ final class GameSession: IFrontend {
     private(set) var recording = false
     /// The replay last saved, as the engine names it in the profile's log folder; empty before one
     private(set) var savedReplay = ""
+    /// The saved replay the player may share, while no recording runs: Android's Share the replay
+    var shareableReplay: String? { recording || savedReplay.isEmpty ? nil : savedReplay }
     private(set) var replay = Replay()
     private(set) var keyBindings: Set<KeyBinding> = []
     /// A script's sendCmdLine or a link's prompt: the line it puts on the input line, until shown

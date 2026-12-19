@@ -107,7 +107,7 @@ struct LogList: View {
 }
 
 /// The system's share sheet for one file
-private struct ShareSheet: UIViewControllerRepresentable {
+struct ShareSheet: UIViewControllerRepresentable {
     let url: URL
 
     func makeUIViewController(context: Context) -> UIActivityViewController {
