@@ -67,12 +67,42 @@ if(MUDLET_ENGINE_SWIFT)
     enable_language(Swift)
     set(CMAKE_Swift_LANGUAGE_VERSION 6)
     set(core_sources_dir ${CMAKE_CURRENT_SOURCE_DIR}/../Packages/MudletCore/Sources)
+
+    # MudletCore's one package dependency, at the revision its Package.resolved pins, so the two cannot drift apart:
+    # SwiftPM fetches it for Xcode, and here it is built as MudletCore's sources are. Off Apple's platforms it takes
+    # zlib through its CZLib module map, as its Package.swift says
+    file(READ ${CMAKE_CURRENT_SOURCE_DIR}/../Packages/MudletCore/Package.resolved core_resolved)
+    string(JSON core_pins LENGTH "${core_resolved}" pins)
+    math(EXPR core_last_pin "${core_pins} - 1")
+    foreach(pin RANGE ${core_last_pin})
+        string(JSON identity GET "${core_resolved}" pins ${pin} identity)
+        if(identity STREQUAL "zipfoundation")
+            string(JSON zip_url GET "${core_resolved}" pins ${pin} location)
+            string(JSON zip_revision GET "${core_resolved}" pins ${pin} state revision)
+        endif()
+    endforeach()
+    if(NOT zip_revision)
+        message(FATAL_ERROR "Packages/MudletCore/Package.resolved pins no ZIPFoundation")
+    endif()
+    include(FetchContent)
+    # SOURCE_SUBDIR names no folder: fetched only, as ZIPFoundation has no CMake build of its own
+    FetchContent_Declare(zipfoundation GIT_REPOSITORY ${zip_url} GIT_TAG ${zip_revision} SOURCE_SUBDIR none)
+    FetchContent_MakeAvailable(zipfoundation)
+    file(GLOB_RECURSE zip_sources CONFIGURE_DEPENDS ${zipfoundation_SOURCE_DIR}/Sources/ZIPFoundation/*.swift)
+    add_library(ZIPFoundation STATIC ${zip_sources})
+    # Swift 5's language mode, as its Package.swift asks and SwiftPM builds it
+    set_target_properties(ZIPFoundation PROPERTIES Swift_MODULE_NAME ZIPFoundation Swift_LANGUAGE_VERSION 5 AUTOMOC OFF)
+    target_compile_options(ZIPFoundation PRIVATE "$<$<COMPILE_LANGUAGE:Swift>:SHELL:-Xcc -D_GNU_SOURCE=1>")
+    target_include_directories(ZIPFoundation PUBLIC ${zipfoundation_SOURCE_DIR}/Sources/CZLib ${CMAKE_CURRENT_BINARY_DIR})
+    target_link_libraries(ZIPFoundation PUBLIC z)
+
     foreach(module MudletCore MudletCoreTesting)
         file(GLOB_RECURSE sources CONFIGURE_DEPENDS ${core_sources_dir}/${module}/*.swift)
         add_library(${module} STATIC ${sources})
         set_target_properties(${module} PROPERTIES Swift_MODULE_NAME ${module} AUTOMOC OFF)
         target_include_directories(${module} INTERFACE ${CMAKE_CURRENT_BINARY_DIR})
     endforeach()
+    target_link_libraries(MudletCore PUBLIC ZIPFoundation)
     target_link_libraries(MudletCoreTesting PUBLIC MudletCore)
 
     file(GLOB engine_swift_sources CONFIGURE_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/Swift/Sources/MudletEngine/*.swift)
