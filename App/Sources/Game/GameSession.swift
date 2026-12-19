@@ -55,6 +55,13 @@ final class GameSession: IFrontend {
     @ObservationIgnored private var playerExits: PlayerExits?
     /// Called with each line of the game's text, for the command suggestions
     var onLine: ((String) -> Void)?
+    /// Connected or connecting: unchanged by an `error: …`, which the engine sends for a connect or disconnect it could
+    /// not do, changing nothing
+    private(set) var online = false {
+        didSet { if online != oldValue { onlineChanged() } }
+    }
+    /// Called as `online` changes
+    @ObservationIgnored var onlineChanged: () -> Void = {}
     /// Whether the game screen came to this game from another, which its screen says as it shows it
     @ObservationIgnored var switchedTo = false
     /// What the connection's statuses say beyond the last one: dropped, unreachable, Mudlet retrying
@@ -72,9 +79,12 @@ final class GameSession: IFrontend {
 
     /// This game's own settings, as Mudlet keeps them with its profile; the game screen shows a change to them at once
     let settings: ProfileSettings
-    /// What VoiceOver is to say of the game's new text and scripts' speech: set while the game screen shows, VoiceOver
-    /// runs and the app is not in the background
+    /// What VoiceOver is to say of the game's new text and scripts' speech: one of the game screens' (`setAnnouncer`),
+    /// each set while it shows the game, VoiceOver runs and its window is not in the background
     var announcer: ((String) -> Void)?
+    /// The announcers of the game screens showing the game, one each, as an iPad's windows can show the same game and
+    /// one leaving keeps the other's
+    private var screenAnnouncers: [UUID: (String) -> Void] = [:]
     /// Where its scripts' `showNotification()` goes, the app's notifications; none in a preview
     private let notifications: (any GameNotificationPosting)?
     /// What VoiceOver says whichever game shows, such as that this one, behind it, asks for the player
@@ -292,6 +302,12 @@ final class GameSession: IFrontend {
         return count <= Self.burstLines ? text : String(localized: .announceBurst(count)) + " " + text
     }
 
+    /// Sets the announcer of one game screen, nil as it goes, and `announcer` to one of those left
+    func setAnnouncer(_ announcer: ((String) -> Void)?, screen: UUID) {
+        screenAnnouncers[screen] = announcer
+        self.announcer = screenAnnouncers.values.first
+    }
+
     /// Once the lines waiting to be read are read
     func linesRead() async { await announcing?.value }
 
@@ -407,6 +423,11 @@ final class GameSession: IFrontend {
             }
             connection = new
             settings.isConnected = new == .connected
+            switch new {
+            case .connecting, .connected: online = true
+            case .disconnected: online = false
+            case .error: break
+            }
         }
     }
     func hiddenInput(_ wanted: Bool) { hidesInput = wanted }

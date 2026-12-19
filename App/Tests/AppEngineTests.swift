@@ -356,4 +356,46 @@ struct AppEngineTests {
         try engine.setProxy(nil, for: "Fake", password: "")
         #expect(!engine.hasPassword("Fake", .proxy))
     }
+
+    @Test func theGamesOnlineFollowTheirConnections() throws {
+        let engine = try makeEngine()
+        try engine.save(Profile(name: "Fake", host: "fake.example"), password: nil)
+        #expect(engine.gamesOnline.isEmpty)
+        let game = try #require(try engine.connect("Fake"))
+        #expect(engine.gamesOnline == ["Fake"])
+        game.disconnect()
+        #expect(engine.gamesOnline.isEmpty)
+    }
+
+    @Test func aGameStaysOnlineThroughARefusedConnect() throws {
+        let engine = try makeEngine()
+        try engine.save(Profile(name: "Fake", host: "fake.example"), password: nil)
+        let game = try #require(try engine.connect("Fake"))
+        // The engine refuses a connect with `error: …` and changes nothing: the game is still connected
+        game.reconnect(to: engine.profiles.first)
+        #expect(game.connection == .error("already connected"))
+        #expect(engine.gamesOnline == ["Fake"])
+    }
+
+    @Test func theGamesOnlineAreToldAsTheyChange() throws {
+        let engine = try makeEngine()
+        try engine.save(Profile(name: "Fake", host: "fake.example"), password: nil)
+        var told: [[String]] = []
+        engine.onGamesOnline = { told.append($0) }
+        let game = try #require(try engine.connect("Fake"))
+        game.reconnect(to: engine.profiles.first)
+        game.disconnect()
+        game.reconnect(to: engine.profiles.first)
+        try engine.close("Fake")
+        #expect(told == [[], ["Fake"], [], ["Fake"], []])
+    }
+
+    @Test func theGamesAlreadyOnlineAreToldAtOnce() throws {
+        let engine = try makeEngine()
+        try engine.save(Profile(name: "Fake", host: "fake.example"), password: nil)
+        _ = try #require(try engine.connect("Fake"))
+        var told: [[String]] = []
+        engine.onGamesOnline = { told.append($0) }
+        #expect(told == [["Fake"]])
+    }
 }

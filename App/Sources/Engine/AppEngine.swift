@@ -1,6 +1,7 @@
 import Foundation
 import MudletCore
 import MudletCoreTesting
+import OSLog
 import Observation
 
 /// The app's side of the engine: its profiles, the games open, and the passwords the engine does not keep. It is the
@@ -8,6 +9,7 @@ import Observation
 @MainActor
 @Observable
 final class AppEngine: IEngineHost {
+    private static let log = Logger(subsystem: "org.mudlet.mudlet", category: "Engine")
     let control: any IEngineControl
     private(set) var profiles: [Profile] = []
     /// The games open, in the order opened
@@ -79,6 +81,24 @@ final class AppEngine: IEngineHost {
 
     func refresh() {
         profiles = control.profiles()
+    }
+
+    /// The games connected or connecting, by name: what keeps the app running while it is away (`BackgroundSession`)
+    var gamesOnline: [String] {
+        games.filter(\.online).map(\.name)
+    }
+
+    /// Given `gamesOnline` now and as it changes, straight from the engine's calls: SwiftUI need not update a scene
+    /// while the app is in the background, which is when this matters
+    @ObservationIgnored var onGamesOnline: ([String]) -> Void = { _ in } {
+        didSet { tellGamesOnline(force: true) }
+    }
+    @ObservationIgnored private var toldOnline: [String] = []
+
+    private func tellGamesOnline(force: Bool = false) {
+        guard force || gamesOnline != toldOnline else { return }
+        toldOnline = gamesOnline
+        onGamesOnline(toldOnline)
     }
 
     func game(_ name: String) -> GameSession? {
@@ -278,10 +298,12 @@ final class AppEngine: IEngineHost {
         let game = GameSession(
             name: name, engine: session, app: settings, openGames: openGames, notifications: notifications,
             autoReconnect: { [weak self] in self?.profile(named: name)?.autoReconnect == true })
+        game.onlineChanged = { [weak self] in self?.tellGamesOnline() }
         games.removeAll { $0.name == name }
         games.append(game)
         openGames.opened(name, state: state)
         states[name.lowercased()] = state
+        tellGamesOnline()
         return game
     }
 
@@ -308,6 +330,7 @@ final class AppEngine: IEngineHost {
         if let next = openGames.closed(name) {
             control.setFront(next)
         }
+        tellGamesOnline()
     }
 
     func profilesChanged() { refresh() }
@@ -315,6 +338,10 @@ final class AppEngine: IEngineHost {
         #if DEBUG
             selfTest.engineStatus(key, value: value)
         #endif
+        // A save the engine could not finish is told nowhere else, and the player's profiles are at stake
+        if key == "save", value != "saved" {
+            Self.log.error("The engine did not save: \(value, privacy: .private)")
+        }
     }
     func controlFrontend() -> any IFrontend { quietFrontend }
     func clipboardText() -> String { "" }

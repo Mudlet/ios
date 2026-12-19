@@ -474,10 +474,11 @@ ongoing "Keeping 3 games connected" notification belongs to its foreground servi
 
 `GameAlerts` (beside `GameNotices`) gives `GameNotices` what `OpenGames` counts each time a game gets a line or asks
 for attention while unseen, as Android's engine tells its `EngineNotifications`; `AppEngine` makes it, with the
-player's "game text in notifications" read from its `AppSettings`, and tells it of a game closing. `RootView` tells it
-of the scene phase (away is the background, as `OpenGames` counts it), tells `GameNotifications` whether the app is
-active, and is `GameNotifications`'s `opened`: a tapped notification brings its game to the front, or waits for it to
-open, as on a launch from the tap. A game's `IFrontend.notify` is a tell under its name; the engine's own
+player's "game text in notifications" read from its `AppSettings`, and tells it of a game closing. `BackgroundSession`
+tells it of the app's scene phase (away is the background, as `OpenGames` counts it) and tells `GameNotifications`
+whether the app is active, from every window's phase together, as both are the app's. `RootView` is
+`GameNotifications`'s `opened`: a tapped notification brings its game to the front, or waits for it to open, as on a
+launch from the tap. A game's `IFrontend.notify` is a tell under its name; the engine's own
 (`controlFrontend`) one under none; both through the `GameNotificationPosting` `AppEngine` is given. As the app starts,
 `RootView` explains why it would notify before iOS asks, as Android's `MainActivity` does, while iOS has not asked; Not
 now keeps it from showing again (`notificationsDeclined`).
@@ -944,11 +945,23 @@ for the app to take:
 - Background: `setAppState(active: false, minimized: true)`, which Mudlet's "Notify on new data" goes by, and a save
   under background time, which is kept while a game is connected, asked for again when one connects while away, and
   given back once none is.
-- The time running out: a save, a notification once a leaving naming the games that may lose their connection, and
-  the time given back. Back to active: `setAppState(active: true, minimized: false)`, and the time given back.
+- The time running out: a save, a warning (`warnOfSuspension`) once a leaving naming the games that may lose their
+  connection, which the app does not show (`BackgroundSession`'s `warn`), and the time given back. Back to active:
+  `setAppState(active: true, minimized: false)`, and the time given back.
 
 iOS may end a suspended app without a word. The engine keeps what it had open and reopens it as it next starts
 (`IEngineControl.restorePending`, then `IEngineHost.profileOpened` with `restoring`), as on Android.
+
+`App/Sources/Background/BackgroundSession.swift` takes those steps: `MudletApp` hands it the app's `scenePhase`
+through `.onChange` (every window's together, read in the `App`, so an iPad's second window leaving is not the app
+leaving), and `AppEngine.gamesOnline`, the games connected or connecting, through `AppEngine.onGamesOnline`, straight
+from the engine's calls, as SwiftUI need not update a scene in the background. An `error: …` leaves a game online: the
+engine sends one for a connect or disconnect it could not do, and changes nothing. `BackgroundSession` tells the
+engine and saves, holds one `beginBackgroundTask` at a time and ends it once, takes a refusal as the time running out
+and asks again as the games change, and gives the warning to its `warn`, which nothing sets, so the player is not
+warned. The UIKit calls go through `BackgroundTime`, which the tests fake. It logs the time begun, given back, refused
+and run out, and `AppEngine` a save the engine reports it could not do (`engineStatus` "save"), under the subsystem
+`org.mudlet.mudlet`.
 
 ## Profiles' backup and transfer
 
@@ -1009,7 +1022,8 @@ ported from Android's `data/ProfileArchive.kt` and `data/ProfileFolderCopy.kt`:
 keeps the engine's profiles for the screens, gives each profile that opens a `GameSession` (`App/Sources/Game`) as
 its `IFrontend`, and keeps the passwords the engine does not (`PasswordStore`, in the Keychain). Until the Engine
 lane's live engine is there, `AppEngine.make()` runs `MudletCoreTesting`'s `FakeEngineControl`, so profiles last
-only as long as the app runs, and every game is the fake one.
+only as long as the app runs, and every game is the fake one. `MudletApp` makes the one `AppEngine` every window
+shows, as the engine is the app's.
 
 - `RootView` is one `NavigationSplitView` driven by the game in front, so a window resized across the widths keeps
   it: compact (an iPhone, or an iPad window as narrow), the game is pushed over the profile list; regular, the list
@@ -1096,12 +1110,13 @@ only as long as the app runs, and every game is the fake one.
   to the offer the engine refuses puts the offer away, as asked again at once a refusal that does not clear would loop;
   when the profile is busy as a profile loads, the engine offers it again once no profile loads. An "Accept
   and connect" it refuses leaves its question to be answered again, and is not put away.
-- VoiceOver says the game's new text as it comes (`GameSession.announcer`, set while the game screen shows, VoiceOver
-  runs and the app is not in the background), as Android's `Announcer` has TalkBack say it: the lines of a burst are
-  said together once the game pauses for 300 ms, and a game that never pauses every 2 s, so one is not cut off by the
-  next; a burst of more than five as its count and its last three. Empty lines are skipped, and a line a script gags or
-  rewrites before it is said is said as it now reads, if at all. A prompt with no line's end is said once it ends, as
-  on Android.
+- VoiceOver says the game's new text as it comes (`GameSession.announcer`, set while a game screen shows the game,
+  VoiceOver runs and its window is not in the background; one for each screen, `setAnnouncer`, as an iPad's windows can
+  show the same game and one leaving keeps the other's), as Android's `Announcer` has TalkBack say it: the lines of a
+  burst are said together once the game pauses for 300 ms, and a game that never pauses every 2 s, so one is not cut off
+  by the next; a burst of more than five as its count and its last three. Empty lines are skipped, and a line a script
+  gags or rewrites before it is said is said as it now reads, if at all. A prompt with no line's end is said once it
+  ends, as on Android.
 - The bottom of the game screen is `GameInputArea` (`App/Sources/Input`): the replay bar while a replay plays, the input
   line, the row of the folded Thumb pad's walking figure, the Sound button and the pinned commands, and the movement
   pad. The input line's buttons go beside its field while they leave it half the line, else on a row of their own under
