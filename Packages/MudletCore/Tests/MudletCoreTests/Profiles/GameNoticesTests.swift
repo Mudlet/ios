@@ -62,9 +62,18 @@ import Testing
 
     @Test func eachLeavingStartsAfresh() {
         _ = text(unread: 1, attention: true)
+        _ = notices.appState(away: false)
         #expect(notices.appState(away: true).isEmpty)
         #expect(text(unread: 2) == nil)
         #expect(text(unread: 2, attention: true) == show(game, 2))
+    }
+
+    @Test func beingToldAgainTheAppIsAwayIsNoNewLeaving() {
+        // As the app's state is told again while it stays away: the notices shown still go as it comes back
+        #expect(text(unread: 1, attention: true) == show(game, 1))
+        #expect(notices.appState(away: true).isEmpty)
+        #expect(text(unread: 2) == show(game, 2))
+        #expect(notices.appState(away: false) == [game])
     }
 
     @Test func aClosedGameTakesItsNoticeAway() {
