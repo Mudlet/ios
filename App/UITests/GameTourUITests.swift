@@ -11,23 +11,34 @@ final class GameTourUITests: XCTestCase {
         "Welcome to Mudlet!", "The game window", "The input line", "Automate your game", "Make Mudlet yours",
         "That's it - have fun!",
     ]
-    // What each spotlit step's ring is around, of the gallery's stand-ins
+    // What each step's ring is around, of the gallery's stand-ins; the first and last steps point at nothing
     private let lit = [1: "You stand in a forest clearing.", 2: "look", 3: "Scripts", 4: "More"]
+    // The navigation bar's items, whose rings are checked for size too: the console's and the input line's are
+    // larger than the text the test finds in them
+    private let tight: Set = ["Scripts", "More"]
 
     @MainActor
     func testEachStepInTurnAndOnceOnly() throws {
+        // The tour hides the screen under it from accessibility, so the controls are found before it starts
+        let held = launch(["-resetForUITests", "YES", "-tourHeld", "YES"])
+        XCTAssertTrue(held.staticTexts["look"].waitForExistence(timeout: 30))
+        let frames = lit.mapValues { held.descendants(matching: .any)[$0].firstMatch.frame }
+        held.terminate()
+
         let app = launch(["-resetForUITests", "YES"])
         for (index, title) in titles.enumerated() {
             XCTAssertTrue(app.staticTexts[title].waitForExistence(timeout: 30), title)
             try check(app, named: "tour-\(index + 1)")
-            // The first and last steps point at nothing; each between at its control, the navigation bar's too
-            let spotlit = index > 0 && index < titles.count - 1
-            XCTAssertEqual(card(app).identifier, spotlit ? "tourCard.spotlit" : "tourCard", title)
-            if let lit = lit[index] {
+            let ring = app.descendants(matching: .any)["tourSpotlight"].firstMatch
+            XCTAssertEqual(ring.exists, lit[index] != nil, title)
+            if let lit = lit[index], let control = frames[lit] {
                 // The ring is where the control is on the screen, toolbar items' frames read in the navigation bar too
-                let ring = app.descendants(matching: .any)["tourSpotlight"].firstMatch
-                let control = app.descendants(matching: .any)[lit].firstMatch
-                XCTAssertTrue(ring.frame.contains(control.frame), "\(title): \(ring.frame) around \(control.frame)")
+                XCTAssertTrue(ring.frame.contains(control), "\(title): \(ring.frame) around \(control)")
+                if tight.contains(lit) {
+                    // Desktop's margin of 6 on each side, and a point to spare
+                    XCTAssertLessThanOrEqual(ring.frame.width, control.width + 14, title)
+                    XCTAssertLessThanOrEqual(ring.frame.height, control.height + 14, title)
+                }
             }
             app.buttons[index == titles.count - 1 ? "Finish" : "Next"].tap()
         }

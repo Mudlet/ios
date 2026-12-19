@@ -68,7 +68,7 @@ final class TourTargets {
 
 extension EnvironmentValues {
     @Entry var tourTargets: TourTargets?
-    /// The spotlight's ring as an element the UI tests can find, `tourSpotlight`, where it is hidden from VoiceOver
+    /// Whether the spotlight's ring is an element the UI tests can find, `tourSpotlight`; otherwise VoiceOver skips it
     @Entry var tourSpotlightForTests = false
 }
 
@@ -97,8 +97,8 @@ extension View {
     /// tour has, at the other end of the screen from the control the step is about, which is lit through the dimmed
     /// screen. It waits while held, or while `calloutsHeld` is set above it, as a launch notice does, for something
     /// more urgent over the screen to be answered. It is marked shown as it starts, as desktop's is, so leaving it
-    /// partway does not bring it back. While it shows, VoiceOver reads the card
-    /// alone, and each step once as it comes. Feature callouts wait while it shows or is held.
+    /// partway does not bring it back. While it shows, VoiceOver reads the card alone, and each step once as it
+    /// comes. Feature callouts wait while it shows or is held.
     func gameTour(held: Bool, shown: GameTourShown = GameTourShown(defaults: .standard)) -> some View {
         modifier(GameTourHost(held: held, shown: shown))
     }
@@ -187,7 +187,7 @@ private struct TourCard: View {
                     .accessibilityHidden(!spotlightForTests)
                     .position(x: around.midX, y: around.midY)
             }
-            card(spotlit: around != nil)
+            card
                 .frame(maxWidth: 560, maxHeight: room(around))
                 .padding()
         }
@@ -196,7 +196,7 @@ private struct TourCard: View {
         }
     }
 
-    private func card(spotlit: Bool) -> some View {
+    private var card: some View {
         ViewThatFits(in: .vertical) {
             content
             ScrollView { content }
@@ -209,8 +209,7 @@ private struct TourCard: View {
         }
         .accessibilityElement(children: .contain)
         .accessibilityLabel(Text(.tourName))
-        // Whether a spotlight shows, for the UI tests: VoiceOver reads no identifier, and the spotlight is hidden from it
-        .accessibilityIdentifier(spotlit ? "tourCard.spotlit" : "tourCard")
+        .accessibilityIdentifier("tourCard")
         .accessibilityAddTraits(.isModal)
     }
 
