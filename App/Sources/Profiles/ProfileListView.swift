@@ -105,7 +105,10 @@ struct ProfileListView: View {
                     .font(.headline)
                 Text(verbatim: "\(profile.host):\(profile.port)")
                     .font(.subheadline)
-                    .accessibilityLabel(Text(.addressSpoken(profile.host, profile.port)))
+                    .accessibilityLabel(
+                        profile.tls
+                            ? Text(.addressSpokenSecure(profile.host, String(profile.port)))
+                            : Text(.addressSpoken(profile.host, String(profile.port))))
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .contentShape(Rectangle())

@@ -2,25 +2,25 @@
   "sourceLanguage" : "en",
   "strings" : {
     "addressSpoken" : {
-      "comment" : "What VoiceOver reads for a game's address, shown as host:port; %1$@ is the host name, %2$lld the port number",
+      "comment" : "What VoiceOver reads for a game's address, shown as host:port; %1$@ is the host name, %2$@ the port number, in digits as typed (never grouped as 9,000)",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$@, port %2$lld"
+            "value" : "%1$@, port %2$@"
           }
         }
       }
     },
     "addressSpokenSecure" : {
-      "comment" : "What VoiceOver reads for a game's address connected to securely (TLS); %1$@ is the host name, %2$lld the port number",
+      "comment" : "What VoiceOver reads for a game's address connected to securely (TLS); %1$@ is the host name, %2$@ the port number, in digits as typed (never grouped as 9,000)",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$@, port %2$lld, secure connection"
+            "value" : "%1$@, port %2$@, secure connection"
           }
         }
       }
