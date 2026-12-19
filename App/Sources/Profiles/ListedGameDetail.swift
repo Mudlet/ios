@@ -22,7 +22,7 @@ struct ListedGameDetail: View {
                     }
                 } header: {
                     Text(.listedGameAddress)
-                        .foregroundStyle(.primary)
+                        .sectionHeading()
                 }
                 Section {
                     Text(verbatim: game.description)
@@ -36,7 +36,7 @@ struct ListedGameDetail: View {
                         }
                     } header: {
                         Text(.listedGameLinks)
-                            .foregroundStyle(.primary)
+                            .sectionHeading()
                     }
                 }
             }
@@ -52,5 +52,15 @@ struct ListedGameDetail: View {
                 }
             }
         }
+    }
+}
+
+extension Text {
+    /// A list section's heading in the body's colour and a text style that follows Dynamic Type all the way: the
+    /// system's grey heading falls short of the contrast the accessibility audit asks, and its size stops growing
+    func sectionHeading() -> some View {
+        font(.headline)
+            .foregroundColor(.primary)
+            .textCase(nil)
     }
 }

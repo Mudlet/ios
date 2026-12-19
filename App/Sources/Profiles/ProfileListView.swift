@@ -38,7 +38,7 @@ struct ProfileListView: View {
                     hiddenGames
                 } header: {
                     Text(.moreGamesTitle)
-                        .foregroundStyle(.primary)
+                        .sectionHeading()
                 }
             }
             .navigationTitle(Text(.profilesTitle))

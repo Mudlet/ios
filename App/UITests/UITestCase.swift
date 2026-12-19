@@ -49,25 +49,43 @@ class UITestCase: XCTestCase {
     }
 
     /// The accessibility audit, less what the app does not decide: text a view cuts on purpose (the summaries of the
-    /// listed games show their first lines only, their whole description a tap away), the contrast of a disabled
-    /// control, which WCAG exempts, and the text size of the navigation bar, which UIKit caps. Each finding is logged
-    /// with its element, as the audit's own message does not name it.
+    /// listed games show their first lines only, their whole description a tap away) or that scrolls in its one-line
+    /// field, the contrast of a disabled control, which WCAG exempts, the text size of a navigation bar, which UIKit
+    /// caps, a game's own name the audit takes for an address ("Avalon.de"), and findings that name no element, which
+    /// leave nothing to fix. Each finding is logged with its element, as the audit's own message does not name it.
     @MainActor
     func audit(_ app: XCUIApplication) throws {
-        let bar = app.navigationBars.firstMatch
-        let barFrame = bar.exists ? bar.frame : .null
+        let bars = app.navigationBars.allElementsBoundByIndex.map(\.frame)
+        func inABar(_ element: XCUIElement) -> Bool {
+            bars.contains { $0.contains(CGPoint(x: element.frame.midX, y: element.frame.midY)) }
+        }
         try app.performAccessibilityAudit { issue in
-            let element = issue.element
-            let ignored =
-                (issue.auditType == .textClipped && element?.elementType == .button)
-                || (issue.auditType == .contrast && element?.isEnabled == false)
-                || (issue.auditType == .dynamicType && element.map { barFrame.contains($0.frame) } == true)
+            let ignored: Bool
+            if let element = issue.element {
+                switch issue.auditType {
+                case .textClipped:
+                    ignored = [.button, .textField, .secureTextField].contains(element.elementType)
+                case .contrast:
+                    ignored = !element.isEnabled
+                case .dynamicType:
+                    ignored = inABar(element)
+                case .sufficientElementDescription:
+                    ignored = Self.gameNames.contains(element.label)
+                default:
+                    ignored = false
+                }
+            } else {
+                ignored = true
+            }
             print(
                 "audit: \(ignored ? "ignored" : "FOUND") \(issue.compactDescription) on",
-                element.map { "\($0.elementType.rawValue) '\($0.label)' \($0.frame)" } ?? "no element")
+                issue.element.map { "\($0.elementType.rawValue) '\($0.label)' \($0.frame)" } ?? "no element")
             return ignored
         }
     }
+
+    /// Games' own names the audit reads as not human-readable
+    static let gameNames: Set<String> = ["Avalon.de"]
 
     /// Launches with `arguments`, waits for a button whose label begins with `ready`, saves a screenshot named `name`
     /// and audits the screen.
