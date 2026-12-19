@@ -669,6 +669,7 @@ public:
     {
         auto pending = std::make_shared<Pending>();
         pending->request = request;
+        pending->asked = true;
         if (!queue(pending)) {
             return {};
         }
@@ -806,8 +807,10 @@ public:
     }
 
     // Until done, as a call on the engine's thread sets it with finish(), answers the call's question, if it has one;
-    // on the app's thread, also serves the requests, and while a pick the call started (one after picksBefore) waits,
-    // asks the app to run its event loop
+    // on the app's thread, also serves the requests, and while a pick started during the call waits, asks the app to
+    // run its event loop. With a question, the requests are served only while the engine's thread waits in an event
+    // loop, for a script's request or a pick: their handling may call into the engine, which the engine's thread
+    // would never serve while it waits for the question's answer.
     void serveUntil(const bool& done, int64_t picksBefore, CallerQuestion* question = nullptr)
     {
         const bool serving = servesHere();
@@ -816,9 +819,14 @@ public:
             bool asked = false;
             {
                 std::unique_lock lock(mMutex);
+                const auto picked = [&] {
+                    return mPick && mPick->id > picksBefore;
+                };
+                const auto servable = [&] {
+                    return !mWaiting.empty() && (!question || firstAsked() || picked());
+                };
                 mChanged.wait(lock, [&] {
-                    return done || (question && question->asked)
-                           || (serving && (!mWaiting.empty() || (mPick && mPick->id > picksBefore)));
+                    return done || (question && question->asked) || (serving && (servable() || picked()));
                 });
                 if (done) {
                     return;
@@ -826,8 +834,13 @@ public:
                 if (question && question->asked) {
                     question->asked = false;
                     asked = true;
-                } else if (mWaiting.empty()) {
+                } else if (!servable()) {
                     picking = mPick->id;
+                } else if (question) {
+                    if (const auto waiting = firstAsked()) {
+                        // Its answer is on its way, after those before it, so its wait is not given up meanwhile
+                        waiting->claimed = true;
+                    }
                 }
             }
             if (asked) {
@@ -874,6 +887,8 @@ private:
     {
         HostRequest request;
         HostAnswer answer;
+        // ask()'s, whose script waits in an event loop until it is answered, rather than tell()'s
+        bool asked = false;
         bool claimed = false;
         bool answered = false;
         // Where ask() waits, while it does
@@ -921,6 +936,15 @@ private:
         event.kind = Event::Kind::hostRequest;
         mSink(mContext, &event);
         return true;
+    }
+
+    // Under mMutex: the first request a script waits for, if any
+    std::shared_ptr<Pending> firstAsked() const
+    {
+        const auto found = std::find_if(mWaiting.begin(), mWaiting.end(), [](const std::shared_ptr<Pending>& pending) {
+            return pending->asked;
+        });
+        return found == mWaiting.end() ? nullptr : *found;
     }
 
     // Under mMutex
@@ -2050,7 +2074,9 @@ namespace {
 
 // The load or save runs on Qt's thread, which asks cancelAsked() of the calling thread and waits for the answer: the
 // app's callback is the main actor's, and the main thread waits in this call, so it is asked there. That wait serves
-// the host requests and file picks as call()'s does: a script the load runs (a sysMapLoaded handler) may ask for one.
+// the host requests and file picks as call()'s does, as a script the load runs (a sysMapLoaded handler) may ask for
+// one. While no script waits, a request needing no answer (setClipboardText) is held until the load returns: handling
+// it could call into the engine, whose thread is blocked waiting for cancelAsked.
 std::string runMapFile(Engine* engine, const std::string& profile, const std::string& path, bool load,
                        CancelAsked cancelAsked, void* context)
 {

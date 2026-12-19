@@ -647,7 +647,11 @@ private final class ReenteringHost: IEngineHost {
         return recording.clipboardText()
     }
 
-    func setClipboardText(_ text: String) { recording.setClipboardText(text) }
+    func setClipboardText(_ text: String) {
+        recording.setClipboardText(text)
+        _ = control?.profiles()
+    }
+
     func filePick(id: Int64, folder: Bool, title: String, location: String) {
         recording.filePick(id: id, folder: folder, title: title, location: location)
         guard let (path, delay) = pickAnswer else { return }
@@ -793,6 +797,28 @@ private func checkMap(_ session: (any IEngine)?, answering: ReenteringHost, fron
                 && mapFiles().contains { $0.operation == .load && $0.state == .done }
                 && mapFiles().contains { $0.operation == .load && $0.state == .cancelled }
         }, "the save and the first load were done and the second load stopped: \(mapFiles().map { ($0.operation, $0.state) })")
+
+        // A script the load runs asks the app while the app's thread waits in the load
+        session?.runLua("""
+            registerAnonymousEventHandler('sysMapLoaded', function()
+              send('echo map loaded [' .. getClipboardText() .. ']')
+            end, true)
+            """)
+        let loading = Date()
+        try session?.loadMapFile(path) { false }
+        let took = Date().timeIntervalSince(loading)
+        check(took < 5, "a script's host request during loadMapFile() was answered without waiting it out: \(took) s")
+        check(wait(30) { lines().contains { $0.hasPrefix("You said: map loaded [") } }, "sysMapLoaded's script ran")
+
+        // A request a timer's script made just before the load, which needs no answer, and whose handling calls into
+        // the engine: the load's wait leaves it for later, as the engine's thread could not serve that call
+        session?.runLua("tempTimer(0, function() setClipboardText('before the load') end)")
+        Thread.sleep(forTimeInterval: 0.5)
+        try session?.loadMapFile(path) { false }
+        session?.runLua("send('echo after the load ' .. getClipboardText())")
+        check(wait(30) { lines().contains("You said: after the load before the load") },
+              "a load began with a script's request waiting, whose handling calls into the engine, and that request "
+                  + "reached the app once the load was over")
 
         try session?.deleteMap()
         check((try session?.mapAreas() ?? []).isEmpty, "deleteMap() emptied the map")

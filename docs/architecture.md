@@ -225,7 +225,9 @@ thread.
   actor or escapes the call. The main thread is held for the whole load or save, so the `IFrontend.mapFile` frames
   that tell of its progress reach the app, in order, only once the call has returned, and a `cancelAsked` can only
   read what another thread set. That wait serves host requests and file picks as any call's does, as the load runs
-  scripts (a `sysMapLoaded` handler) that may ask for the clipboard or a file.
+  scripts (a `sysMapLoaded` handler) that may ask for the clipboard or a file. While no script waits, a request needing
+  no answer (`setClipboardText`) is held until the load returns: handling it could call into the engine, whose thread
+  is blocked waiting for `cancelAsked`.
 - **C++ interoperability** is on for `MudletEngine`, and so must be for what imports it: Swift records in a module the
   C++ modules it was built with, though `MudletEngine` imports them `internal`. In Xcode that is the target's "C++ and
   Objective-C Interoperability" set to C++ (`SWIFT_OBJC_INTEROP_MODE = objcxx`).
@@ -245,8 +247,8 @@ header needs none; `Engine/Swift/Tests/MudletEngineTests/LiveEngineSmoke.swift` 
 it made, reads the device the profile started on, makes a mini console, label, command line, text box and user window
 and uses each as the app would, makes a trigger the game's next line fires, changes settings and reads them back, sees
 a script's error reach the error console and its global among the variables, makes a map through Lua that it finds,
-draws in both maps, walks, edits, saves, loads (once with a script that asks for a file as it loads, once stopping
-the load through `cancelAsked`) and deletes, and the map the
+draws in both maps, walks, edits, saves, loads (with scripts that ask for a file or the clipboard as it loads, with a
+request waiting whose handling calls into the engine, and stopping the load through `cancelAsked`) and deletes, and the map the
 game offers, which it fails to download, each reaching the game or the frontend. Its scripts read and set the app's
 clipboard, from a call of the app's and from a timer, with an answer that itself calls into the engine; pick a file,
 also as the profile opens, before the host has given its frontend; open a page and speak through the app; and it records a replay and plays it, reads an image and drops a URL on the
