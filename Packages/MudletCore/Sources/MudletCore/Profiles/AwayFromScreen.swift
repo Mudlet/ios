@@ -96,7 +96,7 @@ public final class AwayFromScreen {
     /// the games connected now: iOS suspends the app soon, so it is taken as the time running out, and asked for again
     /// as the games connected change while away. With `saveFollows`, a save among the steps not yet taken follows the
     /// ask, as leaving's does: that one is the save, and no second is asked for or waited for.
-    public func timeRefused(connected: [String], saveFollows: Bool = false) -> [Step] {
+    public func timeRefused(connected: [String], saveFollows: Bool) -> [Step] {
         hasTime = false
         return runningOut(connected: connected, save: !saveFollows)
     }

@@ -166,7 +166,9 @@ final class AppEngine: IEngineHost {
         if !started, let startEngine {
             running = startEngine(self)
             started = true
-            if !running {
+            if running {
+                onRunning(true)
+            } else {
                 // The bridge refuses a start only while another engine of this process runs, as Qt allows one
                 Self.log.error("The engine waits for another engine to stop before it starts")
             }
@@ -205,6 +207,15 @@ final class AppEngine: IEngineHost {
         didSet { tellGamesOnline(force: true) }
     }
     @ObservationIgnored private var toldOnline: [String] = []
+
+    /// Given each of the engine's answers to a save (its status `save`), saved or not, as it comes
+    @ObservationIgnored var onSaveAnswered: () -> Void = {}
+
+    /// Given `running` now and as the engine starts: `LiveEngineControl` drops the saves asked of an engine not
+    /// running, and answers none
+    @ObservationIgnored var onRunning: (Bool) -> Void = { _ in } {
+        didSet { onRunning(running) }
+    }
 
     private func tellGamesOnline(force: Bool = false) {
         guard force || gamesOnline != toldOnline else { return }
@@ -591,6 +602,7 @@ final class AppEngine: IEngineHost {
         // A started engine that waited tells this once it runs (LiveEngineControl), having told nothing before
         if started, !running {
             running = true
+            onRunning(true)
             forgetAnEarlierInstallsPasswords()
         }
     }
@@ -602,6 +614,7 @@ final class AppEngine: IEngineHost {
         if key == "save", value != "saved" {
             Self.log.error("The engine did not save: \(value, privacy: .private)")
         }
+        if key == "save" { onSaveAnswered() }
     }
     func controlFrontend() -> any IFrontend { quietFrontend }
     func clipboardText() -> String { "" }

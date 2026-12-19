@@ -28,7 +28,7 @@ struct MudletApp: App {
         background.warn = { GameNotifications.shared.warnOfSuspension($0) }
         // A save may replace a file that was marked, and the time running out saves long after the phase changed
         background.saved = { AppBackup.markExcluded() }
-        engine.onGamesOnline = { background.connectionsChanged($0) }
+        background.follow(engine)
         _background = State(initialValue: background)
     }
 
