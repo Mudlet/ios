@@ -413,6 +413,16 @@ func runLiveEngineSmoke(host hostName: String, port: Int, configDir: String, rep
     answering.pickAnswer = nil
     check(probe.seenDuringCall == false, "a line echoed before the pick waited for the timer's call to return")
     check(wait(seconds: 30) { lines().contains { $0.text == echoedFirst } }, "and arrived after it")
+    // A host that answers inside filePick itself, as AppEngine does: during the app's call, and from a timer
+    answering.pickAnswer = (path: "/inline/call", delay: 0)
+    session?.runLua("send('echo inline call [' .. invokeFileDialog(true, 'Inline') .. ']')")
+    check(wait(seconds: 30) { lines().contains { $0.text == "You said: inline call [/inline/call]" } },
+          "a pick answered inside filePick during the app's call got its path")
+    answering.pickAnswer = (path: "/inline/timer", delay: 0)
+    session?.runLua("tempTimer(0, function() send('echo inline timer [' .. invokeFileDialog(true, 'Inline') .. ']') end)")
+    check(wait(seconds: 30) { lines().contains { $0.text == "You said: inline timer [/inline/timer]" } },
+          "a pick from a timer answered inside filePick got its path")
+    answering.pickAnswer = nil
     session?.runLua("send('echo opened ' .. tostring(openUrl('https://www.mudlet.org/')))")
     check(wait(seconds: 30) { lines().contains { $0.text == "You said: opened true" } }, "openUrl() had the app's answer")
     check(host.openedPages.contains(URL(string: "https://www.mudlet.org/")!),
@@ -612,7 +622,8 @@ private final class PickProbe {
 private final class ReenteringHost: IEngineHost {
     let recording: RecordingEngineHost
     weak var control: LiveEngineControl?
-    /// While set, what each file pick is answered with, and after how long, by a timer of the main run loop
+    /// While set, what each file pick is answered with, and after how long, by a timer of the main run loop; with no
+    /// delay, inside filePick itself
     var pickAnswer: (path: String, delay: TimeInterval)?
     /// Lua that profileOpened runs, once, through the session it is given, before it returns the frontend
     var luaOnOpen: String?
@@ -659,6 +670,10 @@ private final class ReenteringHost: IEngineHost {
     func filePick(id: Int64, folder: Bool, title: String, location: String) {
         recording.filePick(id: id, folder: folder, title: title, location: location)
         guard let (path, delay) = pickAnswer else { return }
+        guard delay > 0 else {
+            control?.answerFilePick(id: id, path: path)
+            return
+        }
         Timer.scheduledTimer(withTimeInterval: delay, repeats: false) { _ in
             MainActor.assumeIsolated {
                 self.control?.answerFilePick(id: id, path: path)
