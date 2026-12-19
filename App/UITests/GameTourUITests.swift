@@ -23,7 +23,8 @@ final class GameTourUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts[titles[titles.count - 1]].waitForNonExistence(timeout: 10))
 
         app.terminate()
-        let again = launch()
+        // XCTest ended the last run the way a crash does: as ended cleanly, so that no notice covers the screen
+        let again = launch(["-appRun", "ended"])
         XCTAssertTrue(again.staticTexts["look"].waitForExistence(timeout: 30))
         XCTAssertFalse(again.staticTexts[titles[0]].waitForExistence(timeout: 5))
     }

@@ -76,7 +76,8 @@ extension View {
 
     /// The game screen with its tour over it while the tour is due (`GameTourShown`): a card per step, as desktop's
     /// tour has, at the other end of the screen from the control the step is about, which is lit through the dimmed
-    /// screen. It waits while held, for a more urgent notice over the screen to be answered. It is marked shown as it
+    /// screen. It waits while held, or while `calloutsHeld` is set above it, as a launch notice does, for something
+    /// more urgent over the screen to be answered. It is marked shown as it
     /// starts, as desktop's is, so leaving it partway does not bring it back. While it shows, VoiceOver reads the card
     /// alone, and each step once as it comes. Feature callouts wait while it shows or is held.
     func gameTour(held: Bool, shown: GameTourShown = GameTourShown(defaults: .standard)) -> some View {
@@ -88,6 +89,9 @@ private struct GameTourHost: ViewModifier {
     let held: Bool
     let shown: GameTourShown
 
+    // Held for whatever holds the callouts over the whole app, such as a launch notice
+    @Environment(\.calloutsHeld) private var heldAbove
+
     @SceneStorage("gameTourStep") private var step = -1
 
     private var showing: TourStep? { TourStep(rawValue: step) }
@@ -95,7 +99,7 @@ private struct GameTourHost: ViewModifier {
     func body(content: Content) -> some View {
         content
             .accessibilityHidden(showing != nil)
-            .environment(\.calloutsHeld, held || showing != nil)
+            .environment(\.calloutsHeld, held || heldAbove || showing != nil)
             .overlayPreferenceValue(TourTargetsKey.self) { anchors in
                 if let showing {
                     GeometryReader { proxy in
@@ -108,8 +112,8 @@ private struct GameTourHost: ViewModifier {
                     }
                 }
             }
-            .task(id: held) {
-                if !held && showing == nil && shown.due {
+            .task(id: held || heldAbove) {
+                if !held && !heldAbove && showing == nil && shown.due {
                     shown.started()
                     step = TourStep.welcome.rawValue
                 }
