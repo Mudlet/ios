@@ -89,6 +89,27 @@ final class GameUITests: UITestCase {
         XCTAssertFalse(jump.waitForExistence(timeout: 2))
     }
 
+    // The field would take ⌘↓ as the end of its text, before the button's shortcut saw it
+    @MainActor
+    func testCommandDownJumpsToTheNewestFromTheInputLine() throws {
+        let app = openGame()
+        send(app, "Ann")
+        send(app, "secret")
+        for _ in 0..<8 { send(app, "look") }
+        app.scrollViews.firstMatch.swipeDown()
+        app.scrollViews.firstMatch.swipeDown()
+        send(app, "look")
+        let jump = app.buttons.matching(NSPredicate(format: "label ENDSWITH 'new lines'")).firstMatch
+        XCTAssertTrue(jump.waitForExistence(timeout: 10))
+        let line = app.textFields["Command"]
+        XCTAssertTrue(line.waitForExistence(timeout: 5))
+        let focused = XCTNSPredicateExpectation(
+            predicate: NSPredicate(format: "hasKeyboardFocus == true"), object: line)
+        XCTAssertEqual(XCTWaiter().wait(for: [focused], timeout: 5), .completed, "the line has the focus")
+        line.typeKey(.downArrow, modifierFlags: .command)
+        XCTAssertFalse(jump.waitForExistence(timeout: 2))
+    }
+
     @MainActor
     func testTheGameScreenAtTheLargestTextSizeAndRightToLeft() throws {
         for (name, arguments) in [("largest-text", Self.largestText), ("right-to-left", Self.rightToLeft)] {

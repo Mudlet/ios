@@ -113,6 +113,17 @@ struct InputLineKeyTests {
         #expect(!InputLine.unmodified(.option))
         #expect(!InputLine.unmodified(.control))
     }
+
+    // ⌘↓ is Jump to newest, with the number pad's flag UIKit gives an arrow; ⌘⇧↓ is the field's selection
+    @Test func commandAloneIsJumpToNewestsModifier() {
+        #expect(InputLine.commandAlone(.command))
+        #expect(InputLine.commandAlone([.command, .numericPad, .capsLock]))
+        #expect(!InputLine.commandAlone([]))
+        #expect(!InputLine.commandAlone(.numericPad))
+        #expect(!InputLine.commandAlone([.command, .shift]))
+        #expect(!InputLine.commandAlone([.command, .option]))
+        #expect(!InputLine.commandAlone([.command, .control]))
+    }
 }
 
 struct SearchedLinesTests {
