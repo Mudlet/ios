@@ -35,6 +35,7 @@ struct GameExtrasSheet: View {
                             return error.reason
                         }
                     })
+                LogList(folder: game.logFolder)
                 Section {
                     Toggle(isOn: $padOn) {
                         Text(.movementPadSetting)

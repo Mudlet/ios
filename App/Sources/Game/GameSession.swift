@@ -42,6 +42,9 @@ final class GameSession: IFrontend {
     private(set) var keyBindings: Set<KeyBinding> = []
     /// A script's sendCmdLine or a link's prompt: the line it puts on the input line, until shown
     var commandLineRequest: String?
+    /// The profile's log folder, where Mudlet writes its logs and replays: under the engine's `profiles` folder, as
+    /// Android finds it from the profile's name
+    let logFolder: URL
     /// The ways out of the player's room, for the Room exits pad while it shows (`watchRoomExits`); nil while not known
     /// or not watched
     private(set) var roomExits: Set<MovementKey>?
@@ -89,6 +92,7 @@ final class GameSession: IFrontend {
     init(name: String, engine: any IEngine, app: AppSettings, openGames: OpenGames? = nil) {
         self.name = name
         self.engine = engine
+        logFolder = LogFiles.folder(profiles: ReportCollector.profilesFolder, profile: name)
         self.openGames = openGames
         settings = ProfileSettings(name: name, engine: engine, app: app)
         mapModel = AppMapModel(engine: engine, profile: name)

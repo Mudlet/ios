@@ -22,6 +22,12 @@ public struct LogFile: Sendable, Hashable {
 public enum LogFiles {
     private static let extensions = [".html", ".txt"]
 
+    /// The log folder of the profile `profile` in the engine's `profiles` folder, as Android's `LogFiles.folder`: the
+    /// profile's own folder is its name unchanged, as `ProfileArchive.folder` and Mudlet name it
+    public static func folder(profiles: URL, profile: String) -> URL {
+        profiles.appendingPathComponent(profile, isDirectory: true).appendingPathComponent("log", isDirectory: true)
+    }
+
     /// The logs in `folder`, newest first; none for a folder there is not. Mudlet opens `errors.txt` in every profile,
     /// so an empty file is left out.
     public static func list(_ folder: URL) -> [LogFile] {
