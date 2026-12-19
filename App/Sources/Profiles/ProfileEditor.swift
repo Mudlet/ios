@@ -10,6 +10,7 @@ struct ProfileEditor: View {
     let original: Profile?
 
     @State private var profile: Profile
+    @State private var portText: String
     @State private var password = ""
     @State private var forgetPassword = false
     @State private var refusal: String?
@@ -20,6 +21,7 @@ struct ProfileEditor: View {
         self.engine = engine
         original = profile
         _profile = State(initialValue: profile ?? Profile())
+        _portText = State(initialValue: String((profile ?? Profile()).port))
     }
 
     private var nameProblem: String {
@@ -69,7 +71,9 @@ struct ProfileEditor: View {
                         Text(.editorHost)
                     }
                     LabeledContent {
-                        TextField(value: $profile.port, format: .number.grouping(.never)) { Text(.editorPort) }
+                        // As text, read into the port as it is typed: a number field writes its value back only as
+                        // the edit commits, which a Return in it need not wait for
+                        TextField(text: $portText) { Text(.editorPort) }
                             .keyboardType(.numberPad)
                     } label: {
                         Text(.editorPort)
@@ -151,17 +155,18 @@ struct ProfileEditor: View {
                 }
             }
             // Return in a field saves, as Save would, or says why it cannot: the footer is read only when swiped to,
-            // and said as the player types it would cut into each letter's echo. A turn later, as the port's field
-            // writes its number back only as the same Return commits it
+            // and said as the player types it would cut into each letter's echo. Said over what VoiceOver reads as
+            // the keyboard goes
             .onSubmit {
-                Task {
-                    if let saveProblem {
-                        AccessibilityNotification.Announcement(saveProblem).post()
-                    } else {
-                        save()
-                    }
+                if let saveProblem {
+                    var spoken = AttributedString(saveProblem)
+                    spoken.accessibilitySpeechAnnouncementPriority = .high
+                    AccessibilityNotification.Announcement(spoken).post()
+                } else {
+                    save()
                 }
             }
+            .onChange(of: portText) { profile.port = Int(portText.trimmingCharacters(in: .whitespaces)) ?? 0 }
             .refusalAlert($refusal)
             .confirmationDialog(
                 Text(.profileDeleteQuestion(profile.name)), isPresented: $askingDelete, titleVisibility: .visible
