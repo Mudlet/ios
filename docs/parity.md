@@ -65,6 +65,7 @@ Status is "not started", "in progress", "done" or "not on iOS" (with why).
 | Profile list logic | `:app` `ui/profiles/` | not started | |
 | Which "new game text" notifications show while the app is away, and the notifications' names | `:protocol` `GameNotices.kt`, `:engine-service` `EngineNotifications.kt` (channels) | done: posting them is not started | 9e9427083c |
 | Input history | `:app` `ui/game/` | not started | |
+| Search bar state, mouse wheel and right click, the main console's links | `:protocol` `Mouse.kt`, `:app` `ui/game/ConsoleSearch.kt`, `ConsoleLinksClient` | done | 9e94270 |
 | Script library, Lua field, Variables view and error console logic | `:app` `ui/scripts/ScriptTree.kt`, `LuaEditing.kt`, `ScriptItemsClient.kt`, `VariablesClient.kt`, `ErrorConsoleClient.kt`, `:protocol` `Variables.kt` | done | 9e94270 |
 
 ## Features (Android's `docs/plan.md` lanes)
@@ -73,7 +74,7 @@ Status is "not started", "in progress", "done" or "not on iOS" (with why).
 |---|---|
 | Main console, links, lines changed after shown | not started |
 | Profiles: list, editor, backup, move to and from desktop | not started |
-| Copy, search, timestamps, lag | not started |
+| Copy, search, timestamps, lag | in progress: the logic is in `Packages/MudletCore/Sources/MudletCore/Input`; the screens are not started |
 | Hardware keyboards and key bindings | not started |
 | Display and input settings | not started |
 | Sound, music, text to speech | not started |

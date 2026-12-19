@@ -386,3 +386,16 @@ the settings parts of its `ProfileSession` (Android's `docs/architecture.md`, "S
   why not; one Mudlet reads only as the game connects (`AppSetting.readAsItConnects`) sets
   `settingAwaitsConnection` while connected. `AppSettings.setForEveryGame` changes one for the games to come and each
   open one.
+
+## The game's text: what the player does to it
+
+`Packages/MudletCore/Sources/MudletCore/Input` holds, beside the console's own logic above, what the player's
+search, mouse and links do, ported from Android's `:protocol` and `ui/game/` (Android's "The
+main console's links", "A mouse on the text" and "Searching the game's text"):
+
+- `ConsoleSearch` is the search bar's state over `ScrollbackSearch`: the query, the line last found, and whether the
+  last step found nothing more that way.
+- `ConsoleWheel` turns a wheel's or a trackpad's scroll into rows, and `RightClick` says what a right click on the
+  text does, as desktop's console.
+- `MainConsoleLinks` keeps what `IEngine.link(window:id:)` last said of each link the main console shows, asks again
+  after `linksChanged`, and follows them; the engine answers at once, so there is nothing pending.
