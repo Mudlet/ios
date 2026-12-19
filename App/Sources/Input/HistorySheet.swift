@@ -13,6 +13,7 @@ struct HistorySheet: View {
     let onSend: (String) -> Void
 
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.dynamicTypeSize) private var typeSize
     @State private var query = ""
     @State private var searching = true
     @State private var full = false
@@ -87,7 +88,7 @@ struct HistorySheet: View {
                 dismiss()
             } label: {
                 Text(verbatim: command)
-                    .lineLimit(2)
+                    .lineLimit(typeSize.isAccessibilitySize ? nil : 2)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .contentShape(Rectangle())
             }

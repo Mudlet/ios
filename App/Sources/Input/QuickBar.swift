@@ -7,6 +7,7 @@ struct QuickBar<Leading: View>: View {
     let pinned: [String]
     let onSend: (String) -> Void
     @ViewBuilder var leading: Leading
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
         HStack(spacing: 8) {
@@ -18,10 +19,12 @@ struct QuickBar<Leading: View>: View {
                             Button {
                                 onSend(command)
                             } label: {
+                                // At the accessibility sizes a command wraps in a wider button, or it would be cut
+                                // to a letter or two
                                 Text(verbatim: command)
-                                    .lineLimit(1)
+                                    .lineLimit(typeSize.isAccessibilitySize ? 3 : 1)
                                     .truncationMode(.tail)
-                                    .frame(maxWidth: 160)
+                                    .frame(maxWidth: typeSize.isAccessibilitySize ? 280 : 160)
                                     .frame(minHeight: 44)
                             }
                             .buttonStyle(.bordered)
