@@ -13,6 +13,7 @@ Coding agents' instructions are in [`docs/ai-instructions.md`](docs/ai-instructi
 | `App/Resources/` | `Localizable.xcstrings`, the app's text; `Assets.xcassets`, the app icon ([`docs/app-icon.md`](docs/app-icon.md)) and the accent colour; `Games/`, the games the profile list offers ([`docs/listed-games.md`](docs/listed-games.md)); `PrivacyInfo.xcprivacy`, the privacy manifest, and `InfoPlist.xcstrings`, the system's questions' text ([`docs/release.md`](docs/release.md)) |
 | `App/Tests/` | The unit tests (Swift Testing), run in the app |
 | `App/UITests/` | The UI tests (XCTest): each screen in the largest text size, double-length strings and right to left, with an accessibility audit and a screenshot |
+| `App/Sources/Debug/` | Debug builds only: `UITestScreens`, the screens a UI test opens by name with `-uiTestScreen <name>`, over a fake engine with one game connected |
 | `App/Scripts/` | `lint.sh` and what it runs: `check-strings.py` with its tests; `ci-test.sh`, which runs the tests on one simulator as CI does; `copy-android-games.sh`, which copies the games the profile list offers from Mudlet/android; `import-android-translations.py` with its tests, which fills the app's text with Mudlet/android's translations of the same English; `build-ipa.sh`, the unsigned `.ipa` to sideload |
 | `.github/workflows/app.yml` | The app's CI: the lint on Linux, the build and the tests on an iPhone simulator on macOS (on `main` and by hand only, while the macOS queue is long), and on an iPad one while its `IPAD_TESTS` is `"true"`, and, on `main`, the unsigned `.ipa` |
 | `docs/` | [`ai-instructions.md`](docs/ai-instructions.md), [`divergences.md`](docs/divergences.md) (where the app differs from Mudlet desktop on purpose), [`app-icon.md`](docs/app-icon.md), [`listed-games.md`](docs/listed-games.md), [`release.md`](docs/release.md) (what a TestFlight or App Store release has, and what is still open) |
@@ -53,6 +54,12 @@ App/Scripts/ci-test.sh iphone "platform=iOS Simulator,name=iPhone 17,OS=26.5"
 App/Scripts/ci-test.sh ipad "platform=iOS Simulator,name=iPad (A16),OS=26.5"
 App/Scripts/lint.sh
 ```
+
+A screen nothing opens yet, or one deep in a flow, is reached in a UI test through `UITestScreens`: add one line to
+its `screens`, the screen's name and its view made from the fake engine and its connected game, then
+`try checkScreen(uiTestScreen: "<name>", ready: "<the start of a label on it>")` in `ScreensUITests` checks it as it is,
+at the largest text size, in double length and right to left, each audited and photographed. Reduce Motion and
+Increase Contrast cannot be set from a UI test, so those are checked by hand.
 
 CI runs the iPad's tests only while `IPAD_TESTS` in `app.yml` is `"true"`; while it is off, run them on a Mac before a
 change to a layout. CI uploads the screenshots as the `app-screenshots` artifact, so a pull request that changes a
