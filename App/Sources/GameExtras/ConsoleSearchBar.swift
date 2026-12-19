@@ -14,12 +14,22 @@ struct ConsoleSearchBar: View {
 
     @FocusState private var focused: Bool
     @State private var announced: LocalizedStringResource?
+    // A step since the query last changed: what it found stands, rather than the count of the lines that match
+    @State private var stepped = false
 
     var body: some View {
         HStack(spacing: 4) {
-            TextField(text: Binding(get: { search.query }, set: { search.queryChanged($0) })) {
+            TextField(
+                text: Binding(
+                    get: { search.query },
+                    set: {
+                        search.queryChanged($0)
+                        stepped = false
+                    })
+            ) {
                 Text(.searchField)
             }
+            .accessibilityLabel(Text(.searchField))
             .focused($focused)
             .textInputAutocapitalization(.never)
             .autocorrectionDisabled()
@@ -48,13 +58,14 @@ struct ConsoleSearchBar: View {
         .task(id: search.query) {
             // Once typing pauses
             try? await Task.sleep(for: .milliseconds(500))
-            guard !Task.isCancelled, !search.query.isEmpty else { return }
+            guard !Task.isCancelled, !stepped, !search.query.isEmpty else { return }
             say(.searchMatches(search.matchingLines(texts)))
         }
         .accessibilityIdentifier("consoleSearch")
     }
 
     private func step(up: Bool) {
+        stepped = true
         search.step(texts, linesAdded: linesAdded, up: up)
         if let found = search.found, !search.exhausted {
             onFound(found)
