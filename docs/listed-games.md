@@ -2,7 +2,9 @@
 
 Below the player's own games, under "More games", the profile list offers the games of Mudlet's connection dialog,
 each with its logo, name and the first paragraph of its description, in the game's own English, untranslated as on
-the desktop. A tap shows the whole description, the address and the game's links. A game the player has a profile for,
+the desktop. A tap saves a profile of the game's name, address and TLS choice and connects it, as on Android; its
+info button shows the whole description, the address and the game's links. The name is the desktop's own, so Mudlet
+treats the profile as that game, as it does one made from its connection dialog. A game the player has a profile for,
 of its name or at its address (any of its hosts, and its port), is left out (`ListedGames.offered`).
 
 A swipe on a game, or VoiceOver's Hide action, hides it: `HiddenGames` keeps its name in `UserDefaults` as

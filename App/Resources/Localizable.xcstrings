@@ -157,6 +157,132 @@
         }
       }
     },
+    "cancel" : {
+      "comment" : "The button that closes a sheet without saving",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "إلغاء"
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zrušit"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abbrechen"
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ακύρωση"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cancel"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cancelar"
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Peruuta"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Annuler"
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ביטול"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Annulla"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "취소"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Annuleren"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Anuluj"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cancelar"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cancelar"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Отменить"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Avbryt"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "İptal"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "取消"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "取消"
+          }
+        }
+      }
+    },
     "close" : {
       "comment" : "The button that closes a sheet, such as a known game's details",
       "extractionState" : "manual",
@@ -213,6 +339,150 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Needs attention. %@"
+          }
+        }
+      }
+    },
+    "editorAutoReconnect" : {
+      "comment" : "The profile editor's switch: Mudlet connects again by itself when the game's connection drops",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reconnect automatically"
+          }
+        }
+      }
+    },
+    "editorCharacter" : {
+      "comment" : "The profile editor's field for the character name Mudlet logs in with",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Character"
+          }
+        }
+      }
+    },
+    "editorForgetPassword" : {
+      "comment" : "The profile editor's button that removes the stored password once the game is saved",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Forget password"
+          }
+        }
+      }
+    },
+    "editorHost" : {
+      "comment" : "The profile editor's field for the game's host name or IP address",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Address"
+          }
+        }
+      }
+    },
+    "editorHostPrompt" : {
+      "comment" : "The hint in the empty address field: the form of a host name",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "game.example.com"
+          }
+        }
+      }
+    },
+    "editorLoginSection" : {
+      "comment" : "The heading of the profile editor's character name and password, which Mudlet sends to log in",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Log in automatically"
+          }
+        }
+      }
+    },
+    "editorName" : {
+      "comment" : "The profile editor's field for a new game's name, which cannot be changed later",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Name"
+          }
+        }
+      }
+    },
+    "editorNewTitle" : {
+      "comment" : "The title of the profile editor for a game the player adds",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "New game"
+          }
+        }
+      }
+    },
+    "editorPassword" : {
+      "comment" : "The profile editor's field for the password Mudlet logs in with; it is stored on this device only, and never shown",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Password"
+          }
+        }
+      }
+    },
+    "editorPasswordStored" : {
+      "comment" : "Under the empty password field when a password is already stored for this game (it is never shown)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A password is stored for this game. Type a new one to replace it."
+          }
+        }
+      }
+    },
+    "editorPort" : {
+      "comment" : "The profile editor's field for the game's port number",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Port"
+          }
+        }
+      }
+    },
+    "editorTls" : {
+      "comment" : "The profile editor's switch that encrypts the connection to the game",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Secure connection (TLS)"
           }
         }
       }
@@ -361,6 +631,18 @@
         }
       }
     },
+    "gameInput" : {
+      "comment" : "The game screen's input line while it is empty: what the player types is sent to the game",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Command"
+          }
+        }
+      }
+    },
     "listedGameAddress" : {
       "comment" : "The heading of a known game's address (host name and port) in its details",
       "extractionState" : "manual",
@@ -393,6 +675,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Hide"
+          }
+        }
+      }
+    },
+    "listedGameInfo" : {
+      "comment" : "VoiceOver's label for the button beside one of Mudlet's known games that opens what the game is: its description and website; %@ is the game's name",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "About %@"
           }
         }
       }
@@ -741,6 +1035,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "More games"
+          }
+        }
+      }
+    },
+    "ok" : {
+      "comment" : "The button that closes an alert",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "OK"
           }
         }
       }
@@ -1129,6 +1435,78 @@
         }
       }
     },
+    "profileAdd" : {
+      "comment" : "The profile list's button that opens the editor for a new game",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add a game"
+          }
+        }
+      }
+    },
+    "profileDelete" : {
+      "comment" : "The action, and the editor's button, that deletes one of the player's games",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Delete"
+          }
+        }
+      }
+    },
+    "profileDeleteMessage" : {
+      "comment" : "Under the question before a game is deleted",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Its scripts, settings, map and stored password are deleted with it."
+          }
+        }
+      }
+    },
+    "profileDeleteQuestion" : {
+      "comment" : "The question before a game is deleted; %@ is its name",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Delete %@?"
+          }
+        }
+      }
+    },
+    "profileDeleteWhileOpen" : {
+      "comment" : "Under the editor's Delete button while the game is open, when Delete is off",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Close the game before deleting it."
+          }
+        }
+      }
+    },
+    "profileEdit" : {
+      "comment" : "The action on one of the player's games in the profile list that opens its editor",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Edit"
+          }
+        }
+      }
+    },
     "profilesEmpty" : {
       "comment" : "The profile list's text while the player has no games of their own yet, above the games Mudlet knows (More games), as on the app's first start. Written for players who have never played a MUD",
       "extractionState" : "manual",
@@ -1149,6 +1527,30 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Profiles"
+          }
+        }
+      }
+    },
+    "profilesYours" : {
+      "comment" : "The heading of the player's own games in the profile list, above More games",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your games"
+          }
+        }
+      }
+    },
+    "refusalTitle" : {
+      "comment" : "The title of the alert that shows why Mudlet refused something, as when a game of that name already exists; the reason under it is in English",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mudlet could not do that"
           }
         }
       }
@@ -1269,6 +1671,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Walk here"
+          }
+        }
+      }
+    },
+    "save" : {
+      "comment" : "The profile editor's button that saves the game",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Save"
           }
         }
       }

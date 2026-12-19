@@ -1,3 +1,4 @@
+import MudletCore
 import SwiftUI
 
 @main
@@ -9,6 +10,7 @@ struct MudletApp: App {
                 let domain = Bundle.main.bundleIdentifier
             {
                 UserDefaults.standard.removePersistentDomain(forName: domain)
+                PasswordStore(items: KeychainSecrets()).forgetAll()
             }
         #endif
     }

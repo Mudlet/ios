@@ -9,7 +9,7 @@ Coding agents' instructions are in [`docs/ai-instructions.md`](docs/ai-instructi
 | Where | What |
 |---|---|
 | `project.yml` | XcodeGen's spec for `Mudlet.xcodeproj`: the app, which depends on the local `Packages/MudletCore`, its unit tests and its UI tests, and the `Mudlet` scheme. The project is generated, never committed |
-| `App/Sources/` | The app: SwiftUI, iPhone and iPad, iOS 18 and later (Qt 6.12's floor: "Support the oldest iOS" in `docs/ai-instructions.md`). `Profiles/`: the profile list, the games it offers and the hidden games |
+| `App/Sources/` | The app: SwiftUI, iPhone and iPad, iOS 18 and later (Qt 6.12's floor: "Support the oldest iOS" in `docs/ai-instructions.md`). `Engine/`: `AppEngine`, the app's side of the engine; `Profiles/`: the profile list and editor, the games it offers and the hidden games; `Game/`: the game screen ([`docs/architecture.md`](docs/architecture.md), "The app") |
 | `App/Resources/` | `Localizable.xcstrings`, the app's text; `Assets.xcassets`, the app icon ([`docs/app-icon.md`](docs/app-icon.md)) and the accent colour; `Games/`, the games the profile list offers ([`docs/listed-games.md`](docs/listed-games.md)); `PrivacyInfo.xcprivacy`, the privacy manifest, and `InfoPlist.xcstrings`, the system's questions' text ([`docs/release.md`](docs/release.md)) |
 | `App/Tests/` | The unit tests (Swift Testing), run in the app |
 | `App/UITests/` | The UI tests (XCTest): each screen in the largest text size, double-length strings and right to left, with an accessibility audit and a screenshot |
