@@ -75,13 +75,12 @@ struct MapCanvas: View {
             .environment(\.layoutDirection, .leftToRight)
             .clipped()
             .contentShape(Rectangle())
-            // A finger set down stops a glide at once, as a scroll view's does, before it moves or lifts
-            .simultaneousGesture(DragGesture(minimumDistance: 0).onChanged { _ in stopGlide() })
             .gesture(moves(fit))
             .simultaneousGesture(taps(fit))
             .modifier(MapAccessibility(model: model, fit: fit))
             .gesture(
                 MapScroll { dx, dy in
+                    stopGlide()
                     pan(dx: dx, dy: dy, fit)
                 } onEnd: {
                     model.flushMoves()
@@ -248,7 +247,8 @@ struct MapCanvas: View {
             do {
                 try await Task.sleep(for: .milliseconds(16))
             } catch {
-                // Stopped by a touch, whose own moves send what this one moved
+                // Stopped by a touch, which may move nothing to send what this one moved
+                model.flushMoves()
                 return
             }
             guard model.requests == requests else { break }
