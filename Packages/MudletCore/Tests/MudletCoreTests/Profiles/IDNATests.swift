@@ -200,7 +200,12 @@ struct IDNATests {
         #expect(IDNA.toASCII("_") == "_")
         #expect(IDNA.toASCII("bü_cher.example") == "xn--b_cher-3ya.example")
         #expect(IDNA.toASCII("_ü.example") == "xn--_-eha.example")
-        #expect(IDNA.toASCII("my\u{FF3F}game.example") == "my_game.example", "a fullwidth low line, as Qt maps it")
+        // UTS #46's IdnaMappingTable maps these to "_", as NFKC does
+        for lowLine: Unicode.Scalar in ["\u{FF3F}", "\u{FE33}", "\u{FE34}", "\u{FE4D}", "\u{FE4E}", "\u{FE4F}"] {
+            let hex = String(lowLine.value, radix: 16)
+            #expect(IDNA.toASCII("my\(lowLine)game.example") == "my_game.example", "U+\(hex)")
+        }
+        #expect(IDNA.toASCII("my\u{2017}game.example") == nil, "a double low line is a space and a mark")
     }
 
     @Test func refusesWhatIsNoLetterDigitHyphenOrUnderscoreOrAHyphenAtAnEnd() {
