@@ -460,6 +460,8 @@ import ZIPFoundation
             return
         }
         #expect(contents.name == "Q\(prepend)")
+        // What check takes, unpack takes too: a folder whose name starts with a combining mark
+        _ = try unpacked(unpack(zip(("\(combining)P/", ""), ("\(combining)P/current/a.xml", "<MudletPackage/>"))))
     }
 
     private func unpacked(_ result: ProfileArchive.Unpacked) throws -> URL {

@@ -263,7 +263,10 @@ public enum ProfileArchive {
             var target: URL?
             if let root {
                 let resolved = root.appendingPathComponent(path).resolvingSymlinksInPath().standardizedFileURL
-                guard resolved.path.hasPrefix(root.path + "/") else { return .refused(.unsafePath, detail: name) }
+                // By scalar, as a combining mark after the slash would make it another Character
+                guard resolved.path.unicodeScalars.starts(with: (root.path + "/").unicodeScalars) else {
+                    return .refused(.unsafePath, detail: name)
+                }
                 target = resolved
             }
             // Two names that differ only in case are one file on a Mac or an iPhone
@@ -443,16 +446,17 @@ public enum ProfileArchive {
         // any offset puts it among times on one side of the change. It is squeezed into the last second before the
         // change, in order, so it stays after every DOS time before the change (two seconds apart) and before it. An
         // export writes them all as one DOS time again, as no clock here could have written them.
-        if local.dateComponents(fields, from: moment) != parts,
-            // A day back, as a zone can skip one whole (Samoa's 30 December 2011)
-            let change = timeZone.nextDaylightSavingTimeTransition(after: moment - 26 * 3600), change <= moment + 3600
-        {
-            let skip = TimeInterval(timeZone.secondsFromGMT(for: change) - timeZone.secondsFromGMT(for: change - 1))
-            var before = local
-            before.timeZone = TimeZone(secondsFromGMT: timeZone.secondsFromGMT(for: change - 1)) ?? timeZone
-            let start = before.dateComponents(fields, from: change)
-            let into = (utc.date(from: parts) ?? wallClock).timeIntervalSince(utc.date(from: start) ?? wallClock)
-            return change - 1 + max(0, min(into, skip - 1)) / skip
+        if local.dateComponents(fields, from: moment) != parts {
+            // The change whose gap holds the wall clock, among those two days either side, as a zone can skip a whole
+            // day (Samoa's 30 December 2011) and a calendar can resolve a skipped time either side of it
+            var from = moment - 2 * 86_400
+            while let change = timeZone.nextDaylightSavingTimeTransition(after: from), change <= moment + 2 * 86_400 {
+                let old = timeZone.secondsFromGMT(for: change - 1)
+                let skip = TimeInterval(timeZone.secondsFromGMT(for: change) - old)
+                let into = wallClock.timeIntervalSince(change + TimeInterval(old))
+                if skip > 0 && into >= 0 && into < skip { return change - 1 + into / skip }
+                from = change
+            }
         }
         return moment
     }
