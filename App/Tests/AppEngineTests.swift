@@ -101,4 +101,14 @@ struct AppEngineTests {
         #expect(engine.openGames.front == "Beta")
         #expect(control.front == "Beta")
     }
+
+    @Test func aGameOpenedIsTheEnginesFront_thoughTheEngineTellsOfItLater() throws {
+        let engine = try makeEngine()
+        let control = try #require(engine.control as? FakeEngineControl)
+        try engine.save(Profile(name: "Alpha", host: "fake.example", port: 4001), password: nil)
+        // As the live engine does, from its queue: the open returns before the host hears of the game
+        control.host = nil
+        #expect(try engine.connect("Alpha") == nil)
+        #expect(control.front == "Alpha")
+    }
 }

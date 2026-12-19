@@ -76,10 +76,11 @@ final class AppEngine: IEngineHost {
             game: (try? passwords.password(name)) ?? "",
             proxy: (try? passwords.password(name, .proxy)) ?? "")
         try control.openProfile(name, passwords: stored, connect: true, alongside: true)
+        // The engine may tell of the game only later, from its queue, and the open makes it the front all the same
+        control.setFront(name)
+        openGames.setFront(name)
         refresh()
-        guard let game = game(name) else { return nil }
-        setFront(game.name)
-        return game
+        return game(name)
     }
 
     /// Brings the open game to the front, in the switcher and in the engine; false when it is not open.

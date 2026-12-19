@@ -3,8 +3,9 @@ import SwiftUI
 
 /// The app's navigation, one split view whatever the width: in a regular width the list beside the game it opened, the
 /// game given the room; on an iPhone, or an iPad window as narrow as one, the list with the game pushed over it. Its
-/// one state, the game in front, survives a window resized across the two. A switch between the open games shows the
-/// game in place of the one shown, the way the list opens one.
+/// one state, the game in front, survives a window resized across the two, and follows the engine's front game
+/// (`OpenGames.front`), so the title above it, which is that game's, and the console under it are one game's. A switch
+/// between the open games shows the game in place of the one shown, the way the list opens one.
 struct RootView: View {
     @State private var engine = AppEngine.make()
     @State private var games = ListedGames.load()
@@ -50,8 +51,8 @@ struct RootView: View {
                 },
                 arrival: arrival, arrived: { arrival = nil })
         )
-        .onChange(of: engine.openGames.games.map(\.name)) { _, open in
-            showAnotherIfClosed(open)
+        .onChange(of: engine.openGames.front) { _, next in
+            follow(next)
         }
         .onChange(of: scenePhase, initial: true) {
             // Inactive, as under the app switcher, still shows the game, so its lines count as seen
@@ -64,11 +65,11 @@ struct RootView: View {
         compactColumn = .detail
     }
 
-    /// Once the game shown has closed, shows the one the engine brought to the front, or the list when none is open
-    private func showAnotherIfClosed(_ open: [String]) {
-        guard let shown = front, !open.contains(shown) else { return }
-        if let next = engine.openGames.front {
-            showGame(next)
+    /// Shows the game the engine has in front, which a close or the engine's own open may move, in the column shown;
+    /// the list once none is open
+    private func follow(_ next: String?) {
+        if let next {
+            front = next
         } else {
             front = nil
             compactColumn = .sidebar

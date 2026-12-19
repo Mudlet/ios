@@ -144,7 +144,7 @@ struct GameView: View {
                     searching = true
                     searchFocusRequests += 1
                 },
-                games: engine.openGames.games.map(\.name), showGames: { showingGames = true }, switchTo: switchTo)
+                games: engine.openGames.names, showGames: { showingGames = true }, switchTo: switchTo)
         )
         .sheet(isPresented: $extrasShown) { GameExtrasSheet(game: game) }
         .onDisappear { game.announcer = nil }
@@ -197,7 +197,7 @@ struct GameView: View {
 
     /// Brings an open game to the front from the keyboard, its title coming in from the side the swipe would bring it
     private func switchTo(_ name: String) {
-        let games = engine.openGames.games.map(\.name)
+        let games = engine.openGames.names
         guard name != game.name, let at = games.firstIndex(of: name), let from = games.firstIndex(of: game.name) else {
             return
         }

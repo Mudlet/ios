@@ -24,6 +24,7 @@ struct GameSwitcherTitle: View {
     @State private var dragged: Double?
     /// Whether a finger drags, which the system may take away with no end to the drag, as for its own gestures
     @GestureState private var dragging = false
+    /// The name's width, which a drag's points are a share of
     @State private var width = 1.0
 
     /// A drag this fast as the finger lifts is a fling, however short, as on Android
@@ -70,11 +71,6 @@ struct GameSwitcherTitle: View {
             .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
             .accessibilityShowsLargeContentViewer {
                 Text(verbatim: front.name)
-            }
-            .onGeometryChange(for: Double.self) {
-                Double($0.size.width)
-            } action: {
-                width = max($0, 1)
             }
             .highPriorityGesture(drag(sides))
             .onChange(of: dragging) {
@@ -134,6 +130,12 @@ struct GameSwitcherTitle: View {
         return Text(verbatim: name)
             .font(.headline)
             .lineLimit(1)
+            // The drag moves the name by its own width, as its offset below does
+            .onGeometryChange(for: Double.self) {
+                Double($0.size.width)
+            } action: {
+                width = max($0, 1)
+            }
             .visualEffect { [slide] content, proxy in
                 content.offset(x: CGFloat(slide) * proxy.size.width)
             }

@@ -22,6 +22,17 @@ import Testing
         #expect(open.game("Achaea")?.state == .loaded)
     }
 
+    @Test func theNamesFollowTheGamesAsTheyOpenAndClose() {
+        #expect(open.names == ["Achaea", "Aardwolf", "Discworld"])
+        open.opened("Achaea", state: .loaded)
+        open.line("Aardwolf", text: "You are hungry.", isPrompt: false)
+        #expect(open.names == ["Achaea", "Aardwolf", "Discworld"])
+        open.closed("Aardwolf")
+        #expect(open.names == ["Achaea", "Discworld"])
+        open.opened("Imperian", state: .starting)
+        #expect(open.names == open.games.map(\.name))
+    }
+
     @Test func aRestoredGameTakesTheFrontOnlyWhenNoneHasIt() {
         let restored = OpenGames(appActive: false)
         restored.opened("Achaea", state: .restoring)

@@ -733,8 +733,9 @@ is active for it unless in the background, as `AwayFromScreen` counts an inactiv
 
 The switcher (`App/Sources/Games`, Android's `docs/multi-profile.md`, "The switcher") switches through RootView's
 `GameNavigation`, in the environment: the way the profile list opens a game, so a switch shows the game beside the list
-in a regular width and in place of the game pushed over it, with no push, in a compact one. When the game shown
-closes, RootView shows the engine's new front game, or the list once none is open.
+in a regular width and in place of the game pushed over it, with no push, in a compact one. The game shown follows
+`OpenGames.front`, whose title the game screen shows: when the game shown closes, RootView shows the engine's new front
+game in the same column, or the list once none is open.
 
 `App/Sources/Games` shows them, as Android's `GameSheet` and `GameTitle` do.
 
