@@ -322,7 +322,8 @@ struct GameView: View {
         }
         .sheet(isPresented: $extrasShown) { GameExtrasSheet(game: game) }
         .aboutScreen(isPresented: $aboutShown, engine: engine)
-        .focusedSceneValue(\.openAbout, presenting ? nil : { aboutShown = true })
+        // Not nil while covered, which would leave the key to the profile list's, whose About cannot show over this
+        .focusedSceneValue(\.openAbout, presenting ? {} : { aboutShown = true })
         .sheet(isPresented: $selectingLines) { SelectLinesSheet(game: game) }
         .onDisappear { game.setAnnouncer(nil, screen: screen) }
         .alert(
@@ -383,7 +384,7 @@ struct GameView: View {
 
     private var presenting: Bool {
         scriptsShown || extrasShown || aboutShown || selectingLines || filesPicking || settingsShown
-            || refusal != nil || game.secureOffered || game.refusedCertificate != nil
+            || refusal != nil || game.secureOffered || game.refusedCertificate != nil || navigation.covered
     }
 
     /// Brings an open game to the front from the keyboard, its title coming in from the side the swipe would bring it

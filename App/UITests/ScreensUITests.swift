@@ -57,12 +57,15 @@ final class ScreensUITests: UITestCase {
         app.typeKey("e", modifierFlags: .command)
         let triggers = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Triggers")).firstMatch
         XCTAssertTrue(triggers.waitForExistence(timeout: 10), "the library's kinds")
-        // The game's menu is not there behind the library: a second Command-E leaves it as it is
-        app.typeKey("e", modifierFlags: .command)
-        XCTAssertTrue(triggers.exists)
+        // Help's key does nothing behind the library: About cannot show over it, nor come once it has gone
+        app.typeKey("?", modifierFlags: .command)
+        XCTAssertFalse(app.navigationBars["Help and about"].waitForExistence(timeout: 2))
         app.typeKey(.escape, modifierFlags: [])
         XCTAssertTrue(triggers.waitForNonExistence(timeout: 10), "Escape is the library's Done")
         XCTAssertTrue(scripts.waitForExistence(timeout: 10), "back on the game screen")
+        XCTAssertFalse(app.navigationBars["Help and about"].waitForExistence(timeout: 2))
+        scripts.tap()
+        XCTAssertTrue(triggers.waitForExistence(timeout: 10), "the button opens the library again")
     }
 
     @MainActor
