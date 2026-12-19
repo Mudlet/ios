@@ -1339,9 +1339,11 @@ popovers are: it takes the keyboard's focus, a tap elsewhere only hides it, and 
 a control the player is not typing at; before a callout points at a control on the game screen, where the input line
 has the keyboard, it becomes an overlay anchored to the control that takes neither focus nor Return.
 
-The game screen's tour (`App/Sources/Notices/GameTour.swift`) is desktop Mudlet's, as Android's `GameTourHost`: the
-game screen takes `.gameTour(held:)`, held while a launch notice asks something more urgent, and marks the controls
-its steps point at with `.tourTarget(_:)`: the console, the input line, the scripts button and the menu with Settings.
-A card per step sits at the other end of the screen from the control, which is lit through the dimmed screen and
-takes neither touches nor keys; VoiceOver reads the card alone, moving to each step's title. It shows once (`GameTourShown`), and again after Help's Take a UI tour
-(`GameTourShown.takeAgain()`). Its UI tests show it over stand-ins (`-noticesGallery tour`).
+The game screen's tour (`App/Sources/Notices/GameTour.swift`) is desktop Mudlet's, as Android's `GameTourHost`: a screen
+takes `.gameTour(held:)`, held while something more urgent shows, and marks the controls its steps point at with
+`.tourTarget(_:)`: the console, the input line, the scripts button and the menu with Settings. A card per step sits at
+the other end of the screen from the control, which is lit through the dimmed screen; the screen under it takes neither
+touches nor keys, and VoiceOver reads the card alone, moving to each step's title. It shows once (`GameTourShown`), and
+again after `GameTourShown.takeAgain()`. Only the notices gallery wears it so far, for its UI tests (`-noticesGallery
+tour`): the game screen is to take it and mark its controls, and Help and about to have Take a UI tour call
+`takeAgain()`, as Android's does; until then the last step's pointer to that button names one still to come.

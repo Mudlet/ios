@@ -43,6 +43,36 @@ final class GameTourUITests: XCTestCase {
     }
 
     @MainActor
+    func testTheKeysReturnLeftArrowAndEscape() throws {
+        let app = launch(["-resetForUITests", "YES"])
+        XCTAssertTrue(app.staticTexts[titles[0]].waitForExistence(timeout: 30))
+        app.typeKey(.return, modifierFlags: [])
+        XCTAssertTrue(app.staticTexts[titles[1]].waitForExistence(timeout: 10))
+        app.typeKey(.leftArrow, modifierFlags: [])
+        XCTAssertTrue(app.staticTexts[titles[0]].waitForExistence(timeout: 10))
+        for title in titles.dropFirst() {
+            app.typeKey(.return, modifierFlags: [])
+            XCTAssertTrue(app.staticTexts[title].waitForExistence(timeout: 10), title)
+        }
+        // The last step's Escape finishes, where Skip tour is not
+        app.typeKey(.escape, modifierFlags: [])
+        XCTAssertTrue(app.staticTexts[titles[titles.count - 1]].waitForNonExistence(timeout: 10))
+    }
+
+    @MainActor
+    func testATourSkippedPartwayDoesNotComeBack() throws {
+        let app = launch(["-resetForUITests", "YES"])
+        XCTAssertTrue(app.buttons["Next"].waitForExistence(timeout: 30))
+        app.buttons["Next"].tap()
+        app.buttons["Skip tour"].tap()
+        XCTAssertTrue(app.staticTexts[titles[1]].waitForNonExistence(timeout: 10))
+        app.terminate()
+        let again = launch(["-appRun", "ended"])
+        XCTAssertTrue(again.staticTexts["look"].waitForExistence(timeout: 30))
+        XCTAssertFalse(again.staticTexts[titles[0]].waitForExistence(timeout: 5))
+    }
+
+    @MainActor
     func testAStepAtTheLargestTextSize() throws {
         let app = launch([
             "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL", "-resetForUITests",
@@ -63,7 +93,8 @@ final class GameTourUITests: XCTestCase {
         let next = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Next")).firstMatch
         XCTAssertTrue(next.waitForExistence(timeout: 30))
         next.tap()
-        sleep(1)
+        let second = app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", titles[1])).firstMatch
+        XCTAssertTrue(second.waitForExistence(timeout: 10))
         try check(app, named: "tour-double-length-right-to-left")
     }
 

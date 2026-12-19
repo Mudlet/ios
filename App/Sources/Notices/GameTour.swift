@@ -42,18 +42,16 @@ enum TourStep: Int, CaseIterable {
     }
 }
 
-/// Whether the game screen's tour is still to show: once, the first time the game screen does, and again after Help's
-/// "Take a UI tour" (`takeAgain`). Kept in `UserDefaults` under Android's key, `gameTourShown`: the player's data. A UI
-/// test's run (`-resetForUITests YES`) starts with it due.
+/// Whether the game screen's tour is still to show: until it starts (`started`), and again after `takeAgain`, which
+/// Help's "Take a UI tour" is to call, as Android's does. Kept in `UserDefaults` under Android's key, `gameTourShown`:
+/// the player's data. A UI test's run (`-resetForUITests YES`) starts with it due, as `MudletApp` clears the defaults.
 @MainActor
 struct GameTourShown {
     static let key = "gameTourShown"
 
     let defaults: UserDefaults
 
-    var due: Bool {
-        !defaults.bool(forKey: Self.key) || defaults.bool(forKey: "resetForUITests")
-    }
+    var due: Bool { !defaults.bool(forKey: Self.key) }
 
     func started() { defaults.set(true, forKey: Self.key) }
 
@@ -77,8 +75,8 @@ extension View {
     /// The game screen with its tour over it while the tour is due (`GameTourShown`): a card per step, as desktop's
     /// tour has, at the other end of the screen from the control the step is about, which is lit through the dimmed
     /// screen. It waits while held, or while `calloutsHeld` is set above it, as a launch notice does, for something
-    /// more urgent over the screen to be answered. It is marked shown as it
-    /// starts, as desktop's is, so leaving it partway does not bring it back. While it shows, VoiceOver reads the card
+    /// more urgent over the screen to be answered. It is marked shown as it starts, as desktop's is, so leaving it
+    /// partway does not bring it back. While it shows, VoiceOver reads the card
     /// alone, and each step once as it comes. Feature callouts wait while it shows or is held.
     func gameTour(held: Bool, shown: GameTourShown = GameTourShown(defaults: .standard)) -> some View {
         modifier(GameTourHost(held: held, shown: shown))
@@ -92,7 +90,8 @@ private struct GameTourHost: ViewModifier {
     // Held for whatever holds the callouts over the whole app, such as a launch notice
     @Environment(\.calloutsHeld) private var heldAbove
 
-    @SceneStorage("gameTourStep") private var step = -1
+    // Not kept with the scene: a tour left partway ends, as desktop's does, and is marked shown as it starts
+    @State private var step = -1
 
     private var showing: TourStep? { TourStep(rawValue: step) }
 
@@ -223,8 +222,15 @@ private struct TourCard: View {
             Text(last ? LocalizedStringResource.tourFinish : .tourNext)
         }
         .buttonStyle(.borderedProminent)
-        // Return goes on; on the last step, where Skip tour is not, Escape finishes too
-        .keyboardShortcut(last ? .cancelAction : .defaultAction)
+        .keyboardShortcut(.defaultAction)
+        if last {
+            // Escape finishes too where Skip tour, which has it on the other steps, is not; a key alone, for the keyboard
+            Button(action: onClose) { EmptyView() }
+                .keyboardShortcut(.cancelAction)
+                .frame(width: 0, height: 0)
+                .opacity(0)
+                .accessibilityHidden(true)
+        }
     }
 
     /// How tall the card may be: the room on its side of the spotlight, or, where the spotlight leaves little, as a

@@ -23,13 +23,6 @@ import Testing
         #expect(shown.due)
     }
 
-    @Test func dueOnEachUITestsRun() {
-        let shown = GameTourShown(defaults: defaults)
-        shown.started()
-        defaults.set(true, forKey: "resetForUITests")
-        #expect(shown.due)
-    }
-
     @Test func theStepsAreDesktopsInItsOrder() {
         #expect(TourStep.allCases.map(\.target) == [nil, .console, .inputLine, .scripts, .settings, nil])
     }

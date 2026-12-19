@@ -146,7 +146,7 @@ release) becomes a skill of its own, added to this list.
     `callout:<id>:shown` (an `Int`, the times it appeared), each `id` a `Feature`'s raw value (`gameSwitching`).
     Android's keys.
   - The game screen's tour (`GameTourShown`): `UserDefaults` key `gameTourShown`, a `Bool`, whether it has shown since
-    the app was installed or Take a UI tour last asked for it. Android's key.
+    the app was installed or `takeAgain()` last cleared it. Android's key.
   - `UserDefaults.standard`: each `AppSetting` by its key, which is Android's (`theStoredNamesAreAndroidsAndUnchanged`
     lists them), holding a `Bool`, an `Int` (a colour as `0xRRGGBB`), a `String`, or for a `SettingChoice` its raw
     value, Android's constant name; and `gamesAwaitingDefaults`, the names of the games added in the app not yet given

@@ -20096,7 +20096,7 @@
       }
     },
     "tourDone" : {
-      "comment" : "The text of the tour's last step. \"Help and about\" and \"Take a UI tour\" name the screen and its button that show the tour again: keep them the same as theirs",
+      "comment" : "The text of the tour's last step. \"Help and about\" and \"Take a UI tour\" name the screen and its button that show the tour again, as on Android, where the button is (on iOS it is still to come): keep them the same as theirs",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
