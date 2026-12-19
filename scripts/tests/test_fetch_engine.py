@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """fetch-engine.sh against a made-up checkout and a gh that answers from fixtures: which Engine run's artifact it takes,
-its exit codes, and how it puts the XCFrameworks in Engine/Swift. Needs git, jq (which gh's --jq stands for here) and
-unzip.
+its exit codes, and how it puts the XCFrameworks in Engine/Swift and MudletEngineInfo.plist in Engine/Info. Needs git,
+jq (which gh's --jq stands for here) and unzip.
 
 usage: python3 scripts/tests/test_fetch_engine.py
 """
@@ -111,7 +111,7 @@ class FetchEngine(unittest.TestCase):
             for name in ("MudletBridge.h", "module.modulemap")}
 
     def run_at(self, run, sha, created, package="success", fork=False, path=".github/workflows/engine.yml",
-               branch="main", headers=None, layout=None, expired=False, job="package"):
+               branch="main", headers=None, layout=None, expired=False, job="package", info=True):
         """An Engine run at sha, its job job's conclusion, and its artifact, id run * 10"""
         self.artifacts.append({
             "id": run * 10, "expired": expired, "created_at": created,
@@ -121,15 +121,16 @@ class FetchEngine(unittest.TestCase):
         self.fixture(f"repos/Mudlet/ios/actions/runs/{run}", {"path": path, "created_at": created})
         self.fixture(f"repos/Mudlet/ios/actions/runs/{run}/jobs",
                      {"jobs": [{"name": "lint", "conclusion": "failure"}, {"name": job, "conclusion": package}]})
-        self.zip(run * 10, self.bridge(sha) if headers is None else headers, layout)
+        self.zip(run * 10, self.bridge(sha) if headers is None else headers, layout, info)
 
     def fixture(self, url, value):
         with open(os.path.join(self.fixtures, url.replace("/", "_") + ".json"), "w") as f:
             json.dump(value, f)
 
-    def zip(self, artifact, headers, layout=None):
-        """The artifact: every framework of Package.swift by name, or as layout lists them; "single" is
-        MudletEngineCore's folder's contents alone, as upload-artifact stores a single folder"""
+    def zip(self, artifact, headers, layout=None, info=True):
+        """The artifact: every framework of Package.swift by name, or as layout lists them, and unless info is False
+        MudletEngineInfo.plist, whose text is the artifact's id; "single" is MudletEngineCore's folder's contents alone,
+        as upload-artifact stores a single folder"""
         frameworks = layout or ["MudletEngineCore"] + FFMPEG
         path = os.path.join(self.fixtures, f"repos_Mudlet_ios_actions_artifacts_{artifact}_zip.zip")
         with zipfile.ZipFile(path, "w") as z:
@@ -142,6 +143,8 @@ class FetchEngine(unittest.TestCase):
                         z.writestr(f"{top}ios-arm64/Headers/{name}", text)
                 else:
                     z.writestr(f"{top}ios-arm64/{framework}.framework/{framework}", "")
+            if info and "single" not in frameworks:
+                z.writestr("MudletEngineInfo.plist", f"{artifact}\n")
 
     def fetch(self, *args, env=None):
         self.fixture("repos/Mudlet/ios/actions/artifacts", {"artifacts": self.artifacts})
@@ -157,7 +160,15 @@ class FetchEngine(unittest.TestCase):
         os.chmod(os.path.join(self.bin, tool), 0o755)
 
     def installed(self):
-        return sorted(name for name in os.listdir(self.dest) if not name.startswith(("Package", ".")))
+        return sorted(name for name in os.listdir(self.dest) if name.endswith(".xcframework"))
+
+    def info(self):
+        """MudletEngineInfo.plist's text in Engine/Info, or None"""
+        path = os.path.join(self.repo, "Engine", "Info", "MudletEngineInfo.plist")
+        if not os.path.exists(path):
+            return None
+        with open(path) as f:
+            return f.read().strip()
 
     def plist(self, framework="MudletEngineCore"):
         with open(os.path.join(self.dest, f"{framework}.xcframework", "Info.plist")) as f:
@@ -173,6 +184,20 @@ class FetchEngine(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(self.plist(), "20")
         self.assertEqual(self.installed(), sorted(f"{name}.xcframework" for name in ["MudletEngineCore"] + FFMPEG))
+        self.assertEqual(self.info(), "20")
+        self.assertIn("Engine/Info/MudletEngineInfo.plist", result.stdout)
+
+    def test_an_artifact_without_the_engine_info_leaves_none_from_an_older_engine(self):
+        self.run_at(1, self.new, "2026-01-01T00:00:00Z")
+        self.assertEqual(self.fetch().returncode, 0)
+        self.assertEqual(self.info(), "10")
+        self.run_at(2, self.new, "2026-01-02T00:00:00Z", info=False)
+        result = self.fetch()
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(self.plist(), "20")
+        self.assertIsNone(self.info())
+        self.assertIn("MudletEngineInfo.plist", result.stderr)
+        self.assertIn("xcodegen generate", result.stderr)
 
     def test_a_forks_run_of_a_branch_it_named_main_is_passed_over(self):
         self.run_at(1, self.new, "2026-01-01T00:00:00Z")
@@ -372,7 +397,19 @@ exec /bin/mv "$@"
         self.assertEqual(self.installed(), before)
         self.assertEqual(self.plist(), "10")
         self.assertEqual(self.plist("libswscale"), "10")
+        self.assertEqual(self.info(), "10")
         self.assertFalse([name for name in os.listdir(self.dest) if name.startswith(".fetch-engine")])
+
+    def test_engine_info_that_cannot_be_put_in_place_leaves_none(self):
+        self.run_at(1, self.new, "2026-01-01T00:00:00Z")
+        self.assertEqual(self.fetch().returncode, 0)
+        self.fake("mv", '[ "${*: -1}" = Engine/Info/ ] && exit 1\nexec "$REAL" "$@"\n')
+        self.run_at(2, self.new, "2026-01-02T00:00:00Z")
+        result = self.fetch()
+        self.assertEqual(result.returncode, 1, result.stderr)
+        self.assertIn("Could not put the engine's MudletEngineInfo.plist", result.stderr)
+        self.assertEqual(self.plist(), "20")
+        self.assertIsNone(self.info())
 
     def test_a_put_back_that_fails_keeps_the_old_engine_and_says_where(self):
         self.run_at(1, self.new, "2026-01-01T00:00:00Z")

@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Cross-compiles libmudlet (mudlet_core and mudlet_headless, static) for iOS from a Mudlet checkout, against the prefix
 # scripts/build-mudlet-deps.sh made, checks it, and stages it with scripts/export-libmudlet.py into <out>: the static
-# libraries, THeadlessSession.h with the headers it includes, and libmudlet.cmake (the target libmudlet::headless).
+# libraries, THeadlessSession.h with the headers it includes, and libmudlet.cmake (the target libmudlet::headless), and
+# beside them MudletEngineInfo.plist, the Mudlet version and commit the app bundles (scripts/write-engine-info.py).
 #
 # Usage: [IOS_PLATFORM=device|simulator] QT_IOS=... QT_HOST_PATH=... \
 #        scripts/build-libmudlet.sh <mudlet-source> <build-dir> <deps-prefix> <out>
@@ -49,6 +50,7 @@ core=$build/src/libmudlet_core.a
 headless=$build/src/headless/libmudlet_headless.a
 
 "$here/export-libmudlet.py" "$build" "$qt_ios" "$out"
+"$here/write-engine-info.py" "$src" "$build" "$out/MudletEngineInfo.plist"
 
 nm() { xcrun nm "$@"; }
 mib() { awk -v b="$(wc -c < "$1")" 'BEGIN { printf "%.1f MiB", b / 1048576 }'; }

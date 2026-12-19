@@ -5,7 +5,9 @@ Info.plist itself, as xcodebuild -create-xcframework would, so this runs on Linu
 same system frameworks and libraries, which go into the XCFramework's link.json.
 
 The dynamic XCFrameworks the engine links (Qt for iOS's FFmpeg; link.json's "embedded_frameworks") go beside it, as
-Package.swift takes them: each must have a slice for both platforms.
+Package.swift takes them: each must have a slice for both platforms. So does MudletEngineInfo.plist, the Mudlet version
+and commit the app bundles, which must be the same for both, and, when the XCFramework is this checkout's
+Engine/Swift's, the one the app builds against, it replaces Engine/Info's, where project.yml takes it from.
 
 usage: make-xcframework.py <device-out> <simulator-out> <MudletEngineCore.xcframework>
 """
@@ -15,11 +17,33 @@ import plistlib
 import shutil
 import sys
 
+INFO = "MudletEngineInfo.plist"
+
 
 def main():
     if len(sys.argv) != 4:
         sys.exit(__doc__)
     device, simulator, out = (os.path.abspath(a) for a in sys.argv[1:])
+    infos = []
+    for folder in (device, simulator):
+        path = os.path.join(folder, INFO)
+        try:
+            with open(path, "rb") as f:
+                infos.append(plistlib.load(f))
+        except OSError as error:
+            sys.exit(f"make-xcframework.py: could not read {path} ({error.strerror}): merge the engine again with "
+                     "scripts/merge-engine-lib.py, which copies it from libmudlet's")
+    if infos[0] != infos[1]:
+        sys.exit(f"make-xcframework.py: the platforms were built from different Mudlets: {infos}; build both "
+                 "again from one Mudlet commit")
+    repo = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    info_paths = [os.path.join(os.path.dirname(out), INFO)]
+    if os.path.realpath(os.path.dirname(out)) == os.path.realpath(os.path.join(repo, "Engine", "Swift")):
+        info_paths.append(os.path.join(repo, "Engine", "Info", INFO))
+    # Gone with the engine they were of, so that a failure below leaves none naming a Mudlet the engine is not built from
+    for path in info_paths:
+        if os.path.lexists(path):
+            os.remove(path)
     links = {}
     libraries = []
     shutil.rmtree(out, ignore_errors=True)
@@ -58,6 +82,10 @@ def main():
         target = os.path.join(os.path.dirname(out), f"{name}.xcframework")
         shutil.rmtree(target, ignore_errors=True)
         shutil.copytree(source, target, symlinks=True)
+    for path in info_paths:
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        with open(path, "wb") as f:
+            plistlib.dump(infos[0], f)
     with open(os.path.join(out, "Info.plist"), "wb") as f:
         plistlib.dump({"AvailableLibraries": libraries, "CFBundlePackageType": "XFWK", "XCFrameworkFormatVersion": "1.0"},
                       f)
@@ -66,6 +94,8 @@ def main():
     print(f"wrote {out}: {', '.join(links)}")
     for name in first["embedded_frameworks"]:
         print(f"wrote {os.path.join(os.path.dirname(out), name)}.xcframework")
+    for path in info_paths:
+        print(f"wrote {path}")
 
 
 if __name__ == "__main__":

@@ -34,7 +34,7 @@ on:
   workflow_dispatch:
     inputs:
       mudlet-ref:
-        description: Mudlet/Mudlet branch, tag or full commit SHA to build
+        description: Mudlet/Mudlet branch, tag, ref (refs/pull/<n>/head) or full commit SHA to build
         type: string
         default: development
 
@@ -157,6 +157,35 @@ jobs:
             echo "::error title=$what (Linux)::$(sed 's/%/%25/g; s/\r//g' "$RUNNER_TEMP/tail.txt" | awk '{ printf "%s%%0A", $0 }')"
           done
 
+  # MUDLET_REF as one commit, for both platforms: each resolving a branch for itself, hours apart in the macOS queue,
+  # could build two Mudlets, and a re-run of one leg alone reuses this job's answer
+  mudlet-commit:
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      sha: ${{ steps.resolve.outputs.sha }}
+    steps:
+      - id: resolve
+        run: |
+          if [[ "${MUDLET_REF,,}" =~ ^[0-9a-f]{40}$ ]]; then
+            sha=${MUDLET_REF,,}
+          else
+            if [[ "$MUDLET_REF" == refs/* ]]; then
+              refs=("$MUDLET_REF" "$MUDLET_REF^{}")
+            else
+              refs=("refs/heads/$MUDLET_REF" "refs/tags/$MUDLET_REF" "refs/tags/$MUDLET_REF^{}")
+            fi
+            # A branch before a tag of the same name, as checkout takes it; an annotated tag's "^{}" line is its commit
+            sha=$(git ls-remote https://github.com/Mudlet/Mudlet "${refs[@]}" \
+              | awk '$2 ~ /^refs\/heads\// && !h { h = $1 }
+                     $2 ~ /\^\{\}$/ { p = $1 }
+                     NR == 1 { f = $1 }
+                     END { print h ? h : p ? p : f }')
+          fi
+          [ -n "$sha" ] || { echo "::error::Mudlet/Mudlet has no branch, tag, ref or full commit id $MUDLET_REF"; exit 1; }
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+
   engine:
     name: libmudlet and the engine (${{ matrix.platform }})
     # Not on pull requests while the organization's macOS runners queue for hours: pull requests merge on their Linux
@@ -166,6 +195,7 @@ jobs:
     # jobs skipped on the old base read as passed. Not "edited" in the types instead: an edit to the title would cancel
     # a running macOS job, and its own run would skip it
     if: github.event_name != 'pull_request'
+    needs: mudlet-commit
     strategy:
       fail-fast: false
       matrix:
@@ -184,7 +214,7 @@ jobs:
       - uses: actions/checkout@v7
         with:
           repository: Mudlet/Mudlet
-          ref: ${{ env.MUDLET_REF }}
+          ref: ${{ needs.mudlet-commit.outputs.sha }}
           path: mudlet
 
       - id: tools
@@ -220,7 +250,7 @@ jobs:
         uses: actions/cache/restore@v6
         with:
           path: out
-          key: libmudlet-ios-${{ matrix.platform }}-${{ steps.tools.outputs.mudlet }}-${{ steps.tools.outputs.xcode }}-${{ hashFiles('scripts/install-qt.sh', 'scripts/ios-platform.sh', 'scripts/build-mudlet-deps.sh', 'scripts/build-libmudlet.sh', 'scripts/export-libmudlet.py', 'scripts/apply-mudlet-patches.sh', 'scripts/mudlet-patches/**') }}
+          key: libmudlet-ios-${{ matrix.platform }}-${{ steps.tools.outputs.mudlet }}-${{ steps.tools.outputs.xcode }}-${{ hashFiles('scripts/install-qt.sh', 'scripts/ios-platform.sh', 'scripts/build-mudlet-deps.sh', 'scripts/build-libmudlet.sh', 'scripts/export-libmudlet.py', 'scripts/write-engine-info.py', 'scripts/apply-mudlet-patches.sh', 'scripts/mudlet-patches/**') }}
 
       # restore and save are separate steps so the prefix is kept even when Mudlet then fails to build
       - name: Restore dependencies
@@ -338,11 +368,14 @@ jobs:
           python3 scripts/check-package-links.py Engine/Swift/MudletEngineCore.xcframework/link.json \
             Engine/Swift/Package.swift
 
-      # Every XCFramework Package.swift takes, each a folder at the artifact's top, as in Engine/Swift
+      # Every XCFramework Package.swift takes, each a folder at the artifact's top, as in Engine/Swift, and the Mudlet
+      # version and commit the app bundles
       - uses: actions/upload-artifact@v7
         with:
           name: mudlet-engine-xcframework
-          path: Engine/Swift/*.xcframework
+          path: |
+            Engine/Swift/*.xcframework
+            Engine/Swift/MudletEngineInfo.plist
           if-no-files-found: error
           retention-days: 14
 

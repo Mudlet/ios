@@ -1,18 +1,20 @@
 #!/usr/bin/env bash
 # Fetches the engine the app builds against, CI's mudlet-engine-xcframework artifact from the newest run of the Engine
 # workflow on a branch whose package job passed, or from its run at a commit when one is given and kept, else the newest
-# with a warning, and unpacks it into Engine/Swift, where Engine/Swift/Package.swift takes it from:
+# with a warning, and unpacks it into Engine/Swift, where Engine/Swift/Package.swift takes it from, and the artifact's
+# MudletEngineInfo.plist, the Mudlet the engine was built from, into Engine/Info, where project.yml takes it from:
 #   scripts/fetch-engine.sh [--check] [branch [commit]]      # main if no branch is given
 # Only an engine of this checkout's bridge will do: one built from another would fail the app's build, or worse, link
 # and misread the calls. In a git checkout, runs at commits whose Engine/bridge folder differs from the checkout's in
 # any tracked file, or that the clone lacks, are passed over. Each XCFramework of the run taken then replaces the ones
 # there once the artifact's MudletBridge.h and module.modulemap are found to be Engine/bridge's, those the artifact
-# lacks removed; a swap that fails puts back the old ones, or where that fails too, says where they were left. With
-# --check it only prints the commit of the run it would take, before the headers are compared. Exits 3 when no engine of
-# this bridge has been kept, as until the Engine run of a change to the bridge has passed, or when the one taken has
-# other headers than the checkout's, 0 once done, and on any other failure with another code: gh's and unzip's own
-# become 1. Needs gh, signed in with read access to the repository's Actions (or GH_TOKEN, as on CI), unzip, and in a
-# git checkout the commits the runs were at (a clone with its history, not a shallow one).
+# lacks removed, as is an older engine's MudletEngineInfo.plist when the artifact has none; a swap that fails puts back
+# the old ones, or where that fails too, says where they were left. With --check it only prints the commit of the run
+# it would take, before the headers are compared. Exits 3 when no engine of this bridge has been kept, as until the
+# Engine run of a change to the bridge has passed, or when the one taken has other headers than the checkout's, 0 once
+# done, and on any other failure with another code: gh's and unzip's own become 1. Needs gh, signed in with read access
+# to the repository's Actions (or GH_TOKEN, as on CI), unzip, and in a git checkout the commits the runs were at (a
+# clone with its history, not a shallow one).
 set -euo pipefail
 cd "$(dirname "$0")/.." || exit 1
 
@@ -28,6 +30,8 @@ name=mudlet-engine-xcframework
 workflow=.github/workflows/engine.yml
 dest=Engine/Swift
 bridge=Engine/bridge
+engine_info=MudletEngineInfo.plist
+info_dir=Engine/Info
 
 # gh's own exit code may be anything, 3 among them, which the caller reads as no engine kept
 api() {
@@ -208,6 +212,11 @@ while read -r framework; do
         exit 1
     fi
 done <<< "$needed"
+if [ ! -f "$work/frameworks/$engine_info" ]; then
+    echo "The $name artifact $id has no $engine_info, as an engine packaged before it was written: the app bundles" >&2
+    echo "none until a newer engine is fetched, and an older engine's in $info_dir goes. Run xcodegen generate again:" >&2
+    echo "a project generated while one was there fails to build without it." >&2
+fi
 
 # Moved beside dest first, which may be another file system than the download's: then each step of the swap is a
 # rename there, and one that fails puts back what was moved, so dest holds the old engine or the new, never a mix
@@ -245,4 +254,16 @@ mv "$stage"/new/*.xcframework "$dest/" || put_back "${names[@]}"
 for framework in "${names[@]}"; do
     echo "$dest/$framework"
 done
+# Another engine's left would name a Mudlet this one is not built from: one that cannot be replaced goes
+if [ -f "$work/frameworks/$engine_info" ]; then
+    if ! { mkdir -p "$info_dir" && mv "$work/frameworks/$engine_info" "$stage/" \
+        && mv -f "$stage/$engine_info" "$info_dir/"; }; then
+        rm -f "$info_dir/$engine_info"
+        echo "Could not put the engine's $engine_info in $info_dir, so the app bundles none" >&2
+        exit 1
+    fi
+    echo "$info_dir/$engine_info"
+else
+    rm -f "$info_dir/$engine_info"
+fi
 echo "From $repo's Engine run at $sha on $branch, started $started"

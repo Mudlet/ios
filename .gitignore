@@ -20,6 +20,8 @@ CLAUDE.local.md
 # XcodeGen makes it from project.yml
 Mudlet.xcodeproj/
 App/Info.plist
+# The engine's MudletEngineInfo.plist, which scripts/fetch-engine.sh puts there
+Engine/Info/
 # Python
 __pycache__/
 # Claude Code agents' worktrees

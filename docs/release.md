@@ -62,8 +62,10 @@ is how the same was settled for Google Play.
     holder objected, and other projects ship with every contributor's consent. The Mudlet project, which holds the
     copyright with Mudlet's contributors, decides whether, and on what terms, a store build is made.
   - Qt for iOS is linked statically. Under the LGPL-3.0, a static link means giving players what they need to relink
-    the app with another Qt. Under the GPL-3.0, the whole app is under the GPL anyway. Otherwise a commercial Qt
-    licence is needed. Which of these applies is the same decision.
+    the app with another Qt, as
+    [`CONTRIBUTING.md`, "Relinking with your own Qt"](../CONTRIBUTING.md#relinking-with-your-own-qt) says how to do.
+    Under the GPL-3.0, the whole app is under the GPL anyway. Otherwise a commercial Qt licence is needed. Which of
+    these applies is the same decision.
   - The app icon's licence is open too ([`app-icon.md`](app-icon.md)).
 - **The engine.** The app runs the live engine (`LiveEngineControl`), built from CI's `mudlet-engine-xcframework`,
   which follows Mudlet's `development`: a store build needs a fixed Mudlet commit to build it from, as Android's
