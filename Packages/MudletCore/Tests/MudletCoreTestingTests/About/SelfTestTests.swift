@@ -45,7 +45,7 @@ struct SelfTestTests {
         #expect(control.session(SelfTest.profile)?.calls.filter { $0.hasPrefix("connectTo") }.count == 1)
     }
 
-    @Test func aPlayersOwnProfileOfTheSelfTestsNameIsNeverOverwritten() throws {
+    @Test func aPlayersOwnProfileSpeltOtherwiseOrWithALoginIsNeverOverwritten() throws {
         let players = Profile(name: "self-test", host: "realm.example.org", login: "Heroine", autoReconnect: true)
         let control = FakeEngineControl(host: host, profiles: [players])
         #expect(throws: EngineRefusal.self) {

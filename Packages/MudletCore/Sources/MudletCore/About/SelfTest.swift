@@ -34,7 +34,8 @@ public final class SelfTest {
     /// player's profiles, connected. A port that is no number, or none TCP has, is telnet's. False, doing nothing, for a
     /// host of only spaces. Refuses, doing nothing, where the player has a profile of its name, which names match
     /// ignoring case: one spelt otherwise, or with a login or reconnecting, which the self-test never sets, is the
-    /// player's own.
+    /// player's own. One spelt `Self-test` with neither is taken for the self-test's, the name it keeps for itself, as
+    /// Android's.
     public func connect(_ control: any IEngineControl, host: String, port: String, tls: Bool) throws(EngineRefusal) -> Bool {
         let address = host.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !address.isEmpty else { return false }
