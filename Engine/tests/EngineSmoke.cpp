@@ -290,10 +290,9 @@ int runEngineSmoke(const std::string& host, int port, int tlsPort, int soundPort
     const std::string stopped = mb::runLua(engine, "Smoke", "stopSounds()");
     check(stopped.empty(), "runLua, stopSounds(): " + said(stopped, "ran"));
 
-
     // fake_telnet.py's mssp command, as a game tells of its secure port, which Mudlet offers for a game named, not for
     // an IP address. An answer while another profile loads is refused, and a UI puts the offer away on a refusal, so
-    // the engine offers it again once that load is over
+    // the engine offers it again, once, when no profile loads
     mb::Profile offer;
     offer.name = "Offer";
     offer.host = "localhost";
@@ -312,14 +311,18 @@ int runEngineSmoke(const std::string& host, int port, int tlsPort, int soundPort
     busy.port = port;
     const std::string savedBusy = mb::saveProfile(engine, busy);
     check(savedBusy.empty(), "saveProfile Busy: " + said(savedBusy, "saved"));
-    // Busy's load is over before the test's next call reaches the engine, so the answer is made from its middle
-    events.callOn("Busy", "profile=Busy loaded", [engine] { return mb::answerSecureOffer(engine, "Offer", false); });
+    // Busy's load is over before the test's next call reaches the engine, so the answers are made from its middle
+    events.callOn("Busy", "profile=Busy loaded", [engine] {
+        return mb::answerSecureOffer(engine, "Offer", false) + "|" + mb::answerSecureOffer(engine, "Offer", false);
+    });
     const std::string openedBusy = mb::openProfile(engine, "Busy", {}, {}, false, true);
     check(openedBusy.empty(), "openProfile Busy, beside them: " + said(openedBusy, "opened"));
     const auto whileBusy = events.waitForCalled(std::chrono::seconds(60));
-    check(whileBusy && whileBusy->find("busy") != std::string::npos,
-          "an answer while Busy loads is refused: " + (whileBusy ? said(*whileBusy, "taken") : "never made"));
+    const auto busyAt = whileBusy ? whileBusy->find("busy") : std::string::npos;
+    check(busyAt != std::string::npos && whileBusy->find("busy", busyAt + 1) != std::string::npos,
+          "two answers while Busy loads are refused: " + (whileBusy ? said(*whileBusy, "taken") : "never made"));
     check(events.waitForSecureOffers("Offer", 2, std::chrono::seconds(60)), "the offer was made again once Busy loaded");
+    check(!events.waitForSecureOffers("Offer", 3, std::chrono::seconds(2)), "and only once for the two refusals");
     const std::string declined = mb::answerSecureOffer(engine, "Offer", false);
     check(declined.empty(), "the offer made again is answered: " + said(declined, "declined"));
     for (const char* name : {"Busy", "Offer"}) {

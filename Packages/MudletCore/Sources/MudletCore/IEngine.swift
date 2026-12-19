@@ -113,8 +113,8 @@ public protocol IEngine: AnyObject {
     /// Aborts that download, as the Abort of Mudlet's progress dialog does, while it still can be
     func cancelMapDownload() throws(EngineRefusal)
     /// Answers IFrontend.secureOffer as the GUI's Yes and No do: yes stores the secure port with TLS on and connects
-    /// there; no connects again where it was and stops the profile asking. Refused while the profile is busy, the offer
-    /// stands and IFrontend.secureOffer(true) comes again once it is not
+    /// there; no connects again where it was and stops the profile asking. When it is refused as the profile is busy,
+    /// the offer stands and IFrontend.secureOffer(true) comes again once no profile loads
     func answerSecureOffer(_ accept: Bool) throws(EngineRefusal)
     /// The GUI's emergency stop: true turns off the profile's triggers, aliases, timers and key bindings and keeps
     /// events from its scripts, false turns on again what it turned off, as IFrontend.scriptsStopped follows
