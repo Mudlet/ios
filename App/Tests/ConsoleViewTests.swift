@@ -108,6 +108,11 @@ struct ConsoleLineViewTests {
         #expect(actions.map(\.label) == ["Follow link: south"])
     }
 
+    @Test func aDisabledLinksMenuOffersNoItems() {
+        let menu = ConsoleLink(menu: true, items: [ConsoleLink.Item(label: "Go north")], disabled: true)
+        #expect(ConsoleLineView.actions([north], answers: [1: menu], text: text).isEmpty)
+    }
+
     @Test func eachMenuIsOfferedOnceUnderItsTitle() {
         let item = ConsoleLink.Item(label: "Look")
         let answers = [

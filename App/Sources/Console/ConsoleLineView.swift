@@ -109,11 +109,13 @@ struct ConsoleLineView: View {
     }
 
     /// Following each link the engine has not disabled, then each enabled item of its menu, named by the link's tool
-    /// tip or text and whether it was visited or is the one chosen of its group
+    /// tip or text and whether it was visited or is the one chosen of its group. A disabled link runs nothing, its
+    /// menu's items included, so it offers none.
     static func actions(_ spans: [LinkSpan], answers: [Int: ConsoleLink], text: String) -> [LinkAction] {
         var actions: [LinkAction] = []
         for span in spans {
             let info = answers[span.link]
+            guard info?.disabled != true else { continue }
             var label = ConsoleLinks.linkLabel(info, text: Self.text(of: span, in: text))
             if info?.visited == true {
                 label = String(localized: .consoleLinkVisited(label))
@@ -121,12 +123,9 @@ struct ConsoleLineView: View {
             if info?.selected == true {
                 label = String(localized: .consoleLinkSelected(label))
             }
-            if info?.disabled != true {
-                actions.append(
-                    LinkAction(
-                        id: actions.count, label: String(localized: .consoleLinkFollow(label)), link: span.link,
-                        item: nil))
-            }
+            actions.append(
+                LinkAction(
+                    id: actions.count, label: String(localized: .consoleLinkFollow(label)), link: span.link, item: nil))
             guard let info, info.menu else { continue }
             for (index, item) in info.items.enumerated() where !item.separator && item.enabled {
                 let itemLabel = item.label.isEmpty ? label : item.label
