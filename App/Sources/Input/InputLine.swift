@@ -135,23 +135,23 @@ struct InputLine: View {
                 }
             }
         }
-        // A held modifier leaves the arrow to the keys it makes, as ⌘↓ for Jump to newest
+        // A held modifier leaves the key to what it makes: ⌘↓ Jump to newest, ⇧→ a selection, ⇧Tab the focus back
         .onKeyPress(.upArrow) { press in
-            guard press.modifiers.isEmpty, at.canGoBack(history) else { return .ignored }
+            guard Self.unmodified(press.modifiers), at.canGoBack(history) else { return .ignored }
             back()
             return .handled
         }
         .onKeyPress(.downArrow) { press in
-            guard press.modifiers.isEmpty, at.canGoForward else { return .ignored }
+            guard Self.unmodified(press.modifiers), at.canGoForward else { return .ignored }
             move(at.forward())
             return .handled
         }
         // With nothing to complete, Tab moves the focus on, as Full Keyboard Access needs it to
-        .onKeyPress(.tab) {
-            completed() ? .handled : .ignored
+        .onKeyPress(.tab) { press in
+            Self.unmodified(press.modifiers) && completed() ? .handled : .ignored
         }
-        .onKeyPress(.rightArrow) {
-            guard let suggestion else { return .ignored }
+        .onKeyPress(.rightArrow) { press in
+            guard Self.unmodified(press.modifiers), let suggestion else { return .ignored }
             accept(suggestion)
             return .handled
         }
@@ -211,6 +211,12 @@ struct InputLine: View {
             }
         }
         .labelStyle(.iconTarget)
+    }
+
+    /// Whether a key was pressed with no modifier the player holds. UIKit marks the arrow keys as the number pad's, so
+    /// an arrow's own press is never without a modifier.
+    nonisolated static func unmodified(_ modifiers: EventModifiers) -> Bool {
+        modifiers.isDisjoint(with: [.command, .option, .control, .shift])
     }
 
     private var hiddenField: some View {
