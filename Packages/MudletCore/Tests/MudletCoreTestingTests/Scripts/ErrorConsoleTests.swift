@@ -19,13 +19,16 @@ import Testing
         #expect(console.unseen == 1)
     }
 
-    @Test func aNewEngineInstancesErrorsAreUnseenThoughItCountsFromOneAgain() {
+    @Test func attachingReadsTheEngineAfreshAndANewInstancesErrorsAreUnseen() {
         let engine = FakeEngine()
         for message in ["first", "second", "third"] { engine.addError(message) }
         let console = ErrorConsole(engine: engine)
         console.markSeen()
+        engine.frontend = nil
+        engine.addError("while detached")
         console.attached(sameInstance: true)
-        #expect(console.unseen == 0)
+        #expect(console.entries.last?.message == "while detached")
+        #expect(console.unseen == 1, "only what came while it was detached")
         engine.clearErrorConsole()
         engine.addError("after the restart")
         console.attached(sameInstance: false)

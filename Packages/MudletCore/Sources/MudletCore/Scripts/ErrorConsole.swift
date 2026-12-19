@@ -35,11 +35,10 @@ public final class ErrorConsole {
         chars = 0
     }
 
-    /// The console is attached to the engine, the one it had or a new instance, which numbers its entries from 1
-    /// again: the console then reads them afresh and counts none of them as seen
+    /// The console is attached to the engine and reads it afresh, for what came while it was not. A new instance
+    /// numbers its entries from 1 again, so none of them has been seen.
     public func attached(sameInstance: Bool) {
-        guard !sameInstance else { return }
-        seen = 0
+        if !sameInstance { seen = 0 }
         reload()
     }
 
