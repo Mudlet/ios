@@ -155,6 +155,35 @@ import Testing
         #expect(library.notices == [.deleted(hitKey, name: "Hit")])
     }
 
+    @Test func aDeleteDoneTakesItsUndoAway() {
+        library.ask(.trigger)
+        library.deleteLater(hitKey, name: "You hit")
+        library.commitDelete(hitKey)
+        #expect(library.notices.isEmpty)
+    }
+
+    @Test func closingTakesAwayWhatWasToBeSaidWhileOpen() {
+        library.ask(.trigger)
+        library.open(hitKey)
+        var draft = library.saved[hitKey]!
+        draft.name = "Hit"
+        library.edit(draft)
+        library.apply(hitKey)
+        library.deleteLater(ScriptItemKey(.trigger, combat), name: "Combat")
+        library.close()
+        #expect(library.notices.isEmpty, "an Undo would put back what is gone, or an old version")
+        #expect(library.deleting.isEmpty)
+        #expect(engine.scripts.items[.trigger]?.isEmpty == true)
+    }
+
+    @Test func aDeleteRefusedAsTheLibraryClosesIsStillSaid() throws {
+        library.ask(.trigger)
+        library.deleteLater(hitKey, name: "You hit")
+        try engine.deleteScriptItem(.trigger, item: hit)
+        library.close()
+        #expect(library.notices == [.refused(EngineRefusal("no trigger with the id \(hit)"))])
+    }
+
     @Test func noticesAreTakenOffOnceShown() {
         library.ask(.trigger)
         library.move(hitKey, into: 0)

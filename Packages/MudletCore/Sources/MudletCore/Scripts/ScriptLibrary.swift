@@ -234,10 +234,11 @@ public final class ScriptLibrary {
         showLists()
     }
 
-    /// Deletes key, if its Undo was still offered, and lists its kind again
+    /// Deletes key, if its Undo was still offered, and lists its kind again; .deleted's Undo goes with it
     public func commitDelete(_ key: ScriptItemKey) {
         guard deleting.contains(key) else { return }
         deleting.removeAll { $0 == key }
+        notices.removeAll { if case .deleted(let deleted, _) = $0 { deleted == key } else { false } }
         saved[key] = nil
         drafts[key] = nil
         problems[key] = nil
@@ -252,6 +253,14 @@ public final class ScriptLibrary {
     /// Deletes every item whose Undo is still offered, as the screen that offered it goes
     public func commitDeletes() {
         for key in deleting { commitDelete(key) }
+    }
+
+    /// As the library's screens go: deletes every item whose Undo is still offered, and takes off what was to be told
+    /// while they showed, as an Undo of an apply when they show again could save an old version over a newer one;
+    /// what the engine refuses of the deletes stays, to be told
+    public func close() {
+        notices = []
+        commitDeletes()
     }
 
     /// Takes notice off notices, once a screen has shown it

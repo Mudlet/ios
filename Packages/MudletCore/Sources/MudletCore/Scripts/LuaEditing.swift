@@ -75,6 +75,25 @@ public enum LuaEditing {
         return insert(leading + (deeper ? indent : ""), in: after.text, from: after.cursor, to: after.cursor)
     }
 
+    /// Where the cursor is once the player has typed into before to make after, given seen, the field's text and
+    /// cursor as last seen together: the field may tell its new text before or after its new cursor. Without seen,
+    /// past where the two first differ, which is too far for a unit typed just before the same unit, as Return is at
+    /// the end of any line but the last.
+    public static func typedCursor(before: String, after: String, seen: LuaEdit?) -> Int {
+        let old = Array(before.utf16)
+        let new = Array(after.utf16)
+        let typed = max(new.count - old.count, 0)
+        func typedAt(_ at: Int) -> Bool {
+            at >= 0 && at <= old.count && new[..<at].elementsEqual(old[..<at])
+                && new[(at + typed)...].elementsEqual(old[at...])
+        }
+        if let seen {
+            if seen.text == after && typedAt(seen.cursor - typed) { return seen.cursor }
+            if seen.text == before && typedAt(seen.cursor) { return seen.cursor + typed }
+        }
+        return zip(old, new).prefix { $0 == $1 }.count + typed
+    }
+
     private static func inName(_ unit: UInt16) -> Bool {
         guard let scalar = Unicode.Scalar(unit) else { return false }
         return scalar == "_" || scalar == "." || scalar == ":" || CharacterSet.alphanumerics.contains(scalar)

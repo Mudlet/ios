@@ -48,6 +48,30 @@ import Testing
         #expect(LuaEditing.autoIndent(before: "  a\n", after: deleted) == deleted)
     }
 
+    /// What the field shows once Enter is typed at the | of before, the cursor worked out as the field does: from the
+    /// text and cursor last seen together, which are seenBefore's or, if the cursor moved first, the edit's own
+    private func enterInField(_ before: String, cursorMovedFirst: Bool = false) -> String {
+        let at = edit(before)
+        let typed = LuaEditing.insert("\n", in: at.text, from: at.cursor, to: at.cursor)
+        let seen = cursorMovedFirst ? typed : at
+        let cursor = LuaEditing.typedCursor(before: at.text, after: typed.text, seen: seen)
+        return marked(LuaEditing.autoIndent(before: at.text, after: LuaEdit(typed.text, cursor: cursor)))
+    }
+
+    @Test func aNewLineBeforeAnotherIsIndentedByTheLineItEnds() {
+        #expect(enterInField("if x then|\nend") == "if x then\n  |\nend")
+        #expect(enterInField("if x then|\nend", cursorMovedFirst: true) == "if x then\n  |\nend")
+        #expect(enterInField("  a|\n\nb") == "  a\n  |\n\nb")
+        #expect(enterInField("  a\n|\nb") == "  a\n\n|\nb", "an empty line has nothing to carry on")
+        #expect(enterInField("  a\n|b") == "  a\n\n|b", "nor has the start of a line")
+    }
+
+    @Test func withNoCursorSeenANewLineIsWhereTheTextsFirstDiffer() {
+        #expect(LuaEditing.typedCursor(before: "ab", after: "a\nb", seen: nil) == 2)
+        #expect(LuaEditing.typedCursor(before: "ab", after: "a\nb", seen: LuaEdit("other", cursor: 1)) == 2)
+        #expect(LuaEditing.typedCursor(before: "ab", after: "a\nb", seen: LuaEdit("ab", cursor: 2)) == 2, "a cursor typing at would not make after")
+    }
+
     @Test func anInsertReplacesWhatIsSelected() {
         #expect(marked(LuaEditing.insert("(", in: "abc", from: 1, to: 2)) == "a(|c")
         #expect(marked(LuaEditing.insert("(", in: "abc", from: 2, to: 1)) == "a(|c", "the selection's ends either way round")

@@ -346,6 +346,13 @@ private struct EventHandlerFields: View {
                             }
                         }
                     }
+                    .contextMenu {
+                        Button(role: .destructive) {
+                            handlers.remove(at: index)
+                        } label: {
+                            Text(.scriptsDelete)
+                        }
+                    }
             }
             Button {
                 handlers.append("")
@@ -369,10 +376,15 @@ private struct TimerFields: View {
         Section {
             ForEach(TimePart.allCases, id: \.self) { part in
                 LabeledContent {
+                    // Text, not a value with a format, which is only written on Return or as focus goes: the number
+                    // pad has no Return, and Apply would stay off. Its digits are read in whatever script they are.
                     TextField(
-                        value: Binding(
-                            get: { part.of(timer.time) }, set: { timer.time = part.set($0, in: timer.time) }),
-                        format: .number
+                        text: Binding(
+                            get: { part.of(timer.time).formatted(.number.grouping(.never)) },
+                            set: { typed in
+                                let value = typed.compactMap(\.wholeNumberValue).prefix(9).reduce(0) { $0 * 10 + $1 }
+                                timer.time = part.set(value, in: timer.time)
+                            })
                     ) {
                         Text(part.title)
                     }

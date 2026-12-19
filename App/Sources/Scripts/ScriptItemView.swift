@@ -67,7 +67,7 @@ struct ScriptItemView: View {
                     Button(role: .destructive) {
                         library.discard(key)
                         library.deleteLater(key, name: item.name)
-                        dismiss()
+                        if !path.leave(key) { dismiss() }
                     } label: {
                         Label {
                             Text(.scriptsDelete)
@@ -179,6 +179,7 @@ struct ScriptMoveSheet: View {
                     } label: {
                         Text(.scriptsCancel)
                     }
+                    .keyboardShortcut(.cancelAction)
                 }
             }
         }

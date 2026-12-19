@@ -10,6 +10,17 @@ enum ScriptRoute: Hashable {
     case errors
 }
 
+extension [ScriptRoute] {
+    /// Leaves the pages of key, as it goes: its own and, for a folder or an item that holds others, its list, with every
+    /// page opened from them. False when none was open.
+    @discardableResult
+    mutating func leave(_ key: ScriptItemKey) -> Bool {
+        guard let at = firstIndex(where: { $0 == .item(key) || $0 == .folder(key.kind, key.id) }) else { return false }
+        removeSubrange(at...)
+        return true
+    }
+}
+
 /// The profile's script library (Android's ScriptLibraryScreen): its kinds, the Variables view and the error console,
 /// a search over every kind, and each kind's items a folder at a time. The game screen presents it.
 struct ScriptLibraryView: View {
@@ -19,6 +30,7 @@ struct ScriptLibraryView: View {
     @State private var path: [ScriptRoute] = []
     @State private var query = ""
     @State private var options = ScriptSearchOptions()
+    @FocusState private var searching: Bool
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
@@ -33,6 +45,19 @@ struct ScriptLibraryView: View {
             .navigationTitle(Text(.scriptsTitle))
             .navigationBarTitleDisplayMode(.inline)
             .searchable(text: $query, prompt: Text(.scriptsSearchPrompt))
+            .searchFocused($searching)
+            .background {
+                // Command-F, as a search field takes it in Apple's apps: a button no one sees, for its key command alone
+                Button {
+                    searching = true
+                } label: {
+                    Text(.scriptsSearchPrompt)
+                }
+                .keyboardShortcut("f", modifiers: .command)
+                .opacity(0)
+                .allowsHitTesting(false)
+                .accessibilityHidden(true)
+            }
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button {
@@ -66,7 +91,7 @@ struct ScriptLibraryView: View {
             for kind in ScriptItemKind.allCases { library.ask(kind) }
         }
         .onDisappear {
-            library.commitDeletes()
+            library.close()
         }
     }
 
@@ -187,6 +212,29 @@ struct ScriptFolderView: View {
                 addMenu
             }
         }
+        .background {
+            if ScriptAdds(kind: kind, parent: folder) == .itemAndFolder {
+                // The menu's choices on keys of their own: a shortcut inside a menu is only there while it is open
+                Button {
+                    startAdding(folder: false)
+                } label: {
+                    Text(.scriptsNewItem)
+                }
+                .keyboardShortcut("n", modifiers: .command)
+                .opacity(0)
+                .allowsHitTesting(false)
+                .accessibilityHidden(true)
+                Button {
+                    startAdding(folder: true)
+                } label: {
+                    Text(kind == .button ? LocalizedStringResource.scriptsNewMenu : .scriptsNewFolder)
+                }
+                .keyboardShortcut("n", modifiers: [.command, .shift])
+                .opacity(0)
+                .allowsHitTesting(false)
+                .accessibilityHidden(true)
+            }
+        }
         .alert(
             Text(adding?.folder == true ? LocalizedStringResource.scriptsNewFolder : .scriptsNewItem),
             isPresented: Binding(get: { adding != nil }, set: { if !$0 { adding = nil } }),
@@ -214,8 +262,7 @@ struct ScriptFolderView: View {
             EmptyView()
         case .toolbar:
             Button {
-                newName = ""
-                adding = AddRequest(folder: true)
+                startAdding(folder: true)
             } label: {
                 Label {
                     Text(.scriptsNewToolbar)
@@ -223,11 +270,11 @@ struct ScriptFolderView: View {
                     Image(systemName: "plus")
                 }
             }
+            .keyboardShortcut("n", modifiers: .command)
         case .itemAndFolder:
             Menu {
                 Button {
-                    newName = ""
-                    adding = AddRequest(folder: false)
+                    startAdding(folder: false)
                 } label: {
                     Label {
                         Text(.scriptsNewItem)
@@ -236,8 +283,7 @@ struct ScriptFolderView: View {
                     }
                 }
                 Button {
-                    newName = ""
-                    adding = AddRequest(folder: true)
+                    startAdding(folder: true)
                 } label: {
                     Label {
                         Text(kind == .button ? LocalizedStringResource.scriptsNewMenu : .scriptsNewFolder)
@@ -253,6 +299,11 @@ struct ScriptFolderView: View {
                 }
             }
         }
+    }
+
+    private func startAdding(folder: Bool) {
+        newName = ""
+        adding = AddRequest(folder: folder)
     }
 
     private func add(folder: Bool) {
@@ -274,6 +325,8 @@ struct ScriptRow: View {
 
     private var key: ScriptItemKey { ScriptItemKey(kind, item.id) }
 
+    private var name: Text { item.name.isEmpty ? Text(.scriptsUnnamed) : Text(verbatim: item.name) }
+
     var body: some View {
         HStack {
             NavigationLink(value: item.holdsItems(children: children) ? ScriptRoute.folder(kind, item.id) : .item(key))
@@ -283,7 +336,7 @@ struct ScriptRow: View {
                         .foregroundStyle(.secondary)
                         .accessibilityHidden(true)
                     VStack(alignment: .leading, spacing: 2) {
-                        Text(verbatim: item.name.isEmpty ? " " : item.name)
+                        name
                         if !item.summary.isEmpty {
                             Text(verbatim: item.summary)
                                 .font(.footnote.monospaced())
@@ -295,21 +348,39 @@ struct ScriptRow: View {
                 }
             }
             Toggle(isOn: Binding(get: { item.enabled }, set: { library.enable(key, $0) })) {
-                Text(verbatim: item.name)
+                name
             }
             .labelsHidden()
         }
         .swipeActions {
             if !item.isPackageFolderRow {
-                Button(role: .destructive) {
-                    library.deleteLater(key, name: item.name)
-                } label: {
-                    Label {
-                        Text(.scriptsDelete)
-                    } icon: {
-                        Image(systemName: "trash")
-                    }
+                deleteButton
+            }
+        }
+        .contextMenu {
+            Button {
+                library.enable(key, !item.enabled)
+            } label: {
+                Label {
+                    Text(item.enabled ? LocalizedStringResource.scriptsTurnOff : .scriptsTurnOn)
+                } icon: {
+                    Image(systemName: item.enabled ? "pause.circle" : "play.circle")
                 }
+            }
+            if !item.isPackageFolderRow {
+                deleteButton
+            }
+        }
+    }
+
+    private var deleteButton: some View {
+        Button(role: .destructive) {
+            library.deleteLater(key, name: item.name)
+        } label: {
+            Label {
+                Text(.scriptsDelete)
+            } icon: {
+                Image(systemName: "trash")
             }
         }
     }
@@ -425,7 +496,7 @@ struct ScriptNoticeBar: View {
             .background(.regularMaterial, in: .rect(cornerRadius: 12))
             .padding(.horizontal)
             .task(id: notice) {
-                AccessibilityNotification.Announcement(String(localized: message(notice))).post()
+                AccessibilityNotification.Announcement(announcement(notice)).post()
                 try? await Task.sleep(for: .seconds(8))
                 guard !Task.isCancelled else { return }
                 finish(notice)
@@ -444,6 +515,18 @@ struct ScriptNoticeBar: View {
         }
     }
 
+    /// What VoiceOver says of notice: for an apply whose Lua does not compile, that too, as the page shows it only
+    /// above the code
+    private func announcement(_ notice: ScriptNotice) -> String {
+        let said = String(localized: message(notice))
+        guard case .applied(let item, _) = notice, let problem = library.luaProblem(item.key) else { return said }
+        let wrong =
+            problem.line > 0
+            ? LocalizedStringResource.scriptsLuaProblemAt(problem.line, problem.message)
+            : .scriptsLuaProblem(problem.message)
+        return said + " " + String(localized: wrong)
+    }
+
     private func undo(_ notice: ScriptNotice) -> (() -> Void)? {
         switch notice {
         case .applied(_, let previous): { library.undo(previous) }
@@ -455,7 +538,7 @@ struct ScriptNoticeBar: View {
     private func finish(_ notice: ScriptNotice) {
         if case .deleted(let key, _) = notice {
             library.commitDelete(key)
-            path.removeAll { $0 == .item(key) }
+            path.leave(key)
         }
         library.shown(notice)
     }

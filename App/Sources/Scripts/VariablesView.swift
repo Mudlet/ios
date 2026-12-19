@@ -8,6 +8,7 @@ struct VariablesView: View {
     let variables: LuaVariables
     @State private var query = ""
     @State private var whole: Set<[VariableKey]> = []
+    @FocusState private var searching: Bool
 
     var body: some View {
         List {
@@ -31,6 +32,19 @@ struct VariablesView: View {
         }
         .navigationTitle(Text(.scriptsVariables))
         .searchable(text: $query, prompt: Text(.variablesSearchPrompt))
+        .searchFocused($searching)
+        .background {
+            // Command-F, as a search field takes it in Apple's apps: a button no one sees, for its key command alone
+            Button {
+                searching = true
+            } label: {
+                Text(.variablesSearchPrompt)
+            }
+            .keyboardShortcut("f", modifiers: .command)
+            .opacity(0)
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
+        }
         .refreshable { variables.refresh() }
         .toolbar {
             ToolbarItem(placement: .primaryAction) {
@@ -43,7 +57,8 @@ struct VariablesView: View {
                         Image(systemName: "arrow.clockwise")
                     }
                 }
-                .keyboardShortcut("r", modifiers: .command)
+                // Command-R is the game's Reconnect
+                .keyboardShortcut("r", modifiers: [.command, .shift])
             }
         }
         .onAppear { variables.refresh() }
@@ -54,42 +69,27 @@ struct VariablesView: View {
         switch row {
         case .entry(_, let variable, _, let open):
             let path = row.path
-            Button {
-                if variable.opens {
-                    variables.toggle(path)
-                } else if variable.rowCuts {
-                    if whole.remove(path) == nil { whole.insert(path) }
-                }
-            } label: {
-                HStack(alignment: .firstTextBaseline) {
+            if variable.opens || variable.rowCuts {
+                Button {
                     if variable.opens {
-                        Image(systemName: open ? "chevron.down" : "chevron.right")
-                            .font(.footnote)
-                            .accessibilityHidden(true)
+                        variables.toggle(path)
+                    } else if whole.remove(path) == nil {
+                        whole.insert(path)
                     }
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(verbatim: variable.shownName)
-                            .font(.body.monospaced())
-                            .foregroundStyle(variable.hidden ? .secondary : .primary)
-                        HStack(alignment: .firstTextBaseline) {
-                            Text(variable.type.title)
-                            if whole.contains(path) {
-                                Text(verbatim: variable.value)
-                            } else if let preview = preview(variable) {
-                                Text(preview)
-                            }
-                        }
-                        .font(.footnote)
-                        .foregroundStyle(.secondary)
-                    }
+                } label: {
+                    entryLabel(variable, path: path, open: open)
                 }
+                .foregroundStyle(.primary)
+                .accessibilityElement(children: .combine)
+                .accessibilityValue(
+                    variable.opens
+                        ? Text(open ? LocalizedStringResource.variablesExpanded : .variablesCollapsed)
+                        : Text(verbatim: ""))
+            } else {
+                // Not a disabled button, which VoiceOver would call dimmed: there is nothing more of it to show
+                entryLabel(variable, path: path, open: open)
+                    .accessibilityElement(children: .combine)
             }
-            .foregroundStyle(.primary)
-            .disabled(!variable.opens && !variable.rowCuts)
-            .accessibilityElement(children: .combine)
-            .accessibilityValue(
-                variable.opens
-                    ? Text(open ? LocalizedStringResource.variablesExpanded : .variablesCollapsed) : Text(verbatim: ""))
         case .unread:
             Text(.variablesUnread).font(.footnote).foregroundStyle(.secondary)
         case .more(let path, let shown, let total, _):
@@ -97,6 +97,31 @@ struct VariablesView: View {
                 variables.more(path)
             } label: {
                 Text(.variablesShowMore(shown, total))
+            }
+        }
+    }
+
+    private func entryLabel(_ variable: Variable, path: [VariableKey], open: Bool) -> some View {
+        HStack(alignment: .firstTextBaseline) {
+            if variable.opens {
+                Image(systemName: open ? "chevron.down" : "chevron.right")
+                    .font(.footnote)
+                    .accessibilityHidden(true)
+            }
+            VStack(alignment: .leading, spacing: 2) {
+                Text(verbatim: variable.shownName)
+                    .font(.body.monospaced())
+                    .foregroundStyle(variable.hidden ? .secondary : .primary)
+                HStack(alignment: .firstTextBaseline) {
+                    Text(variable.type.title)
+                    if whole.contains(path) {
+                        Text(verbatim: variable.value)
+                    } else if let preview = preview(variable) {
+                        Text(preview)
+                    }
+                }
+                .font(.footnote)
+                .foregroundStyle(.secondary)
             }
         }
     }

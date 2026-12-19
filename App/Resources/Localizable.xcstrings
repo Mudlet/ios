@@ -1148,13 +1148,25 @@
       }
     },
     "errorsUnseen" : {
-      "comment" : "VoiceOver's value of the error console's row: how many errors came since it last showed",
+      "comment" : "VoiceOver's value of the error console's row: how many errors came since it last showed; %lld is how many",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "New errors: %lld"
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld new error"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld new errors"
+                }
+              }
+            }
           }
         }
       }
@@ -5377,6 +5389,30 @@
         }
       }
     },
+    "scriptsTurnOff" : {
+      "comment" : "In the menu of an item of the script library that is on: switches it off",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Turn Off"
+          }
+        }
+      }
+    },
+    "scriptsTurnOn" : {
+      "comment" : "In the menu of an item of the script library that is off: switches it on",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Turn On"
+          }
+        }
+      }
+    },
     "scriptsUndo" : {
       "comment" : "Puts back what the script library's last apply or delete changed",
       "extractionState" : "manual",
@@ -5385,6 +5421,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Undo"
+          }
+        }
+      }
+    },
+    "scriptsUnnamed" : {
+      "comment" : "The name shown for an item of the script library whose name is empty, and VoiceOver's name for its switch",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "(no name)"
           }
         }
       }
@@ -5702,25 +5750,49 @@
       }
     },
     "variablesItems" : {
-      "comment" : "A Lua table whose keys are all numbers, and how many it has",
+      "comment" : "A Lua table's value on the Variables screen when every key is a number, as the desktop editor shows it; %lld is how many it holds; keep the braces",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "{ items: %lld }"
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "{ %lld item }"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "{ %lld items }"
+                }
+              }
+            }
           }
         }
       }
     },
     "variablesKeys" : {
-      "comment" : "A Lua table with keys that are not numbers, and how many it has",
+      "comment" : "A Lua table's value on the Variables screen when its keys are names, as the desktop editor shows it; %lld is how many it holds; keep the braces",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "{ keys: %lld }"
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "{ %lld key }"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "{ %lld keys }"
+                }
+              }
+            }
           }
         }
       }
