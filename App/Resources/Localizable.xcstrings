@@ -37,6 +37,18 @@
         }
       }
     },
+    "aboutDone" : {
+      "comment" : "The button that closes Help and about",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Done"
+          }
+        }
+      }
+    },
     "aboutFreeSoftware" : {
       "comment" : "Help and about. The GNU General Public License (GPL) is the licence's name: keep it recognisable, and the version numbers as they are",
       "extractionState" : "manual",

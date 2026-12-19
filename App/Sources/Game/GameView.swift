@@ -16,6 +16,7 @@ struct GameView: View {
     @State private var searchSteps = 0
     @State private var searchFocusRequests = 0
     @State private var extrasShown = false
+    @State private var aboutShown = false
     @State private var unseen = 0
     // ⌘↓ on the input line, which is outside the console's ScrollViewReader: each one scrolls to the newest
     @State private var jumpRequests = 0
@@ -115,6 +116,17 @@ struct GameView: View {
                             }
                         }
                     }
+                    Section {
+                        Button {
+                            aboutShown = true
+                        } label: {
+                            Label {
+                                Text(.aboutTitle)
+                            } icon: {
+                                Image(systemName: "questionmark.circle")
+                            }
+                        }
+                    }
                 } label: {
                     Label {
                         Text(.gameMenu)
@@ -155,6 +167,7 @@ struct GameView: View {
                 games: engine.openGames.names, showGames: navigation.showGames, switchTo: { switchTo($0) })
         )
         .sheet(isPresented: $extrasShown) { GameExtrasSheet(game: game) }
+        .aboutScreen(isPresented: $aboutShown, engine: engine)
         .onDisappear { game.announcer = nil }
         .alert(
             Text(.secureOfferTitle),

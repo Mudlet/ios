@@ -152,6 +152,28 @@ extension LicenceGroup {
     }
 }
 
+extension View {
+    /// Opens Help and about over this view while `isPresented`: from the profile list's top bar and from the game menu,
+    /// as on Android, so help is in reach from inside a game. Done, or Escape, puts it away.
+    func aboutScreen(isPresented: Binding<Bool>, engine: AppEngine) -> some View {
+        sheet(isPresented: isPresented) {
+            NavigationStack {
+                AboutView(engine: engine)
+                    .toolbar {
+                        ToolbarItem(placement: .confirmationAction) {
+                            Button {
+                                isPresented.wrappedValue = false
+                            } label: {
+                                Text(.aboutDone)
+                            }
+                            .keyboardShortcut(.cancelAction)
+                        }
+                    }
+            }
+        }
+    }
+}
+
 #Preview {
     NavigationStack {
         AboutView(engine: nil)
