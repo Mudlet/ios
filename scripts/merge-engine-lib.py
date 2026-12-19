@@ -50,18 +50,29 @@ def link_command(build):
 
 
 def linker_args(args):
-    """The link's arguments with what the compiler hands the linker unwrapped: libmudlet's export gives its frameworks
-    as -Wl,-framework,<name> (scripts/export-libmudlet.py), which the app's link must take as much as Qt's own"""
-    unwrapped = []
-    rest = iter(args)
-    for arg in rest:
-        if arg.startswith("-Wl,"):
-            unwrapped.extend(arg[len("-Wl,"):].split(","))
-        elif arg == "-Xlinker":
-            unwrapped.append(next(rest, ""))
+    """The link's arguments, with the frameworks the compiler hands the linker taken out as -framework <name>:
+    libmudlet's export gives its frameworks as -Wl,-framework,<name> (scripts/export-libmudlet.py), which the app's
+    link must take as much as Qt's own. The linker's other options are dropped, as their values are no input: CMake's
+    rpath into an FFmpeg XCFramework's slice would read as a framework of that slice's name"""
+    kept, handed = [], []
+    i = 0
+    while i < len(args):
+        if args[i].startswith("-Wl,"):
+            handed.append(args[i][len("-Wl,"):].split(","))
+        elif args[i] == "-Xlinker" and i + 1 < len(args):
+            i += 1
+            if handed and handed[-1] == ["-framework"]:
+                handed[-1].append(args[i])
+            else:
+                handed.append([args[i]])
         else:
-            unwrapped.append(arg)
-    return unwrapped
+            kept.append(args[i])
+        i += 1
+    for options in handed:
+        for j, option in enumerate(options[:-1]):
+            if option == "-framework":
+                kept += ["-framework", options[j + 1]]
+    return kept
 
 
 def libmudlet_dir(build):

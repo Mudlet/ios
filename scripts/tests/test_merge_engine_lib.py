@@ -58,9 +58,12 @@ class MergeEngineLib(unittest.TestCase):
         self.assertEqual(link["frameworks"], ["Foundation", "Photos", "Speech"])
 
     def test_other_linker_options_name_no_framework_or_library(self):
-        link = self.merge("-Wl,-rpath,@executable_path/Frameworks -Wl,-headerpad_max_install_names -lz")
+        slice_folder = os.path.join(self.root, "Qt", "lib", "ffmpeg", "libswscale.xcframework", "ios-x86_64-simulator")
+        link = self.merge(f"-Wl,-rpath,@executable_path/Frameworks -Wl,-headerpad_max_install_names -lz "
+                          f"-Wl,-rpath,{slice_folder} -Xlinker -rpath -Xlinker {slice_folder} -Wl,-u,_main.o")
         self.assertEqual(link["frameworks"], [])
         self.assertEqual(link["libraries"], ["c++", "z"])
+        self.assertEqual(link["embedded_frameworks"], [])
 
 
 if __name__ == "__main__":
