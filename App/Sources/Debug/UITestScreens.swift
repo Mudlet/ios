@@ -66,6 +66,7 @@
                         library: ScriptLibrary(engine: engine), variables: LuaVariables(engine: engine),
                         errors: ErrorConsole(engine: engine)))
             },
+            "luaField": { _ in AnyView(NavigationStack { LuaFieldScreen() }) },
             "variables": {
                 seedVariables($0.game.engine)
                 return AnyView(NavigationStack { VariablesView(variables: LuaVariables(engine: $0.game.engine)) })
@@ -126,6 +127,15 @@
                     })
             },
         ]
+
+        /// An item's Lua on its own, empty, for a test that types in it
+        private struct LuaFieldScreen: View {
+            @State private var code = ""
+
+            var body: some View {
+                Form { LuaField(code: $code, problem: nil) }
+            }
+        }
 
         // Made once, as the host runs a screen's closure again, and the view keeps what it was first given
         private static var packageScreen: (PackageManager, PackageRepositoryBrowser<UIImage>, URL)?
