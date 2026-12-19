@@ -160,6 +160,21 @@ struct ScriptFileRequestsTests {
         #expect(answers.given.isEmpty)
     }
 
+    @Test func aPickTheEngineEndedClosesAndAnotherIdLeavesItBe() {
+        defer { cleanUp() }
+        let answers = Answers()
+        let requests = requests(answers)
+        requests.ask(id: 12, folder: false, title: "", location: game.path)
+        requests.drop(id: 11)
+        #expect(requests.pending?.id == 12)
+        requests.choose()
+        requests.drop(id: 12)
+        #expect(requests.pending == nil)
+        #expect(!requests.importing)
+        requests.pickerCancelled()
+        #expect(answers.given.isEmpty)
+    }
+
     @Test func thePromptShowsTheScriptsTitleAboveWhy() {
         let why = String(localized: .scriptFileText)
         #expect(ScriptFileRequests.message(title: "") == why)

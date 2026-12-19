@@ -60,6 +60,13 @@ final class ScriptFileRequests {
         if let replaced { answer(replaced.id, "") }
     }
 
+    /// The engine no longer waits on this pick (IEngineHost.filePickEnded), as a newer one replaced it or the engine
+    /// stopped: its prompt and picker close, unanswered. Another pick's id leaves the pending one as it is.
+    func drop(id: Int64) {
+        guard pending?.id == id else { return }
+        drop()
+    }
+
     /// The engine stopped, ending its pick with none: the prompt and the picker close, and nothing is answered.
     func drop() {
         pending = nil
