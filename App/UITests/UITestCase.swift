@@ -51,8 +51,9 @@ class UITestCase: XCTestCase {
     /// The accessibility audit, less what the app does not decide:
     /// - text a view cuts on purpose (the listed games' summaries, their whole description a tap away), that
     ///   scrolls in its one-line field, or that runs on past the edge of its scrolling list;
-    /// - the contrast of a disabled control, which WCAG exempts, and of text under a translucent bar or the keyboard,
-    ///   or partly scrolled out of its list, which the audit measures against what lies beyond;
+    /// - the contrast of a disabled control, which WCAG exempts, of a button, whose glass the system draws, and of text
+    ///   under or just below a translucent bar or the keyboard, or partly scrolled out of its list, which the audit
+    ///   measures against the blur of the edge's effect or against what lies beyond;
     /// - the text size of a navigation bar, which UIKit caps, and text that grows but is "partially" unsupported (the
     ///   screenshots at the largest size show it);
     /// - the system's unnamed elements, such as the keyboard's, a game's own name the audit takes for an address
@@ -66,8 +67,9 @@ class UITestCase: XCTestCase {
         func inABar(_ element: XCUIElement) -> Bool {
             bars.contains { $0.contains(CGPoint(x: element.frame.midX, y: element.frame.midY)) }
         }
+        // iOS 26 blurs scrolled content a little way past a bar's edge
         func underACover(_ element: XCUIElement) -> Bool {
-            covers.contains { $0.intersects(element.frame) }
+            covers.contains { $0.insetBy(dx: 0, dy: -60).intersects(element.frame) }
         }
         let scrolling = [app.collectionViews, app.scrollViews, app.tables]
         let lists = scrolling.flatMap(\.allElementsBoundByIndex).map(\.frame)
@@ -83,7 +85,9 @@ class UITestCase: XCTestCase {
                         [.button, .textField, .secureTextField].contains(element.elementType)
                         || partlyScrolledOut(element)
                 case .contrast:
-                    ignored = !element.isEnabled || underACover(element) || partlyScrolledOut(element)
+                    ignored =
+                        !element.isEnabled || element.elementType == .button || underACover(element)
+                        || partlyScrolledOut(element)
                 case .dynamicType:
                     ignored = inABar(element) || issue.compactDescription.contains("partially")
                 case .sufficientElementDescription:
