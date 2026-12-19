@@ -68,14 +68,6 @@ struct ConsoleTextTests {
         ])
     }
 
-    @Test func textInTheConsolesBackgroundIsLiftedToShow() {
-        let black = ConsoleSpan(start: 0, end: 1, foreground: ConsoleColor(rgb: 0x5C5C5C))
-        #expect(ConsoleText.spans([ColorRun(start: 0, length: 1, fg: ColorRun.rgb(0))], length: 1) == [black])
-        // On a background of its own it shows as it is
-        let onWhite = ConsoleText.spans([ColorRun(start: 0, length: 1, fg: ColorRun.rgb(0), bg: 15)], length: 1)
-        #expect(onWhite.first?.foreground == ConsoleColor(rgb: 0))
-    }
-
     @Test func reverseSwapsAndConcealedHides() {
         let reversed = ConsoleText.spans([ColorRun(start: 0, length: 1, fg: 1, attributes: .reverse)], length: 1)
         #expect(reversed.first?.foreground == ConsoleColors.defaultBackground)
@@ -102,5 +94,35 @@ struct ConsoleTextTests {
         // A run's start and length come from the engine: their sum overflowing would trap in Swift
         let spans = ConsoleText.spans([ColorRun(start: 1, length: Int.max, fg: 2)], length: 5)
         #expect(spans.map { [$0.start, $0.end] } == [[1, 5]])
+    }
+
+    // As desktop's TTextEdit::resolveRunColors and drawCustomDecorations, Mudlet/Mudlet development at 6f87138a
+
+    @Test func overlinedTextHasItsLine() {
+        let spans = ConsoleText.spans([ColorRun(start: 0, length: 2, fg: 1, attributes: .overline)], length: 2)
+        #expect(spans.first?.overline == true)
+        #expect(ConsoleText.spans([ColorRun(start: 0, length: 2, fg: 1)], length: 2).first?.overline == false)
+    }
+
+    @Test func textInItsBackgroundsColourIsNotLifted() {
+        let black = ColorRun.rgb(0x000000)
+        let colors = ConsoleColors(foreground: ConsoleColor(rgb: 0xC0C0C0), background: ConsoleColor(rgb: 0x000000))
+        #expect(ConsoleText.spans([ColorRun(start: 0, length: 1, fg: black)], length: 1, colors: colors).first?.foreground
+            == ConsoleColor(rgb: 0x000000))
+    }
+
+    @Test func reversedTextInItsBackgroundsColourKeepsItAndGetsWhiteOrBlack() {
+        let colors = ConsoleColors(foreground: ConsoleColor(rgb: 0xC0C0C0), background: ConsoleColor(rgb: 0x000000))
+        // Dark: on white
+        let dark = ConsoleText.spans(
+            [ColorRun(start: 0, length: 1, fg: ColorRun.rgb(0x000000), attributes: .reverse)], length: 1, colors: colors)
+        #expect(dark.first?.foreground == ConsoleColor(rgb: 0x000000))
+        #expect(dark.first?.background == ConsoleColor(rgb: 0xFFFFFF))
+        // Light: on black
+        let light = ConsoleText.spans(
+            [ColorRun(start: 0, length: 1, fg: ColorRun.rgb(0xF0F0F0), bg: ColorRun.rgb(0xF0F0F0), attributes: .reverse)],
+            length: 1, colors: colors)
+        #expect(light.first?.foreground == ConsoleColor(rgb: 0xF0F0F0))
+        #expect(light.first?.background == ConsoleColor(rgb: 0x000000))
     }
 }
