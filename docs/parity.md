@@ -79,8 +79,8 @@ logic is merged and the screen is in a pull request, the line says both.
 | Gauges | `ui/game/ScriptWindowsArea.kt` | logic merged (`Core/Scripts/Windows/`); screen missing |
 | A script's text boxes and command lines | `ui/game/ScriptTextBox.kt` | screen PR #80 |
 | Tabbed frames, see-through windows | `ui/game/ScriptFrameTabs.kt`, `SeeThrough.kt` | tabbed frames PR #80; see-through windows missing |
-| Button bars | `ui/game/ScriptButtonBars.kt` | logic merged (`Core/Buttons/ButtonBarLayout.swift`, `Core/Labels/ButtonStyle.swift`); screen missing |
-| The commands packages add | `ui/game/ScriptCommands.kt` | missing |
+| Button bars | `ui/game/ScriptButtonBars.kt` | logic merged (`Core/Buttons/ButtonBarLayout.swift`, `Core/Labels/ButtonStyle.swift`); screen PR #102 |
+| The commands packages add | `ui/game/ScriptCommands.kt` | screen PR #102 |
 | Packages' interfaces for larger screens, hidden on a phone | `:protocol` `PackageUi.kt` | logic merged (`Core/Scripts/Windows/PackageInterfaces.swift`); screen missing |
 | A script's requests: file dialog, web page, clipboard | `ui/game/ScriptRequests.kt` | file copy merged (`Core/Game/ScriptFiles.swift`); the rest missing |
 | Sound and the Sound button | `ui/game/SoundButton.kt` | button's logic merged (`Core/Input/SoundButton.swift`); button PR #34; playing PR #62 |
