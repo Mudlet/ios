@@ -268,7 +268,8 @@ struct PackagesView: View {
             ForEach(mine.filter { found([$0.name, $0.title, $0.description, $0.author]) }, id: \.self) { package in
                 if let entry = repository.entry(package.name) { repositoryRow(entry) }
             }
-            if mine.isEmpty && manager.installing.isEmpty {
+            // Not before the engine has listed the packages, as a refusal leaves them unknown
+            if manager.packages != nil && mine.isEmpty && manager.installing.isEmpty {
                 Text(.packagesUpToDate).foregroundStyle(.secondary)
             }
         }
