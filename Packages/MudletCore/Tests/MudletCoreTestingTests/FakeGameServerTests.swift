@@ -105,8 +105,10 @@ private enum Banner {
     }()
 }
 
+/// On the Simulator, a run without the Mac's server (`MUDLET_FAKE_GAME_PORT`), as from Xcode, has no fake game
 struct FakeGameServerTests {
-    @Test func aConnectionGetsTheBannerAndItsPromptWithGoAhead() throws {
+    @Test(.enabled(if: FakeGameServer.available))
+    func aConnectionGetsTheBannerAndItsPromptWithGoAhead() throws {
         let server = try FakeGameServer()
         defer { server.stop() }
         let client = try Client(port: server.port)
@@ -115,7 +117,8 @@ struct FakeGameServerTests {
         #expect(String(decoding: banner, as: UTF8.self).contains("Héllo wörld ✓"))
     }
 
-    @Test func linesAreAnswered() throws {
+    @Test(.enabled(if: FakeGameServer.available))
+    func linesAreAnswered() throws {
         let server = try FakeGameServer()
         defer { server.stop() }
         let client = try Client(port: server.port)
@@ -132,7 +135,8 @@ struct FakeGameServerTests {
         #expect(flood.hasPrefix("\u{1b}[30mLine 0000000\u{1b}[0m of the flood"))
     }
 
-    @Test func aPasswordIsHiddenWithEchoAndNeverSentBack() throws {
+    @Test(.enabled(if: FakeGameServer.available))
+    func aPasswordIsHiddenWithEchoAndNeverSentBack() throws {
         let server = try FakeGameServer()
         defer { server.stop() }
         let client = try Client(port: server.port)
@@ -147,7 +151,8 @@ struct FakeGameServerTests {
         #expect(client.read(until: "\r\n") == "Huh?\r\n")
     }
 
-    @Test func negotiationIsKeptAndNawsGivesTheSize() throws {
+    @Test(.enabled(if: FakeGameServer.available))
+    func negotiationIsKeptAndNawsGivesTheSize() throws {
         let server = try FakeGameServer()
         defer { server.stop() }
         let client = try Client(port: server.port)
@@ -163,7 +168,8 @@ struct FakeGameServerTests {
         #expect(client.read(until: "\r\n") == "NEG: fffb1ffffa1f00ffff0028fff0\r\n")
     }
 
-    @Test func gmcpAndIdentify() throws {
+    @Test(.enabled(if: FakeGameServer.available))
+    func gmcpAndIdentify() throws {
         let server = try FakeGameServer()
         defer { server.stop() }
         let client = try Client(port: server.port)

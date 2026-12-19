@@ -8,6 +8,8 @@ set -euo pipefail
 
 log=$1
 top=$(cd "$(dirname "$0")/.." && pwd)
+# Emptied first, as the server empties it only once it has started, and a port in it from an earlier run is gone
+: > "$log"
 python3 -u "$top/Engine/tests/fake_telnet.py" 0 > "$log" 2>&1 &
 echo $! > "$log.pid"
 for _ in $(seq 50); do
