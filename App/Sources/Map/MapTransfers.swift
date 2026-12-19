@@ -138,12 +138,19 @@ struct MapTransfers: View {
     }
 }
 
-/// Reads out how the map's download and its map file ended, once each, as it comes
+/// Reads out that the map's download began, and how it and its map file ended, once each, as it comes
 struct MapTransferAnnouncements: ViewModifier {
     let model: AppMapModel
 
     func body(content: Content) -> some View {
         content
+            .onChange(of: model.download.running) { _, running in
+                guard running else { return }
+                let download = model.download.download
+                let text =
+                    download.label.isEmpty ? String(localized: .mapDownloadRunning(download.host)) : download.label
+                AccessibilityNotification.Announcement(text).post()
+            }
             .onChange(of: model.download.ended) { _, ended in
                 guard let ended, ended.readOut else { return }
                 AccessibilityNotification.Announcement(String(localized: MapTransfers.text(ended.ending))).post()
