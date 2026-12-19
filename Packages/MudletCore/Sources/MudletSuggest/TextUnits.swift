@@ -160,15 +160,18 @@ enum TextUnits {
 }
 
 extension String {
-    /// Lower case as Android's keys are made, by Kotlin's lowercase(), which on a phone is ICU's: Swift's lowercased()
-    /// maps each character alone, and so misses Unicode's Final_Sigma, a capital sigma that ends a word becoming ς.
-    /// Foundation's lowercased() has it, but without skipping the case-ignorable as Unicode and ICU do ("Α.Σ")
+    /// Lower case as Android's keys are made, by Kotlin's lowercase(): Swift's lowercased() maps each character alone,
+    /// and so misses a capital sigma that ends a word becoming ς. Android's String.toLowerCase (libcore's CaseMapper)
+    /// decides that by the characters either side of it alone, unless the text holds İ or a character outside the
+    /// Basic Multilingual Plane, which it leaves to ICU, whose Final_Sigma skips the case-ignorable between
     var lowercasedAsJava: String {
         let scalars = Array(unicodeScalars)
         guard scalars.contains("\u{03A3}") else { return lowercased() }
+        let byICU = scalars.contains { $0 == "\u{0130}" || $0.value > 0xFFFF }
         var out = String.UnicodeScalarView()
         for (i, scalar) in scalars.enumerated() {
-            if scalar == "\u{03A3}" && Self.endsAWord(scalars, at: i) {
+            let final = byICU ? Self.endsAWordAsICU(scalars, at: i) : Self.endsAWordAsCaseMapper(scalars, at: i)
+            if scalar == "\u{03A3}" && final {
                 out.append("\u{03C2}")
             } else {
                 out.append(contentsOf: String(scalar).lowercased().unicodeScalars)
@@ -177,8 +180,19 @@ extension String {
         return String(out)
     }
 
-    /// Final_Sigma's condition: a cased letter before, and none after, skipping the case-ignorable between
-    private static func endsAWord(_ scalars: [Unicode.Scalar], at i: Int) -> Bool {
+    /// Java's Character.isLowerCase, isUpperCase or isTitleCase
+    private static func isCasedAsJava(_ scalar: Unicode.Scalar) -> Bool {
+        scalar.properties.isLowercase || scalar.properties.isUppercase
+            || scalar.properties.generalCategory == .titlecaseLetter
+    }
+
+    /// CaseMapper.isFinalSigma: a cased character just before, and none just after
+    private static func endsAWordAsCaseMapper(_ scalars: [Unicode.Scalar], at i: Int) -> Bool {
+        i > 0 && isCasedAsJava(scalars[i - 1]) && (i + 1 == scalars.count || !isCasedAsJava(scalars[i + 1]))
+    }
+
+    /// Unicode's Final_Sigma, as ICU: a cased letter before, and none after, skipping the case-ignorable between
+    private static func endsAWordAsICU(_ scalars: [Unicode.Scalar], at i: Int) -> Bool {
         func casedFirst(_ indices: some Sequence<Int>) -> Bool {
             for j in indices where !scalars[j].properties.isCaseIgnorable {
                 return scalars[j].properties.isCased

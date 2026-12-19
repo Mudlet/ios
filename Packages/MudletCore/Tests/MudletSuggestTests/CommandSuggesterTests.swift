@@ -125,6 +125,10 @@ final class CommandSuggesterTests {
         // between the two
         #expect(CommandSuggester.normalizeCommand("ΟΔΟΣ ΒΟΡΡΑΣ") == "οδος βορρας")
         #expect(CommandSuggester.normalizeCommand("ΣΑΣ") == "σας")
+        // CaseMapper looks at the characters either side alone; with İ in the text, ICU skips the case-ignorable "."
+        #expect("ΑΣ.Β".lowercasedAsJava == "ας.β")
+        #expect("Α.Σ".lowercasedAsJava == "α.σ")
+        #expect("İ Α.Σ".lowercasedAsJava == "i\u{0307} α.ς")
         #expect(CommandSuggester.normalizeLine("ΟΔΟΣ προς τον Βορρά.") == "οδος προς τον *.")
         let words = OutputWords(window: 10)
         words.add("ΟΔΟΣ")
