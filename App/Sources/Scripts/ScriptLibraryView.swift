@@ -8,6 +8,9 @@ enum ScriptRoute: Hashable {
     case item(ScriptItemKey)
     case variables
     case errors
+    /// The page that makes a trigger from a line of the game's text, with the game's recent lines as they were when
+    /// the line's menu opened it
+    case triggerFromLine(String, recent: [String])
 }
 
 extension [ScriptRoute] {
@@ -19,7 +22,7 @@ extension [ScriptRoute] {
             switch route {
             case .item(let key): gone(key)
             case .folder(let kind, let id): id != 0 && gone(ScriptItemKey(kind, id))
-            case .variables, .errors: false
+            case .variables, .errors, .triggerFromLine: false
             }
         }
         guard let at else { return false }
@@ -29,16 +32,24 @@ extension [ScriptRoute] {
 }
 
 /// The profile's script library (Android's ScriptLibraryScreen): its kinds, the Variables view and the error console,
-/// a search over every kind, and each kind's items a folder at a time. The game screen presents it.
+/// a search over every kind, and each kind's items a folder at a time. The game screen presents it, at the library or
+/// with pages already open over it (`start`), the trigger made from a line of the game's text.
 struct ScriptLibraryView: View {
     let library: ScriptLibrary
     let variables: LuaVariables
     let errors: ErrorConsole
-    @State private var path: [ScriptRoute] = []
+    @State private var path: [ScriptRoute]
     @State private var query = ""
     @State private var options = ScriptSearchOptions()
     @FocusState private var searching: Bool
     @Environment(\.dismiss) private var dismiss
+
+    init(library: ScriptLibrary, variables: LuaVariables, errors: ErrorConsole, start: [ScriptRoute] = []) {
+        self.library = library
+        self.variables = variables
+        self.errors = errors
+        _path = State(initialValue: start)
+    }
 
     var body: some View {
         NavigationStack(path: $path) {
@@ -91,6 +102,12 @@ struct ScriptLibraryView: View {
                     VariablesView(variables: variables)
                 case .errors:
                     ErrorConsoleView(errors: errors, library: library, path: $path)
+                case .triggerFromLine(let line, let recent):
+                    TriggerFromLineView(library: library, line: line, recent: recent) { key in
+                        // The trigger's page takes the maker's place, as on Android: Back from it is not Make again
+                        if case .triggerFromLine = path.last { path.removeLast() }
+                        path.append(.item(key))
+                    }
                 }
             }
         }

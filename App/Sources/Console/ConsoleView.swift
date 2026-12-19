@@ -17,8 +17,8 @@ struct ConsoleView: View {
     var searchSteps = 0
     /// Where the movement pad is over the text, which the jump to the newest keeps clear of
     var padOverText: PxRect?
-    /// Search, from a line's menu
-    var onSearch: () -> Void = {}
+    /// What a line's menu does beyond copying and sharing
+    var lineActions = ConsoleLineActions()
 
     @Environment(AppEngine.self) private var appEngine
     // A hundred, so the scale keeps its fraction
@@ -119,7 +119,7 @@ struct ConsoleView: View {
     private func lineView(_ line: ConsoleLine, blinkText: Bool) -> some View {
         ConsoleLineView(
             line: line, colors: colors, links: game.links, timeStamps: game.timeStampsShown, blinkText: blinkText,
-            onSearch: onSearch)
+            actions: lineActions)
     }
 
     /// The console's own colours, where a run sets none; the screen around it keeps the system's, as on Android

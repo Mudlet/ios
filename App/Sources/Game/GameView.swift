@@ -45,6 +45,8 @@ struct GameView: View {
     }
     @State private var settingsShown = false
     @State private var scriptsShown = false
+    /// The pages the library opens with over it: none from the Scripts button, the trigger's maker from a line
+    @State private var scriptsStart: [ScriptRoute] = []
     /// Whether the library's cover is up, which an ask swallowed by a presentation this screen cannot see leaves false
     @State private var scriptsUp = false
     @State private var packagesShown = false
@@ -349,9 +351,11 @@ struct GameView: View {
         .coverProbe(cover)
         // The whole screen, as Android's: the Lua field wants the room, and the library has a Done of its own
         .fullScreenCover(isPresented: $scriptsShown) {
-            ScriptLibraryView(library: game.scripts, variables: game.variables, errors: game.errors)
-                .onAppear { scriptsUp = true }
-                .onDisappear { scriptsUp = false }
+            ScriptLibraryView(
+                library: game.scripts, variables: game.variables, errors: game.errors, start: scriptsStart
+            )
+            .onAppear { scriptsUp = true }
+            .onDisappear { scriptsUp = false }
         }
         .sheet(isPresented: $extrasShown) { GameExtrasSheet(game: game) }
         .aboutScreen(isPresented: $aboutShown, engine: engine)
@@ -430,7 +434,8 @@ struct GameView: View {
     /// Asked for while something this screen cannot see is presented over it (the history sheet, a pad or map
     /// dialog), the cover is not shown and its flag stays set: set again on a later turn, so the next ask, the button's
     /// or the key's, shows it
-    private func openScripts() {
+    private func openScripts(_ start: [ScriptRoute] = []) {
+        scriptsStart = start
         guard scriptsShown else {
             scriptsShown = true
             return
@@ -464,7 +469,10 @@ struct GameView: View {
     private var console: some View {
         ConsoleView(
             game: game, atBottom: $atBottom, jumpRequests: jumpRequests, searchFound: searchFound,
-            searchSteps: searchSteps, padOverText: padOverText, onSearch: openSearch)
+            searchSteps: searchSteps, padOverText: padOverText,
+            lineActions: ConsoleLineActions(
+                search: openSearch,
+                makeTrigger: { openScripts([.triggerFromLine($0, recent: game.lines.map(\.text))]) }))
     }
 
     /// The console's own colours, where a run sets none; the screen around it keeps the system's, as on Android

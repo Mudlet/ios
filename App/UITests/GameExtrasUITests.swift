@@ -127,6 +127,23 @@ final class GameExtrasUITests: UITestCase {
     }
 
     @MainActor
+    func testALinesMenuMakesATriggerFromIt() throws {
+        let app = openGame()
+        app.staticTexts["Welcome to Fake MUD!"].press(forDuration: 1)
+        let make = app.buttons["Make a trigger from this line"]
+        XCTAssertTrue(make.waitForExistence(timeout: 5))
+        make.tap()
+        XCTAssertTrue(app.navigationBars["Make a Trigger"].waitForExistence(timeout: 10))
+        // A button for each of the line's words
+        XCTAssertTrue(app.buttons["Welcome"].exists)
+        XCTAssertTrue(app.buttons["Fake"].exists)
+        screenshot(app, named: "trigger-from-line")
+        app.navigationBars.buttons["Scripts"].tap()
+        app.buttons["Done"].tap()
+        XCTAssertTrue(app.staticTexts["Welcome to Fake MUD!"].waitForExistence(timeout: 10))
+    }
+
+    @MainActor
     func testTheOptionsAtTheLargestTextSizeAndRightToLeft() throws {
         for (name, arguments) in [("largest-text", Self.largestText), ("right-to-left", Self.rightToLeft)] {
             let app = openGame(arguments)
