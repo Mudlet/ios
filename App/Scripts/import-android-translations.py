@@ -6,7 +6,7 @@ Usage: App/Scripts/import-android-translations.py <Mudlet/android checkout> [--c
 Mudlet for Android translates its strings on Crowdin (its docs/translations.md) and keeps them in
 app/src/main/res/values-<code>/strings.xml and engine-service/src/main/res/values-<code>/strings.xml. Where a string of
 App/Resources/Localizable.xcstrings has the same English as one of Android's, word for word once each side's escapes
-and format specifiers are read, this writes Android's translation into the catalog for that language. It never guesses:
+and format specifiers are read, each specifier a number or a text alike on both sides, this writes Android's translation into the catalog for that language. It never guesses:
 an iOS string with no Android twin stays untranslated, and so does one whose English Android has under several names
 translated differently, as the same words then mean different things there. App/Scripts/android-translations.json says
 which iOS strings to leave out though their English matches (`skip`), or which Android string one means where its
@@ -62,11 +62,17 @@ IOS_SPECIFIER = re.compile(r"%(?:(\d+)\$)?(@|lld|d)")
 
 
 def android_text(element):
-    """A <string>'s text as Android shows it: its escapes read, and its markup kept as text."""
+    """A <string>'s text as Android shows it: its escapes read, \\uXXXX among them, and its markup's tags left out."""
     text = "".join(element.itertext())
     if len(text) >= 2 and text[0] == '"' and text[-1] == '"':
         text = text[1:-1]
-    return re.sub(r"\\(.)", lambda m: {"n": "\n", "t": "\t"}.get(m.group(1), m.group(1)), text)
+    def unescape(match):
+        escaped = match.group(1)
+        if len(escaped) == 5:
+            return chr(int(escaped[1:], 16))
+        return {"n": "\n", "t": "\t"}.get(escaped, escaped)
+
+    return re.sub(r"\\(u[0-9a-fA-F]{4}|.)", unescape, text)
 
 
 def read_strings(path):
@@ -124,9 +130,14 @@ def load_android(root):
 
 def plan(catalog, english, translations, config, imported):
     """{(key, language): value} for each translation to write"""
+    # The kinds as well as the text: Android's %d and iOS's %@ leave the same text, and a number is no text
+    def key_of(text, specifier):
+        placeholders, kinds = shape(text, specifier)
+        return placeholders, tuple(sorted(kinds))
+
     by_shape = {}
     for name, text in english.items():
-        by_shape.setdefault(shape(text, ANDROID_SPECIFIER)[0], []).append(name)
+        by_shape.setdefault(key_of(text, ANDROID_SPECIFIER), []).append(name)
     writes = {}
     for key, entry in catalog["strings"].items():
         if key in config.get("skip", []):
@@ -136,7 +147,7 @@ def plan(catalog, english, translations, config, imported):
             continue
         ios_english = unit["value"]
         names = [config["match"][key]] if key in config.get("match", {}) else by_shape.get(
-            shape(ios_english, IOS_SPECIFIER)[0], [])
+            key_of(ios_english, IOS_SPECIFIER), [])
         if not names:
             continue
         for language, strings in translations.items():
