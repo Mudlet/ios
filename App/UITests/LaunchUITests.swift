@@ -25,7 +25,11 @@ final class LaunchUITests: UITestCase {
 
     @MainActor
     func testListedGameDetails() throws {
-        for (name, arguments) in [("", []), ("-largest-text", Self.largestText), ("-right-to-left", Self.rightToLeft)] {
+        let variants = [
+            ("", []), ("-largest-text", Self.largestText), ("-double-length", Self.doubleLength),
+            ("-right-to-left", Self.rightToLeft),
+        ]
+        for (name, arguments) in variants {
             let app = launch(arguments)
             let achaea = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Achaea'")).firstMatch
             scrollTo(achaea, in: app)

@@ -9,6 +9,7 @@ struct ProfileListView: View {
     @State private var hidden = HiddenGames()
     @State private var listingHidden = false
     @State private var details: ListedGame?
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     private var offered: [ListedGame] { ListedGames.offered(games, profiles: profiles) }
 
@@ -24,15 +25,11 @@ struct ProfileListView: View {
                     ForEach(offered.filter { !hidden.names.contains($0.name) }) { game in
                         ListedGameRow(game: game) { details = game }
                             .swipeActions {
-                                Button {
-                                    hidden.hide(game.name)
-                                } label: {
-                                    Label {
-                                        Text(.listedGameHide)
-                                    } icon: {
-                                        Image(systemName: "eye.slash")
-                                    }
-                                }
+                                hideButton(game)
+                            }
+                            // A trackpad's or mouse's right click, where a swipe is a finger's
+                            .contextMenu {
+                                hideButton(game)
                             }
                     }
                     hiddenGames
@@ -55,7 +52,7 @@ struct ProfileListView: View {
         let hiddenOffered = offered.filter { hidden.names.contains($0.name) }
         if !hiddenOffered.isEmpty {
             Button {
-                withAnimation { listingHidden.toggle() }
+                withAnimation(reduceMotion ? nil : .default) { listingHidden.toggle() }
             } label: {
                 if listingHidden {
                     Text(.showFewerGames)
@@ -69,12 +66,27 @@ struct ProfileListView: View {
                         .swipeActions {
                             showButton(game)
                         }
+                        .contextMenu {
+                            showButton(game)
+                        }
                         .accessibilityAction {
                             hidden.show([game.name])
                         } label: {
                             Text(.listedGameShowLabel(game.name))
                         }
                 }
+            }
+        }
+    }
+
+    private func hideButton(_ game: ListedGame) -> some View {
+        Button {
+            hidden.hide(game.name)
+        } label: {
+            Label {
+                Text(.listedGameHide)
+            } icon: {
+                Image(systemName: "eye.slash")
             }
         }
     }
@@ -122,6 +134,9 @@ struct ListedGameRow: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+        // A plain button draws no pointer hover of its own
+        .contentShape(.hoverEffect, RoundedRectangle(cornerRadius: 8))
+        .hoverEffect(.highlight)
     }
 }
 
