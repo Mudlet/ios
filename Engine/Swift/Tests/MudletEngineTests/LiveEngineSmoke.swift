@@ -444,9 +444,12 @@ func runLiveEngineSmoke(host hostName: String, port: Int, configDir: String, rep
     // One made while the last one's stop still waits for the call it was asked in, as from a host answer, waits, as
     // Qt's application is still the last one's, and starts once that stop is over
     var during: LiveEngineControl?
+    var dropped: LiveEngineControl?
     let duringHost = RecordingEngineHost()
     answeringAgain.onClipboard = {
         again.stop()
+        dropped = LiveEngineControl(host: RecordingEngineHost(), configDir: configDir)
+        dropped?.stop()
         during = LiveEngineControl(host: duringHost, configDir: configDir)
     }
     do {
@@ -466,6 +469,7 @@ func runLiveEngineSmoke(host hostName: String, port: Int, configDir: String, rep
     }
     check(refusedWhileWaiting.contains("waits"), "and refuses a call saying so: \(refusedWhileWaiting)")
     check(wait(seconds: 30) { during?.isRunning == true }, "and starts once that stop is over")
+    check(dropped?.isRunning == false, "but not one stopped as it waited")
     check(duringHost.events.contains(.profilesChanged) && during?.profiles().contains { $0.name == "Smoke" } == true,
           "and tells its host of the profiles it then reads")
     during?.stop()
