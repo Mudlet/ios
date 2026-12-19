@@ -48,8 +48,11 @@ struct ChangelogView: View {
     /// The releases in the file at url, read off the main thread; none where the bundle lacks it, which
     /// `ChangelogTests` keeps from happening.
     nonisolated static func load(_ url: URL?) async -> [ReleaseNotes] {
-        guard let url, let text = try? String(contentsOf: url, encoding: .utf8) else { return [] }
-        return ReleaseNotes.parse(text)
+        // Detached, as a nonisolated async function runs on its caller's actor where approachable concurrency is on
+        await Task.detached(priority: .userInitiated) {
+            guard let url, let text = try? String(contentsOf: url, encoding: .utf8) else { return [] }
+            return ReleaseNotes.parse(text)
+        }.value
     }
 }
 
