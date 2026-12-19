@@ -188,12 +188,9 @@ jobs:
 
   engine:
     name: libmudlet and the engine (${{ matrix.platform }})
-    # Not on pull requests while the organization's macOS runners queue for hours: pull requests merge on their Linux
-    # checks, and main's run, or one started by hand on a branch, finds what breaks. Once the queue clears, set it back
-    # to "|| (github.base_ref == 'main' && !github.event.pull_request.draft)". A stacked pull request retargeted to main
-    # then needs a push after it ("Stacked pull requests" in CONTRIBUTING.md): retargeting alone starts no run, so the
-    # jobs skipped on the old base read as passed. Not "edited" in the types instead: an edit to the title would cancel
-    # a running macOS job, and its own run would skip it
+    # Not on pull requests: a build holds the organization's scarcest runners, the macOS ones, for hours, and few pull
+    # requests change what it builds. One that does has this workflow run by hand on its branch, whose engine the App
+    # workflow's run of that pull request takes (CONTRIBUTING.md, after "Stacked pull requests")
     if: github.event_name != 'pull_request'
     needs: mudlet-commit
     strategy:
