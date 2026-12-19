@@ -113,6 +113,20 @@ struct ProblemReportTests {
         #expect(StoredProfiles.read(profiles) == nil, "an unreadable password withholds the log")
     }
 
+    @Test func takesTheProxyPasswordAnOlderMudletSavedInTheFile_andWithholdsTheLogWhereAFileCannotBeRead() throws {
+        let files = FileManager.default
+        let profiles = files.temporaryDirectory.appendingPathComponent("profiles-\(UUID().uuidString)")
+        let current = profiles.appendingPathComponent("Dark Realm/current")
+        try files.createDirectory(at: current, withIntermediateDirectories: true)
+        defer { try? files.removeItem(at: profiles) }
+        try hostFile(proxyUser: "user", proxyHost: "proxy.example.net", proxyPassword: "pr&amp;xy-pw")
+            .write(to: current.appendingPathComponent("1.xml"))
+        #expect(try #require(StoredProfiles.read(profiles)).passwords == ["pr&xy-pw"])
+        // A save that cannot be read, which a folder of a save's name stands for wherever a file's permissions do not
+        try files.createDirectory(at: current.appendingPathComponent("2.xml"), withIntermediateDirectories: false)
+        #expect(StoredProfiles.read(profiles) == nil, "its proxy could not be taken out of the log")
+    }
+
     @Test func aReportTakesOutEverySecretTheAppAndTheEngineHold() {
         let stored = StoredProfiles(
             names: ["Dark Realm"], hosts: ["realm.example.org"], logins: ["Heroine"],
@@ -175,14 +189,14 @@ struct ProblemReportTests {
     }
 
     // The start of a profile's file as Mudlet writes it, its Host element's proxy attributes escaped as XML escapes them
-    private func hostFile(proxyUser: String, proxyHost: String) -> Data {
+    private func hostFile(proxyUser: String, proxyHost: String, proxyPassword: String = "") -> Data {
         Data(
             """
             <?xml version="1.0" encoding="UTF-8"?>
             <!DOCTYPE MudletPackage>
             <MudletPackage version="1.001">
                 <HostPackage>
-                    <Host autoClearCommandLineAfterSend="no" mUseProxy="yes" mProxyAddress="\(proxyHost)" mProxyPort="1080" mProxyUsername="\(proxyUser)" mProxyPassword="">
+                    <Host autoClearCommandLineAfterSend="no" mUseProxy="yes" mProxyAddress="\(proxyHost)" mProxyPort="1080" mProxyUsername="\(proxyUser)" mProxyPassword="\(proxyPassword)">
                         <name>Dark Realm</name>
                     </Host>
                 </HostPackage>

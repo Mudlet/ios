@@ -198,6 +198,9 @@ public final class PasswordStore {
                 kSecClass as String: kSecClassGenericPassword, kSecReturnData as String: true,
                 kSecMatchLimit as String: kSecMatchLimitAll,
                 kSecAttrSynchronizable as String: kSecAttrSynchronizableAny,
+                // On a Mac, the app's own keychain rather than the login keychain, which refuses this query or holds
+                // every other app's; iOS has no other
+                kSecUseDataProtectionKeychain as String: true,
             ]
             let status = SecItemCopyMatching(search as CFDictionary, &found)
             if status == errSecItemNotFound { return [] }

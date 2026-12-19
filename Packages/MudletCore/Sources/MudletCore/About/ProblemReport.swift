@@ -141,6 +141,7 @@ public struct StoredProfiles: Sendable, Hashable {
             guard let saved = savedProxies(folder) else { return nil }
             read.proxyHosts += saved.compactMap { $0.host.isEmpty ? nil : $0.host }
             read.proxyLogins += saved.compactMap { $0.user.isEmpty ? nil : $0.user }
+            read.passwords += saved.compactMap { $0.password.isEmpty ? nil : $0.password }
         }
         return read
     }
@@ -152,23 +153,26 @@ public struct StoredProfiles: Sendable, Hashable {
         return readQString(bytes)
     }
 
-    // The proxy of each of the profile's saved files; nil if a file cannot be opened. A file with no Host element, as a
-    // broken one, has none: the engine cannot load it, so cannot log what it holds.
-    private static func savedProxies(_ folder: URL) -> [Proxy]? {
+    // The proxy of each of the profile's saved files, its password too, which a Mudlet before 4.20 wrote there as it is;
+    // nil if a file cannot be read. A file with no Host element, as a broken one, has none: the engine cannot load
+    // it, so cannot log what it holds.
+    private static func savedProxies(_ folder: URL) -> [(host: String, user: String, password: String)]? {
         let current = folder.appendingPathComponent("current")
         guard FileManager.default.fileExists(atPath: current.path) else { return [] }
         guard let saved = try? FileManager.default.contentsOfDirectory(at: current, includingPropertiesForKeys: nil) else {
             return nil
         }
-        var proxies: [Proxy] = []
+        var proxies: [(host: String, user: String, password: String)] = []
         for file in saved where file.pathExtension.lowercased() == "xml" {
-            guard let stream = InputStream(url: file) else { return nil }
+            // Read whole, as a stream that cannot be opened fails only as its parse does, which a broken file does too
+            guard let data = try? Data(contentsOf: file) else { return nil }
             let reader = HostAttributes()
-            let parser = XMLParser(stream: stream)
+            let parser = XMLParser(data: data)
             parser.delegate = reader
             _ = parser.parse()
             if let host = reader.attributes {
-                proxies.append(Proxy(host: host["mProxyAddress"] ?? "", user: host["mProxyUsername"] ?? ""))
+                proxies.append(
+                    (host["mProxyAddress"] ?? "", host["mProxyUsername"] ?? "", host["mProxyPassword"] ?? ""))
             }
         }
         return proxies
