@@ -243,13 +243,23 @@ import Testing
         transfers.opened(try #require(URL(string: "telnet://elsewhere.example:4000")), games: [])
         #expect(transfers.alert == nil)
         // Not in the update that dismisses the alert, which SwiftUI would drop it from
-        #expect(transfers.holding)
-        try await settled { !self.transfers.holding }
+        #expect(transfers.holding == [.linkDraft])
+        try await settled { self.transfers.holding.isEmpty }
         transfers.linkDraftClosed()
 
         transfers.opened(try #require(URL(string: "telnet://")), games: [])
         transfers.importPickFailed(CocoaError(.fileReadNoPermission))
         #expect(transfers.alert == nil)
+    }
+
+    // An earlier hold's end would present again what a later one holds back, while what it replaces still goes
+    @Test func aLaterHoldOutlastsAnEarlier() async throws {
+        transfers.hold([.alert, .importSheet])
+        try await Task.sleep(for: .milliseconds(300))
+        transfers.hold([.alert])
+        try await Task.sleep(for: .milliseconds(300))
+        #expect(transfers.holding == [.alert])
+        try await settled { self.transfers.holding.isEmpty }
     }
 
     // MARK: Links

@@ -37,9 +37,12 @@ final class ProfileTransfers {
     /// Shows a game a link connected, in whichever layout the app has
     @ObservationIgnored var show: (String) -> Void = { _ in }
 
-    /// While an alert goes, or a presentation SwiftUI dropped is made afresh, nothing is presented: SwiftUI drops one
-    /// made while another is dismissed, and makes one again only once its binding was false
-    private(set) var holding = false
+    /// What is not presented for a moment, while an alert goes or as what SwiftUI dropped is made afresh: SwiftUI
+    /// drops a presentation made while another is dismissed, and makes one again only once its binding was false
+    private(set) var holding: Set<Held> = []
+    /// Each held presentation's latest hold, so an earlier one's end does not end it
+    private var holds: [Held: Int] = [:]
+    private var holdCount = 0
 
     /// Whether the transfers' window has anything to show (`TransferWindow`)
     var presenting: Bool { importState != nil || alert != nil || linkDraft != nil }
@@ -90,24 +93,30 @@ final class ProfileTransfers {
         case .checking, .offered: dismissOpened()
         case .ready(let folder, _): cancel(folder)
         case let state? where state.ended: forgetEndedImport()
-        default: hold()
+        default: hold(Set(Held.allCases))
         }
     }
 
-    /// Presents nothing for a moment, then all that is held again
-    func hold() {
-        holding = true
+    /// Presents none of `held` for a moment, then what of it is held again
+    func hold(_ held: Set<Held>) {
+        holdCount += 1
+        let count = holdCount
+        for each in held { holds[each] = count }
+        holding.formUnion(held)
         Task {
             try? await Task.sleep(for: .milliseconds(500))
-            holding = false
+            for each in held where holds[each] == count {
+                holds[each] = nil
+                holding.remove(each)
+            }
         }
     }
 
     /// A sheet's screen cannot present it over an alert: the newer replaces the alert, once that has gone
-    private func replaceAlert() {
+    private func replaceAlert(with sheet: Held) {
         guard alert != nil else { return }
         alert = nil
-        hold()
+        hold([sheet])
     }
 
     // MARK: Links
@@ -139,7 +148,7 @@ final class ProfileTransfers {
                 profile
                 ?? Profile(name: "", host: link.host, port: link.port, tls: link.tls, login: link.login)
             if linkDraft == nil { linkDraftHost = hosts.last }
-            replaceAlert()
+            replaceAlert(with: .linkDraft)
             linkDraft = LinkDraft(profile: draft)
         }
     }
@@ -419,7 +428,7 @@ final class ProfileTransfers {
     private func raiseImport(_ state: ImportState) {
         if importState == nil {
             importHost = hosts.last
-            replaceAlert()
+            replaceAlert(with: .importSheet)
         }
         importState = state
     }
@@ -487,6 +496,11 @@ struct LinkQuestion {
 
     let link: TelnetLink
     let target: Target
+}
+
+/// What the transfers' window presents, each held apart (`ProfileTransfers.hold`)
+enum Held: CaseIterable {
+    case alert, importSheet, linkDraft
 }
 
 /// What the transfers' window tells or asks, one at a time: a newer replaces the one showing

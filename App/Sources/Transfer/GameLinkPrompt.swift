@@ -55,8 +55,8 @@ final class TransferWindow {
     private let transfers: ProfileTransfers
     private let window: UIWindow
     private weak var sceneWindow: UIWindow?
-    /// Whether the last check found nothing up and made it afresh
-    private var retried = false
+    /// The newest check, which alone acts: what was presented changed since an earlier one began
+    private var checks = 0
 
     init?(transfers: ProfileTransfers, over sceneWindow: UIWindow) {
         guard let windowScene = sceneWindow.windowScene else {
@@ -84,23 +84,19 @@ final class TransferWindow {
         }
         if presenting {
             if window.isHidden { window.makeKeyAndVisible() }
+            checks += 1
+            let check = checks
             Task { @MainActor [weak self] in
                 // SwiftUI drops a presentation UIKit refuses, as one made while another is dismissed, which would
-                // leave the window up over the app with nothing on it
-                try? await Task.sleep(for: .seconds(2))
+                // leave the window up over the app with nothing on it: made afresh once, then dropped
+                for retry in [true, false] {
+                    try? await Task.sleep(for: .seconds(2))
+                    guard let self, check == checks, transfers.presenting, !window.isHidden,
+                        window.rootViewController?.presentedViewController == nil
+                    else { return }
+                    if retry { transfers.hold(Set(Held.allCases)) }
+                }
                 guard let self else { return }
-                guard transfers.presenting, !window.isHidden,
-                    window.rootViewController?.presentedViewController == nil
-                else {
-                    retried = false
-                    return
-                }
-                if !retried {
-                    retried = true
-                    transfers.hold()
-                    return
-                }
-                retried = false
                 Self.log.error("The transfers' window had nothing up; dropped what it held")
                 window.isHidden = true
                 sceneWindow?.makeKey()
@@ -163,12 +159,14 @@ private struct TransferHost: ViewModifier {
     @State private var id = UUID()
 
     func body(content: Content) -> some View {
-        let front = isHost(transfers.hosts.last) && !transfers.holding
+        let front = isHost(transfers.hosts.last) && !transfers.holding.contains(.alert)
         let alert = front ? transfers.alert : nil
         content
             .onAppear { transfers.hostAppeared(id) }
             .onDisappear { transfers.hostGone(id) }
-            .profileImportSheet(transfers, shown: isHost(transfers.importHost) && !transfers.holding)
+            .profileImportSheet(
+                transfers, shown: isHost(transfers.importHost) && !transfers.holding.contains(.importSheet)
+            )
             .alert(
                 title(alert),
                 isPresented: Binding(get: { alert != nil }, set: { if !$0 { transfers.alert = nil } }),
@@ -209,7 +207,10 @@ private struct TransferHost: ViewModifier {
             }
             .sheet(
                 item: Binding(
-                    get: { isHost(transfers.linkDraftHost) && !transfers.holding ? transfers.linkDraft : nil },
+                    get: {
+                        isHost(transfers.linkDraftHost) && !transfers.holding.contains(.linkDraft)
+                            ? transfers.linkDraft : nil
+                    },
                     set: { if $0 == nil { transfers.linkDraftClosed() } })
             ) { draft in
                 ProfileEditor(engine: transfers.engine, profile: nil, draft: draft.profile)
