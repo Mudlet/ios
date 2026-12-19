@@ -112,7 +112,22 @@ struct BackgroundSessionTests {
         time.saves = { control.saves }
         session.phaseChanged(to: .background)
         #expect(time.events == ["begin 1", "end 1"])
-        #expect(time.savesSeen == [before, before + 1])
+        // Leaving the front saves once before the time is asked for, as the engine does
+        #expect(time.savesSeen == [before + 1, before + 2])
+    }
+
+    // What marks the files no backup takes runs after each save, which may have replaced a marked file
+    @Test func eachSaveIsFollowedBySaved() {
+        let control = FakeEngineControl(host: nil)
+        let session = BackgroundSession(engine: control, time: time)
+        let before = control.saves
+        var savesSeen: [Int] = []
+        session.saved = { savesSeen.append(control.saves) }
+        session.connectionsChanged(["Achaea"])
+        session.phaseChanged(to: .background)
+        time.expiring?()
+        // The first save is leaving the front's, which the phase's own mark follows
+        #expect(savesSeen == [before + 2, before + 3])
     }
 
     // The alerts are the app's, so they follow the phase of every window together, which is what this is given

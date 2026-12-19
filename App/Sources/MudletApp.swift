@@ -26,6 +26,8 @@ struct MudletApp: App {
         background.alerts = engine.alerts
         background.notifications = GameNotifications.shared
         background.warn = { GameNotifications.shared.warnOfSuspension($0) }
+        // A save may replace a file that was marked, and the time running out saves long after the phase changed
+        background.saved = { AppBackup.markExcluded() }
         engine.onGamesOnline = { background.connectionsChanged($0) }
         _background = State(initialValue: background)
     }
@@ -96,7 +98,7 @@ struct MudletApp: App {
             background.phaseChanged(to: phase)
             // The app's phase, once for all its windows. Inactive too: under the app switcher it can be swiped away
             // without reaching the background. The suggestions mark their own files as they save them, and the log
-            // and credential folders keep theirs; what the engine replaces after this waits for the next start.
+            // and credential folders keep theirs; the engine's saves away from the screen mark again as they end.
             if phase != .active { AppBackup.markExcluded() }
         }
     }
