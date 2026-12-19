@@ -69,8 +69,8 @@ class UITestCase: XCTestCase {
         func underACover(_ element: XCUIElement) -> Bool {
             covers.contains { $0.intersects(element.frame) }
         }
-        let lists = (app.collectionViews.allElementsBoundByIndex + app.scrollViews.allElementsBoundByIndex
-            + app.tables.allElementsBoundByIndex).map(\.frame)
+        let scrolling = [app.collectionViews, app.scrollViews, app.tables]
+        let lists = scrolling.flatMap(\.allElementsBoundByIndex).map(\.frame)
         func partlyScrolledOut(_ element: XCUIElement) -> Bool {
             lists.contains { $0.intersects(element.frame) && !$0.contains(element.frame) }
         }
