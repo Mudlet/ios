@@ -1,0 +1,191 @@
+import MudletCore
+import Testing
+
+// A `telnet://` link read as desktop's parseTelnetUri reads it, every link that is no game's address refused, and the
+// profile or game of Mudlet's it is for
+struct TelnetLinkTests {
+    private struct Game: TelnetLinkGame, Equatable {
+        var host: String
+        var alternateHosts: [String]
+        var port: Int
+        var tls: Bool
+    }
+
+    private func link(_ text: String, sourceLocation: SourceLocation = #_sourceLocation) throws -> TelnetLink {
+        try #require(TelnetLink.parse(text), "\(text) refused", sourceLocation: sourceLocation)
+    }
+
+    private func refused(_ text: String, sourceLocation: SourceLocation = #_sourceLocation) {
+        #expect(TelnetLink.parse(text) == nil, "\(text) is refused", sourceLocation: sourceLocation)
+    }
+
+    private func profile(_ name: String, _ host: String, _ port: Int, tls: Bool = false) -> Profile {
+        Profile(name: name, host: host, port: port, tls: tls)
+    }
+
+    @Test func aLinkWithNoPortIsForTelnetsPortAndTelnetsForTls() throws {
+        let plain = try link("telnet://achaea.com")
+        #expect(plain.host == "achaea.com")
+        #expect(plain.port == 23)
+        #expect(!plain.tls)
+        let secure = try link("telnets://achaea.com")
+        #expect(secure.port == 992)
+        #expect(secure.tls)
+        #expect(try link("telnet://achaea.com:").port == 23)
+    }
+
+    @Test func readsThePortTheSchemeInAnyCaseAndIgnoresAPath() throws {
+        let l = try link("TELNET://Achaea.COM.:4000/play?x=1#top")
+        #expect(l.host == "achaea.com")
+        #expect(l.port == 4000)
+        #expect(l.address == "achaea.com:4000")
+        #expect(try link("telnet://achaea.com:0023").port == 23)
+        #expect(try link("telnet://achaea.com:65535").port == 65535)
+        #expect(try link("telnet://achaea.com:1").port == 1)
+    }
+
+    @Test func keepsTheUserNameAndDropsThePassword() throws {
+        let l = try link("telnet://hero:s3cret@achaea.com:23")
+        #expect(l.login == "hero")
+        #expect(!l.encode().contains("s3cret"), "the password is not kept")
+        #expect(!l.description.contains("s3cret") && !l.description.contains("hero"), "nor shown")
+        #expect(try link("telnet://H%C3%ABro%20x@achaea.com").login == "Hëro x")
+        #expect(try link("telnet://achaea.com").login == "")
+        #expect(try link("telnet://a%40b@achaea.com").login == "a@b", "a user name may hold an @ escaped")
+    }
+
+    @Test func aUnicodeHostIsReadAsTheNameItConnectsTo() throws {
+        #expect(try link("telnet://bücher.example").host == "xn--bcher-kva.example")
+    }
+
+    @Test func anAddressIsTakenForTelnetButNotForTls() throws {
+        #expect(try link("telnet://192.0.2.1:4000").host == "192.0.2.1")
+        let v6 = try link("telnet://[2001:DB8::1]:4000")
+        #expect(v6.host == "2001:db8::1")
+        #expect(v6.address == "[2001:db8::1]:4000")
+        #expect(try link("telnet://[::ffff:192.0.2.1]").host == "::ffff:192.0.2.1")
+        #expect(try link("telnet://[1:2:3:4:5:6:7:8]").host == "1:2:3:4:5:6:7:8")
+        refused("telnets://192.0.2.1")
+        refused("telnets://[2001:db8::1]")
+    }
+
+    @Test func refusesWhatIsNoTelnetLink() {
+        refused("http://achaea.com")
+        refused("telnetx://achaea.com")
+        refused("achaea.com:23")
+        refused("telnet:achaea.com")
+        refused("")
+    }
+
+    @Test func refusesALinkWithNoHostOrABrokenOne() {
+        refused("telnet://")
+        refused("telnet://:23")
+        refused("telnet://hero@")
+        refused("telnet://under_score.example")
+        refused("telnet://a..b")
+        refused("telnet://-a.example")
+        refused("telnet://a%2eexample")
+        refused("telnet://1.2.3")
+        refused("telnet://256.0.0.1")
+        refused("telnet://" + String(repeating: "a", count: 64) + ".example")
+        refused("telnet://" + Array(repeating: "abc", count: 64).joined(separator: "."))  // over 253 characters
+        refused("telnet://a<b>.example")
+    }
+
+    @Test func refusesAPortThatIsNoNumberOrOutOfRange() {
+        refused("telnet://achaea.com:0")
+        refused("telnet://achaea.com:65536")
+        refused("telnet://achaea.com:100000")
+        refused("telnet://achaea.com:-1")
+        refused("telnet://achaea.com:23a")
+        refused("telnet://achaea.com:2:3")
+        refused("telnet://achaea.com:+23")
+    }
+
+    @Test func refusesABrokenIpv6Address() {
+        refused("telnet://2001:db8::1")
+        refused("telnet://[2001:db8::1")
+        refused("telnet://[2001:db8::1]x")
+        refused("telnet://[2001:db8::1]:x")
+        refused("telnet://[]")
+        refused("telnet://[achaea.com]")
+        refused("telnet://[1:2:3:4:5:6:7:8:9]")
+        refused("telnet://[1:2:3:4:5:6:7]")
+        refused("telnet://[1::2::3]")
+        refused("telnet://[12345::1]")
+        refused("telnet://[fe80::1%25eth0]")
+        refused("telnet://[::1.2.3]")
+    }
+
+    @Test func refusesSpacesControlsBrokenEscapesAndAnOverlongLink() {
+        refused("telnet://achaea.com :23")
+        refused(" telnet://achaea.com")
+        refused("telnet://achaea.com\n")
+        refused("telnet://ach\u{0}aea.com")
+        refused("telnet://he ro@achaea.com")
+        refused("telnet://achaea.com/a b")
+        refused("telnet://achaea.com ")
+        refused("telnet://her%0Ao@achaea.com")
+        refused("telnet://her%zzo@achaea.com")
+        refused("telnet://hero%4@achaea.com")
+        refused("telnet://hero%@achaea.com")
+        refused("telnet://%C3%28@achaea.com")
+        refused("telnet://" + String(repeating: "h", count: 257) + "@achaea.com")
+        refused("telnet://achaea.com/" + String(repeating: "x", count: 2048))
+    }
+
+    @Test func encodesToTheSameLink() throws {
+        for text in [
+            "telnet://achaea.com:23", "telnets://hëro%3Ax@achaea.com", "telnet://[2001:db8::1]:4000",
+            "telnet://bücher.example", "telnet://H%C3%ABro%20x@achaea.com",
+        ] {
+            let l = try link(text)
+            #expect(try link(l.encode()) == l, "\(text)")
+        }
+    }
+
+    @Test func findsTheLastUsedProfileAtTheAddressInAnyCaseOrScript() throws {
+        let profiles = [
+            profile("Other", "achaea.com", 4000), profile("Mine", " ACHAEA.com ", 23),
+            profile("Older", "achaea.com", 23),
+        ]
+        #expect(try link("telnet://achaea.com").profileIn(profiles)?.name == "Mine")
+        #expect(try link("telnet://achaea.com:2323").profileIn(profiles) == nil)
+        #expect(try link("telnet://achaea.org").profileIn(profiles) == nil)
+        #expect(
+            try link("telnet://xn--bcher-kva.example").profileIn([profile("Books", "Bücher.example", 23)])?.name
+                == "Books")
+    }
+
+    @Test func aTlsLinkTakesOnlyAProfileThatConnectsSecurely() throws {
+        let plain = profile("Plain", "stickmud.com", 8443)
+        let secure = profile("Secure", "stickmud.com", 8443, tls: true)
+        #expect(try link("telnets://stickmud.com:8443").profileIn([plain]) == nil)
+        #expect(try link("telnets://stickmud.com:8443").profileIn([plain, secure])?.name == "Secure")
+        #expect(
+            try link("telnet://stickmud.com:8443").profileIn([secure])?.name == "Secure",
+            "a plain link may connect securely")
+    }
+
+    @Test func findsMudletsGameAtAnyOfItsHosts() throws {
+        let game = Game(host: "game.example", alternateHosts: ["alt.game.example"], port: 4000, tls: false)
+        #expect(try link("telnet://ALT.game.example:4000").gameIn([game]) == game)
+        #expect(try link("telnet://game.example:4000").gameIn([game]) == game)
+        #expect(try link("telnet://game.example:23").gameIn([game]) == nil)
+        #expect(try link("telnets://game.example:4000").gameIn([game]) == nil)
+    }
+
+    @Test func namesANewProfileAfterTheHostAsDesktopDoes() throws {
+        let new = try link("telnets://hero:pw@achaea.com:6000").newProfile(taken: [String]())
+        #expect(
+            new
+                == Profile(
+                    name: "Achaea", host: "achaea.com", port: 6000, tls: true, login: "hero", autoReconnect: false))
+        #expect(try link("telnet://achaea.com").newProfile(taken: ["ACHAEA"])?.name == "Achaea-2")
+        #expect(try link("telnet://achaea.com").newProfile(taken: ["achaea", "Achaea-2"])?.name == "Achaea-3")
+        #expect(try link("telnet://192.0.2.1").newProfile(taken: [String]())?.name == "192")
+        #expect(try link("telnet://[::1]").newProfile(taken: [String]()) != nil)
+        #expect(
+            try link("telnet://a.example").newProfile(taken: ["A"] + (2..<100).map { "A-\($0)" }) == nil, "none free")
+    }
+}
