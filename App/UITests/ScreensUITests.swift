@@ -29,6 +29,11 @@ final class ScreensUITests: UITestCase {
     }
 
     @MainActor
+    func testTheChangelog() throws {
+        try checkScreen(uiTestScreen: "changelog", ready: "No release notes yet")
+    }
+
+    @MainActor
     func testTheMap() throws {
         try checkScreen(uiTestScreen: "map", ready: "Find a room")
     }

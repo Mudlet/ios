@@ -18,6 +18,7 @@ struct AboutView: View {
                         Label(link.label, systemImage: link.symbol)
                     }
                 }
+                ChangelogLink()
             } header: {
                 Text(.aboutHelpHeading)
             }

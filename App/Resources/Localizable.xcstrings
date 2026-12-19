@@ -2227,6 +2227,18 @@
         }
       }
     },
+    "helpChangelog" : {
+      "comment" : "Help and about > Help: opens the Changelog, what each release of the app said is new; desktop Mudlet's Help menu says the same",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Show changelog"
+          }
+        }
+      }
+    },
     "helpDiscord" : {
       "comment" : "Help and about > Help: a link to Mudlet's Discord server; desktop Mudlet's Help menu says the same",
       "extractionState" : "manual",
