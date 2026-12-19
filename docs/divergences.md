@@ -88,6 +88,18 @@ new phone"). So they go to none, keeping the game's text and the player's typing
 the cost of leaving them behind on a new phone. A player who wants a log on the new phone shares it first
 (`LogFiles`), and the suggestions learn again; the pinned commands go.
 
+## A script's small mapper
+
+A mapper window smaller than two fifths of the game area is drawn that large on the screen, its shape kept, and its
+zoom buttons, edit switch, the button that centres it on the player, its area and level and its map info go in a panel
+beside it rather than over it (`docs/architecture.md`, "The map"), as on Android. The window's size scripts see stays
+what the script set. A desktop's mapper is laid out for a screen many times a phone's: scaled to fit, a 200 pixel
+mapper is a few points across, too small to read a room or touch one, and controls drawn over it hide most of it. The
+panel shows only once a small button over the map's top corner is pressed, and Escape, VoiceOver's escape or a tap
+elsewhere hides it again. Desktop's mapper shows its panel until the player hides it with the thin button between the
+two; beside a map that small on a phone, a panel left showing covers the game's text, so it shows only while the
+player wants it.
+
 ## A trackpad's two-finger scroll pans the map
 
 On the desktop a wheel's or a trackpad's scroll over the map zooms it about the pointer (`TMapPainter::zoomAtPoint()`),

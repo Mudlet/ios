@@ -746,8 +746,14 @@ copy draws once more after a change at which one missed what another found.
   (in a corner with its panel on request, as a page of the dock, or under its panel), asking the engine to draw it at
   the scale shown (`setMapScale`), its rooms laid out in points. `GameSession.mapperModel` is the profile's, fed
   the engine's mapper frames; the game screen gives it to the script windows as `\.scriptMapper`, and
-  `ScriptMapperWindow` draws it in the space the windows' host gives a window of kind mapper, telling the model the
-  window's size in pixels.
+  `ScriptMapperWindow` draws it for the windows' host, telling the model the window's size in pixels. A mapper with
+  room beside it for its panel, outside the pane and any scroll box, goes in its corner of the game area, less the
+  window switcher's row, grown when small and stopping short of the other windows, docks' title rows and frames' tab
+  headers, and is drawn after them (`WindowLayout.mapperCorner` and `drawn(mapperCorner:)`, `ScriptMapperCorner`,
+  as Android's `ScriptWindowsArea`); its panel shows from the button over the map's top corner, against the map, and
+  Escape, VoiceOver's escape or a tap elsewhere puts it away (docs/divergences.md, "A script's small mapper"). A
+  mapper that is a page of the dock fills the pane under the map's own search and buttons; any other is drawn where it
+  is, under its panel.
 - `MapDownloadState` and `MapFileRun` are the map's download and its map files for SwiftUI, as `AppMapClient`'s
   download and `MapFileClient` are on Android
   ([architecture.md, "Downloading the map" and "Map files"](https://github.com/Mudlet/android/blob/main/docs/architecture.md#downloading-the-map)):

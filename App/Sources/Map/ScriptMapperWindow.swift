@@ -7,18 +7,28 @@ extension EnvironmentValues {
     @Entry var scriptMapper: AppMapModel?
 }
 
-/// A script's mapper window as the script windows' host shows it, in the space it gives it: the profile's mapper map
-/// (scriptMapper), told the window's size in its pixels, which its frames are drawn at, drawn by ScriptMapView under its
-/// panel. Nothing while the game screen gives no map.
+/// A script's mapper window as the script windows' host shows it: the profile's mapper map (scriptMapper), told the
+/// window's size in its pixels, which its frames are drawn at, drawn by ScriptMapView. Given a corner, it is drawn there
+/// in the game area's points, with its panel beside it on request; otherwise in the space the host gives it, filling a
+/// page of the dock under the map's own controls when page, else under its panel. Nothing while the game screen gives
+/// no map.
 struct ScriptMapperWindow: View {
     let window: ScriptWindowInfo
+    var corner: MapCorner?
+    var page = false
 
     @Environment(\.scriptMapper) private var model
 
     var body: some View {
         if let model {
-            GeometryReader { geometry in
-                ScriptMapView(model: model, rect: CGRect(origin: .zero, size: geometry.size))
+            Group {
+                if let corner {
+                    ScriptMapView(model: model, rect: .zero, corner: corner)
+                } else {
+                    GeometryReader { geometry in
+                        ScriptMapView(model: model, rect: CGRect(origin: .zero, size: geometry.size), page: page)
+                    }
+                }
             }
             .onChange(of: window.geometry, initial: true) { _, geometry in
                 model.windowSize = Size(width: geometry.width, height: geometry.height)

@@ -60,6 +60,7 @@ struct ScriptMapView: View {
                 .frame(width: map.w, height: map.h)
                 .background(Color.black)
                 .offset(x: map.x, y: map.y)
+                .accessibilitySortPriority(3)
             // Over the map's top corner on the side it is drawn against
             Button {
                 controls.toggle()
@@ -77,16 +78,51 @@ struct ScriptMapView: View {
                 .contentShape(.hoverEffect, Circle())
             }
             .buttonStyle(.plain)
+            .help(Text(controls ? LocalizedStringResource.mapControlsHide : .mapControlsShow))
             .offset(x: corner.right ? map.right - 44 : map.x, y: map.y)
+            .accessibilitySortPriority(2)
             if controls {
-                ScrollView {
-                    MapPanel(model: model, maxInfoHeight: map.h * 0.4)
-                }
-                .frame(width: corner.panel.w, height: corner.panel.h, alignment: .top)
-                .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 12))
-                .offset(x: corner.panel.x, y: corner.panel.y)
+                cornerPanel(corner)
+                    .accessibilitySortPriority(1)
             }
         }
+        .onChange(of: controls) { _, shown in
+            // VoiceOver moves on to what the panel shows, as a sighted player's eye does
+            if shown { AccessibilityNotification.LayoutChanged().post() }
+        }
+    }
+
+    // The panel against the map and the side of the area the map is drawn on, as small as what it shows, scrolling
+    // where the corner's room for it is less
+    private func cornerPanel(_ corner: MapCorner) -> some View {
+        let panel = corner.panel
+        let content = MapPanel(model: model, maxInfoHeight: corner.map.h * 0.4)
+        return ViewThatFits(in: .vertical) {
+            content
+            ScrollView { content }
+        }
+        .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 12))
+        .accessibilityElement(children: .contain)
+        .accessibilityAction(.escape) { controls = false }
+        .background {
+            // Escape closes it, as Back does on Android: a button no one sees, for its key command alone
+            Button {
+                controls = false
+            } label: {
+                Text(.mapControlsHide)
+            }
+            .keyboardShortcut(.cancelAction)
+            // An exit waiting for its room has Escape for its own Cancel (ExitLinkBanner)
+            .disabled(model.rooms.linking != nil)
+            .opacity(0)
+            .accessibilityHidden(true)
+        }
+        .frame(
+            width: panel.w, height: panel.h,
+            alignment: Alignment(
+                horizontal: corner.right ? .trailing : .leading, vertical: corner.below ? .top : .bottom)
+        )
+        .offset(x: panel.x, y: panel.y)
     }
 }
 
@@ -117,26 +153,20 @@ struct MapPanel: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
-            HStack {
-                if let frame = model.frame {
-                    let centre = MapPoint(Double(frame.size.width) / 2, Double(frame.size.height) / 2)
-                    button(.mapZoomOut, "minus.magnifyingglass") { model.zoom(in: false, centre: centre) }
-                    button(.mapZoomIn, "plus.magnifyingglass") { model.zoom(in: true, centre: centre) }
-                    Toggle(isOn: editing) {
-                        Label {
-                            Text(.mapEdit)
-                        } icon: {
-                            Image(systemName: "pencil")
-                        }
-                    }
-                    .toggleStyle(.button)
-                    .labelStyle(.iconOnly)
-                    .frame(minWidth: 44, minHeight: 44)
+            // The button that centres the map goes under the others in a panel narrower than four buttons, as a
+            // corner's is, and each under the one before where three do not fit, at the largest text sizes
+            ViewThatFits(in: .horizontal) {
+                HStack {
+                    mapButtons
+                    followButton
                 }
-                if model.mover.view != nil, !model.mover.following {
-                    button(.mapFollow, "location.fill") {
-                        model.run { () throws(EngineRefusal) in try model.mover.followPlayer() }
-                    }
+                VStack(alignment: .leading) {
+                    HStack { mapButtons }
+                    followButton
+                }
+                VStack(alignment: .leading) {
+                    mapButtons
+                    followButton
                 }
             }
             if let view = model.mover.view, model.frame != nil {
@@ -161,6 +191,32 @@ struct MapPanel: View {
             }
         }
         .padding(4)
+    }
+
+    @ViewBuilder private var mapButtons: some View {
+        if let frame = model.frame {
+            let centre = MapPoint(Double(frame.size.width) / 2, Double(frame.size.height) / 2)
+            button(.mapZoomOut, "minus.magnifyingglass") { model.zoom(in: false, centre: centre) }
+            button(.mapZoomIn, "plus.magnifyingglass") { model.zoom(in: true, centre: centre) }
+            Toggle(isOn: editing) {
+                Label {
+                    Text(.mapEdit)
+                } icon: {
+                    Image(systemName: "pencil")
+                }
+            }
+            .toggleStyle(.button)
+            .labelStyle(.iconOnly)
+            .frame(minWidth: 44, minHeight: 44)
+        }
+    }
+
+    @ViewBuilder private var followButton: some View {
+        if model.mover.view != nil, !model.mover.following {
+            button(.mapFollow, "location.fill") {
+                model.run { () throws(EngineRefusal) in try model.mover.followPlayer() }
+            }
+        }
     }
 
     // On while the map is edited: it follows the engine's next frame, not the tap
