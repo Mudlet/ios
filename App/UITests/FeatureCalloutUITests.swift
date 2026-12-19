@@ -56,6 +56,8 @@ final class FeatureCalloutUITests: XCTestCase {
 
     @MainActor
     private func check(_ app: XCUIApplication, named name: String) throws {
+        // The popover fades in, and the audit reads a fading text's contrast against what shows through it
+        sleep(1)
         let screenshot = XCTAttachment(screenshot: app.screenshot())
         screenshot.name = name
         screenshot.lifetime = .keepAlways

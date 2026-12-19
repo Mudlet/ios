@@ -127,8 +127,6 @@ struct FeatureCallout: ViewModifier {
                 .accessibilityIdentifier("featureCallout")
                 .frame(idealWidth: 360, maxWidth: 420)
                 .presentationCompactAdaptation(.popover)
-                // Opaque, so its text keeps its contrast over whatever the control sits on
-                .presentationBackground(Color(.systemBackground))
             }
             .onChange(of: presented) { _, isPresented in
                 if !isPresented { callouts.gone(feature) }
