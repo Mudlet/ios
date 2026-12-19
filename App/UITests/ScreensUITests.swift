@@ -69,6 +69,21 @@ final class ScreensUITests: UITestCase {
     }
 
     @MainActor
+    func testThePackageManager() throws {
+        try checkScreen(uiTestScreen: "packages", ready: "Delete old profiles")
+    }
+
+    @MainActor
+    func testThePackageRepository() throws {
+        try checkScreen(uiTestScreen: "packagesExplore", ready: "Enable accessibility")
+    }
+
+    @MainActor
+    func testThePackageUpdates() throws {
+        try checkScreen(uiTestScreen: "packagesUpdates", ready: "Generic Mapper")
+    }
+
+    @MainActor
     func testTheCommandHistory() throws {
         try checkScreen(uiTestScreen: "history", ready: "Command history")
     }

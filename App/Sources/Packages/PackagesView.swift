@@ -14,7 +14,7 @@ struct PackagesView: View {
     let downloads: URL
     /// The profile's script windows, which say whose interface is made for larger screens; none, and no switch shows
     var windows: ScriptWindowsSession? = nil
-    @State private var view = PackagesTab.installed
+    @State private var view: PackagesTab
     @State private var query = ""
     @State private var picking = false
     @State private var askingURL = false
@@ -26,6 +26,18 @@ struct PackagesView: View {
     @Environment(\.dynamicTypeSize) private var typeSize
 
     enum PackagesTab: Hashable { case installed, explore, updates }
+
+    /// tab is the view it opens on
+    init(
+        manager: PackageManager, repository: PackageRepositoryBrowser<UIImage>, downloads: URL,
+        windows: ScriptWindowsSession? = nil, tab: PackagesTab = .installed
+    ) {
+        self.manager = manager
+        self.repository = repository
+        self.downloads = downloads
+        self.windows = windows
+        _view = State(initialValue: tab)
+    }
 
     var body: some View {
         NavigationStack(path: $path) {
