@@ -346,6 +346,8 @@ int runEngineSmoke(const std::string& host, int port, int tlsPort, int soundPort
     check(closeSaves.size() == savesAsked, "each of the " + std::to_string(savesAsked - 3)
                                                + " saves asked around the close answered once: "
                                                + std::to_string(closeSaves.size() - 3));
+    check(std::all_of(closeSaves.cbegin(), closeSaves.cend(), [](const std::string& answer) { return answer == "saved"; }),
+          "and each saved, the close going ahead beside them");
 
     // A save asked while the last profile closes is answered once the close, which saves it, has ended
     const std::string closingBeside = mb::closeProfile(engine, "Beside");

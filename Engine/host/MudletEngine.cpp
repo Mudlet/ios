@@ -623,7 +623,7 @@ void MudletEngine::startSave()
 
 void MudletEngine::answerSaves(int& calls, const QString& answer)
 {
-    for (; calls > 0; --calls) {
+    for (int call = std::exchange(calls, 0); call > 0; --call) {
         mHost->engineStatus(QStringLiteral("save"), answer);
     }
 }
