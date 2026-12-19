@@ -140,14 +140,15 @@ struct GameView: View {
                 TextField(text: $input) { Text(.gameInput) }
                     .textInputAutocapitalization(.never)
                     .autocorrectionDisabled()
-                    .onKeyPress(.upArrow) {
-                        guard history.canGoBack(game.historyLines) else { return .ignored }
+                    // A held modifier leaves the arrow to the keys it makes, as ⌘↓ for Jump to newest
+                    .onKeyPress(.upArrow) { press in
+                        guard press.modifiers.isEmpty, history.canGoBack(game.historyLines) else { return .ignored }
                         history = history.back(game.historyLines, typed: input)
                         input = history.shown(game.historyLines)
                         return .handled
                     }
-                    .onKeyPress(.downArrow) {
-                        guard history.canGoForward else { return .ignored }
+                    .onKeyPress(.downArrow) { press in
+                        guard press.modifiers.isEmpty, history.canGoForward else { return .ignored }
                         history = history.forward()
                         input = history.shown(game.historyLines)
                         return .handled

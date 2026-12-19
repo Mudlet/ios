@@ -7,6 +7,8 @@ import SwiftUI
 struct ProfileListView: View {
     let engine: AppEngine
     let games: [ListedGame]
+    /// The game shown beside the list, marked as chosen in it
+    let front: String?
     /// Shows the game of that name, once it is open
     let open: (String) -> Void
 
@@ -78,19 +80,6 @@ struct ProfileListView: View {
         .sheet(item: $editing) { target in
             ProfileEditor(engine: engine, profile: target.profile)
         }
-        .confirmationDialog(
-            Text(.profileDeleteQuestion(deleting?.name ?? "")),
-            isPresented: Binding(get: { deleting != nil }, set: { if !$0 { deleting = nil } }),
-            titleVisibility: .visible, presenting: deleting
-        ) { profile in
-            Button(role: .destructive) {
-                attempt { try engine.delete(profile.name) }
-            } label: {
-                Text(.profileDelete)
-            }
-        } message: { _ in
-            Text(.profileDeleteMessage)
-        }
         .refusalAlert($refusal)
         .onChange(of: addresses, initial: true) {
             hidden.show(ListedGames.hiddenWithProfile(games, profiles: addresses, hidden: hidden.names))
@@ -156,6 +145,23 @@ struct ProfileListView: View {
                     Image(systemName: "trash")
                 }
             }
+        }
+        .accessibilityAddTraits(profile.name == front ? .isSelected : [])
+        .listRowBackground(profile.name == front ? Color(.systemFill) : nil)
+        // On the row, so an iPad's popover points at the game it asks about
+        .confirmationDialog(
+            Text(.profileDeleteQuestion(profile.name)),
+            isPresented: Binding(
+                get: { deleting?.name == profile.name }, set: { if !$0 { deleting = nil } }),
+            titleVisibility: .visible
+        ) {
+            Button(role: .destructive) {
+                attempt { try engine.delete(profile.name) }
+            } label: {
+                Text(.profileDelete)
+            }
+        } message: {
+            Text(.profileDeleteMessage)
         }
     }
 
