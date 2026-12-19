@@ -141,7 +141,8 @@ Update a branch by rebasing it onto its base, not by merging the base into it, a
 explains the change later: keep them true to what is merged.
 
 Stacked pull requests: once the lower one is squashed into `main`, rebase the next onto `main`, leaving out the lower
-one's commits (`git rebase --onto origin/main <the lower branch as it was before the squash> <the next branch>`),
-and set its base to `main` if GitHub has not already. The macOS jobs, the organization's scarcest runners, run only on
-a ready pull request into `main`: a stacked or draft one gets the Linux checks alone until it is both, so build on
-Linux what can be (`Packages/MudletCore`) and expect the macOS jobs' findings then.
+one's commits (`git rebase --onto origin/main <the lower branch as it was before the squash> <the next branch>`), and
+set its base to `main` before pushing the rebase, if GitHub has not already: changing the base alone starts no run, so a
+push made while the base is still the lower branch leaves the macOS jobs unrun. The macOS jobs, the organization's
+scarcest runners, run only on a ready pull request into `main`: a stacked or draft one gets the Linux checks alone until
+it is both, so build on Linux what can be (`Packages/MudletCore`) and expect the macOS jobs' findings then.
