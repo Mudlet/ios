@@ -27,4 +27,44 @@ final class ScreensUITests: UITestCase {
     func testTheMap() throws {
         try checkScreen(uiTestScreen: "map", ready: "Find a room")
     }
+
+    @MainActor
+    func testTheScriptLibrary() throws {
+        try checkScreen(uiTestScreen: "scripts", ready: "Scripts")
+    }
+
+    @MainActor
+    func testTheVariables() throws {
+        try checkScreen(uiTestScreen: "variables", ready: "Variables")
+    }
+
+    @MainActor
+    func testTheErrorConsole() throws {
+        try checkScreen(uiTestScreen: "errorConsole", ready: "Error Console")
+    }
+
+    @MainActor
+    func testMakingATriggerFromALine() throws {
+        try checkScreen(uiTestScreen: "triggerFromLine", ready: "Make a Trigger")
+    }
+
+    @MainActor
+    func testTheCommandHistory() throws {
+        try checkScreen(uiTestScreen: "history", ready: "Command history")
+    }
+
+    @MainActor
+    func testTheGameSwitcher() throws {
+        try checkScreen(uiTestScreen: "switcher", ready: "Open games")
+    }
+
+    @MainActor
+    func testARefusedCertificate() throws {
+        try checkScreen(uiTestScreen: "certificate", ready: "Certificate not trusted")
+    }
+
+    @MainActor
+    func testTheSelfTest() throws {
+        try checkScreen(uiTestScreen: "selfTest", ready: "Self-test")
+    }
 }

@@ -24,6 +24,60 @@
             "newProfile": { AnyView(ProfileEditor(engine: $0.engine, profile: nil)) },
             "listedGame": { _ in AnyView(ListedGameDetail(game: ListedGames.load()[0])) },
             "map": { AnyView(NavigationStack { MapScreen(model: AppMapModel(engine: $0.game.engine)) }) },
+            "scripts": {
+                let engine = $0.game.engine
+                return AnyView(
+                    ScriptLibraryView(
+                        library: ScriptLibrary(engine: engine), variables: LuaVariables(engine: engine),
+                        errors: ErrorConsole(engine: engine)))
+            },
+            "variables": {
+                AnyView(NavigationStack { VariablesView(variables: LuaVariables(engine: $0.game.engine)) })
+            },
+            "errorConsole": {
+                let engine = $0.game.engine
+                return AnyView(
+                    NavigationStack {
+                        ErrorConsoleView(
+                            errors: ErrorConsole(engine: engine), library: ScriptLibrary(engine: engine),
+                            path: .constant([]))
+                    })
+            },
+            "triggerFromLine": {
+                AnyView(
+                    NavigationStack {
+                        TriggerFromLineView(
+                            library: ScriptLibrary(engine: $0.game.engine), line: "You see a brass lantern here.",
+                            recent: ["You see a brass lantern here.", "The lantern flickers."], made: { _ in })
+                    })
+            },
+            "history": {
+                AnyView(
+                    HistorySheet(state: CommandSuggestions.state(for: $0.game.name), onPick: { _ in }, onSend: { _ in })
+                )
+            },
+            "switcher": {
+                let games = OpenGames(appActive: true)
+                games.opened($0.game.name, state: .loaded)
+                games.opened("Another game", state: .loaded)
+                return AnyView(
+                    GameSwitcherSheet(games: games, bringToFront: { _ in }, close: { _ in }, openAnother: {}))
+            },
+            "certificate": { _ in
+                AnyView(
+                    CertificateQuestion(
+                        certificate: RefusedCertificate(
+                            issuedTo: "fake.example", issuer: "Fake CA", serial: "01", expired: true,
+                            selfSigned: true),
+                        accept: {}, cancel: {}))
+            },
+            "selfTest": { context in
+                AnyView(
+                    NavigationStack {
+                        SelfTestView(
+                            selfTest: SelfTest(), control: context.engine.control, session: { context.game.engine })
+                    })
+            },
         ]
 
         static func context() throws -> Context? {
