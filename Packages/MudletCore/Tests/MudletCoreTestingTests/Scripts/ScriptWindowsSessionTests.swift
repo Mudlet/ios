@@ -70,6 +70,111 @@ import Testing
         #expect(session.state.textBoxes["notes"]?.text == "hello", "the engine does not send it back")
     }
 
+    @Test func aTextBoxLeftShowsWhatAScriptSetWhileThePlayerWasInIt() {
+        session.windows([], labels: [], textBoxes: [TextBoxInfo(name: "notes", text: "old")])
+        session.textBoxEntered("notes")
+        session.windows([], labels: [], textBoxes: [TextBoxInfo(name: "notes", text: "set by a script")])
+        #expect(session.textBoxLeft("notes") == "set by a script", "nothing typed")
+        #expect(engine.calls.filter { $0.hasPrefix("setTextBoxText") }.isEmpty)
+        session.textBoxEntered("notes")
+        session.typing("notes", "typed")
+        #expect(session.textBoxLeft("notes") == "typed", "as the engine keeps it")
+        session.textBoxEntered("gone")
+        #expect(session.textBoxLeft("gone") == nil)
+    }
+
+    @Test func aTextBoxLeftKeepsWhatThePlayerTypedWhenTheEngineRefusesIt() {
+        session.windows([], labels: [], textBoxes: [TextBoxInfo(name: "notes", text: "old")])
+        engine.refusesTextBoxText = true
+        session.textBoxEntered("notes")
+        session.typing("notes", "a long note")
+        #expect(session.textBoxLeft("notes") == nil, "the editor keeps it")
+        session.textBoxEntered("notes")
+        session.typing("notes", "a longer note")
+        session.pressButton(1)
+        #expect(session.textBoxLeft("notes") == nil, "though a button tried to send it first")
+    }
+
+    @Test func typingTheEngineRefusedIsNotSentOverWhatAScriptSetsLater() {
+        session.windows([], labels: [], textBoxes: [TextBoxInfo(name: "notes", text: "old")])
+        engine.refusesTextBoxText = true
+        session.textBoxEntered("notes")
+        session.typing("notes", "draft")
+        #expect(session.textBoxLeft("notes") == nil)
+        engine.refusesTextBoxText = false
+        session.windows([], labels: [], textBoxes: [TextBoxInfo(name: "notes", text: "Status: ok")])
+        session.pressButton(1)
+        #expect(engine.calls.filter { $0.hasPrefix("setTextBoxText") } == ["setTextBoxText(notes, draft)"], "once, refused")
+        #expect(session.state.textBoxes["notes"]?.text == "Status: ok")
+    }
+
+    @Test func aTextBoxLeftShowsAScriptsTextAfterTypingSentFromItThoughTheSameAsAtEntry() {
+        session.windows([], labels: [], textBoxes: [TextBoxInfo(name: "notes", text: "")])
+        session.textBoxEntered("notes")
+        session.typing("notes", "hello")
+        session.pressButton(1)
+        session.windows([], labels: [], textBoxes: [TextBoxInfo(name: "notes", text: "")])
+        #expect(session.textBoxLeft("notes") == "", "the button's script emptied it")
+    }
+
+    @Test func typingTheEngineRefusedIsSentOnceItTakesIt() {
+        session.windows([], labels: [], textBoxes: [TextBoxInfo(name: "notes", text: "old")])
+        engine.refusesTextBoxText = true
+        session.textBoxEntered("notes")
+        session.typing("notes", "draft")
+        #expect(session.textBoxLeft("notes") == nil)
+        engine.refusesTextBoxText = false
+        session.windows([], labels: [], textBoxes: [TextBoxInfo(name: "notes", text: "old")])
+        session.pressButton(1)
+        #expect(session.state.textBoxes["notes"]?.text == "draft", "what the box shows is what scripts read")
+    }
+
+    @Test func typingTheEngineRefusedIsWhatTheBoxShowsUntilAScriptSetsIt() {
+        session.windows([], labels: [], textBoxes: [TextBoxInfo(name: "notes", text: "old")])
+        engine.refusesTextBoxText = true
+        session.textBoxEntered("notes")
+        session.typing("notes", "draft")
+        _ = session.textBoxLeft("notes")
+        session.windows([], labels: [], textBoxes: [TextBoxInfo(name: "notes", text: "old")])
+        #expect(session.pendingTyping("notes") == "draft", "shown again by a box drawn anew")
+        session.windows([], labels: [], textBoxes: [TextBoxInfo(name: "notes", text: "Status: ok")])
+        #expect(session.pendingTyping("notes") == nil)
+    }
+
+    @Test func typingInABoxEnteredBeforeTheEngineDescribesItIsKept() {
+        session.textBoxEntered("notes")
+        session.typing("notes", "hi")
+        session.windows([], labels: [], textBoxes: [TextBoxInfo(name: "notes", text: "set by a script")])
+        #expect(session.pendingTyping("notes") == nil, "the player is in it")
+        #expect(session.textBoxLeft("notes") == "hi", "sent as the player leaves")
+    }
+
+    @Test func typingTheEngineRefusedIsNotSentToABoxMadeReadOnly() {
+        session.windows([], labels: [], textBoxes: [TextBoxInfo(name: "notes", text: "old")])
+        engine.refusesTextBoxText = true
+        session.textBoxEntered("notes")
+        session.typing("notes", "draft")
+        _ = session.textBoxLeft("notes")
+        engine.refusesTextBoxText = false
+        session.windows([], labels: [], textBoxes: [TextBoxInfo(name: "notes", text: "old", readOnly: true)])
+        session.pressButton(1)
+        #expect(engine.calls.filter { $0.hasPrefix("setTextBoxText") } == ["setTextBoxText(notes, draft)"], "once, refused")
+        #expect(session.pendingTyping("notes") == nil)
+    }
+
+    @Test func typingRefusedBeforeAVisitGivesWayToAScriptsTextSetDuringIt() {
+        session.windows([], labels: [], textBoxes: [TextBoxInfo(name: "notes", text: "old")])
+        engine.refusesTextBoxText = true
+        session.textBoxEntered("notes")
+        session.typing("notes", "draft")
+        _ = session.textBoxLeft("notes")
+        engine.refusesTextBoxText = false
+        session.textBoxEntered("notes")
+        session.windows([], labels: [], textBoxes: [TextBoxInfo(name: "notes", text: "Status: ok")])
+        #expect(session.textBoxLeft("notes") == "Status: ok", "nothing typed in this visit")
+        #expect(engine.calls.filter { $0.hasPrefix("setTextBoxText") } == ["setTextBoxText(notes, draft)"], "once, refused")
+    }
+
     @Test func aWebLinkOpensInTheBrowserAndAPromptLinkFocusesTheInputLine() {
         var opened: [URL] = []
         session.openWeb = { opened.append($0) }

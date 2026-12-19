@@ -34,6 +34,12 @@ public final class ScriptWindowsSession {
     private var sentPlacements: [String: Placement] = [:]
     // What the player has typed in each text box that the engine has not been sent
     private var typing: [String: String] = [:]
+    // The text boxes the player is in, what each held from the engine as they entered it, and those the player has
+    // typed in and whose typing the engine has taken since
+    private var entered: Set<String> = []
+    private var textAtEntry: [String: String] = [:]
+    private var sentWhileIn: Set<String> = []
+    private var typedWhileIn: Set<String> = []
     // A memo of the engine's answers, which a view's body reads: kept out of observation, so that filling it as a
     // label draws does not draw the label again
     @ObservationIgnored private var images: [ImageKey: PngImage] = [:]
@@ -88,6 +94,7 @@ public final class ScriptWindowsSession {
     // MARK: What IFrontend passes on
 
     public func windows(_ windows: [ScriptWindowInfo], labels: [LabelInfo], textBoxes: [TextBoxInfo]) {
+        let before = state.textBoxes
         state.windowsChanged(windows, labels: labels, textBoxes: textBoxes)
         windowsChanges &+= 1
         let names = Set(windows.map(\.name))
@@ -99,7 +106,12 @@ public final class ScriptWindowsSession {
         }
         let consoles = Set(windows.filter { $0.console != nil }.map(\.name))
         texts = texts.filter { consoles.contains($0.key) }
-        typing = typing.filter { state.textBoxes[$0.key] != nil }
+        // Typing the engine refused, kept to send again, gives way to a script's text unless the player is typing in
+        // the box
+        typing = typing.filter { name, _ in
+            guard let box = state.textBoxes[name], !box.readOnly else { return false }
+            return typedWhileIn.contains(name) || box.text == before[name]?.text
+        }
     }
 
     public func windowText(_ window: String, text: WindowText) { texts[window] = text }
@@ -163,12 +175,50 @@ public final class ScriptWindowsSession {
     public func inputFocusTaken() { focusInput = false }
 
     /// The text box name has text typed in it that the engine has not been sent, or nothing for nil
-    public func typing(_ name: String, _ text: String?) { typing[name] = text }
+    public func typing(_ name: String, _ text: String?) {
+        typing[name] = text
+        if entered.contains(name) { typedWhileIn.insert(name) }
+    }
 
     /// Sends what the player has typed in a text box: the engine sets the box to it, and state holds what it keeps
-    public func flushTyping(_ name: String) {
-        guard let text = typing.removeValue(forKey: name), state.textBoxes[name] != nil else { return }
-        if let kept = try? engine.setTextBoxText(name, text: text) { state.textBoxes[name]?.text = kept }
+    public func flushTyping(_ name: String) { send(name) }
+
+    // Whether the engine took what was typed in the box; what it refused is kept to send again
+    @discardableResult private func send(_ name: String) -> Bool {
+        guard let text = typing.removeValue(forKey: name), state.textBoxes[name]?.readOnly == false else { return false }
+        guard let kept = try? engine.setTextBoxText(name, text: text) else {
+            typing[name] = text
+            return false
+        }
+        state.textBoxes[name]?.text = kept
+        if entered.contains(name) { sentWhileIn.insert(name) }
+        return true
+    }
+
+    /// What the player typed in the text box name that the engine refused, to be sent again, which the box is to show
+    /// though a script's text is newer
+    public func pendingTyping(_ name: String) -> String? { entered.contains(name) ? nil : typing[name] }
+
+    /// The player is in the text box name, which a script's text no longer replaces until textBoxLeft
+    public func textBoxEntered(_ name: String) {
+        // Kept until the player leaves it, though the engine may not have described the box yet
+        entered.insert(name)
+        textAtEntry[name] = state.textBoxes[name]?.text
+        typedWhileIn.remove(name)
+    }
+
+    /// The focus left the text box name: what the player typed is sent, and what the box is to show is returned: the
+    /// text the engine keeps of it, or one a script set while the player was in it; nil to leave what shows, as for a
+    /// box gone, or typing the engine refused, which is sent again with the next typing sent unless a script sets the
+    /// box first
+    public func textBoxLeft(_ name: String) -> String? {
+        entered.remove(name)
+        let before = textAtEntry.removeValue(forKey: name)
+        let sentBefore = sentWhileIn.remove(name) != nil
+        typedWhileIn.remove(name)
+        let sent = send(name)
+        let now = state.textBoxes[name]?.text
+        return typing[name] == nil && (sent || sentBefore || now != before) ? now : nil
     }
 
     /// Sends what the player has typed in every text box, before what may run a script that reads them

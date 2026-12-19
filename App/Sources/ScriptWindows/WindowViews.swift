@@ -6,25 +6,82 @@ import SwiftUI
 struct ConsoleWindowView: View {
     let session: ScriptWindowsSession
     let window: ScriptWindowInfo
+    @State private var follow = ConsoleFollow()
+    /// The row at the top of the view, by which SwiftUI keeps the rows in view in place as rows come and go
+    @State private var topRow: Int?
 
     var body: some View {
-        let rows = session.texts[window.name]?.rows ?? []
+        let text = session.texts[window.name] ?? WindowText()
+        let scrolledBackTo = window.console?.scrolledBackTo
         VStack(spacing: 0) {
             ScrollViewReader { reader in
                 ScrollView {
                     LazyVStack(alignment: .leading, spacing: 0) {
-                        ForEach(Array(rows.enumerated()), id: \.offset) { index, row in
-                            ConsoleRowView(session: session, window: window.name, row: row)
+                        // Each row by its number in the console, so the rows in view stay put as new ones come
+                        ForEach(text.rowIDs, id: \.self) { id in
+                            ConsoleRowView(session: session, window: window.name, row: text.row(id))
                                 .font(.system(size: window.fontSize > 0 ? window.fontSize : 13, design: .monospaced))
                                 .accessibilityIdentifier(AccessibilityIDs.windowLine)
                                 .frame(maxWidth: .infinity, alignment: .leading)
-                                .id(index)
+                                .id(id)
                         }
                     }
+                    .scrollTargetLayout()
                 }
-                .defaultScrollAnchor(.bottom)
-                .onChange(of: rows.count) { _, count in
-                    if count > 0 { reader.scrollTo(count - 1, anchor: .bottom) }
+                .scrollPosition(id: $topRow, anchor: .top)
+                .defaultScrollAnchor(.bottom, for: .initialOffset)
+                // Kept at the end as the view or its rows change size only while following: else the rows in view stay
+                .defaultScrollAnchor(follow.following ? .bottom : nil, for: .sizeChanges)
+                .onScrollPhaseChange { old, new, context in
+                    // Only a scroll the player makes decides whether new rows are followed: a touch's, VoiceOver's or a
+                    // keyboard's, which animate, as the app's own scrolls do not. A touch that has not moved the rows,
+                    // as a tap on a link, decides nothing
+                    let moving: [ScrollPhase] = [.interacting, .decelerating, .animating]
+                    let content = context.geometry.contentSize.height
+                    if moving.contains(new), !moving.contains(old) {
+                        follow.playerScrollStarted(text, contentHeight: content)
+                    }
+                    // Also a fling a touch stops, which tracks before it is idle
+                    guard new == .idle, follow.scrolling else { return }
+                    let shown = context.geometry.visibleRect
+                    follow.playerScrolled(text, top: shown.minY, visibleHeight: shown.height, contentHeight: content)
+                }
+                .onChange(of: follow.target(in: text)) { _, row in
+                    if let row { scroll(reader, to: row, anchor: .bottom) }
+                }
+                // The row kept at the top would otherwise hold the view as it changes size: rotated, or a command
+                // line or keyboard showing
+                .onScrollGeometryChange(for: CGSize.self) {
+                    $0.containerSize
+                } action: { _, _ in
+                    if let row = follow.target(in: text) { scroll(reader, to: row, anchor: .bottom) }
+                }
+                .onChange(of: text.rowIDs) { old, new in
+                    // A following view is kept at the end instead, and one under the player's scroll is theirs, but
+                    // for rows numbered anew, whose ids would otherwise name rows far off
+                    guard !follow.following, !follow.scrolling || new.lowerBound < old.lowerBound, let row = topRow
+                    else { return }
+                    // Not animated, as an animated scroll is taken for the player's
+                    var transaction = Transaction()
+                    transaction.disablesAnimations = true
+                    withTransaction(transaction) { topRow = text.rowKept(atTop: row, from: old.lowerBound) }
+                }
+                // At the bottom, as Mudlet's scroll position is the last row it shows (TTextEdit's mCursorY), where
+                // Android puts it at the top
+                .onChange(of: scrolledBackTo, initial: true) { old, new in
+                    guard follow.scriptScrolled(from: old, to: new), follow.showsScriptsRow,
+                        let id = text.rowID(scrolledBackTo: new)
+                    else { return }
+                    // After the rows are laid out, as a view drawn anew would scroll before, and then to its bottom,
+                    // unless the player has started a scroll since
+                    Task { @MainActor in
+                        if follow.showsScriptsRow { scroll(reader, to: id, anchor: .bottom) }
+                    }
+                }
+                // Also once the row arrives, should the script's scroll come before it, unless the player has scrolled
+                // since
+                .onChange(of: text.rowID(scrolledBackTo: scrolledBackTo)) { _, row in
+                    if let row, follow.showsScriptsRow { scroll(reader, to: row, anchor: .bottom) }
                 }
             }
             if let line = session.state.commandLine(of: window) {
@@ -34,6 +91,14 @@ struct ConsoleWindowView: View {
         .background(Color(argb: window.backgroundArgb) ?? .black)
         .accessibilityElement(children: .contain)
         .accessibilityLabel(Text(verbatim: session.state.tabTitle(of: window) ?? window.dock?.title ?? window.name))
+    }
+
+    /// The app's own scroll, never animated, even within an animated change, as the keyboard's showing: an animated
+    /// scroll is taken for the player's
+    private func scroll(_ reader: ScrollViewProxy, to row: Int, anchor: UnitPoint) {
+        var transaction = Transaction()
+        transaction.disablesAnimations = true
+        withTransaction(transaction) { reader.scrollTo(row, anchor: anchor) }
     }
 
     /// The scheme of the URLs a row's links carry, which the row's own OpenURLAction takes, so that none leaves the app
@@ -176,6 +241,8 @@ struct TextBoxView: View {
     let window: ScriptWindowInfo
     @State private var text = ""
     @FocusState private var focused: Bool
+    /// Whether the session was told the player entered the box and not yet that they left it
+    @State private var inBox = false
 
     var body: some View {
         let box = session.state.textBoxes[window.name]
@@ -209,14 +276,31 @@ struct TextBoxView: View {
             }
         }
         .onChange(of: box?.text, initial: true) { _, script in
-            // A script's text replaces what shows only while the player is not typing in it
-            if let script, !focused { text = script }
+            // A script's text replaces what shows only while the player is not typing in it, nor has typing the
+            // engine refused that is still to be sent
+            if let script, !focused { text = session.pendingTyping(window.name) ?? script }
         }
         .onChange(of: text) { _, typed in
-            if focused { session.typing(window.name, typed) }
+            // Not what leaving the box shows, though the focus may not have moved yet
+            if focused, inBox { session.typing(window.name, typed) }
         }
+        // A box that goes while the player is in it, as its pane closes, is left all the same, once, whether its
+        // focus changes first or not
+        .onDisappear { leave() }
         .onChange(of: focused) { _, now in
-            if !now { session.flushTyping(window.name) }
+            if now {
+                inBox = true
+                session.textBoxEntered(window.name)
+            } else {
+                leave()
+            }
         }
+    }
+
+    private func leave() {
+        guard inBox else { return }
+        inBox = false
+        // What a script set while the player was in the box shows once the player leaves it
+        if let kept = session.textBoxLeft(window.name) { text = kept }
     }
 }
