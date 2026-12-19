@@ -141,8 +141,12 @@ final class GameSession: IFrontend {
         playerExits = PlayerExits(
             roomInfo: { [engine] (room: Int) throws(EngineRefusal) -> RoomDetails in try engine.roomInfo(room) },
             onChange: { [weak self] in self?.roomExits = $0 })
-        // A label's web link opens in the app the system gives it to, as Android's does
-        scriptWindows.openWeb = { UIApplication.shared.open($0) }
+        // A label's web link opens in the app the system gives it to, as Android's does, which logs when none does
+        scriptWindows.openWeb = { [log = Self.log] url in
+            UIApplication.shared.open(url) { opened in
+                if !opened { log.error("No app opens a label's web link") }
+            }
+        }
     }
 
     /// The player's answer to the secure port's offer: yes moves the game there and connects securely, no connects
