@@ -49,5 +49,6 @@ takes the socket back, and the game then ends the connection. So the app asks fo
 connected (`AwayFromScreen`), saves every profile as it leaves and as the time runs out, and tells the player once
 that their games may lose their connection. Scripts see the leaving as desktop's window losing focus
 (`sysApplicationFocusChangeEvent`), and a lost connection as any other: the profile's "Reconnect automatically"
-reconnects it once the app runs again. Matching the desktop would take a background mode the app has no right to, and
-that App Review rejects.
+reconnects it once the app runs again. When iOS has ended the suspended app, the next launch brings the profiles
+back and reconnects them, as Android does after a kill (`docs/architecture.md`, "Restoring the session"). Matching the
+desktop would take a background mode the app has no right to, and that App Review rejects.

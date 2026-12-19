@@ -104,9 +104,13 @@ in that process on a thread of its own, `EngineThread`:
 
 `Engine/tests/` proves it: `EngineSmoke.app` is a UIKit app whose main thread runs UIKit's run loop while the engine,
 on its own thread, opens a profile against Mudlet/android's fake game (`fake_telnet.py`), shows its coloured banner,
-sends a command and closes; a timer on the main run loop must tick throughout. CI runs it on the simulator
-(`engine.yml`); the same test runs as a plain program on Linux. Both fail when the engine is broken: with
-`MudletProfile::send()` sending nothing, the game's answer never comes and the run fails.
+sends a command and closes; a timer on the main run loop must tick throughout. It then opens a second profile over TLS
+to the fake game on another port, whose certificate `run_engine_smoke.py` makes self-signed with `openssl`, and the
+engine must refuse it as Mudlet's GUI does, with Mudlet's alert and the reason "self-signed" in its console and none of
+the game's text, while the game sees the handshake fail: only a working TLS backend gets that far. CI runs it on the
+simulator (`engine.yml`); the same test runs as a plain program on Linux. Both fail when the engine is broken: with
+`MudletProfile::send()` sending nothing, the game's answer never comes and the run fails; with no TLS backend, Mudlet
+says "TLS initialization failed" instead and no handshake is made.
 
 Why not Qt on the main thread: Qt's iOS platform takes over the program's `main()` for its own `UIApplicationMain`
 (`qt_main_wrapper`), which a SwiftUI app cannot give it, and serving UIKit's run loop from Qt without that platform
@@ -128,11 +132,144 @@ takes Qt's private `QEventDispatcherCoreFoundation`. And Lua on the main thread 
   `QT_DEFAULT_PLUGINS 0`: otherwise Qt's CMake links its iOS platform and `Qt6::EntryPointPrivate`, whose
   `-Wl,-e,_qt_main_wrapper` takes the program's `main()` for Qt's own `UIApplicationMain`. `scripts/build-engine.sh`
   fails if `EngineSmoke.app` carries Qt's iOS platform.
-  The offscreen platform is the only plugin linked so far. Each other one the engine uses must be imported the same
-  way, or that part of Qt finds no backend: TLS (`QSecureTransportBackend`), image formats, Qt Multimedia's for sound
-  and Qt TextToSpeech's.
+  The engine imports the others it uses the same way, each of which that part of Qt finds no backend without: TLS
+  (`QSecureTransportBackend`), sound (`QDarwinMediaPlugin`), scripts' speech (`QTextToSpeechDarwinPlugin`) and
+  labels' JPEG, GIF and SVG images. `scripts/build-engine.sh` fails if the smoke test app lacks one.
 - **TLS** is Qt for iOS's Secure Transport backend (`plugins/tls`), built into Qt; Android needs OpenSSL as Qt for
   Android has none.
+
+### The bridge
+
+The Swift app reaches the engine through `Engine/bridge/MudletBridge.h`, plain C++ with the standard library and no
+Qt, which Swift imports with its C++ interoperability as the module `MudletBridge` (`bridge/module.modulemap`). Its
+`mudlet_bridge::start()` starts the engine on its `EngineThread`; each call after it names the engine, and the open
+profile where it is a session's, and returns once the engine's thread has made it. A refusal is native/api's: a string,
+empty once done. What the engine tells the app comes as `mudlet_bridge::Event`s to one sink, in order, on the engine's
+thread.
+
+`Engine/Swift` is the Swift package over it: `LiveEngineControl` is MudletCore's `IEngineControl`, and the
+`LiveEngine` it hands `IEngineHost.profileOpened` is its `IEngine`.
+
+- **Calls** wait on the main actor for the engine's thread, as each of the protocol's calls returns what it did. One the
+  engine takes long over, as a profile's first load, stalls the app for that long.
+- **Events** are copied into Swift values on the engine's thread (`BridgedEvent`), then queued to the main actor, which
+  makes the `IEngineHost` and `IFrontend` calls, so they keep the engine's order. The engine's thread does not wait for
+  them.
+- **Host requests** are the `IEngineHost` calls a script waits on: `clipboardText()`, `pickFile()`, `openWebPage()`
+  and `speakForScripts()`, and `setClipboardText()`, which waits for nothing but keeps its place before them. The
+  engine's thread queues each in `HostRequests`, tells the sink (a `hostRequest` event), and waits in a `QEventLoop`
+  of its own, so Qt goes on serving the engine meanwhile, as desktop's file dialog does: the answer may call into the
+  engine (an app's host that reads `profiles()` to answer), which that loop runs. The app's thread, the one that
+  called `start()`, answers through the `HostServer` given to `start()`, in order: at `serveHost()`, which
+  `LiveEngineControl` calls at the event, and also while it waits in any call into the engine. The second is what
+  keeps the two from deadlocking: a call of the main actor's can run a script that asks (`send()` running an alias
+  that reads the clipboard), and that call's wait would otherwise hold the main actor from the event until the
+  script's own wait gave up. So a bridge call from the app's thread posts its work to the engine's thread and waits
+  on a condition variable that a host request also wakes, not on `EngineThread::call()`'s blocking connection.
+  A request nothing has taken up in 10 seconds gets the answer for none (an empty clipboard, no file, no page, the
+  engine's own text to speech); one being answered is waited for as long as it takes, as a player picking a file.
+  Once `stop()` begins, requests get the answer for none at once, and the application's quit ends any wait.
+- **Stopping from inside a call.** The app may call `stop()` from inside a bridge call of its own: from a host
+  answer, whose file dialog runs the app's event loop, or from a map file's `cancelAsked`. The engine's thread may then
+  be waiting in that call, and the call still reads the engine as it unwinds, so `stop()` only marks the stop, and the
+  outermost call or answer still under way stops the engine as it returns (`Busy` in `MudletBridge.cpp`).
+- **What it carries:** all of `IEngine`, `IFrontend` and `IEngineHost`, and every `IEngineControl` call but
+  `defaultSession()`, which a profile's requests need only before it opens. A `QVariantMap` (settings, a script item's
+  fields) crosses as a flat list of nodes, each naming its parent's index as a bar's buttons do, and becomes
+  `[String: Variant]`; a PNG (a map's frame, an image) as bytes, becoming `Data`.
+- **Map files** load and save within `loadMapFile()` and `saveMapFile()`, as `IEngine` says, and their `cancelAsked`
+  is asked on the main actor, which waits in the call: the bridge posts the load or save to the engine's thread rather
+  than calling it, and answers each question that thread asks between its steps, so the closure never leaves the main
+  actor or escapes the call. The main thread is held for the whole load or save, so the `IFrontend.mapFile` frames
+  that tell of its progress reach the app, in order, only once the call has returned, and a `cancelAsked` can only
+  read what another thread set.
+  That wait answers no host request: a map file's load that ran a script asking for the clipboard would get its answer
+  for none after 10 seconds.
+- **C++ interoperability** is on for `MudletEngine`, and so must be for what imports it: Swift records in a module the
+  C++ modules it was built with, though `MudletEngine` imports them `internal`. In Xcode that is the target's "C++ and
+  Objective-C Interoperability" set to C++ (`SWIFT_OBJC_INTEROP_MODE = objcxx`).
+
+The package takes the engine as `MudletEngineCore.xcframework`, a binary target: per platform one static library of
+everything the engine links, merged by `scripts/merge-engine-lib.py` from the link of the smoke test app, with
+`MudletBridge.h`; `scripts/make-xcframework.py` puts the two together. Qt's resource initialisers for its GUI's
+shaders and PDF writer and Qt Multimedia's video shaders are left out of it, as loose objects a static library cannot
+carry: the engine draws with the raster paint engine and shows no video, so none is read. `Package.swift` lists the
+system frameworks and libraries the engine's link needs, which `scripts/check-package-links.py` holds to the
+XCFramework's `link.json`.
+
+`Engine/tests/EngineSmoke` drives the engine through the bridge alone, built without Qt's headers, which shows the
+header needs none; `Engine/Swift/Tests/MudletEngineTests/LiveEngineSmoke.swift` makes the same checks through
+`LiveEngineControl` on the main actor, and presses a key a script bound, follows a link it echoed, sees the button bar
+it made, reads the device the profile started on, makes a mini console, label, command line, text box and user window
+and uses each as the app would, makes a trigger the game's next line fires, changes settings and reads them back, sees
+a script's error reach the error console and its global among the variables, makes a map through Lua that it finds,
+draws in both maps, walks, edits, saves, loads (stopping the load through `cancelAsked`) and deletes, and the map the
+game offers, which it fails to download, each reaching the game or the frontend. Its scripts read and set the app's
+clipboard, from a call of the app's and from a timer, with an answer that itself calls into the engine; pick a file,
+open a page and speak through the app; and it records a replay and plays it, reads an image and drops a URL on the
+main console. CI's `package` job runs the
+second on the simulator (`LiveEngineTests`); on Linux both run against a host build (`docs/ai-instructions.md`,
+Commands).
+
+### Restoring the session
+
+The engine restores the session as on Android (Mudlet/android's `docs/architecture.md`, "Restoring the session"),
+with `MudletEngine` and `SessionStore` unchanged; only what kills the engine differs. iOS suspends an app a few
+seconds after it leaves the screen, and then may kill it with no warning. The engine is in the app's process, so it
+dies with the app.
+
+- **What is kept.** `engine-session.json` names each open profile, the game it last connected to, whether the
+  connection is wanted, and the front one (`setFront`). The engine rewrites it on each change, so it is up to date at
+  a kill with no call from the app. Passwords are never kept: a restored profile opens with `passwordGiven` false,
+  and the app gives it the one it stores with `openProfile(alongside: true, connect: false)`.
+- **When.** The next `mudlet_bridge::start()` (`LiveEngineControl.init`) after a kill: the front profile loads at
+  once, opened with `profileOpened` and state `restoring`, and reconnects if its connection was wanted; the others
+  follow 2 s apart. `restorePending()` is true until the last of them has begun, so with one profile it may already
+  be false when `start()` returns: `profileOpened` is what to wait for. Status `restore` (an `engineStatus`) says how
+  it went.
+- **Not after an orderly stop.** `mudlet_bridge::stop()` (`LiveEngineControl.stop()`, or its release) destroys the
+  `MudletEngine`, whose destructor removes `engine-session.json` before it closes the profiles, so a kill during the
+  stop's save restores nothing either. The bridge writes no `engine-stopped` marker: Android's app writes it because
+  its process can end before the engine's destructor runs, which cannot happen here. The app should stop the engine
+  only when the player asks for it, and not from `applicationWillTerminate`: iOS kills a suspended app without
+  calling it, so a stop there would make one way of ending the app forget the session and the other not.
+- **Leaving and coming back.** On `scenePhase` `.inactive` the app is to call `setAppState(active: false,
+  minimized: false)`, which runs scripts' `sysApplicationFocusChangeEvent` and saves the profiles (`save()`); on
+  `.background` `setAppState(active: false, minimized: true)`; on `.active` `setAppState(active: true, minimized:
+  false)`. The save runs on the engine's thread and ends with `engineStatus` `save`; the app holds a background task
+  (`UIApplication.beginBackgroundTask`) until then, or iOS may suspend it part-way. A restore loads the profiles from
+  what was last saved, so what a script changed after it is lost.
+
+What iOS cannot do that Android does:
+
+- **Keep the game connection in the background.** Android's engine is a foreground service that plays on with the
+  screen off. iOS gives a backgrounded app about 30 s with a background task, then suspends it: no line arrives, no
+  trigger or timer runs, and the connection is lost, to the game's timeout or to iOS taking back the socket. Keeping
+  the app awake takes a background mode (VoIP, audio) that a MUD client does not qualify for.
+- **Restart the engine by itself.** Android starts a killed engine again within a second, while the UI shows; on iOS
+  the restore waits until the player opens the app again.
+- **Reconnect after a suspension the app survives.** When the app is suspended but not killed, the engine sees the
+  connection close as it resumes, as a loss: it stays connected only if the profile reconnects automatically
+  (Mudlet's "Reconnect automatically"), as on Android after a lost connection. Only a kill brings the restore's
+  reconnect. Each launch after such a kill counts towards the restore's crash-loop limit: the third within 10 minutes
+  waits 30 s to reconnect, and a fourth restores nothing.
+
+`Engine/tests/engine_restore_main.cpp` checks it through the bridge, in three runs that `run_engine_restore.py` makes
+over one config dir against the fake game: a profile connected, then the process ended with `_Exit`, no stop; a new
+engine that must report `restoring`, reconnect and get the game's answer, then stop in order; and one that must
+restore nothing. It runs on Linux (`docs/ai-instructions.md`, Commands). The restore fails without
+`engine-session.json`, and the last run fails when the destructor keeps it.
+
+### Sound
+
+Qt Multimedia plays the engine's sounds through Qt for iOS's Darwin backend (`QDarwinMediaPlugin`, AVFoundation),
+which `EngineThread` imports. It plays MP3, AAC (`.m4a`), WAV, AIFF and FLAC, but not Ogg Vorbis, Opus, WebM or WMA,
+which Android plays through FFmpeg (Mudlet/android's "Sound: FFmpeg") and games send. Closing that gap means Qt's
+FFmpeg backend instead (`QFFmpegMediaPlugin`): Qt for iOS ships it, with FFmpeg itself as five dynamic XCFrameworks in
+`lib/ffmpeg` (17 MB for a device), which the app must link and embed (Qt's `qt_add_ios_ffmpeg_libraries()` does it for a
+CMake app; here `Engine/Swift/Package.swift` would take them as binary targets), and its CMake package finds FFmpeg
+through a `FFMPEG_DIR` the engine's build must point at `lib/ffmpeg`. Until then a game's Ogg sound does not play on
+iOS.
 
 ### The engine's files
 

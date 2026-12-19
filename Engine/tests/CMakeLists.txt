@@ -1,6 +1,7 @@
-# The engine against Mudlet/android's fake game server (fake_telnet.py), started by run_engine_smoke.py: a program on
-# Linux, and on iOS an app whose UIKit keeps the main thread while the engine runs on its own (EngineSmoke.h)
-set(smoke_sources EngineSmoke.cpp EngineSmoke.h NullFrontend.h)
+# The engine, through the bridge the Swift app uses, against Mudlet/android's fake game server (fake_telnet.py), started
+# by run_engine_smoke.py: a program on Linux, and on iOS an app whose UIKit keeps the main thread while the engine runs
+# on its own (EngineSmoke.h)
+set(smoke_sources EngineSmoke.cpp EngineSmoke.h)
 if(IOS)
     enable_language(OBJCXX)
     add_executable(engine_smoke MACOSX_BUNDLE ${smoke_sources} ios/main.mm)
@@ -16,3 +17,11 @@ endif()
 # ios/main.mm includes EngineSmoke.h from the folder above it
 target_include_directories(engine_smoke PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
 mudlet_engine_target(engine_smoke)
+
+# The engine's restore of the session after a kill, and none after an orderly stop, through the bridge
+# (run_engine_restore.py runs it three times): a program of this machine, as the simulator's runner launches an app
+# once
+if(NOT IOS)
+    add_executable(engine_restore engine_restore_main.cpp)
+    mudlet_engine_target(engine_restore)
+endif()

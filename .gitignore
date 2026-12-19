@@ -21,3 +21,5 @@ CLAUDE.local.md
 Mudlet.xcodeproj/
 # Python
 __pycache__/
+# Claude Code agents' worktrees
+.claude/worktrees/

@@ -2,7 +2,7 @@
 // (EngineThread), and the test, which blocks while it waits for the game, on a queue of its own. A timer on the main
 // run loop counts its ticks meanwhile, which only a main thread the engine leaves alone can.
 //
-// Arguments after the app's: <host> <port>; the engine keeps its files in the app's Library. Every line of the report
+// Arguments after the app's: <host> <port> <tls-port>; the engine keeps its files in the app's Library. Every line of the report
 // goes to standard output, which `xcrun simctl launch --console` shows, and the app exits with the test's status.
 
 #include "EngineSmoke.h"
@@ -35,12 +35,13 @@ void say(const std::string& line)
 - (BOOL)application:(UIApplication*)application didFinishLaunchingWithOptions:(NSDictionary*)launchOptions
 {
     NSArray<NSString*>* args = NSProcessInfo.processInfo.arguments;
-    if (args.count < 3) {
-        say("usage: EngineSmoke <host> <port>");
+    if (args.count < 4) {
+        say("usage: EngineSmoke <host> <port> <tls-port>");
         exit(2);
     }
     const std::string host = args[1].UTF8String;
     const int port = args[2].intValue;
+    const int tlsPort = args[3].intValue;
     NSString* library = NSSearchPathForDirectoriesInDomains(NSLibraryDirectory, NSUserDomainMask, YES).firstObject;
     const std::string configDir = [library stringByAppendingPathComponent:@"EngineSmoke"].UTF8String;
 
@@ -50,7 +51,7 @@ void say(const std::string& line)
     dispatch_async(dispatch_get_global_queue(QOS_CLASS_USER_INITIATED, 0), ^{
         say(std::string("main thread is ") + ([NSThread isMainThread] ? "this one" : "UIKit's"));
         const auto started = gMainTicks.load();
-        int status = runEngineSmoke(host, port, configDir, say);
+        int status = runEngineSmoke(host, port, tlsPort, configDir, say);
         const auto ticks = gMainTicks.load() - started;
         // The run takes seconds, so a main run loop that kept turning ticked many times
         if (ticks < 10) {

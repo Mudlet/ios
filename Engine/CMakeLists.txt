@@ -26,20 +26,30 @@ qt_add_library(mudlet_enginehost STATIC
     host/MapPng.cpp host/MapPng.h
     host/MudletEngine.cpp host/MudletEngine.h
     host/MudletProfile.cpp host/MudletProfile.h
+    host/NullFrontend.h
     host/ProfileStore.cpp host/ProfileStore.h
     host/SessionStore.cpp host/SessionStore.h)
 target_include_directories(mudlet_enginehost PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/host)
 target_link_libraries(mudlet_enginehost PUBLIC engine_api libmudlet::headless Qt6::Core Qt6::Gui Qt6::Network ZLIB::ZLIB)
 if(IOS)
-    # EngineThread's Q_IMPORT_PLUGIN names it; nothing else of Qt's platforms is linked (mudlet_engine_target below)
-    target_link_libraries(mudlet_enginehost PUBLIC Qt6::QOffscreenIntegrationPlugin)
+    # The plugins EngineThread's Q_IMPORT_PLUGINs name; nothing else of Qt's platforms is linked (mudlet_engine_target
+    # below)
+    find_package(Qt6 REQUIRED COMPONENTS Multimedia TextToSpeech Svg)
+    target_link_libraries(mudlet_enginehost PUBLIC Qt6::QOffscreenIntegrationPlugin Qt6::QSecureTransportBackendPlugin
+        Qt6::QDarwinMediaPlugin Qt6::QTextToSpeechDarwinPlugin Qt6::QJpegPlugin Qt6::QGifPlugin Qt6::QSvgPlugin)
 endif()
+
+# The engine as the Swift app reaches it (bridge/MudletBridge.h): its public face is that header alone, so what links
+# it sees neither Qt's headers nor the engine host's, and a Qt type in the header fails the build of what includes it
+add_library(mudlet_bridge STATIC bridge/MudletBridge.cpp bridge/MudletBridge.h)
+target_include_directories(mudlet_bridge PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/bridge)
+target_link_libraries(mudlet_bridge PRIVATE mudlet_enginehost)
 
 # A program linking the engine. On iOS, Qt's CMake would link its iOS platform, which takes the program's main()
 # for UIApplicationMain (Qt6::EntryPointPrivate's -e _qt_main_wrapper), and its other default plugins: the engine
 # uses the offscreen platform alone, and the program keeps its own main().
 function(mudlet_engine_target target)
-    target_link_libraries(${target} PRIVATE mudlet_enginehost)
+    target_link_libraries(${target} PRIVATE mudlet_bridge)
     if(IOS)
         set_target_properties(${target} PROPERTIES qt_no_entrypoint ON QT_DEFAULT_PLUGINS 0)
     elseif(CMAKE_SYSTEM_NAME STREQUAL "Linux")
@@ -48,6 +58,39 @@ function(mudlet_engine_target target)
         target_link_options(${target} PRIVATE "LINKER:--disable-new-dtags")
     endif()
 endfunction()
+
+# The Swift side of the bridge (Swift/Sources/MudletEngine: LiveEngineControl, MudletCore's IEngineControl over the
+# engine) and its smoke test, with MudletCore's sources built here too: on Linux this is the quick way to run the
+# Swift app's engine; Xcode builds it for the app
+option(MUDLET_ENGINE_SWIFT "Build the Swift side of the bridge and its test" OFF)
+if(MUDLET_ENGINE_SWIFT)
+    enable_language(Swift)
+    set(CMAKE_Swift_LANGUAGE_VERSION 6)
+    set(core_sources_dir ${CMAKE_CURRENT_SOURCE_DIR}/../Packages/MudletCore/Sources)
+    foreach(module MudletCore MudletCoreTesting)
+        file(GLOB_RECURSE sources CONFIGURE_DEPENDS ${core_sources_dir}/${module}/*.swift)
+        add_library(${module} STATIC ${sources})
+        set_target_properties(${module} PROPERTIES Swift_MODULE_NAME ${module} AUTOMOC OFF)
+        target_include_directories(${module} INTERFACE ${CMAKE_CURRENT_BINARY_DIR})
+    endforeach()
+    target_link_libraries(MudletCoreTesting PUBLIC MudletCore)
+
+    file(GLOB engine_swift_sources CONFIGURE_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/Swift/Sources/MudletEngine/*.swift)
+    add_library(MudletEngine STATIC ${engine_swift_sources})
+    set_target_properties(MudletEngine PROPERTIES Swift_MODULE_NAME MudletEngine AUTOMOC OFF)
+    # bridge/ has the module map that makes MudletBridge.h the Swift module MudletBridge. PUBLIC: what imports
+    # MudletEngine needs C++ interoperability too, as its module records the C++ modules it was built with, though it
+    # imports them internally
+    target_compile_options(MudletEngine PUBLIC "$<$<COMPILE_LANGUAGE:Swift>:-cxx-interoperability-mode=default>")
+    target_include_directories(MudletEngine PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/bridge ${CMAKE_CURRENT_BINARY_DIR})
+    target_link_libraries(MudletEngine PUBLIC MudletCore mudlet_bridge)
+
+    add_executable(LiveEngineSmoke Swift/Tests/LiveEngineSmoke/main.swift
+        Swift/Tests/MudletEngineTests/LiveEngineSmoke.swift)
+    set_target_properties(LiveEngineSmoke PROPERTIES AUTOMOC OFF)
+    target_link_libraries(LiveEngineSmoke PRIVATE MudletEngine MudletCoreTesting)
+    mudlet_engine_target(LiveEngineSmoke)
+endif()
 
 option(MUDLET_ENGINE_TESTS "Build the engine's tests" ON)
 if(MUDLET_ENGINE_TESTS)

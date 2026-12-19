@@ -1,6 +1,9 @@
 #!/usr/bin/env python3
 """Runs the engine smoke test against the fake game server (fake_telnet.py), which it starts on a free port of this
-machine, and checks both sides: the test's own report and its exit, and that the game received the command it sent.
+machine, and again over TLS with a self-signed certificate made for the run (which needs the openssl command) on
+another, and checks both sides: the test's own report and its exit, that the game received the command it sent, and,
+when the test tried TLS, that the engine refused the secure game's certificate: OpenSSL fails the handshake, while
+Apple's Secure Transport completes it and then closes without sending anything.
 
 usage: run_engine_smoke.py program <engine_smoke>      the test as a program of this machine (Linux)
        run_engine_smoke.py simulator <EngineSmoke.app>  the test as an app on the booted iOS simulator, which shares
@@ -9,6 +12,7 @@ usage: run_engine_smoke.py program <engine_smoke>      the test as a program of 
 Exits 0 when everything passed. In GitHub Actions a failure is also an ::error:: annotation with the end of the report.
 """
 import json
+import ssl
 import os
 import subprocess
 import sys
@@ -47,21 +51,34 @@ def ensure_booted():
     run(["xcrun", "simctl", "bootstatus", udid, "-b"], check=True, stdout=subprocess.DEVNULL)
 
 
+def self_signed_context(folder):
+    """A TLS server context with a new self-signed certificate, as many games have; its key stays in folder."""
+    key, cert = os.path.join(folder, "game.key"), os.path.join(folder, "game.crt")
+    subprocess.run(["openssl", "req", "-x509", "-newkey", "rsa:2048", "-nodes", "-days", "2", "-subj", "/CN=localhost",
+                    "-keyout", key, "-out", cert], check=True, capture_output=True)
+    ctx = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+    ctx.load_cert_chain(cert, key)
+    return ctx
+
+
 def main():
     if len(sys.argv) != 3 or sys.argv[1] not in ("program", "simulator"):
         sys.exit(__doc__)
     kind, target = sys.argv[1], os.path.abspath(sys.argv[2])
     port = fake_telnet.start_in_thread()
     print(f"fake game on 127.0.0.1:{port}", flush=True)
+    with tempfile.TemporaryDirectory() as keys:
+        tls_port = fake_telnet.start_in_thread(tls=self_signed_context(keys))
+    print(f"fake game over TLS, its certificate self-signed, on 127.0.0.1:{tls_port}", flush=True)
     with tempfile.TemporaryDirectory() as config:
         if kind == "program":
-            cmd = [target, "127.0.0.1", str(port), config]
+            cmd = [target, "127.0.0.1", str(port), config, str(tls_port)]
         else:
             ensure_booted()
             run(["xcrun", "simctl", "install", "booted", target], check=True)
             # --console waits for the app to exit, giving its standard output; its own status is not the app's
             cmd = ["xcrun", "simctl", "launch", "--console", "--terminate-running-process", "booted", BUNDLE_ID,
-                   "127.0.0.1", str(port)]
+                   "127.0.0.1", str(port), str(tls_port)]
         try:
             result = run(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, timeout=TIMEOUT_S)
             output, status = result.stdout, result.returncode
@@ -81,15 +98,22 @@ def main():
         problems.append("the app did not report \"EngineSmoke: passed\"")
     if "echo smoke" not in fake_telnet.RECEIVED:
         problems.append(f"the game never received \"echo smoke\"; it received {fake_telnet.RECEIVED!r}")
+    # LiveEngineSmoke takes the TLS port but makes no TLS checks; EngineSmoke reports opening its secure profile
+    tried_tls = "openProfile Secure" in output
+    refused = [h for h in fake_telnet.TLS_HANDSHAKES if h[0] == "failed" or h[2] == 0]
+    if tried_tls and (len(fake_telnet.TLS_HANDSHAKES) != 1 or not refused):
+        problems.append(f"the secure game did not see one connection refused: {fake_telnet.TLS_HANDSHAKES!r}")
+    elif tried_tls:
+        print(f"the secure game saw the connection refused: {fake_telnet.TLS_HANDSHAKES[0]!r}", flush=True)
     if not problems:
-        print("run_engine_smoke.py: passed")
+        print("run_engine_smoke.py: passed", flush=True)
         return 0
     for problem in problems:
-        print(f"run_engine_smoke.py: FAILED: {problem}")
+        print(f"run_engine_smoke.py: FAILED: {problem}", flush=True)
     if os.environ.get("GITHUB_ACTIONS"):
         tail = "\n".join(output.splitlines()[-40:] + problems)
         tail = tail.replace("%", "%25").replace("\r", "").replace("\n", "%0A")
-        print(f"::error title=Engine smoke test ({kind})::{tail}")
+        print(f"::error title=Engine smoke test ({kind})::{tail}", flush=True)
     return 1
 
 

@@ -1,0 +1,5 @@
+module MudletBridge {
+    header "MudletBridge.h"
+    requires cplusplus
+    export *
+}

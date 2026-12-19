@@ -12,6 +12,16 @@
 // the linker from dropping it. Not Qt's own CMake plugin import, which an Xcode app linking the engine never runs.
 Q_IMPORT_PLUGIN(QOffscreenIntegrationPlugin)
 #endif
+#ifdef Q_OS_IOS
+// The rest of Qt for iOS's plugins the engine uses, each of which Qt finds by its static import alone: TLS for games
+// and https, sound, scripts' text to speech, and the image formats labels show beyond PNG
+Q_IMPORT_PLUGIN(QSecureTransportBackend)
+Q_IMPORT_PLUGIN(QDarwinMediaPlugin)
+Q_IMPORT_PLUGIN(QTextToSpeechDarwinPlugin)
+Q_IMPORT_PLUGIN(QJpegPlugin)
+Q_IMPORT_PLUGIN(QGifPlugin)
+Q_IMPORT_PLUGIN(QSvgPlugin)
+#endif
 
 struct EngineThread::Private
 {
