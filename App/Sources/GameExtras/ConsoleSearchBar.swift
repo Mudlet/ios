@@ -35,7 +35,11 @@ struct ConsoleSearchBar: View {
             .textInputAutocapitalization(.never)
             .autocorrectionDisabled()
             .submitLabel(.search)
-            .onSubmit { step(up: true) }
+            .onSubmit {
+                step(up: true)
+                // Return may end editing, and a second Return is to step again
+                focused = true
+            }
             Group {
                 button("chevron.up", .searchUp) { step(up: true) }
                 button("chevron.down", .searchDown) { step(up: false) }
