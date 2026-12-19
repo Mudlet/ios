@@ -12,6 +12,8 @@ final class AppEngine: IEngineHost {
     private(set) var profiles: [Profile] = []
     /// The games open, in the order opened
     private(set) var games: [GameSession] = []
+    /// The open games as the switcher shows them: which is in front, and what the others showed unseen
+    let openGames = OpenGames(appActive: true)
     let passwords: PasswordStore
     private let quietFrontend = QuietFrontend()
 
@@ -74,9 +76,18 @@ final class AppEngine: IEngineHost {
             game: (try? passwords.password(name)) ?? "",
             proxy: (try? passwords.password(name, .proxy)) ?? "")
         try control.openProfile(name, passwords: stored, connect: true, alongside: true)
-        control.setFront(name)
         refresh()
-        return game(name)
+        guard let game = game(name) else { return nil }
+        setFront(game.name)
+        return game
+    }
+
+    /// Brings the open game to the front, in the switcher and in the engine; false when it is not open.
+    @discardableResult
+    func setFront(_ name: String) -> Bool {
+        guard openGames.setFront(name) else { return false }
+        control.setFront(name)
+        return true
     }
 
     func close(_ name: String) throws {
@@ -88,17 +99,24 @@ final class AppEngine: IEngineHost {
     func profileOpened(_ name: String, session: any IEngine, state: ProfileState, passwordGiven: Bool)
         -> any IFrontend
     {
-        let game = GameSession(name: name, engine: session)
+        let game = GameSession(name: name, engine: session, openGames: openGames)
         games.removeAll { $0.name == name }
         games.append(game)
+        openGames.opened(name, state: state)
         return game
     }
 
-    func profileState(_ name: String, state: ProfileState) {}
+    func profileState(_ name: String, state: ProfileState) {
+        openGames.stateChanged(name, state: state)
+    }
+
     func profilePasswordGiven(_ name: String, given: Bool) {}
 
     func profileClosed(_ name: String) {
         games.removeAll { $0.name == name }
+        if let next = openGames.closed(name) {
+            control.setFront(next)
+        }
     }
 
     func profilesChanged() { refresh() }

@@ -17,6 +17,8 @@ struct ConsoleLine: Identifiable, Hashable, Sendable {
 final class GameSession: IFrontend {
     let name: String
     let engine: any IEngine
+    /// Where its unread lines, connection and calls for attention are counted for the switcher
+    private weak var openGames: OpenGames?
     private(set) var lines: [ConsoleLine] = []
     /// How many lines the session has added, each one's `id` its place among them
     private(set) var linesAdded = 0
@@ -58,9 +60,10 @@ final class GameSession: IFrontend {
     /// When the lines not said yet began to come: a game that never pauses is still heard
     private var unannouncedSince: ContinuousClock.Instant?
 
-    init(name: String, engine: any IEngine) {
+    init(name: String, engine: any IEngine, openGames: OpenGames? = nil) {
         self.name = name
         self.engine = engine
+        self.openGames = openGames
     }
 
     /// The player's answer to the secure port's offer: yes moves the game there and connects securely, no connects
@@ -107,6 +110,7 @@ final class GameSession: IFrontend {
         lines.append(ConsoleLine(id: linesAdded, text: text, runs: runs, isPrompt: isPrompt, lineId: lineId))
         linesAdded += 1
         onLine?(text)
+        openGames?.line(name, text: text, isPrompt: isPrompt)
         speak(text, lineId: lineId)
     }
 
@@ -194,6 +198,7 @@ final class GameSession: IFrontend {
     func status(_ key: String, value: String) {
         statuses[key] = value
         if key == "connection" {
+            openGames?.connectionChanged(name, connection: value)
             let new = Connection(status: value)
             banner = ConnectionBanner.after(
                 connection, new, shown: banner, playerDisconnected: playerDisconnected)
@@ -208,7 +213,9 @@ final class GameSession: IFrontend {
     func commandLine(_ text: String) { if !hidesInput { commandLineRequest = text } }
     func announce(_ text: String, assertive: Bool) {}
     func linksChanged(_ ids: [Int]) {}
-    func attention(_ ms: Int) {}
+    func attention(_ ms: Int) {
+        openGames?.attention(name)
+    }
     func moveTypedLine() {}
     func windows(_ windows: [ScriptWindowInfo], labels: [LabelInfo], textBoxes: [TextBoxInfo]) {}
     func windowText(_ window: String, text: WindowText) {}

@@ -726,6 +726,10 @@ text is the newest line left as a script deletes lines (`lineUpdated`) or the co
 Android's engine takes it, so a notification posted after a gag does not show the gagged line; one already posted
 keeps its text until its count changes, as on Android.
 
+`AppEngine` keeps one `OpenGames` (`openGames`) from what the engine tells it, and `GameSession` counts each game's
+lines, connection and calls for attention into it. `AppEngine.setFront` brings a game to the front there and in the
+engine (`IEngineControl.setFront`), and a closed front game's successor is given to the engine the same way.
+
 ## The input line and the game screen's extras
 
 `Packages/MudletCore/Sources/MudletCore/Input` is what the input line, the movement pad and the game screen's

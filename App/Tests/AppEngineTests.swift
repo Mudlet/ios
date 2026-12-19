@@ -59,4 +59,46 @@ struct AppEngineTests {
         try engine.close("Fake")
         #expect(engine.game("Fake") == nil)
     }
+
+    @Test func theOpenGamesAreCountedForTheSwitcher_andItsFrontIsTheEngines() throws {
+        let engine = try makeEngine()
+        let control = try #require(engine.control as? FakeEngineControl)
+        for (name, port) in [("Alpha", 4001), ("Beta", 4002)] {
+            try engine.save(Profile(name: name, host: "fake.example", port: port), password: nil)
+            try engine.connect(name)
+        }
+        #expect(engine.openGames.games.map(\.name) == ["Alpha", "Beta"])
+        #expect(engine.openGames.front == "Beta")
+
+        let alpha = try #require(engine.game("Alpha"))
+        alpha.engine.send("Ann")
+        alpha.attention(0)
+        let unseen = try #require(engine.openGames.game("Alpha"))
+        #expect(unseen.unread > 0)
+        #expect(unseen.attention)
+        #expect(engine.openGames.game("Beta")?.unread == 0)
+
+        #expect(engine.setFront("Alpha"))
+        #expect(control.front == "Alpha")
+        #expect(engine.openGames.game("Alpha")?.unread == 0)
+        #expect(engine.openGames.game("Alpha")?.attention == false)
+        alpha.engine.send("secret")
+        #expect(engine.openGames.game("Alpha")?.unread == 0)
+        #expect(!engine.setFront("Gamma"))
+        #expect(control.front == "Alpha")
+    }
+
+    @Test func closingTheFrontGameBringsTheOneToItsRight_inTheEngineToo() throws {
+        let engine = try makeEngine()
+        let control = try #require(engine.control as? FakeEngineControl)
+        for (name, port) in [("Alpha", 4001), ("Beta", 4002), ("Gamma", 4003)] {
+            try engine.save(Profile(name: name, host: "fake.example", port: port), password: nil)
+            try engine.connect(name)
+        }
+        engine.setFront("Alpha")
+        try engine.close("Alpha")
+        #expect(engine.openGames.games.map(\.name) == ["Beta", "Gamma"])
+        #expect(engine.openGames.front == "Beta")
+        #expect(control.front == "Beta")
+    }
 }
