@@ -8,7 +8,8 @@ public final class AwayFromScreen {
     public enum Step: Sendable, Hashable {
         /// `IEngineControl.setAppState`, which raises Mudlet's `sysApplicationFocusChangeEvent` in each game
         case appState(active: Bool, minimized: Bool)
-        /// `IEngineControl.save`: iOS may end a suspended app without a word
+        /// `IEngineControl.save`: iOS may end a suspended app without a word. It only starts the save; the app calls
+        /// `saveFinished` once the engine's status `save` says it ended.
         case save
         /// Ask iOS for time to keep running, for the games connected now
         case askForTime
@@ -26,6 +27,7 @@ public final class AwayFromScreen {
     private var phase = Phase.active
     private var hasTime = false
     private var warned = false
+    private var saving = false
 
     public init() {}
 
@@ -37,6 +39,7 @@ public final class AwayFromScreen {
         switch new {
         case .active:
             warned = false
+            saving = false
             return [.appState(active: true, minimized: false)] + giveBack()
         case .inactive:
             return [.appState(active: false, minimized: false)]
@@ -48,7 +51,7 @@ public final class AwayFromScreen {
                 steps.append(.askForTime)
             }
             steps.append(.save)
-            if connected.isEmpty { steps += giveBack() }
+            saving = true
             return steps
         }
     }
@@ -69,7 +72,7 @@ public final class AwayFromScreen {
     /// time again; none left gives it back.
     public func connectionsChanged(connected: [String]) -> [Step] {
         guard phase == .background else { return [] }
-        if connected.isEmpty { return giveBack() }
+        if connected.isEmpty { return saving ? [] : giveBack() }
         guard !hasTime else { return [] }
         hasTime = true
         return [.askForTime]
@@ -81,6 +84,15 @@ public final class AwayFromScreen {
     public func timeRefused(connected: [String]) -> [Step] {
         hasTime = false
         return timeRunningOut(connected: connected)
+    }
+
+    /// The engine's save ended, saved or not, with `connected` the games connected now: the time kept for it is given
+    /// back once no game needs it either. An engine with no game running saves nothing and says nothing, and its time
+    /// goes back when iOS takes it (`timeRunningOut`).
+    public func saveFinished(connected: [String]) -> [Step] {
+        saving = false
+        guard phase == .background, connected.isEmpty else { return [] }
+        return giveBack()
     }
 
     private func giveBack() -> [Step] {

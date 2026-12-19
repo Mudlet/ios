@@ -18,19 +18,25 @@ import Testing
     @Test func leavingWithNothingConnectedAsksForTimeOnlyToSave() {
         #expect(
             away.phaseChanged(to: .background, connected: []) == [
-                .appState(active: false, minimized: true), .askForTime, .save, .giveBackTime,
+                .appState(active: false, minimized: true), .askForTime, .save,
             ])
+        #expect(away.saveFinished(connected: []) == [.giveBackTime])
         #expect(away.phaseChanged(to: .active, connected: []) == [.appState(active: true, minimized: false)])
     }
 
-    @Test func comingBackGivesTheTimeBack() {
+    // IEngineControl.save only starts the save: the time is kept until the engine says it ended
+    @Test func theTimeIsKeptUntilTheSaveEnds() {
         _ = away.phaseChanged(to: .background, connected: ["Achaea"])
-        // Back on screen behind the app switcher or a call: no longer minimized
-        #expect(away.phaseChanged(to: .inactive, connected: ["Achaea"]) == [.appState(active: false, minimized: false)])
-        #expect(
-            away.phaseChanged(to: .active, connected: ["Achaea"]) == [
-                .appState(active: true, minimized: false), .giveBackTime,
-            ])
+        #expect(away.connectionsChanged(connected: []).isEmpty)
+        #expect(away.saveFinished(connected: ["Achaea"]).isEmpty)
+        #expect(away.saveFinished(connected: []) == [.giveBackTime])
+        #expect(away.saveFinished(connected: []).isEmpty)
+    }
+
+    @Test func aSaveEndingOnScreenGivesNothingBack() {
+        _ = away.phaseChanged(to: .background, connected: [])
+        _ = away.phaseChanged(to: .active, connected: [])
+        #expect(away.saveFinished(connected: []).isEmpty)
     }
 
     @Test func asTheTimeRunsOutTheGamesAreSavedAndThePlayerWarnedOnce() {
@@ -58,6 +64,7 @@ import Testing
 
     @Test func theTimeFollowsTheGamesConnectedWhileAway() {
         _ = away.phaseChanged(to: .background, connected: ["Achaea"])
+        #expect(away.saveFinished(connected: ["Achaea"]).isEmpty)
         #expect(away.connectionsChanged(connected: []) == [.giveBackTime])
         #expect(away.connectionsChanged(connected: []).isEmpty)
         // Reconnected on its own while away
