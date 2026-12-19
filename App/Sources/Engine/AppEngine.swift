@@ -596,11 +596,14 @@ final class AppEngine: IEngineHost {
     func controlFrontend() -> any IFrontend { quietFrontend }
     func clipboardText() -> String { "" }
     func setClipboardText(_ text: String) {}
-    /// No picker yet: the script's invokeFileDialog gets "", as a cancel
+    /// Cancels the pick at once, as the app shows no picker: the script's invokeFileDialog() returns "", and the
+    /// log says why its dialog never showed
     func filePick(id: Int64, folder: Bool, title: String, location: String) {
+        Self.log.notice(
+            "A script's file pick \(id) titled \(title, privacy: .private) was cancelled: no picker to show")
         control.answerFilePick(id: id, path: "")
     }
-    /// Answered as asked, so none is left showing
+    /// Nothing to take down: filePick answers each pick as it is asked, so no picker is ever showing
     func filePickEnded(id: Int64) {}
     func openWebPage(_ url: URL) -> Bool { false }
     func speakForScripts(_ text: String) -> Bool {
