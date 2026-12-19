@@ -111,6 +111,14 @@ public:
         return values;
     }
 
+    // Where the first of the engine's statuses key=value is in what arrived, after or before profile's profileClosed
+    bool statusAfterClose(const std::string& keyValue, const std::string& profile)
+    {
+        const std::lock_guard lock(mMutex);
+        const auto closed = std::find(mOrder.cbegin(), mOrder.cend(), "closed " + profile);
+        return closed != mOrder.cend() && std::find(closed, mOrder.cend(), keyValue) != mOrder.cend();
+    }
+
     std::string shown(const std::string& profile)
     {
         const std::lock_guard lock(mMutex);
@@ -165,6 +173,9 @@ private:
             shown.tail = Line{event.text, event.runs, callers};
         } else if (event.kind == mb::Event::Kind::status || event.kind == mb::Event::Kind::engineStatus) {
             shown.statuses.push_back(event.key + "=" + event.text);
+            mOrder.push_back(event.key + "=" + event.text);
+        } else if (event.kind == mb::Event::Kind::profileClosed) {
+            mOrder.push_back("closed " + event.profile);
         } else if (event.kind == mb::Event::Kind::certificateRefused && event.flag) {
             shown.refused = event.certificate;
         }
@@ -176,6 +187,8 @@ private:
     std::condition_variable mChanged;
     std::vector<mb::Event::Kind> mKinds;
     std::map<std::string, Shown> mProfiles;
+    // The statuses and closes, in the order they arrived
+    std::vector<std::string> mOrder;
 };
 
 } // namespace
@@ -333,9 +346,16 @@ int runEngineSmoke(const std::string& host, int port, int tlsPort, int soundPort
     check(closeSaves.size() == savesAsked, "each of the " + std::to_string(savesAsked - 3)
                                                + " saves asked around the close answered once: "
                                                + std::to_string(closeSaves.size() - 3));
+
+    // A save asked while the last profile closes is answered once the close, which saves it, has ended
     const std::string closingBeside = mb::closeProfile(engine, "Beside");
     check(closingBeside.empty(), "closeProfile Beside: " + said(closingBeside, "closing"));
+    mb::save(engine);
     check(events.waitFor(mb::Event::Kind::profileClosed, 2, std::chrono::seconds(30)), "Beside closed");
+    const auto lastSave = events.waitForStatuses("", "save", savesAsked + 1, std::chrono::seconds(30));
+    const std::string lastAnswer = lastSave.size() > savesAsked ? lastSave[savesAsked] : std::string("(none)");
+    check(events.statusAfterClose("save=" + lastAnswer, "Beside"),
+          "a save asked as it closed answered after the close: " + lastAnswer);
 
     // Over TLS to a game whose certificate is self-signed, which Mudlet refuses as its GUI does unless the profile
     // accepts it: its reasons can only come from Qt's TLS backend checking the certificate

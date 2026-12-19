@@ -261,9 +261,10 @@ dies with the app.
   false)`. The save runs on the engine's thread and ends with `engineStatus` `save`; the app holds a background task
   (`UIApplication.beginBackgroundTask`) until then, or iOS may suspend it part-way. Each `save()`, and each leaving
   of the front, gets one `save` status, in the order asked, so the app can count its answers: `saved` (at once with
-  no profile running), `not saved: ` and why, or `not saved: closing` while the engine stops. One asked while a save
-  runs is answered after that one, by a save that follows it, as the running save may have written a profile before
-  a change made since; the calls asked during one save share the next. A restore loads the profiles from what was
+  no profile open, or once the closing ones, which save themselves, have closed), `not saved: ` and why, or `not
+  saved: closing` while the engine stops. One asked while a save runs is answered after that one, by a save that
+  follows it, as the running save may have written a profile before a change made since; the calls asked during one
+  save share the next. A restore loads the profiles from what was
   last saved, so what a script changed after it is lost.
 
 What iOS cannot do that Android does:

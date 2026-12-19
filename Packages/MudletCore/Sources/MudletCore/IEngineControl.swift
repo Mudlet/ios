@@ -8,8 +8,9 @@ public protocol IEngineControl: AnyObject {
     func setAppState(active: Bool, minimized: Bool)
     /// Writes every open profile now, as the system may stop the engine without warning. While the engine runs, each
     /// call is answered by one `IEngineHost.engineStatus` `save`, in the order called: `saved` (at once when no
-    /// profile runs), `not saved: ` and why, or `not saved: closing` while the engine stops. One called while a save
-    /// runs is answered after it, by the save that follows it, which keeps what changed since the running one began.
+    /// profile is open, or once the closing ones, which save themselves, have closed), `not saved: ` and why, or
+    /// `not saved: closing` while the engine stops. One called while a save runs is answered after it, by the save
+    /// that follows it, which keeps what changed since the running one began.
     func save()
 
     /// The last opened or created first

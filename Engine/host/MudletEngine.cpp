@@ -121,6 +121,7 @@ MudletEngine::~MudletEngine()
     }
     answerSaves(mSavesRunning, QStringLiteral("not saved: closing"));
     answerSaves(mSavesWaiting, QStringLiteral("not saved: closing"));
+    mSaver = nullptr;
     // Each with its sysExitEvent and save; the last to close takes the pool with it
     for (MudletProfile* profile : std::as_const(mOpen)) {
         profile->closeAtExit();
@@ -504,6 +505,7 @@ void MudletEngine::closeRefused()
 {
     mPendingOpen.reset();
     persist();
+    startSave();
 }
 
 void MudletEngine::profileClosed(MudletProfile* profile)
@@ -607,6 +609,10 @@ void MudletEngine::startSave()
     }
     const auto running = std::ranges::find_if(mOpen, &MudletProfile::started);
     if (running == mOpen.cend()) {
+        // A close's own save answers for its profile, once it has closed
+        if (std::ranges::any_of(mOpen, &MudletProfile::stopping)) {
+            return;
+        }
         answerSaves(mSavesWaiting, QStringLiteral("saved"));
         return;
     }

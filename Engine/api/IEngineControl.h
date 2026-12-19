@@ -17,9 +17,10 @@ public:
     // The app in front (active) or not, and its window minimized or sent to the background; leaving the front saves
     virtual void setAppState(bool active, bool minimized) = 0;
     // Writes every open profile now, as the system may stop the engine without warning. Each call is answered by one
-    // engineStatus "save", in the order called: "saved" (at once when no profile runs), "not saved: " and why, or
-    // "not saved: closing" while the engine stops. One called while a save runs is answered after it, by the save
-    // that follows it, which keeps what changed since the running one began.
+    // engineStatus "save", in the order called: "saved" (at once when no profile is open, or once the closing ones,
+    // which save themselves, have closed), "not saved: " and why, or "not saved: closing" while the engine stops. One
+    // called while a save runs is answered after it, by the save that follows it, which keeps what changed since the
+    // running one began.
     virtual void save() = 0;
 
     // The last opened or created first. The others return why they did nothing, empty once done.
