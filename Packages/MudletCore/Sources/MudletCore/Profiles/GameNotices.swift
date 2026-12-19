@@ -26,8 +26,9 @@ public final class GameNotices {
     public init() {}
 
     /// The app left (`away`) or came back: coming back returns every game whose notice is to go, and each leaving
-    /// starts afresh.
+    /// starts afresh. Told again what it already is changes nothing, so the notices shown while away are still known.
     public func appState(away: Bool) -> Set<String> {
+        guard away != self.away else { return [] }
         self.away = away
         let shown = Set(noticed.filter { $0.value != nil }.keys)
         noticed.removeAll()
