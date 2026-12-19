@@ -16,8 +16,8 @@ public final class PlayerExits {
     private var watching = false
     private var asking = false
 
-    /// later runs a block on the main thread after the engine has returned to it: onFrame comes from inside the
-    /// engine's call to IFrontend, which the engine is not called back from
+    /// later runs a block on the main thread after the engine has returned to it, where roomInfo is asked: onFrame
+    /// comes from inside the engine's call to IFrontend, which the engine is not called back from
     public init(
         roomInfo: @escaping (Int) throws(EngineRefusal) -> RoomDetails, onChange: @escaping (Set<MovementKey>?) -> Void,
         later: @escaping (@escaping @MainActor () -> Void) -> Void = { block in Task { @MainActor in block() } }
@@ -43,7 +43,7 @@ public final class PlayerExits {
     public func watch(_ on: Bool) {
         if on == watching { return }
         watching = on
-        if on && room > 0 { ask() } else { change(nil) }
+        if on && room > 0 { askLater() } else { change(nil) }
     }
 
     /// A map's edit of a room, as IEngine.editRoom and the exits' calls answer it: the player's room's changes the
