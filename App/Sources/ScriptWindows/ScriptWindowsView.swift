@@ -131,6 +131,8 @@ struct DockHeaderView: View {
             guard focusOn != nil else { return }
             // Set as the view appears, the focus can come before VoiceOver has the title in its tree, and be lost
             guard (try? await Task.sleep(for: .milliseconds(150))) != nil else { return }
+            // From false, so a focus already true, set while VoiceOver was off, still moves
+            titleFocused = false
             titleFocused = true
         }
     }

@@ -185,15 +185,16 @@ struct TextBoxView: View {
         Group {
             if readOnly {
                 // Text, not a disabled editor, which VoiceOver reads as dimmed and which cannot be selected from. The
-                // text is the element, so VoiceOver can move through it and select from it, and the view scrolls
+                // text keeps its own content as its label, so VoiceOver's rotor moves through the text, not the name,
+                // which the scroll view gives as the container's
                 ScrollView {
                     Text(verbatim: shown)
                         .textSelection(.enabled)
                         .frame(maxWidth: .infinity, alignment: .topLeading)
                         .padding(8)
-                        .accessibilityLabel(name)
-                        .accessibilityValue(Text(verbatim: shown))
                 }
+                .accessibilityElement(children: .contain)
+                .accessibilityLabel(name)
             } else {
                 TextEditor(text: $text)
                     .focused($focused)
