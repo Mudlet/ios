@@ -23,6 +23,16 @@ import UserNotifications
         #expect(content.threadIdentifier.isEmpty)
     }
 
+    @Test func theSuspensionWarningNamesEveryGameUnderNoneAndGoesAsTheAppIsBack() {
+        let now = Date()
+        let content = GameNotifications.suspensionWarning(["Achaea", "Aardwolf"], at: now)
+        #expect(content.body.contains("Achaea") && content.body.contains("Aardwolf"))
+        #expect(content.categoryIdentifier == GameNotificationNames.awayCategory)
+        #expect(content.userInfo[GameNotificationNames.profileKey] == nil)
+        let posted = UNNotificationRequest(identifier: "away.warning", content: content, trigger: nil)
+        #expect(GameNotifications.expiredTells([posted], at: now) == ["away.warning"])
+    }
+
     @Test func newTextShowsTheLineOnlyWhenGiven() {
         let withLine = GameNotifications.newText(game: "Achaea", unread: 3, latest: "A dragon lands.")
         #expect(withLine.title == "Achaea")
@@ -109,6 +119,8 @@ import UserNotifications
         #expect(GameNotifications.presentation(category: "newText", active: false) == [.list])
         #expect(GameNotifications.presentation(category: "tells", active: true) == [.banner, .list])
         #expect(GameNotifications.presentation(category: "tells", active: false) == [.banner, .list, .sound])
+        #expect(GameNotifications.presentation(category: "away", active: true) == [.banner, .list])
+        #expect(GameNotifications.presentation(category: "away", active: false) == [.banner, .list, .sound])
     }
 
     @Test func aTellCarriesWhenItGoesWhichOutlivesTheApp() {

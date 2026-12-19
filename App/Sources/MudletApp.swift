@@ -26,6 +26,7 @@ struct MudletApp: App {
         let background = BackgroundSession(engine: engine.control)
         background.alerts = engine.alerts
         background.notifications = GameNotifications.shared
+        background.warn = { GameNotifications.shared.warnOfSuspension($0) }
         engine.onGamesOnline = { background.connectionsChanged($0) }
         _background = State(initialValue: background)
     }

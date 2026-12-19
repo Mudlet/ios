@@ -948,8 +948,8 @@ for the app to take:
   under background time, which is kept while a game is connected, asked for again when one connects while away, and
   given back once none is.
 - The time running out: a save, a warning (`warnOfSuspension`) once a leaving naming the games that may lose their
-  connection, which the app does not show (`BackgroundSession`'s `warn`), and the time given back. Back to active:
-  `setAppState(active: true, minimized: false)`, and the time given back.
+  connection, and the time given back. Back to active: `setAppState(active: true, minimized: false)`, and the time
+  given back.
 
 iOS may end a suspended app without a word. The engine keeps what it had open and reopens it as it next starts
 (`IEngineControl.restorePending`, then `IEngineHost.profileOpened` with `restoring`), as on Android.
@@ -960,10 +960,11 @@ leaving), and `AppEngine.gamesOnline`, the games connected or connecting, throug
 from the engine's calls, as SwiftUI need not update a scene in the background. An `error: …` leaves a game online: the
 engine sends one for a connect or disconnect it could not do, and changes nothing. `BackgroundSession` tells the
 engine and saves, holds one `beginBackgroundTask` at a time and ends it once, takes a refusal as the time running out
-and asks again as the games change, and gives the warning to its `warn`, which nothing sets, so the player is not
-warned. The UIKit calls go through `BackgroundTime`, which the tests fake. It logs the time begun, given back, refused
-and run out, and `AppEngine` a save the engine reports it could not do (`engineStatus` "save"), under the subsystem
-`org.mudlet.mudlet`.
+and asks again as the games change, and gives the warning to its `warn`: `GameNotifications.warnOfSuspension`, a
+notification in a category of its own (`away`), with a sound, which expires as it is posted, so it goes as the app is
+next in front, as an expired tell does, also after iOS ended the app. The UIKit calls go through `BackgroundTime`, which
+the tests fake. It logs the time begun, given back, refused and run out, and `AppEngine` a save the engine reports it
+could not do (`engineStatus` "save"), under the subsystem `org.mudlet.mudlet`.
 
 ## Profiles' backup and transfer
 

@@ -10,7 +10,7 @@ import UIKit
 final class BackgroundSession {
     /// Nil where no engine is given, as in tests: its steps are then skipped
     var engine: (any IEngineControl)?
-    /// Given the games that may lose their connection; nothing sets it, so the player is not told
+    /// Given the games that may lose their connection, to tell the player
     var warn: ([String]) -> Void = { _ in }
     /// Told the app's phase, not a window's: an iPad window going to the background leaves the app in front
     var alerts: GameAlerts?

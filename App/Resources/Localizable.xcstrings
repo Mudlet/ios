@@ -9043,6 +9043,18 @@
         }
       }
     },
+    "notificationsHiddenAway" : {
+      "comment" : "What a locked screen that hides previews shows of the notification that iOS is about to pause the app, instead of the games' names",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your games may lose their connection"
+          }
+        }
+      }
+    },
     "notificationsHiddenNewText" : {
       "comment" : "What a game's \"new game text\" notification says on a locked screen whose owner hides notifications' previews",
       "extractionState" : "manual",
@@ -9063,6 +9075,30 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "A message from a game"
+          }
+        }
+      }
+    },
+    "notificationsSuspensionText" : {
+      "comment" : "The notification as iOS is about to pause the app in the background; the argument is the names of the games connected or connecting, already joined as a list in the player's language, such as \"Achaea and Aardwolf\"",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Return to Mudlet to keep %@ connected."
+          }
+        }
+      }
+    },
+    "notificationsSuspensionTitle" : {
+      "comment" : "The notification as iOS is about to pause the app in the background, which may end the games' connections",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mudlet is about to pause"
           }
         }
       }
