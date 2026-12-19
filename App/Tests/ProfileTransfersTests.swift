@@ -35,11 +35,11 @@ import Testing
 
     // MARK: The passwords a new profile finds
 
-    @Test func aNewNameForgetsThePasswordsAnEarlierProfileOfItLeft() {
+    @Test func aNewNameForgetsThePasswordsAnEarlierProfileOfItLeft() throws {
         _ = engine.passwords.set("Gone", "secret")
         _ = engine.passwords.set("Gone", "proxy secret", .proxy)
 
-        #expect(transfers.forgetLeftPasswords("gone"))
+        #expect(try transfers.forgetLeftPasswords("gone"))
 
         #expect(secrets.items.isEmpty)
     }
@@ -50,25 +50,25 @@ import Testing
         _ = engine.passwords.set("Unlisted", "folder's")
 
         // Either in another case: Mudlet's names ignore it
-        #expect(transfers.forgetLeftPasswords("GAME"))
-        #expect(transfers.forgetLeftPasswords("unlisted"))
+        #expect(try transfers.forgetLeftPasswords("GAME"))
+        #expect(try transfers.forgetLeftPasswords("unlisted"))
 
         #expect(try engine.passwords.password("Game") == "listed")
         #expect(try engine.passwords.password("Unlisted") == "folder's")
     }
 
-    @Test func aPasswordThatCannotBeForgottenSaysSo() {
+    @Test func aPasswordThatCannotBeForgottenSaysSo() throws {
         _ = engine.passwords.set("Gone", "secret")
         secrets.failing = SecretItemsError(status: -25308)
 
-        #expect(!transfers.forgetLeftPasswords("Gone"))
+        #expect(try !transfers.forgetLeftPasswords("Gone"))
     }
 
     @Test func profilesThatCannotBeListedForgetNothing() throws {
         _ = engine.passwords.set("Gone", "secret")
         try unreadableProfiles()
 
-        #expect(!transfers.forgetLeftPasswords("Gone"))
+        #expect(throws: (any Error).self) { try self.transfers.forgetLeftPasswords("Gone") }
         #expect(try engine.passwords.password("Gone") == "secret")
     }
 
@@ -78,6 +78,10 @@ import Testing
         try writeFolder("Game")
         _ = engine.passwords.set("Game", "secret")
         _ = engine.passwords.set("Game", "proxy secret", .proxy)
+        // Left by earlier profiles of the copies' names
+        _ = engine.passwords.set("With", "left", .proxy)
+        _ = engine.passwords.set("Without", "left")
+        _ = engine.passwords.set("Without", "left", .proxy)
 
         transfers.copy("Game", as: "With", kind: .whole, withPassword: true)
         try await settled { self.transfers.copies["Game"] != .running }
@@ -89,6 +93,7 @@ import Testing
         #expect(try engine.passwords.password("With") == "secret")
         #expect(try engine.passwords.password("With", .proxy) == nil)
         #expect(try engine.passwords.password("Without") == nil)
+        #expect(try engine.passwords.password("Without", .proxy) == nil)
     }
 
     @Test func aCopyWhosePasswordCannotBeStoredSaysSo() async throws {
@@ -114,6 +119,8 @@ import Testing
 
     @Test func aFileOpenedIsOfferedThenImportedUnderTheNameGiven() async throws {
         let archive = try exported("Game")
+        _ = engine.passwords.set("Imported", "left")
+        _ = engine.passwords.set("Imported", "left", .proxy)
 
         #expect(transfers.importOpened(archive))
         try await settled { self.transfers.importState != .checking }
@@ -127,6 +134,7 @@ import Testing
 
         #expect(transfers.importState == .done("Imported"))
         #expect(try transfers.takenNames().contains("Imported"))
+        #expect(secrets.items.isEmpty)
     }
 
     @Test func aFileOpenedWhileAnotherIsWrittenIsRefusedAndAnOfferedOneDismissed() async throws {
@@ -141,12 +149,24 @@ import Testing
 
         transfers.opened(archive, games: [])
 
-        #expect(transfers.importBusy)
+        guard case .fileWhileImporting = transfers.alert else {
+            Issue.record("not told: \(String(describing: transfers.alert))")
+            return
+        }
         try await settled { self.transfers.importState?.ended == true }
         transfers.forgetEndedImport()
         #expect(transfers.importOpened(archive))
         transfers.dismissOpened()
         #expect(transfers.importState == nil)
+        // The dismissed file's check, coming back late, says nothing over a newer file's
+        let other = try exported("Other")
+        transfers.importOpened(other)
+        try await settled { self.transfers.importState != .checking }
+        guard case .offered(_, let contents, _) = transfers.importState else {
+            Issue.record("not offered")
+            return
+        }
+        #expect(contents.name == "Other")
     }
 
     @Test func aFileThatIsNoProfileIsRefused() async throws {
@@ -177,23 +197,30 @@ import Testing
         transfers.show = { shown.append($0) }
 
         transfers.opened(try #require(URL(string: "telnet://\(game.host):\(game.port)")), games: [game])
-        let question = try #require(transfers.linkQuestion)
-        #expect(question.game?.name == game.name)
+        _ = engine.passwords.set(game.name, "left")
+        let question = try linkQuestion()
+        #expect(question.name == game.name)
         transfers.connectLink(question)
 
         #expect(shown == [game.name])
+        #expect(transfers.linkShown == 1)
         #expect(engine.profiles.contains { $0.name == game.name })
+        #expect(try engine.passwords.password(game.name) == nil)
     }
 
     @Test func aLinkToAGameWhoseNameAFolderHasIsRefused() throws {
         let game = try #require(ListedGames.load().first)
         try writeFolder(game.name.uppercased())
         transfers.opened(try #require(URL(string: "telnet://\(game.host):\(game.port)")), games: [game])
-        let question = try #require(transfers.linkQuestion)
+        let question = try linkQuestion()
 
         #expect(transfers.connectLink(question) == nil)
 
-        #expect(transfers.linkRefusal == String(localized: .profileNameTaken(game.name.uppercased())))
+        guard case .refused(let why) = transfers.alert else {
+            Issue.record("not refused: \(String(describing: transfers.alert))")
+            return
+        }
+        #expect(why == String(localized: .profileNameTaken(game.name.uppercased())))
         #expect(!engine.profiles.contains { $0.name == game.name })
     }
 
@@ -207,7 +234,7 @@ import Testing
 
         #expect(transfers.linkDraft?.profile.host == "elsewhere.example")
         #expect(transfers.linkDraftHost == editor)
-        // The editor it showed over closing takes the sheet with it: the list shows it again
+        // Once the editor it showed over closes, the screen under that presents it
         transfers.hostGone(editor)
         #expect(transfers.linkDraftHost == list)
     }
@@ -215,10 +242,99 @@ import Testing
     @Test func aLinkMudletCannotReadSaysSo() throws {
         transfers.opened(try #require(URL(string: "telnet://")), games: [])
 
-        #expect(transfers.linkRefused)
+        guard case .linkRefused = transfers.alert else {
+            Issue.record("not refused: \(String(describing: transfers.alert))")
+            return
+        }
+    }
+
+    @Test func aLinkToAProfileConnectsItWithoutSavingAnything() throws {
+        transfers.opened(try #require(URL(string: "telnet://game.example:23")), games: [])
+        let question = try linkQuestion()
+        guard case .profile("Game") = question.target else {
+            Issue.record("not the profile: \(question.target)")
+            return
+        }
+
+        #expect(transfers.connectLink(question) == "Game")
+        #expect(engine.profiles.map(\.name) == ["Game"])
+    }
+
+    @Test func aLinkToAGameAddedMeanwhileAtAnotherAddressIsRefused() throws {
+        let game = try #require(ListedGames.load().first)
+        transfers.opened(try #require(URL(string: "telnet://\(game.host):\(game.port)")), games: [game])
+        let question = try linkQuestion()
+        try engine.save(Profile(name: game.name, host: "elsewhere.example", port: 23), password: nil)
+
+        #expect(transfers.connectLink(question) == nil)
+
+        guard case .refused = transfers.alert else {
+            Issue.record("not refused: \(String(describing: transfers.alert))")
+            return
+        }
+    }
+
+    @Test func aLinkWhoseLeftPasswordCannotBeForgottenAddsNothing() throws {
+        let game = try #require(ListedGames.load().first)
+        _ = engine.passwords.set(game.name, "left")
+        transfers.opened(try #require(URL(string: "telnet://\(game.host):\(game.port)")), games: [game])
+        let question = try linkQuestion()
+        secrets.failing = SecretItemsError(status: -25308)
+
+        #expect(transfers.connectLink(question) == nil)
+
+        #expect(!engine.profiles.contains { $0.name == game.name })
+    }
+
+    // MARK: The inbox
+
+    @Test func onlyAFileInTheInboxIsTheAppsToRemove() throws {
+        let inbox = URL.documentsDirectory.appending(path: "Inbox", directoryHint: .isDirectory)
+        try FileManager.default.createDirectory(at: inbox, withIntermediateDirectories: true)
+        let opened = inbox.appending(path: "profile-\(UUID().uuidString).zip")
+        try Data().write(to: opened)
+        let elsewhere = root.appending(path: "profile.zip")
+        try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+        try Data().write(to: elsewhere)
+
+        AppFiles.removeFromInbox(opened)
+        AppFiles.removeFromInbox(elsewhere)
+
+        #expect(!FileManager.default.fileExists(atPath: opened.path))
+        #expect(FileManager.default.fileExists(atPath: elsewhere.path))
+    }
+
+    @Test func aFileOpenedWhileAnotherIsWrittenLeavesNothingInTheInbox() async throws {
+        let archive = try exported("Game")
+        transfers.importOpened(archive)
+        try await settled { self.transfers.importState != .checking }
+        guard case .offered(let url, _, _) = transfers.importState else {
+            Issue.record("not offered")
+            return
+        }
+        transfers.importOffered(url, as: "Imported")
+        let inbox = URL.documentsDirectory.appending(path: "Inbox", directoryHint: .isDirectory)
+        try FileManager.default.createDirectory(at: inbox, withIntermediateDirectories: true)
+        let opened = inbox.appending(path: "profile-\(UUID().uuidString).zip")
+        try FileManager.default.copyItem(at: archive, to: opened)
+
+        #expect(!transfers.importOpened(opened))
+
+        #expect(!FileManager.default.fileExists(atPath: opened.path))
     }
 
     // MARK: Helpers
+
+    private func linkQuestion() throws -> LinkQuestion {
+        guard case .question(let question) = transfers.alert else {
+            throw Unexpected(alert: String(describing: transfers.alert))
+        }
+        return question
+    }
+
+    private struct Unexpected: Error {
+        let alert: String
+    }
 
     private func writeFolder(_ name: String) throws {
         let save = ProfileArchive.folder(in: transfers.files.dataFolder, name: name)

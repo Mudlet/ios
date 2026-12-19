@@ -161,6 +161,13 @@ struct ProfileListView: View {
         .sheet(item: $editing, onDismiss: showOpenedFromEditor) { target in
             ProfileEditor(engine: engine, profile: target.profile) { openedFromEditor = $0 }
         }
+        .onChange(of: transfers.linkShown) {
+            // A game a link opened from another app would be behind them
+            details = nil
+            editing = nil
+            showingSettings = false
+            showingAbout = false
+        }
         // On the list: hung on the row whose swipe asks it, the question did not show on an iPhone
         .confirmationDialog(
             Text(.profileDeleteQuestion(deleting?.name ?? "")),
@@ -374,17 +381,17 @@ struct ProfileListView: View {
     private func add(_ game: ListedGame) {
         // A folder the engine has not listed yet, as an import's, which a save would write over
         do {
-            if let taken = ProfileArchive.taken(try transfers.takenNames(), game.name) {
+            if let taken = try transfers.taken(game.name) {
                 refusal = String(localized: .profileNameTaken(taken))
                 return
             }
+            // Its passwords are none, never one an earlier profile of the game's name left behind
+            guard try transfers.forgetLeftPasswords(game.name) else {
+                refusal = String(localized: .profileNewPasswordNotCleared(game.name))
+                return
+            }
         } catch {
-            refusal = String(describing: error)
-            return
-        }
-        // Its passwords are none, never one an earlier profile of the game's name left behind
-        guard transfers.forgetLeftPasswords(game.name) else {
-            refusal = String(localized: .profileNewPasswordNotCleared(game.name))
+            refusal = ProfileTransfers.why(error)
             return
         }
         var saved = false

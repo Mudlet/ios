@@ -21,24 +21,24 @@ final class ProfileTransfers {
     /// import is done with it, as the inbox goes into the player's backups
     @ObservationIgnored private var leftInInbox: URL?
 
-    /// The screens that can show what other apps open with Mudlet, the one in front last: a screen a sheet covers
+    /// The screens of the transfers' own window that can present, the one in front last: a screen a sheet covers
     /// presents nothing while it does, so what it raised then would be lost (`transferHost`)
     private(set) var hosts: [UUID] = []
     /// The screen each sheet is presented from, which keeps it while other sheets cover that screen
     private(set) var importHost: UUID?
     private(set) var linkDraftHost: UUID?
 
-    /// What a link another app opened asks the player, until they answer
-    var linkQuestion: LinkQuestion?
-    var linkRefused = false
-    /// A file another app opened while an import was under way
-    var importBusy = false
+    /// What the player is told or asked of a file or a link another app opened, until they answer
+    var alert: TransferAlert?
     /// A new game's editor, filled in from a link to an address no profile has
     private(set) var linkDraft: LinkDraft?
-    /// Why a link's connect was refused
-    var linkRefusal: String?
+    /// Counts the games a link showed, for the screens the game would be hidden behind to close
+    private(set) var linkShown = 0
     /// Shows a game a link connected, in whichever layout the app has
     @ObservationIgnored var show: (String) -> Void = { _ in }
+
+    /// Whether the transfers' window has anything to show (`TransferWindow`)
+    var presenting: Bool { importState != nil || alert != nil || linkDraft != nil }
 
     private nonisolated static let log = Logger(subsystem: "org.mudlet.mudlet", category: "Transfers")
 
@@ -52,6 +52,11 @@ final class ProfileTransfers {
     /// the profiles folder cannot be read.
     func takenNames() throws -> [String] {
         try files.folderNames() + engine.profiles.map(\.name)
+    }
+
+    /// The profile or folder that has name, ignoring case; nil for none. Throws if the profiles folder cannot be read.
+    func taken(_ name: String) throws -> String? {
+        ProfileArchive.taken(try takenNames(), name)
     }
 
     // MARK: The screens in front
@@ -81,11 +86,11 @@ final class ProfileTransfers {
     /// new game's editor filled in from the link, which connects nothing. A link never changes a saved profile.
     func opened(_ url: URL, games: [ListedGame]) {
         if url.isFileURL {
-            if !importOpened(url) { importBusy = true }
+            if !importOpened(url) { alert = .fileWhileImporting }
             return
         }
         guard let link = TelnetLink.parse(url) else {
-            linkRefused = true
+            alert = .linkRefused
             return
         }
         let profiles = engine.profiles
@@ -93,9 +98,9 @@ final class ProfileTransfers {
         let offered = ListedGames.offered(games, profiles: addresses)
         switch link.target(profiles: profiles, offered: offered, gameNames: games.map(\.name)) {
         case .profile(let profile):
-            linkQuestion = LinkQuestion(link: link, name: profile.name, game: nil)
+            alert = .question(LinkQuestion(link: link, target: .profile(profile.name)))
         case .game(let game):
-            linkQuestion = LinkQuestion(link: link, name: game.name, game: game)
+            alert = .question(LinkQuestion(link: link, target: .game(game)))
         case .newProfile(let profile):
             let draft =
                 profile
@@ -109,29 +114,33 @@ final class ProfileTransfers {
     /// and connects. The game shown, if one is.
     @discardableResult
     func connectLink(_ question: LinkQuestion) -> String? {
-        var name = question.name
         do {
-            if let game = question.game {
+            let name: String
+            switch question.target {
+            case .profile(let profile):
+                name = profile
+            case .game(let game):
                 if let profile = question.link.profileIn(engine.profiles) {
                     // One the player added meanwhile at the link's address, as from another window
                     name = profile.name
                 } else if ProfileArchive.taken(engine.profiles.map(\.name), game.name) != nil {
                     // One of the game's name added meanwhile at another address: the question named this one
-                    linkRefusal = String(localized: .gameLinkChanged(question.link.address))
+                    alert = .refused(String(localized: .gameLinkChanged(question.link.address)))
                     return nil
-                } else if let taken = ProfileArchive.taken(try takenNames(), game.name) {
+                } else if let taken = try taken(game.name) {
                     // A folder the engine has not listed yet, as an import's, which a save would write over
-                    linkRefusal = String(localized: .profileNameTaken(taken))
+                    alert = .refused(String(localized: .profileNameTaken(taken)))
                     return nil
                 } else {
                     // Before the profile is saved: once it is, the same link connects it as the player's own, and
                     // would send a password an earlier profile of the game's name left behind
-                    guard forgetLeftPasswords(game.name) else {
-                        linkRefusal = String(localized: .profileLinkPasswordNotCleared(game.name))
+                    guard try forgetLeftPasswords(game.name) else {
+                        alert = .refused(String(localized: .profileLinkPasswordNotCleared(game.name)))
                         return nil
                     }
                     try engine.save(
                         Profile(name: game.name, host: game.host, port: game.port, tls: game.tls), password: nil)
+                    name = game.name
                 }
             }
             if engine.game(name) != nil {
@@ -139,10 +148,11 @@ final class ProfileTransfers {
             } else if try engine.connect(name) == nil {
                 return nil
             }
+            linkShown += 1
             show(name)
             return name
         } catch {
-            linkRefusal = String(describing: error)
+            alert = .refused(Self.why(error))
             return nil
         }
     }
@@ -160,8 +170,13 @@ final class ProfileTransfers {
     func copy(_ source: String, as name: String, kind: ProfileFiles.CopyKind, withPassword: Bool) {
         guard !copyBusy, engine.game(source) == nil else { return }
         // Before the copy's folder is in place, as from then on the engine lists it, which connects with them
-        guard forgetLeftPasswords(name) else {
-            copies[source] = .failed(String(localized: .profileNewPasswordNotCleared(name)))
+        do {
+            guard try forgetLeftPasswords(name) else {
+                copies[source] = .failed(String(localized: .profileNewPasswordNotCleared(name)))
+                return
+            }
+        } catch {
+            copies[source] = .failed(Self.why(error))
             return
         }
         copies[source] = .running
@@ -172,6 +187,9 @@ final class ProfileTransfers {
             }.value
             switch outcome {
             case .success(let copied):
+                if let unreadable = copied.unreadableSettings {
+                    Self.log.notice("Copied settings without the save: \(unreadable, privacy: .private)")
+                }
                 let trouble = copyPasswords(source, to: name, withPassword: withPassword)
                 engine.refresh()
                 copies[source] = .done(
@@ -187,16 +205,21 @@ final class ProfileTransfers {
     private func copyPasswords(_ source: String, to name: String, withPassword: Bool) -> PasswordTrouble? {
         // What an earlier profile of the name left is gone already (copy); a proxy's password never goes to a copy
         guard withPassword else { return nil }
-        let stored = (try? engine.passwords.password(source)) ?? nil
+        let stored: String?
+        do {
+            stored = try engine.passwords.password(source)
+        } catch {
+            Self.log.error("A copy's password could not be read: \(error.status, privacy: .public)")
+            return .notCopied
+        }
         return stored.map { engine.passwords.set(name, $0) } == true ? nil : .notCopied
     }
 
     /// Forgets what an earlier profile of the name left in the Keychain, as a new profile under it would log in with
-    /// it; false if either password could not be removed, or the profiles folder cannot be read to tell. A name a
-    /// profile or its folder has keeps its passwords: they are that profile's own.
-    func forgetLeftPasswords(_ name: String) -> Bool {
-        guard let taken = try? takenNames() else { return false }
-        if ProfileArchive.taken(taken, name) != nil { return true }
+    /// it; false if either password could not be removed. A name a profile or its folder has keeps its passwords: they
+    /// are that profile's own. Throws if the profiles folder cannot be read to tell.
+    func forgetLeftPasswords(_ name: String) throws -> Bool {
+        if try taken(name) != nil { return true }
         let game = engine.passwords.forget(name)
         let proxy = engine.passwords.forget(name, .proxy)
         return game && proxy
@@ -230,15 +253,18 @@ final class ProfileTransfers {
     // MARK: Import
 
     /// Unpacks a file the player picked, for them to name
+    /// Whether an import is being read or written, or waits for its name
+    var importBusy: Bool { importState.map { !$0.ended } ?? false }
+
     func importPicked(_ url: URL) {
-        if let state = importState, !state.ended { return }
+        guard !importBusy else { return }
         raiseImport(.unpacking)
         unpack(url) { [weak self] ready in self?.importState = ready }
     }
 
     /// The file picker could not give the file picked
     func importPickFailed(_ error: any Error) {
-        if let state = importState, !state.ended { return }
+        guard !importBusy else { return }
         raiseImport(.failed(Self.why(error)))
     }
 
@@ -248,7 +274,10 @@ final class ProfileTransfers {
     func importOpened(_ opened: URL) -> Bool {
         switch importState {
         case nil, .offered: break
-        case .ready(let folder, _): cancel(folder)
+        case .ready(let folder, _):
+            // Not through nil, which would raise the import's sheet afresh over the one showing
+            let files = files
+            Task.detached { files.discard(folder) }
         case let state?:
             if !state.ended {
                 // Not read now, and not to be: the player opens it again once the import under way has ended
@@ -299,9 +328,15 @@ final class ProfileTransfers {
     func install(_ folder: URL, as name: String) {
         importState = .installing
         // Before the folder is in place, as from then on the engine lists the profile, which connects with them
-        guard forgetLeftPasswords(name) else {
+        let refusal: String?
+        do {
+            refusal = try forgetLeftPasswords(name) ? nil : String(localized: .profileImportPasswordNotCleared(name))
+        } catch {
+            refusal = Self.why(error)
+        }
+        if let refusal {
             cancel(folder)
-            importState = .failed(String(localized: .profileImportPasswordNotCleared(name)))
+            importState = .failed(refusal)
             return
         }
         let files = files
@@ -394,15 +429,41 @@ final class ProfileTransfers {
             case .taken(let name): return String(localized: .profileNameTaken(name))
             }
         }
-        return error.localizedDescription
+        // The file system's own words; an engine's refusal is in its English already
+        if let cocoa = error as? CocoaError { return cocoa.localizedDescription }
+        if let described = (error as? any LocalizedError)?.errorDescription { return described }
+        return String(describing: error)
     }
 }
 
-/// The question a link to a known address asks; game is Mudlet's game the player has yet to add
+/// The question a link to a known address asks
 struct LinkQuestion {
+    enum Target {
+        /// The player's profile of this name
+        case profile(String)
+        /// Mudlet's game, which the player has yet to add
+        case game(ListedGame)
+    }
+
     let link: TelnetLink
-    let name: String
-    let game: ListedGame?
+    let target: Target
+
+    var name: String {
+        switch target {
+        case .profile(let name): name
+        case .game(let game): game.name
+        }
+    }
+}
+
+/// What the transfers' window tells or asks, one at a time: a newer replaces the one showing
+enum TransferAlert {
+    case question(LinkQuestion)
+    /// A link Mudlet cannot read as a game's address
+    case linkRefused
+    /// A file opened while another import is read or written
+    case fileWhileImporting
+    case refused(String)
 }
 
 struct LinkDraft: Identifiable {

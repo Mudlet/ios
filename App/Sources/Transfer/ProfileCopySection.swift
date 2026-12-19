@@ -72,7 +72,7 @@ struct CopySheet: View {
     @State private var withPassword = false
 
     var body: some View {
-        // Unreadable, the profiles folder fails the copy, which says why
+        // Unreadable, the profiles folder fails the copy, which says so; meanwhile the names the engine lists are taken
         let taken = (try? transfers.takenNames()) ?? transfers.engine.profiles.map(\.name)
         ProfileNameSheet(
             title: kind == .whole ? Text(.profileCopyWholeTitle(source)) : Text(.profileCopySettingsTitle(source)),

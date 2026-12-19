@@ -312,8 +312,6 @@ struct ProfileEditor: View {
             }
             .closeGameQuestion($closing, close: close)
         }
-        // A sheet over the list, which can present nothing while it shows
-        .transferHost()
     }
 
     /// Closes the open game, as the game switcher does, then gives VoiceOver's focus to Delete, first in the section
@@ -418,19 +416,26 @@ struct ProfileEditor: View {
         // the one an earlier Save of it made before failing is its own
         if original == nil, ProfileArchive.taken([savedAs].compactMap { $0 }, saved.name) == nil {
             do {
-                if let taken = ProfileArchive.taken(try transfers.takenNames(), saved.name) {
+                if let taken = try transfers.taken(saved.name) {
                     refusal = String(localized: .profileNameTaken(taken))
                     return
                 }
             } catch {
-                refuse(error)
+                refusal = ProfileTransfers.why(error)
                 return
             }
         }
         // A new game's passwords are only those typed here, never one an earlier profile of its name left behind
-        if original == nil && !transfers.forgetLeftPasswords(saved.name) {
-            refusal = String(localized: .profileNewPasswordNotCleared(saved.name))
-            return
+        if original == nil {
+            do {
+                guard try transfers.forgetLeftPasswords(saved.name) else {
+                    refusal = String(localized: .profileNewPasswordNotCleared(saved.name))
+                    return
+                }
+            } catch {
+                refusal = ProfileTransfers.why(error)
+                return
+            }
         }
         do {
             try persist()

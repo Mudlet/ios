@@ -1,8 +1,11 @@
 import Foundation
 import MudletCore
+import os
 
 /// Where the app finds the engine's files, and where its own passing files go.
 enum AppFiles {
+    private static let log = Logger(subsystem: "org.mudlet.mudlet", category: "Transfers")
+
     /// The engine's data folder: Qt's AppDataLocation, Application Support with the organization's and the
     /// application's names after it, which the engine sets to Mudlet and Mudlet (Engine/host/MudletEngine.cpp)
     static var engineData: URL {
@@ -37,6 +40,7 @@ enum AppFiles {
             try files.moveItem(at: opened, to: adopted)
             return adopted
         } catch {
+            log.error("An opened file stays in the inbox: \(error.localizedDescription, privacy: .public)")
             return opened
         }
     }

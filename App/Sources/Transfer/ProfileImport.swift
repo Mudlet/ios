@@ -21,7 +21,7 @@ struct ProfileImportButton: View {
                 Image(systemName: "square.and.arrow.down")
             }
         }
-        .disabled(transfers.importState.map { !$0.ended } ?? false)
+        .disabled(transfers.importBusy)
         .keyboardShortcut("i", modifiers: .command)
     }
 }
