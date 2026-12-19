@@ -18,27 +18,36 @@ not taken; the game sheet and the map are reached from the game menu instead.
 
 | Keys | What they do | Where |
 |---|---|---|
-| A key the profile binds | The binding (`pressKey`), before any key below but the ⌘ ones, as on desktop: binding ↑ gives up the history's step | `BoundKeys` |
+| A key the profile binds | The binding (`pressKey`), before any key below but ⌘R and ⌘D, as on desktop: binding ↑ gives up the history's step | `BoundKeys` |
 | ⌘F | Search the game's text, or back to the search field | the app's Game menu (`GameCommands`) |
 | ⌘G, ⇧⌘G | The next and previous match, while the search bar is open | search bar |
 | Esc | Close the search bar, a sheet or the history | search bar, sheets |
+| Return | Close Game options | Game options |
 | ⌃R | The command history, unless the profile binds ⌃R | input line |
 | ⌘R | Reconnect | the app's Game menu |
 | ⌘D | Disconnect | the app's Game menu |
-| ⌘↓ | Jump to the newest line, while scrolled back | console |
+| ⌃Tab, ⌃⇧Tab | The next and previous game, none past either end | the app's Game menu |
+| ⌘1 to ⌘9 | The open game of that number | the app's Game menu |
+| ⌘↓ | Jump to the newest line, while scrolled back | console, and the input line, which passes it on |
 | ↑, ↓ | The earlier and later command | input line |
 | Tab | Complete the word, unless the caret key is Tab | input line |
 | → at the end of the line | Take the suggestion | input line |
 | Return | Send | input line |
 
-Not taken yet, as their screens do not exist: ⌘E (scripts), ⌘P (settings), ⌥⌘C (the games), ⌃Tab and ⌃⇧Tab (the next
-and previous game), ⌘1 to ⌘9 (a game by its place), and the caret key (Tab, ⌃Tab or F6, the profile's choice).
+Not taken yet: desktop's ⌘E (scripts), ⌘P (settings) and ⌥⌘C (the games, which the Game menu has without a key),
+and the caret key (Tab, ⌃Tab or F6, the profile's choice).
 
 ## Elsewhere
 
 | Keys | What they do | Where |
 |---|---|---|
 | ⌘N | Add a game | profile list |
+| ⌘, | Settings | profile list |
+| ⌘F | Search the settings | settings |
+| ⌘F | Search the scripts | scripts |
+| ⌘N, ⇧⌘N | A new item, and a new folder (a new menu for buttons) | scripts |
+| ⌘S | Apply | a script's editor |
+| ⌘F, ⇧⌘R | Search and refresh the variables | variables |
 | ⌘S | Save | profile editor |
 | ⌘−, ⌘= | Zoom the map out and in | map (map lane) |
 | ⌘F | Find a room | map (map lane) |
