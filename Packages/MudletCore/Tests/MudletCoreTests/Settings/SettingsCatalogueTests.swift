@@ -88,7 +88,8 @@ import Testing
         #expect(slider.less(than: 10_500) == 10_000)
         #expect(slider.less(than: 10_000) == 9_000)
         #expect(slider.less(than: 900) == 100)
-        #expect(slider.more(than: 1_000_000) == 1_000_000)
+        #expect(slider.less(than: slider.range.upperBound) == slider.range.upperBound - slider.step)
+        #expect(slider.range.upperBound % slider.step == 0)
     }
 
     @Test func aRowShowsOnlyWhileWhatItNeedsHolds() throws {
