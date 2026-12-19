@@ -942,14 +942,26 @@ struct Engine
     // The bridge calls and host answers under way, and a stop() asked during one of them, which waits for the last
     std::atomic<int> busy{0};
     std::atomic<bool> stopAsked{false};
+    Stopped stopped = nullptr;
+    void* stoppedContext = nullptr;
 };
 
 namespace {
 
+// Whether an engine has started and not yet stopped: Qt's application is one at a time, and a stop asked inside a call
+// waits for that call to return
+std::atomic<bool> engineAlive{false};
+
 void finishStop(Engine* engine)
 {
+    const Stopped stopped = engine->stopped;
+    void* context = engine->stoppedContext;
     engine->qt.reset();
     delete engine;
+    engineAlive = false;
+    if (stopped) {
+        stopped(context);
+    }
 }
 
 // Marks a bridge call or host answer under way. The app can stop the engine from inside one, as an answer runs the
@@ -1015,6 +1027,9 @@ std::string withSession(Engine* engine, const std::string& profile, const std::f
 
 Engine* start(const std::string& configDir, EventSink sink, HostServer server, void* context)
 {
+    if (engineAlive.exchange(true)) {
+        return nullptr;
+    }
     if (!configDir.empty()) {
         // MudletEngine reads these as it is made
         setenv("MUDLET_CONFIG_DIR", (configDir + "/mudlet").c_str(), 1);
@@ -1032,8 +1047,10 @@ Engine* start(const std::string& configDir, EventSink sink, HostServer server, v
     return engine;
 }
 
-void stop(Engine* engine)
+void stop(Engine* engine, Stopped stopped, void* context)
 {
+    engine->stopped = stopped;
+    engine->stoppedContext = context;
     engine->requests->stop();
     if (engine->busy > 0) {
         engine->stopAsked = true;

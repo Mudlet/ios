@@ -769,12 +769,16 @@ struct Engine;
 // Starts Qt and the engine on a thread of their own. configDir empty keeps the engine's files where Android's are, in
 // QStandardPaths::AppDataLocation; else they go under it (tests). sink gets every event, and server every host request,
 // with context; with no server, scripts get the answers for none: an empty clipboard, no file, no page, the engine's own
-// text to speech.
+// text to speech. Null while another engine runs, as Qt's application is one at a time, also one whose stop waits for
+// the call it was asked in to return: stop()'s stopped tells when it no longer does.
 Engine* start(const std::string& configDir, EventSink sink, HostServer server, void* context);
-// Saves and closes the open profiles, then stops Qt and its thread. A script's request still waiting gets the answer
-// for none. Asked from inside a bridge call or a host answer (a file dialog's own event loop, a map file's cancelAsked),
-// it returns at once and the stop happens as the outermost of them returns; the engine is not to be used after it.
-void stop(Engine* engine);
+// Called, with its context, once the engine has stopped and another may start: on the thread whose call stopped it
+using Stopped = void (*)(void* context);
+// Saves and closes the open profiles, then stops Qt and its thread, then calls stopped, if given. A script's request
+// still waiting gets the answer for none. Asked from inside a bridge call or a host answer (a file dialog's own event
+// loop, a map file's cancelAsked), it returns at once and the stop happens as the outermost of them returns; the engine
+// is not to be used after it.
+void stop(Engine* engine, Stopped stopped = nullptr, void* context = nullptr);
 // Answers the host requests waiting, through the server; from the thread that started the engine, else does nothing
 void serveHost(Engine* engine);
 

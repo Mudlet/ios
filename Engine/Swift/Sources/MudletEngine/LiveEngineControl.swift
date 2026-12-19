@@ -11,36 +11,62 @@ internal import MudletBridge
 /// that need an answer (clipboard, file picker, web pages, speech) reach the IEngineHost on the main actor while the
 /// script waits, which they may answer with calls into the engine.
 ///
-/// One per process, as Qt allows one application: `stop()` it before making another.
+/// One per process, as Qt allows one application: `stop()` it before making another. One made while another runs, as
+/// when a stop asked inside a call to the engine waits for that call to return, starts once that one has stopped
+/// (`isRunning`), and then tells its host `profilesChanged()`, as its profiles were none until then.
 @MainActor
 public final class LiveEngineControl: IEngineControl {
     private let host: any IEngineHost
+    private let configDir: String
     private let inbox: Inbox
     private var engine: OpaquePointer?
     private var sessions: [String: LiveEngine] = [:]
     private var frontends: [String: any IFrontend] = [:]
     private var idle: LiveEngine?
 
-    /// Starts the engine. configDir empty keeps its files where the app's are (QStandardPaths::AppDataLocation);
-    /// tests give one of their own.
+    /// The controls made while another engine ran, in the order made, to start once it has stopped
+    private static var waiting: [WeakControl] = []
+
+    /// Starts the engine, or once the one before it has stopped. configDir empty keeps its files where the app's are
+    /// (QStandardPaths::AppDataLocation); tests give one of their own.
     public init(host: any IEngineHost, configDir: String = "") {
         self.host = host
+        self.configDir = configDir
         inbox = Inbox()
+        begin()
+    }
+
+    private func begin() {
         inbox.control = self
         let context = Unmanaged.passUnretained(inbox).toOpaque()
         engine = mudlet_bridge.start(std.string(configDir), bridgeSink, bridgeServer, context)
+        if engine == nil {
+            Self.waiting.append(WeakControl(self))
+        }
     }
 
     /// Saves and closes the open profiles, then stops Qt and its thread. Events still on their way to the main actor
-    /// are dropped.
+    /// are dropped. One still waiting to start never does.
     public func stop() {
-        guard let engine else { return }
+        Self.waiting.removeAll { $0.control == nil || $0.control === self }
         inbox.control = nil
-        mudlet_bridge.stop(engine)
+        guard let engine else { return }
+        mudlet_bridge.stop(engine, engineStopped, nil)
         self.engine = nil
         sessions.removeAll()
         frontends.removeAll()
         idle = nil
+    }
+
+    fileprivate static func startWaiting() {
+        let waiting = Self.waiting.compactMap(\.control)
+        Self.waiting.removeAll()
+        for control in waiting {
+            control.begin()
+            if control.engine != nil {
+                control.host.profilesChanged()
+            }
+        }
     }
 
     isolated deinit {
@@ -50,6 +76,11 @@ public final class LiveEngineControl: IEngineControl {
     /// The bridge's mudlet_bridge::Engine, while it runs
     var running: OpaquePointer? {
         engine
+    }
+
+    /// Whether the engine runs: not once stopped, nor while it waits for another to stop
+    public var isRunning: Bool {
+        engine != nil
     }
 
     // MARK: IEngineControl
@@ -187,6 +218,24 @@ public final class LiveEngineControl: IEngineControl {
             throw EngineRefusal("the engine has stopped")
         }
         try EngineRefusal.check(String(refusal))
+    }
+}
+
+private struct WeakControl {
+    weak var control: LiveEngineControl?
+
+    init(_ control: LiveEngineControl) {
+        self.control = control
+    }
+}
+
+// On the main thread, in the call that stopped the engine, which may still be unwinding: the controls waiting start
+// once it has returned
+private let engineStopped: mudlet_bridge.Stopped = { _ in
+    DispatchQueue.main.async {
+        MainActor.assumeIsolated {
+            LiveEngineControl.startWaiting()
+        }
     }
 }
 
