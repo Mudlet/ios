@@ -11,11 +11,17 @@ public struct OpenGame: Sendable, Hashable, Identifiable {
     /// The game asked for the player since they last saw it: a script's alert(), the game's bell, or Mudlet's "Notify
     /// on new data" while the app was away, each of which the engine tells as `IFrontend.attention`
     public var attention = false
-    /// Its newest line that is no prompt and not blank, for a notification; none once a script deleted it, as
-    /// Android's engine leaves out a deleted line
-    public var latestText = ""
-    /// The engine's lineId of `latestText`, which `IFrontend.lineUpdated` names it by; 0 for none
-    var latestLineId: Int64 = 0
+    /// Its newest line that is no prompt and not blank, for a notification: the newest left once a script deleted
+    /// it, as Android's engine takes it from what its console still shows
+    public var latestText: String { textLines.last?.text ?? "" }
+    /// Its newest such lines, oldest first, at most `OpenGames.textLinesKept`
+    var textLines: [TextLine] = []
+
+    /// A line of text with the engine's lineId, which `IFrontend.lineUpdated` names it by; 0 for one it never updates
+    struct TextLine: Sendable, Hashable {
+        var lineId: Int64
+        var text: String
+    }
 
     public var id: String { name }
 
@@ -33,6 +39,9 @@ public struct OpenGame: Sendable, Hashable, Identifiable {
 public final class OpenGames {
     /// The most the engine opens at once, as on Android, where it was measured at about 10 MB a game after the first
     public static let most = 4
+
+    /// The text lines kept of each game, for its newest text to fall back on as scripts delete lines
+    static let textLinesKept = 100
 
     public private(set) var games: [OpenGame] = []
     /// The game the player looks at, the last opened unless they moved since
@@ -87,6 +96,8 @@ public final class OpenGames {
     public func opened(_ name: String, state: ProfileState) {
         if let i = index(of: name) {
             games[i].state = state
+            // Another engine instance counts its lineIds from 1 again: what it updates are its own lines
+            for j in games[i].textLines.indices { games[i].textLines[j].lineId = 0 }
         } else {
             games.append(OpenGame(name: name, state: state))
         }
@@ -123,8 +134,8 @@ public final class OpenGames {
     public func line(_ name: String, text: String, isPrompt: Bool, lineId: Int64 = 0) {
         update(name) {
             if Self.isText(text, isPrompt: isPrompt) {
-                $0.latestText = text
-                $0.latestLineId = lineId
+                $0.textLines.append(OpenGame.TextLine(lineId: lineId, text: text))
+                if $0.textLines.count > Self.textLinesKept { $0.textLines.removeFirst() }
             }
             if !(appActive && front == name) { $0.unread += 1 }
         }
@@ -133,22 +144,18 @@ public final class OpenGames {
     /// A script changed or deleted a line already shown. It stays counted, as Android's engine counts it.
     public func lineUpdated(_ name: String, lineId: Int64, text: String, isPrompt: Bool, deleted: Bool) {
         update(name) {
-            guard lineId != 0, $0.latestLineId == lineId else { return }
+            guard lineId != 0, let i = $0.textLines.lastIndex(where: { $0.lineId == lineId }) else { return }
             if !deleted && Self.isText(text, isPrompt: isPrompt) {
-                $0.latestText = text
+                $0.textLines[i].text = text
             } else {
-                $0.latestText = ""
-                $0.latestLineId = 0
+                $0.textLines.remove(at: i)
             }
         }
     }
 
     /// The game's console was emptied, its newest text with it.
     public func cleared(_ name: String) {
-        update(name) {
-            $0.latestText = ""
-            $0.latestLineId = 0
-        }
+        update(name) { $0.textLines.removeAll() }
     }
 
     private static func isText(_ text: String, isPrompt: Bool) -> Bool {
