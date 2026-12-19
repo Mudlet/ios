@@ -70,6 +70,11 @@ import Testing
         swipe.startDrag()
         swipe.drag(0.05, canLeft: true, canRight: true)
         #expect(abs(swipe.offset - 0.15) < 1e-9, "a game sliding in is where it is")
+        swipe.startDrag()
+        swipe.drag(-0.5, canLeft: false, canRight: true)
+        swipe.startDrag()
+        swipe.drag(-0.05, canLeft: false, canRight: true)
+        #expect(abs(swipe.offset + banded(0.4)) < 1e-9, "the same to the left")
     }
 
     @Test func noFlingOrReleaseSwitchesTowardASideWithNoGame() {

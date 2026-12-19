@@ -13,7 +13,7 @@ public struct GameSwipe: Sendable {
 
     // The drag so far, before the rubber band
     private var dragged = 0.0
-    // Whether offset is dragged given by the rubber band, as it is until a slide leaves the band's give
+    // Whether offset is the rubber band's give for dragged, as it stays through the spring back that follows
     private var banded = false
 
     public init() {}
