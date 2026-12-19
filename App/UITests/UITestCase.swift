@@ -51,9 +51,10 @@ class UITestCase: XCTestCase {
     /// The accessibility audit, less what the app does not decide:
     /// - text a view cuts on purpose (the listed games' summaries, their whole description a tap away), that
     ///   scrolls in its one-line field, or that runs on past the edge of its scrolling list;
-    /// - the contrast of a disabled control, which WCAG exempts, of a button, whose glass the system draws, and of text
-    ///   under or just below a translucent bar or the keyboard, or partly scrolled out of its list, which the audit
-    ///   measures against the blur of the edge's effect or against what lies beyond;
+    /// - the contrast of a disabled control, which WCAG exempts, of a button, whose glass the system draws, of a list
+    ///   section's heading, which iOS 26 lays on a sheet's glass, of the game's own text, in the colours the game and
+    ///   Mudlet chose, and of text under or just below a translucent bar or the keyboard, or partly scrolled out of its
+    ///   list, which the audit measures against the blur of the edge's effect or against what lies beyond;
     /// - the text size of a navigation bar, which UIKit caps, and text that grows but is "partially" unsupported (the
     ///   screenshots at the largest size show it);
     /// - the system's unnamed elements, such as the keyboard's, a game's own name the audit takes for an address
@@ -87,7 +88,7 @@ class UITestCase: XCTestCase {
                 case .contrast:
                     ignored =
                         !element.isEnabled || element.elementType == .button || underACover(element)
-                        || partlyScrolledOut(element)
+                        || partlyScrolledOut(element) || Self.ownColours.contains(element.identifier)
                 case .dynamicType:
                     ignored = inABar(element) || issue.compactDescription.contains("partially")
                 case .sufficientElementDescription:
@@ -106,6 +107,9 @@ class UITestCase: XCTestCase {
             return ignored
         }
     }
+
+    /// Text whose colours are not the app's to choose for contrast: a section heading on a sheet's glass, the game's text
+    static let ownColours: Set<String> = ["sectionHeading", "consoleLine"]
 
     /// Games' own names the audit reads as not human-readable
     static let gameNames: Set<String> = ["Avalon.de"]

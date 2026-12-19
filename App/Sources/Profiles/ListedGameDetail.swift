@@ -72,5 +72,12 @@ extension Text {
         font(.headline)
             .foregroundColor(.primary)
             .textCase(nil)
+            .accessibilityIdentifier(AccessibilityIDs.sectionHeading)
     }
+}
+
+/// What the UI tests find elements by where no label tells them apart
+enum AccessibilityIDs {
+    static let sectionHeading = "sectionHeading"
+    static let consoleLine = "consoleLine"
 }
