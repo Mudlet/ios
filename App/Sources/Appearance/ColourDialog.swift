@@ -126,8 +126,9 @@ struct ColourDialog: View {
                     onPick(rgb)
                     dismiss()
                 } else {
-                    // Return ends the field's editing; a colour not yet whole is still being typed
-                    typing = true
+                    // Return ends the field's editing after onSubmit, which still finds it focused, so the focus is
+                    // asked back on the next turn: a colour not yet whole is still being typed
+                    Task { @MainActor in typing = true }
                 }
             }
             if parseColourName(typed) == nil {
