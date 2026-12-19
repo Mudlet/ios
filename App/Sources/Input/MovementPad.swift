@@ -76,7 +76,8 @@ struct MovementPad<Move: View>: View {
                 Text(.movementExitsNone)
                     .font(.footnote)
                     .multilineTextAlignment(.center)
-                    .frame(maxWidth: 200)
+                    // The keys' width, which grows with Dynamic Type as the text does
+                    .frame(maxWidth: keySide * 3)
             } else {
                 ClassicKeys(side: keySide, diagonals: diagonals, again: nil, only: room, onWalk: walk)
             }
