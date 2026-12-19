@@ -21,7 +21,8 @@ App (SwiftUI) ── codes against ──> MudletCore's IEngineControl, IEngine
       └──────── called back by ──────── Engine (Swift over C++ interop -> native/api -> libmudlet)
 ```
 
-Tests and SwiftUI previews put `MudletCoreTesting`'s `FakeEngineControl` and `FakeEngine` where the engine goes.
+Tests, SwiftUI previews and the app launched with `-fakeEngine YES` put `MudletCoreTesting`'s `FakeEngineControl` and
+`FakeEngine` where the engine goes.
 
 `Packages/MudletCore` declares the app's deployment target, iOS 18, and macOS 15, where its tests run besides Linux.
 
@@ -86,7 +87,8 @@ shipped app:
   One server serves both apps' tests, so a test written against one reads the same against the other.
 
 - `FakeEngineControl` keeps profiles in memory and opens each as a `FakeEngine`, telling its `IEngineHost` as the
-  engine would: `profileOpened` with `starting`, then `loaded`, then a connect if asked.
+  engine would: `profileOpened` with `starting`, then `loaded`, then a connect if asked. Opened again alongside, an
+  open profile takes the passwords given (`passwordsGiven`) and tells `profilePasswordGiven`.
 - `FakeEngine` plays a `FakeGame` to its frontend, synchronously: a greeting on `connectTo`, a login that hides input
   for the password, an answer to each command (echoed in Mudlet's command colour), lines into script windows, a
   button bar whose buttons send their names, and a game that closes the connection. `FakeGame.demo` has one of each.
@@ -217,7 +219,7 @@ which the package takes as binary targets of their own ("Sound"). Qt's resource 
 PDF writer and Qt Multimedia's video shaders are left out of it, as loose objects a static library cannot carry: the
 engine draws with the raster paint engine and shows no video, so none is read. `Package.swift` lists the system
 frameworks and libraries the engine's link needs, and FFmpeg's XCFrameworks, which `scripts/check-package-links.py`
-holds to the XCFramework's `link.json`.
+holds to the XCFramework's `link.json`. `scripts/fetch-engine.sh` fetches CI's ("The app").
 
 `Engine/tests/EngineSmoke` drives the engine through the bridge alone, built without Qt's headers, which shows the
 header needs none; `Engine/Swift/Tests/MudletEngineTests/LiveEngineSmoke.swift` makes the same checks through
@@ -243,12 +245,15 @@ dies with the app.
 - **What is kept.** `engine-session.json` names each open profile, the game it last connected to, whether the
   connection is wanted, and the front one (`setFront`). The engine rewrites it on each change, so it is up to date at
   a kill with no call from the app. Passwords are never kept: a restored profile opens with `passwordGiven` false,
-  and the app gives it the one it stores with `openProfile(alongside: true, connect: false)`.
-- **When.** The next `mudlet_bridge::start()` (`LiveEngineControl.init`) after a kill: the front profile loads at
-  once, opened with `profileOpened` and state `restoring`, and reconnects if its connection was wanted; the others
-  follow 2 s apart. `restorePending()` is true until the last of them has begun, so with one profile it may already
-  be false when `start()` returns: `profileOpened` is what to wait for. Status `restore` (an `engineStatus`) says how
-  it went.
+  and the app gives it the one it stores with `openProfile(alongside: true, connect: false)`, from
+  `AppEngine.profileOpened`, as it does any profile it did not open itself. Should the engine close that run before
+  the passwords reach it, the engine opens a new run with them, which it tells after the old run's `profileClosed` with
+  no `profilePasswordGiven` before it; the app closes that run again, unless a connect has asked for the game since.
+- **When.** The next `mudlet_bridge::start()` (`LiveEngineControl.start(host:)`) after a kill: the front profile loads
+  at once, opened with `profileOpened` and state `restoring`, and reconnects if its connection was wanted; the others
+  follow 2 s apart. `restorePending()` is true until the last of them has begun, so with one profile it may already be
+  false when `start()` returns: `profileOpened` is what to wait for. Status `restore` (an `engineStatus`) says how it
+  went.
 - **Not after an orderly stop.** `mudlet_bridge::stop()` (`LiveEngineControl.stop()`, or its release) destroys the
   `MudletEngine`, whose destructor removes `engine-session.json` before it closes the profiles, so a kill during the
   stop's save restores nothing either. The bridge writes no `engine-stopped` marker: Android's app writes it because
@@ -854,13 +859,20 @@ main console's links", "A mouse on the text" and "Searching the game's text"):
 
 ## The profiles' passwords
 
-`PasswordStore` (`Packages/MudletCore/Sources/MudletCore/Profiles`) keeps each profile's game and proxy passwords,
-which the app gives `IEngineControl.openProfile` and the engine never keeps, as Android's does. Android seals them
-with a key in its KeyStore in a file its backups leave out; here each is a Keychain item (`KeychainSecrets`) kept on
-this device only and readable after its first unlock, so a backup or a new phone does not carry them and a game
-reconnecting behind the lock screen can still read its own. Unlike Android's file, the Keychain keeps them when the
-app is deleted, so the app forgets them all (`forgetAll`) as it first runs with no profile of its own. Names match
-ignoring case, as the engine's do; reading throws while the Keychain is locked, which is not "no password".
+`PasswordStore` (`Packages/MudletCore/Sources/MudletCore/Profiles`) keeps each profile's game and proxy passwords, which
+the app gives `IEngineControl.openProfile` and the engine never keeps, as Android's does. Android seals them with a key
+in its KeyStore in a file its backups leave out; here each is a Keychain item (`KeychainSecrets`) kept on this device
+only and readable after its first unlock, so a backup or a new phone does not carry them and a game reconnecting behind
+the lock screen can still read its own. Unlike Android's file, the Keychain keeps them when the app is deleted, so the
+app forgets them all (`forgetAll`) as it first runs with no profile of its own. It does so once the engine runs and
+has listed its profiles: in `AppEngine.start()`, or, for an engine that waited for another to stop, in its
+`profilesChanged()` once it runs (`AppEngine`'s `startEngine` says whether it runs, so the unit tests check this
+without the real engine). It skips the step before then, as the list is empty while the engine starts or waits, and on
+any later run, and a Keychain still locked forgets nothing, for the next launch to try again. `UserDefaults`
+`installRun` records that this install has run with its engine, as deleting the app takes `UserDefaults` with it.
+Android needs no such step: uninstalling the app deletes its file. The fake engine (`-fakeEngine YES`), whose profiles
+are gone at each launch, keeps its passwords in memory. Names match ignoring case, as the engine's do; reading throws
+while the Keychain is locked, which is not "no password".
 
 ## Several games at once
 
@@ -1037,7 +1049,7 @@ ported from Android's `data/ProfileArchive.kt` and `data/ProfileFolderCopy.kt`:
   of the header and of this run's log, its newest 3000 entries of the last hour, which `OSLogStore` gives for the
   app's own process alone, the engine's lines among them. Where a secret could not be read, or the profile folders are
   missing while the engine lists a profile, the log is left out, and the report's header and the app's log say what
-  could not be read; until `LiveEngine` runs, `FakeEngineControl` writes no profile folders, so that is every report
+  could not be read; `FakeEngineControl` (`-fakeEngine YES`) writes no profile folders, so on it that is every report
   once a profile is listed. Mudlet's own credential store (`mudlet/credentials/`), which the engine encrypts, is not read:
   Mudlet logs nothing it holds.
 
@@ -1045,11 +1057,33 @@ ported from Android's `data/ProfileArchive.kt` and `data/ProfileFolderCopy.kt`:
 
 `App/Sources/Engine/AppEngine.swift` is the app's side of the contract: the `IEngineHost` it hands the engine, which
 keeps the engine's profiles for the screens, gives each profile that opens a `GameSession` (`App/Sources/Game`) as
-its `IFrontend`, and keeps the passwords the engine does not (`PasswordStore`, in the Keychain). Until the Engine
-lane's live engine is there, `AppEngine.make()` runs `MudletCoreTesting`'s `FakeEngineControl`, so profiles last
-only as long as the app runs, and every game is the fake one. `MudletApp` makes the one `AppEngine` every window
-shows, as the engine is the app's.
+its `IFrontend`, and keeps the passwords the engine does not (`PasswordStore`, in the Keychain).
 
+- `AppEngine.make()` makes the engine: a `LiveEngineControl` (`Engine/Swift`, "The bridge"), then the `AppEngine` its
+  host. `MudletApp` makes it once, in its `init()` after the UI tests' reset (which gives the engine an emptied folder
+  of its own, so no profile or session of an earlier test is there to restore), and hands it to every window's
+  `RootView`, and its control to `BackgroundSession`: a view's state may be made again, and Qt allows one engine in a
+  process. `RootView`'s `.task` starts it (`AppEngine.start()`, `start(host:)`), once the first frame is up, as the
+  start waits for Qt on its thread: the profile list says it has none only once the engine runs, and fills in from it.
+  Until then `LiveEngineControl` drops `BackgroundSession`'s `setAppState` and `save`. Launched with `-fakeEngine YES`,
+  a debug build runs `MudletCoreTesting`'s `FakeEngineControl` instead, whose profiles last only as long as the app runs
+  and whose games are all the fake one: the scheme's tests (`project.yml`) give it to the unit tests' host, and
+  `UITestCase.launch()` to every UI test but those on the real engine. `EngineUITests` adds a game on the real engine
+  against the fake game (`FakeGameServer`), which `App/Scripts/ci-test.sh` starts beside the simulator, and sees its
+  coloured banner; it fails where no `MUDLET_FAKE_GAME_PORT` names the fake game's port.
+- The app imports `MudletEngine`, so it and its unit tests build with C++ interoperability (`SWIFT_OBJC_INTEROP_MODE:
+  objcxx`), and its simulator build leaves out arm64, as the engine's simulator libraries are x86_64 alone
+  (`EXCLUDED_ARCHS[sdk=iphonesimulator*]`, which reaches the app's targets but not the Swift packages': `xcodebuild` for
+  a generic simulator is given `ARCHS=x86_64 ONLY_ACTIVE_ARCH=NO` too, as CI does). `MudletEngineCore.xcframework` is
+  not in git: `scripts/fetch-engine.sh` unpacks CI's into `Engine/Swift`, only an engine of this checkout's bridge; its
+  header says which run it takes, and its exit codes. `app.yml`'s `when` job runs it with `--check` first: a push with
+  no engine of its bridge skips the tests while an Engine run of `main` of that bridge is under way, and fails while
+  none is; the completion of an Engine run on `main` (`workflow_run`) tests `main`'s newest commit if its push skipped
+  them and an engine of its bridge is there, or else the Engine run's own commit if its push skipped them; a run by hand
+  on a branch takes that branch's engines, or `main`'s, and fails with neither. That completion fails too where it
+  leaves a skipped push untested and no Engine run of its bridge is under way. Each skip is a notice, written in the
+  run's summary too, as is one of a commit from before `fetch-engine.sh`. The test job then fetches the engine, with
+  its commit, and says in a warning when it takes the branch's newest instead of its commit's own.
 - `RootView` is one `NavigationSplitView` driven by the game in front, so a window resized across the widths keeps
   it: compact (an iPhone, or an iPad window as narrow), the game is pushed over the profile list; regular, the list
   and the game it opened are side by side, the game given the room (`.prominentDetail`), with "Pick a game to play
@@ -1059,10 +1093,19 @@ shows, as the engine is the app's.
   ([`listed-games.md`](listed-games.md)). A tap on an open game shows it, and its close asks first while it is connected
   or trying to connect, as the switcher's does (`closeGameQuestion`); VoiceOver's focus goes to the open game after it,
   else the one before, else the first profile. A tap on a profile opens it beside the games open (`openProfile` with
-  `alongside`) with its stored passwords, connects it and shows its game; a tap on a listed game saves a profile of its name and connects it the same
-  way. A swipe or the context menu edits or deletes a profile. With a hardware keyboard the arrows walk the open games,
-  the profiles and Show hidden games once Tab is in the list, and Return opens the one focused; when the focused game's
-  row goes (closed, hidden, deleted, or a listed game saved as the player's), Tab puts the focus back in the list.
+  `alongside`) with its stored passwords, connects it and shows its game once `profileOpened` says it has opened
+  (`AppEngine.shown`), which the real engine tells after `openProfile` returns, or at once, brought to the front, if it
+  was open already. The engine refuses to open a profile while it closes, so a tap on one closing (`profileState`
+  `closing`, or the app's own close before the engine says so, as of a run the restore's passwords opened that the app
+  closes unseen) opens it once `profileClosed` comes, or shows it if the engine was refused the close. It is shown in
+  the window whose list was tapped, as each of an iPad's windows has its own `RootView`, and an opened link's in the
+  window it opened in. After a kill, the profile the engine restores first (`profileOpened` with state `restoring`) is
+  shown, in any window, unless one already is; the app gives each restored profile its stored passwords, and a Keychain
+  that cannot read them is said in an alert in any window (`AppEngine.lateRefusal`), as a tap's connect would say it. A
+  tap on a listed game saves a profile of its name and connects it the same way. A swipe or the context menu edits or
+  deletes a profile. With a hardware keyboard the arrows walk the open games, the profiles and Show hidden games once
+  Tab is in the list, and Return opens the one focused; when the focused game's row goes (closed, hidden, deleted, or a
+  listed game saved as the player's), Tab puts the focus back in the list.
 - The first run with VoiceOver on asks over the profile list, once, whether to tell games a screen reader is in use
   (`ScreenReaderOffer`), as Android's `OfferScreenReaderSetting`: the answer is `advertiseScreenReader` for the games to
   come and each open now (`setForEveryGame`), and an answer or putting it away sets `screenReaderOffered`. The profile
