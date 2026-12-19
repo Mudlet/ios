@@ -12,7 +12,8 @@ result=build/$name.xcresult
 rm -rf "$result" "build/screenshots/$name"
 mkdir -p "build/screenshots/$name"
 
-# The fake game the tests connect to, on the Mac, as the simulator cannot start it (MudletCoreTesting's FakeGameServer)
+# The fake game for tests of the real engine, on the Mac, as the simulator cannot start it (MudletCoreTesting's
+# FakeGameServer)
 TEST_RUNNER_MUDLET_FAKE_GAME_PORT=$(scripts/start-fake-game.sh "build/$name-fake-game.log")
 export TEST_RUNNER_MUDLET_FAKE_GAME_PORT
 trap 'kill "$(cat "build/$name-fake-game.log.pid")" 2> /dev/null || true' EXIT

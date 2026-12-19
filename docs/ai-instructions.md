@@ -92,7 +92,7 @@ release) becomes a skill of its own, added to this list.
   ones that are tied together, and says which floor moved and why.
 - Changes Mudlet needs go upstream to Mudlet/Mudlet, and are carried here as patches until merged there. Each carried
   patch names its Mudlet/Mudlet pull request once it is open.
-- `Engine/tests/fake_telnet.py`, the fake game every test connects to, is Mudlet/android's
+- `Engine/tests/fake_telnet.py`, the fake game the tests connect a real engine to, is Mudlet/android's
   `native/tests/fake_telnet.py`, copied unchanged: change it there first, never here (`docs/architecture.md`,
   "The fake engine").
 - Mudlet desktop is the reference for anything a script or a game can see. Close a gap upstream or in the app's

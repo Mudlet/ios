@@ -12,7 +12,8 @@ top=$(cd "$(dirname "$0")/.." && pwd)
 : > "$log"
 python3 -u "$top/Engine/tests/fake_telnet.py" 0 > "$log" 2>&1 &
 echo $! > "$log.pid"
-for _ in $(seq 50); do
+# A cold runner can take seconds to start Python
+for _ in $(seq 300); do
     port=$(sed -n 's/^fake telnet on \([0-9][0-9]*\)$/\1/p' "$log")
     if [ -n "$port" ]; then
         echo "$port"
@@ -20,6 +21,6 @@ for _ in $(seq 50); do
     fi
     sleep 0.1
 done
-echo "The fake game gave no port in 5 s:" >&2
+echo "The fake game gave no port in 30 s:" >&2
 cat "$log" >&2
 exit 1
