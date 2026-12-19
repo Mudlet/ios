@@ -135,6 +135,10 @@ private:
     int mSavesWaiting = 0;
     // Why closes that ended while saves waited did not save their profile, which those saves answer
     QStringList mClosesUnsaved;
+    // mSaveAfterLoad: a later() retry of startSave() is queued for a load's end; mSaveWaitsForLoad: that wait has been
+    // logged, once
+    bool mSaveAfterLoad = false;
+    bool mSaveWaitsForLoad = false;
 
     QTimer mHeartbeat;
     qint64 mLastHeartbeatMs = 0;

@@ -116,7 +116,10 @@ MudletEngine::~MudletEngine()
     if (mSaver) {
         QEventLoop loop;
         QObject::connect(&mSaver->session(), &THeadlessSession::saveFinished, &loop, &QEventLoop::quit);
-        QTimer::singleShot(5000, &loop, &QEventLoop::quit);
+        QTimer::singleShot(5000, &loop, [&loop] {
+            qWarning("MudletEngine: the save running as the engine stops did not finish in 5 s");
+            loop.quit();
+        });
         loop.exec();
     }
     answerSaves(mSavesRunning, QStringLiteral("not saved: closing"));
@@ -586,8 +589,9 @@ void MudletEngine::applyMainWindowDevices()
 }
 
 // Every profile of the pool, as at a close but with no sysExitEvent, while they run: one save through any of them.
-// Each call is answered once, in the order asked: one asked while a save runs waits for the save after it, as the
-// running one may have written a profile before a change made since.
+// Each call is answered once, in the order asked. One asked while a save runs waits for the save after it, as the
+// running one may have written a profile before a change made since; one asked while profiles close and none runs
+// waits for their closes, which save them.
 void MudletEngine::save()
 {
     ++mSavesWaiting;
@@ -611,20 +615,31 @@ void MudletEngine::startSave()
         return;
     }
     if (anyLoading()) {
-        later(this, [this] {
-            startSave();
-        });
+        if (!std::exchange(mSaveWaitsForLoad, true)) {
+            qWarning("MudletEngine: a save waits for a profile's load to end");
+        }
+        if (!std::exchange(mSaveAfterLoad, true)) {
+            later(this, [this] {
+                mSaveAfterLoad = false;
+                startSave();
+            });
+        }
         return;
     }
+    mSaveWaitsForLoad = false;
     const auto running = std::ranges::find_if(mOpen, &MudletProfile::started);
     if (running == mOpen.cend()) {
         // A close's own save answers for its profile, once it has closed
-        if (std::ranges::any_of(mOpen, &MudletProfile::stopping)) {
+        const auto stopping = std::ranges::find_if(mOpen, &MudletProfile::stopping);
+        if (stopping != mOpen.cend()) {
+            qWarning("MudletEngine: a save waits for %s to close", qPrintable((*stopping)->name()));
             return;
         }
+        // Nothing loaded holds what a save would write: one starting has not read its profile yet
         answerSaves(mSavesWaiting, QStringLiteral("saved"));
         return;
     }
+    Q_ASSERT(mSavesRunning == 0);
     mSavesRunning = std::exchange(mSavesWaiting, 0);
     mSaver = *running;
     mSaver->session().saveAsync();
