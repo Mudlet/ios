@@ -1,0 +1,141 @@
+import MudletCore
+import SwiftUI
+
+/// "Help and about": the app's version, Mudlet's help pages, where the source code is, and the licence of everything
+/// the app bundles, as Android's About screen.
+struct AboutView: View {
+    @State private var licences = LicenceListState.load()
+
+    var body: some View {
+        List {
+            Section {
+                Text(.aboutVersion(Self.version, Self.build))
+            }
+            Section {
+                ForEach(HelpLink.all) { link in
+                    Link(destination: link.url) {
+                        Label(link.label, systemImage: link.symbol)
+                    }
+                }
+            } header: {
+                Text(.aboutHelpHeading)
+            }
+            Section {
+                Text(.aboutFreeSoftware)
+                Link(destination: HelpLink.appSource) { Text(.aboutSourceApp) }
+                Link(destination: HelpLink.mudletSource) { Text(.aboutSourceMudlet) }
+                Text(.aboutQtNotice)
+                if let qt = licences.components.first(where: { $0.id == "qt" }), let source = URL(string: qt.source) {
+                    Link(destination: source) { Text(.aboutQtSource(qt.version)) }
+                }
+            } header: {
+                Text(.aboutFreeSoftwareHeading)
+            }
+            switch licences {
+            case .loaded(let components):
+                ForEach(LicenceGroup.allCases, id: \.self) { group in
+                    let inGroup = components.filter { $0.group == group }
+                    if !inGroup.isEmpty {
+                        Section {
+                            ForEach(inGroup, id: \.id) { component in
+                                NavigationLink {
+                                    LicenceView(component: component)
+                                } label: {
+                                    LicenceRow(component: component)
+                                }
+                                .accessibilityHint(Text(.aboutOpenLicence))
+                            }
+                        } header: {
+                            Text(group.heading)
+                        }
+                    }
+                }
+            case .missing:
+                Section {
+                    Text(.aboutLicencesMissing)
+                } header: {
+                    Text(.aboutLicencesHeading)
+                }
+            case .failed(let reason):
+                Section {
+                    Text(.aboutLoadFailed(reason))
+                } header: {
+                    Text(.aboutLicencesHeading)
+                }
+            }
+        }
+        .navigationTitle(Text(.aboutTitle))
+    }
+
+    static var version: String {
+        Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? ""
+    }
+
+    static var build: String {
+        Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? ""
+    }
+}
+
+/// A component of the licence list: its name, and its version and licence under it.
+private struct LicenceRow: View {
+    let component: Component
+
+    var body: some View {
+        VStack(alignment: .leading) {
+            Text(verbatim: component.name)
+            Group {
+                if component.version.isEmpty {
+                    Text(verbatim: component.licence)
+                } else {
+                    Text(.aboutComponentVersionLicence(component.version, component.licence))
+                }
+            }
+            .font(.footnote)
+            .foregroundStyle(.secondary)
+        }
+        .accessibilityElement(children: .combine)
+    }
+}
+
+/// A page Mudlet's desktop Help menu opens in the browser, with its name there.
+struct HelpLink: Identifiable {
+    let label: LocalizedStringResource
+    let url: URL
+    let symbol: String
+
+    var id: URL { url }
+
+    // Each is a constant written here, which a typo would break at once in every test that opens this screen
+    // swift-format-ignore: NeverForceUnwrap
+    private static func page(_ address: String) -> URL { URL(string: address)! }
+
+    static let all = [
+        HelpLink(label: .helpManual, url: page("https://wiki.mudlet.org/w/Manual:Contents"), symbol: "book"),
+        HelpLink(
+            label: .helpLuaFunctions, url: page("https://wiki.mudlet.org/w/Manual:Lua_Functions"),
+            symbol: "function"),
+        HelpLink(label: .helpVideos, url: page("https://www.mudlet.org/media/"), symbol: "play.rectangle"),
+        HelpLink(label: .helpDiscord, url: page("https://www.mudlet.org/chat"), symbol: "bubble.left.and.bubble.right"),
+        HelpLink(label: .helpLiveChat, url: page("https://web.libera.chat/?channel=#mudlet"), symbol: "text.bubble"),
+        HelpLink(label: .helpForum, url: page("https://forums.mudlet.org/"), symbol: "person.3"),
+    ]
+
+    static let appSource = page("https://github.com/Mudlet/ios")
+    static let mudletSource = page("https://github.com/Mudlet/Mudlet")
+}
+
+extension LicenceGroup {
+    var heading: LocalizedStringResource {
+        switch self {
+        case .app: .aboutGroupApp
+        case .native: .aboutGroupNative
+        case .qt: .aboutGroupQt
+        }
+    }
+}
+
+#Preview {
+    NavigationStack {
+        AboutView()
+    }
+}
