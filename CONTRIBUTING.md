@@ -13,7 +13,7 @@ Coding agents' instructions are in [`docs/ai-instructions.md`](docs/ai-instructi
 | `App/Resources/` | `Localizable.xcstrings`, the app's text; `Assets.xcassets`, the app icon ([`docs/app-icon.md`](docs/app-icon.md)) and the accent colour; `Games/`, the games the profile list offers ([`docs/listed-games.md`](docs/listed-games.md)) |
 | `App/Tests/` | The unit tests (Swift Testing), run in the app |
 | `App/UITests/` | The UI tests (XCTest): each screen in the largest text size, double-length strings and right to left, with an accessibility audit and a screenshot |
-| `App/Scripts/` | `lint.sh` and what it runs: `check-strings.py` with its tests; `ci-test.sh`, which runs the tests on one simulator as CI does; `copy-android-games.sh`, which copies the games the profile list offers from Mudlet/android; `build-ipa.sh`, the unsigned `.ipa` to sideload |
+| `App/Scripts/` | `lint.sh` and what it runs: `check-strings.py` with its tests; `ci-test.sh`, which runs the tests on one simulator as CI does; `copy-android-games.sh`, which copies the games the profile list offers from Mudlet/android; `import-android-translations.py` with its tests, which fills the app's text with Mudlet/android's translations of the same English; `build-ipa.sh`, the unsigned `.ipa` to sideload |
 | `.github/workflows/app.yml` | The app's CI: the lint on Linux, the build and the tests on an iPhone simulator on macOS, and on an iPad one while its `IPAD_TESTS` is `"true"`, and, on `main`, the unsigned `.ipa` |
 | `docs/` | [`ai-instructions.md`](docs/ai-instructions.md), [`divergences.md`](docs/divergences.md) (where the app differs from Mudlet desktop on purpose), [`app-icon.md`](docs/app-icon.md), [`listed-games.md`](docs/listed-games.md) |
 
@@ -125,6 +125,63 @@ These are pinned to the exact version, and some must move together; each is bump
 iOS (`QMAKE_IOS_DEPLOYMENT_TARGET` in its `mkspecs/qconfig.pri`), the SDK its libraries were built with and the PCRE2
 it bundles (`strings` on `libQt6BundledPcre2.a`), change every place in the table in one pull request, and let CI
 build both platforms. The caches are keyed on the scripts' hashes, so a bump rebuilds them.
+
+## Translations
+
+The app's text is translated as Mudlet for Android's is (its
+[`docs/translations.md`](https://github.com/Mudlet/android/blob/main/docs/translations.md)): developers write the
+English in `App/Resources/Localizable.xcstrings`, with a comment for translators ("The app's text" in
+`docs/ai-instructions.md`), and translators translate it on [Crowdin](https://crowdin.com), which sends the
+translations back as a pull request, "Improve: New Crowdin updates", squashed into `main` once CI is green as any
+other. A String Catalog keeps every language in the one file, so Crowdin writes into the file it reads
+([`crowdin.yml`](crowdin.yml)). A string not translated yet shows in English. A language is one the app offers once
+the catalog has it, as Android offers each `values-<code>/` folder; iOS lists the app's languages in Settings, Apps,
+Mudlet, Language.
+
+**Android's translations come first.** Until this app's Crowdin project is set up, and for any string Android had
+translated before it, `App/Scripts/import-android-translations.py` fills the catalog from a checkout of
+[Mudlet/android](https://github.com/Mudlet/android): where an iOS string's English is Android's word for word (its
+escapes and format specifiers read on each side), it takes Android's translation, in the iOS code for each of
+Android's language folders (`de-rDE` is `de`, `iw-rIL` is `he`, `zh-rCN` is `zh-Hans`, both Arabic folders `ar`; the
+script lists them). It never guesses: a string with no Android twin stays in English, and so does one whose English
+Android has under several names translated differently. `App/Scripts/android-translations.json` says which strings to
+leave out though their English matches (`skip`), or which Android string one means where the English differs only in
+form (`match`). It never overwrites a translation made for iOS; what it wrote is kept in
+`App/Scripts/android-translations-imported.json`, so a run updates its own to Android's latest. Run it whenever Android
+has new translations or the app new strings, and commit what it changes in a commit of its own:
+
+```sh
+git clone --depth 1 https://github.com/Mudlet/android ../android   # or git -C ../android pull
+App/Scripts/import-android-translations.py ../android              # --check: exit 1 if it would change anything
+```
+
+Its output is mechanical, so where the catalog conflicts in a rebase, take either side and run it again.
+
+**Setting up Crowdin**, once, by a maintainer, as Android's was (its `docs/translations.md`, "Setting up Crowdin"):
+
+1. **GitHub**: in the Mudlet organisation's Crowdin app (Settings, GitHub Apps, Crowdin, Configure), give it access to
+   `Mudlet/ios`.
+2. **The project**: on crowdin.com, a public project "Mudlet for iOS", source language English, with as target
+   languages those that have a translator ready.
+3. **Shared wording**: in its Settings, add Mudlet for Android's and desktop's translation memories and glossaries, so
+   what they translated is offered here, and Crowdin's pre-translation from the memory brings Android's translations
+   over as the import script does.
+4. **The repository**: its Integrations, GitHub, "Source and translation files mode", `Mudlet/ios` and `main`, with
+   the configuration file `crowdin.yml`, and "Skip untranslated strings" where it offers it.
+5. **Check the upload**: its Sources lists `App/Resources/Localizable.xcstrings` as a String Catalog, each string with
+   its translator's comment. Upload the catalog's translations once (`crowdin upload translations
+   --auto-approve-imported`), so Android's are Crowdin's starting point rather than replaced by its first pull request.
+6. **After that**, a wrong translation is fixed on Crowdin, as on Android: its next pull request would overwrite one
+   fixed here. The import script then fills only strings Crowdin has not translated.
+
+The [Crowdin CLI](https://crowdin.github.io/crowdin-cli/) reads the same file, with the project and a personal access
+token from the environment, never a file:
+
+```sh
+export CROWDIN_PROJECT_ID=<the project's numeric id> CROWDIN_PERSONAL_TOKEN=<a token from your Crowdin account>
+crowdin upload sources --dryrun    # what it would upload
+crowdin download                   # the translations, into the catalog
+```
 
 ## Merging
 
