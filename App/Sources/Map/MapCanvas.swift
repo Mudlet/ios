@@ -86,6 +86,14 @@ struct MapCanvas: View {
                     model.flushMoves()
                 }
             )
+            .gesture(
+                MapWheelScroll { scrolledY, location, control in
+                    guard let fit, let at = fit.toMap(location.x, location.y) else { return }
+                    stopGlide()
+                    model.wheel(
+                        notches: MapWheel.notches(scrolledY: scrolledY), control: control, at: at, centre: fit.centre)
+                }
+            )
             .gesture(MapRightClick { location in rightClick(location, fit) })
             .focusable()
             .focused($focused)
@@ -331,6 +339,28 @@ private struct MapScroll: UIGestureRecognizerRepresentable {
             onEnd()
         default:
             break
+        }
+    }
+}
+
+/// A mouse wheel's notches (a discrete scroll, which a trackpad never sends): the points scrolled down since the last
+/// call, where the pointer is, and whether Control is held
+private struct MapWheelScroll: UIGestureRecognizerRepresentable {
+    let onScroll: (CGFloat, CGPoint, Bool) -> Void
+
+    func makeUIGestureRecognizer(context: Context) -> UIPanGestureRecognizer {
+        let recognizer = UIPanGestureRecognizer()
+        recognizer.allowedScrollTypesMask = .discrete
+        recognizer.allowedTouchTypes = []
+        return recognizer
+    }
+
+    func handleUIGestureRecognizerAction(_ recognizer: UIPanGestureRecognizer, context: Context) {
+        guard recognizer.state == .began || recognizer.state == .changed || recognizer.state == .ended else { return }
+        let moved = recognizer.translation(in: recognizer.view)
+        recognizer.setTranslation(.zero, in: recognizer.view)
+        if moved.y != 0 {
+            onScroll(moved.y, recognizer.location(in: recognizer.view), recognizer.modifierFlags.contains(.control))
         }
     }
 }

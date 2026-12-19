@@ -6,6 +6,16 @@ public enum MapWheel {
     static let notchZoom = 1.07
     static let controlNotches = 5.0
 
+    /// The points an iPad's pan recognizer moves for a mouse wheel's notch (its discrete scroll), which iOS documents
+    /// nowhere: a guess, as Android's is its scroll delta of one a notch, to be measured on a device with a mouse
+    public static let pointsANotch = 10.0
+
+    /// A mouse wheel's discrete scroll by scrolledY points, as a pan recognizer's translation gives it, in notches,
+    /// positive toward the player: the content follows the wheel, up as it turns toward them
+    public static func notches(scrolledY: Double) -> Double {
+        -scrolledY / pointsANotch
+    }
+
     /// What a turn of notches, positive toward the player, scales the map by, with control held
     public static func zoom(notches: Double, control: Bool) -> Double {
         pow(notchZoom, -notches * (control ? controlNotches : 1))

@@ -223,6 +223,28 @@ struct MapAutoDownloadSessionTests {
     }
 }
 
+/// A mouse wheel on the app's map
+@MainActor
+struct MapWheelModelTests {
+    @Test func aNotchAwayFromThePlayerZoomsTheShownMapInAboutThePointer() async throws {
+        let engine = FakeEngine()
+        let game = GameSession(name: "Fake", engine: engine, app: AppSettings(store: MemorySettingsStore()))
+        engine.frontend = game
+        engine.map = FakeMapSession(map: .demo)
+        game.mapModel.ask(size: CGSize(width: 400, height: 300), scale: 1)
+        let clock = ContinuousClock()
+        let until = clock.now + .seconds(5)
+        while game.mapModel.mover.view == nil && clock.now < until { try await Task.sleep(for: .milliseconds(20)) }
+        try #require(game.mapModel.mover.view != nil)
+        let middle = MapPoint(200, 150)
+        game.mapModel.wheel(notches: -1, control: false, at: MapPoint(100, 100), centre: middle)
+        #expect(abs(game.mapModel.mover.shift.scale - 1.07) < 1e-6)
+        #expect(game.mapModel.refusal == nil)
+        game.mapModel.wheel(notches: 0, control: true, at: MapPoint(100, 100), centre: middle)
+        #expect(abs(game.mapModel.mover.shift.scale - 1.07) < 1e-6, "no turn, no zoom")
+    }
+}
+
 /// The profile's session gives a script's mapper window's frames to the mapper's own map, apart from the app's
 @MainActor
 struct ScriptMapperSessionTests {
