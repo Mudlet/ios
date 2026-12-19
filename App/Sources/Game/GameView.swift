@@ -114,6 +114,7 @@ struct GameView: View {
             }
         }
         .onAppear {
+            game.readSettings()
             announceWhileVoiceOverRuns()
         }
         .onChange(of: voiceOver) { announceWhileVoiceOverRuns() }
@@ -193,17 +194,21 @@ struct GameView: View {
     }
 
     private var console: some View {
-        ScrollViewReader { proxy in
+        let blinkText = game.blinkText
+        return ScrollViewReader { proxy in
             ScrollView {
                 LazyVStack(alignment: .leading, spacing: 0) {
                     ForEach(game.lines) { line in
-                        ConsoleLineText(text: line.text.isEmpty ? " " : line.text, runs: line.runs, colors: colors)
-                            .id(line.id)
-                            .accessibilityIdentifier(AccessibilityIDs.consoleLine)
-                            .accessibilityHidden(line.text.trimmingCharacters(in: .whitespaces).isEmpty)
+                        ConsoleLineText(
+                            text: line.text.isEmpty ? " " : line.text, runs: line.runs, colors: colors,
+                            blinkText: blinkText
+                        )
+                        .id(line.id)
+                        .accessibilityIdentifier(AccessibilityIDs.consoleLine)
+                        .accessibilityHidden(line.text.trimmingCharacters(in: .whitespaces).isEmpty)
                     }
                     if let tail = game.tailLine {
-                        ConsoleLineText(text: tail.text, runs: tail.runs, colors: colors)
+                        ConsoleLineText(text: tail.text, runs: tail.runs, colors: colors, blinkText: blinkText)
                             .id(tail.id)
                             .accessibilityIdentifier(AccessibilityIDs.consoleLine)
                     }

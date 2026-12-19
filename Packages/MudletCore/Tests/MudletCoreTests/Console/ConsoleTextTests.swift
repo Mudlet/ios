@@ -20,6 +20,13 @@ struct ConsoleTextTests {
         #expect(abs(ConsoleText.blinkOpacity(1000, fast: true) - 1) < 1e-6)
     }
 
+    @Test func aBlinkingLinePulsesOnlyWithBlinkingTextOnAndMotionNotReduced() {
+        #expect(ConsoleText.pulses(runs, blinkText: true, reduceMotion: false))
+        #expect(!ConsoleText.pulses(runs, blinkText: false, reduceMotion: false), "off, it is drawn still, in italics")
+        #expect(!ConsoleText.pulses(runs, blinkText: true, reduceMotion: true))
+        #expect(!ConsoleText.pulses([ColorRun(start: 0, length: 5)], blinkText: true, reduceMotion: false))
+    }
+
     @Test func onlyALineWithABlinkingRunBlinks() {
         #expect(ConsoleText.blinks(runs))
         #expect(!ConsoleText.blinks([ColorRun(start: 0, length: 5)]))

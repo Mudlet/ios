@@ -7,7 +7,7 @@ import Testing
 @MainActor
 struct ConnectionPromptsTests {
     private func game() -> GameSession {
-        GameSession(name: "Fake", engine: FakeEngine(game: .demo))
+        GameSession(name: "Fake", engine: FakeEngine(game: .demo), app: AppSettings(store: MemorySettingsStore()))
     }
 
     @Test func aCertificatePutAwayIsNotAskedAgainUntilAnotherRefusal() {

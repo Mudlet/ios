@@ -114,6 +114,13 @@ public enum ConsoleText {
         runs.contains { !$0.attributes.isDisjoint(with: [.blink, .fastBlink]) }
     }
 
+    /// Whether a line of runs pulses as it is drawn: it blinks, the game's "Blinking text" (`AppSetting.blinkText`) is
+    /// on, and the player has not asked iOS to reduce motion. Otherwise its blinking text is drawn still, in italics, as
+    /// desktop Mudlet draws it with blinking off (`spans` with no blinkMs).
+    public static func pulses(_ runs: [ColorRun], blinkText: Bool, reduceMotion: Bool) -> Bool {
+        blinkText && !reduceMotion && blinks(runs)
+    }
+
     /// How opaque blinking text is ms into its pulse, as desktop Mudlet's computeBlinkPulseOpacity(): from 1 down to
     /// 0.4 and back, over two seconds, or one when fast
     public static func blinkOpacity(_ ms: Int64, fast: Bool) -> Double {

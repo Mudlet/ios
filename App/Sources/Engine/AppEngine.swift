@@ -15,20 +15,28 @@ final class AppEngine: IEngineHost {
     /// The open games as the switcher shows them: which is in front, and what the others showed unseen
     let openGames = OpenGames(appActive: true)
     let passwords: PasswordStore
+    /// The app's settings, the one copy every game's own settings fall back on until Mudlet gives them
+    let settings: AppSettings
     private let quietFrontend = QuietFrontend()
 
     /// The engine the app runs: FakeEngineControl until the Engine lane's LiveEngine is there to take its place.
     static func make(profiles: [Profile] = []) -> AppEngine {
         let control = FakeEngineControl(host: nil, profiles: profiles)
-        let engine = AppEngine(passwords: PasswordStore(items: KeychainSecrets()), control: control)
+        let engine = AppEngine(
+            passwords: PasswordStore(items: KeychainSecrets()), control: control,
+            settings: AppSettings(store: UserDefaults.standard))
         control.host = engine
         return engine
     }
 
     /// The control's host must be set to the AppEngine before it opens a profile.
-    init(passwords: PasswordStore, control: any IEngineControl) {
+    init(
+        passwords: PasswordStore, control: any IEngineControl,
+        settings: AppSettings
+    ) {
         self.passwords = passwords
         self.control = control
+        self.settings = settings
         profiles = control.profiles()
     }
 
@@ -43,7 +51,11 @@ final class AppEngine: IEngineHost {
     /// Saves the profile, and its password: a new one replaces the stored one, `forgetPassword` removes it, and nil
     /// leaves it as it is.
     func save(_ profile: Profile, password: String?, forgetPassword: Bool = false) throws {
+        let added = !control.profiles().contains { $0.name.caseInsensitiveCompare(profile.name) == .orderedSame }
         try control.saveProfile(profile)
+        // A game added here (no profile of this name in any case) is given the app's values where they differ from
+        // Mudlet's as it first loads, as on Android. The mark is kept under the name as typed, as Android keeps it.
+        if added { settings.setAwaitsDefaults(profile.name, true) }
         let kept: Bool
         if forgetPassword {
             kept = passwords.forget(profile.name)
@@ -87,6 +99,8 @@ final class AppEngine: IEngineHost {
             guard putBack() else { throw PasswordNotKept() }
             throw error
         }
+        // A profile of this name made later, not in the app, as an import, must not be given the app's settings
+        settings.setAwaitsDefaults(name, false)
         CommandSuggestions.forget(name)
         refresh()
     }
@@ -135,7 +149,7 @@ final class AppEngine: IEngineHost {
     func profileOpened(_ name: String, session: any IEngine, state: ProfileState, passwordGiven: Bool)
         -> any IFrontend
     {
-        let game = GameSession(name: name, engine: session, openGames: openGames)
+        let game = GameSession(name: name, engine: session, app: settings, openGames: openGames)
         games.removeAll { $0.name == name }
         games.append(game)
         openGames.opened(name, state: state)

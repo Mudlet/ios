@@ -33,7 +33,8 @@ struct GameSessionTests {
     private func connectedGame() throws -> (AppEngine, GameSession) {
         let passwords = PasswordStore(items: MemorySecrets())
         let control = FakeEngineControl(host: nil, profiles: [Profile(name: "Fake", host: "fake.example")])
-        let engine = AppEngine(passwords: passwords, control: control)
+        let engine = AppEngine(
+            passwords: passwords, control: control, settings: AppSettings(store: MemorySettingsStore()))
         control.host = engine
         let game = try #require(try engine.connect("Fake"))
         return (engine, game)
@@ -166,5 +167,52 @@ struct SearchedLinesTests {
         let none = SearchedLines([], linesAdded: 7)
         #expect(none.texts.isEmpty)
         #expect(none.linesAdded == 7)
+    }
+}
+
+// The console pulses blinking text only while the game's "Blinking text" is on; a game added in the app is given the
+// app's settings as it loads
+@MainActor
+struct BlinkingTextTests {
+    @Test func theGamesBlinkingTextIsReadFromMudlet() {
+        let engine = FakeEngine()
+        engine.configValues[AppSetting.blinkText.key] = .bool(false)
+        let app = AppSettings(store: MemorySettingsStore())
+        app.set(AppSetting.blinkText, true)
+        let game = GameSession(name: "Fake", engine: engine, app: app)
+        game.readSettings()
+        #expect(!game.blinkText, "Mudlet's off, not the app's on")
+        engine.configValues[AppSetting.blinkText.key] = .bool(true)
+        game.status("connection", value: "connected")
+        #expect(game.blinkText, "read again as the connection changes")
+    }
+
+    @Test func aChangeInTheGamesSettingsShowsAtOnce() throws {
+        let engine = FakeEngine()
+        engine.configValues[AppSetting.blinkText.key] = .bool(false)
+        let game = GameSession(name: "Fake", engine: engine, app: AppSettings(store: MemorySettingsStore()))
+        game.readSettings()
+        try game.settings.change(AppSetting.blinkText, to: true)
+        #expect(game.blinkText)
+    }
+
+    @Test func aGameAddedInTheAppIsGivenTheAppsSettingsAsItLoads_andKnowsWhenItIsConnected() {
+        let engine = FakeEngine()
+        engine.configValues[AppSetting.blinkText.key] = .bool(false)
+        let app = AppSettings(store: MemorySettingsStore())
+        app.set(AppSetting.blinkText, true)
+        app.setAwaitsDefaults("Fake", true)
+        let game = GameSession(name: "Fake", engine: engine, app: app)
+        game.status("profile", value: "Fake starting")
+        #expect(engine.configValues[AppSetting.blinkText.key] == .bool(false), "not loaded yet")
+        #expect(app.awaitsDefaults("Fake"))
+        game.status("profile", value: "Fake loaded")
+        #expect(engine.configValues[AppSetting.blinkText.key] == .bool(true))
+        #expect(game.blinkText)
+        #expect(!app.awaitsDefaults("Fake"))
+        game.status("connection", value: "connected")
+        #expect(game.settings.isConnected)
+        game.status("connection", value: "disconnected")
+        #expect(!game.settings.isConnected)
     }
 }

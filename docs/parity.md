@@ -54,7 +54,7 @@ logic is merged and the screen is in a pull request, the line says both.
 | Pinch to zoom the text | `ui/ConsoleZoomClient.kt` | logic merged (`Core/Console/ConsoleZoom.swift`); sizes kept PR #109; gesture missing, the Input lane's |
 | Timestamps | `ui/game/TimeStamps.kt` | merged (`Core/Game/TimeStamps.swift`); switch PR #36 |
 | Files and links dropped on the text | `ui/game/ConsoleFileDrop.kt` | PR #43 |
-| Blinking text, captions, echo of sent commands | `ui/game/Console.kt` | missing, the Support lane's, over PR #82's console |
+| Blinking text, captions, echo of sent commands | `ui/game/Console.kt` | PR #126 (captions and the echo are the engine's own lines; an open game's own switch waits for the game's settings pages) |
 
 ## Input
 
