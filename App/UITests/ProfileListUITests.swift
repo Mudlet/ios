@@ -18,6 +18,7 @@ final class ProfileListUITests: UITestCase {
         screenshot(app, named: "profile-list-hidden-game")
         try audit(app)
 
+        scrollTo(game, in: app)
         game.swipeLeft()
         app.buttons["Show"].tap()
         XCTAssertFalse(showHidden.waitForExistence(timeout: 2))
