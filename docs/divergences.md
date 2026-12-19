@@ -38,8 +38,9 @@ as only the drawing changes.
 
 On the desktop a right click on a link opens that link's menu, and the pointer over a link shows that link's tool tip
 (`TTextEdit`). In the app a long press, or a right click, anywhere on a line of the main console opens the menus of
-all the line's links that have one, each under its title, and the pointer over the line shows all their tool tips, one
-a line (`ConsoleLineView`). A SwiftUI `Text` does not say which character a point is on, so the app cannot tell which
+all the line's links that have one, each under its title, then the line's own Copy line, Share and Search, which on
+the desktop come off a click away from a link, and the pointer over the line shows all their tool tips, one a line
+(`ConsoleLineView`). A SwiftUI `Text` does not say which character a point is on, so the app cannot tell which
 link is under the finger or the pointer without laying the line out again itself, which would no longer be the text
 VoiceOver, Dynamic Type and selection work on. A line rarely holds more than a few links, and each menu says whose it
 is; a tap still follows the link under it, and VoiceOver offers each link and each item of its menu on its own.
