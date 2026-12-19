@@ -319,6 +319,13 @@ do apart from their screens, ported from Android's `ui/scripts/`, `ScriptItemsCl
 - `ErrorConsole` keeps the entries within the engine's caps, as the app's `IFrontend` passes on new ones, and counts
   the errors not yet seen for the library's badge.
 
+The screens are in `App/Sources/Scripts`, over those three models: `ScriptLibraryView` is the library in a navigation
+stack of its own (the kinds, Variables and the error console, a search over every kind, each kind a folder at a
+time), `ScriptItemView` an item's page (`ScriptKindFields`, `LuaField`), with Apply in its title bar and a back
+button that asks before a draft is lost, and `ScriptNoticeBar` the notices with their Undo, read out by VoiceOver.
+The Lua field's completions come from `LuaFunctions.json`, Android's copy of Mudlet's `lua-function-list.json`. The
+game screen presents the library.
+
 `Scripts/Windows` is the script windows' logic the game screen draws them by, from Android's `:protocol`
 `ScriptWindows.kt`, `Gauge.kt`, `LabelLink.kt` and `PackageUi.kt`: `ScriptWindows` holds what `IFrontend.windows` and
 `mainArea` last gave, whole each time, with an MXP frame's tab title, a console's command line and the Geyser gauges
