@@ -98,7 +98,9 @@ struct DockHeaderView: View {
     let title: String
     var focusOn: WindowKey?
     let close: () -> Void
-    @AccessibilityFocusState private var titleFocused: Bool
+    /// The window whose title has VoiceOver's focus: a value, not a flag, so each new window moves it, where setting a
+    /// flag already true would not
+    @AccessibilityFocusState private var focusedOn: WindowKey?
 
     var body: some View {
         HStack {
@@ -107,7 +109,8 @@ struct DockHeaderView: View {
                 .lineLimit(1)
                 .accessibilityAddTraits(.isHeader)
                 .accessibilityShowsLargeContentViewer()
-                .accessibilityFocused($titleFocused)
+                // A header given nothing to focus matches no window, so a focus of nil never lands on it
+                .accessibilityFocused($focusedOn, equals: focusOn ?? WindowKey("", ""))
             Spacer()
             Button(action: close) {
                 // As wide as a touch, but only as high as the layout's row: taller, it would take the taps of the
@@ -131,9 +134,7 @@ struct DockHeaderView: View {
             guard focusOn != nil else { return }
             // Set as the view appears, the focus can come before VoiceOver has the title in its tree, and be lost
             guard (try? await Task.sleep(for: .milliseconds(150))) != nil else { return }
-            // From false, so a focus already true, set while VoiceOver was off, still moves
-            titleFocused = false
-            titleFocused = true
+            focusedOn = focusOn
         }
     }
 }
