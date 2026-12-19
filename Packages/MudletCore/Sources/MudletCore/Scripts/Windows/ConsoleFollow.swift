@@ -89,6 +89,45 @@ public struct ConsoleFollow: Sendable, Hashable {
         if row != nil || !scrolling { following = row == nil }
     }
 
+    /// Where a mouse wheel's turn takes a view
+    public enum WheelTarget: Sendable, Hashable {
+        /// That row at the top
+        case top(Int)
+        /// The newest row at the bottom, followed from then on
+        case end
+    }
+
+    /// A mouse wheel turned a view of text, top at its top, by rows, as desktop's console scrolls (`ConsoleWheel`):
+    /// where it goes, nil for nothing to scroll. By the rows' numbers, as Mudlet's console counts them; a view whose top
+    /// is unknown shows its last screenRows. Whether a turn reaches the end is the view's to say, atEnd, as a row may
+    /// wrap there: a turn down from it follows new rows again, and one that scrolls there is told by wheelReachedEnd().
+    /// The turn is the player's scroll, as on Android, so it leaves a script's row
+    public mutating func wheelTurned(_ text: WindowText, top: Int?, rows: Int, screenRows: Int, atEnd: Bool)
+        -> WheelTarget?
+    {
+        guard rows != 0, !scrolling, let last = text.lastRowID else { return nil }
+        if rows > 0 && atEnd {
+            showsScriptsRow = false
+            following = true
+            return .end
+        }
+        let from = min(max(top ?? last - max(screenRows, 1) + 1, text.first), last)
+        let to = min(max(from + rows, text.first), last)
+        // Already at the top: a view whose rows all fit stays as it is, following or not
+        guard to != from else { return nil }
+        showsScriptsRow = false
+        following = false
+        return .top(to)
+    }
+
+    /// A wheel's turn down scrolled the view to the end of its rows: it follows new ones again, as Android's follows
+    /// once the wheel's scroll can go no further
+    public mutating func wheelReachedEnd() {
+        guard !scrolling else { return }
+        showsScriptsRow = false
+        following = true
+    }
+
     /// The row to scroll to the bottom of as the text changes: the newest while following, else none, leaving the
     /// view where the player or the script put it
     public func target(in text: WindowText?) -> Int? { following ? text?.lastRowID : nil }

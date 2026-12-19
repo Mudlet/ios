@@ -164,4 +164,47 @@ import Testing
         follow.playerScrolled(text(first: 702, count: capped), top: 5500, visibleHeight: 400, contentHeight: 6000)
         #expect(!follow.following)
     }
+
+    @Test func aWheelScrollsByRowsFromTheTopRowAndFollowsOnceItReachesTheEnd() {
+        let rows = text(first: 700, count: 100)
+        var follow = ConsoleFollow()
+        func turned(_ top: Int?, _ by: Int, atEnd: Bool = false) -> ConsoleFollow.WheelTarget? {
+            follow.wheelTurned(rows, top: top, rows: by, screenRows: 10, atEnd: atEnd)
+        }
+        #expect(turned(790, -3, atEnd: true) == .top(787))
+        #expect(!follow.following, "a turn up leaves the end")
+        #expect(turned(nil, -3) == .top(787), "a top not yet known: the last screen's")
+        #expect(turned(787, -100) == .top(700), "kept to the oldest")
+        #expect(turned(700, -3) == nil, "at the top already")
+        #expect(turned(700, 3) == .top(703))
+        #expect(!follow.following, "not yet at the end, which a row that wraps may bring nearer than the rows say")
+        follow.wheelReachedEnd()
+        #expect(follow.following, "the scroll reached the end, as Android's follow takes the wheel's for the player's")
+        #expect(turned(797, 200) == .top(799), "kept to the newest, the view stopping at its end")
+        #expect(turned(795, 3, atEnd: true) == .end)
+        #expect(follow.following)
+        #expect(turned(790, 0, atEnd: true) == nil)
+    }
+
+    @Test func aWheelTurnDownOverRowsThatAllFitFollowsThemAndATurnUpLeavesThemBe() {
+        let few = text(first: 0, count: 5)
+        var follow = ConsoleFollow()
+        follow.scriptScrolled(backTo: 2)
+        #expect(follow.wheelTurned(few, top: 0, rows: -3, screenRows: 10, atEnd: true) == nil)
+        #expect(!follow.following)
+        #expect(follow.wheelTurned(few, top: 0, rows: 3, screenRows: 10, atEnd: true) == .end)
+        #expect(follow.following && !follow.showsScriptsRow)
+    }
+
+    @Test func aWheelTurnShowsThePlayersRowsRatherThanTheScriptsAndWaitsForATouchsScroll() {
+        let rows = text(first: 700, count: 100)
+        var follow = ConsoleFollow()
+        follow.scriptScrolled(backTo: 750)
+        #expect(follow.wheelTurned(rows, top: 745, rows: 3, screenRows: 10, atEnd: false) == .top(748))
+        #expect(!follow.showsScriptsRow)
+        follow.playerScrollStarted(rows, contentHeight: 2000)
+        #expect(follow.wheelTurned(rows, top: 748, rows: 3, screenRows: 10, atEnd: false) == nil)
+        follow.wheelReachedEnd()
+        #expect(!follow.following, "the touch's scroll decides as it ends")
+    }
 }
