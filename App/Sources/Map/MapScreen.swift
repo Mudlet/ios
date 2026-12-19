@@ -176,7 +176,12 @@ struct RoomResults: View {
                 if !areas.isEmpty {
                     areaFilter(areas)
                 }
-                ForEach(search.rooms.filter { area == nil || $0.areaId == area }, id: \.id) { room in
+                // Only while its chip shows: a filter left from a search with more areas hides nothing
+                ForEach(
+                    search.rooms.filter { room in
+                        area == nil || !areas.contains { $0.id == area } || room.areaId == area
+                    }, id: \.id
+                ) { room in
                     HStack {
                         Button {
                             model.showFound(room.id)
@@ -192,7 +197,7 @@ struct RoomResults: View {
                         }
                         .buttonStyle(.plain)
                         Button {
-                            if model.walk(room.id, name: room.name) { model.rooms.closeSearch() }
+                            if model.walk(room.id, name: Self.name(of: room)) { model.rooms.closeSearch() }
                         } label: {
                             Label {
                                 Text(.mapWalkTo(Self.name(of: room)))
@@ -229,6 +234,8 @@ struct RoomResults: View {
             }
         }
         .listStyle(.plain)
+        // Each search starts on all areas, as Android's remembers the filter per search
+        .onChange(of: search) { _, _ in area = nil }
         .frame(maxHeight: maxHeight)
         .background(.regularMaterial)
     }
@@ -239,7 +246,7 @@ struct RoomResults: View {
         room.name.isEmpty ? String(localized: .roomUnnamed(room.id)) : room.name
     }
 
-    // The room's area and number, and how far it is where the engine knows
+    // The room's area and number, and how far it is, left out where there is no way there
     private func place(_ room: RoomMatch) -> LocalizedStringResource {
         room.steps < 0
             ? .roomPlace(room.area, room.id)
@@ -259,7 +266,6 @@ struct RoomResults: View {
             }
         }
         .scrollIndicators(.hidden)
-        .onChange(of: search) { _, _ in area = nil }
     }
 
     @ViewBuilder

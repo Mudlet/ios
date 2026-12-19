@@ -234,7 +234,8 @@ final class AppMapModel {
         }
     }
 
-    /// Walks to the room shown, with the confirming tick
+    /// Walks to room, with the confirming tick; name is its name where it is not the room shown. False when the engine
+    /// refuses.
     @discardableResult
     func walk(_ room: Int, name: String? = nil) -> Bool {
         guard run({ () throws(EngineRefusal) in try rooms.walk(room) }) else { return false }

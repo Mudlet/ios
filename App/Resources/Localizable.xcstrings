@@ -4316,7 +4316,7 @@
       }
     },
     "mapSearchMoreHint" : {
-      "comment" : "Under the map search's results when more rooms match than it lists",
+      "comment" : "Under the map search's results when more rooms match than it lists, as it lists only so many",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
@@ -4364,7 +4364,7 @@
       }
     },
     "mapWalkTo" : {
-      "comment" : "Walks the player's character to a room the map search found; the room's name",
+      "comment" : "Walks the player's character to a room the map search found; the argument is the room's name",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
@@ -6650,7 +6650,7 @@
       }
     },
     "roomPlaceSteps" : {
-      "comment" : "Under a room's name in the map search's results: its area's name, its number, and how far it is",
+      "comment" : "Under a room's name in the map search's results: its area's name, its number, and how far it is, as a whole phrase such as “3 steps away” or “Here”",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
