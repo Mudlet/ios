@@ -91,7 +91,7 @@ logic is merged and the screen is in a pull request, the line says both.
 | The app's map: beside, behind or in a corner of the text, full screen | `ui/game/AppMap.kt` | logic merged (`Core/Map/`); screen PR #14, #23 |
 | Pan, zoom, levels, areas; a script's mapper window | `ui/game/ScriptMap.kt`, `ui/MapMover.kt` | logic merged (`Core/Map/MapMover.swift`, `MapMoves.swift`, `MapWheel.swift`); screen PR #14, #35 |
 | Room card, find a room, walk to it | `ui/MapRooms.kt` | logic merged (`Core/Map/MapRooms.swift`, `RoomSearch.swift`); screen PR #14 |
-| Map info box | `ui/game/MapInfoBox.kt` | missing |
+| Map info box | `ui/game/MapInfoBox.kt` | PR #14, #35 |
 | Editing rooms and exits | `ui/game/MapEdit.kt` | PR #21 |
 | Map files: load, save, share, the game's map download | `ui/game/MapFiles.kt`, `data/MapFileStaging.kt` | logic merged (`Core/Map/MapAutoDownload.swift`, `MapFileStaging.swift`); files PR #32 |
 
