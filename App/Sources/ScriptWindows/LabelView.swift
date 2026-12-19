@@ -16,7 +16,8 @@ struct LabelWindowView: View {
     var body: some View {
         let label = session.state.labels[window.name]
         let gauge = session.state.gauges.values.first { $0.parts.contains(window.key) }
-        let style = LabelStyle.parse(label?.styleSheet ?? "")
+        // MudletCore's, named in full: SwiftUI has a LabelStyle too
+        let style = MudletCore.LabelStyle.parse(label?.styleSheet ?? "")
         let rich: RichText? = label.flatMap { label in
             label.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
                 ? nil : RichText.parse(label.text, baseSizePx: Float(LabelInfo.fontPx(style, window)))
@@ -61,7 +62,7 @@ private struct LabelBody: View {
     let session: ScriptWindowsSession
     let window: ScriptWindowInfo
     let label: LabelInfo?
-    let style: LabelStyle
+    let style: MudletCore.LabelStyle
     let rich: RichText?
     let sx: CGFloat
     let sy: CGFloat
@@ -153,7 +154,7 @@ private struct TiledImage: View {
 private struct LabelContentView: View {
     let session: ScriptWindowsSession
     let label: LabelInfo?
-    let style: LabelStyle
+    let style: MudletCore.LabelStyle
     let rich: RichText?
     let sx: CGFloat
     let sy: CGFloat
@@ -255,7 +256,7 @@ private struct LabelTextView: View {
     let session: ScriptWindowsSession
     let label: String
     let rich: RichText
-    let style: LabelStyle
+    let style: MudletCore.LabelStyle
     let scale: CGFloat
     let followable: Bool
 
@@ -353,7 +354,7 @@ private struct LabelTextView: View {
     private func font(_ spanStyle: RichText.Style, size: CGFloat) -> Font {
         let weight: Font.Weight? =
             spanStyle.bold ? .bold : style.fontWeight.map { fontWeight($0) }
-        let kind = (spanStyle.family ?? style.fontFamily).flatMap { FontKind.of($0) }
+        let kind: FontKind? = (spanStyle.family ?? style.fontFamily).flatMap { FontKind.of($0) }
         var font: Font
         switch kind {
         case .monospace: font = .system(size: size, weight: weight, design: .monospaced)
