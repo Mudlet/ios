@@ -1230,9 +1230,9 @@ sections (each open game's, "New games" unless opened from a game, the app's) wi
 keywords and options; `SettingsPageView`, one page's rows in a `Form`; and `SettingsText`, the app's strings for each
 row by its `id`. A `SettingsOwner` is whose values a page changes: `AppSettings` for "New games" and the app's own
 pages, `ProfileSettings` for an open game's. The profile list's navigation bar opens `SettingsView` with the app's
-values; only the refused certificate question's "Game settings" opens a game's pages, and nothing reads the app's values
-yet: the game screen does not follow them, and no game added in the app is given the "New games" ones
-(`ProfileSettings.loaded`).
+values; the game menu's Settings opens the game's pages and the app's, as Android's game menu does, and the refused
+certificate question's "Game settings" opens them at its row. Nothing reads the app's values yet: the game screen does
+not follow them, and no game added in the app is given the "New games" ones (`ProfileSettings.loaded`).
 
 `settingsScreen` always presents `SettingsView` as a full-screen cover, never on the caller's stack: the profile list is
 a split view's sidebar, whose size class is not the window's, and an iPad sheet is a compact form sheet. Inside, the
