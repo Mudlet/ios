@@ -1,96 +1,166 @@
 # Parity with Mudlet for Android
 
-Mudlet for Android ([Mudlet/android](https://github.com/Mudlet/android)) came first. This table lists its areas, from
-its `docs/architecture.md` and `docs/plan.md`, and where iOS is with each. "Android commit" is the commit of
-Mudlet/android a port was taken from, so a later change there can be found with
-`git log <commit>..main -- <path>` and carried over.
+Mudlet for Android ([Mudlet/android](https://github.com/Mudlet/android)) came first. Each line is a feature a player
+of Android's app sees, from its `app/` sources at commit 9e9427083c, and where iOS is with it: **merged** (the iOS
+files, on `main`), **PR #n** (open), **missing**, or **not on iOS** (with why). A port's later changes on Android are
+found with `git log 9e9427083c..main -- <path>` there.
 
-Status is "not started", "in progress", "done" or "not on iOS" (with why).
+Paths: Android's are under `app/src/main/kotlin/org/mudlet/android/` unless they name a module. `Core/` is
+`Packages/MudletCore/Sources/MudletCore/` and `Suggest/` is `Packages/MudletCore/Sources/MudletSuggest/`. Where the
+logic is merged and the screen is in a pull request, the line says both.
 
-## Foundations
+## Profiles and the games list
 
-| Area | Android | iOS | Status | Android commit |
-|---|---|---|---|---|
-| Engine contract | `native/api/` | `Packages/MudletCore/Sources/MudletCore` (`IEngine`, `IFrontend`, `IEngineControl`, `IEngineHost` and their types) | done | 9e9427083c |
-| Fake engine for tests and previews | `native/tests/` fake game server | `Packages/MudletCore/Sources/MudletCoreTesting` | done | 9e9427083c |
-| Socket protocol and `EngineLink` | `:protocol` `Protocol.kt`, `EngineLink.kt`, `LineFrames.kt` | none: the engine is called directly | not on iOS: the engine runs in the app's process | - |
-| Engine host (libmudlet through `THeadlessSession`) | `native/enginehost/` | `Engine/` | not started | |
-| Engine process lifecycle | `:engine-service` | none | not on iOS: one process | - |
+| Feature | Android | iOS |
+|---|---|---|
+| Start screen: open games, then profiles, last used first, with Connect and Edit | `ui/profiles/ProfileListScreen.kt` | PR #17; open games' logic merged (`Core/Profiles/OpenGames.swift`) |
+| More games: Mudlet's listed games, a tap connects, hidden by a swipe and shown again | `ui/profiles/DefaultGames.kt`, `HiddenGames.kt` | PR #16 |
+| Profile editor: host, port, TLS, encoding, auto-login, proxy | `ui/profiles/ProfileEditor.kt` | PR #17; passwords merged (`Core/Profiles/PasswordStore.swift`), encodings merged (`Core/Game/ServerEncodings.swift`) |
+| Copy a profile, or its settings only | `ui/profiles/ProfileCopy.kt`, `data/ProfileFolderCopy.kt` | logic PR #55; screen missing |
+| Export and import a profile as desktop's .zip, with a preview | `ui/profiles/ProfileExport.kt`, `ProfileImport.kt`, `data/ProfileArchive.kt` | logic PR #55; screens missing |
+| Delete a profile | `ui/profiles/ProfileEditor.kt` | PR #17 |
+| telnet:// and telnets:// links from other apps | `ui/profiles/TelnetLink.kt`, `GameLinkPrompt.kt` | missing |
+| A profile's logs: view, share, delete | `ui/profiles/ProfileLogs.kt`, `data/LogFiles.kt` | names merged (`Core/Game/LogNaming.swift`); files merged (`Core/Input/LogFiles.swift`); screen PR #52 |
 
-## Logic without the engine (`Packages/MudletCore`)
+## Connection
 
-| Area | Android | Status | Android commit |
-|---|---|---|---|
-| Command suggestions, their session and pinned commands | `:suggest` | not started | |
-| Script windows' state and layout | `:protocol` `ScriptWindows`, `WindowLayout` | done (`Scripts/Windows`: `ScriptWindows`, `WindowLayout`) | 9e94270 |
-| Packages' interfaces on a phone | `:protocol` `PackageUi` | done (`Scripts/Windows/PackageInterfaces.swift`) | 9e94270 |
+| Feature | Android | iOS |
+|---|---|---|
+| Connect, reconnect, disconnect, stop connecting | `ui/game/GameMenu.kt`, `GameSheet.kt` | PR #19, #34 |
+| Connection banner and state | `ui/game/ConnectionBanner.kt`, `ConnectionState.kt` | state merged (`Core/Game/ConnectionState.swift`); banner PR #19 |
+| A refused certificate's facts, and the switches that would let it through | `ui/CertificateFacts.kt` | logic merged (`Core/Game/CertificateFacts.swift`); prompt missing |
+| The game's offer of a secure port | `ui/game/GameScreen.kt` | missing |
+| Lag | `ui/game/GameSheet.kt` | merged (`Core/Game/TimeStamps.swift`); shown PR #36 |
+| A notice that a changed game's details apply at the next connection | `ui/settings/SettingsNotices.kt` | missing |
 
-| Command suggestions, their session and pinned commands | `:suggest` (all of it) as `MudletSuggest` | done | 9e9427083c |
-| Script windows' state and layout | `:protocol` `ScriptWindows`, `WindowLayout` | not started | |
-| Labels: style sheet, rich text | `:protocol` `LabelStyle`, `RichText` (`LabelLink` and `Gauge` are #22's) | done | 9e9427083c |
-| Button bars, button style, commands' menu | `:protocol` `ButtonBarLayout`, `CommandMenu` | done | 9e9427083c |
-| Button style sheets | `:protocol` `ButtonStyle` | done | 9e9427083c |
-| Map fit, zoom notches, map behind text | `:protocol` `MapFit`, `ZoomNotches`, `MapBehindText` | done | 9e9427083c |
-| The map's moves, corner, placement, wheel, room search and download by itself | `:protocol` `MapMoves`, `MapCorner` (not `wholeIn`, which waits for `WindowLayout`), `MapPlacement`, `MapWheel` in `Mouse.kt`, `RoomSearch`, `MapAutoDownload` | done | 9e9427083c |
-| Map files staged in and out | `:app` `data/MapFileStaging.kt` | done | 9e9427083c |
-| One map's moves and rooms for the UI | `:app` `ui/MapMover.kt`, `ui/MapRooms.kt` (calls in place of requests) | done | 9e9427083c |
-| The text behind the map | `:protocol` `TextBehindMap` (not `KeptPixels`, which the app's decoding settles) | done | 9e9427083c |
-| Console zoom and cells | `:protocol` `ConsoleZoom`, `ConsoleCells` | done | 9e9427083c |
-| ANSI colours and runs for the console renderer | `:app` `ui/AnsiText.kt` as `ConsoleText` | done | 9e9427083c |
-| Speech echoes for the screen reader | `:protocol` `SpeechEchoes` | done | 9e9427083c |
-| Server encodings | `:protocol` `ServerEncodings` | done | 9e9427083c |
-| Clear stored media | `:protocol` `MediaCache` | done | 9e9427083c |
+## Several games at once
 
-| Timestamps and lag | `:app` `ui/game/TimeStamps.kt` | done | 9e9427083c |
-| Log names | `:app` `data/LogNaming.kt` | done | 9e9427083c |
-| Connection state | `:app` `ui/game/ConnectionState.kt` (its state and flags; the words and icon are the app's) | done | 9e9427083c |
-| Font family of a script's font name | `:app` `ui/game/ScriptLabel.kt` `fontFamily` (`FontFamilyTest`) | done | 9e9427083c |
-| Engine restore status | `:protocol` `EngineRestore` (the status read; the words are the app's) | done | 9e9427083c |
-| Start sizes | `:protocol` `StartSizes` | done | 9e9427083c |
-| Release notes | `:app` `about/ReleaseNotes.kt` | done | 9e9427083c |
-| Licences parser | `:app` `about/Licences.kt` (the parser; Android's Gradle list and the repository's lists are not ported) | done | 9e9427083c |
-| Problem report: redaction, the report, the issue address | `:app` `report/ProblemReport.kt` | done | 9e9427083c |
-| Test build's update check | `:app` `update/PtbUpdateCheck.kt` (the check and the notes' versionCode; not Google Play's installer test, GitHub's addresses or the stream reader) | done | 9e9427083c |
-| Searching and selecting the console's lines, and their copy | `:protocol` `ScrollbackSearch`, `LineSelection` | done | 9e9427083c |
-| The main console's links, and lines a script changes | `:protocol` `ConsoleLinks`, `LineUpdates` (and `:app` `ProfileSession`'s update of a line, as `ConsoleLine.updated`) | done | 9e9427083c |
-| The console's scroll bar thumb and scrollback length | `:protocol` `ScrollThumb`, `ScrollbackBudget` | done | 9e9427083c |
-| Where the jump to the newest line goes, clear of the movement pad | `:app` `ui/game/Console.kt` `jumpSpot` as `JumpSpot` | done | 9e9427083c |
-| Feature callouts' rules | `:app` `ui/CalloutRules.kt` | done | 9e9427083c |
-| Copying the file a script asked for into the game's folder | `:app` `ui/game/ScriptRequests.kt` `ScriptFiles` | done | 9e9427083c |
-| Settings model | `:app` `data/Settings.kt` | not started | |
+| Feature | Android | iOS |
+|---|---|---|
+| Game sheet: the open games, switch, close, open another | `ui/game/GameSheet.kt`, `GameTitle.kt` | logic merged (`Core/Profiles/OpenGames.swift`); sheet missing |
+| Switch games by a swipe of the name, or Ctrl+Tab | `ui/game/GameSwipe.kt`, `KeyboardShortcuts.kt` | missing |
 
-| Console zoom and cells | `:protocol` `ConsoleZoom`, `ConsoleCells` | not started | |
-| ANSI colours and runs for the console renderer | `:app` `ui/AnsiText.kt` | not started | |
-| Settings model, a game's own settings and the defaults a new game is given | `:app` `data/Settings.kt`, `ui/ProfileSession.kt` (settings) | done: not Android's wallpaper colours, test builds or script editor designs, which iOS has not, nor its note of the games from before the input line could keep a command, as iOS has no such players | 9e9427083c |
-| Profile list logic | `:app` `ui/profiles/` | not started | |
-| Which "new game text" notifications show while the app is away, and the notifications' names | `:protocol` `GameNotices.kt`, `:engine-service` `EngineNotifications.kt` (channels) | done: posting them is not started | 9e9427083c |
-| The profiles' passwords | `:app` `data/PasswordStore.kt` | done: in the Keychain, not a sealed file | 9e9427083c |
-| Several games at once: order, front, unread lines, attention | `native/enginehost/ControlBridge.cpp` (`openProfiles`, `markSeen`), `:app` `ui/EngineClient.kt` | done: the switcher's screens are not started | 9e9427083c |
-| Input history, log files, Sound button, replay and dropped files' copies | `:app` `ui/game/InputLine.kt`, `SoundButton.kt`, `ReplayPlayback.kt`, `ReplayRecording.kt`, `ConsoleFileDrop.kt`, `data/LogFiles.kt` | done | 9e94270 |
-| Movement pad: keys, swipes, diagonals, place over the text, the mapper's words | `:app` `ui/game/MovementKeys.kt`, `PadDiagonals.kt`, `PadPlace.kt`, `ui/MapperDirections.kt` | done | 9e94270 |
-| Hardware keys as Qt names them, the caret key and the caret's stops | `:app` `ui/game/HardwareKeys.kt` | done, but `fromRemote` (Android TV's D-pad) | 9e94270 |
-| Search bar state, mouse wheel and right click, the main console's links | `:protocol` `Mouse.kt`, `:app` `ui/game/ConsoleSearch.kt`, `ConsoleLinksClient` | done | 9e94270 |
-| Script library, Lua field, Variables view and error console logic | `:app` `ui/scripts/ScriptTree.kt`, `LuaEditing.kt`, `ScriptItemsClient.kt`, `VariablesClient.kt`, `ErrorConsoleClient.kt`, `:protocol` `Variables.kt` | done | 9e94270 |
+## The game's text
 
-## Features (Android's `docs/plan.md` lanes)
+| Feature | Android | iOS |
+|---|---|---|
+| Main console: ANSI colours, styles, scrollback, scroll thumb | `ui/game/Console.kt`, `ui/AnsiText.kt` | logic merged (`Core/Console/`: `ConsoleText`, `ConsoleCells`, `ConsoleLine`, `LineUpdates`, `ScrollThumb`, `ScrollbackBudget`); screen PR #19 |
+| Jump to the newest line, with a count of new lines | `ui/game/JumpToNewest.kt` | spot merged (`Core/Console/JumpSpot.swift`); button PR #19 |
+| Select, copy and share the game's text | `ui/game/ConsoleSelection.kt` | logic merged (`Core/Console/LineSelection.swift`); screen missing |
+| Links in the game's text: tap, menus, hover tips | `ui/game/ConsoleLine.kt`, `ui/ConsoleLinksClient.kt` | logic merged (`Core/Console/ConsoleLinks.swift`, `Core/Input/MainConsoleLinks.swift`); screen PR #19 |
+| Search the game's text | `ui/game/ConsoleSearch.kt` | logic merged (`Core/Console/ScrollbackSearch.swift`, `Core/Input/ConsoleSearch.swift`); bar PR #36 |
+| Pinch to zoom the text | `ui/ConsoleZoomClient.kt` | logic merged (`Core/Console/ConsoleZoom.swift`); gesture missing |
+| Timestamps | `ui/game/TimeStamps.kt` | merged (`Core/Game/TimeStamps.swift`); switch PR #36 |
+| Files and links dropped on the text | `ui/game/ConsoleFileDrop.kt` | PR #43 |
+| Blinking text, captions, echo of sent commands | `ui/game/Console.kt` | missing |
 
-| Area | Status |
-|---|---|
-| Main console, links, lines changed after shown | not started |
-| Profiles: list, editor, backup, move to and from desktop | not started |
-| Copy, search, timestamps, lag | in progress: the logic is in `Packages/MudletCore/Sources/MudletCore/Input`; the screens are not started |
-| Hardware keyboards and key bindings | in progress: the keys' Qt names (`HardwareKeys`); not yet the game screen's key handling, shortcuts or caret |
-| Display and input settings | not started |
-| Sound, music, text to speech | not started |
-| Map, map files, map settings, areas, map download | in progress: the logic in `MudletCore/Map`, and a fake map to test the UI with |
-| Script editor, error console, variables | in progress: the logic is in `Packages/MudletCore/Sources/MudletCore/Scripts`; the screens are not started. Android's other editor designs (Workbench, One page, Recipes) are not ported; the current one comes first |
-| Package manager | in progress: the logic is in `Packages/MudletCore/Sources/MudletCore/Scripts/Packages` (Android 9e94270); the screen is not started. Not yet: modules |
-| Lua functions that need the app (clipboard, file dialog, web pages, speech) | not started |
-| Emergency stop and replays | not started |
-| Telnet links | not started |
-| Connection security: TLS, secure port, proxy | not started |
-| Movement pad | in progress: the logic is in `Packages/MudletCore/Sources/MudletCore/Input`; the screens are not started |
-| Translations | not started |
-| Help and first steps | not started |
-| Report a problem | not started |
-| Release on the App Store | not started |
+## Input
+
+| Feature | Android | iOS |
+|---|---|---|
+| Input line: send, auto-clear, separator, password masking | `ui/game/InputLine.kt` | PR #34 |
+| Command history, with its sheet | `ui/game/HistorySheet.kt` | logic merged (`Core/Input/HistoryPosition.swift`); screen PR #34 |
+| Command suggestions with ghost text | `ui/game/CommandSuggestions.kt`, `GhostText.kt`, `:suggest` | logic merged (`Suggest/`); screen PR #34 |
+| Pinned commands on the quick bar | `ui/game/QuickBar.kt` | logic merged (`Suggest/PinnedCommands.swift`); bar PR #34 |
+| Movement pad: designs, diagonals, side, over the text | `ui/game/MovementPad.kt`, `PadPlace.kt`, `ui/PlayerExits.kt` | logic merged (`Core/Input/`: `MovementKeys`, `PadDiagonals`, `PadPlace`, `MapperDirections`); screens PR #34, #39, #48, #49, #53 |
+| Hardware keyboard keys to the profile's Mudlet keys, and the caret's keys | `ui/game/HardwareKeys.kt` | logic merged (`Core/Input/HardwareKeys.swift`); key handling missing |
+| Keyboard shortcuts (Alt+E, Alt+P, Alt+M, Alt+C, Alt+R, Alt+W) | `ui/game/KeyboardShortcuts.kt` | missing |
+| Mouse and trackpad: hover, right click, wheel | `ui/game/MouseConnected.kt` | logic merged (`Core/Input/Mouse.swift`); screen missing |
+| TV remote | `ui/Television.kt` | not on iOS: no Apple TV app |
+
+## Script windows
+
+| Feature | Android | iOS |
+|---|---|---|
+| User windows and mini consoles, docked and floating, borders | `ui/game/ScriptWindowsArea.kt` | logic merged (`Core/Scripts/Windows/`, `Core/Game/StartSizes.swift`); screen missing |
+| Labels: style sheets, rich text, links, images | `ui/game/ScriptLabel.kt` | logic merged (`Core/Labels/`, including what VoiceOver reads (`LabelReading.swift`), `Core/Scripts/Windows/`, `Core/Game/FontFamily.swift`, `Core/Game/MediaCache.swift`); screen missing |
+| Gauges | `ui/game/ScriptWindowsArea.kt` | logic merged (`Core/Scripts/Windows/`); screen missing |
+| A script's text boxes and command lines | `ui/game/ScriptTextBox.kt` | missing |
+| Tabbed frames, see-through windows | `ui/game/ScriptFrameTabs.kt`, `SeeThrough.kt` | missing |
+| Button bars | `ui/game/ScriptButtonBars.kt` | logic merged (`Core/Buttons/ButtonBarLayout.swift`, `Core/Labels/ButtonStyle.swift`); screen missing |
+| The commands packages add | `ui/game/ScriptCommands.kt` | missing |
+| Packages' interfaces for larger screens, hidden on a phone | `:protocol` `PackageUi.kt` | logic merged (`Core/Scripts/Windows/PackageInterfaces.swift`); screen missing |
+| A script's requests: file dialog, web page, clipboard | `ui/game/ScriptRequests.kt` | file copy merged (`Core/Game/ScriptFiles.swift`); the rest missing |
+| Sound and the Sound button | `ui/game/SoundButton.kt` | button's logic merged (`Core/Input/SoundButton.swift`); button PR #34; playing PR #62 |
+| Tabletop posture of a foldable | `ui/game/TabletopFold.kt` | not on iOS: no foldable iPhone or iPad |
+
+## Map
+
+| Feature | Android | iOS |
+|---|---|---|
+| The app's map: beside, behind or in a corner of the text, full screen | `ui/game/AppMap.kt` | logic merged (`Core/Map/`); screen PR #14, #23 |
+| Pan, zoom, levels, areas; a script's mapper window | `ui/game/ScriptMap.kt`, `ui/MapMover.kt` | logic merged (`Core/Map/MapMover.swift`, `MapMoves.swift`, `MapWheel.swift`); screen PR #14, #35 |
+| Room card, find a room, walk to it | `ui/MapRooms.kt` | logic merged (`Core/Map/MapRooms.swift`, `RoomSearch.swift`); screen PR #14 |
+| Map info box | `ui/game/MapInfoBox.kt` | missing |
+| Editing rooms and exits | `ui/game/MapEdit.kt` | PR #21 |
+| Map files: load, save, share, the game's map download | `ui/game/MapFiles.kt`, `data/MapFileStaging.kt` | logic merged (`Core/Map/MapAutoDownload.swift`, `MapFileStaging.swift`); files PR #32 |
+
+## Scripts and packages
+
+| Feature | Android | iOS |
+|---|---|---|
+| Script library: tree, folders, search, enable, add, delete with Undo | `ui/scripts/ScriptLibraryScreen.kt` | logic merged (`Core/Scripts/`); screen PR #15 |
+| An item's page and the Lua field | `ui/scripts/ScriptItemScreen.kt`, `LuaField.kt` | logic merged (`Core/Scripts/LuaEditing.swift`); screen PR #15 |
+| Move an item to another folder | `ui/scripts/ScriptMoveSheet.kt` | missing |
+| A trigger from a line of the game's text | `ui/scripts/TriggerFromLineScreen.kt` | logic merged (`Core/Scripts/TriggerFromLine.swift`); screen missing |
+| The editor's other designs (Workbench, Recipes, One page) | `ui/scripts/designs/` | not on iOS yet: the current design comes first |
+| Script help menu | `ui/scripts/ScriptHelp.kt` | PR #15 |
+| Variables | `ui/scripts/VariablesScreen.kt` | logic merged (`Core/Scripts/LuaVariables.swift`); screen PR #15 |
+| Error console | `ui/errors/ErrorConsoleScreen.kt` | logic merged (`Core/Scripts/ErrorConsole.swift`); screen PR #15 |
+| Emergency stop | `ui/game/GameSheet.kt` | PR #36 |
+| Package manager: list, install from a file, remove | `ui/packages/PackagesScreen.kt` | logic merged (`Core/Scripts/Packages/`); screen missing |
+| Mudlet's package repository | `ui/PackageRepositoryClient.kt` | logic merged (`Core/Scripts/Packages/`); screen missing |
+
+## Logs and replays
+
+| Feature | Android | iOS |
+|---|---|---|
+| Logging: HTML or text, timestamps, file names | `data/LogNaming.kt`, `LogFiles.kt` | names merged (`Core/Game/LogNaming.swift`); files merged (`Core/Input/LogFiles.swift`); screen PR #52 |
+| Record, share and play a replay | `ui/game/ReplayRecording.kt`, `ReplayPlayback.kt` | PR #34, #36 |
+
+## Settings
+
+| Feature | Android | iOS |
+|---|---|---|
+| Settings pages, per game or for the app | `ui/settings/SettingsScreen.kt`, `data/Settings.kt` | model merged (`Core/Settings/`); screens PR #59 |
+| Settings search | `ui/settings/SettingsSearch.kt` | PR #59 |
+| Colour picker with a contrast preview | `ui/settings/ColourDialog.kt`, `ColourPicking.kt` | missing |
+| Server encoding | `ui/settings/EncodingLabels.kt` | merged (`Core/Game/ServerEncodings.swift`); row PR #59 |
+| App language | `ui/settings/AppLanguages.kt` | missing |
+| Theme: light, dark, Mudlet's sandstone | `ui/theme/` | missing; wallpaper colours not on iOS, which has none |
+
+## Notifications and the background
+
+| Feature | Android | iOS |
+|---|---|---|
+| Staying connected away from the screen | `:engine-service` `EngineService.kt` | PR #44 |
+| "New game text" and tells notifications | `:engine-service` `EngineNotifications.kt` | rules merged (`Core/Profiles/GameNotices.swift`); posting PR #64 |
+| Notice that the system stopped the engine | `ui/EngineStopped.kt` | restore status merged (`Core/Game/EngineRestore.swift`); notice missing |
+| Offer to report a problem after a crash | `ui/EngineCrash.kt` | missing |
+
+## Accessibility and first steps
+
+| Feature | Android | iOS |
+|---|---|---|
+| The screen reader reads new text and scripts' speech | `ui/game/Announcer.kt` | logic merged (`Core/Game/SpeechEchoes.swift`); VoiceOver PR #19, #43 |
+| First game's tour | `ui/game/GameTour.kt` | missing |
+| Feature callouts, shown once | `ui/FeatureCallout.kt` | rules merged (`Core/Game/CalloutRules.swift`); callouts missing |
+
+## Help, about, reports and updates
+
+| Feature | Android | iOS |
+|---|---|---|
+| About and licences | `ui/about/AboutScreen.kt`, `LicenceScreen.kt` | parser merged (`Core/About/Licences.swift`); screens PR #60 |
+| Help links | `ui/about/Help.kt` | PR #60 |
+| Changelog | `ui/about/ChangelogScreen.kt` | parser merged (`Core/About/ReleaseNotes.swift`); screen missing |
+| Report a problem, its secrets redacted | `ui/report/ReportProblemScreen.kt` | report merged (`Core/About/ProblemReport.swift`); screen missing |
+| Test build updates | `ui/about/UpdateCheck.kt`, `update/PtbUpdates.kt` | check merged (`Core/About/PtbUpdateCheck.swift`); notice missing |
+| Self-test | `ui/selftest/SelfTestScreen.kt` | missing |
+| Backup and moving to a new phone | `data/MudletBackupAgent.kt` | missing |
+
+## Not features
+
+The engine runs in the app's process on iOS, so Android's engine process, its socket and `:protocol`'s wire files
+(`Protocol.kt`, `EngineLink.kt`, `LineFrames.kt`) are not on iOS. The contract that takes their place
+(`Core/IEngine.swift` and its siblings, after Android's `native/api/`) and the fake engine
+(`Packages/MudletCore/Sources/MudletCoreTesting/`) are merged; the engine is in `Engine/`, its bridge PR #41.
