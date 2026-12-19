@@ -789,18 +789,20 @@ cloud backup from a transfer to a new phone and sends some data to the new phone
 | `UserDefaults`: `startSizes`, `packageUiShown:<profile>` | forgotten | no / no | this device's screen and engine: Android's `engine` |
 | `UserDefaults`: `ptbLastCheck`, `ptbNewestVersion`, `ptbDismissedVersion` | forgotten | no / no | what this device asked: Android's `ui` |
 | Keychain `org.mudlet.mudlet.profiles` (`PasswordStore`) | no | no / no | kept on this device only |
-| `mudlet/credentials/`: Mudlet's own sign-in tokens and passwords, and their key | no | no / no | see below |
+| `mudlet/credentials/`: Mudlet's own sign-in tokens and passwords, and their key | no, and forgotten | no / no | see below |
 | `profiles/<name>/password`, `irc_password`, `encryption_key`, `passwords/`, `reconnect` | no | no / no | desktop's secrets and sign-ins (`ProfileArchive.credential`) |
 | `engine-session.json`, `engine-stopped` | no, and forgotten | no / no | this device's engine runs: restored, a new phone would reopen and reconnect games at its first start, or keep the engine stopped |
 | `on-this-device` | no | (none) | its absence tells a restore |
 
 `BackupScope.excluded` lists what is there to mark, and `markExcluded` marks it. A mark is the file's own, and a file
-saved by replacing it, as the engine's and the suggestions' are, loses it. Unlike Android's list of what goes, this is
-a list of what stays, as iOS takes everything unmarked, so a file added later goes until it is named here.
+saved by replacing it, as the engine's and the suggestions' are, loses it. `SuggestFile` marks a suggestions file
+(`backedUp` false) before it renames it into place, so each save keeps it out. Unlike Android's list of what goes,
+this is a list of what stays, as iOS takes everything unmarked, so a file added later goes until it is named here.
 
 `UserDefaults` cannot be marked, so what is this device's alone is forgotten as the app starts on data it did not
 write: `forgetIfRestored` finds no `on-this-device` in the engine's data folder, removes the device-only keys
-(`BackupScope.deviceOnly`) and the engine's state, and writes the marker. A first start finds none either, and has
+(`BackupScope.deviceOnly`), the engine's state and Mudlet's credential store, should a file saved since the last
+mark have gone with a backup, and writes the marker, marked at once. A first start finds none either, and has
 nothing to forget.
 
 The app, which is to do it from its first release (a release that adds it later forgets each phone's state once):

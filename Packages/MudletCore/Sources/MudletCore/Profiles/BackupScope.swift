@@ -42,8 +42,8 @@ public enum BackupScope {
     /// the suggestions' own, everything but the pinned commands (`*.pins`).
     public static func excluded(dataFolder: URL, suggestionsFolder: URL, fileManager: FileManager = .default) -> [URL] {
         let profilesFolder = ProfileArchive.profilesFolder(in: dataFolder)
-        let credentials = profilesFolder.deletingLastPathComponent().appendingPathComponent(credentialsFolder)
-        var urls = ([markerName] + engineStateNames).map { dataFolder.appendingPathComponent($0) } + [credentials]
+        var urls = ([markerName] + engineStateNames).map { dataFolder.appendingPathComponent($0) }
+            + [credentials(in: dataFolder)]
         urls = urls.filter { fileManager.fileExists(atPath: $0.path) }
         let profiles = items(in: profilesFolder, fileManager)
         for profile in profiles where isDirectory(profile) {
@@ -56,9 +56,10 @@ public enum BackupScope {
         return urls
     }
 
-    /// Forgets what is this device's alone when the marker is missing, as after a restore from a backup, on a new
-    /// phone, or at a first start, then writes the marker, marked as no backup's; true when it was missing. To run
-    /// before the engine starts and before anything reads the device-only keys.
+    /// Forgets what is this device's alone, and Mudlet's credential store, which a backup made without its mark could
+    /// bring, when the marker is missing, as after a restore from a backup, on a new phone, or at a first start, then
+    /// writes the marker, marked as no backup's; true when it was missing. To run before the engine starts and before
+    /// anything reads the device-only keys.
     @discardableResult
     public static func forgetIfRestored(dataFolder: URL, defaults: UserDefaults, fileManager: FileManager = .default)
         throws -> Bool
@@ -68,9 +69,9 @@ public enum BackupScope {
         for key in defaults.dictionaryRepresentation().keys where deviceOnly(key) {
             defaults.removeObject(forKey: key)
         }
-        for name in engineStateNames {
-            let file = dataFolder.appendingPathComponent(name)
-            if fileManager.fileExists(atPath: file.path) { try fileManager.removeItem(at: file) }
+        for file in engineStateNames.map({ dataFolder.appendingPathComponent($0) }) + [credentials(in: dataFolder)]
+        where fileManager.fileExists(atPath: file.path) {
+            try fileManager.removeItem(at: file)
         }
         try fileManager.createDirectory(at: dataFolder, withIntermediateDirectories: true)
         try Data().write(to: marker)
@@ -101,6 +102,11 @@ public enum BackupScope {
             try url.setResourceValues(values)
         }
     #endif
+
+    private static func credentials(in dataFolder: URL) -> URL {
+        ProfileArchive.profilesFolder(in: dataFolder).deletingLastPathComponent()
+            .appendingPathComponent(credentialsFolder)
+    }
 
     private static func items(in folder: URL, _ fileManager: FileManager) -> [URL] {
         (try? fileManager.contentsOfDirectory(at: folder, includingPropertiesForKeys: [.isDirectoryKey])) ?? []

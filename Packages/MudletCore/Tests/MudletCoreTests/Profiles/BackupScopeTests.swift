@@ -89,6 +89,7 @@ import Testing
         try write("engine-session.json", "{}")
         try write("engine-stopped", "")
         try write("mudlet/Mudlet.ini", "[General]")
+        try write("mudlet/credentials/profiles/My Game/encryption_key", "key")
 
         #expect(try BackupScope.forgetIfRestored(dataFolder: data, defaults: defaults))
 
@@ -101,6 +102,7 @@ import Testing
         #expect(defaults.stringArray(forKey: AppSettings.gamesAwaitingDefaultsKey) == ["My Game"])
         #expect(!exists("engine-session.json"))
         #expect(!exists("engine-stopped"))
+        #expect(!exists("mudlet/credentials"), "a backup made before it was left out cannot bring a secret back")
         #expect(exists("mudlet/Mudlet.ini"))
         #expect(exists(BackupScope.markerName))
     }
