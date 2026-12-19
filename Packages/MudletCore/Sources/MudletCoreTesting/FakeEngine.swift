@@ -292,14 +292,15 @@ public final class FakeEngine: IEngine {
         return keyBindings.contains(KeyBinding(key: key, modifiers: modifiers)) ? .bindingRan : .noBinding
     }
 
-    public func mapPointer(_ event: PointerEvent) throws(EngineRefusal) { throw refuse() }
+    public func mapPointer(_ event: PointerEvent) throws(EngineRefusal) { guard let map else { throw refuse() }; try map.pointer(.mapper, event: event) }
     public func setMapViewOnly(_ viewOnly: Bool) throws(EngineRefusal) { guard let map else { throw refuse() }; map.setMapViewOnly(viewOnly) }
     public func setMapScale(_ scale: Double, density: Double) throws(EngineRefusal) {
-        guard map != nil else { throw refuse() }
+        guard let map else { throw refuse() }
         calls.append("setMapScale(\(scale), \(density))")
+        try map.setMapScale(scale, density: density)
     }
     public func setAppMapSize(_ size: Size, scale: Double) throws(EngineRefusal) { guard let map else { throw refuse() }; try map.setAppMapSize(size, scale: scale) }
-    public func appMapPointer(_ event: PointerEvent) throws(EngineRefusal) { throw refuse() }
+    public func appMapPointer(_ event: PointerEvent) throws(EngineRefusal) { guard let map else { throw refuse() }; try map.pointer(.app, event: event) }
     public func findRooms(_ text: String) throws(EngineRefusal) -> RoomList { guard let map else { throw refuse() }; return map.findRooms(text) }
     public func showRoom(_ target: MapTarget, room: Int) throws(EngineRefusal) { guard let map else { throw refuse() }; try map.showRoom(target, room: room) }
     public func moveMap(_ target: MapTarget, pan: Point, zoom: Double, about: Point, seq: Int64) throws(EngineRefusal) { guard let map else { throw refuse() }; try map.moveMap(target, pan: pan, zoom: zoom, about: about, seq: seq) }

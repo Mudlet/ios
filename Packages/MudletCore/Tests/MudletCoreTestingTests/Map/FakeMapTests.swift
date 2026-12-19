@@ -140,4 +140,51 @@ import Testing
         #expect(throws: EngineRefusal.self) { try plain.roomInfo(1) }
         #expect(throws: Never.self) { try plain.mapAreas() }
     }
+
+    var lastMapperFrame: MapFrame?? {
+        for event in frontend.events.reversed() {
+            if case let .map(frame) = event { return .some(frame) }
+        }
+        return nil
+    }
+
+    @Test func aScriptsMapperIsAViewOfItsOwnDrawnWhilePlaced() throws {
+        try engine.setAppMapSize(Size(width: 300, height: 200), scale: 1)
+        #expect(lastMapperFrame == nil, "no mapper, no frames of it")
+        session.showMapper(Size(width: 100, height: 100))
+        try engine.setMapScale(3, density: 2)
+        let frame = try #require(lastMapperFrame ?? nil)
+        #expect(frame.size == Size(width: 100, height: 100))
+        // Centred on the player from the first, as the app's map is
+        #expect(frame.view?.areaName == "Castle")
+        #expect(frame.view?.rooms.first { $0.id == 1 }?.position == Point(x: 50, y: 50))
+        // Its PNG at the scale asked for
+        #expect(frame.png[16..<24] == Data([0, 0, 1, 44, 0, 0, 1, 44]))
+        // Panned, it leaves the app's map where it was
+        try engine.moveMap(.mapper, pan: Point(x: 30, y: 0), zoom: 1, about: Point(x: 50, y: 50), seq: 2)
+        #expect(lastMapperFrame??.view?.following == false)
+        #expect(lastFrame?.view?.following == true)
+        // Both follow the player to another room
+        try engine.walkToRoom(6)
+        #expect(lastMapperFrame??.view?.areaName == "Village")
+        #expect(lastFrame?.view?.areaName == "Village")
+        #expect(throws: EngineRefusal("scale out of range")) { try engine.setMapScale(9, density: 1) }
+        session.showMapper(nil)
+        #expect(frontend.events.last == .map(nil))
+    }
+
+    @Test func aDoubleClickOnARoomWalksThereAndAPressDoesNothing() throws {
+        #expect(throws: EngineRefusal("no map is drawn")) { try engine.appMapPointer(PointerEvent(kind: .press)) }
+        try engine.setAppMapSize(Size(width: 300, height: 200), scale: 1)
+        let kitchen = try #require(lastFrame?.view?.rooms.first { $0.id == 3 })
+        try engine.appMapPointer(PointerEvent(kind: .press, position: kitchen.position, button: 1, buttons: 1))
+        #expect(session.walks.isEmpty)
+        try engine.appMapPointer(PointerEvent(kind: .doubleClick, position: kitchen.position, button: 1, buttons: 1))
+        #expect(session.walks == [3])
+        // A room with no way there is no refusal, as Mudlet's map only says so in the game's text
+        try engine.showRoom(.app, room: 9)
+        let cellar = try #require(lastFrame?.view?.rooms.first { $0.id == 9 })
+        try engine.appMapPointer(PointerEvent(kind: .doubleClick, position: cellar.position, button: 1, buttons: 1))
+        #expect(session.walks == [3])
+    }
 }

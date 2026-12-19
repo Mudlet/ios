@@ -676,7 +676,8 @@ assertive one's at once.
   through no locked room or exit, `findRooms`' order, the edits, and the app's map (`setAppMapSize`, `appMap`) drawn
   as a PNG of squares and lines with its `MapViewInfo`, moved, zoomed and centred as asked, the map the game offers
   and its download (`offer`, `downloadProgress`, `endDownload`), and map files loaded and saved, a JSON one's in steps
-  that can be stopped. `FakeEngine.map` turns it on; the mapper window's map is not modelled.
+  that can be stopped. `FakeEngine.map` turns it on; the mapper window's map is a view of its own, drawn
+  while `showMapper` places one (`setMapScale`, `map`), and a double-click on a room of either walks there.
 - Big MUDs' maps have 20,000 to 50,000 rooms. libmudlet lays them out, draws them and searches them; what of them
   comes here takes only as long as there are rooms, which `MapScaleTests` and `FakeMapScaleTests` hold at 10,000 rooms
   and 80,000 by the ratio of the thread's CPU time (under 24 for 8 times the rooms, where their square is 64), as
