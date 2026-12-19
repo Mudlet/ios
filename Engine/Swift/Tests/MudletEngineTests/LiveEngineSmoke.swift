@@ -340,7 +340,7 @@ func runLiveEngineSmoke(host hostName: String, port: Int, configDir: String, rep
     } catch {
         check(false, "the emergency stop: \(error)")
     }
-    checkMap(session, frontendEvents: frontendEvents, lines: { lines().map(\.text) }, configDir: configDir,
+    checkMap(session, answering: answering, frontendEvents: frontendEvents, lines: { lines().map(\.text) }, configDir: configDir,
              check: { check($0, $1) }, wait: { wait(seconds: $0, until: $1) })
 
     // What scripts ask of the app while they wait: the clipboard, whose answer itself calls into the engine first, as
@@ -601,7 +601,7 @@ private final class ReenteringHost: IEngineHost {
 }
 /// The map a script makes, as the app reads, draws, edits, walks, saves and loads it
 @MainActor
-private func checkMap(_ session: (any IEngine)?, frontendEvents: @escaping () -> [FrontendEvent],
+private func checkMap(_ session: (any IEngine)?, answering: ReenteringHost, frontendEvents: @escaping () -> [FrontendEvent],
                       lines: @escaping () -> [String], configDir: String, check: (Bool, String) -> Void,
                       wait: (TimeInterval, () -> Bool) -> Bool) {
     func appMaps() -> [MapFrame?] {
@@ -714,12 +714,22 @@ private func checkMap(_ session: (any IEngine)?, frontendEvents: @escaping () ->
         }
         check(FileManager.default.fileExists(atPath: path), "saveMapFile() wrote the map")
         check(asked > 0, "saveMapFile() asked whether to stop: \(asked) times")
+        // A script that asks for a file as the map loads holds the load, and the app's call, until the player answers
+        answering.pickAnswer = (path: "/picked/map", delay: 1)
+        session?.runLua("""
+            registerAnonymousEventHandler('sysMapLoaded', function() mapPick = invokeFileDialog(true, 'Map') end, true)
+            """)
+        try session?.loadMapFile(path) { false }
+        answering.pickAnswer = nil
+        session?.runLua("send('echo map pick ' .. tostring(mapPick))")
+        check(wait(30) { lines().contains("You said: map pick /picked/map") }, "a pick asked as the map loaded was answered")
         try session?.loadMapFile(path) { true }
         func mapFiles() -> [MapFile] { frontendEvents().compactMap { if case let .mapFile(file) = $0 { file } else { nil } } }
         check(wait(30) {
             mapFiles().contains { $0.operation == .save && $0.state == .done }
+                && mapFiles().contains { $0.operation == .load && $0.state == .done }
                 && mapFiles().contains { $0.operation == .load && $0.state == .cancelled }
-        }, "the save was done and the load stopped: \(mapFiles().map { ($0.operation, $0.state) })")
+        }, "the save and the first load were done and the second load stopped: \(mapFiles().map { ($0.operation, $0.state) })")
 
         try session?.deleteMap()
         check((try session?.mapAreas() ?? []).isEmpty, "deleteMap() emptied the map")
