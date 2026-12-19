@@ -17,7 +17,8 @@ struct GameCommands: Commands {
     @FocusedValue(\.gameScreen) private var shown
 
     var body: some Commands {
-        CommandMenu(Text(.gameMenu)) {
+        // SwiftUI's: MudletCore has a CommandMenu of its own, the packages' commands
+        SwiftUI.CommandMenu(Text(.gameMenu)) {
             Button {
                 shown?.game.reconnect(to: shown?.profile)
             } label: {
