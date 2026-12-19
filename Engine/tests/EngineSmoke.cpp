@@ -795,7 +795,9 @@ int runEngineSmoke(const std::string& host, int port, int tlsPort, int soundPort
               "for a file, with its title, into the profile's folder: \"" + pick->title + "\", \"" + pick->location + "\"");
         const auto askedAt = std::chrono::steady_clock::now();
         std::this_thread::sleep_for(std::chrono::milliseconds(mb::hostRequestTimeoutMs() + 1000));
-        mb::answerFilePick(engine, pick->id, "/picked/file.txt");
+        // From a thread other than the one that started the engine and makes the calls, as the app's picker may
+        std::thread answering([&] { mb::answerFilePick(engine, pick->id, "/picked/file.txt"); });
+        answering.join();
         const auto picked = events.waitForLine("Smoke", "You said: picked", std::chrono::seconds(30));
         const auto took = std::chrono::duration_cast<std::chrono::seconds>(std::chrono::steady_clock::now() - askedAt);
         check(picked && picked->text == "You said: picked [/picked/file.txt]",
