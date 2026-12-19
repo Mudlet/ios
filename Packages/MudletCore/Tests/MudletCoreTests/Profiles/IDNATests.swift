@@ -51,6 +51,9 @@ struct IDNATests {
         #expect(IDNA.toASCII("Bücher.Example") == "xn--bcher-kva.example")
         #expect(IDNA.toASCII("BÜCHER.example") == "xn--bcher-kva.example")
         #expect(IDNA.toASCII("mudlet.org") == "mudlet.org")
+        #expect(
+            IDNA.toASCII("XN--ZZ.bücher.example") == "xn--zz.xn--bcher-kva.example",
+            "an ACE label that does not decode is taken as it is, beside a Unicode one, as Qt takes it")
         #expect(IDNA.toASCII("bücher。example") == "xn--bcher-kva.example", "an ideographic full stop separates labels")
         #expect(IDNA.toASCII("ｍｕｄｌｅｔ.org") == "mudlet.org", "full-width letters are their ASCII")
         #expect(IDNA.toASCII("mud\u{AD}let.örg") == "mudlet.xn--rg-eka", "a soft hyphen is nothing")
@@ -104,6 +107,10 @@ struct IDNATests {
         #expect(IDNA.toASCII("bü\u{200C}cher.example") == nil, "ZWNJ between letters that do not join")
         #expect(IDNA.toASCII("\u{200C}.example") == nil)
         #expect(IDNA.toASCII("a\u{200D}b.example") == nil)
+        #expect(IDNA.toASCII("\u{628}\u{200D}\u{628}.example") == nil, "a ZWJ between joining letters")
+        #expect(
+            IDNA.toASCII("\u{915}\u{94D}\u{AD}\u{200D}\u{937}.example") == "xn--11b2ezcw70k.example",
+            "a soft hyphen is dropped before the joiner is judged")
         #expect(IDNA.toASCII("\u{627}\u{200C}\u{628}.example") == nil, "ZWNJ after a right-joining letter")
         #expect(IDNA.toASCII("\u{628}\u{200C}.example") == nil, "ZWNJ before nothing")
         #expect(IDNA.toASCII("\u{628}\u{200C}\u{200C}\u{628}.example") == nil, "ZWNJ before a ZWNJ")
@@ -196,6 +203,7 @@ struct IDNATests {
         #expect(IDNA.toASCII(String(repeating: "a", count: 63) + ".example") != nil)
         #expect(IDNA.toASCII(String(repeating: "a", count: 64) + ".example") == nil)
         #expect(IDNA.toASCII("ü" + String(repeating: "a", count: 56)) == nil, "counted in its ASCII form")
+        #expect(IDNA.toASCII(String(repeating: "é", count: 1001) + ".example") == nil, "past ICU's 1000-unit limit")
         let host253 = Array(repeating: "abc", count: 63).joined(separator: ".") + ".a"
         #expect(host253.count == 253)
         #expect(IDNA.toASCII(host253) == host253)

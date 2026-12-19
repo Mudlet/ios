@@ -66,7 +66,8 @@ enum IDNA {
 
     // RFC 3491's nameprep: B.1's characters dropped, case folded, NFKC (twice, as B.2 is closed under NFKC), and nil
     // for a prohibited character or a joiner CONTEXTJ refuses. RFC 3454 section 6's bidi rule is left out, so a label
-    // that mixes right-to-left and left-to-right letters, which Java and Qt refuse, is taken.
+    // that mixes right-to-left and left-to-right letters, which Java refuses, is taken, as Qt's toAce takes it: it
+    // checks names with bidi errors ignored.
     private static func nameprep(_ label: String) -> String? {
         var kept = String.UnicodeScalarView()
         kept.append(contentsOf: label.unicodeScalars.filter { !mapsToNothing($0) })
@@ -180,6 +181,10 @@ enum IDNA {
         return joined.utf8.count <= maxHost ? joined : nil
     }
 
+    // Each label is ASCII or not before nameprep, where Qt's toAce looks at the whole name before mapping; either way an
+    // ASCII label is only lower-cased, so an "xn--" one that does not decode is taken as it is, as Qt takes it. The
+    // letter-digit-hyphen rule is STD3's, as Java's: Qt's toAce also takes "_" in a label, and refuses a Unicode label
+    // with "--" third and fourth, which this takes.
     private static func labelToASCII(_ label: String) -> String? {
         var text = label
         if !text.unicodeScalars.allSatisfy(\.isASCII) {
