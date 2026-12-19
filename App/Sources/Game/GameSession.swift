@@ -56,6 +56,8 @@ final class GameSession: IFrontend {
     /// Called with each line of the game's text, for the command suggestions
     var onLine: ((String) -> Void)?
     private(set) var banner: ConnectionBanner?
+    /// Whether the game screen came to this game from another, which its screen says as it shows it
+    @ObservationIgnored var switchedTo = false
     /// The game offers its secure port, for the player to take or decline
     private(set) var secureOffered = false
     /// The certificate a secure connection was refused for, while the player has not answered for it
@@ -72,6 +74,8 @@ final class GameSession: IFrontend {
     var announcer: ((String) -> Void)?
     /// Where its scripts' `showNotification()` goes, the app's notifications; none in a preview
     private let notifications: (any GameNotificationPosting)?
+    /// What VoiceOver says whichever game shows, such as that this one, behind it, asks for the player
+    @ObservationIgnored var saysAloud: (String) -> Void = { GameSession.post($0, assertive: false) }
     /// The game's lines not said yet, by their ids, so a script's change to a line changes what is said; past
     /// unannouncedLimit the oldest go, counted in unannouncedDropped
     private var unannounced: [(lineId: Int64, text: String)] = []
@@ -164,6 +168,14 @@ final class GameSession: IFrontend {
 
     /// Whether the Room exits pad that `pad` names shows and wants `roomExits`
     func watchRoomExits(_ on: Bool, by pad: UUID) { playerExits?.watch(on, by: pad) }
+
+    /// What VoiceOver hears as the game screen shows this game: its name and state when the screen came to it from
+    /// another game, as Android's game screen says them, once; nil when the screen shows it again without a switch
+    func appeared(state: ConnectionState?) -> String? {
+        defer { switchedTo = false }
+        guard switchedTo, let state else { return nil }
+        return String(localized: .gameState(name, state.words))
+    }
 
     /// The player's Disconnect: the connection ends with no banner
     func disconnect() {
@@ -370,7 +382,7 @@ final class GameSession: IFrontend {
         scriptAnnouncer(spoken, said.assertive)
     }
 
-    private static func post(_ text: String, assertive: Bool) {
+    static func post(_ text: String, assertive: Bool) {
         // .low waits for what VoiceOver is saying, as Android's polite live region does; .default would cut it off
         var spoken = AttributedString(text)
         spoken.accessibilitySpeechAnnouncementPriority = assertive ? .high : .low
@@ -379,7 +391,13 @@ final class GameSession: IFrontend {
 
     func linksChanged(_ ids: [Int]) {}
     func attention(_ ms: Int) {
+        let asked = openGames?.game(name)?.attention ?? false
         openGames?.attention(name)
+        // Once until the player sees it, and never for the game in front, as Android's ProfileSession says it; not in
+        // the background, where VoiceOver says no announcement
+        if !asked, openGames?.game(name)?.attention == true, openGames?.front != name, openGames?.appActive != false {
+            saysAloud(String(localized: .gameAttentionAnnounce(name)))
+        }
     }
     func moveTypedLine() {}
     func windows(_ windows: [ScriptWindowInfo], labels: [LabelInfo], textBoxes: [TextBoxInfo]) {}

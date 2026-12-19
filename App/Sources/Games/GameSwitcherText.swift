@@ -24,10 +24,31 @@ extension ConnectionState {
         case .other(let value): value
         }
     }
+
+    /// Whether two states are the same but for what they carry (where to, why), as Android compares their classes
+    func isLike(_ other: ConnectionState) -> Bool {
+        switch (self, other) {
+        case (.noEngine, .noEngine), (.disconnected, .disconnected), (.connecting, .connecting),
+            (.connected, .connected), (.reconnecting, .reconnecting), (.lost, .lost), (.unreachable, .unreachable),
+            (.retrying, .retrying), (.failed, .failed), (.other, .other):
+            true
+        default: false
+        }
+    }
 }
 
 /// What the game switcher shows and VoiceOver reads, as Android's `GameSheet` and `GameTitle` word it
 enum GameSwitcherText {
+    /// What VoiceOver says as the game's connection moves to another state, "Aardwolf: Connected", as Android's game
+    /// screen does: nil for the first state the screen hears, for a change of where to or why alone, and while the
+    /// banner shows, as VoiceOver goes to the banner's own words
+    static func connectionAnnouncement(
+        name: String, was: ConnectionState?, now: ConnectionState, bannerShown: Bool = false
+    ) -> String? {
+        guard let was, !was.isLike(now), !bannerShown else { return nil }
+        return String(localized: .connectionAnnounce(name, now.words))
+    }
+
     /// The most unread lines a badge counts before it reads "99+"
     static let mostUnreadShown = 99
 
@@ -57,6 +78,7 @@ enum GameSwitcherText {
         name: String,
         state: String,
         position: (index: Int, count: Int)?,
+        scriptsStopped: Bool = false,
         othersUnread: Int,
         othersAttention: Bool
     ) -> String {
@@ -66,6 +88,9 @@ enum GameSwitcherText {
             } else {
                 String(localized: .gameState(name, state))
             }
+        if scriptsStopped {
+            description = String(localized: .gameDescriptionMore(description, String(localized: .gameScriptsStopped)))
+        }
         if othersUnread > 0 {
             description = String(
                 localized: .gameDescriptionMore(description, String(localized: .gameOthersUnread(othersUnread))))

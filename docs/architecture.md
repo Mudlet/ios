@@ -850,13 +850,14 @@ game in the same column, or the list once none is open.
 
 `App/Sources/Games` shows them, as Android's `GameSheet` and `GameTitle` do.
 
-- `GameSwitcherTitle`, the game screen's title, is the front game's name and state, with a chip counting the games and
-  a mark while another waits. VoiceOver reads "Aardwolf, Connected, game 2 of 3, 5 new lines in other games" as a
-  heading, and offers the next and previous games as actions, with no wrap-around. It keeps to the bar's height at
-  the largest text sizes, a long press showing the name whole. A tap shows the switcher. A sideways drag is
-  `GameSwipe`'s: the name follows the finger, the next game's name comes in from the right, or from the left right to
-  left (`GameSides`), and a switch ticks. A key's switch slides the new game's name in from the side a swipe would
-  have, unless Reduce Motion is on.
+- `GameSwitcherTitle`, the game screen's title, is the front game's name and state, with a chip counting the games and a
+  mark while another waits, and a red stop sign while the emergency stop holds the game's scripts. VoiceOver reads
+  "Aardwolf, Connected, game 2 of 3, scripts stopped, 5 new lines in other games" as a heading, and offers Reconnect,
+  Disconnect while there is a connection to end, and the next and previous games as actions, with no wrap-around, as
+  Android's `GameTitle`. It keeps to the bar's height at the largest text sizes, a long press showing the name whole. A
+  tap shows the switcher. A sideways drag is `GameSwipe`'s: the name follows the finger, the next game's name comes in
+  from the right, or from the left right to left (`GameSides`), and a switch ticks. A key's switch slides the new game's
+  name in from the side a swipe would have, unless Reduce Motion is on.
 - `GameSwitcherSheet`, from the title or Games… in the game screen's menu and the app's Game menu, lists the open
   games, each with its state in words (MudletCore's `ConnectionState` from its `connection` status, a status it does
   not know as the engine sent it), its unread lines ("99+" past 99) and a bell for `attention`, which VoiceOver hears
@@ -1001,6 +1002,10 @@ only as long as the app runs, and every game is the fake one.
   keyboard the arrows walk the games and Show hidden games once Tab is in the list, and Return opens the one focused;
   when the focused game's row goes (hidden, deleted, or a listed game saved as the player's), Tab puts the focus back in
   the list.
+- The first run with VoiceOver on asks over the profile list, once, whether to tell games a screen reader is in use
+  (`ScreenReaderOffer`), as Android's `OfferScreenReaderSetting`: the answer is `advertiseScreenReader` for the games to
+  come and each open now (`setForEveryGame`), and an answer or putting it away sets `screenReaderOffered`. The profile
+  list is the first screen in every width, so it asks there rather than over the whole app.
 - The editor (`ProfileEditor.swift`, a sheet) asks for what connecting needs: a new game's name, which cannot change
   later as the engine keeps the name a profile was created with, the address, port and TLS, then the character and
   password it logs in with and Reconnect automatically. The name is checked as the engine checks it
@@ -1035,11 +1040,16 @@ only as long as the app runs, and every game is the fake one.
   once"). Its menu has Reconnect, Disconnect and Games…, and so does the app's Game menu (`GameCommands`), with desktop
   Mudlet's macOS keys ⌘R and ⌘D (MudletCore's `GameShortcuts`) and the switcher's: a key on an item of the toolbar's
   menu works only while that menu is open.
-- The status `connection` (`Connection`) drives the banner under the title (`ConnectionBanner.after`), as on Android:
-  a connection that ends without the player's Disconnect shows "Connection to … lost." with Reconnect, a connect that
-  ends before it connected says what may be wrong for a player new to these games, and an `error: …` shows the
-  engine's reason; both with Try again. A new connect takes the banner away. VoiceOver goes to the banner's words as
-  it shows, with its button next.
+- The status `connection` (`Connection`) drives the banner under the title (`ConnectionBanner.after`), as on Android: a
+  connection that ends without the player's Disconnect shows "Connection to … lost." with Reconnect, a connect that ends
+  before it connected says what may be wrong for a player new to these games, and an `error: …` shows the engine's
+  reason; both with Try again. A new connect takes the banner away. VoiceOver goes to the banner's words as it shows,
+  with its button next. Any other move to a new state is said with the game's name, "Aardwolf: Connected"
+  (`GameSwitcherText.connectionAnnouncement`), as Android's game screen says it; a change of where to or why alone is
+  not. A switch to a game from another, by the switcher, the title, a key or a close, says its name and state
+  (`GameSession.appeared`, `switchedTo` set by `RootView`), as Android's does; a game opened from the list does not. A
+  game behind the one shown that asks for the player, by a script's `alert()` or the game's bell, has VoiceOver say
+  "New activity in Aardwolf" once until it is seen (`GameSession.saysAloud`), as Android's `ProfileSession` does.
 - The game's offer of its secure port (`IFrontend.secureOffer`) is asked in the app's own words: "Connect securely" and
   "No, don't ask again" answer it as desktop Mudlet's question does (`IEngine.answerSecureOffer`); "Not now" answers
   neither, and the game asks again with its next offer. A certificate a secure connection was refused for

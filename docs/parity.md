@@ -113,7 +113,7 @@ logic is merged and the screen is in a pull request, the line says both.
 | Script help menu | `ui/scripts/ScriptHelp.kt` | built, not reachable (`App/Sources/Scripts/ScriptHelpMenu.swift`), as the script library |
 | Variables | `ui/scripts/VariablesScreen.kt` | logic merged (`Core/Scripts/LuaVariables.swift`); screen built, not reachable (`App/Sources/Scripts/VariablesView.swift`), as the script library |
 | Error console | `ui/errors/ErrorConsoleScreen.kt` | logic merged (`Core/Scripts/ErrorConsole.swift`); screen built, not reachable (`App/Sources/Scripts/ErrorConsoleView.swift`), as the script library |
-| Emergency stop | `ui/game/GameSheet.kt` | merged (`App/Sources/GameExtras/GameControls.swift`); its sign in the game's title missing |
+| Emergency stop | `ui/game/GameSheet.kt` | merged (`App/Sources/GameExtras/GameControls.swift`), its sign in the game's title (`App/Sources/Games/GameSwitcherTitle.swift`) |
 | Package manager: list, install from a file, remove | `ui/packages/PackagesScreen.kt` | logic merged (`Core/Scripts/Packages/`); screen built, not reachable (`App/Sources/Packages/PackagesView.swift`: nothing opens it) |
 | Mudlet's package repository | `ui/PackageRepositoryClient.kt` | logic merged (`Core/Scripts/Packages/`); screen built, not reachable (`App/Sources/Packages/PackagesView.swift`), as the package manager |
 
@@ -150,6 +150,10 @@ logic is merged and the screen is in a pull request, the line says both.
 | Feature | Android | iOS |
 |---|---|---|
 | The screen reader reads new text, scripts' speech and their `announce()`, a background game's with its name | `ui/game/Announcer.kt`, `ui/ProfileSession.kt` | logic merged (`Core/Game/SpeechEchoes.swift`); new text merged (`App/Sources/Game/GameView.swift`); scripts' speech merged (#43); `announce()` PR #188 (`Core/Game/ScriptAnnouncement.swift`) |
+| Asked on the first run with a screen reader whether to tell games | `ui/AppNavigation.kt` | merged (`App/Sources/Profiles/ScreenReaderOffer.swift`) |
+| A new connection state, and the game after a switch, said by the screen reader | `ui/game/GameScreen.kt` | merged (`App/Sources/Game/GameView.swift`, `App/Sources/Games/GameSwitcherText.swift`) |
+| "New activity in" a game behind that asks for the player, said by the screen reader | `ui/ProfileSession.kt` | merged (`App/Sources/Game/GameSession.swift`) |
+| The game title's Reconnect and Disconnect for the screen reader | `ui/game/GameTitle.kt` | merged (`App/Sources/Games/GameSwitcherTitle.swift`) |
 | First game's tour | `ui/game/GameTour.kt` | PR #74, the game screen to mark its controls and Help and about to take it again |
 | Feature callouts, shown once | `ui/FeatureCallout.kt` | rules merged (`Core/Game/CalloutRules.swift`); callouts PR #73, the game's name to wear one in the game screen |
 

@@ -16,6 +16,9 @@ struct RootView: View {
     @State private var showingGames = false
     @State private var closeRefusal: String?
     @State private var explainNotifications = false
+    /// The game shown that the player is closing, until the engine moves its front off it: the game it moves to is a
+    /// switch. The live engine closes after `close` returns, so `follow` sees the move, not `close`.
+    @State private var closingShown: String?
     @Environment(\.scenePhase) private var scenePhase
 
     var body: some View {
@@ -87,7 +90,7 @@ struct RootView: View {
     private func show(_ name: String, fromRight: Bool?) -> Bool {
         guard engine.setFront(name) else { return false }
         arrival = fromRight.map { GameArrival(name: name, fromRight: $0) }
-        showGame(name)
+        showGame(name, switching: true)
         return true
     }
 
@@ -98,16 +101,19 @@ struct RootView: View {
 
     private func close(_ name: String) -> Bool {
         do {
+            // Only a front the close moves: the engine's can differ from the game shown
+            closingShown = front == name && engine.openGames.front == name ? name : nil
             try engine.close(name)
             return true
         } catch {
+            closingShown = nil
             closeRefusal = String(describing: error)
             return false
         }
     }
 
-    private func showGame(_ name: String) {
-        front = name
+    private func showGame(_ name: String, switching: Bool = false) {
+        bringIn(name, switching: switching)
         compactColumn = .detail
         // Open another game shows the list over the game in a regular width; the game chosen goes back to the room
         columns = .automatic
@@ -116,12 +122,26 @@ struct RootView: View {
     /// Shows the game the engine has in front, which a close or the engine's own open may move, in the column shown;
     /// the list once none is open
     private func follow(_ next: String?) {
+        // Only once the closed game has gone: a close the engine refused later, or another game's open landing first,
+        // moves the front for another reason
+        let closed = closingShown.flatMap { engine.openGames.game($0) == nil ? $0 : nil }
+        closingShown = nil
         if let next {
-            front = next
+            // The game shown next after a close of the one shown is a switch, as on Android, where the screen stays
+            bringIn(next, switching: closed != nil && closed != next)
         } else {
             front = nil
             compactColumn = .sidebar
         }
+    }
+
+    /// Shows the game. In place of another, by the switcher, the title or a key, it is a switch, which its screen says
+    /// as it shows it, as Android's does, and so is the game a close of the one shown leaves in front (`follow`); a
+    /// game opened from the list or its editor is not, as Android's list is another screen than the game's. Only the
+    /// action says which: the engine's front moves for both.
+    private func bringIn(_ name: String, switching: Bool) {
+        if switching, let front, front != name { engine.game(name)?.switchedTo = true }
+        front = name
     }
 
     private func profile(_ name: String) -> Profile? {

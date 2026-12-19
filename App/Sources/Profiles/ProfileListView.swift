@@ -133,6 +133,7 @@ struct ProfileListView: View {
         .settingsScreen(isPresented: $showingSettings, settings: engine.settings)
         .aboutScreen(isPresented: $showingAbout, engine: engine)
         .focusedSceneValue(\.openAbout, { showingAbout = true })
+        .screenReaderOffer(engine: engine)
         .sheet(item: $details) { game in
             ListedGameDetail(game: game)
         }

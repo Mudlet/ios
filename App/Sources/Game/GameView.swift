@@ -19,6 +19,8 @@ struct GameView: View {
     @State private var aboutShown = false
     @State private var filesPicking = false
     @State private var selectingLines = false
+    /// The connection state VoiceOver last heard of, so it hears a change of state and not each status
+    @State private var heardConnection: ConnectionState?
     @State private var unseen = 0
     // ⌘↓ on the input line, which is outside the console's ScrollViewReader: each one scrolls to the newest
     @State private var jumpRequests = 0
@@ -93,7 +95,10 @@ struct GameView: View {
                 GameSwitcherTitle(
                     games: engine.openGames,
                     arrivingFromRight: navigation.arrival?.name == game.name ? navigation.arrival?.fromRight : nil,
-                    showGames: navigation.showGames, switchTo: navigation.show, onArrived: navigation.arrived
+                    showGames: navigation.showGames, scriptsStopped: game.scriptsStopped,
+                    reconnect: { game.reconnect(to: profile) },
+                    disconnect: game.connection == .disconnected ? nil : { game.disconnect() },
+                    switchTo: navigation.show, onArrived: navigation.arrived
                 )
             }
             ToolbarItem(placement: .primaryAction) {
@@ -200,6 +205,18 @@ struct GameView: View {
         .onAppear {
             game.readSettings()
             announceWhileVoiceOverRuns()
+            heardConnection = connectionState
+            if let text = game.appeared(state: game.statuses["connection"] == nil ? nil : connectionState) {
+                GameSession.post(text, assertive: false)
+            }
+        }
+        .onChange(of: connectionState) { _, now in
+            if let text = GameSwitcherText.connectionAnnouncement(
+                name: game.name, was: heardConnection, now: now, bannerShown: game.banner != nil)
+            {
+                GameSession.post(text, assertive: false)
+            }
+            heardConnection = now
         }
         .onChange(of: voiceOver) { announceWhileVoiceOverRuns() }
         .onChange(of: scenePhase) { announceWhileVoiceOverRuns() }
@@ -371,6 +388,12 @@ struct GameView: View {
     private func jumpToNewest(_ proxy: ScrollViewProxy) {
         scrollToNewest(proxy)
         unseen = 0
+    }
+
+    /// The game's connection as its title words it, from the game's own status rather than `OpenGames`, which would
+    /// draw the screen again for every line of every game
+    private var connectionState: ConnectionState {
+        .of(engineAttached: true, connection: game.statuses["connection"].flatMap { $0.isEmpty ? nil : $0 })
     }
 
     private func scrollToNewest(_ proxy: ScrollViewProxy) {

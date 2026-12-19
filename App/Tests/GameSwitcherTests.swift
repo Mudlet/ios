@@ -62,6 +62,66 @@ struct GameSwitcherTests {
                 == "Aardwolf, Connected")
     }
 
+    @Test func aNewKindOfConnectionStateIsSaidWithTheGamesName() {
+        #expect(
+            GameSwitcherText.connectionAnnouncement(
+                name: "Aardwolf", was: .connecting(target: "aardmud.org"), now: .connected)
+                == "Aardwolf: Connected")
+        #expect(
+            GameSwitcherText.connectionAnnouncement(name: "Aardwolf", was: .connected, now: .reconnecting)
+                == "Aardwolf: \(ConnectionState.reconnecting.words)")
+    }
+
+    @Test func whatTheGameScreenHearsIsSaid() {
+        #expect(
+            GameSwitcherText.connectionAnnouncement(name: "Aardwolf", was: .connected, now: .disconnected)
+                == "Aardwolf: Disconnected", "the player's Disconnect, which shows no banner")
+        #expect(
+            GameSwitcherText.connectionAnnouncement(
+                name: "Aardwolf", was: .connecting(target: nil), now: .failed(reason: "refused"))
+                == "Aardwolf: \(ConnectionState.failed(reason: "refused").words)")
+    }
+
+    @Test func aChangeTheBannerShowsIsLeftToTheBanner() {
+        #expect(
+            GameSwitcherText.connectionAnnouncement(
+                name: "Aardwolf", was: .connected, now: .disconnected, bannerShown: true) == nil)
+    }
+
+    @Test func eachStateIsLikeItself() {
+        let states: [ConnectionState] = [
+            .noEngine, .disconnected, .connecting(target: nil), .connected, .reconnecting, .lost, .unreachable,
+            .retrying, .failed(reason: "x"), .other(value: "x"),
+        ]
+        for state in states { #expect(state.isLike(state), "\(state)") }
+        #expect(!ConnectionState.connected.isLike(.disconnected))
+    }
+
+    @Test func theFirstStateHeardAndAChangeOfTargetOrReasonAloneAreNotSaid() {
+        #expect(GameSwitcherText.connectionAnnouncement(name: "Aardwolf", was: nil, now: .connected) == nil)
+        #expect(GameSwitcherText.connectionAnnouncement(name: "Aardwolf", was: .connected, now: .connected) == nil)
+        #expect(
+            GameSwitcherText.connectionAnnouncement(
+                name: "Aardwolf", was: .connecting(target: nil), now: .connecting(target: "aardmud.org")) == nil)
+        #expect(
+            GameSwitcherText.connectionAnnouncement(
+                name: "Aardwolf", was: .failed(reason: "refused"), now: .failed(reason: "timed out")) == nil)
+    }
+
+    @Test func theTitleSaysTheEmergencyStopHoldsTheScriptsAfterTheState() {
+        let connected = ConnectionState.connected.words
+        #expect(
+            GameSwitcherText.titleDescription(
+                name: "Aardwolf", state: connected, position: (2, 3), scriptsStopped: true, othersUnread: 5,
+                othersAttention: false)
+                == "Aardwolf, Connected, game 2 of 3, scripts stopped, 5 new lines in other games")
+        #expect(
+            GameSwitcherText.titleDescription(
+                name: "Aardwolf", state: connected, position: nil, scriptsStopped: true, othersUnread: 0,
+                othersAttention: false)
+                == "Aardwolf, Connected, scripts stopped")
+    }
+
     @Test func closingAGameFocusesTheOneAfterElseTheOneBefore() {
         let names = ["Achaea", "Aardwolf", "Imperian"]
         #expect(GameSwitcherSheet.focusAfterClosing("Achaea", in: names) == "Aardwolf")

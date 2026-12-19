@@ -1585,6 +1585,18 @@
         }
       }
     },
+    "connectionAnnounce" : {
+      "comment" : "What VoiceOver says as an open game's connection changes, such as \"Aardwolf: Connected\"; the first placeholder is the game's (profile's) name, the second its new state",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@: %2$@"
+          }
+        }
+      }
+    },
     "connectionConnected" : {
       "comment" : "An open game's connection state while the app is connected to the game",
       "extractionState" : "manual",
@@ -2449,6 +2461,18 @@
         }
       }
     },
+    "gameAttentionAnnounce" : {
+      "comment" : "What VoiceOver says when an open game behind the one shown asks for the player's attention, as a script's alert() or the game's bell does; the placeholder is that game's (profile's) name",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "New activity in %@"
+          }
+        }
+      }
+    },
     "gameBannerDropped" : {
       "comment" : "The banner under the game screen's title after the connection dropped without the player's Disconnect; %@ is the game's name. Its button is Reconnect",
       "extractionState" : "manual",
@@ -2565,6 +2589,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Disconnect"
+          }
+        }
+      }
+    },
+    "gameDisconnectFrom" : {
+      "comment" : "The game title's VoiceOver action that ends the connection to the game, or stops connecting; the placeholder is the game's (profile's) name",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Disconnect from %@"
           }
         }
       }
@@ -2929,6 +2965,18 @@
         }
       }
     },
+    "gameReconnectTo" : {
+      "comment" : "The game title's VoiceOver action that connects to the game again; the placeholder is the game's (profile's) name",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reconnect to %@"
+          }
+        }
+      }
+    },
     "gameRecordReplay" : {
       "comment" : "Desktop Mudlet's replay recording button, a switch on the game sheet",
       "extractionState" : "manual",
@@ -2961,6 +3009,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Recording. Turn it off to save the file."
+          }
+        }
+      }
+    },
+    "gameScriptsStopped" : {
+      "comment" : "Read by VoiceOver after the game title's state while the emergency stop holds the game's scripts, as desktop Mudlet's emergency stop",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "scripts stopped"
           }
         }
       }
@@ -10329,6 +10389,54 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Save"
+          }
+        }
+      }
+    },
+    "screenReaderOfferNo" : {
+      "comment" : "The answer to the first run's screen reader question that leaves games untold that a screen reader is in use",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Don't tell"
+          }
+        }
+      }
+    },
+    "screenReaderOfferText" : {
+      "comment" : "The text of the question the app asks once, on its first run with VoiceOver on, about telling games a screen reader is in use (the MTTS protocol)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Games that ask are told, and some then send text laid out for screen readers. You can change this in the settings."
+          }
+        }
+      }
+    },
+    "screenReaderOfferTitle" : {
+      "comment" : "The title of the question the app asks once, on its first run with VoiceOver on, about the setting that tells games a screen reader is in use",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tell games you use a screen reader?"
+          }
+        }
+      }
+    },
+    "screenReaderOfferYes" : {
+      "comment" : "The answer to the first run's screen reader question that turns on telling games a screen reader is in use",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tell games"
           }
         }
       }

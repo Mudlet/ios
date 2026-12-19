@@ -162,6 +162,57 @@ struct GameSessionTests {
         game.lineUpdated(4, text: "edited", runs: [], isPrompt: false, deleted: false)
         #expect(game.lines.first { $0.id == 3 }?.text == "edited")
     }
+
+    @Test func aGameBehindAskingForThePlayerIsSaidOnceUntilSeen() {
+        let games = OpenGames(appActive: true)
+        games.opened("Behind", state: .loaded)
+        games.opened("Shown", state: .loaded)
+        games.setFront("Shown")
+        let behind = GameSession(
+            name: "Behind", engine: FakeEngine(), app: AppSettings(store: MemorySettingsStore()), openGames: games)
+        var said: [String] = []
+        behind.saysAloud = { said.append($0) }
+        behind.attention(0)
+        behind.attention(0)
+        #expect(said == ["New activity in Behind"])
+        games.setFront("Behind")
+        games.setFront("Shown")
+        behind.attention(0)
+        #expect(said == ["New activity in Behind", "New activity in Behind"], "seen, so said again")
+        games.setFront("Behind")
+        games.setFront("Shown")
+        games.appActive = false
+        behind.attention(0)
+        #expect(said.count == 2, "VoiceOver says nothing in the background")
+    }
+
+    @Test func theGameInFrontAskingForThePlayerIsNotSaid() {
+        let games = OpenGames(appActive: false)
+        games.opened("Shown", state: .loaded)
+        games.setFront("Shown")
+        let shown = GameSession(
+            name: "Shown", engine: FakeEngine(), app: AppSettings(store: MemorySettingsStore()), openGames: games)
+        var said: [String] = []
+        shown.saysAloud = { said.append($0) }
+        shown.attention(0)
+        #expect(games.game("Shown")?.attention == true, "kept for when the app comes back")
+        #expect(said.isEmpty)
+    }
+
+    @Test func aSwitchToAGameSaysItsNameAndStateOnce() {
+        let game = GameSession(name: "Aardwolf", engine: FakeEngine(), app: AppSettings(store: MemorySettingsStore()))
+        #expect(game.appeared(state: .connected) == nil, "shown with no switch, as on opening it or coming back to it")
+        game.switchedTo = true
+        #expect(game.appeared(state: .connected) == "Aardwolf, Connected")
+        #expect(game.appeared(state: .connected) == nil, "said once")
+    }
+
+    @Test func aSwitchToAGameWhoseStateIsNotKnownYetSaysNothing() {
+        let game = GameSession(name: "Aardwolf", engine: FakeEngine(), app: AppSettings(store: MemorySettingsStore()))
+        game.switchedTo = true
+        #expect(game.appeared(state: nil) == nil)
+        #expect(game.appeared(state: .connected) == nil, "the switch was the one before")
+    }
 }
 
 struct InputLineKeyTests {
