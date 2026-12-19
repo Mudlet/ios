@@ -108,7 +108,7 @@ public struct TelnetLink: Sendable, Hashable, CustomStringConvertible {
             guard let decoded = percentDecode(String(userInfo.prefix { $0 != ":" })) else { return nil }
             login = decoded
         }
-        guard login.utf16.count <= maxLogin, !login.unicodeScalars.contains(where: isControl) else { return nil }
+        guard login.utf16.count <= maxLogin, !login.unicodeScalars.contains(where: isUnseenInALogin) else { return nil }
         let hostPort = at.map { String(authority[authority.index(after: $0)...]) } ?? authority
 
         let ipv6 = hostPort.hasPrefix("[")
@@ -152,8 +152,13 @@ public struct TelnetLink: Sendable, Hashable, CustomStringConvertible {
         return TelnetLink(host: host, port: port, tls: tls, login: login)
     }
 
-    private static func isControl(_ scalar: Unicode.Scalar) -> Bool {
-        scalar.properties.generalCategory == .control
+    // A format character (U+202E, U+200B) shows as nothing, or turns the text round it: the login would differ from
+    // what the player reads in the editor
+    private static func isUnseenInALogin(_ scalar: Unicode.Scalar) -> Bool {
+        switch scalar.properties.generalCategory {
+        case .control, .format, .lineSeparator, .paragraphSeparator: true
+        default: false
+        }
     }
 
     // As Java's isWhitespace, isISOControl and isSpaceChar together, which Android refuses a link for

@@ -149,6 +149,14 @@ struct TelnetLinkTests {
         refused("telnet://hero%4@achaea.com")
         refused("telnet://hero%@achaea.com")
         refused("telnet://%C3%28@achaea.com")
+        // Invisible, they would make the login differ from what the player reads, or turn the text round it
+        refused("telnet://her%E2%80%AEo@achaea.com")
+        refused("telnet://her%E2%80%8Eo@achaea.com")
+        refused("telnet://her%E2%80%8Bo@achaea.com")
+        refused("telnet://her%EF%BB%BFo@achaea.com")
+        refused("telnet://her%E2%80%A8o@achaea.com")
+        refused("telnet://her%E2%80%A9o@achaea.com")
+        refused("telnet://her%C2%85o@achaea.com")
         refused("telnet://" + String(repeating: "h", count: 257) + "@achaea.com")
         refused("telnet://achaea.com/" + String(repeating: "x", count: 2048))
     }
