@@ -20,4 +20,10 @@ import Testing
             resting: SeeThrough.jumpResting)
         #expect(alpha == 1)
     }
+
+    @Test func thePadOverTheTextLetsALittleMoreThroughThanTheJumpButtonAsOnAndroid() {
+        // Android's PAD_OVER_TEXT_RESTING_ALPHA
+        #expect(SeeThrough.padResting == 0.55)
+        #expect(SeeThrough.padResting < SeeThrough.jumpResting)
+    }
 }
