@@ -34,6 +34,19 @@ func runLiveEngineSmoke(host hostName: String, port: Int, configDir: String, rep
     answering.control = control
     say("engine started on its own thread")
 
+    // What the engine tells of itself as it starts, through the bridge to the app's IEngineHost on the main actor
+    func engineStatus(_ key: String) -> String? {
+        host.events.reversed().lazy.compactMap { event -> String? in
+            if case let .engineStatus(eventKey, value) = event, eventKey == key { return value }
+            return nil
+        }.first
+    }
+    check(wait(seconds: 30) { engineStatus("platform") != nil }, "the engine's statuses arrived")
+    check(engineStatus("engineKind") == "libmudlet", "engineKind: \(engineStatus("engineKind") ?? "none")")
+    // Mudlet's own files go in mudlet/ there, as on Android
+    check(engineStatus("configDir") == configDir + "/mudlet", "configDir: \(engineStatus("configDir") ?? "none")")
+    check(engineStatus("platform") == "offscreen", "platform: \(engineStatus("platform") ?? "none")")
+
     // What takes a profile's requests before any profile opens
     if let idle = control.defaultSession() {
         check(idle === control.defaultSession(), "defaultSession() is the same session each time")
