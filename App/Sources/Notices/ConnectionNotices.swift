@@ -8,22 +8,23 @@ struct ToastNotice: ViewModifier {
 
     func body(content: Content) -> some View {
         content
+            // The toast spans the screen the modifier is on, however narrow what is in it
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
             .overlay(alignment: .bottom) {
                 if let message {
-                    HStack(alignment: .firstTextBaseline) {
-                        Text(verbatim: message)
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                        Button {
-                            self.message = nil
-                        } label: {
-                            Text(.noticeClose)
-                        }
+                    ViewThatFits(in: .horizontal) {
+                        HStack(alignment: .firstTextBaseline) { parts(message) }
+                        VStack(alignment: .leading) { parts(message) }
                     }
                     .padding()
-                    .background(Color(.secondarySystemBackground), in: RoundedRectangle(cornerRadius: 12))
-                    .shadow(radius: 4)
-                    .padding()
+                    // The shadow is the toast's, not its text's
+                    .background {
+                        RoundedRectangle(cornerRadius: 12)
+                            .fill(Color(.secondarySystemBackground))
+                            .shadow(radius: 4)
+                    }
                     .frame(maxWidth: 560)
+                    .padding()
                     .accessibilityElement(children: .contain)
                     .accessibilityIdentifier("toast")
                     .task(id: message) {
@@ -34,6 +35,17 @@ struct ToastNotice: ViewModifier {
                     }
                 }
             }
+    }
+
+    @ViewBuilder private func parts(_ message: String) -> some View {
+        Text(verbatim: message)
+            .fixedSize(horizontal: false, vertical: true)
+            .frame(maxWidth: .infinity, alignment: .leading)
+        Button {
+            self.message = nil
+        } label: {
+            Text(.noticeClose)
+        }
     }
 }
 
