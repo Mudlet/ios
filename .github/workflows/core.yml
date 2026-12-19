@@ -9,9 +9,11 @@ on:
     paths: ["Packages/MudletCore/**", ".github/workflows/core.yml"]
   workflow_dispatch:
 
+# A pull request's newer push cancels its older run. On main a run once started finishes, as it is main's only macOS
+# check: a newer push, or a run by hand on main, waits, replacing any older one still waiting
 concurrency:
   group: core-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
   contents: read

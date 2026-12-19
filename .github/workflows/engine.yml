@@ -21,9 +21,10 @@ on:
       - 'Engine/**'
       - 'scripts/**'
       # engine-linux builds MudletCore's sources with the engine (Engine/CMakeLists.txt), at the dependencies its
-      # Package.resolved pins, so a pull request that breaks that build fails here. Not on main's pushes: there only the
-      # macOS package job builds MudletCore, and the nightly runs it rather than every push to main holding the macOS
-      # runners
+      # Package.resolved pins, so a pull request that breaks that build fails here. Not on main's pushes, where every
+      # MudletCore change would hold the macOS runners with the engine's jobs too: the nightly builds main's. It builds
+      # against Mudlet's latest development, so a failure inside Mudlet's own build is upstream's, which the nightly
+      # shows too, not the pull request's
       - 'Packages/MudletCore/**'
       - '.github/workflows/engine.yml'
   schedule:
