@@ -28,10 +28,13 @@ public enum LiveRegion: Sendable, Hashable {
 }
 
 extension LabelInfo.AccessibleValue {
-    /// How far value is from min to max, as a whole percentage, as a screen reader says it; 0 for an empty range
+    /// How far value is from min to max, as a whole percentage, as a screen reader says it, from 0 to 100; 0 for an
+    /// empty or unbounded range or a value that is no number. A script can give setLabelAccessibleValue any numbers,
+    /// which Android refuses outside a finite range, and converting an infinite or NaN Double to Int stops the app
     public var percent: Int {
-        guard max > min else { return 0 }
-        return Int(((value - min) / (max - min) * 100).rounded())
+        let range = max - min
+        guard range > 0, range.isFinite, value.isFinite else { return 0 }
+        return Int((Swift.min(Swift.max((value - min) / range, 0), 1) * 100).rounded())
     }
 }
 

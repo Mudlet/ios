@@ -109,4 +109,17 @@ import Testing
         #expect(FontKind.of("Dancing Script") == .cursive)
         #expect(FontKind.of("Papyrus") == nil)
     }
+
+    @Test func whatAScriptGivesAsAnAccessibleValueNeverStopsTheApp() {
+        typealias Value = LabelInfo.AccessibleValue
+        // setLabelAccessibleValue takes any numbers a script has: Android refuses those outside a finite range
+        #expect(Value(value: .infinity, min: 0, max: 100).percent == 0)
+        #expect(Value(value: .nan, min: 0, max: 100).percent == 0)
+        #expect(Value(value: 0, min: 0, max: .infinity).percent == 0)
+        #expect(Value(value: 0, min: -1e300, max: 1e300).percent == 50)
+        #expect(Value(value: 0, min: -1e308, max: 1e308).percent == 0)
+        #expect(Value(value: 1e30, min: 0, max: 100).percent == 100)
+        #expect(Value(value: -5, min: 0, max: 100).percent == 0)
+        #expect(Value(value: 33.4, min: 0, max: 100).percent == 33)
+    }
 }
