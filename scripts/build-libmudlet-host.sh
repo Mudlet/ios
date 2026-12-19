@@ -27,4 +27,4 @@ cmake -S "$src" -B "$build" -G Ninja \
     -DUSE_3DMAPPER=OFF -DWITH_SENTRY=OFF \
     -DUSE_BUILTIN_MUDLET_LUA=ON -DUSE_BUNDLED_LUA_MODULES=ON
 cmake --build "$build" -j "${JOBS:-2}" --target mudlet_core mudlet_headless
-"$here/export-libmudlet.py" "$build" "$qt_host" "$out"
+"$here/export-libmudlet.py" --host "$build" "$qt_host" "$out"

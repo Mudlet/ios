@@ -16,21 +16,29 @@ Qt6:: targets, found by the file with find_package(), and Qt's plugins and their
 own Qt link to choose. The target carries none of Mudlet's compile definitions, so an app sees nothing of Mudlet but
 THeadlessSession's public API.
 
-usage: export-libmudlet.py --query <build-dir>          before the configure: asks the file API for the codemodel
-       export-libmudlet.py <build-dir> <qt-dir> <out>   after the build: stages libmudlet into <out>
+usage: export-libmudlet.py --query <build-dir>                   before the configure: asks the file API for the
+                                                                 codemodel
+       export-libmudlet.py [--host] <build-dir> <qt-dir> <out>   after the build: stages libmudlet into <out>, which is
+                                                                 new, empty or an earlier staging, and replaced whole;
+                                                                 --host lets it link the host's shared libraries,
+                                                                 which an iOS build must not
 """
 import json
 import os
 import re
+import shlex
 import shutil
 import sys
 
 CLIENT = "client-mudlet-ios"
 RUNNER = "mudlet_headless_executable"
-QT_FRAMEWORK = re.compile(r"/Qt([A-Za-z0-9]+)\.framework/Qt\1$")
+# iOS's frameworks are shallow; a Mac's resolve into Versions/A
+QT_FRAMEWORK = re.compile(r"/Qt([A-Za-z0-9]+)\.framework/(?:Versions/[^/]+/)?Qt\1$")
 # A shared Qt's, as a Linux host build links
 QT_SHARED = re.compile(r"/libQt6([A-Za-z0-9]+)\.so(?:\.[0-9.]+)?$")
 LOCAL_INCLUDE = re.compile(r'^\s*#\s*include\s+"([^"]+)"', re.M)
+# The first line of every libmudlet.cmake this writes, which marks <out> as a folder it may delete
+HEADER = "# Written by Mudlet/ios's scripts/export-libmudlet.py"
 
 
 def fail(message):
@@ -71,7 +79,8 @@ def link_items(target):
     for fragment in target.get("link", {}).get("commandFragments", []):
         if fragment.get("role") != "libraries":
             continue
-        tokens = fragment["fragment"].split()
+        # CMake quotes a path with a space in it for the shell
+        tokens = shlex.split(fragment["fragment"])
         i = 0
         while i < len(tokens):
             if tokens[i] == "-framework" and i + 1 < len(tokens):
@@ -102,13 +111,28 @@ def header_closure(src, first):
     return seen
 
 
-def export(build, qt, out):
+def export(build, qt, out, host):
     paths, target = runner_target(build)
+    # As the libraries' paths are: a build reached through a link (/tmp on a Mac) would pass its own for the system's
+    build = os.path.realpath(build)
     source = os.path.join(build, paths["source"])
     qt = os.path.realpath(qt)
     libs = os.path.join(out, "lib")
+    if os.path.isdir(out) and os.listdir(out):
+        try:
+            with open(os.path.join(out, "libmudlet.cmake")) as f:
+                staged = f.readline().startswith(HEADER)
+        except OSError:
+            staged = False
+        if not staged:
+            fail(f"{out} is not a libmudlet staging and is not empty, so it is left as it is: give a new or empty <out>, "
+                 "or delete it yourself if it is what is left of a staging that failed")
     shutil.rmtree(out, ignore_errors=True)
     os.makedirs(libs)
+    # Until the real one replaces it, so that a staging that fails can be staged over again, and is not linked
+    with open(os.path.join(out, "libmudlet.cmake"), "w") as f:
+        f.write(f"{HEADER}; staging did not finish\n")
+        f.write('message(FATAL_ERROR "libmudlet in ${CMAKE_CURRENT_LIST_DIR} was not staged to the end")\n')
 
     items, qt_modules, copied = [], [], {}
     for item in link_items(target):
@@ -128,7 +152,8 @@ def export(build, qt, out):
         if item.startswith("-"):
             items.append(item)
             continue
-        path = os.path.realpath(item if os.path.isabs(item) else os.path.join(build, item))
+        given = os.path.abspath(item if os.path.isabs(item) else os.path.join(build, item))
+        path = os.path.realpath(given)
         if path.startswith(qt + os.sep):
             module = QT_FRAMEWORK.search(path) or QT_SHARED.search(path)
             if module and module.group(1) not in qt_modules:
@@ -140,9 +165,11 @@ def export(build, qt, out):
             name = os.path.basename(path)[: -len(".tbd")]
             items.append("-l" + (name[3:] if name.startswith("lib") else name))
             continue
-        if re.search(r"\.so(\.[0-9.]+)?$", path) and not path.startswith(build + os.sep):
-            # A library of the host's system, as a Linux build takes QtKeychain from its distribution
-            items.append(path)
+        in_build = any(p.startswith(build + os.sep) for p in (path, os.path.realpath(os.path.dirname(given))))
+        if host and re.search(r"\.(so(\.[0-9.]+)?|dylib)$", path) and not in_build:
+            # A library of the host's system, as a Linux build takes QtKeychain from its distribution. As the link line
+            # names it: the file a link resolves to carries the full version, which the system's next update replaces.
+            items.append(given)
             continue
         if not path.endswith(".a"):
             fail(f"{RUNNER}'s link line has {item}, which is neither a static library, a Qt one nor a linker flag")
@@ -164,8 +191,7 @@ def export(build, qt, out):
         shutil.copy2(os.path.join(src, rel), os.path.join(out, "include", rel))
 
     with open(os.path.join(out, "libmudlet.cmake"), "w") as f:
-        f.write("# Written by Mudlet/ios's scripts/export-libmudlet.py from the link line of Mudlet's mudlet-headless "
-                "runner; do not edit\n")
+        f.write(f"{HEADER} from the link line of Mudlet's mudlet-headless runner; do not edit\n")
         f.write("set(_libmudlet_dir \"${CMAKE_CURRENT_LIST_DIR}\")\n")
         f.write(f"find_package(Qt6 REQUIRED COMPONENTS {' '.join(qt_modules)})\n")
         f.write("if(NOT TARGET libmudlet::headless)\n")
@@ -184,10 +210,10 @@ def main():
     args = sys.argv[1:]
     if len(args) == 2 and args[0] == "--query":
         query(os.path.abspath(args[1]))
-    elif len(args) == 3:
-        export(os.path.abspath(args[0]), args[1], os.path.abspath(args[2]))
+    elif len(args) in (3, 4) and args[:-3] in ([], ["--host"]):
+        export(os.path.abspath(args[-3]), args[-2], os.path.abspath(args[-1]), host=len(args) == 4)
     else:
-        fail("usage: export-libmudlet.py --query <build-dir> | <build-dir> <qt-dir> <out>")
+        fail("usage: export-libmudlet.py --query <build-dir> | [--host] <build-dir> <qt-dir> <out>")
 
 
 if __name__ == "__main__":
