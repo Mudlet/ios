@@ -755,7 +755,8 @@ copy draws once more after a change at which one missed what another found.
   for its room and the room card stay over the map's bottom (docs/divergences.md, "A script's small mapper"). While
   the console's search or the app's map in front is up, Escape is theirs, and neither the panel nor the exit's Cancel
   takes it (`escapeTaken`); a mapper's page of the dock takes no key while the app's map is in front of it
-  (`appMapInFront`). A mapper that is a page of the dock fills the pane under the map's own search and buttons;
+  (`appMapInFront`). A mapper that is a page of the dock fills the pane under the map's own search and buttons, with no
+  map files menu, transfers or offer, which are the app's map's, as on Android;
   any other is drawn where it is, under its panel.
 - `MapDownloadState` and `MapFileRun` are the map's download and its map files for SwiftUI, as `AppMapClient`'s
   download and `MapFileClient` are on Android

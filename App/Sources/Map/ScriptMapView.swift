@@ -23,7 +23,7 @@ struct ScriptMapView: View {
             if let corner {
                 cornered(corner)
             } else if page {
-                MapScreen(model: model)
+                MapScreen(model: model, transfers: false)
                     // Two owners of a key command leave which one runs to chance
                     .disabled(appMapInFront)
                     .frame(width: rect.width, height: rect.height)
