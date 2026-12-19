@@ -1,3 +1,4 @@
+import Foundation
 import MudletCore
 import MudletCoreTesting
 import Testing
@@ -152,6 +153,17 @@ struct AppEngineTests {
         store.setDecided(profile: "Fake")
         try engine.delete("Fake")
         #expect(!store.decided(profile: "Fake"), "a profile added again by that name is offered its game's map again")
+    }
+
+    @Test func deletingAProfileForgetsThePackagesItShowedAnyway() throws {
+        let engine = try makeEngine()
+        let name = "Deleted \(UUID().uuidString)"
+        try engine.save(Profile(name: name, host: "fake.example"), password: nil)
+        PackageInterfacePreferences().setShownAnyway(["GUI"], profile: name)
+        try engine.delete(name)
+        #expect(
+            PackageInterfacePreferences().shownAnyway(profile: name).isEmpty,
+            "a profile added again by that name shows none")
     }
 
     @Test func forgettingAPasswordOnSaveRemovesIt() throws {
