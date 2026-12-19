@@ -13652,7 +13652,7 @@
       }
     },
     "scriptsTitle" : {
-      "comment" : "The title of the script library, which lists a game's triggers, aliases, scripts, timers, keys and buttons",
+      "comment" : "The title of the script library, which lists a game's triggers, aliases, scripts, timers, keys and buttons, and the Game menu's item that opens it",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
