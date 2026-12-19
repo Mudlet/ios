@@ -1,4 +1,5 @@
 import MudletCore
+import OSLog
 import SwiftUI
 import UIKit
 
@@ -9,9 +10,16 @@ struct BoundKeys<Content: View>: View {
     let game: GameSession
     @ViewBuilder var content: Content
 
+    private static let log = Logger(subsystem: "org.mudlet.mudlet", category: "BoundKeys")
+
     var body: some View {
         BoundKeysHost(commands: BoundKeyCommand.all(game.keyBindings), content: AnyView(content)) { command in
-            _ = try? game.engine.pressKey(command.binding.key, modifiers: command.binding.modifiers, text: command.text)
+            do {
+                _ = try game.engine.pressKey(
+                    command.binding.key, modifiers: command.binding.modifiers, text: command.text)
+            } catch {
+                Self.log.notice("the engine refused a bound key: \(error.reason, privacy: .private)")
+            }
         }
     }
 }
