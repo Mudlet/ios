@@ -142,6 +142,17 @@ import Testing
         #expect(frontend.lineTexts.contains("Welcome back."))
     }
 
+    @Test func aLineSentAtTheHiddenPromptEndsTheHiding() {
+        engine.connectTo(host: "h", port: 23, tls: nil)
+        engine.send("ann")
+        frontend.removeAll()
+        engine.send("secret")
+        #expect(frontend.events.contains(.hiddenInput(false)))
+        #expect(frontend.lineTexts.contains("Welcome back."))
+        engine.dismissHidden()
+        #expect(frontend.statuses["sendError"] == "input is not hidden")
+    }
+
     @Test func errorsKeepCountingAfterAClear() {
         engine.addError("a")
         engine.clearErrorConsole()

@@ -160,9 +160,13 @@ public final class FakeEngine: IEngine {
             frontend?.history(historyLines)
         }
         emitLine(FakeText(line, fg: echoColor), isPrompt: false)
-        // With the password prompt's hiding dismissed, the line goes to the game as it is, which takes it as the password
+        // At the password prompt the game takes any line as the password, which ends its hiding as sendHidden's does
         if login == .password {
             login = .playing
+            if hidden {
+                hidden = false
+                frontend?.hiddenInput(false)
+            }
             play(game.afterPassword)
             return
         }
