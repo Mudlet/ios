@@ -180,10 +180,10 @@ extension String {
         return String(out)
     }
 
-    /// Java's Character.isLowerCase, isUpperCase or isTitleCase
+    /// Android's Character.isLowerCase, isUpperCase or isTitleCase, which are ICU's u_islower, u_isupper and u_istitle:
+    /// the general categories alone, not Unicode's Lowercase and Uppercase, which take in more (U+0345, ª, ʰ)
     private static func isCasedAsJava(_ scalar: Unicode.Scalar) -> Bool {
-        scalar.properties.isLowercase || scalar.properties.isUppercase
-            || scalar.properties.generalCategory == .titlecaseLetter
+        [.lowercaseLetter, .uppercaseLetter, .titlecaseLetter].contains(scalar.properties.generalCategory)
     }
 
     /// CaseMapper.isFinalSigma: a cased character just before, and none just after

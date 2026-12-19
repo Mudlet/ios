@@ -128,6 +128,8 @@ final class CommandSuggesterTests {
         // CaseMapper looks at the characters either side alone; with İ in the text, ICU skips the case-ignorable "."
         #expect("ΑΣ.Β".lowercasedAsJava == "ας.β")
         #expect("Α.Σ".lowercasedAsJava == "α.σ")
+        // By general category, as Android's Character.isLowerCase: U+0345 is a mark, though Unicode calls it lower case
+        #expect("ΑΣ\u{0345}".lowercasedAsJava == "ας\u{0345}")
         #expect("İ Α.Σ".lowercasedAsJava == "i\u{0307} α.ς")
         #expect(CommandSuggester.normalizeLine("ΟΔΟΣ προς τον Βορρά.") == "οδος προς τον *.")
         let words = OutputWords(window: 10)
