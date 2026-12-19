@@ -39,6 +39,10 @@ struct ScriptMapView: View {
             }
         }
         .accessibilityElement(children: .contain)
+        // An exit waiting for its room is the edited map's: a tap on the map viewed only shows a room
+        .onChange(of: model.frame?.viewOnly) { _, viewOnly in
+            if viewOnly != false { model.rooms.pickExitRoom(nil) }
+        }
     }
 
     private func cornered(_ corner: MapCorner) -> some View {
@@ -97,6 +101,7 @@ struct AskForMap: ViewModifier {
                     .onAppear { model.ask(size: geometry.size, scale: displayScale) }
                     .onChange(of: geometry.size) { _, size in model.ask(size: size, scale: displayScale) }
                     .onChange(of: displayScale) { _, scale in model.ask(size: geometry.size, scale: scale) }
+                    .onChange(of: model.windowSize) { _, _ in model.ask(size: geometry.size, scale: displayScale) }
             }
         }
     }
@@ -146,6 +151,9 @@ struct MapPanel: View {
             if let refusal = model.refusal {
                 Text(.mapRefused(refusal))
                     .font(.footnote)
+            }
+            if let exit = model.rooms.linking, model.frame?.viewOnly == false {
+                ExitLinkBanner(exit: exit, model: model)
             }
             if let room = model.rooms.room {
                 RoomCard(room: room, model: model)

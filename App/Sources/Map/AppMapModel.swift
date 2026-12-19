@@ -115,25 +115,28 @@ final class AppMapModel {
     /// changes. The app's map is drawn at that size, none stopping it; the mapper window's at its own (windowSize), as
     /// sharp as it is shown there, with its rooms laid out in points, as the app's map's are.
     func ask(size: CGSize, scale: CGFloat) {
+        let wanted: Size
+        let within: Double
         if target == .mapper {
             let fit = MapFit(
                 frameW: windowSize.width, frameH: windowSize.height, box: PxRect(0, 0, size.width, size.height))
-            let density = min(max(Double(scale), 1), EngineLimits.maxAppMapScale)
-            // In hundredths, down, so a box a fraction of a point larger asks for no new map
-            let render = min(max((fit.scale * Double(scale) * 100).rounded(.down) / 100, 1), EngineLimits.maxMapScale)
-            let key = Size(width: Int(render * 100), height: Int(density * 100))
             if fit.scale <= 0 { return }
-            if let asked, asked.size == key { return }
-            asked = (key, density)
-            run { () throws(EngineRefusal) in try engine.setMapScale(render, density: density) }
-            return
+            within = min(max(Double(scale), 1), EngineLimits.maxAppMapScale)
+            // In hundredths, down, so a box a fraction of a point larger asks for no new map; kept as the size asked for
+            let render = min(max((fit.scale * Double(scale) * 100).rounded(.down) / 100, 1), EngineLimits.maxMapScale)
+            wanted = Size(width: Int(render * 100), height: 0)
+        } else {
+            wanted = Size(width: Int(size.width.rounded(.down)), height: Int(size.height.rounded(.down)))
+            within = min(max(Double(scale), 1), EngineLimits.maxAppMapScale)
         }
-        let wanted = Size(width: Int(size.width.rounded(.down)), height: Int(size.height.rounded(.down)))
-        let within = min(max(Double(scale), 1), EngineLimits.maxAppMapScale)
         if let asked, asked.size == wanted, asked.scale == within { return }
         // A refused size is asked for again the next time the view asks, as the engine took none
         let sent = run(repeating: true) { () throws(EngineRefusal) in
-            try engine.setAppMapSize(wanted.isEmpty ? .zero : wanted, scale: within)
+            if target == .mapper {
+                try engine.setMapScale(Double(wanted.width) / 100, density: within)
+            } else {
+                try engine.setAppMapSize(wanted.isEmpty ? .zero : wanted, scale: within)
+            }
         }
         asked = sent ? (wanted, within) : nil
         if sent, refusalIsSize { refusal = nil }
