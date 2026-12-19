@@ -1052,3 +1052,28 @@ Foundation on Linux has no IDNA, so `IDNA` holds the part a host needs: nameprep
 characters (not its bidi rule), RFC 3492's Punycode, and the letter-digit-hyphen and length rules. An IPv6 link matches
 a profile at the same address however it is written, and names a new one with "-" for its ":". Opening a link, on the
 game screen or the profile list, is not wired yet.
+
+## A script's requests
+
+What a script asks of the device, in `App/Sources/ScriptRequests`, as Android's `ui/game/ScriptRequests.kt`:
+
+- **The clipboard** (`ScriptClipboard`): `getClipboardText()` and `setClipboardText()` use `UIPasteboard` on the main
+  actor, where `IEngineHost` is called. iOS may ask the player whether the app may paste; a read gives empty if they
+  say no, and `hasStrings` is checked first so an empty clipboard asks nothing.
+- **A file** (`ScriptFileRequests`): the engine asks with `IEngineHost.filePick(id:folder:title:location:)` and goes
+  on; the app answers later with `IEngineControl.answerFilePick(id:path:)`. `ask` holds the pick, which the game
+  screen's `.scriptFileRequests(_:)` shows as a prompt with the script's title, then `.fileImporter`; once wired,
+  `ask` replaces `AppEngine`'s `filePick`, which answers "" at once. The file is copied inside its security-scoped
+  access with `ScriptFiles` into `location`, which must be within the app's Application Support, the engine's
+  `AppDataLocation`; the answer is its path, or "" for a cancel or a failed copy, which an alert tells the player of.
+  Each answer is given synchronously from the prompt's button or the picker's own callback, the copy included, never
+  after an `await` or from a `Task`: a pick asked during a main-thread call into the engine holds that call, which
+  runs the main run loop nested, where a job queued for the main actor may never run ("Host requests"). A folder is
+  answered "" at once. A newer pick replaces a pending one, which is answered "". The prompt waits while the alert
+  that a file could not be copied shows, as a view shows one alert at a time. `drop()` ends a pick unanswered when
+  the engine stops, as the engine ends its own with "".
+- **A web page** (`ScriptWebPageOpener`): `ScriptWebPages` decides, with `UIApplication.open` as the opener while the
+  scene is active and a game screen has `.opensScriptWebPages()`. Its `scenePhase` coming back to active calls
+  `resumed()`; a screen appearing does not. `UIApplication.open` says only later whether the page opened, so the
+  script gets true once the page is handed over, and a page iOS could not open gives the turn back
+  (`docs/divergences.md`, "A script's file dialog and web pages").

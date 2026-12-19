@@ -82,7 +82,7 @@ logic is merged and the screen is in a pull request, the line says both.
 | Button bars | `ui/game/ScriptButtonBars.kt` | logic merged (`Core/Buttons/ButtonBarLayout.swift`, `Core/Labels/ButtonStyle.swift`); screen merged (`App/Sources/ScriptWindows/ButtonBarsView.swift`) |
 | The commands packages add | `ui/game/ScriptCommands.kt` | merged (`App/Sources/ScriptWindows/CommandsMenu.swift`) |
 | Packages' interfaces for larger screens, hidden on a phone | `:protocol` `PackageUi.kt` | logic merged (`Core/Scripts/Windows/PackageInterfaces.swift`); shown anyway PR #121 |
-| A script's requests: file dialog, web page, clipboard | `ui/game/ScriptRequests.kt` | file copy merged (`Core/Game/ScriptFiles.swift`); clipboard, file prompt and web pages PR #113 |
+| A script's requests: file dialog, web page, clipboard | `ui/game/ScriptRequests.kt` | file copy merged (`Core/Game/ScriptFiles.swift`); web page rules merged (`Core/Game/ScriptWebPages.swift`); the app's clipboard, file prompt and page opener in PR #113 (`App/Sources/ScriptRequests/`), not yet wired to the engine |
 | Sound and the Sound button | `ui/game/SoundButton.kt` | button's logic merged (`Core/Input/SoundButton.swift`); button PR #34; playing PR #62 |
 | Tabletop posture of a foldable | `ui/game/TabletopFold.kt` | not on iOS: no foldable iPhone or iPad |
 

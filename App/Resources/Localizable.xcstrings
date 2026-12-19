@@ -5329,6 +5329,66 @@
         }
       }
     },
+    "scriptFileCancel" : {
+      "comment" : "Button of the prompt a game's script asks for a file with, which gives the script no file",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cancel"
+          }
+        }
+      }
+    },
+    "scriptFileChoose" : {
+      "comment" : "Button of the prompt a game's script asks for a file with, which opens the system's file picker",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choose a file"
+          }
+        }
+      }
+    },
+    "scriptFileNotCopied" : {
+      "comment" : "Alert shown when the file chosen for a game's script could not be copied into the game's folder; the script is told no file was chosen",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The file could not be copied for the game"
+          }
+        }
+      }
+    },
+    "scriptFileText" : {
+      "comment" : "Text of the prompt a game's script asks for a file with: the file chosen is copied into the game's folder, where the script reads it",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choose a file to give the game's script a copy of. Cancel gives it none."
+          }
+        }
+      }
+    },
+    "scriptFileTitle" : {
+      "comment" : "Title of the prompt shown when a game's script asks the player for a file (invokeFileDialog()); the script's own title, if it gave one, is shown above scriptFileText",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The game asks for a file"
+          }
+        }
+      }
+    },
     "scriptsAdd" : {
       "comment" : "Adds the new script item or folder named in the field",
       "extractionState" : "manual",
