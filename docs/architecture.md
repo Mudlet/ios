@@ -641,7 +641,8 @@ smaller controls do apart from their screens, ported from Android's `ui/game/` (
 - `GameShortcuts` is the game screen's keyboard shortcuts and the list the system shows of them, Android's
   `KeyboardShortcuts` with desktop Mudlet's macOS keys in place of its Alt ones (`mudlet.cpp`: Command where Qt's
   Control is, Control+Tab between games, Command and a digit to a game), as an iPad's keyboard is a Mac's and Option
-  types there. A key the front game's caret key takes is listed as the caret's alone.
+  types there; but not desktop's ⌘M and ⌘W, which iPadOS 26's menu bar keeps for Minimize and Close Window. A key the
+  front game's caret key takes is listed as the caret's alone.
 - `GameSwipe` is what a drag on the game title decides: how far the game slides, the rubber band toward a side with
   no game, and whether a release or a fling switches; the app animates it.
 

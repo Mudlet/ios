@@ -1,12 +1,13 @@
 /// What a keyboard shortcut on the game screen does.
 public enum GameShortcut: Sendable, Hashable, CaseIterable {
-    case scripts, settings, map, games, disconnect, reconnect, close
+    case scripts, settings, games, disconnect, reconnect
     case search, history, nextGame, previousGame, complete, earlierCommand, laterCommand, caret
 }
 
 /// The game screen's keyboard shortcuts (Android's `ui/game/KeyboardShortcuts`). The main window's are desktop Mudlet's
 /// on macOS (`mudlet.cpp`), where Qt's Control is Command, not Android's Alt ones: an iPad's keyboard is a Mac's, and
-/// Option with a letter types there. As a QShortcut on the desktop, each beats a key binding on the same key.
+/// Option with a letter types there. As a QShortcut on the desktop, each beats a key binding on the same key. Desktop's
+/// ⌘M (the map) and ⌘W (close the game) are left out: iPadOS 26's menu bar has them for Minimize and Close Window.
 public enum GameShortcuts {
     public struct Shortcut: Sendable, Hashable {
         public let action: GameShortcut
@@ -26,11 +27,9 @@ public enum GameShortcuts {
     private static let main: [Shortcut] = [
         Shortcut(action: .scripts, usage: letter("e"), held: [.command]),
         Shortcut(action: .settings, usage: letter("p"), held: [.command]),
-        Shortcut(action: .map, usage: letter("m"), held: [.command]),
         Shortcut(action: .games, usage: letter("c"), held: [.command, .alt]),
         Shortcut(action: .disconnect, usage: letter("d"), held: [.command]),
         Shortcut(action: .reconnect, usage: letter("r"), held: [.command]),
-        Shortcut(action: .close, usage: letter("w"), held: [.command]),
     ]
 
     /// Which of the main window's shortcuts the key `usage` with exactly `held` is.

@@ -13,11 +13,19 @@ import Testing
         // mudlet.cpp's Q_OS_MACOS sequences, where Qt's CTRL is Command
         #expect(GameShortcuts.desktop(usage: letter("e"), held: [.command]) == .scripts)
         #expect(GameShortcuts.desktop(usage: letter("p"), held: [.command]) == .settings)
-        #expect(GameShortcuts.desktop(usage: letter("m"), held: [.command]) == .map)
         #expect(GameShortcuts.desktop(usage: letter("c"), held: [.command, .alt]) == .games)
         #expect(GameShortcuts.desktop(usage: letter("d"), held: [.command]) == .disconnect)
         #expect(GameShortcuts.desktop(usage: letter("r"), held: [.command]) == .reconnect)
-        #expect(GameShortcuts.desktop(usage: letter("w"), held: [.command]) == .close)
+    }
+
+    @Test func iPadOSKeepsCommandMAndCommandW() {
+        // iPadOS 26's menu bar has them for Minimize and Close Window; the map and closing a game are in the game menu
+        #expect(GameShortcuts.desktop(usage: letter("m"), held: [.command]) == nil)
+        #expect(GameShortcuts.desktop(usage: letter("w"), held: [.command]) == nil)
+        for caretKey in CaretKey.allCases {
+            let keys = GameShortcuts.list(caretKey: caretKey).filter { $0.held == [.command] }.map(\.usage)
+            #expect(!keys.contains(letter("m")) && !keys.contains(letter("w")))
+        }
     }
 
     @Test func onlyTheExactKeysHeldTakeAShortcut() {
@@ -49,7 +57,7 @@ import Testing
     @Test func theListHasEachShortcutOnceInAndroidsOrder() {
         #expect(
             actions(.none) == [
-                .scripts, .settings, .map, .games, .disconnect, .reconnect, .close, .search, .history, .nextGame,
+                .scripts, .settings, .games, .disconnect, .reconnect, .search, .history, .nextGame,
                 .previousGame, .complete, .earlierCommand, .laterCommand,
             ])
         #expect(shortcut(.search, .none) == .init(action: .search, usage: letter("f"), held: [.command]))
