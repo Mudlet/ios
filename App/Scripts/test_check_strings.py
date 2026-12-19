@@ -65,5 +65,18 @@ class CheckStringsTest(unittest.TestCase):
         self.assertEqual([p.split(":")[1] for p in problems], ["1", "2", "3", "4"])
 
 
+    def test_a_literal_on_the_next_line_and_more_views_are_reported(self):
+        swift = (
+            '.accessibilityValue(\n'
+            '    Text(\n'
+            '        "Saturation"))\n'
+            'NavigationLink("Settings") {}\n'
+            '.accessibilityAction(named: "Delete") {}\n'
+            'Image(systemName: "bell.badge")\n'
+        )
+        problems = self.run_check({}, swift)
+        self.assertEqual([p.split(":")[1] for p in problems], ["2", "4", "5"])
+
+
 if __name__ == "__main__":
     unittest.main()

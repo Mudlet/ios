@@ -24,12 +24,14 @@ from pathlib import Path
 CATALOG = Path("App/Resources/Localizable.xcstrings")
 SOURCES = [Path("App/Sources")]
 KEY = re.compile(r"^[a-z][A-Za-z0-9]*$")
-# Views and modifiers whose first argument, given as a string literal, is a key Xcode extracts and looks up
+# Views and modifiers whose first argument, given as a string literal, is a key Xcode extracts and looks up. Matched
+# over a whole file, as swift-format puts a long call's literal on a line of its own
 LITERAL = re.compile(
-    r"\b(Text|Label|Button|Toggle|TextField|SecureField|Section|Link|Menu|Picker|Stepper|LabeledContent"
-    r"|ContentUnavailableView|navigationTitle|accessibilityLabel|accessibilityHint|accessibilityValue"
-    r"|accessibilityAction|alert|confirmationDialog|help|searchable|LocalizedStringKey|LocalizedStringResource"
-    r"|String\(localized:)\s*\(?\s*\"")
+    r"(?:\b(Text|Label|Button|Toggle|TextField|SecureField|Section|Link|NavigationLink|ShareLink|Menu|Picker"
+    r"|Stepper|LabeledContent|ContentUnavailableView|ProgressView|DisclosureGroup|GroupBox|Tab|DatePicker|ColorPicker"
+    r"|navigationTitle|navigationSubtitle|badge|accessibilityLabel|accessibilityHint|accessibilityValue"
+    r"|accessibilityAction|alert|confirmationDialog|help|searchable|LocalizedStringKey|LocalizedStringResource)\s*\("
+    r"|\b(String)\(localized:)\s*(?:named:\s*)?\"")
 
 
 def check(root):
@@ -62,14 +64,15 @@ def check(root):
         if not re.search(r"\." + re.escape(key) + r"\b", everything):
             problems.append(f"{CATALOG}: {key}: not used by the code")
     for path, text in code.items():
-        for number, line in enumerate(text.splitlines(), 1):
-            if line.lstrip().startswith("//"):
+        lines = text.splitlines()
+        for match in LITERAL.finditer(text):
+            number = text.count("\n", 0, match.start()) + 1
+            if lines[number - 1].lstrip().startswith("//"):
                 continue
-            match = LITERAL.search(line)
-            if match:
-                problems.append(
-                    f"{path}:{number}: {match.group(1)} is given a literal; use a key from the catalog, or "
-                    "Text(verbatim:) for text that is not the app's own")
+            name = match.group(1) or match.group(2)
+            problems.append(
+                f"{path}:{number}: {name} is given a literal; use a key from the catalog, or "
+                "Text(verbatim:) for text that is not the app's own")
     return problems
 
 

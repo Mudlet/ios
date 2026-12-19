@@ -3938,13 +3938,13 @@
       }
     },
     "listedGameAddressSecure" : {
-      "comment" : "A known game's address in its details, connected to securely (TLS): %1$@ is the host name, %2$lld the port number",
+      "comment" : "A known game's address in its details, connected to securely (TLS): %1$@ is the host name, %2$@ the port number, in digits as typed (never grouped as 9,000)",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$@:%2$lld, secure connection"
+            "value" : "%1$@:%2$@, secure connection"
           }
         }
       }

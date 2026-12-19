@@ -24,7 +24,7 @@ struct ListedGameDetail: View {
                 Section {
                     Group {
                         if game.tls {
-                            Text(.listedGameAddressSecure(game.host, game.port))
+                            Text(.listedGameAddressSecure(game.host, String(game.port)))
                         } else {
                             Text(verbatim: "\(game.host):\(game.port)")
                         }
