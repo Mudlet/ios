@@ -37,6 +37,12 @@ import Testing
         #expect(logs.first == LogFile(name: "2026-11-19#09-30-00.txt", modified: Date(timeIntervalSince1970: 3), size: 5))
     }
 
+    @Test func aProfilesLogsAreInTheLogFolderOfItsOwnFolder() {
+        let profiles = URL(filePath: "/data/mudlet/profiles", directoryHint: .isDirectory)
+        #expect(LogFiles.folder(profiles: profiles, profile: "Achaea").path == "/data/mudlet/profiles/Achaea/log")
+        #expect(LogFiles.folder(profiles: profiles, profile: "Two Towers").path == "/data/mudlet/profiles/Two Towers/log")
+    }
+
     @Test func aProfileWithoutALogFolderHasNoLogs() {
         #expect(LogFiles.list(folder).isEmpty)
     }
