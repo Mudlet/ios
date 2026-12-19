@@ -44,7 +44,8 @@ final class AppEngine: IEngineHost {
         /// and no reconnecting; any other is the player's own, a game like the others
         func isSelfTest(_ name: String) -> Bool {
             guard name == SelfTest.profile else { return false }
-            guard let stored = profiles.first(where: { $0.name == name }) else { return true }
+            // The engine's list, not the one kept here, which a restore or the self-test's own save may be ahead of
+            guard let stored = control.profiles().first(where: { $0.name == name }) else { return true }
             return stored.login.isEmpty && !stored.autoReconnect
         }
     #endif
@@ -175,7 +176,7 @@ final class AppEngine: IEngineHost {
     func openOffline(_ name: String) throws -> GameSession? {
         #if DEBUG
             // Its screen is the self-test's, from the list
-            if game(name) == nil, isSelfTest(name) { return nil }
+            if game(name) == nil, isSelfTest(name) { throw EngineRefusal(String(localized: .selfTestOpenOffline)) }
         #endif
         if game(name) == nil {
             try control.openProfile(name, passwords: storedPasswords(name), connect: false, alongside: true)
@@ -253,6 +254,8 @@ final class AppEngine: IEngineHost {
                     Task {
                         guard open == self.selfTestOpens, !self.selfTestShown else { return }
                         try? self.control.closeProfile(name)
+                        // Its open made it the engine's front; the game shown is again
+                        if let front = self.openGames.front { self.control.setFront(front) }
                     }
                 }
                 return frontend

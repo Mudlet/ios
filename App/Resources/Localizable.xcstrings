@@ -13375,6 +13375,18 @@
         }
       }
     },
+    "selfTestOpenOffline" : {
+      "comment" : "In an alert, in test builds made with Xcode only, when Open offline is asked for the developers' self-test's own profile",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This is the self-test's own profile: open it from Self-test, below the games."
+          }
+        }
+      }
+    },
     "selfTestPort" : {
       "comment" : "Self-test: the field for the game's port",
       "extractionState" : "manual",
