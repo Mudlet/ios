@@ -189,6 +189,66 @@ import Testing
         }
     }
 
+    @Test func profilesThatCannotBeListedFailAnImportAndInstallNothing() async throws {
+        let archive = try exported("Game")
+        transfers.importPicked(archive)
+        try await settled { self.transfers.importState != .unpacking }
+        guard case .ready(let folder, _) = transfers.importState else {
+            Issue.record("not ready: \(String(describing: transfers.importState))")
+            return
+        }
+        try FileManager.default.removeItem(at: transfers.files.profilesFolder)
+        try unreadableProfiles()
+        _ = engine.passwords.set("Imported", "left")
+
+        transfers.install(folder, as: "Imported")
+
+        guard case .failed = transfers.importState else {
+            Issue.record("not failed: \(String(describing: transfers.importState))")
+            return
+        }
+        #expect(try engine.passwords.password("Imported") == "left")
+    }
+
+    // The window is up only while it holds something, as it takes every touch
+    @Test func nothingIsHeldOnceEachEnds() async throws {
+        let archive = try exported("Game")
+        transfers.importOpened(archive)
+        #expect(transfers.presenting)
+        transfers.dismissOpened()
+        #expect(!transfers.presenting)
+
+        transfers.importPickFailed(CocoaError(.fileReadNoPermission))
+        transfers.forgetEndedImport()
+        #expect(!transfers.presenting)
+
+        transfers.opened(try #require(URL(string: "telnet://elsewhere.example:4000")), games: [])
+        transfers.linkDraftClosed()
+        #expect(!transfers.presenting)
+
+        transfers.opened(try #require(URL(string: "telnet://")), games: [])
+        transfers.alert = nil
+        #expect(!transfers.presenting)
+
+        transfers.importPicked(archive)
+        try await settled { self.transfers.importState != .unpacking }
+        transfers.opened(try #require(URL(string: "telnet://")), games: [])
+        transfers.dropUnshown()
+        #expect(!transfers.presenting)
+    }
+
+    // Its screen cannot present a sheet over an alert, which would hold the window up with nothing on it
+    @Test func aSheetRaisedReplacesTheAlertShowing() throws {
+        transfers.opened(try #require(URL(string: "telnet://")), games: [])
+        transfers.opened(try #require(URL(string: "telnet://elsewhere.example:4000")), games: [])
+        #expect(transfers.alert == nil)
+        transfers.linkDraftClosed()
+
+        transfers.opened(try #require(URL(string: "telnet://")), games: [])
+        transfers.importPickFailed(CocoaError(.fileReadNoPermission))
+        #expect(transfers.alert == nil)
+    }
+
     // MARK: Links
 
     @Test func aLinkToAListedGameAsksThenAddsAndConnectsIt() throws {
@@ -199,7 +259,11 @@ import Testing
         transfers.opened(try #require(URL(string: "telnet://\(game.host):\(game.port)")), games: [game])
         _ = engine.passwords.set(game.name, "left")
         let question = try linkQuestion()
-        #expect(question.name == game.name)
+        guard case .game(let asked) = question.target else {
+            Issue.record("not the game: \(question.target)")
+            return
+        }
+        #expect(asked.name == game.name)
         transfers.connectLink(question)
 
         #expect(shown == [game.name])
@@ -242,7 +306,7 @@ import Testing
     @Test func aLinkMudletCannotReadSaysSo() throws {
         transfers.opened(try #require(URL(string: "telnet://")), games: [])
 
-        guard case .linkRefused = transfers.alert else {
+        guard case .notAnAddress = transfers.alert else {
             Issue.record("not refused: \(String(describing: transfers.alert))")
             return
         }

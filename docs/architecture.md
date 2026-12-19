@@ -1198,15 +1198,17 @@ shows, as the engine is the app's.
   registers the `telnet` and `telnets` schemes and `.zip` files (`public.zip-archive`, as an alternate handler). A
   `.zip`, shared or opened from Files or Mail, is moved out of `Documents/Inbox`, which backups would take
   (`AppFiles.adopt`; one that cannot be moved, or arrives while another import runs, is removed from there once done
-  with), read through with the import's checks, writing nothing, and offered for its name in the import's sheet. A
-  link goes as desktop's handleTelnetUri (`TelnetLink.parse(_:)` reading a host iOS may hand over percent-encoded, then
-  `TelnetLink.target`): to the player's profile at its address, else to one of Mudlet's games they have not added,
-  each after a question that names the address; else to a new game's editor filled in from the link, which says so;
-  one Mudlet cannot read as an address opens nothing and says so. The questions, alerts and sheets these raise show in
-  a window of their own over the scene's (`TransferWindow`), shown only while it has one up: a sheet, cover or alert
-  already up in the scene's window, from any screen, would cover what the app's screens presented. In that window
-  the root, the import's sheet and a link's editor each present while in front (`transferHost`). A game a link shows
-  closes the profile list's sheets and covers (`linkShown`), which would hide it.
+  with), read through with the import's checks, writing nothing, and offered for its name in the import's sheet. A link
+  goes as desktop's handleTelnetUri (`TelnetLink.parse(_:)` reading a host iOS may hand over percent-encoded, then
+  `TelnetLink.target`): to the player's profile at its address, else to one of Mudlet's games they have not added, each
+  after a question that names the address; else to a new game's editor filled in from the link, which says so; one
+  Mudlet cannot read as an address opens nothing and says so. The questions, alerts and sheets these raise, and the
+  list's Import's sheet, show in a window of their own over the scene's (`TransferWindow`), shown only while it has one
+  up: a sheet, cover or alert already up in the scene's window, from any screen, would cover what the app's screens
+  presented. In that window the root, the import's sheet and a link's editor each present while in front
+  (`transferHost`). A game a link shows closes the profile list's sheets and covers (`linkShown`), which would hide it,
+  and the editor when nothing in it is unsaved. A sheet raised replaces an alert showing; the window lets a touch
+  outside what it presents through, and drops what it holds but could not show (`dropUnshown`).
 
 
 ## Backup and moving to a new phone

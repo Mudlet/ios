@@ -311,6 +311,10 @@ struct ProfileEditor: View {
                 Text(.profileDeleteMessage)
             }
             .closeGameQuestion($closing, close: close)
+            .onChange(of: transfers.linkShown) {
+                // A game a link opened from another app would be behind it
+                if !unsaved { dismiss() }
+            }
         }
     }
 
@@ -414,20 +418,16 @@ struct ProfileEditor: View {
         let saved = edited
         // A new game never takes the place of a profile or a folder of its name, which the engine would save over;
         // the one an earlier Save of it made before failing is its own
-        if original == nil, ProfileArchive.taken([savedAs].compactMap { $0 }, saved.name) == nil {
+        if original == nil {
             do {
-                if let taken = try transfers.taken(saved.name) {
+                if ProfileArchive.taken([savedAs].compactMap { $0 }, saved.name) == nil,
+                    let taken = try transfers.taken(saved.name)
+                {
                     refusal = String(localized: .profileNameTaken(taken))
                     return
                 }
-            } catch {
-                refusal = ProfileTransfers.why(error)
-                return
-            }
-        }
-        // A new game's passwords are only those typed here, never one an earlier profile of its name left behind
-        if original == nil {
-            do {
+                // A new game's passwords are only those typed here, never one an earlier profile of its name left
+                // behind
                 guard try transfers.forgetLeftPasswords(saved.name) else {
                     refusal = String(localized: .profileNewPasswordNotCleared(saved.name))
                     return

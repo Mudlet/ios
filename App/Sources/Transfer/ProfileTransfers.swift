@@ -77,6 +77,19 @@ final class ProfileTransfers {
         linkDraft = nil
     }
 
+    /// Drops what the transfers' window holds but could not show, which would keep it up over the app with nothing on
+    /// it; an import being unpacked or written goes on, and shows once it ends
+    func dropUnshown() {
+        alert = nil
+        linkDraft = nil
+        switch importState {
+        case .checking, .offered: dismissOpened()
+        case .ready(let folder, _): cancel(folder)
+        case let state? where state.ended: forgetEndedImport()
+        default: break
+        }
+    }
+
     // MARK: Links
 
     /// What another app opened with Mudlet: a `.zip` of a profile is offered for import; a `telnet://` or
@@ -90,7 +103,7 @@ final class ProfileTransfers {
             return
         }
         guard let link = TelnetLink.parse(url) else {
-            alert = .linkRefused
+            alert = .notAnAddress
             return
         }
         let profiles = engine.profiles
@@ -106,6 +119,7 @@ final class ProfileTransfers {
                 profile
                 ?? Profile(name: "", host: link.host, port: link.port, tls: link.tls, login: link.login)
             if linkDraft == nil { linkDraftHost = hosts.last }
+            alert = nil
             linkDraft = LinkDraft(profile: draft)
         }
     }
@@ -252,10 +266,10 @@ final class ProfileTransfers {
 
     // MARK: Import
 
-    /// Unpacks a file the player picked, for them to name
     /// Whether an import is being read or written, or waits for its name
     var importBusy: Bool { importState.map { !$0.ended } ?? false }
 
+    /// Unpacks a file the player picked, for them to name
     func importPicked(_ url: URL) {
         guard !importBusy else { return }
         raiseImport(.unpacking)
@@ -276,8 +290,7 @@ final class ProfileTransfers {
         case nil, .offered: break
         case .ready(let folder, _):
             // Not through nil, which would raise the import's sheet afresh over the one showing
-            let files = files
-            Task.detached { files.discard(folder) }
+            discard(folder)
         case let state?:
             if !state.ended {
                 // Not read now, and not to be: the player opens it again once the import under way has ended
@@ -357,6 +370,10 @@ final class ProfileTransfers {
     /// Drops an unpacked file the player did not name
     func cancel(_ folder: URL) {
         importState = nil
+        discard(folder)
+    }
+
+    private func discard(_ folder: URL) {
         let files = files
         Task.detached { files.discard(folder) }
     }
@@ -380,7 +397,11 @@ final class ProfileTransfers {
 
     /// Starts an import's sheet, over the screen in front, which keeps it while other sheets cover that
     private func raiseImport(_ state: ImportState) {
-        if importState == nil { importHost = hosts.last }
+        if importState == nil {
+            importHost = hosts.last
+            // Its screen cannot present the sheet over an alert: the newer replaces it
+            alert = nil
+        }
         importState = state
     }
 
@@ -447,20 +468,13 @@ struct LinkQuestion {
 
     let link: TelnetLink
     let target: Target
-
-    var name: String {
-        switch target {
-        case .profile(let name): name
-        case .game(let game): game.name
-        }
-    }
 }
 
 /// What the transfers' window tells or asks, one at a time: a newer replaces the one showing
 enum TransferAlert {
     case question(LinkQuestion)
     /// A link Mudlet cannot read as a game's address
-    case linkRefused
+    case notAnAddress
     /// A file opened while another import is read or written
     case fileWhileImporting
     case refused(String)

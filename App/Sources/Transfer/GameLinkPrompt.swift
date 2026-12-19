@@ -1,13 +1,14 @@
 import MudletCore
 import SwiftUI
 import UIKit
+import os
 
 extension ListedGame: TelnetLinkGame {}
 
 extension View {
     /// What the app does with what other apps open with it (`ProfileTransfers.opened`): a `telnet://` or `telnets://`
-    /// link (the game link prompt) and a `.zip` of a profile (the import sheet), shown in a window of the transfers'
-    /// own (`TransferWindow`). `open` shows a game once it is connected, in whichever layout the app has.
+    /// link (the game link prompt) and a `.zip` of a profile (the import sheet), shown with the list's Import's sheet
+    /// in a window of the transfers' own (`TransferWindow`). `open` shows a game once it is connected, in whichever layout the app has.
     func profileTransfers(_ transfers: ProfileTransfers, games: [ListedGame], open: @escaping (String) -> Void)
         -> some View
     {
@@ -43,20 +44,25 @@ private struct ProfileTransfersModifier: ViewModifier {
     }
 }
 
-/// What other apps open with Mudlet shows in a window over the scene's: a sheet, cover or alert already up there,
-/// from any screen, would cover what the app's own screens presented, which SwiftUI then drops. The window is shown
-/// only while it has something to present, as it takes every touch.
+/// What a file or link another app opened raises, and the list's Import's sheet, show in a window over the scene's:
+/// while a sheet, cover or alert is up in the scene's window, a screen under it can present nothing, and SwiftUI drops
+/// what it tries. Shown only while it has something up, as it takes every touch.
 @MainActor
 final class TransferWindow {
+    private static let log = Logger(subsystem: "org.mudlet.mudlet", category: "Transfers")
+
     private let transfers: ProfileTransfers
     private let window: UIWindow
-    private weak var scene: UIWindow?
+    private weak var sceneWindow: UIWindow?
 
-    init?(transfers: ProfileTransfers, over scene: UIWindow) {
-        guard let windowScene = scene.windowScene else { return nil }
+    init?(transfers: ProfileTransfers, over sceneWindow: UIWindow) {
+        guard let windowScene = sceneWindow.windowScene else {
+            Self.log.error("No scene for the transfers' window yet")
+            return nil
+        }
         self.transfers = transfers
-        self.scene = scene
-        window = UIWindow(windowScene: windowScene)
+        self.sceneWindow = sceneWindow
+        window = PassThroughWindow(windowScene: windowScene)
         // Over the scene's window and all it presents; the system's own alerts stay above
         window.windowLevel = .normal + 1
         window.backgroundColor = .clear
@@ -75,15 +81,36 @@ final class TransferWindow {
         }
         if presenting {
             if window.isHidden { window.makeKeyAndVisible() }
+            Task { @MainActor [weak self] in
+                // SwiftUI drops a presentation UIKit refuses, as one made while another is dismissed, which would
+                // leave the window up over the app with nothing on it
+                try? await Task.sleep(for: .seconds(2))
+                guard let self, transfers.presenting, !window.isHidden,
+                    window.rootViewController?.presentedViewController == nil
+                else { return }
+                Self.log.error("The transfers' window had nothing up; dropped what it held")
+                window.isHidden = true
+                sceneWindow?.makeKey()
+                transfers.dropUnshown()
+            }
         } else if !window.isHidden {
             Task { @MainActor [weak self] in
                 // After SwiftUI's dismissal, which a hidden window would leave half done
                 try? await Task.sleep(for: .milliseconds(500))
                 guard let self, !transfers.presenting else { return }
                 window.isHidden = true
-                scene?.makeKey()
+                sceneWindow?.makeKey()
             }
         }
+    }
+}
+
+/// Lets a touch outside what the transfers' window presents through to the scene's, so a presentation SwiftUI
+/// dropped leaves the app usable
+private final class PassThroughWindow: UIWindow {
+    override func hitTest(_ point: CGPoint, with event: UIEvent?) -> UIView? {
+        let hit = super.hitTest(point, with: event)
+        return hit === rootViewController?.view ? nil : hit
     }
 }
 
@@ -123,12 +150,12 @@ private struct TransferHost: ViewModifier {
     @State private var id = UUID()
 
     func body(content: Content) -> some View {
-        let front = transfers.hosts.last.map { $0 == id } ?? root
+        let front = isHost(transfers.hosts.last)
         let alert = front ? transfers.alert : nil
         content
             .onAppear { transfers.hostAppeared(id) }
             .onDisappear { transfers.hostGone(id) }
-            .profileImportSheet(transfers, shown: transfers.importHost.map { $0 == id } ?? root)
+            .profileImportSheet(transfers, shown: isHost(transfers.importHost))
             .alert(
                 title(alert),
                 isPresented: Binding(get: { alert != nil }, set: { if !$0 { transfers.alert = nil } }),
@@ -137,7 +164,10 @@ private struct TransferHost: ViewModifier {
                 if case .question(let question) = shown {
                     Button {
                         // Once the question is gone, so a refusal it meets shows in its place
-                        Task { transfers.connectLink(question) }
+                        Task {
+                            try? await Task.sleep(for: .milliseconds(500))
+                            transfers.connectLink(question)
+                        }
                     } label: {
                         Text(.gameLinkConnect)
                     }
@@ -159,14 +189,14 @@ private struct TransferHost: ViewModifier {
                     case .profile(let name): Text(.gameLinkQuestionProfile(question.link.address, name))
                     case .game(let game): Text(.gameLinkQuestionGame(question.link.address, game.name))
                     }
-                case .linkRefused: Text(.gameLinkRefusedText)
+                case .notAnAddress: Text(.gameLinkRefusedText)
                 case .fileWhileImporting: Text(.profileFileBusy)
                 case .refused(let why): Text(verbatim: why)
                 }
             }
             .sheet(
                 item: Binding(
-                    get: { (transfers.linkDraftHost.map { $0 == id } ?? root) ? transfers.linkDraft : nil },
+                    get: { isHost(transfers.linkDraftHost) ? transfers.linkDraft : nil },
                     set: { if $0 == nil { transfers.linkDraftClosed() } })
             ) { draft in
                 ProfileEditor(engine: transfers.engine, profile: nil, draft: draft.profile)
@@ -175,10 +205,15 @@ private struct TransferHost: ViewModifier {
             }
     }
 
+    /// Whether this is the screen of that id; with none, the window's own
+    private func isHost(_ host: UUID?) -> Bool {
+        host.map { $0 == id } ?? root
+    }
+
     private func title(_ alert: TransferAlert?) -> Text {
         switch alert {
         case .question, nil: Text(.gameLinkTitle)
-        case .linkRefused: Text(.gameLinkRefusedTitle)
+        case .notAnAddress: Text(.gameLinkRefusedTitle)
         case .fileWhileImporting: Text(.profileFileTitle)
         case .refused: Text(.refusalTitle)
         }

@@ -162,9 +162,9 @@ struct ProfileListView: View {
             ProfileEditor(engine: engine, profile: target.profile) { openedFromEditor = $0 }
         }
         .onChange(of: transfers.linkShown) {
-            // A game a link opened from another app would be behind them
+            // A game a link opened from another app would be behind them; the editor closes itself when nothing in it
+            // would be lost
             details = nil
-            editing = nil
             showingSettings = false
             showingAbout = false
         }
