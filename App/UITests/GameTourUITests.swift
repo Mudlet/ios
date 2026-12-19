@@ -31,7 +31,7 @@ final class GameTourUITests: XCTestCase {
             try check(app, named: "tour-\(index + 1)")
             let ring = app.descendants(matching: .any)["tourSpotlight"].firstMatch
             XCTAssertEqual(ring.exists, lit[index] != nil, title)
-            if let lit = lit[index], let control = frames[lit] {
+            if let lit = lit[index], let control = frames[index] {
                 // The ring is where the control is on the screen, toolbar items' frames read in the navigation bar too
                 XCTAssertTrue(ring.frame.contains(control), "\(title): \(ring.frame) around \(control)")
                 if tight.contains(lit) {
