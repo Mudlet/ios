@@ -37,6 +37,12 @@ keeps what it had.
   a text box or a bar, and leaves its content no room, as on the desktop; where the sheet also has a background, Qt
   draws the other edges, in their style (`LabelStyle.drawnBorderWidth`). The app draws one border for all four edges,
   and a native top edge is what Qt draws no border of where the sheet draws nothing else. As on Android.
+- A label's border is drawn as one solid line of one width and colour on all four sides, whatever its `border-style`
+  (`LabelStyle`). Where a sheet gives each side its own, the top's is taken, the first value as Qt reads it:
+  `border-style: solid dashed` draws all four sides solid, and `border-style: none solid` draws none, where the desktop
+  draws the left and right sides only and moves the text in by their width. Drawing each side apart, in Qt's dashes,
+  dots, grooves and ridges, would take a border of four parts for sheets that almost always give one style to all
+  four. As on Android (its `docs/divergences.md`, "A label's border").
 
 ## A game stays connected only a short while once the app leaves the screen
 
