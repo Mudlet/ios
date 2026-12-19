@@ -119,10 +119,13 @@ struct FeatureCallout: ViewModifier {
                         } label: {
                             Text(.calloutGotIt)
                         }
+                        .buttonStyle(.borderedProminent)
                     }
                 }
                 .fixedSize(horizontal: false, vertical: true)
                 .padding()
+                // Opaque under the text, as the popover's own background lets what is behind it show through
+                .background(Color(.systemBackground))
                 .accessibilityElement(children: .contain)
                 .accessibilityIdentifier("featureCallout")
                 .frame(idealWidth: 360, maxWidth: 420)
