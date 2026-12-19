@@ -5,8 +5,9 @@ import SwiftUI
 /// keyboard up. The up and down buttons, and a hardware keyboard's arrows, step through `history` (newest first); the
 /// History button beside them calls `onHistory`, and is not there while it is nil or while input is hidden. The
 /// completion button, or a hardware Tab, hands the line to `onComplete`, whose answer replaces it; an empty answer says
-/// there is none. `request` from the game screen (a script's command line, a command picked in the history, text a
-/// hardware key typed while the console had the focus, Esc) changes the line, which then calls `onRequestDone`.
+/// there is none, or after a Tab moves the focus on. `request` from the game screen (a script's command line, a command
+/// picked in the history, text a hardware key typed while the console had the focus, Esc) changes the line, which then
+/// calls `onRequestDone`.
 ///
 /// While `hiddenInput` holds, a secure field takes the line's place and sends with `onSendHidden`; its close button
 /// calls `onDismissHidden`, as Esc does once it is empty, Esc on a field holding text emptying it first, as on the
@@ -145,9 +146,9 @@ struct InputLine: View {
             move(at.forward())
             return .handled
         }
+        // With nothing to complete, Tab moves the focus on, as Full Keyboard Access needs it to
         .onKeyPress(.tab) {
-            complete()
-            return .handled
+            completed() ? .handled : .ignored
         }
         .onKeyPress(.rightArrow) {
             guard let suggestion else { return .ignored }
@@ -288,12 +289,15 @@ struct InputLine: View {
     }
 
     private func complete() {
+        if !completed() { noCompletion = true }
+    }
+
+    // Whether the engine had a completion, which then replaces the line
+    private func completed() -> Bool {
         let completed = onComplete(text)
-        if completed.isEmpty {
-            noCompletion = true
-        } else {
-            show(completed)
-        }
+        if completed.isEmpty { return false }
+        show(completed)
+        return true
     }
 
     private func accept(_ suggestion: String) {
