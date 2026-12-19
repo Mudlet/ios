@@ -1035,5 +1035,6 @@ name kept and a password dropped. Anything else is refused. It finds the profile
 address, a `telnets://` link only one that connects securely; the game of Mudlet's at any of its hosts, through
 `TelnetLinkGame` until the app has a games list; or names a new profile after the host, as desktop does. Android
 reads the host with Java's `IDN.toASCII`; Foundation on Linux has no IDNA, so `IDNA` holds the part a host needs:
-nameprep's case folding and NFKC, RFC 3492's Punycode, and the letter-digit-hyphen and length rules. Opening a link,
-on the game screen or the profile list, is not wired yet.
+nameprep's case folding, NFKC and prohibited characters (not its bidi rule), RFC 3492's Punycode, and the
+letter-digit-hyphen and length rules. An IPv6 link matches a profile at the same address however it is written, and
+names a new one with "-" for its ":". Opening a link, on the game screen or the profile list, is not wired yet.

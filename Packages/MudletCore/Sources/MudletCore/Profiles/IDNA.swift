@@ -2,9 +2,8 @@ import Foundation
 
 /// A host name's ASCII form, as Java's `IDN.toASCII` with `USE_STD3_ASCII_RULES` gives it (RFC 3490), which Android's
 /// `TelnetLink` reads a link's host with. Hand-written because Foundation on Linux, where these tests also run, has no
-/// IDNA, and the link's host is all it is for: its nameprep is case folding, NFKC and RFC 3454's map-to-nothing
-/// characters, not the whole of RFC 3491's tables, which a host that passes the letter-digit-hyphen rules after it
-/// does not need.
+/// IDNA, and the link's host is all it is for. Its nameprep (`nameprep`) is RFC 3491's mapping, folding, NFKC and
+/// prohibited characters, but not its bidi rule nor Unicode 3.2's unassigned code points.
 enum IDNA {
     static let maxLabel = 63
     static let maxHost = 253
@@ -18,6 +17,51 @@ enum IDNA {
         case 0x00AD, 0x034F, 0x1806, 0x180B...0x180D, 0x200B...0x200D, 0x2060, 0xFE00...0xFE0F, 0xFEFF: true
         default: false
         }
+    }
+
+    // RFC 3454's tables C.1.2 to C.9, which nameprep prohibits; the ASCII ones are the letter-digit-hyphen rule's
+    private static func isProhibited(_ scalar: Unicode.Scalar) -> Bool {
+        switch scalar.value {
+        case 0x00A0, 0x1680, 0x2000...0x200B, 0x202F, 0x205F, 0x3000: true  // C.1.2 spaces
+        case 0x0080...0x009F, 0x06DD, 0x070F, 0x180E, 0x200C, 0x200D, 0x2028, 0x2029, 0x2060...0x2063, 0x206A...0x206F,
+            0xFEFF, 0xFFF9...0xFFFC, 0x1D173...0x1D17A:
+            true  // C.2.2 controls
+        case 0xE000...0xF8FF, 0xF0000...0xFFFFD, 0x100000...0x10FFFD: true  // C.3 private use
+        case 0xFDD0...0xFDEF: true  // C.4 non-characters
+        case _ where scalar.value & 0xFFFE == 0xFFFE: true  // C.4 non-characters
+        case 0xFFF9...0xFFFD: true  // C.6
+        case 0x2FF0...0x2FFB: true  // C.7
+        case 0x0340, 0x0341, 0x200E, 0x200F, 0x202A...0x202E, 0x206A...0x206F: true  // C.8 bidi controls
+        case 0xE0001, 0xE0020...0xE007F: true  // C.9 tags
+        default: false
+        }
+    }
+
+    // RFC 3454 table B.2's full case folding. Swift has no case folding mapping, so a character that does not change
+    // when lower-cased but does when folded (ß, final sigma, long s) folds as its upper case lower-cased does. Unicode
+    // 3.2's unassigned code points, which Java also refuses, are not known here and pass.
+    private static func caseFolded(_ text: String) -> String {
+        var folded = ""
+        for scalar in text.unicodeScalars {
+            let lower = scalar.properties.lowercaseMapping
+            if scalar.properties.changesWhenCaseFolded && lower == String(scalar) {
+                folded += scalar.properties.uppercaseMapping.lowercased()
+            } else {
+                folded += lower
+            }
+        }
+        return folded
+    }
+
+    // RFC 3491's nameprep: B.1's characters dropped, case folded, NFKC (twice, as B.2 is closed under NFKC), and nil
+    // for a prohibited character. RFC 3454 section 6's bidi rule is left out, so a label that mixes right-to-left and
+    // left-to-right letters, which Java refuses, is taken.
+    private static func nameprep(_ label: String) -> String? {
+        var kept = String.UnicodeScalarView()
+        kept.append(contentsOf: label.unicodeScalars.filter { !mapsToNothing($0) })
+        let once = caseFolded(String(kept)).precomposedStringWithCompatibilityMapping
+        let prepared = caseFolded(once).precomposedStringWithCompatibilityMapping
+        return prepared.unicodeScalars.contains(where: isProhibited) ? nil : prepared
     }
 
     /// `host` in ASCII, each label of non-ASCII "xn--" and its punycode, in lower case; nil when a label is empty,
@@ -47,9 +91,8 @@ enum IDNA {
     private static func labelToASCII(_ label: String) -> String? {
         var text = label
         if !text.unicodeScalars.allSatisfy(\.isASCII) {
-            var kept = String.UnicodeScalarView()
-            kept.append(contentsOf: text.unicodeScalars.filter { !mapsToNothing($0) })
-            text = String(kept).lowercased().precomposedStringWithCompatibilityMapping
+            guard let prepared = nameprep(text) else { return nil }
+            text = prepared
         }
         let scalars = Array(text.unicodeScalars)
         guard !scalars.isEmpty, scalars.first != "-", scalars.last != "-" else { return nil }

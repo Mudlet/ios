@@ -50,11 +50,17 @@ public struct TelnetLink: Sendable, Hashable, CustomStringConvertible {
     }
 
     /// A new profile for the link, which the player checks in the editor before it is saved. Its name is the host's
-    /// first part with a capital, as desktop's createProfileForUri names one, with "-2" and on after it while `taken`
-    /// has it in any case; nil when none up to "-99" is free.
+    /// first part with a capital, as desktop's createProfileForUri names one, an IPv6 address's with "-" for each ":"
+    /// and "."; with "-2" and on after it while `taken` has it in any case; nil when none up to "-99" is free.
     public func newProfile(taken: some Collection<String>) -> Profile? {
-        let firstPart = host.firstIndex(of: ".").flatMap { $0 > host.startIndex ? host[..<$0] : nil } ?? host[...]
-        let base = firstPart.prefix(1).uppercased() + firstPart.dropFirst()
+        let base: String
+        if host.contains(":") {
+            // Desktop names one after its address, but Mudlet refuses ":" in a profile's name (`newNameProblem`)
+            base = host.replacingOccurrences(of: ":", with: "-").replacingOccurrences(of: ".", with: "-")
+        } else {
+            let firstPart = host.firstIndex(of: ".").flatMap { $0 > host.startIndex ? host[..<$0] : nil } ?? host[...]
+            base = firstPart.prefix(1).uppercased() + firstPart.dropFirst()
+        }
         let lower = Set(taken.map { $0.lowercased() })
         let names = [base] + (2..<Self.maxSuffix).map { "\(base)-\($0)" }
         guard let name = names.first(where: { !lower.contains($0.lowercased()) }) else { return nil }
@@ -65,7 +71,11 @@ public struct TelnetLink: Sendable, Hashable, CustomStringConvertible {
 
     // A profile's host as the player typed it, which may be Unicode or have spaces round it
     private func sameHost(_ other: String) -> Bool {
-        Self.asciiHost(Self.droppingFinalDot(other.trimmingCharacters(in: .whitespacesAndNewlines))) == host
+        let trimmed = other.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard host.contains(":") else { return Self.asciiHost(Self.droppingFinalDot(trimmed)) == host }
+        // One address has many spellings: "::" for zeros, leading zeros, an IPv4 end
+        let bare = trimmed.hasPrefix("[") && trimmed.hasSuffix("]") ? String(trimmed.dropFirst().dropLast()) : trimmed
+        return Self.ipv6Groups(bare).map { $0 == Self.ipv6Groups(host) } ?? false
     }
 
     private var hostForURL: String { host.contains(":") ? "[\(host)]" : host }
@@ -193,6 +203,23 @@ public struct TelnetLink: Sendable, Hashable, CustomStringConvertible {
         else { return false }
         let count = hex.count + (v4 ? 2 : 0)
         return halves.count == 2 ? count <= 7 : count == 8
+    }
+
+    // An IPv6 address's eight groups, nil when `text` is none
+    private static func ipv6Groups(_ text: String) -> [UInt16]? {
+        guard isIPv6(text) else { return nil }
+        func groups(_ half: String) -> [UInt16] {
+            half.isEmpty
+                ? []
+                : half.components(separatedBy: ":").flatMap { group -> [UInt16] in
+                    guard group.contains(".") else { return [UInt16(group, radix: 16) ?? 0] }
+                    let bytes = group.split(separator: ".").map { UInt16($0) ?? 0 }
+                    return [bytes[0] << 8 | bytes[1], bytes[2] << 8 | bytes[3]]
+                }
+        }
+        let halves = text.lowercased().components(separatedBy: "::").map(groups)
+        guard halves.count == 2 else { return halves[0] }
+        return halves[0] + Array(repeating: 0, count: 8 - halves[0].count - halves[1].count) + halves[1]
     }
 
     // RFC 3986's percent-decoding into UTF-8; nil for a broken escape or bytes that are not UTF-8

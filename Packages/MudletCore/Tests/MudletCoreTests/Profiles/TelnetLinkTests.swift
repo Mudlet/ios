@@ -175,6 +175,30 @@ struct TelnetLinkTests {
         #expect(try link("telnets://game.example:4000").gameIn([game]) == nil)
     }
 
+    @Test func anIpv6LinkFindsTheProfileAndGameAtTheSameAddressWrittenAnyWay() throws {
+        let profiles = [profile("Other", "2001:db8::2", 4000), profile("Six", " [2001:DB8:0:0::1] ", 4000)]
+        #expect(try link("telnet://[2001:db8::1]:4000").profileIn(profiles)?.name == "Six")
+        #expect(try link("telnet://[2001:db8:0:0:0:0:0:1]:4000").profileIn(profiles)?.name == "Six")
+        #expect(try link("telnet://[2001:db8::3]:4000").profileIn(profiles) == nil)
+        #expect(try link("telnet://[::ffff:c000:201]").profileIn([profile("Mapped", "::ffff:192.0.2.1", 23)]) != nil)
+        #expect(try link("telnet://[::1]").profileIn([profile("Name", "localhost", 23)]) == nil)
+        #expect(try link("telnet://achaea.com").profileIn([profile("Six", "::1", 23)]) == nil)
+        let game = Game(host: "game.example", alternateHosts: ["2001:db8::1"], port: 4000, tls: false)
+        #expect(try link("telnet://[2001:0db8::0001]:4000").gameIn([game]) == game)
+    }
+
+    @Test func aNewProfilesNameIsOneAProfileMayHave() throws {
+        for text in [
+            "telnet://[::1]", "telnet://[2001:db8::1]:4000", "telnet://[::ffff:192.0.2.1]", "telnet://192.0.2.1",
+            "telnet://bücher.example", "telnet://achaea.com",
+        ] {
+            let name = try #require(try link(text).newProfile(taken: [String]())?.name)
+            #expect(Profile.newNameProblem(name) == "", "\(text) named \(name)")
+            let next = try #require(try link(text).newProfile(taken: [name])?.name)
+            #expect(Profile.newNameProblem(next) == "", "\(text) named \(next)")
+        }
+    }
+
     @Test func namesANewProfileAfterTheHostAsDesktopDoes() throws {
         let new = try link("telnets://hero:pw@achaea.com:6000").newProfile(taken: [String]())
         #expect(

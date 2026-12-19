@@ -54,6 +54,24 @@ struct IDNATests {
         #expect(IDNA.toASCII("mud\u{AD}let.örg") == "mudlet.xn--rg-eka", "a soft hyphen is nothing")
     }
 
+    @Test func aLabelIsCaseFoldedAsNameprepDoesNotOnlyLowerCased() {
+        #expect(IDNA.toASCII("straße.de") == "strasse.de")
+        #expect(IDNA.toASCII("STRAẞE.de") == "strasse.de")
+        #expect(IDNA.toASCII("ὀδυσσεύς") == IDNA.toASCII("ὀδυσσεύσ"), "a final sigma is a sigma")
+        #expect(IDNA.toASCII("ﬀ.example") == "ff.example")
+        #expect(IDNA.toASCII("ı.example") == "xn--cfa.example", "a dotless i has no other case to fold to")
+    }
+
+    @Test func refusesNameprepsProhibitedCharacters() {
+        #expect(IDNA.toASCII("b\u{E000}cher.example") == nil, "private use")
+        #expect(IDNA.toASCII("bü\u{202E}cher.example") == nil, "a bidi control")
+        #expect(IDNA.toASCII("bü\u{200E}cher.example") == nil, "a bidi mark")
+        #expect(IDNA.toASCII("bü\u{E0041}cher.example") == nil, "a tag")
+        #expect(IDNA.toASCII("bü\u{3000}cher.example") == nil, "a space")
+        #expect(IDNA.toASCII("bü\u{FFFD}cher.example") == nil, "a replacement character")
+        #expect(IDNA.toASCII("bü\u{200D}cher.example") == "xn--bcher-kva.example", "a joiner maps to nothing first")
+    }
+
     @Test func refusesWhatIsNoLetterDigitOrHyphenOrAHyphenAtAnEnd() {
         #expect(IDNA.toASCII("under_score.example") == nil)
         #expect(IDNA.toASCII("-a.example") == nil)
