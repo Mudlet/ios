@@ -84,8 +84,10 @@ struct WindowContentView: View {
             TextBoxView(session: session, window: window)
         case WindowKind.commandLine:
             WindowCommandLineView(session: session, name: window.name)
+        case WindowKind.mapper:
+            ScriptMapperWindow(window: window)
         default:
-            // A mapper is the map's to draw; a scroll box draws only what is in it
+            // A scroll box draws only what is in it
             Color.clear
         }
     }

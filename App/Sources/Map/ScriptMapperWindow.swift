@@ -8,18 +8,17 @@ extension EnvironmentValues {
 }
 
 /// A script's mapper window as the script windows' host shows it, in the space it gives it: the profile's mapper map
-/// (scriptMapper), told the window's size in its pixels, which its frames are drawn at, drawn by ScriptMapView, as a
-/// page of the dock when page. Nothing while the game screen gives no map.
+/// (scriptMapper), told the window's size in its pixels, which its frames are drawn at, drawn by ScriptMapView under its
+/// panel. Nothing while the game screen gives no map.
 struct ScriptMapperWindow: View {
     let window: ScriptWindowInfo
-    var page = false
 
     @Environment(\.scriptMapper) private var model
 
     var body: some View {
         if let model {
             GeometryReader { geometry in
-                ScriptMapView(model: model, rect: CGRect(origin: .zero, size: geometry.size), page: page)
+                ScriptMapView(model: model, rect: CGRect(origin: .zero, size: geometry.size))
             }
             .onChange(of: window.geometry, initial: true) { _, geometry in
                 model.windowSize = Size(width: geometry.width, height: geometry.height)
