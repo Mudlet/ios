@@ -37,13 +37,9 @@ final class AppMapModel {
     }
     /// Why the engine refused the last request that it refused, until dismissed or another goes through
     var refusal: String?
-    /// Counts the refusals to tell: each of a tap's or a button's, so the same reason given twice is told twice, but of
-    /// requests that repeat (a drag's moves, the size as the view's changes) only one that gives a new reason
-    private(set) var refusals = 0
     /// Why the engine refused the size, which a size it takes clears, and no other request's refusal
     @ObservationIgnored private var sizeRefusal: String?
-    /// The size the view last asked for, in points, and its scale
-    @ObservationIgnored private var wanted: (size: CGSize, scale: CGFloat)?
+
     /// Counts the walks the engine took, for the confirming tick
     private(set) var walks = 0
 
@@ -89,7 +85,6 @@ final class AppMapModel {
     /// Asks the engine for the map at size, in points, at scale pixels to the point; again only once either changes.
     /// None asks it to stop.
     func ask(size: CGSize, scale: CGFloat) {
-        self.wanted = (size, scale)
         let wanted = Size(width: Int(size.width.rounded(.down)), height: Int(size.height.rounded(.down)))
         let within = min(max(Double(scale), 1), EngineLimits.maxAppMapScale)
         if let asked, asked.size == wanted, asked.scale == within { return }
@@ -104,22 +99,15 @@ final class AppMapModel {
 
     /// The map's last size forgotten, as the engine forgets it when its UI goes, so the next ask asks again. The game
     /// screen calls it as the profile's engine comes back; a refused size is otherwise asked again only as the view
-    /// next asks (dismissRefusal, its appearing or a new size).
+    /// next asks, as it appears or its size changes.
     func forgetSize() {
         asked = nil
     }
 
-    /// The refusal dismissed by the player, and a size the engine refused asked for again, as they would by leaving
-    /// the map and coming back
-    func dismissRefusal() {
-        refusal = nil
-        if asked == nil, let wanted { ask(size: wanted.size, scale: wanted.scale) }
-    }
-
     /// Runs a request of the map, keeping why the engine refused it to show. False when refused. One that repeats, as a
-    /// drag's moves and the size as the view's changes do, tells its refusal only when the reason is new, and leaves
-    /// the refusal shown when it goes through having sent nothing, as a move held back to send with the next does;
-    /// a move the engine took clears it.
+    /// drag's moves and the size as the view's changes do, leaves the refusal shown when it goes through having sent
+    /// nothing, as a move held back to send with the next does, so it does not come and go as the moves do; a move
+    /// the engine took clears it.
     @discardableResult
     func run(repeating: Bool = false, _ request: () throws(EngineRefusal) -> Void) -> Bool {
         let sentBefore = mover.sent
@@ -128,7 +116,6 @@ final class AppMapModel {
             if !repeating || mover.sent != sentBefore { refusal = nil }
             return true
         } catch {
-            if !repeating || refusal != error.reason { refusals += 1 }
             refusal = error.reason
             return false
         }

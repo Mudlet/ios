@@ -47,9 +47,9 @@ struct MapScreen: View {
             guard let search else { return }
             AccessibilityNotification.Announcement(String(localized: RoomResults.heading(for: search))).post()
         }
-        // By the count, so that the same reason given again is told again
-        .onChange(of: model.refusals) { _, _ in
-            guard let refusal = model.refusal else { return }
+        // As its reason changes, not at each request refused for it, which held keys and drags send many of
+        .onChange(of: model.refusal) { _, refusal in
+            guard let refusal else { return }
             var spoken = AttributedString(String(localized: .mapRefused(refusal)))
             spoken.accessibilitySpeechAnnouncementPriority = .high
             AccessibilityNotification.Announcement(spoken).post()
@@ -220,7 +220,7 @@ private struct MapBottom: View {
                     Text(.mapRefused(refusal))
                         .frame(maxWidth: .infinity, alignment: .leading)
                     Button {
-                        model.dismissRefusal()
+                        model.refusal = nil
                     } label: {
                         Label {
                             Text(.mapRefusalDismiss)

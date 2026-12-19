@@ -72,43 +72,20 @@ struct MapTests {
         #expect(model.refusal == "busy")
     }
 
-    @MainActor @Test func dismissingARefusedSizeAsksForItAgain() {
-        let frontend = RecordingFrontend()
-        let engine = FakeEngine(frontend: frontend)
-        let model = AppMapModel(engine: engine)
-        model.ask(size: CGSize(width: 300, height: 200), scale: 2)
-        engine.map = FakeMapSession()
-        model.dismissRefusal()
-        #expect(frontend.events.contains { if case .appMap = $0 { true } else { false } })
-        #expect(model.refusal == nil)
-    }
-
-    @MainActor @Test func eachRefusalIsCountedSoTheSameReasonIsToldAgain() {
-        let model = AppMapModel(engine: FakeEngine())
-        model.run { () throws(EngineRefusal) in throw EngineRefusal("no") }
-        model.run { () throws(EngineRefusal) in throw EngineRefusal("no") }
-        #expect(model.refusals == 2)
-        // A drag's moves refused for the reason shown are not told again, and a move held back goes through leaving it
-        model.run(repeating: true) { () throws(EngineRefusal) in throw EngineRefusal("gone") }
-        model.run(repeating: true) {}
-        model.run(repeating: true) { () throws(EngineRefusal) in throw EngineRefusal("gone") }
-        #expect(model.refusals == 3)
-        #expect(model.refusal == "gone")
-        model.run {}
-        #expect(model.refusal == nil)
-        // A tap refused between a drag's refusals makes the drag's, for the reason told before, news again
-        model.run(repeating: true) { () throws(EngineRefusal) in throw EngineRefusal("gone") }
-        model.run { () throws(EngineRefusal) in throw EngineRefusal("busy") }
-        let told = model.refusals
-        model.run(repeating: true) { () throws(EngineRefusal) in throw EngineRefusal("gone") }
-        #expect(model.refusals == told + 1)
-    }
-
     @MainActor @Test func aFoundRoomRefusedIsTold() {
         let engine = FakeEngine()
         engine.map = FakeMapSession()
         let model = AppMapModel(engine: engine)
         model.showFound(999_999)
         #expect(model.refusal != nil)
+    }
+
+    @MainActor @Test func aMoveHeldBackLeavesTheRefusalShownAndATapGoingThroughClearsIt() {
+        let model = AppMapModel(engine: FakeEngine())
+        model.run(repeating: true) { () throws(EngineRefusal) in throw EngineRefusal("gone") }
+        model.run(repeating: true) {}
+        #expect(model.refusal == "gone")
+        model.run {}
+        #expect(model.refusal == nil)
     }
 }
