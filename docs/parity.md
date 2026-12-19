@@ -124,10 +124,10 @@ logic is merged and the screen is in a pull request, the line says both.
 |---|---|---|
 | Settings pages, per game or for the app | `ui/settings/SettingsScreen.kt`, `data/Settings.kt` | model merged (`Core/Settings/`); screens PR #59 |
 | Settings search | `ui/settings/SettingsSearch.kt` | PR #59 |
-| Colour picker with a contrast preview | `ui/settings/ColourDialog.kt`, `ColourPicking.kt` | missing |
+| Colour picker with a contrast preview | `ui/settings/ColourDialog.kt`, `ColourPicking.kt` | logic PR #69, #92; dialog PR #97 |
 | Server encoding | `ui/settings/EncodingLabels.kt` | merged (`Core/Game/ServerEncodings.swift`); row PR #59 |
-| App language | `ui/settings/AppLanguages.kt` | missing |
-| Theme: light, dark, Mudlet's sandstone | `ui/theme/` | missing; wallpaper colours not on iOS, which has none |
+| App language | `ui/settings/AppLanguages.kt` | PR #92, #97, chosen in iOS's Settings (`docs/divergences.md`) |
+| Theme: light, dark, Mudlet's sandstone | `ui/theme/` | PR #92, #97; wallpaper colours not on iOS, which has none |
 
 ## Notifications and the background
 
