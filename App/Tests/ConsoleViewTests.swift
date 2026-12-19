@@ -56,6 +56,18 @@ struct ConsoleLinkLayerTests {
         #expect(String(layer.characters) == "00:00:00.000 hi")
         #expect(layer.runs.first.flatMap(foreground) == Color.clear)
     }
+
+    @Test func increasedContrastRaisesOnlyWhatReadsTooFaintly() throws {
+        // Mudlet's blue, 0x2060EE, reads at 4:1 on black; the console's grey, at 9:1, is kept
+        let line = FakeText("dim", fg: 4).plus(" grey")
+        let plain = ConsoleRendering.attributed(line.text, runs: line.runs, colors: ConsoleColors())
+        let raised = ConsoleRendering.attributed(
+            line.text, runs: line.runs, colors: ConsoleColors(), increasedContrast: true)
+        let plainRuns = Array(plain.runs)
+        let raisedRuns = Array(raised.runs)
+        #expect(foreground(plainRuns[0]) != foreground(raisedRuns[0]))
+        #expect(foreground(plainRuns[1]) == foreground(raisedRuns[1]))
+    }
 }
 
 @MainActor

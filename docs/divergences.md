@@ -25,6 +25,15 @@ of megabytes, for each of the games open at once, in an app iOS ends first when 
 profile's own, so a player who wants more sets it for a game, or for new games, and a profile copied from the desktop
 keeps what it had.
 
+## Increase Contrast raises the game's faint colours
+
+With iOS's Increase Contrast on (Settings, Accessibility, Display & Text Size), main console text whose colour reads at
+less than WCAG's 4.5:1 against what is under it is drawn lighter or darker, as little as reaches 4.5:1, keeping its hue
+as far as it can (`ConsoleContrast`); with it off the game's colours are drawn as they are. Desktop Mudlet always draws
+them as the game sent them, and many games send dark blue on black. The player has asked the system for text they can
+read, and a colour the game picked is no use to them unread; scripts still see and set the colours as on the desktop,
+as only the drawing changes.
+
 ## Labels
 
 - A border whose colour the sheet does not name (`border: 2px solid`, or `border-width` and `border-style` alone) is

@@ -1200,17 +1200,19 @@ its `IFrontend`, and keeps the passwords the engine does not (`PasswordStore`, i
 - The main console (`App/Sources/Console`, Android's `Console.kt` and `ConsoleLine.kt`) draws each line's runs in
   their colours and styles (`ConsoleRendering`, from `ConsoleText.spans`, a span that ends inside a character taking it
   whole) on the console's background colour (`ConsoleColors.of` status `consoleColors`), as Android's `AnsiText`; the
-  screen around it keeps the system's colours. Blinking text pulses while the game's "Blinking text" is on, or with
-  it off or Reduce Motion on stays still in italics. The console keeps the game's newest lines, as many as its
-  Scrollback length allows on this device (`ScrollbackTrim`), each with its number since the game opened
-  (`ConsoleLine.id`, under `GameSession.linesAdded`), so a search and a script's edit of a line keep to their lines as
-  the oldest are dropped, or as a script deletes one, which the console removes, where `LineUpdates` keeps it empty, as
-  it finds each line by its `id`. It follows the newest line until the player scrolls back; then a button counts the
-  lines that came since (by `linesAdded`, as the count kept stays the same once lines are dropped) and jumps to the
-  newest (⌘↓, which the input line passes on, as its field would take it as the end of its text), its fill see-through
-  over the text at rest and opaque while the player is at it, VoiceOver runs or Reduce Transparency is on
-  (`SeeThroughButtonStyle`, MudletCore's `SeeThrough`, Android's `SeeThrough.kt`). While status `timeStamps` is `true`
-  each line starts with the time it came (`timeStamp`), in desktop's colour, and VoiceOver reads it first.
+  screen around it keeps the system's colours. With Increase Contrast on, text under WCAG's 4.5:1 against what is
+  under it is moved toward white or black until it reaches it (`ConsoleContrast`, `docs/divergences.md`). Blinking text
+  pulses while the game's "Blinking text" is on, or with it off or Reduce Motion on stays still in italics. The console
+  keeps the game's newest lines, as many as its Scrollback length allows on this device (`ScrollbackTrim`), each with
+  its number since the game opened (`ConsoleLine.id`, under `GameSession.linesAdded`), so a search and a script's edit
+  of a line keep to their lines as the oldest are dropped, or as a script deletes one, which the console removes, where
+  `LineUpdates` keeps it empty, as it finds each line by its `id`. It follows the newest line until the player scrolls
+  back; then a button counts the lines that came since (by `linesAdded`, as the count kept stays the same once lines
+  are dropped) and jumps to the newest (⌘↓, which the input line passes on, as its field would take it as the end of
+  its text), its fill see-through over the text at rest and opaque while the player is at it, VoiceOver runs or Reduce
+  Transparency is on (`SeeThroughButtonStyle`, MudletCore's `SeeThrough`, Android's `SeeThrough.kt`). While status
+  `timeStamps` is `true` each line starts with the time it came (`timeStamp`), in desktop's colour, and VoiceOver reads
+  it first.
 - Its links (`ConsoleLineView`) are kept by the game's `MainConsoleLinks`: a line asks about its links as it shows and
   again after `linksChanged`, and draws them as the answer says (`linkRuns`, `concealLinks`). SwiftUI draws a link in
   `AttributedString` in the tint, not its run's colour, so the line is drawn without links, and over it the same text,

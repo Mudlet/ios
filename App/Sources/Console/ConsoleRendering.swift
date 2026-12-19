@@ -19,13 +19,19 @@ enum ConsoleRendering {
     }
 
     /// Desktop Mudlet's timestamps' colour, QColor(200, 150, 0), whatever the console's colours
-    static let timeStampColor = Color(.sRGB, red: 200 / 255, green: 150 / 255, blue: 0)
+    static let timeStampColor = Color(timeStampConsoleColor)
+    private static let timeStampConsoleColor = ConsoleColor(red: 200, green: 150, blue: 0)
 
-    /// The line in its colours, after stamp, the time it came, where timestamps show
+    /// The line in its colours, after stamp, the time it came, where timestamps show. With increasedContrast, iOS's
+    /// Increase Contrast, text that reads at less than 4.5:1 on what is under it is moved until it does
+    /// (`ConsoleContrast`).
     static func attributed(
-        _ text: String, runs: [ColorRun], colors: ConsoleColors, blinkMs: Int64? = nil, stamp: String? = nil
+        _ text: String, runs: [ColorRun], colors: ConsoleColors, blinkMs: Int64? = nil, stamp: String? = nil,
+        increasedContrast: Bool = false
     ) -> AttributedString {
-        build(text, runs: runs, colors: colors, blinkMs: blinkMs, stamp: stamp, links: nil)
+        build(
+            text, runs: runs, colors: colors, blinkMs: blinkMs, stamp: stamp, links: nil,
+            increasedContrast: increasedContrast)
     }
 
     /// The line as attributed lays it out, but invisible and with links: each of links taps through linkURL. Drawn
@@ -35,7 +41,8 @@ enum ConsoleRendering {
         _ text: String, runs: [ColorRun], colors: ConsoleColors, blinkMs: Int64? = nil, stamp: String? = nil,
         links: [LinkSpan]
     ) -> AttributedString {
-        build(text, runs: runs, colors: colors, blinkMs: blinkMs, stamp: stamp, links: links)
+        build(
+            text, runs: runs, colors: colors, blinkMs: blinkMs, stamp: stamp, links: links, increasedContrast: false)
     }
 
     private static let linkScheme = "mudlet-link"
@@ -52,13 +59,21 @@ enum ConsoleRendering {
     }
 
     private static func build(
-        _ text: String, runs: [ColorRun], colors: ConsoleColors, blinkMs: Int64?, stamp: String?, links: [LinkSpan]?
+        _ text: String, runs: [ColorRun], colors: ConsoleColors, blinkMs: Int64?, stamp: String?, links: [LinkSpan]?,
+        increasedContrast: Bool
     ) -> AttributedString {
-        let spans = ConsoleText.spans(runs, length: text.utf16.count, colors: colors, blinkMs: blinkMs)
+        var spans = ConsoleText.spans(runs, length: text.utf16.count, colors: colors, blinkMs: blinkMs)
+        var colors = colors
+        var stampColor = timeStampColor
+        if increasedContrast {
+            spans = ConsoleContrast.raised(spans, colors: colors)
+            stampColor = Color(ConsoleContrast.raised(timeStampConsoleColor, on: colors.background))
+            colors = ConsoleContrast.raised(colors)
+        }
         var result = AttributedString()
         if let stamp {
             var style = AttributeContainer()
-            style.foregroundColor = links == nil ? timeStampColor : Color.clear
+            style.foregroundColor = links == nil ? stampColor : Color.clear
             result.append(AttributedString(stamp, attributes: style))
         }
         let cuts = links?.flatMap { [$0.start, $0.end] } ?? []
@@ -138,9 +153,10 @@ enum ConsoleRendering {
     }
 }
 
-/// A console line in its colours, after stamp where timestamps show. One whose runs blink pulses, redrawn ten times a
-/// second, while the game's "Blinking text" is on; with it off, or Reduce Motion on, it stays still, its blinking text
-/// italic, as desktop Mudlet draws it with blinking off (`ConsoleText.pulses`).
+/// A console line in its colours, after stamp where timestamps show, raised to 4.5:1 with Increase Contrast on. One
+/// whose runs blink pulses, redrawn ten times a second, while the game's "Blinking text" is on; with it off, or Reduce
+/// Motion on, it stays still, its blinking text italic, as desktop Mudlet draws it with blinking off
+/// (`ConsoleText.pulses`).
 struct ConsoleLineText: View {
     let text: String
     let runs: [ColorRun]
@@ -149,6 +165,7 @@ struct ConsoleLineText: View {
     var stamp: String?
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.colorSchemeContrast) private var contrast
 
     var body: some View {
         if ConsoleText.pulses(runs, blinkText: blinkText, reduceMotion: reduceMotion) {
@@ -161,6 +178,9 @@ struct ConsoleLineText: View {
     }
 
     private func drawn(blinkMs: Int64?) -> Text {
-        Text(ConsoleRendering.attributed(text, runs: runs, colors: colors, blinkMs: blinkMs, stamp: stamp))
+        Text(
+            ConsoleRendering.attributed(
+                text, runs: runs, colors: colors, blinkMs: blinkMs, stamp: stamp,
+                increasedContrast: contrast == .increased))
     }
 }
