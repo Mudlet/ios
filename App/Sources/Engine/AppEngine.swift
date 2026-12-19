@@ -242,7 +242,8 @@ final class AppEngine: IEngineHost {
     {
         #if DEBUG
             // The self-test's profile shows on its own screen, not as a game
-            if isSelfTest(name) {
+            // One open as a game already stays a game, whatever its stored profile now says
+            if game(name) == nil, isSelfTest(name) {
                 let frontend = SelfTestFrontend(selfTest: selfTest, notifications: notifications)
                 selfTestSession = session
                 selfTestFrontend = frontend
