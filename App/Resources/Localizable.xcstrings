@@ -4237,6 +4237,18 @@
         }
       }
     },
+    "roomEditLinkHint" : {
+      "comment" : "VoiceOver's hint while an exit waits for the room it leads to: how to choose that room on the map",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Move the map until the room is in its middle, then double-tap the map."
+          }
+        }
+      }
+    },
     "roomEditLinkPrompt" : {
       "comment" : "Over the map while an exit waits for the room it leads to; the argument is the exit's way, such as north",
       "extractionState" : "manual",
@@ -4437,6 +4449,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "1 or more: walks avoid rooms of a higher weight"
+          }
+        }
+      }
+    },
+    "roomEditWeightWrong" : {
+      "comment" : "VoiceOver's reading of the warning symbol beside a room's weight that is not a whole number of 1 or more",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Not a valid weight"
           }
         }
       }

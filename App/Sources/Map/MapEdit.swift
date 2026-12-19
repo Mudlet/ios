@@ -95,12 +95,14 @@ struct ExitLinkBanner: View {
         HStack {
             Text(.roomEditLinkPrompt(MapWords.way(exit.direction)))
                 .frame(maxWidth: .infinity, alignment: .leading)
+                .accessibilityHint(Text(.roomEditLinkHint))
             Button {
                 model.rooms.pickExitRoom(nil)
             } label: {
                 Text(.roomEditCancel)
                     .frame(minHeight: 44)
             }
+            .keyboardShortcut(.cancelAction)
         }
         .padding(.horizontal)
         .background(.thinMaterial, in: RoundedRectangle(cornerRadius: 12))
@@ -164,8 +166,16 @@ private struct RoomDetailsSheet: View {
                 TextField(text: $weight) { Text(.roomEditWeight) }
                     .keyboardType(.numberPad)
             } footer: {
-                Text(.roomEditWeightHint)
-                    .foregroundStyle(weightValue == nil ? Color.red : Color.secondary)
+                // Wrong is told by a symbol and VoiceOver's reading too, not by red alone
+                Label {
+                    Text(.roomEditWeightHint)
+                } icon: {
+                    if weightValue == nil {
+                        Image(systemName: "exclamationmark.triangle.fill")
+                            .accessibilityLabel(Text(.roomEditWeightWrong))
+                    }
+                }
+                .foregroundStyle(weightValue == nil ? Color.red : Color.secondary)
             }
             Toggle(isOn: $locked) { Text(.roomEditLocked) }
             Section {
@@ -395,8 +405,23 @@ private struct ExitGrid: View {
     let exits: [String: RoomExitInfo]
     let chosen: String?
     let pick: (String) -> Void
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     var body: some View {
+        // At the accessibility sizes a compass's cells are too narrow for a word, so the ways go one under another
+        if dynamicTypeSize.isAccessibilitySize {
+            VStack(spacing: 4) {
+                ForEach(MapEditing.exitWays.flatMap { $0.compactMap { $0 } }, id: \.self) { way in
+                    cell(way)
+                }
+            }
+            .buttonStyle(.borderless)
+        } else {
+            compass
+        }
+    }
+
+    private var compass: some View {
         Grid(horizontalSpacing: 4, verticalSpacing: 4) {
             ForEach(MapEditing.exitWays.indices, id: \.self) { row in
                 GridRow {
@@ -429,7 +454,7 @@ private struct ExitGrid: View {
                         if exit.locked { Image(systemName: "lock.fill").imageScale(.small) }
                         Text(verbatim: MapWords.destination(of: exit))
                             .font(.caption)
-                            .lineLimit(1)
+                            .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 1)
                     }
                 } else {
                     Image(systemName: "plus").imageScale(.small)
