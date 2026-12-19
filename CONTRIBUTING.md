@@ -13,8 +13,8 @@ Coding agents' instructions are in [`docs/ai-instructions.md`](docs/ai-instructi
 | `App/Resources/` | `Localizable.xcstrings`, the app's text; `Assets.xcassets`, the app icon ([`docs/app-icon.md`](docs/app-icon.md)) and the accent colour; `Games/`, the games the profile list offers ([`docs/listed-games.md`](docs/listed-games.md)) |
 | `App/Tests/` | The unit tests (Swift Testing), run in the app |
 | `App/UITests/` | The UI tests (XCTest): each screen in the largest text size, double-length strings and right to left, with an accessibility audit and a screenshot |
-| `App/Scripts/` | `lint.sh` and what it runs: `check-strings.py` with its tests; `ci-test.sh`, which runs the tests on one simulator as CI does; `copy-android-games.sh`, which copies the games the profile list offers from Mudlet/android |
-| `.github/workflows/app.yml` | The app's CI: the lint on Linux, the build and the tests on an iPhone simulator on macOS, and on an iPad one while its `IPAD_TESTS` is `"true"` |
+| `App/Scripts/` | `lint.sh` and what it runs: `check-strings.py` with its tests; `ci-test.sh`, which runs the tests on one simulator as CI does; `copy-android-games.sh`, which copies the games the profile list offers from Mudlet/android; `build-ipa.sh`, the unsigned `.ipa` to sideload |
+| `.github/workflows/app.yml` | The app's CI: the lint on Linux, the build and the tests on an iPhone simulator on macOS, and on an iPad one while its `IPAD_TESTS` is `"true"`, and, on `main`, the unsigned `.ipa` |
 | `docs/` | [`ai-instructions.md`](docs/ai-instructions.md), [`divergences.md`](docs/divergences.md) (where the app differs from Mudlet desktop on purpose), [`app-icon.md`](docs/app-icon.md), [`listed-games.md`](docs/listed-games.md) |
 
 ## Setting up
@@ -57,6 +57,18 @@ App/Scripts/lint.sh
 CI runs the iPad's tests only while `IPAD_TESTS` in `app.yml` is `"true"`; while it is off, run them on a Mac before a
 change to a layout. CI uploads the screenshots as the `app-screenshots` artifact, so a pull request that changes a
 screen shows it before and after. Failures are annotations on the check run, with the counts in the job's summary.
+
+## Sideload
+
+The app's CI on `main` uploads `Mudlet-unsigned.ipa` as the `mudlet-ipa` artifact; pull requests don't build it.
+Download it from the run's page (Actions, App, the latest run on `main`, or "Run workflow" for a fresh one), and
+install it on an iPhone or iPad with a tool that signs it with your own Apple ID, such as [AltStore](https://altstore.io)
+or [Sideloadly](https://sideloadly.io); with a free Apple ID, the app stops opening after 7 days until it is installed
+again. To build it on a Mac, after `xcodegen generate`:
+
+```sh
+App/Scripts/build-ipa.sh               # build/Mudlet-unsigned.ipa
+```
 
 ## Building the engine
 

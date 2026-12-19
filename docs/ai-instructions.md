@@ -46,6 +46,7 @@ xcodebuild build-for-testing -project Mudlet.xcodeproj -scheme Mudlet \
   -destination "generic/platform=iOS Simulator" -derivedDataPath build/DerivedData -jobs 2
 App/Scripts/ci-test.sh iphone "platform=iOS Simulator,name=iPhone 17,OS=26.5"   # after build-for-testing
 App/Scripts/ci-test.sh ipad "platform=iOS Simulator,name=iPad (A16),OS=26.5"
+App/Scripts/build-ipa.sh               # build/Mudlet-unsigned.ipa for devices, unsigned, to sideload
 ```
 
 `lint.sh` needs Python 3 with `App/Scripts/lint-requirements.txt`, and `swift format` (Xcode, or a Swift 6
