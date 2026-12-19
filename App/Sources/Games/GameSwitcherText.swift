@@ -57,6 +57,7 @@ enum GameSwitcherText {
         name: String,
         state: String,
         position: (index: Int, count: Int)?,
+        scriptsStopped: Bool = false,
         othersUnread: Int,
         othersAttention: Bool
     ) -> String {
@@ -66,6 +67,9 @@ enum GameSwitcherText {
             } else {
                 String(localized: .gameState(name, state))
             }
+        if scriptsStopped {
+            description = String(localized: .gameDescriptionMore(description, String(localized: .gameScriptsStopped)))
+        }
         if othersUnread > 0 {
             description = String(
                 localized: .gameDescriptionMore(description, String(localized: .gameOthersUnread(othersUnread))))

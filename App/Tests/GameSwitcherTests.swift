@@ -62,6 +62,20 @@ struct GameSwitcherTests {
                 == "Aardwolf, Connected")
     }
 
+    @Test func theTitleSaysTheEmergencyStopHoldsTheScriptsAfterTheState() {
+        let connected = ConnectionState.connected.words
+        #expect(
+            GameSwitcherText.titleDescription(
+                name: "Aardwolf", state: connected, position: (2, 3), scriptsStopped: true, othersUnread: 5,
+                othersAttention: false)
+                == "Aardwolf, Connected, game 2 of 3, scripts stopped, 5 new lines in other games")
+        #expect(
+            GameSwitcherText.titleDescription(
+                name: "Aardwolf", state: connected, position: nil, scriptsStopped: true, othersUnread: 0,
+                othersAttention: false)
+                == "Aardwolf, Connected, scripts stopped")
+    }
+
     @Test func closingAGameFocusesTheOneAfterElseTheOneBefore() {
         let names = ["Achaea", "Aardwolf", "Imperian"]
         #expect(GameSwitcherSheet.focusAfterClosing("Achaea", in: names) == "Aardwolf")

@@ -3,14 +3,20 @@ import SwiftUI
 
 /// The game screen's title (Android's `docs/multi-profile.md`, "The switcher"): the front game's name with its state
 /// under it, and how many games are open when more than one, with a mark while another has unread lines or asks for the
-/// player. It shows the switcher (`showGames`). VoiceOver reads it as "Aardwolf, Connected, game 2 of 3, 5 new lines in
-/// other games" and offers the next and previous games as actions, which the Game menu's Ctrl+Tab and Ctrl+Shift+Tab
-/// are too (`GameCommands`), so the sheet is never the only way; neither wraps around. A sideways drag on it is
-/// `GameSwipe`'s, as Android's `GameTitle`: the name slides with the finger, the name of the game beside it comes in,
-/// and a release far enough, or a fling, switches to that game with a tick; otherwise it springs back.
+/// player, and a red stop sign while desktop Mudlet's emergency stop holds the game's scripts. It shows the switcher
+/// (`showGames`). VoiceOver reads it as "Aardwolf, Connected, game 2 of 3, scripts stopped, 5 new lines in other games"
+/// and offers Reconnect, Disconnect while there is a connection to end, and the next and previous games as actions, as
+/// Android's `GameTitle` does; the games are the Game menu's Ctrl+Tab and Ctrl+Shift+Tab too (`GameCommands`), so the
+/// sheet is never the only way, and neither wraps around. A sideways drag on it is `GameSwipe`'s, as Android's
+/// `GameTitle`: the name slides with the finger, the name of the game beside it comes in, and a release far enough, or
+/// a fling, switches to that game with a tick; otherwise it springs back.
 struct GameSwitcherTitle: View {
     let games: OpenGames
     var showGames: () -> Void
+    var scriptsStopped = false
+    /// The front game's Reconnect and Disconnect, offered to VoiceOver; nil leaves one out
+    var reconnect: (() -> Void)?
+    var disconnect: (() -> Void)?
     /// Brings the game to the front, coming in from the right or the left; false when it is no longer open
     var switchTo: (_ name: String, _ fromRight: Bool?) -> Bool
     var onArrived: () -> Void
@@ -35,11 +41,15 @@ struct GameSwitcherTitle: View {
 
     /// `arrivingFromRight` slides the name in from that side as the title first shows, after a switch by a key
     init(
-        games: OpenGames, arrivingFromRight: Bool? = nil, showGames: @escaping () -> Void,
+        games: OpenGames, arrivingFromRight: Bool? = nil, showGames: @escaping () -> Void, scriptsStopped: Bool = false,
+        reconnect: (() -> Void)? = nil, disconnect: (() -> Void)? = nil,
         switchTo: @escaping (_ name: String, _ fromRight: Bool?) -> Bool, onArrived: @escaping () -> Void = {}
     ) {
         self.games = games
         self.showGames = showGames
+        self.scriptsStopped = scriptsStopped
+        self.reconnect = reconnect
+        self.disconnect = disconnect
         self.switchTo = switchTo
         self.onArrived = onArrived
         _slide = State(initialValue: arrivingFromRight.map { $0 ? 1 : -1 } ?? 0)
@@ -53,6 +63,11 @@ struct GameSwitcherTitle: View {
             let sides = GameSides(previous: games.previous?.name, next: games.next?.name)
             Button(action: showGames) {
                 HStack(spacing: 8) {
+                    if scriptsStopped {
+                        Image(systemName: "exclamationmark.octagon.fill")
+                            .foregroundStyle(.red)
+                            .accessibilityHidden(true)
+                    }
                     VStack(alignment: .leading, spacing: 0) {
                         names(front.name, sides: sides)
                         Text(verbatim: state)
@@ -105,6 +120,7 @@ struct GameSwitcherTitle: View {
                         name: front.name,
                         state: state,
                         position: games.frontPosition,
+                        scriptsStopped: scriptsStopped,
                         othersUnread: games.othersUnread,
                         othersAttention: games.games.contains { $0.name != games.front && $0.attention }
                     )
@@ -113,6 +129,16 @@ struct GameSwitcherTitle: View {
             .accessibilityHint(Text(.gameTitleShow))
             .accessibilityAddTraits(.isHeader)
             .accessibilityActions {
+                if let reconnect {
+                    Button(action: reconnect) {
+                        Text(.gameReconnectTo(front.name))
+                    }
+                }
+                if let disconnect {
+                    Button(action: disconnect) {
+                        Text(.gameDisconnectFrom(front.name))
+                    }
+                }
                 if let next = sides.next {
                     Button {
                         _ = switchTo(next, nil)

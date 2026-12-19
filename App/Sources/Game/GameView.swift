@@ -86,7 +86,10 @@ struct GameView: View {
                 GameSwitcherTitle(
                     games: engine.openGames,
                     arrivingFromRight: navigation.arrival?.name == game.name ? navigation.arrival?.fromRight : nil,
-                    showGames: navigation.showGames, switchTo: navigation.show, onArrived: navigation.arrived
+                    showGames: navigation.showGames, scriptsStopped: game.scriptsStopped,
+                    reconnect: { game.reconnect(to: profile) },
+                    disconnect: game.connection == .disconnected ? nil : { game.disconnect() },
+                    switchTo: navigation.show, onArrived: navigation.arrived
                 )
             }
             ToolbarItem(placement: .primaryAction) {

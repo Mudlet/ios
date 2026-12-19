@@ -845,13 +845,14 @@ game in the same column, or the list once none is open.
 
 `App/Sources/Games` shows them, as Android's `GameSheet` and `GameTitle` do.
 
-- `GameSwitcherTitle`, the game screen's title, is the front game's name and state, with a chip counting the games and
-  a mark while another waits. VoiceOver reads "Aardwolf, Connected, game 2 of 3, 5 new lines in other games" as a
-  heading, and offers the next and previous games as actions, with no wrap-around. It keeps to the bar's height at
-  the largest text sizes, a long press showing the name whole. A tap shows the switcher. A sideways drag is
-  `GameSwipe`'s: the name follows the finger, the next game's name comes in from the right, or from the left right to
-  left (`GameSides`), and a switch ticks. A key's switch slides the new game's name in from the side a swipe would
-  have, unless Reduce Motion is on.
+- `GameSwitcherTitle`, the game screen's title, is the front game's name and state, with a chip counting the games and a
+  mark while another waits, and a red stop sign while the emergency stop holds the game's scripts. VoiceOver reads
+  "Aardwolf, Connected, game 2 of 3, scripts stopped, 5 new lines in other games" as a heading, and offers Reconnect,
+  Disconnect while there is a connection to end, and the next and previous games as actions, with no wrap-around, as
+  Android's `GameTitle`. It keeps to the bar's height at the largest text sizes, a long press showing the name whole. A
+  tap shows the switcher. A sideways drag is `GameSwipe`'s: the name follows the finger, the next game's name comes in
+  from the right, or from the left right to left (`GameSides`), and a switch ticks. A key's switch slides the new game's
+  name in from the side a swipe would have, unless Reduce Motion is on.
 - `GameSwitcherSheet`, from the title or Games… in the game screen's menu and the app's Game menu, lists the open
   games, each with its state in words (MudletCore's `ConnectionState` from its `connection` status, a status it does
   not know as the engine sent it), its unread lines ("99+" past 99) and a bell for `attention`, which VoiceOver hears

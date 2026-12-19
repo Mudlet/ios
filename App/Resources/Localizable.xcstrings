@@ -2533,6 +2533,18 @@
         }
       }
     },
+    "gameDisconnectFrom" : {
+      "comment" : "The game title's VoiceOver action that ends the connection to the game, or stops connecting; the placeholder is the game's (profile's) name",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Disconnect from %@"
+          }
+        }
+      }
+    },
     "gameDropFailed" : {
       "comment" : "An alert when something dragged onto the game's text from another app cannot be read",
       "extractionState" : "manual",
@@ -2893,6 +2905,18 @@
         }
       }
     },
+    "gameReconnectTo" : {
+      "comment" : "The game title's VoiceOver action that connects to the game again; the placeholder is the game's (profile's) name",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reconnect to %@"
+          }
+        }
+      }
+    },
     "gameRecordReplay" : {
       "comment" : "Desktop Mudlet's replay recording button, a switch on the game sheet",
       "extractionState" : "manual",
@@ -2925,6 +2949,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Recording. Turn it off to save the file."
+          }
+        }
+      }
+    },
+    "gameScriptsStopped" : {
+      "comment" : "Read by VoiceOver after the game title's state while the emergency stop holds the game's scripts, as desktop Mudlet's emergency stop",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "scripts stopped"
           }
         }
       }

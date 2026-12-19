@@ -113,7 +113,7 @@ logic is merged and the screen is in a pull request, the line says both.
 | Script help menu | `ui/scripts/ScriptHelp.kt` | built, not reachable (`App/Sources/Scripts/ScriptHelpMenu.swift`), as the script library |
 | Variables | `ui/scripts/VariablesScreen.kt` | logic merged (`Core/Scripts/LuaVariables.swift`); screen built, not reachable (`App/Sources/Scripts/VariablesView.swift`), as the script library |
 | Error console | `ui/errors/ErrorConsoleScreen.kt` | logic merged (`Core/Scripts/ErrorConsole.swift`); screen built, not reachable (`App/Sources/Scripts/ErrorConsoleView.swift`), as the script library |
-| Emergency stop | `ui/game/GameSheet.kt` | merged (`App/Sources/GameExtras/GameControls.swift`); its sign in the game's title missing |
+| Emergency stop | `ui/game/GameSheet.kt` | merged (`App/Sources/GameExtras/GameControls.swift`), its sign in the game's title (`App/Sources/Games/GameSwitcherTitle.swift`) |
 | Package manager: list, install from a file, remove | `ui/packages/PackagesScreen.kt` | logic merged (`Core/Scripts/Packages/`); screen built, not reachable (`App/Sources/Packages/PackagesView.swift`: nothing opens it) |
 | Mudlet's package repository | `ui/PackageRepositoryClient.kt` | logic merged (`Core/Scripts/Packages/`); screen built, not reachable (`App/Sources/Packages/PackagesView.swift`), as the package manager |
 
