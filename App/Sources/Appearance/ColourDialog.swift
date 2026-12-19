@@ -245,6 +245,8 @@ private struct QuickPicks: View {
                     .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
+                // A plain button draws no pointer hover of its own
+                .hoverEffect(.lift)
                 .accessibilityLabel(Text(ColourDialogPicks.description(of: pick, mudlets: mudlets)))
                 .accessibilityAddTraits(selected ? .isSelected : [])
             }
