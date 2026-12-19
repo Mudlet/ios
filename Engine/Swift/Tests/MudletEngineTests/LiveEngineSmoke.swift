@@ -568,6 +568,20 @@ func runLiveEngineSmoke(host hostName: String, port: Int, configDir: String, rep
         check(false, "openProfile on the second engine: \(error)")
     }
     check(wait(seconds: 30) { againHost.sessions["Smoke"] != nil }, "the second engine opened the profile")
+    // Pick ids run on from the first engine's, so that a late answer to one of its picks matches none of this one's
+    againHost.sessions["Smoke"]?.runLua("tempTimer(0, function() invokeFileDialog(true, 'Second engine') end)")
+    var againPick: Int64?
+    check(wait(seconds: 30) {
+        againPick = againHost.events.lazy.compactMap { if case let .filePick(id, _, _, _) = $0 { id } else { nil } }
+            .first
+        return againPick != nil
+    }, "a pick reached the second engine's host")
+    if let againPick {
+        let firstEngines = picks().map(\.id)
+        check(!firstEngines.contains(againPick),
+              "with an id none of the first engine's picks had: \(againPick), not \(firstEngines)")
+        again.answerFilePick(id: againPick, path: "")
+    }
     againHost.sessions["Smoke"]?.runLua("getClipboardText()")
     check(during?.isRunning == false && during?.profiles().isEmpty == true,
           "an engine made during another's stop waits for it")
