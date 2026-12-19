@@ -19,39 +19,39 @@
         }
 
         static let screens: [String: @MainActor (Context) -> AnyView] = [
-            "about": { AnyView(NavigationStack { AboutView(engine: $0.engine) }) },
-            "report": { AnyView(NavigationStack { ReportProblemView(engine: $0.engine) }) },
-            "game": {
+            "about": { context in AnyView(NavigationStack { AboutView(engine: context.engine) }) },
+            "report": { context in AnyView(NavigationStack { ReportProblemView(engine: context.engine) }) },
+            "game": { context in
                 AnyView(
-                    NavigationStack { GameView(game: $0.game, profile: $0.engine.profiles.first) }.environment(
-                        $0.engine))
+                    NavigationStack { GameView(game: context.game, profile: context.engine.profiles.first) }
+                        .environment(context.engine))
             },
             "profileEditor": { AnyView(ProfileEditor(engine: $0.engine, profile: $0.engine.profiles.first)) },
             "newProfile": { AnyView(ProfileEditor(engine: $0.engine, profile: nil)) },
             "changelog": { _ in AnyView(NavigationStack { ChangelogView() }) },
             "listedGame": { _ in AnyView(ListedGameDetail(game: ListedGames.load()[0])) },
-            "mapAutoDownload": {
+            "mapAutoDownload": { context in
                 // A profile with no map, whose game offers one: it downloads it by itself, the notice over the text.
                 // Once: the closure runs again as the host's view does
-                if let fake = $0.game.engine as? FakeEngine, fake.map == nil {
+                if let fake = context.game.engine as? FakeEngine, fake.map == nil {
                     fake.map = FakeMapSession(map: FakeMap())
                     fake.map?.offer(host: "maps.example.org")
                 }
                 return AnyView(
-                    NavigationStack { GameView(game: $0.game, profile: $0.engine.profiles.first) }.environment(
-                        $0.engine))
+                    NavigationStack { GameView(game: context.game, profile: context.engine.profiles.first) }
+                        .environment(context.engine))
             },
-            "mapCorner": {
+            "mapCorner": { context in
                 // A profile with a map, drawn small in the corner of the text, as by default
-                if let fake = $0.game.engine as? FakeEngine, fake.map == nil {
+                if let fake = context.game.engine as? FakeEngine, fake.map == nil {
                     fake.map = FakeMapSession(map: .demo)
                 }
                 return AnyView(
-                    NavigationStack { GameView(game: $0.game, profile: $0.engine.profiles.first) }.environment(
-                        $0.engine))
+                    NavigationStack { GameView(game: context.game, profile: context.engine.profiles.first) }
+                        .environment(context.engine))
             },
-            "map": {
-                AnyView(NavigationStack { MapScreen(model: $0.game.mapModel, takesFocus: true) })
+            "map": { context in
+                AnyView(NavigationStack { MapScreen(model: context.game.mapModel, takesFocus: true) })
             },
             "scripts": {
                 let engine = $0.game.engine
@@ -60,9 +60,9 @@
                         library: ScriptLibrary(engine: engine), variables: LuaVariables(engine: engine),
                         errors: ErrorConsole(engine: engine)))
             },
-            "variables": {
-                seedVariables($0.game.engine)
-                return AnyView(NavigationStack { VariablesView(variables: LuaVariables(engine: $0.game.engine)) })
+            "variables": { context in
+                seedVariables(context.game.engine)
+                return AnyView(NavigationStack { VariablesView(variables: LuaVariables(engine: context.game.engine)) })
             },
             "errorConsole": {
                 let engine = $0.game.engine
@@ -73,11 +73,11 @@
                             path: .constant([]))
                     })
             },
-            "triggerFromLine": {
+            "triggerFromLine": { context in
                 AnyView(
                     NavigationStack {
                         TriggerFromLineView(
-                            library: ScriptLibrary(engine: $0.game.engine), line: "You see a brass lantern here.",
+                            library: ScriptLibrary(engine: context.game.engine), line: "You see a brass lantern here.",
                             recent: ["You see a brass lantern here.", "The lantern flickers."], made: { _ in })
                     })
             },
