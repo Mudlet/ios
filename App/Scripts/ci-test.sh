@@ -19,8 +19,9 @@ export TEST_RUNNER_MUDLET_FAKE_GAME_PORT
 trap 'kill "$(cat "build/$name-fake-game.log.pid")" 2> /dev/null || true' EXIT
 
 status=0
+# The architecture build-for-testing was given: the engine's simulator slice is x86_64 alone
 xcodebuild test-without-building -project Mudlet.xcodeproj -scheme Mudlet -destination "$destination" \
-  -derivedDataPath build/DerivedData -resultBundlePath "$result" 2>&1 \
+  -derivedDataPath build/DerivedData -resultBundlePath "$result" ARCHS=x86_64 ONLY_ACTIVE_ARCH=NO 2>&1 \
   | tee "build/$name.log" | xcbeautify --renderer github-actions || status=$?
 
 if [ -d "$result" ]; then
