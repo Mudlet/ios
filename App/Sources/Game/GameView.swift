@@ -383,7 +383,7 @@ struct GameView: View {
 
     private var presenting: Bool {
         scriptsShown || extrasShown || aboutShown || selectingLines || filesPicking || settingsShown
-            || game.secureOffered || game.refusedCertificate != nil
+            || refusal != nil || game.secureOffered || game.refusedCertificate != nil
     }
 
     /// Brings an open game to the front from the keyboard, its title coming in from the side the swipe would bring it
