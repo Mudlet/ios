@@ -49,7 +49,12 @@ struct GameInputArea: View {
             )
             .padding(.horizontal)
             QuickBar(pinned: game.hidesInput ? [] : suggestions?.pinned ?? [], onSend: send) {
-                if padOn, !game.hidesInput { UnfoldPadButton() }
+                // Only where the pad would show once unfolded, or the tap would bring nothing back
+                if movementPadShown(
+                    game: game, enabled: padOn, width: width, compactHeight: verticalSizeClass == .compact)
+                {
+                    UnfoldPadButton()
+                }
                 if game.sounds.buttonShown {
                     SoundButton(allMuted: game.sounds.allMuted) {
                         _ = try? game.engine.setSettings(game.sounds.muteAllSettings)
