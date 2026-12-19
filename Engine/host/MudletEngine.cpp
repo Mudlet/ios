@@ -14,6 +14,7 @@
 #include <QStandardPaths>
 
 #include <algorithm>
+#include <utility>
 
 namespace {
 
@@ -115,9 +116,17 @@ MudletEngine::~MudletEngine()
     if (mSaver) {
         QEventLoop loop;
         QObject::connect(&mSaver->session(), &THeadlessSession::saveFinished, &loop, &QEventLoop::quit);
-        QTimer::singleShot(5000, &loop, &QEventLoop::quit);
+        QTimer::singleShot(5000, &loop, [&loop] {
+            qWarning("MudletEngine: the save running as the engine stops did not finish in 5 s");
+            loop.quit();
+        });
         loop.exec();
     }
+    // A save still running was cut off by the 5 s wait; with none, what is owed is of a session that went without its
+    // saveFinished. Nothing is answered if the save had finished
+    answerRunning(mSaver ? QStringLiteral("the save did not finish in 5 s") : QStringLiteral("the save ended unanswered"));
+    answerClosing();
+    mSaver = nullptr;
     // Each with its sysExitEvent and save; the last to close takes the pool with it
     for (MudletProfile* profile : std::as_const(mOpen)) {
         profile->closeAtExit();
@@ -501,13 +510,22 @@ void MudletEngine::closeRefused()
 {
     mPendingOpen.reset();
     persist();
+    startSave();
 }
 
-void MudletEngine::profileClosed(MudletProfile* profile)
+void MudletEngine::profileClosed(MudletProfile* profile, const QString& unsaved)
 {
+    // Before it leaves mOpen, which tells its own close from a script's: its session may be the last to list them
+    takeScriptClosesUnsaved();
     mOpen.removeOne(profile);
+    // A save skips a profile whose close has begun and leaves the close to write it, and says if it could not
+    if (!unsaved.isEmpty()) {
+        noteUnsaved(unsaved);
+    }
+    // A session deleted under its save emits no saveFinished, so its save is answered here
     if (mSaver == profile) {
         mSaver = nullptr;
+        answerRunning(QStringLiteral("%1 closed during the save").arg(profile->name()));
     }
     const QString name = profile->name();
     // The last to close takes a version 13 UI's requests, unless the one a restore waits for does
@@ -533,6 +551,7 @@ void MudletEngine::profileClosed(MudletProfile* profile)
     for (MudletProfile* open : std::as_const(mOpen)) {
         open->continueClose();
     }
+    startSave();
 }
 
 void MudletEngine::setAppState(bool active, bool minimized)
@@ -574,45 +593,154 @@ void MudletEngine::applyMainWindowDevices()
     }
 }
 
-// Every profile of the pool, as at a close but with no sysExitEvent, while they run: one save through any of them
+// Every profile of the pool, as at a close but with no sysExitEvent, while they run: one save through any of them.
+// Each call is answered once, in the order asked. One asked while a save runs waits for the save after it, as the
+// running one may have written a profile before a change made since; one asked while profiles close and none runs
+// waits for their closes, which save them.
 void MudletEngine::save()
 {
-    if (mClosing || mSaver) {
+    ++mSavesWaiting;
+    // mClosing is set only in the destructor, so this is a call made during it, where no save starts: it, and any call
+    // still waiting, is answered now, or with a save still running, after the stop's wait for it
+    if (mClosing && !mSaver) {
+        answerClosing();
+        return;
+    }
+    startSave();
+}
+
+void MudletEngine::startSave()
+{
+    if (mClosing || mSaver || mSavesWaiting == 0) {
         return;
     }
     if (anyLoading()) {
-        later(this, [this] {
-            save();
-        });
+        if (!std::exchange(mSaveWaitsForLoad, true)) {
+            qWarning("MudletEngine: a save waits for a profile's load to end");
+        }
+        if (!std::exchange(mSaveAfterLoad, true)) {
+            later(this, [this] {
+                mSaveAfterLoad = false;
+                startSave();
+            });
+        }
         return;
+    }
+    mSaveWaitsForLoad = false;
+    // The last save's calls are answered first, as they were asked before the waiting ones
+    if (mSavesRunning > 0 || !mRunningUnsaved.isEmpty()) {
+        qWarning("MudletEngine: a save starts with %d calls of the last one unanswered", mSavesRunning);
+        answerRunning(QStringLiteral("the save ended unanswered"));
     }
     const auto running = std::ranges::find_if(mOpen, &MudletProfile::started);
     if (running == mOpen.cend()) {
+        // A close's own save answers for its profile, once it has closed
+        const auto stopping = std::ranges::find_if(mOpen, &MudletProfile::stopping);
+        if (stopping != mOpen.cend()) {
+            qWarning("MudletEngine: a save waits for %s to close", qPrintable((*stopping)->name()));
+            return;
+        }
+        // Nothing loaded holds what a save would write: one starting has not read its profile yet
+        takeScriptClosesUnsaved();
+        const QStringList unsaved = std::exchange(mClosesUnsaved, {});
+        answerSaves(mSavesWaiting, saveAnswer(unsaved));
         return;
     }
+    takeScriptClosesUnsaved();
+    // A close that did not save its profile is told in the answer, though the profiles still running are saved
+    mRunningUnsaved = std::exchange(mClosesUnsaved, {});
+    mSavesRunning = std::exchange(mSavesWaiting, 0);
     mSaver = *running;
     mSaver->session().saveAsync();
+}
+
+void MudletEngine::answerSaves(int& calls, const QString& answer)
+{
+    for (int call = std::exchange(calls, 0); call > 0; --call) {
+        mHost->engineStatus(QStringLiteral("save"), answer);
+    }
+}
+
+// The saves still waiting as the engine stops, with the closes that did not save
+void MudletEngine::answerClosing()
+{
+    const QStringList why = QStringList{QStringLiteral("closing")} + std::exchange(mClosesUnsaved, {});
+    answerSaves(mSavesWaiting, saveAnswer(why));
+}
+
+// failure: why the save itself failed, empty if it did not
+void MudletEngine::answerRunning(const QString& failure)
+{
+    takeScriptClosesUnsaved();
+    QStringList why = std::exchange(mRunningUnsaved, {});
+    if (!failure.isEmpty()) {
+        why.append(failure);
+    }
+    answerSaves(mSavesRunning, saveAnswer(why));
+}
+
+// A profile a script opened with loadProfile() has no MudletProfile to tell of a close that could not write it, and
+// every session of the pool lists it in unsavedProfiles(). Each goes to the saves running and waiting, or with none to
+// the next save.
+void MudletEngine::takeScriptClosesUnsaved()
+{
+    QStringList names;
+    for (MudletProfile* open : std::as_const(mOpen)) {
+        for (const QString& name : open->takeUnsavedProfiles()) {
+            const bool ownClose = std::ranges::any_of(mOpen, [&name](const MudletProfile* profile) {
+                return sameName(profile->name(), name);
+            });
+            if (!ownClose && !names.contains(name, Qt::CaseInsensitive)) {
+                names.append(name);
+            }
+        }
+    }
+    for (const QString& name : std::as_const(names)) {
+        noteUnsaved(QStringLiteral("%1 closed without its save").arg(name));
+    }
+}
+
+// A close that did not save: the running save says so, and so does the waiting one, or with neither, the next
+void MudletEngine::noteUnsaved(const QString& why)
+{
+    if (mSavesRunning > 0) {
+        mRunningUnsaved.append(why);
+    }
+    if (mSavesWaiting > 0 || mSavesRunning == 0) {
+        mClosesUnsaved.append(why);
+    }
+}
+
+QString MudletEngine::saveAnswer(const QStringList& why)
+{
+    return why.isEmpty() ? QStringLiteral("saved") : QStringLiteral("not saved: %1").arg(why.join(QStringLiteral("; ")));
 }
 
 void MudletEngine::saveFinished(MudletProfile* profile, bool saved, const QString& error)
 {
     if (profile != mSaver) {
+        if (saved) {
+            qWarning("MudletEngine: a save ended after its calls were answered");
+        } else {
+            qWarning("MudletEngine: a save ended after its calls were answered, not saved: %s", qPrintable(error));
+        }
         return;
     }
     mSaver = nullptr;
     if (saved) {
-        mHost->engineStatus(QStringLiteral("save"), QStringLiteral("saved"));
+        answerRunning({});
     } else {
         qWarning("MudletEngine: the profiles were not saved: %s", qPrintable(error));
-        mHost->engineStatus(QStringLiteral("save"), QStringLiteral("not saved: %1").arg(error));
+        answerRunning(error.isEmpty() ? QStringLiteral("the save failed") : error);
     }
     if (mClosing) {
         return;
     }
-    // Closes asked for during the save
+    // Closes asked for during the save, before the save after it, which they would wait for
     for (MudletProfile* open : std::as_const(mOpen)) {
         open->continueClose();
     }
+    startSave();
 }
 
 void MudletEngine::onHeartbeat()

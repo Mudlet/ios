@@ -5,3 +5,11 @@ changes them, and move the commit above. What differs here is behind #ifdef Q_OS
 shows only that:
 
 - MudletEngine.cpp: the client name games are told, Mudlet-iOS, and the default profile's name, iOS.
+
+Except the changes carried here until Mudlet/android takes them, each a patch for Android in its Mudlet/ios pull
+request's description; drop each from this list once a copy brings it back:
+
+- Mudlet/ios#205: the game's secure offer is made again after an answer refused as busy (api/IEngine.h,
+  api/IFrontend.h, host/MudletProfile).
+- Mudlet/ios#180: every save() gets one answer, "saved" or "not saved: " and why, in order (api/IEngineControl.h,
+  api/IEngineHost.h, host/MudletEngine, host/MudletProfile).

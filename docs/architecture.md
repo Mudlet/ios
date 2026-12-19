@@ -264,8 +264,26 @@ dies with the app.
   minimized: false)`, which runs scripts' `sysApplicationFocusChangeEvent` and saves the profiles (`save()`); on
   `.background` `setAppState(active: false, minimized: true)`; on `.active` `setAppState(active: true, minimized:
   false)`. The save runs on the engine's thread and ends with `engineStatus` `save`; the app holds a background task
-  (`UIApplication.beginBackgroundTask`) until then, or iOS may suspend it part-way. A restore loads the profiles from
-  what was last saved, so what a script changed after it is lost.
+  (`UIApplication.beginBackgroundTask`) until then, or iOS may suspend it part-way. Each `save()`, and each leaving
+  of the front, gets one `save` status, in the order asked, so the app can count its answers:
+  - `saved` once the profiles are written: at once when no profile runs, loads or closes, unless a close since the
+    last answer did not save; after a load ends; or once the closing ones, which save themselves, have closed.
+  - `not saved: ` and why, the profiles still running being written all the same; the reasons, joined by `; `:
+    - a close that did not write its profile, since the last answer or while the save waited or ran;
+    - a profile a script opened with `loadProfile()` that closed unsaved since the last answer;
+    - the save's own error, or why it ended unanswered.
+  - `not saved: closing`, as the engine stops, for one still waiting, followed by the closes that did not write
+    their profile, each after `; `.
+
+  One asked while a save runs is answered after that one, by a save that follows it, as the running save may have
+  written a profile before a change made since; the calls asked during one save share the next. A load that never
+  ends leaves the saves waiting for it unanswered, as a profile stuck stopping does: neither has a deadline. A
+  profile whose close failed can be named twice in one answer, for its close and in the save's own error, as
+  Mudlet's `saveEach` lists it too. A close that failed while another profile loaded can be named again by a later
+  answer, a profile's own close then as a script's, as the loading profile's session lists it too. The host must not
+  call `save()` from within `engineStatus`, where the answers would come out of order; the Swift host, which hops to
+  the main actor first, never does. A restore loads the profiles from what was last saved, so what a script changed
+  after it is lost.
 
 What iOS cannot do that Android does:
 
