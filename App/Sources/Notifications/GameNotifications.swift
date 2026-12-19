@@ -22,12 +22,10 @@ final class GameNotifications: NSObject {
     private var tappedBeforeOpened: String?
 
     /// Whether the app is in front: a tell then makes no sound, as Android's is silent there. Coming back takes away
-    /// the tells whose time ran out while the app was suspended, when nothing of it ran to take them.
+    /// the tells whose time ran out while the app was suspended or ended, when nothing of it ran to take them.
     var appActive = true {
         didSet { if appActive { removeExpiredTells() } }
     }
-
-    private var tellDeadlines: [String: Date] = [:]
 
     /// The player tapped a notification about `game`.
     func tapped(_ game: String) {
@@ -51,6 +49,7 @@ final class GameNotifications: NSObject {
                 identifier: GameNotificationNames.newTextCategory, actions: [], intentIdentifiers: [],
                 hiddenPreviewsBodyPlaceholder: String(localized: .notificationsHiddenNewText), options: []),
         ])
+        removeExpiredTells()
     }
 
     /// Asks the player once whether the app may notify them, as the first game opens; an answer they gave stands.
@@ -62,24 +61,38 @@ final class GameNotifications: NSObject {
     /// A script's `showNotification()` from `game`, which goes after `expireMs` if it gave one.
     func postTell(game: String, title: String, text: String, expireMs: Int) {
         let identifier = "\(GameNotificationNames.tellsCategory).\(UUID().uuidString)"
-        let content = Self.tell(game: game, title: title, text: text)
+        let expires = expireMs > 0 ? Date().addingTimeInterval(Double(expireMs) / 1000) : nil
+        let content = Self.tell(game: game, title: title, text: text, expires: expires)
         center.add(UNNotificationRequest(identifier: identifier, content: content, trigger: nil))
-        guard expireMs > 0 else { return }
-        tellDeadlines[identifier] = Date().addingTimeInterval(Double(expireMs) / 1000)
+        guard expires != nil else { return }
         Task {
             try? await Task.sleep(for: .milliseconds(expireMs))
-            removeExpiredTells()
+            Self.remove([identifier], from: center)
         }
     }
 
+    // The deadline is in the tell itself, as iOS ends a suspended app without a word and keeps what it delivered
     private func removeExpiredTells() {
-        let now = Date()
-        let expired = tellDeadlines.filter { $0.value <= now }.map(\.key)
-        guard !expired.isEmpty else { return }
-        center.removeDeliveredNotifications(withIdentifiers: expired)
-        for identifier in expired {
-            tellDeadlines[identifier] = nil
+        center.getDeliveredNotifications { delivered in
+            Self.remove(
+                Self.expiredTells(delivered.map(\.request), at: Date()), from: UNUserNotificationCenter.current())
         }
+    }
+
+    nonisolated static func expiredTells(_ requests: [UNNotificationRequest], at now: Date) -> [String] {
+        requests.filter { request in
+            guard let expires = request.content.userInfo[GameNotificationNames.expiresKey] as? Double else {
+                return false
+            }
+            return expires <= now.timeIntervalSince1970
+        }.map(\.identifier)
+    }
+
+    // A request iOS has not delivered yet is pending, and removing only the delivered ones leaves it to arrive after
+    nonisolated static func remove(_ identifiers: [String], from center: some NotificationRemoving) {
+        guard !identifiers.isEmpty else { return }
+        center.removePendingNotificationRequests(withIdentifiers: identifiers)
+        center.removeDeliveredNotifications(withIdentifiers: identifiers)
     }
 
     /// Shows or updates a game's "new game text" notification.
@@ -92,10 +105,10 @@ final class GameNotifications: NSObject {
 
     /// Takes away the "new game text" notifications of these games.
     func cancelNewText(_ games: some Collection<String>) {
-        center.removeDeliveredNotifications(withIdentifiers: games.map(GameNotificationNames.newTextIdentifier))
+        Self.remove(games.map(GameNotificationNames.newTextIdentifier), from: center)
     }
 
-    static func tell(game: String, title: String, text: String) -> UNMutableNotificationContent {
+    static func tell(game: String, title: String, text: String, expires: Date? = nil) -> UNMutableNotificationContent {
         let content = UNMutableNotificationContent()
         content.title = title
         content.body = text
@@ -104,7 +117,10 @@ final class GameNotifications: NSObject {
         if !game.isEmpty {
             content.subtitle = game
             content.threadIdentifier = game
-            content.userInfo = [GameNotificationNames.profileKey: game]
+            content.userInfo[GameNotificationNames.profileKey] = game
+        }
+        if let expires {
+            content.userInfo[GameNotificationNames.expiresKey] = expires.timeIntervalSince1970
         }
         return content
     }
@@ -142,9 +158,18 @@ extension GameNotifications: UNUserNotificationCenterDelegate {
     ) async -> UNNotificationPresentationOptions {
         let category = notification.request.content.categoryIdentifier
         let active = await MainActor.run { appActive }
-        // A game's new text is for while the app is away; in front, the game screen shows it
-        guard category == GameNotificationNames.tellsCategory else { return [] }
-        return active ? [.banner, .list] : [.banner, .list, .sound]
+        return Self.presentation(category: category, active: active)
+    }
+
+    /// How a notification shows while the app is in the foreground, which includes inactive, with Notification Center
+    /// or a call over it.
+    nonisolated static func presentation(category: String, active: Bool) -> UNNotificationPresentationOptions {
+        if category == GameNotificationNames.tellsCategory {
+            return active ? [.banner, .list] : [.banner, .list, .sound]
+        }
+        // A game's new text is for while the player is away; while active, the game screen shows it. Passive, it goes
+        // to the list alone, as it would with the app in the background.
+        return active ? [] : [.list]
     }
 
     nonisolated func userNotificationCenter(
@@ -155,6 +180,14 @@ extension GameNotifications: UNUserNotificationCenterDelegate {
         await MainActor.run { tapped(game) }
     }
 }
+
+/// What removes notifications: `UNUserNotificationCenter`, or a test's record of what was removed.
+protocol NotificationRemoving {
+    func removePendingNotificationRequests(withIdentifiers identifiers: [String])
+    func removeDeliveredNotifications(withIdentifiers identifiers: [String])
+}
+
+extension UNUserNotificationCenter: NotificationRemoving {}
 
 /// The app's delegate, for what iOS hands it before the first scene: the notifications' delegate.
 final class AppDelegate: NSObject, UIApplicationDelegate {

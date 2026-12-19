@@ -62,6 +62,8 @@ public enum GameNotificationNames {
     public static let newTextCategory = "newText"
     /// The key of a notification's `userInfo` naming the game its tap brings to the front
     public static let profileKey = "profile"
+    /// The key of a tell's `userInfo` holding when it goes, in seconds since 1970, which outlives the app
+    public static let expiresKey = "expires"
 
     /// The one "new game text" notification of a game, replaced as its count changes
     public static func newTextIdentifier(_ game: String) -> String {

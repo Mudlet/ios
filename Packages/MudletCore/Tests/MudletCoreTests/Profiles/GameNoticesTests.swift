@@ -80,6 +80,7 @@ import Testing
         #expect(GameNotificationNames.tellsCategory == "tells")
         #expect(GameNotificationNames.newTextCategory == "newText")
         #expect(GameNotificationNames.profileKey == "profile")
+        #expect(GameNotificationNames.expiresKey == "expires")
         #expect(GameNotificationNames.newTextIdentifier("Achaea") == "newText.Achaea")
     }
 }
