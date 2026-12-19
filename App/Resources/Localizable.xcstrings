@@ -2275,6 +2275,30 @@
         }
       }
     },
+    "gameDropFailed" : {
+      "comment" : "An alert when something dragged onto the game's text from another app cannot be read",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Something dropped could not be read"
+          }
+        }
+      }
+    },
+    "gameDropRefused" : {
+      "comment" : "An alert when Mudlet does not take what was dragged onto the game's text; %@ is why, in Mudlet's words",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Not dropped: %@"
+          }
+        }
+      }
+    },
     "gameEmergencyStop" : {
       "comment" : "Desktop Mudlet's emergency stop button, a switch on the game sheet. Use desktop Mudlet's translation where your language has one",
       "extractionState" : "manual",

@@ -74,9 +74,9 @@ import Testing
     @Test func droppedFilesEachGetAFolderOfTheirOwnUnderTheirNames() throws {
         defer { try? FileManager.default.removeItem(at: root) }
         let into = root.appending(path: "cache/dropped-files", directoryHint: .isDirectory)
-        _ = try GameFiles.copyDropped([(try file("a/earlier.txt", "x"), "earlier.txt")], into: into)
+        _ = try GameFiles.copyDropped([(try file("a/earlier.txt", "x"), "earlier.txt", nil)], into: into)
         let copies = try GameFiles.copyDropped(
-            [(try file("a/pkg.mpackage", "p"), "pkg.mpackage"), (try file("b/pkg.mpackage", "q"), "pkg.mpackage")], into: into)
+            [(try file("a/pkg.mpackage", "p"), "pkg.mpackage", nil), (try file("b/pkg.mpackage", "q"), "pkg.mpackage", nil)], into: into)
         #expect(copies.map { $0.path } == [into.appending(path: "0/pkg.mpackage").path, into.appending(path: "1/pkg.mpackage").path])
         #expect(try copies.map(read) == ["p", "q"], "two of one name do not overwrite each other")
         #expect(try list(into) == ["0", "1"], "the copies of the drop before are gone")
@@ -86,8 +86,8 @@ import Testing
         defer { try? FileManager.default.removeItem(at: root) }
         let into = root.appending(path: "cache/dropped-files", directoryHint: .isDirectory)
         let notes = try file("a/notes.txt", "n")
-        let earlier = try GameFiles.copyDropped([(notes, "notes.txt")], into: into)
-        let copies = try GameFiles.copyDropped([(earlier[0], "notes.txt")], into: into)
+        let earlier = try GameFiles.copyDropped([(notes, "notes.txt", nil)], into: into)
+        let copies = try GameFiles.copyDropped([(earlier[0], "notes.txt", nil)], into: into)
         #expect(try copies.map(read) == ["n"])
         #expect(try list(into) == ["0"])
     }
@@ -96,8 +96,19 @@ import Testing
         defer { try? FileManager.default.removeItem(at: root) }
         let into = root.appending(path: "cache/dropped-files", directoryHint: .isDirectory)
         let copies = try GameFiles.copyDropped(
-            [(try file("a/x", "1"), ".."), (try file("a/y", "2"), ""), (try file("a/z", "3"), "folder/map.dat")], into: into,
-            suffixes: ["xml", nil, nil])
+            [(try file("a/x", "1"), "..", "xml"), (try file("a/y", "2"), "", nil), (try file("a/z", "3"), "folder/map.dat", nil)],
+            into: into)
         #expect(copies.map(\.lastPathComponent) == ["dropped.xml", "dropped", "map.dat"])
+    }
+
+    @Test func aDroppedFileNamedWithNoSuffixGetsItsTypes() throws {
+        defer { try? FileManager.default.removeItem(at: root) }
+        let into = root.appending(path: "cache/dropped-files", directoryHint: .isDirectory)
+        let copies = try GameFiles.copyDropped(
+            [(try file("a/x", "1"), "IMG_0001", "jpeg"), (try file("a/y", "2"), "notes", nil), (try file("a/z", "3"), "map.dat", "xml")],
+            into: into)
+        #expect(copies.map(\.lastPathComponent) == ["IMG_0001.jpeg", "notes", "map.dat"])
+        #expect(GameFiles.droppedName(".profile", suffix: "txt") == ".profile.txt", "a dotfile's name has no suffix")
+        #expect(GameFiles.droppedName("v1.2 notes", suffix: "txt") == "v1.2 notes")
     }
 }

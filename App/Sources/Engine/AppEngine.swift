@@ -225,7 +225,10 @@ final class AppEngine: IEngineHost {
     func setClipboardText(_ text: String) {}
     func pickFile(folder: Bool, title: String, location: String) -> String { "" }
     func openWebPage(_ url: URL) -> Bool { false }
-    func speakForScripts(_ text: String) -> Bool { false }
+    func speakForScripts(_ text: String) -> Bool {
+        for game in games where game.scriptSpeech(text) { return true }
+        return false
+    }
 }
 
 /// The Keychain did not take the password, let it be removed, or be read; the alerts show its description

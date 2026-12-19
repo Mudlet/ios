@@ -55,7 +55,8 @@ final class GameSession: IFrontend {
     let settings: ProfileSettings
     /// Set by the player's Disconnect, so the connection ending then is no drop
     private var playerDisconnected = false
-    /// What VoiceOver is to say of the game's new text: set while the game screen shows, and VoiceOver runs
+    /// What VoiceOver is to say of the game's new text and scripts' speech: set while the game screen shows, VoiceOver
+    /// runs and the app is not in the background
     var announcer: ((String) -> Void)?
     /// The game's lines not said yet, by their ids, so a script's change to a line changes what is said; past
     /// unannouncedLimit the oldest go, counted in unannouncedDropped
@@ -64,6 +65,10 @@ final class GameSession: IFrontend {
     private var announcing: Task<Void, Never>?
     /// When the lines not said yet began to come: a game that never pauses is still heard
     private var unannouncedSince: ContinuousClock.Instant?
+    /// A game line and a script's speech of the same words are read once
+    private var echoes = SpeechEchoes()
+    /// The clock, in milliseconds, that a line and speech of the same words are matched by; tests hold it still
+    @ObservationIgnored var nowMs: () -> Int = { Int(Date().timeIntervalSince1970 * 1000) }
 
     private static let log = Logger(subsystem: "org.mudlet.mudlet", category: "GameSession")
 
@@ -143,6 +148,7 @@ final class GameSession: IFrontend {
     /// cut off line by line, as Android's TalkBack does.
     private func speak(_ text: String, lineId: Int64) {
         guard announcer != nil, !text.trimmingCharacters(in: .whitespaces).isEmpty else { return }
+        if echoes.lineEchoesSpeech(text, nowMs: nowMs()) { return }
         if unannounced.count == Self.unannouncedLimit {
             unannounced.removeFirst()
             unannouncedDropped += 1
@@ -166,18 +172,50 @@ final class GameSession: IFrontend {
     }
 
     private func sayUnannounced() {
-        let count = unannounced.count + unannouncedDropped
-        let said = unannounced.map(\.text)
-        unannounced.removeAll()
+        if let said = takeUnannounced() { announcer?(said) }
+    }
+
+    // The first `first` lines not said yet (all of them by default), and those dropped before them, as one
+    // announcement; nil for none, or with no announcer. Only the lines said are recorded as read, so a script's speech
+    // of the others is not taken for their echo.
+    private func takeUnannounced(first: Int? = nil) -> String? {
+        let taken = first ?? unannounced.count
+        let count = taken + unannouncedDropped
+        let lines = unannounced.prefix(taken).map(\.text)
+        unannounced.removeFirst(taken)
         unannouncedDropped = 0
-        unannouncedSince = nil
-        guard !said.isEmpty else { return }
-        if count <= Self.burstLines {
-            announcer?(said.joined(separator: "\n"))
+        if unannounced.isEmpty { unannouncedSince = nil }
+        guard !lines.isEmpty, announcer != nil else { return nil }
+        let said = count <= Self.burstLines ? lines : Array(lines.suffix(Self.burstTail))
+        for line in said { echoes.lineRead(line, nowMs: nowMs()) }
+        let text = said.joined(separator: "\n")
+        return count <= Self.burstLines ? text : String(localized: .announceBurst(count)) + " " + text
+    }
+
+    /// Once the lines waiting to be read are read
+    func linesRead() async { await announcing?.value }
+
+    /// A script's ttsSpeak(), said by VoiceOver while the game screen shows and VoiceOver runs (`announcer`); false
+    /// for the engine's own text to speech to say it. A line still waiting to be read is said by the speech instead,
+    /// after the lines that came before it, and speech of a line just read is dropped.
+    func scriptSpeech(_ text: String) -> Bool {
+        guard let announcer else { return false }
+        let waiting = SpeechEchoes.indexOfSame(unannounced.map(\.text), text)
+        if waiting >= 0 {
+            // The line is answered here: a record of the speech would take the game's next same line too
+            unannounced.remove(at: waiting)
+            // One announcement, as an unqueued one after the lines before would cut them off
+            if waiting > 0, let before = takeUnannounced(first: waiting) {
+                announcer(before + "\n" + text)
+                return true
+            }
+        } else if echoes.speechEchoesLine(text, nowMs: nowMs()) {
+            return true
         } else {
-            let last = said.suffix(Self.burstTail).joined(separator: "\n")
-            announcer?(String(localized: .announceBurst(count)) + " " + last)
+            echoes.speechSaid(text, nowMs: nowMs())
         }
+        announcer(text)
+        return true
     }
 
     func lineUpdated(_ lineId: Int64, text: String, runs: [ColorRun], isPrompt: Bool, deleted: Bool) {
