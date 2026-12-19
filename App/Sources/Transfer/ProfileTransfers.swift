@@ -98,13 +98,13 @@ final class ProfileTransfers {
     }
 
     /// Presents none of `held` for a moment, then what of it is held again
-    func hold(_ held: Set<Held>) {
+    func hold(_ held: Set<Held>, for duration: Duration = .milliseconds(500)) {
         holdCount += 1
         let count = holdCount
         for each in held { holds[each] = count }
         holding.formUnion(held)
         Task {
-            try? await Task.sleep(for: .milliseconds(500))
+            try? await Task.sleep(for: duration)
             for each in held where holds[each] == count {
                 holds[each] = nil
                 holding.remove(each)
@@ -147,12 +147,13 @@ final class ProfileTransfers {
             let draft =
                 profile
                 ?? Profile(name: "", host: link.host, port: link.port, tls: link.tls, login: link.login)
+            // The newer link's editor replaces one up, as an alert does, once that has gone
             if linkDraft == nil {
                 linkDraftHost = hosts.last
                 replaceAlert(with: .linkDraft)
             } else {
-                // Over the editor already up, which a hold would close
                 alert = nil
+                hold([.linkDraft])
             }
             linkDraft = LinkDraft(profile: draft)
         }

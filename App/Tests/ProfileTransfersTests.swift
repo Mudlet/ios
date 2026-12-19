@@ -254,12 +254,10 @@ import Testing
 
     // An earlier hold's end would present again what a later one holds back, while what it replaces still goes
     @Test func aLaterHoldOutlastsAnEarlier() async throws {
-        transfers.hold([.alert, .importSheet])
-        try await Task.sleep(for: .milliseconds(200))
-        transfers.hold([.alert])
+        transfers.hold([.alert, .importSheet], for: .milliseconds(100))
+        transfers.hold([.alert], for: .seconds(60))
         try await settled { !self.transfers.holding.contains(.importSheet) }
         #expect(transfers.holding == [.alert])
-        try await settled { self.transfers.holding.isEmpty }
     }
 
     // MARK: Links
@@ -316,14 +314,12 @@ import Testing
         #expect(transfers.linkDraftHost == list)
     }
 
-    // A hold would close the editor already up, and with it what the player typed
-    @Test func aLinkOverANewGamesEditorAndAnAlertKeepsTheEditorUp() throws {
+    // Not in the update that closes the editor up, which SwiftUI would drop it from
+    @Test func aNewerLinksEditorReplacesTheOneUpOnceThatHasGone() throws {
         transfers.opened(try #require(URL(string: "telnet://elsewhere.example:4000")), games: [])
-        transfers.opened(try #require(URL(string: "telnet://")), games: [])
         transfers.opened(try #require(URL(string: "telnet://other.example:23")), games: [])
 
-        #expect(transfers.alert == nil)
-        #expect(transfers.holding.isEmpty)
+        #expect(transfers.holding == [.linkDraft])
         #expect(transfers.linkDraft?.profile.host == "other.example")
     }
 

@@ -214,7 +214,10 @@ private struct TransferHost: ViewModifier {
                         isHost(transfers.linkDraftHost) && !transfers.holding.contains(.linkDraft)
                             ? transfers.linkDraft : nil
                     },
-                    set: { if $0 == nil { transfers.linkDraftClosed() } })
+                    set: {
+                        // Not the editor a hold closes, to show a newer link's
+                        if $0 == nil && !transfers.holding.contains(.linkDraft) { transfers.linkDraftClosed() }
+                    })
             ) { draft in
                 ProfileEditor(engine: transfers.engine, profile: nil, draft: draft.profile)
                     .transferHost()
