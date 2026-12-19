@@ -3,11 +3,11 @@ import SwiftUI
 
 /// The line the player types commands in. Return or the Send button hands the line to `onSend` and leaves the
 /// keyboard up. The up and down buttons, and a hardware keyboard's arrows, step through `history` (newest first); the
-/// History button beside them calls `onHistory`, and is not there while it is nil or while input is hidden. The
-/// completion button, or a hardware Tab, hands the line to `onComplete`, whose answer replaces it; an empty answer says
-/// there is none, or after a Tab moves the focus on. `request` from the game screen (a script's command line, a command
-/// picked in the history, text a hardware key typed while the console had the focus, Esc) changes the line, which then
-/// calls `onRequestDone`.
+/// History button beside them calls `onHistory`, as Control+R does unless `historyKey` is off, and is not there while
+/// it is nil or while input is hidden. The completion button, or a hardware Tab, hands the line to `onComplete`, whose
+/// answer replaces it; an empty answer says there is none, or after a Tab moves the focus on. `request` from the game
+/// screen (a script's command line, a command picked in the history, text a hardware key typed while the console had
+/// the focus, Esc) changes the line, which then calls `onRequestDone`.
 ///
 /// A hardware ⌘↓ calls `onJumpToNewest` while there is one, as the field would take it as the end of its text.
 ///
@@ -67,6 +67,7 @@ struct InputLine: View {
     var clearAfterSend = true
     var onHistory: (() -> Void)?
     var onJumpToNewest: (() -> Void)?
+    var historyKey = true
 
     @State private var text = ""
     @State private var secret = ""
@@ -203,7 +204,7 @@ struct InputLine: View {
                 }
             }
             .labelStyle(.iconTarget)
-            .keyboardShortcut("r", modifiers: .control)
+            .keyboardShortcut(historyKey ? KeyboardShortcut.game(.history) : nil)
         }
         Button(action: back) {
             Label {

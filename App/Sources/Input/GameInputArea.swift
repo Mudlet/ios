@@ -46,7 +46,9 @@ struct GameInputArea: View {
                 ghost: { suggestions?.ghost(input: $0, cursor: $1) },
                 onInputChanged: { suggestions?.inputChanged($0, cursor: $1) },
                 onHistory: game.hidesInput || suggestions == nil ? nil : { historyShown = true },
-                onJumpToNewest: onJumpToNewest
+                onJumpToNewest: onJumpToNewest,
+                // A binding on its key comes first, as on Android
+                historyKey: !game.keyBindings.contains { $0 == GameShortcuts.binding(.history) }
             )
             .padding(.horizontal)
             QuickBar(pinned: game.hidesInput ? [] : suggestions?.pinned ?? [], onSend: send) {

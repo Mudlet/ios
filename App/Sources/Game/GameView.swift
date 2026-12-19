@@ -60,74 +60,77 @@ struct GameView: View {
     @Environment(\.scenePhase) private var scenePhase
 
     var body: some View {
-        VStack(spacing: 0) {
-            if let banner = game.banner {
-                ConnectionBannerView(
-                    name: game.name, banner: banner, focused: $bannerFocused,
-                    reconnect: { game.reconnect(to: profile) }, stop: { game.disconnect() })
-            }
-            if searching {
-                ConsoleSearchBar(
-                    lines: SearchedLines(game.lines, linesAdded: game.linesAdded), search: $search,
-                    onFound: { found in
-                        searchFound = found
-                        searchSteps += 1
-                    }, onClose: { searching = false }, focusRequests: searchFocusRequests)
-            }
-            GameMapLayers(
-                model: game.mapModel, foreground: colors.foreground.rgb, background: colors.background.rgb,
-                behindText: game.settings.value(AppSetting.mapBehindText),
-                inCorner: game.settings.value(AppSetting.mapInCorner),
-                besideText: game.settings.value(AppSetting.mapBesideText),
-                scriptMapper: MapPlacement.scriptMapperShown(game.scriptWindows.state.windows),
-                scriptMapperDrawn: scriptMapperDrawn,
-                placement: $mapPlacement, windows: windowsOverConsole,
-                hideCorner: {
-                    engine.settings.set(AppSetting.mapInCorner, false)
-                    cornerHidden = true
+        BoundKeys(game: game) {
+            VStack(spacing: 0) {
+                if let banner = game.banner {
+                    ConnectionBannerView(
+                        name: game.name, banner: banner, focused: $bannerFocused,
+                        reconnect: { game.reconnect(to: profile) }, stop: { game.disconnect() })
                 }
-            ) {
-                ScriptWindowsArea(session: game.scriptWindows) {
-                    console.modifier(ConsoleFileDrop(game: game, picking: $filesPicking))
-                        .tourTarget(.console)
-                } overConsole: {
-                    // Over the console alone, as on Android: the scripts' bars, borders and windows' switcher round it
-                    // stay in reach
-                    ZStack(alignment: .top) {
-                        // The map in front hides the text and what is over it, so the pad goes under the input
-                        // line, as on Android
-                        if !mapInFront {
-                            MovementPadOverText(
-                                game: game, spare: padUnderLine, fits: $padFitsOverText, placed: $padOverText)
-                        }
-                        // The map in front and the map beside show the download in their own bar. At the top, where
-                        // Android's is at the bottom: the pad over the text and the jump to the newest line are there
-                        if mapPlacement.place(fits: mapFits) == .none {
-                            VStack(spacing: 0) {
-                                MapAutoDownloadNotice(auto: game.mapAutoDownload, model: game.mapModel)
-                                MapCornerHiddenNotice(shown: $cornerHidden) {
-                                    engine.settings.set(AppSetting.mapInCorner, true)
+                if searching {
+                    ConsoleSearchBar(
+                        lines: SearchedLines(game.lines, linesAdded: game.linesAdded), search: $search,
+                        onFound: { found in
+                            searchFound = found
+                            searchSteps += 1
+                        }, onClose: { searching = false }, focusRequests: searchFocusRequests)
+                }
+                GameMapLayers(
+                    model: game.mapModel, foreground: colors.foreground.rgb, background: colors.background.rgb,
+                    behindText: game.settings.value(AppSetting.mapBehindText),
+                    inCorner: game.settings.value(AppSetting.mapInCorner),
+                    besideText: game.settings.value(AppSetting.mapBesideText),
+                    scriptMapper: MapPlacement.scriptMapperShown(game.scriptWindows.state.windows),
+                    scriptMapperDrawn: scriptMapperDrawn,
+                    placement: $mapPlacement, windows: windowsOverConsole,
+                    hideCorner: {
+                        engine.settings.set(AppSetting.mapInCorner, false)
+                        cornerHidden = true
+                    }
+                ) {
+                    ScriptWindowsArea(session: game.scriptWindows) {
+                        console.modifier(ConsoleFileDrop(game: game, picking: $filesPicking))
+                            .tourTarget(.console)
+                    } overConsole: {
+                        // Over the console alone, as on Android: the scripts' bars, borders and windows' switcher
+                        // round it stay in reach
+                        ZStack(alignment: .top) {
+                            // The map in front hides the text and what is over it, so the pad goes under the input
+                            // line, as on Android
+                            if !mapInFront {
+                                MovementPadOverText(
+                                    game: game, spare: padUnderLine, fits: $padFitsOverText, placed: $padOverText)
+                            }
+                            // The map in front and the map beside show the download in their own bar. At the top,
+                            // where Android's is at the bottom: the pad over the text and the jump to the newest line
+                            // are there
+                            if mapPlacement.place(fits: mapFits) == .none {
+                                VStack(spacing: 0) {
+                                    MapAutoDownloadNotice(auto: game.mapAutoDownload, model: game.mapModel)
+                                    MapCornerHiddenNotice(shown: $cornerHidden) {
+                                        engine.settings.set(AppSetting.mapInCorner, true)
+                                    }
                                 }
                             }
                         }
                     }
                 }
+                // The action is not isolated to the main actor in the SDK, though SwiftUI calls it there
+                .onPreferenceChange(MapFitsBeside.self) { fits in MainActor.assumeIsolated { mapFits = fits } }
+                .onPreferenceChange(WindowsOverConsole.self) { rects in
+                    MainActor.assumeIsolated { windowsOverConsole = rects }
+                }
+                .onPreferenceChange(ScriptMapperDrawn.self) { drawn in
+                    MainActor.assumeIsolated { scriptMapperDrawn = drawn }
+                }
+                Divider()
+                GameInputArea(
+                    game: game, onJumpToNewest: atBottom ? nil : { jumpRequests += 1 },
+                    padFitsOverText: padFitsOverText && !mapInFront,
+                    padHeight: $padUnderLine
+                )
+                .tourTarget(.inputLine)
             }
-            // The action is not isolated to the main actor in the SDK, though SwiftUI calls it there
-            .onPreferenceChange(MapFitsBeside.self) { fits in MainActor.assumeIsolated { mapFits = fits } }
-            .onPreferenceChange(WindowsOverConsole.self) { rects in
-                MainActor.assumeIsolated { windowsOverConsole = rects }
-            }
-            .onPreferenceChange(ScriptMapperDrawn.self) { drawn in
-                MainActor.assumeIsolated { scriptMapperDrawn = drawn }
-            }
-            Divider()
-            GameInputArea(
-                game: game, onJumpToNewest: atBottom ? nil : { jumpRequests += 1 },
-                padFitsOverText: padFitsOverText && !mapInFront,
-                padHeight: $padUnderLine
-            )
-            .tourTarget(.inputLine)
         }
         .tourScreen(ready: !presenting)
         // For a script's mapper window, wherever the script windows are drawn
