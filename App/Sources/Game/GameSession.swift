@@ -22,8 +22,10 @@ final class GameSession: IFrontend {
     let engine: any IEngine
     /// Where its unread lines, connection and calls for attention are counted for the switcher
     private weak var openGames: OpenGames?
+    /// The game's newest lines, as many as `settings.screenLines` and up to `ScrollbackTrim.batch` more
     private(set) var lines: [ConsoleLine] = []
-    /// How many lines the session has added, each one's `id` its place among them
+    /// How many lines the session has added, each one's `id` its place among them, which it keeps as older ones are
+    /// dropped
     private(set) var linesAdded = 0
     /// How many times a script has cleared the main console, so a search over it starts again
     private(set) var clears = 0
@@ -177,6 +179,7 @@ final class GameSession: IFrontend {
         tailLine = nil
         lines.append(ConsoleLine(id: linesAdded, text: text, runs: runs, isPrompt: isPrompt, lineId: lineId))
         linesAdded += 1
+        trimLines()
         onLine?(text)
         openGames?.line(name, text: text, isPrompt: isPrompt, lineId: lineId)
         speak(text, lineId: lineId)
@@ -264,10 +267,17 @@ final class GameSession: IFrontend {
         return true
     }
 
+    private func trimLines() {
+        let excess = ScrollbackTrim.excess(kept: lines.count, most: settings.screenLines)
+        if excess > 0 { lines.removeFirst(excess) }
+    }
+
     func lineUpdated(_ lineId: Int64, text: String, runs: [ColorRun], isPrompt: Bool, deleted: Bool) {
         // Before the guard: the switcher keeps lines the console has already let go
         openGames?.lineUpdated(name, lineId: lineId, text: text, isPrompt: isPrompt, deleted: deleted)
         guard lineId != 0, let at = lines.lastIndex(where: { $0.lineId == lineId }) else { return }
+        // Removed, not kept empty as LineUpdates keeps it: the console finds each line by its `id`, which the others
+        // keep, SearchedLines gives the gap its number, and Jump to newest counts by linesAdded
         if deleted {
             lines.remove(at: at)
         } else {
@@ -307,6 +317,7 @@ final class GameSession: IFrontend {
         } catch {
             Self.log.error("\(self.name, privacy: .private) settings not read: \(error.reason, privacy: .private)")
         }
+        trimLines()
     }
 
     /// As Android's ProfileSession: a game added in the app is given the app's settings as its profile loads

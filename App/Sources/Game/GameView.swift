@@ -320,7 +320,8 @@ struct GameView: View {
             .onChange(of: searchSteps) {
                 if let searchFound { proxy.scrollTo(searchFound, anchor: .center) }
             }
-            .onChange(of: game.lines.count) { old, new in
+            // By the lines added, not those kept: once the oldest are dropped as new ones come, the count kept stays
+            .onChange(of: game.linesAdded) { old, new in
                 if atBottom {
                     scrollToNewest(proxy)
                 } else {

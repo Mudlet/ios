@@ -112,6 +112,56 @@ struct GameSessionTests {
         #expect(!said.joined().contains("Huh?"))
     }
 
+    @Test func theConsoleKeepsTheGamesScrollbackLengthAndEachLineItsNumber() {
+        let engine = FakeEngine()
+        engine.configValues[AppSetting.consoleBufferSize.key] = .double(3000)
+        let game = GameSession(name: "Fake", engine: engine, app: AppSettings(store: MemorySettingsStore()))
+        game.readSettings()
+        let added = 3000 + ScrollbackTrim.batch + 1
+        for n in 0..<added {
+            game.line("line \(n).", runs: [], isPrompt: false, time: 0, lineId: Int64(n + 1))
+        }
+        #expect(game.lines.count == 3000)
+        #expect(game.linesAdded == added)
+        #expect(game.lines.first?.id == added - 3000)
+        #expect(game.lines.first?.text == "line \(added - 3000).")
+        #expect(game.lines.last?.text == "line \(added - 1).")
+
+        // A script's edit of a line dropped since changes none kept
+        game.lineUpdated(1, text: "edited", runs: [], isPrompt: false, deleted: false)
+        #expect(!game.lines.contains { $0.text == "edited" })
+        // A search finds a kept line by the number it has had since it came
+        var search = ConsoleSearch(query: "line \(added - 3000).")
+        let searched = SearchedLines(game.lines, linesAdded: game.linesAdded)
+        search.step(searched.texts, linesAdded: searched.linesAdded, up: true)
+        #expect(search.found == added - 3000)
+
+        // A lower length drops what it no longer keeps as the settings are read again
+        engine.configValues[AppSetting.consoleBufferSize.key] = .double(2000)
+        game.readSettings()
+        #expect(game.lines.count == 2000)
+        #expect(game.lines.first?.id == added - 2000)
+    }
+
+    @Test func aLineAScriptDeletesLeavesEveryOtherLineItsNumber() {
+        let game = GameSession(name: "Fake", engine: FakeEngine(), app: AppSettings(store: MemorySettingsStore()))
+        for n in 0..<5 {
+            game.line("line \(n).", runs: [], isPrompt: false, time: 0, lineId: Int64(n + 1))
+        }
+        game.lineUpdated(3, text: "", runs: [], isPrompt: false, deleted: true)
+        #expect(game.lines.map(\.id) == [0, 1, 3, 4])
+        game.line("line 5.", runs: [], isPrompt: false, time: 0, lineId: 6)
+        #expect(game.lines.last?.id == 5)
+
+        var search = ConsoleSearch(query: "line 1.")
+        let searched = SearchedLines(game.lines, linesAdded: game.linesAdded)
+        #expect(searched.texts[2].isEmpty, "the deleted line keeps its number, holding no text")
+        search.step(searched.texts, linesAdded: searched.linesAdded, up: true)
+        #expect(search.found == 1)
+        // An edit of a line after it still finds its own
+        game.lineUpdated(4, text: "edited", runs: [], isPrompt: false, deleted: false)
+        #expect(game.lines.first { $0.id == 3 }?.text == "edited")
+    }
 }
 
 struct InputLineKeyTests {
