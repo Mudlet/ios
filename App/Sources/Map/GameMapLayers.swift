@@ -128,6 +128,8 @@ struct GameMapLayers<Console: View>: View {
                     Text(.appMapSendBack)
                 }
                 .keyboardShortcut(.cancelAction)
+                // An exit waiting for its room has Escape for its own Cancel (ExitLinkBanner)
+                .disabled(model.rooms.linking != nil)
                 .frame(width: 0, height: 0)
                 .opacity(0)
                 .accessibilityHidden(true)
