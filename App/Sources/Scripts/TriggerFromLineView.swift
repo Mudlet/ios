@@ -11,7 +11,6 @@ struct TriggerFromLineView: View {
     let recent: [String]
     let made: (ScriptItemKey) -> Void
     @State private var draft: TriggerFromLine
-    @Environment(\.dismiss) private var dismiss
 
     init(library: ScriptLibrary, line: String, recent: [String], made: @escaping (ScriptItemKey) -> Void) {
         self.library = library
