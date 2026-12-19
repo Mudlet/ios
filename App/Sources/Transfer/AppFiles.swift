@@ -13,6 +13,9 @@ enum AppFiles {
             .appending(path: "Mudlet", directoryHint: .isDirectory)
     }
 
+    /// The command suggestions' and pinned commands' own folder, which holds nothing else (`SuggestFile`)
+    static var suggestions: URL { CommandSuggestions.folder }
+
     /// Where each window's transfers stage what they write
     static var staging: URL { URL.cachesDirectory.appending(path: "transfers", directoryHint: .isDirectory) }
 

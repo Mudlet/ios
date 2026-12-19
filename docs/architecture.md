@@ -1212,6 +1212,13 @@ shows, as the engine is the app's.
   and the editor when nothing in it is unsaved. A sheet raised replaces an alert showing, after a moment with nothing
   presented (`hold`), as SwiftUI drops a presentation made while another goes; the window lets a touch outside what it
   presents through, and what it holds but could not show it presents afresh once, then drops (`dropUnshown`).
+- Backups (`AppBackup`, "Backup and moving to a new phone" below): `MudletApp` forgets a restore's device-only state and
+  marks what no backup takes as it starts, once a launch and before any window makes the engine, and marks again as
+  the app leaves active, inactive under the app switcher included, once for all its windows. The suggestions
+  (`CommandSuggestions.folder`) mark their own files as they save them, and the log and credential folders keep their
+  marks. A file the engine replaces as it leaves, its session or a new sign-in file, is unmarked until the next start,
+  as nothing marks after the engine's background saves yet; the engine's state is forgotten after a restore in any
+  case.
 
 
 ## Backup and moving to a new phone
