@@ -381,7 +381,9 @@ text, and `FontKind.of` the device's kind of font nearest to a family a script n
   bundles (`notices.json`, `qt-third-party.json`; the lists themselves are not written yet); `Redactor`,
   `composeReport` and `newIssueUrl` a report with the player's passwords, logins, profile names and game addresses
   taken out, cut to fit a GitHub issue; `StoredProfiles` and `readQString` what is taken out, read from the engine's
-  profile folders; `PtbUpdateCheck` at most one ask a day for a newer test build, through a `Store` and a fetch the
+  profile folders, with each saved file's proxy and the passwords an earlier Mudlet kept in a profile's folder;
+  `reportRedaction` all of that with every password the app keeps (`KeychainSecrets.everySecret`, the engine's
+  QtKeychain entries too) and what the engine lists now, and whether the log can go in; `PtbUpdateCheck` at most one ask a day for a newer test build, through a `Store` and a fetch the
   app gives it, so nothing here touches the network.
 
 ## Settings

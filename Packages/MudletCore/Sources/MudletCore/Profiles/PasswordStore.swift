@@ -189,6 +189,22 @@ public final class PasswordStore {
             }
         }
 
+        /// The secret of every generic password the app keeps, under any service: the profiles' and those QtKeychain
+        /// keeps for the engine, which Mudlet files under services of its own (CredentialManager), for a problem
+        /// report to take out of what it sends.
+        public static func everySecret() throws -> [String] {
+            var found: CFTypeRef?
+            let search: [String: Any] = [
+                kSecClass as String: kSecClassGenericPassword, kSecReturnData as String: true,
+                kSecMatchLimit as String: kSecMatchLimitAll,
+                kSecAttrSynchronizable as String: kSecAttrSynchronizableAny,
+            ]
+            let status = SecItemCopyMatching(search as CFDictionary, &found)
+            if status == errSecItemNotFound { return [] }
+            guard status == errSecSuccess, let items = found as? [Data] else { throw SecretItemsError(status: status) }
+            return items.map { String(decoding: $0, as: UTF8.self) }
+        }
+
         public func accounts() throws -> [String] {
             var found: CFTypeRef?
             var search = query()

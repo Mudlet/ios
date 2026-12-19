@@ -1,5 +1,9 @@
 import Foundation
 
+#if canImport(FoundationXML)
+    import FoundationXML
+#endif
+
 /// Takes the player's secrets out of a report's text: each of passwords becomes [password] and each of logins
 /// [login], ignoring case, as written and in the escaped forms a log line may carry them in (JSON's or C's
 /// backslashes, a URL's percent-encoding). Each of the profiles' names becomes [profile] and each of their game hosts
@@ -92,32 +96,53 @@ public struct Redactor: Sendable {
     }
 }
 
-/// The profiles' names, game hosts and logins, as the engine keeps them in its profiles' folders.
+/// The profiles' names, game hosts and logins, their proxies' hosts and logins, and the passwords an earlier Mudlet
+/// left in a profile's folder, as the engine keeps them there.
 public struct StoredProfiles: Sendable, Hashable {
     public var names: [String]
     public var hosts: [String]
     public var logins: [String]
+    public var proxyHosts: [String]
+    public var proxyLogins: [String]
+    public var passwords: [String]
 
-    public init(names: [String], hosts: [String], logins: [String]) {
+    public init(
+        names: [String], hosts: [String], logins: [String], proxyHosts: [String] = [], proxyLogins: [String] = [],
+        passwords: [String] = []
+    ) {
         self.names = names
         self.hosts = hosts
         self.logins = logins
+        self.proxyHosts = proxyHosts
+        self.proxyLogins = proxyLogins
+        self.passwords = passwords
     }
 
-    /// Read from profilesDir, the engine's `profiles` folder; nil if it, or a profile's host or login, is unreadable
+    // The profile items Mudlet keeps a secret in (MudletApp::profileDataItemHoldsSecret): a game password from before
+    // Mudlet kept them in the keychain, and the IRC client's
+    private static let secretItems = ["password", "irc_password"]
+
+    /// Read from profilesDir, the engine's `profiles` folder; nil if it, or a profile's host, login or secret, is
+    /// unreadable. The proxy is each of a profile's saved files' (`current/*.xml`), as an older one may be loaded.
     public static func read(_ profilesDir: URL) -> StoredProfiles? {
         let files = FileManager.default
         if !files.fileExists(atPath: profilesDir.path) { return StoredProfiles(names: [], hosts: [], logins: []) }
         guard let items = try? files.contentsOfDirectory(at: profilesDir, includingPropertiesForKeys: [.isDirectoryKey]) else { return nil }
         let folders = items.filter { (try? $0.resourceValues(forKeys: [.isDirectoryKey]).isDirectory) == true }
-        var hosts: [String] = []
-        var logins: [String] = []
+        var read = StoredProfiles(names: folders.map(\.lastPathComponent), hosts: [], logins: [])
         for folder in folders {
             guard let host = item(folder, "url"), let login = item(folder, "login") else { return nil }
-            hosts.append(host)
-            logins.append(login)
+            read.hosts.append(host)
+            read.logins.append(login)
+            for name in secretItems {
+                guard let secret = item(folder, name) else { return nil }
+                if !secret.isEmpty { read.passwords.append(secret) }
+            }
+            guard let saved = savedProxies(folder) else { return nil }
+            read.proxyHosts += saved.compactMap { $0.host.isEmpty ? nil : $0.host }
+            read.proxyLogins += saved.compactMap { $0.user.isEmpty ? nil : $0.user }
         }
-        return StoredProfiles(names: folders.map(\.lastPathComponent), hosts: hosts, logins: logins)
+        return read
     }
 
     private static func item(_ folder: URL, _ name: String) -> String? {
@@ -126,6 +151,65 @@ public struct StoredProfiles: Sendable, Hashable {
         guard let bytes = try? Data(contentsOf: file) else { return nil }
         return readQString(bytes)
     }
+
+    // The proxy of each of the profile's saved files; nil if a file cannot be opened. A file with no Host element, as a
+    // broken one, has none: the engine cannot load it, so cannot log what it holds.
+    private static func savedProxies(_ folder: URL) -> [Proxy]? {
+        let current = folder.appendingPathComponent("current")
+        guard FileManager.default.fileExists(atPath: current.path) else { return [] }
+        guard let saved = try? FileManager.default.contentsOfDirectory(at: current, includingPropertiesForKeys: nil) else {
+            return nil
+        }
+        var proxies: [Proxy] = []
+        for file in saved where file.pathExtension.lowercased() == "xml" {
+            guard let stream = InputStream(url: file) else { return nil }
+            let reader = HostAttributes()
+            let parser = XMLParser(stream: stream)
+            parser.delegate = reader
+            _ = parser.parse()
+            if let host = reader.attributes {
+                proxies.append(Proxy(host: host["mProxyAddress"] ?? "", user: host["mProxyUsername"] ?? ""))
+            }
+        }
+        return proxies
+    }
+}
+
+// The attributes of a profile file's Host element, which comes before its scripts and so near the start of what may be
+// megabytes; the parse stops there
+private final class HostAttributes: NSObject, XMLParserDelegate {
+    var attributes: [String: String]?
+
+    func parser(
+        _ parser: XMLParser, didStartElement name: String, namespaceURI: String?, qualifiedName: String?,
+        attributes: [String: String]
+    ) {
+        if name == "Host" {
+            self.attributes = attributes
+            parser.abortParsing()
+        }
+    }
+}
+
+/// What a report takes out of its text: every password the app keeps (passwords, nil if any could not be read), and
+/// each profile's name, game host, login, proxy host and proxy login, as the engine's files hold them (stored, nil if
+/// unreadable) and as the engine lists them now (known, and the open profiles' proxies), which holds one changed since
+/// the files were written. A proxy's host goes as a game's address, its login as a login. complete is false where
+/// something could not be read, so could not be taken out, and the report then leaves the log out.
+public func reportRedaction(passwords: [String]?, stored: StoredProfiles?, known: [Profile], proxies: [Proxy]) -> (
+    redactor: Redactor, complete: Bool
+) {
+    func cleaned(_ texts: [String]) -> [String] {
+        var seen = Set<String>()
+        return texts.map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }.filter { !$0.isEmpty && seen.insert($0).inserted }
+    }
+    let redactor = Redactor(
+        // A password is taken out as it is: its spaces are part of it
+        passwords: (passwords ?? []) + (stored?.passwords ?? []),
+        logins: cleaned((stored?.logins ?? []) + known.map(\.login) + (stored?.proxyLogins ?? []) + proxies.map(\.user)),
+        names: cleaned((stored?.names ?? []) + known.map(\.name)),
+        hosts: cleaned((stored?.hosts ?? []) + known.map(\.host) + (stored?.proxyHosts ?? []) + proxies.map(\.host)))
+    return (redactor, passwords != nil && stored != nil)
 }
 
 /// The text of a report: header (the versions, the device, the recent exits) and then as many of log's newest lines

@@ -94,6 +94,46 @@ struct ProblemReportTests {
         #expect(StoredProfiles.read(profiles) == nil, "an unreadable host withholds the log")
     }
 
+    @Test func readsEachProfilesProxyAndTheSecretsAnEarlierMudletLeftInItsFolder() throws {
+        let files = FileManager.default
+        let profiles = files.temporaryDirectory.appendingPathComponent("profiles-\(UUID().uuidString)")
+        let current = profiles.appendingPathComponent("Dark Realm/current")
+        try files.createDirectory(at: current, withIntermediateDirectories: true)
+        defer { try? files.removeItem(at: profiles) }
+        try hostFile(proxyUser: "sock&amp;user", proxyHost: "proxy.example.net").write(to: current.appendingPathComponent("2024-01-01#10-00-00.xml"))
+        try hostFile(proxyUser: "older-user", proxyHost: "").write(to: current.appendingPathComponent("2023-01-01#10-00-00.xml"))
+        try Data("not xml".utf8).write(to: current.appendingPathComponent("broken.xml"))
+        try item("hunter2").write(to: profiles.appendingPathComponent("Dark Realm/password"))
+        try item("irc-secret").write(to: profiles.appendingPathComponent("Dark Realm/irc_password"))
+        let read = try #require(StoredProfiles.read(profiles))
+        #expect(Set(read.proxyLogins) == ["sock&user", "older-user"])
+        #expect(read.proxyHosts == ["proxy.example.net"])
+        #expect(Set(read.passwords) == ["hunter2", "irc-secret"])
+        try Data([0, 0]).write(to: profiles.appendingPathComponent("Dark Realm/password"))
+        #expect(StoredProfiles.read(profiles) == nil, "an unreadable password withholds the log")
+    }
+
+    @Test func aReportTakesOutEverySecretTheAppAndTheEngineHold() {
+        let stored = StoredProfiles(
+            names: ["Dark Realm"], hosts: ["realm.example.org"], logins: ["Heroine"],
+            proxyHosts: ["proxy.example.net"], proxyLogins: ["sockuser"], passwords: ["hunter2"])
+        let known = [Profile(name: "Bright Realm", host: "bright.example.org", login: "Hero")]
+        let proxies = [Proxy(use: true, host: "socks.example.com", port: 1080, user: "proxyhero")]
+        let (redactor, complete) = reportRedaction(passwords: ["keychain-pw"], stored: stored, known: known, proxies: proxies)
+        #expect(complete)
+        let line = "Dark Realm Bright Realm realm.example.org bright.example.org Heroine Hero proxy.example.net "
+            + "sockuser hunter2 socks.example.com proxyhero keychain-pw"
+        #expect(
+            redactor.redact(line)
+                == [
+                    Redactor.profile, Redactor.profile, Redactor.host, Redactor.host, Redactor.login, Redactor.login,
+                    Redactor.host, Redactor.login, Redactor.password, Redactor.host, Redactor.login, Redactor.password,
+                ].joined(separator: " "))
+        #expect(!reportRedaction(passwords: nil, stored: stored, known: [], proxies: []).complete)
+        #expect(!reportRedaction(passwords: [], stored: nil, known: known, proxies: []).complete)
+        #expect(reportRedaction(passwords: [], stored: nil, known: known, proxies: []).redactor.redact("Hero") == Redactor.login)
+    }
+
     @Test func keepsTheNewestLinesThatFitAndSaysHowManyAreLeftOut() {
         let log = (1...100).map { "line \($0) ".padding(toLength: 50, withPad: ".", startingAt: 0) }
         let text = composeReport(header: ["head"], log: log, redactor: redactor, maxChars: 1_000)
@@ -132,6 +172,22 @@ struct ProblemReportTests {
         #expect(readQString(item(nil)) == "")
         #expect(readQString(Data([0, 0, 0, 9, 0])) == nil)
         #expect(readQString(Data([0, 0])) == nil)
+    }
+
+    // The start of a profile's file as Mudlet writes it, its Host element's proxy attributes escaped as XML escapes them
+    private func hostFile(proxyUser: String, proxyHost: String) -> Data {
+        Data(
+            """
+            <?xml version="1.0" encoding="UTF-8"?>
+            <!DOCTYPE MudletPackage>
+            <MudletPackage version="1.001">
+                <HostPackage>
+                    <Host autoClearCommandLineAfterSend="no" mUseProxy="yes" mProxyAddress="\(proxyHost)" mProxyPort="1080" mProxyUsername="\(proxyUser)" mProxyPassword="">
+                        <name>Dark Realm</name>
+                    </Host>
+                </HostPackage>
+            </MudletPackage>
+            """.utf8)
     }
 
     // A profile item as the engine's ProfileStore writes it
