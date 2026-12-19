@@ -68,7 +68,9 @@ jobs:
       # until one imports it and moves the commit
       - name: Android's commit for the translations
         id: android
-        run: echo "commit=$(jq -r .android App/Scripts/android-translations.json)" >> "$GITHUB_OUTPUT"
+        run: |
+          commit=$(jq -er .android App/Scripts/android-translations.json)
+          echo "commit=$commit" >> "$GITHUB_OUTPUT"
 
       - uses: actions/checkout@v7
         with:

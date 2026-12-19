@@ -177,6 +177,11 @@ class ImportTest(unittest.TestCase):
             script.main(["import", str(self.android)])
         self.assertTrue(said.getvalue().startswith("1 new translations of 1 strings"), said.getvalue())
 
+    def test_a_folder_with_none_of_androids_english_is_refused_not_taken_as_up_to_date(self):
+        self.catalog({"settingsTitle": entry("Settings")})
+        with contextlib.redirect_stderr(io.StringIO()):
+            self.assertEqual(self.run_script("--check"), 2)
+
     def test_check_fails_where_a_run_would_change_the_catalog_and_a_run_leaves_it_whole(self):
         self.catalog({"settingsTitle": entry("Settings"), "other": entry("Other")})
         self.android_strings("values", {"settings_title": "Settings"})
