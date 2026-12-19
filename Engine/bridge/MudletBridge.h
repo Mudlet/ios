@@ -791,9 +791,9 @@ Engine* start(const std::string& configDir, EventSink sink, HostServer server, v
 // Called, with its context, once the engine has stopped and another may start: on the thread whose call stopped it
 using Stopped = void (*)(void* context);
 // Saves and closes the open profiles, then stops Qt and its thread, then calls stopped, if given. A script's request still waiting gets the answer
-// for none, as a file pick does an empty path, with its filePickEnded. Asked from inside a bridge call or a host answer (the event loop the app
-// runs at awaitFilePick, a map file's cancelAsked), it returns at once and the stop happens as the outermost of them
-// returns; the engine is not to be used after it.
+// for none, as a file pick does an empty path, with its filePickEnded. Asked from inside a bridge call or a host answer
+// (the event loop the app runs at awaitFilePick, a map file's cancelAsked), it returns at once and the stop happens as
+// the outermost of them returns; the engine is not to be used after it.
 void stop(Engine* engine, Stopped stopped = nullptr, void* context = nullptr);
 // Answers the host requests waiting, through the server; from the thread that started the engine, else does nothing
 void serveHost(Engine* engine);

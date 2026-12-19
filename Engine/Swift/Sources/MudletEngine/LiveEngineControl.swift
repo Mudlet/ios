@@ -241,7 +241,7 @@ public final class LiveEngineControl: IEngineControl {
             // inside the main actor's handling of an event (a profileOpened before its frontend is kept), where the
             // events after it would come out of order or find no frontend.
             // The run loop also drains the main queue when the call came from a control's action or a timer, so the
-            // inbox holds back all but the picks until the call returns, whoever asks it to deliver
+            // inbox holds back all but the picks and their ends until the call returns, whoever asks it to deliver
             inbox.awaitingPick += 1
             inbox.deliverFilePicks()
             if !RunLoop.main.run(mode: .default, before: Date(timeIntervalSinceNow: 0.05)) {
