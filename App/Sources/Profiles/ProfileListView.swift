@@ -123,6 +123,20 @@ struct ProfileListView: View {
         .sheet(item: $editing) { target in
             ProfileEditor(engine: engine, profile: target.profile)
         }
+        // On the list: hung on the row whose swipe asks it, the question did not show on an iPhone
+        .confirmationDialog(
+            Text(.profileDeleteQuestion(deleting?.name ?? "")),
+            isPresented: Binding(get: { deleting != nil }, set: { if !$0 { deleting = nil } }),
+            titleVisibility: .visible, presenting: deleting
+        ) { profile in
+            Button(role: .destructive) {
+                attempt { try engine.delete(profile.name) }
+            } label: {
+                Text(.profileDelete)
+            }
+        } message: { _ in
+            Text(.profileDeleteMessage)
+        }
         .refusalAlert($refusal)
         .onChange(of: addresses, initial: true) {
             hidden.show(ListedGames.hiddenWithProfile(games, profiles: addresses, hidden: hidden.names))
@@ -216,21 +230,6 @@ struct ProfileListView: View {
         }
         .accessibilityAddTraits(profile.name == front ? .isSelected : [])
         .listRowBackground(profile.name == front ? Color(.systemFill) : nil)
-        // On the row, so an iPad's popover points at the game it asks about
-        .confirmationDialog(
-            Text(.profileDeleteQuestion(profile.name)),
-            isPresented: Binding(
-                get: { deleting?.name == profile.name }, set: { if !$0 { deleting = nil } }),
-            titleVisibility: .visible
-        ) {
-            Button(role: .destructive) {
-                attempt { try engine.delete(profile.name) }
-            } label: {
-                Text(.profileDelete)
-            }
-        } message: {
-            Text(.profileDeleteMessage)
-        }
     }
 
     private func listedRow(_ game: ListedGame) -> some View {

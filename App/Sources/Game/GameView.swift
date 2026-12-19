@@ -185,7 +185,10 @@ struct GameView: View {
             .background(Color(colors.background))
             .defaultScrollAnchor(.bottom)
             .onScrollGeometryChange(for: Bool.self) { geometry in
-                geometry.contentOffset.y + geometry.containerSize.height >= geometry.contentSize.height - 24
+                // Text that fits the view is all at the bottom, wherever the offset puts it: on a short console the
+                // offset read as scrolled back, and Jump to newest showed over text all in view
+                geometry.contentSize.height <= geometry.visibleRect.height
+                    || geometry.visibleRect.maxY >= geometry.contentSize.height - 24
             } action: { _, bottom in
                 atBottom = bottom
                 if bottom { unseen = 0 }
