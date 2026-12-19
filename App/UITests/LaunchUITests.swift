@@ -1,65 +1,38 @@
 import XCTest
 
-final class LaunchUITests: XCTestCase {
-    override func setUpWithError() throws {
-        continueAfterFailure = false
+final class LaunchUITests: UITestCase {
+    private static let firstGame = "Abandoned Realms"
+
+    @MainActor
+    func testProfileList() throws {
+        try checkScreen(named: "profile-list", ready: Self.firstGame)
     }
 
     @MainActor
-    func testFirstScreen() throws {
-        try checkFirstScreen(named: "first-screen")
+    func testProfileListAtTheLargestTextSize() throws {
+        try checkScreen(named: "profile-list-largest-text", arguments: Self.largestText, ready: Self.firstGame)
     }
 
     @MainActor
-    func testFirstScreenAtTheLargestTextSize() throws {
-        try checkFirstScreen(
-            named: "first-screen-largest-text",
-            arguments: ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"])
+    func testProfileListInDoubleLengthStrings() throws {
+        try checkScreen(named: "profile-list-double-length", arguments: Self.doubleLength, ready: Self.firstGame)
     }
 
     @MainActor
-    func testFirstScreenInDoubleLengthStrings() throws {
-        try checkFirstScreen(named: "first-screen-double-length", arguments: ["-NSDoubleLocalizedStrings", "YES"])
+    func testProfileListRightToLeft() throws {
+        try checkScreen(named: "profile-list-right-to-left", arguments: Self.rightToLeft, ready: Self.firstGame)
     }
 
     @MainActor
-    func testFirstScreenRightToLeft() throws {
-        try checkFirstScreen(
-            named: "first-screen-right-to-left",
-            arguments: ["-AppleTextDirection", "YES", "-NSForceRightToLeftWritingDirection", "YES"])
-    }
-
-    @MainActor
-    private func checkFirstScreen(named name: String, arguments: [String] = []) throws {
-        let app = XCUIApplication()
-        app.launchArguments += arguments
-        app.launch()
-        XCTAssertTrue(app.navigationBars.firstMatch.waitForExistence(timeout: 30))
-        let screenshot = XCTAttachment(screenshot: app.screenshot())
-        screenshot.name = name
-        screenshot.lifetime = .keepAlways
-        add(screenshot)
-        // A navigation bar's text is UIKit's, which caps its size and cuts a title too long for it; text that grows
-        // but not without limit is "partially" unsupported, and the screenshots at the largest size show it. Each
-        // finding is logged with its element, as the audit's own message does not name it.
-        let bars = app.navigationBars.allElementsBoundByIndex.map(\.frame)
-        try app.performAccessibilityAudit { issue in
-            var ignored = false
-            if let element = issue.element {
-                let inABar = bars.contains { $0.contains(CGPoint(x: element.frame.midX, y: element.frame.midY)) }
-                switch issue.auditType {
-                case .dynamicType:
-                    ignored = inABar || issue.compactDescription.contains("partially")
-                case .textClipped:
-                    ignored = inABar
-                default:
-                    ignored = false
-                }
-            }
-            print(
-                "audit: \(ignored ? "ignored" : "FOUND") \(issue.compactDescription) on",
-                issue.element.map { "\($0.elementType.rawValue) '\($0.label)' \($0.frame)" } ?? "no element")
-            return ignored
+    func testListedGameDetails() throws {
+        for (name, arguments) in [("", []), ("-largest-text", Self.largestText), ("-right-to-left", Self.rightToLeft)] {
+            let app = launch(arguments)
+            let achaea = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Achaea'")).firstMatch
+            scrollTo(achaea, in: app)
+            achaea.tap()
+            XCTAssertTrue(app.navigationBars["Achaea"].waitForExistence(timeout: 10))
+            screenshot(app, named: "listed-game-details" + name)
+            try audit(app)
         }
     }
 }

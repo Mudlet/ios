@@ -1,26 +1,134 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
-    "profilesEmptyDescription" : {
-      "comment" : "Under the heading of the profile list while the player has no games of their own",
+    "addressSpoken" : {
+      "comment" : "What VoiceOver reads for a game's address, shown as host:port; %1$@ is the host name, %2$lld the port number",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Each game is a world made of text that you play together with other people."
+            "value" : "%1$@, port %2$lld"
           }
         }
       }
     },
-    "profilesEmptyTitle" : {
-      "comment" : "The heading of the profile list while the player has no games of their own",
+    "addressSpokenSecure" : {
+      "comment" : "What VoiceOver reads for a game's address connected to securely (TLS); %1$@ is the host name, %2$lld the port number",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "No games of your own yet"
+            "value" : "%1$@, port %2$lld, secure connection"
+          }
+        }
+      }
+    },
+    "close" : {
+      "comment" : "The button that closes a sheet, such as a known game's details",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Close"
+          }
+        }
+      }
+    },
+    "listedGameAddress" : {
+      "comment" : "The heading of a known game's address (host name and port) in its details",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Address"
+          }
+        }
+      }
+    },
+    "listedGameAddressSecure" : {
+      "comment" : "A known game's address in its details, connected to securely (TLS): %1$@ is the host name, %2$lld the port number",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@:%2$lld, secure connection"
+          }
+        }
+      }
+    },
+    "listedGameHide" : {
+      "comment" : "The swipe action, and VoiceOver's action, on one of Mudlet's known games in the More games list that takes it out of the list",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hide"
+          }
+        }
+      }
+    },
+    "listedGameLinks" : {
+      "comment" : "The heading of a known game's links (its website, forum and so on) in its details",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Links"
+          }
+        }
+      }
+    },
+    "listedGameShow" : {
+      "comment" : "The swipe action on a hidden game, listed below Show … hidden games, that puts it back into the More games list",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Show"
+          }
+        }
+      }
+    },
+    "listedGameShowLabel" : {
+      "comment" : "VoiceOver's action on a hidden game that puts it back into the More games list; %@ is the game's name",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Show %@ in More games"
+          }
+        }
+      }
+    },
+    "moreGamesTitle" : {
+      "comment" : "The heading in the profile list above the games Mudlet knows (as in its desktop connection dialog) that the player has not added yet",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "More games"
+          }
+        }
+      }
+    },
+    "profilesEmpty" : {
+      "comment" : "The profile list's text while the player has no games of their own yet, above the games Mudlet knows (More games), as on the app's first start. Written for players who have never played a MUD",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No games of your own yet. Each game below is a world made of text that you play together with other people."
           }
         }
       }
@@ -33,6 +141,42 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Profiles"
+          }
+        }
+      }
+    },
+    "showFewerGames" : {
+      "comment" : "The button at the end of the More games list while the hidden games are listed below it: a tap folds them away again",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Show fewer games"
+          }
+        }
+      }
+    },
+    "showHiddenGames" : {
+      "comment" : "The button at the end of the More games list that lists the games the player took out of it, below it; %lld is how many there are",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Show %lld hidden game"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Show %lld hidden games"
+                }
+              }
+            }
           }
         }
       }

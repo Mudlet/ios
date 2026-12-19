@@ -1,0 +1,83 @@
+import SwiftUI
+
+/// What a listed game is: its logo, address, description and links, as its info in Mudlet's connection dialog.
+struct ListedGameDetail: View {
+    let game: ListedGame
+
+    @Environment(\.dismiss) private var dismiss
+
+    /// The address as VoiceOver reads it: "host:port" is no word
+    private var spokenAddress: Text {
+        game.tls ? Text(.addressSpokenSecure(game.host, game.port)) : Text(.addressSpoken(game.host, game.port))
+    }
+
+    var body: some View {
+        NavigationStack {
+            List {
+                Section {
+                    GameLogo(game: game, height: 48)
+                        .listRowBackground(Color.clear)
+                        .frame(maxWidth: .infinity)
+                }
+                Section {
+                    Group {
+                        if game.tls {
+                            Text(.listedGameAddressSecure(game.host, game.port))
+                        } else {
+                            Text(verbatim: "\(game.host):\(game.port)")
+                        }
+                    }
+                    .accessibilityLabel(spokenAddress)
+                } header: {
+                    Text(.listedGameAddress)
+                        .sectionHeading()
+                }
+                Section {
+                    ForEach(Array(game.paragraphs.enumerated()), id: \.offset) { _, paragraph in
+                        Text(verbatim: paragraph)
+                    }
+                }
+                if !game.links.isEmpty {
+                    Section {
+                        ForEach(game.links, id: \.self) { link in
+                            Link(destination: link.url) {
+                                Text(verbatim: link.label)
+                            }
+                        }
+                    } header: {
+                        Text(.listedGameLinks)
+                            .sectionHeading()
+                    }
+                }
+            }
+            .navigationTitle(Text(verbatim: game.name))
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button {
+                        dismiss()
+                    } label: {
+                        Text(.close)
+                    }
+                }
+            }
+        }
+    }
+}
+
+extension Text {
+    /// A list section's heading in the body's colour and a text style that follows Dynamic Type all the way: the
+    /// system's grey heading falls short of the contrast the accessibility audit asks, and its size stops growing
+    func sectionHeading() -> some View {
+        font(.headline)
+            .foregroundColor(.primary)
+            .textCase(nil)
+            .accessibilityIdentifier(AccessibilityIDs.sectionHeading)
+    }
+}
+
+/// What the UI tests find elements by where no label tells them apart
+enum AccessibilityIDs {
+    static let sectionHeading = "sectionHeading"
+    static let consoleLine = "consoleLine"
+}

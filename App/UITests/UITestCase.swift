@@ -1,0 +1,128 @@
+import XCTest
+
+/// A UI test that starts the app as a new install, and checks a screen in the largest text size, double-length
+/// strings and right to left, each with an accessibility audit and a screenshot.
+class UITestCase: XCTestCase {
+    static let largestText = ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]
+    static let doubleLength = ["-NSDoubleLocalizedStrings", "YES"]
+    static let rightToLeft = ["-AppleTextDirection", "YES", "-NSForceRightToLeftWritingDirection", "YES"]
+
+    override func setUpWithError() throws {
+        continueAfterFailure = false
+    }
+
+    /// After the other arguments, as each `-key` takes the argument after it as its value
+    static let reset = ["-resetForUITests", "YES"]
+
+    @MainActor
+    func launch(_ arguments: [String] = []) -> XCUIApplication {
+        let app = XCUIApplication()
+        app.launchArguments += arguments + Self.reset
+        app.launch()
+        XCTAssertTrue(app.navigationBars.firstMatch.waitForExistence(timeout: 30))
+        return app
+    }
+
+    /// Launches the app again with what the last run kept
+    @MainActor
+    func relaunchKeepingState(_ app: XCUIApplication) {
+        app.terminate()
+        app.launchArguments.removeLast(Self.reset.count)
+        app.launch()
+        XCTAssertTrue(app.navigationBars.firstMatch.waitForExistence(timeout: 30))
+    }
+
+    /// Swipes the list up until the element is on screen, as a long list makes its rows only as they come into view
+    @MainActor
+    func scrollTo(_ element: XCUIElement, in app: XCUIApplication) {
+        for _ in 0..<20 where !(element.exists && element.isHittable) {
+            app.swipeUp()
+        }
+    }
+
+    @MainActor
+    func screenshot(_ app: XCUIApplication, named name: String) {
+        let screenshot = XCTAttachment(screenshot: app.screenshot())
+        screenshot.name = name
+        screenshot.lifetime = .keepAlways
+        add(screenshot)
+    }
+
+    /// The accessibility audit, less what the app does not decide:
+    /// - text a view cuts on purpose (the listed games' summaries, their whole description a tap away), that
+    ///   scrolls in its one-line field, or that runs on past the edge of its scrolling list;
+    /// - the contrast of a disabled control, which WCAG exempts, of a button, whose glass the system draws, of a list
+    ///   section's heading, which iOS 26 lays on a sheet's glass, of the game's own text, in the colours the game and
+    ///   Mudlet chose, and of text under or just below a translucent bar or the keyboard, or partly scrolled out of its
+    ///   list, which the audit measures against the blur of the edge's effect or against what lies beyond;
+    /// - the text size of a navigation bar, which UIKit caps, and text that grows but is "partially" unsupported (the
+    ///   screenshots at the largest size show it);
+    /// - the system's unnamed elements, such as the keyboard's, a game's own name the audit takes for an address
+    ///   ("Avalon.de"), and findings that name no element, which leave nothing to fix.
+    /// Each finding is logged with its element, as the audit's own message does not name it.
+    @MainActor
+    func audit(_ app: XCUIApplication) throws {
+        let bars = app.navigationBars.allElementsBoundByIndex.map(\.frame)
+        let keyboard = app.keyboards.firstMatch
+        let covers = bars + (keyboard.exists ? [keyboard.frame] : [])
+        func inABar(_ element: XCUIElement) -> Bool {
+            bars.contains { $0.contains(CGPoint(x: element.frame.midX, y: element.frame.midY)) }
+        }
+        // iOS 26 blurs scrolled content a little way past a bar's edge
+        func underACover(_ element: XCUIElement) -> Bool {
+            covers.contains { $0.insetBy(dx: 0, dy: -60).intersects(element.frame) }
+        }
+        let scrolling = [app.collectionViews, app.scrollViews, app.tables]
+        let lists = scrolling.flatMap(\.allElementsBoundByIndex).map(\.frame)
+        func partlyScrolledOut(_ element: XCUIElement) -> Bool {
+            lists.contains { $0.intersects(element.frame) && !$0.contains(element.frame) }
+        }
+        try app.performAccessibilityAudit { issue in
+            let ignored: Bool
+            if let element = issue.element {
+                switch issue.auditType {
+                case .textClipped:
+                    ignored =
+                        [.button, .textField, .secureTextField].contains(element.elementType)
+                        || partlyScrolledOut(element)
+                case .contrast:
+                    ignored =
+                        !element.isEnabled || element.elementType == .button || underACover(element)
+                        || partlyScrolledOut(element) || Self.ownColours.contains(element.identifier)
+                case .dynamicType:
+                    ignored = inABar(element) || issue.compactDescription.contains("partially")
+                case .sufficientElementDescription:
+                    ignored =
+                        Self.gameNames.contains(element.label) || underACover(element)
+                        || (element.elementType == .other && element.label.isEmpty)
+                default:
+                    ignored = false
+                }
+            } else {
+                ignored = true
+            }
+            print(
+                "audit: \(ignored ? "ignored" : "FOUND") \(issue.compactDescription) on",
+                issue.element.map { "\($0.elementType.rawValue) '\($0.label)' \($0.frame)" } ?? "no element")
+            return ignored
+        }
+    }
+
+    /// Text whose contrast is not the app's to choose: a section heading on a sheet's glass, the game's own text
+    static let ownColours: Set<String> = ["sectionHeading", "consoleLine"]
+
+    /// Games' own names the audit reads as not human-readable
+    static let gameNames: Set<String> = ["Avalon.de"]
+
+    /// Launches with `arguments`, waits for a button whose label begins with `ready`, saves a screenshot named `name`
+    /// and audits the screen.
+    @MainActor
+    func checkScreen(named name: String, arguments: [String] = [], ready: String) throws {
+        let app = launch(arguments)
+        let button = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", ready)).firstMatch
+        scrollTo(button, in: app)
+        XCTAssertTrue(button.waitForExistence(timeout: 30))
+        screenshot(app, named: name)
+        try audit(app)
+    }
+}
