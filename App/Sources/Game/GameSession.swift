@@ -2,6 +2,7 @@ import Foundation
 import MudletCore
 import OSLog
 import Observation
+import SwiftUI
 
 /// One line of the main console as the engine sent it.
 struct ConsoleLine: Identifiable, Hashable, Sendable {
@@ -73,6 +74,10 @@ final class GameSession: IFrontend {
     private var echoes = SpeechEchoes()
     /// The clock, in milliseconds, that a line and speech of the same words are matched by; tests hold it still
     @ObservationIgnored var nowMs: () -> Int = { Int(Date().timeIntervalSince1970 * 1000) }
+    /// What VoiceOver is told of a script's announce(), with whether it is to interrupt; tests take it
+    @ObservationIgnored var scriptAnnouncer: (_ text: String, _ assertive: Bool) -> Void = { text, assertive in
+        GameSession.post(text, assertive: assertive)
+    }
 
     private static let log = Logger(subsystem: "org.mudlet.mudlet", category: "GameSession")
 
@@ -307,7 +312,23 @@ final class GameSession: IFrontend {
 
     func notify(title: String, text: String, expireMs: Int) {}
     func commandLine(_ text: String) { if !hidesInput { commandLineRequest = text } }
-    func announce(_ text: String, assertive: Bool) {}
+    /// A script's announce(), in any game, the one in front or not, while the app is not in the background: Android's
+    /// screen reader is told it wherever the player is in the app. `ScriptAnnouncement` decides its name and priority.
+    func announce(_ text: String, assertive: Bool) {
+        guard openGames?.appActive != false,
+            let said = ScriptAnnouncement(text, assertive: assertive, game: name, front: openGames?.front)
+        else { return }
+        let spoken = said.game.map { String(localized: .gameAnnounce($0, said.text)) } ?? said.text
+        scriptAnnouncer(spoken, said.assertive)
+    }
+
+    private static func post(_ text: String, assertive: Bool) {
+        // .low waits for what VoiceOver is saying, as Android's polite live region does; .default would cut it off
+        var spoken = AttributedString(text)
+        spoken.accessibilitySpeechAnnouncementPriority = assertive ? .high : .low
+        AccessibilityNotification.Announcement(spoken).post()
+    }
+
     func linksChanged(_ ids: [Int]) {}
     func attention(_ ms: Int) {
         openGames?.attention(name)

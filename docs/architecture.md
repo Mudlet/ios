@@ -1061,6 +1061,13 @@ only as long as the app runs, and every game is the fake one.
   and VoiceOver runs (`GameSession.scriptSpeech`), so it does not talk over VoiceOver in a second voice; a game line
   and speech of the same words are read once (`SpeechEchoes`), and lines waiting before the one it says go first.
   Otherwise, and in the background, the engine's own text to speech says it.
+- A script's `announce()` (`IFrontend.announce`) is posted to VoiceOver from any open game while the app is not in the
+  background, wherever the player is in the app (`GameSession.announce`), as Android's screen reader is told it: an
+  assertive one at high priority, interrupting what VoiceOver is saying, and any other at low priority, after it, as
+  Android's assertive and polite announcements are. One from a game other than the one in front starts with that
+  game's name ("Avalon: …", `gameAnnounce`, Android's `game_announce`) and is never assertive, so it does not cut off
+  the front game (`ScriptAnnouncement`). One that reaches the engine's control frontend, from a profile not yet given
+  its game or one closed, is not said, as on Android: without its game's name it would pass for the front game's.
 - Files, links and text dragged onto the main console from another app (`ConsoleFileDrop`, `ConsoleDrop`) are given to
   `dropOnMainConsole`, the files copied where the engine reads them and the first link or text as the drop's text, for
   `sysDropEvent` and `sysDropUrlEvent`, as desktop's console does; an alert says a drop was not read, or why the

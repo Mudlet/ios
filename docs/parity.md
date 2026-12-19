@@ -147,7 +147,7 @@ logic is merged and the screen is in a pull request, the line says both.
 
 | Feature | Android | iOS |
 |---|---|---|
-| The screen reader reads new text and scripts' speech | `ui/game/Announcer.kt` | logic merged (`Core/Game/SpeechEchoes.swift`); new text merged (`App/Sources/Game/GameView.swift`); scripts' speech PR #43 |
+| The screen reader reads new text, scripts' speech and their `announce()`, a background game's with its name | `ui/game/Announcer.kt`, `ui/ProfileSession.kt` | logic merged (`Core/Game/SpeechEchoes.swift`); new text merged (`App/Sources/Game/GameView.swift`); scripts' speech merged (#43); `announce()` PR #188 (`Core/Game/ScriptAnnouncement.swift`) |
 | First game's tour | `ui/game/GameTour.kt` | PR #74, the game screen to mark its controls and Help and about to take it again |
 | Feature callouts, shown once | `ui/FeatureCallout.kt` | rules merged (`Core/Game/CalloutRules.swift`); callouts PR #73, the game's name to wear one in the game screen |
 
