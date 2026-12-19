@@ -22,7 +22,7 @@ logic is merged and the screen is in a pull request, the line says both.
 |---|---|---|
 | Start screen: open games, then profiles, last used first, with Connect and Edit | `ui/profiles/ProfileListScreen.kt` | merged (`App/Sources/Profiles/ProfileListView.swift`), beside the game on an iPad (#76), its profiles in the engine's order; last used first, and the open games at the top of the list (on iOS only in the game sheet), missing |
 | More games: Mudlet's listed games, a tap connects, hidden by a swipe and shown again | `ui/profiles/DefaultGames.kt`, `HiddenGames.kt` | merged (`App/Sources/Profiles/ListedGames.swift`, `ListedGameDetail.swift`, `HiddenGames.swift`) |
-| Profile editor: host, port, TLS, encoding, auto-login, proxy | `ui/profiles/ProfileEditor.kt` | merged (`App/Sources/Profiles/ProfileEditor.swift`, `Core/Profiles/PasswordStore.swift`, `Core/Game/ServerEncodings.swift`); a proxy while open, and Open offline, merged (`App/Sources/Profiles/ProxyForm.swift`) |
+| Profile editor: host, port, TLS, encoding, auto-login, proxy | `ui/profiles/ProfileEditor.kt` | merged (`App/Sources/Profiles/ProfileEditor.swift`, `Core/Profiles/PasswordStore.swift`, `Core/Game/ServerEncodings.swift`); a proxy while open, and Open offline, merged (`App/Sources/Profiles/ProxyForm.swift`, `ProfileEditor.swift`) |
 | Copy a profile, or its settings only | `ui/profiles/ProfileCopy.kt`, `data/ProfileFolderCopy.kt` | logic merged (`Core/Profiles/ProfileFolderCopy.swift`); screen PR #98 |
 | Export and import a profile as desktop's .zip, with a preview | `ui/profiles/ProfileExport.kt`, `ProfileImport.kt`, `data/ProfileArchive.kt` | logic merged (`Core/Profiles/ProfileArchive.swift`); screens PR #98 |
 | Delete a profile | `ui/profiles/ProfileEditor.kt` | merged (`App/Sources/Profiles/ProfileEditor.swift`) |
@@ -157,7 +157,7 @@ logic is merged and the screen is in a pull request, the line says both.
 | "New activity in" a game behind that asks for the player, said by the screen reader | `ui/ProfileSession.kt` | merged (`App/Sources/Game/GameSession.swift`) |
 | The game title's Reconnect and Disconnect for the screen reader | `ui/game/GameTitle.kt` | merged (`App/Sources/Games/GameSwitcherTitle.swift`) |
 | First game's tour | `ui/game/GameTour.kt` | PR #74, the game screen to mark its controls and Help and about to take it again |
-| Feature callouts, shown once | `ui/FeatureCallout.kt` | rules merged (`Core/Game/CalloutRules.swift`); callouts merged (`App/Sources/Notices/FeatureCallouts.swift`), the game's name to wear one in the game screen |
+| Feature callouts, shown once | `ui/FeatureCallout.kt` | rules merged (`Core/Game/CalloutRules.swift`); callouts built, not reachable (`App/Sources/Notices/FeatureCallouts.swift`), the game's name to wear one in the game screen |
 
 ## Help, about, reports and updates
 
@@ -178,7 +178,7 @@ What desktop Mudlet shows a game's text with and both phone apps do not; each to
 | Gap | Android | iOS |
 |---|---|---|
 | Overlined text (SGR 53) is drawn without its line | `ui/AnsiText.kt` | the same: `ConsoleSpan.overline` (`Core/Console/ConsoleText.swift`, #214) marks it, and the app does not draw it yet, as SwiftUI's text has no overline |
-| Text in the console's own background colour is lifted to grey, which desktop does not do, and the lift ignores a console background that is itself that grey | `ui/AnsiText.kt`, which also lifts before reverse swaps the colours, so reversed black draws grey cells | the same, before reverse for a run with no background of its own; reverse otherwise as desktop's (`Core/Console/ConsoleText.swift`, `spans`, #214) |
+| Text with no background of its own, in the console's background colour, is lifted to grey, which desktop does not do, and the lift ignores a console background that is itself that grey | `ui/AnsiText.kt`, which also lifts before reverse swaps the colours, so reversed black draws grey cells | the same, before reverse for a run with no background of its own; reverse otherwise as desktop's (`Core/Console/ConsoleText.swift`, `spans`, #214) |
 
 ## Not features
 
