@@ -1,12 +1,12 @@
 import Foundation
 
 /// A host name's ASCII form, as Java's `IDN.toASCII` with `USE_STD3_ASCII_RULES` gives it (RFC 3490), which Android's
-/// `TelnetLink` reads a link's host with, but for UTS #46's deviation characters, which it keeps as desktop's
+/// `TelnetLink` reads a link's host with, except for UTS #46's deviation characters, which this keeps as desktop's
 /// `QUrl::toAce` does by default (UTS #46 nontransitional): ß and ς are kept, not folded to "ss" and σ, and a zero
 /// width joiner or non-joiner is kept where RFC 5892's CONTEXTJ rules allow it and refused elsewhere, not dropped.
 /// Hand-written because Foundation on Linux, where these tests also run, has no IDNA, and the link's host is all it is
-/// for. Its nameprep (`nameprep`) is RFC 3491's mapping, folding, NFKC and prohibited characters, but for those
-/// characters, and not its bidi rule nor Unicode 3.2's unassigned code points.
+/// for. Its nameprep (`nameprep`) is otherwise RFC 3491's mapping, folding, NFKC and prohibited characters, but not its
+/// bidi rule nor Unicode 3.2's unassigned code points.
 enum IDNA {
     static let maxLabel = 63
     static let maxHost = 253
@@ -111,8 +111,9 @@ enum IDNA {
     private enum JoiningType { case dual, left, right, transparent, nonJoining }
 
     // Unicode's DerivedJoiningType.txt (Unicode 18): its D, L and R characters listed, and its U characters of general
-    // category Mn, Me or Cf; T the rest of those categories, by the Swift runtime's Unicode version, so a mark newer
-    // than it refuses a ZWNJ next to it. Swift has no Joining_Type property.
+    // category Mn, Me or Cf that nameprep does not prohibit; T the rest of those categories, by the Swift runtime's
+    // Unicode version, so a mark newer than it counts as joining neither way and breaks a ZWNJ's context. Swift has no
+    // Joining_Type property.
     private static func joiningType(_ scalar: Unicode.Scalar) -> JoiningType {
         switch scalar.value {
         case 0x0620, 0x0626, 0x0628, 0x062A...0x062E, 0x0633...0x063F, 0x0641...0x0647, 0x0649...0x064A,
@@ -140,7 +141,7 @@ enum IDNA {
             0x10BA9...0x10BAC, 0x10D22, 0x10EC2, 0x10F33, 0x10F54, 0x10F74...0x10F75, 0x10FB4...0x10FB6,
             0x10FB9...0x10FBA, 0x10FBD, 0x10FC2...0x10FC3, 0x10FC9:
             .right
-        case 0x0600...0x0605, 0x06DD, 0x0890...0x0891, 0x08E2, 0x110BD, 0x110CD, 0x1171E, 0x180E, 0x2066...0x2069:
+        case 0x0600...0x0605, 0x0890...0x0891, 0x08E2, 0x110BD, 0x110CD, 0x1171E, 0x2066...0x2069:
             .nonJoining
         default:
             switch scalar.properties.generalCategory {
@@ -151,8 +152,8 @@ enum IDNA {
     }
 
     /// `host` in ASCII, each label of non-ASCII "xn--" and its punycode, in lower case; nil when a label is empty,
-    /// longer than `maxLabel`, has other than letters, digits and hyphens or a hyphen at either end, or the host is
-    /// longer than `maxHost`.
+    /// longer than `maxLabel`, has a character nameprep prohibits, a joiner CONTEXTJ refuses, other than letters,
+    /// digits and hyphens or a hyphen at either end, or the host is longer than `maxHost`.
     static func toASCII(_ host: String) -> String? {
         var labels: [String] = []
         var label = String.UnicodeScalarView()

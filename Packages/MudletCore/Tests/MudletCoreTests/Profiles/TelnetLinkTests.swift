@@ -208,6 +208,9 @@ struct TelnetLinkTests {
         #expect(
             try link("telnet://xn--bcher-kva.example").profileIn([profile("Books", "Bücher.example", 23)])?.name
                 == "Books")
+        let streets = [profile("Double", "strasse.de", 23), profile("Sharp", "STRAẞE.de", 23)]
+        #expect(try link("telnet://straße.de").profileIn(streets)?.name == "Sharp", "strasse.de is another host")
+        #expect(try link("telnet://strasse.de").profileIn(streets)?.name == "Double")
     }
 
     @Test func aTlsLinkTakesOnlyAProfileThatConnectsSecurely() throws {

@@ -21,7 +21,7 @@ logic is merged and the screen is in a pull request, the line says both.
 | Copy a profile, or its settings only | `ui/profiles/ProfileCopy.kt`, `data/ProfileFolderCopy.kt` | logic merged (`Core/Profiles/ProfileFolderCopy.swift`); screen PR #98 |
 | Export and import a profile as desktop's .zip, with a preview | `ui/profiles/ProfileExport.kt`, `ProfileImport.kt`, `data/ProfileArchive.kt` | logic merged (`Core/Profiles/ProfileArchive.swift`); screens PR #98 |
 | Delete a profile | `ui/profiles/ProfileEditor.kt` | merged (`App/Sources/Profiles/ProfileEditor.swift`) |
-| telnet:// and telnets:// links from other apps | `ui/profiles/TelnetLink.kt`, `GameLinkPrompt.kt` | logic PR #69, with a host's ß, final sigma and joiners as desktop's Qt reads them (UTS #46 nontransitional), not as Android's `IDN.toASCII` (IDNA2003) does (`docs/architecture.md`, "Telnet links"); opened from other apps PR #98 |
+| telnet:// and telnets:// links from other apps | `ui/profiles/TelnetLink.kt`, `GameLinkPrompt.kt` | logic PR #69, a host's ß, ς and joiners read as desktop's Qt reads them, not as Android does (`docs/architecture.md`, "Telnet links"); opened from other apps PR #98 |
 | A profile's logs: view, share, delete | `ui/profiles/ProfileLogs.kt`, `data/LogFiles.kt` | names merged (`Core/Game/LogNaming.swift`); files merged (`Core/Input/LogFiles.swift`); screen PR #52 |
 
 ## Connection
