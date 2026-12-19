@@ -719,7 +719,10 @@ it asks for the player. The last opened is in front, but for one a restore reope
 closes, the one to its right takes over, else the one to its left, which the app tells the engine; next and previous
 stop at the ends. On Android the engine counts the unread lines, as the UI may be detached; here the app counts what
 each game's `IFrontend` is given: a line, a prompt too, is unread unless its game is in front with the app active,
-and `attention` is kept until the game is seen, which bringing it to the front, or the app back, does.
+and `attention` is kept until the game is seen, which bringing it to the front, or the app back, does. The newest
+text is the newest line left as a script deletes lines (`lineUpdated`) or the console is emptied (`cleared`), as
+Android's engine takes it, so a notification posted after a gag does not show the gagged line; one already posted
+keeps its text until its count changes, as on Android.
 
 ## The input line and the game screen's extras
 

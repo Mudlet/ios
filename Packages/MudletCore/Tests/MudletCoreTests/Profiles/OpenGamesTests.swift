@@ -44,6 +44,36 @@ import Testing
         #expect(open.game("Achaea")?.unread == 3)
     }
 
+    @Test func aLineAScriptDeletedOrChangedIsNotTheNewestTextAsItWas() {
+        open.line("Achaea", text: "Bob tells you, \"hi\"", isPrompt: false, lineId: 7)
+        open.lineUpdated("Achaea", lineId: 7, text: "Bob tells you, \"hello\"", isPrompt: false, deleted: false)
+        #expect(open.game("Achaea")?.latestText == "Bob tells you, \"hello\"")
+        // Another line's change leaves it
+        open.lineUpdated("Achaea", lineId: 6, text: "Older", isPrompt: false, deleted: false)
+        #expect(open.game("Achaea")?.latestText == "Bob tells you, \"hello\"")
+        // A gag: what the game sent is not to show in a notification, the newest line left is
+        open.line("Achaea", text: "Your password is hunter2", isPrompt: false, lineId: 8)
+        open.line("Achaea", text: "<100hp>", isPrompt: true, lineId: 9)
+        open.lineUpdated("Achaea", lineId: 8, text: "", isPrompt: false, deleted: true)
+        #expect(open.game("Achaea")?.latestText == "Bob tells you, \"hello\"")
+        // As one turned into a prompt or a blank line
+        open.lineUpdated("Achaea", lineId: 7, text: " ", isPrompt: false, deleted: false)
+        #expect(open.game("Achaea")?.latestText == "")
+        open.line("Aardwolf", text: "Spam", isPrompt: false, lineId: 3)
+        open.cleared("Aardwolf")
+        #expect(open.game("Aardwolf")?.latestText == "")
+        #expect(open.game("Aardwolf")?.unread == 1)
+    }
+
+    @Test func aGameStartedAgainNumbersItsLinesAfresh() {
+        open.line("Achaea", text: "Bob tells you, \"hi\"", isPrompt: false, lineId: 8)
+        open.opened("Achaea", state: .restoring)
+        // The new instance's line 8 is another line
+        open.lineUpdated("Achaea", lineId: 8, text: "", isPrompt: false, deleted: true)
+        open.lineUpdated("Achaea", lineId: 8, text: "Something else", isPrompt: false, deleted: false)
+        #expect(open.game("Achaea")?.latestText == "Bob tells you, \"hi\"")
+    }
+
     @Test func atTheMostNoOtherOpens() {
         #expect(open.canOpenAnother)
         open.opened("Imperian", state: .starting)
