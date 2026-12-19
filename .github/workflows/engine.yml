@@ -188,9 +188,10 @@ jobs:
 
   engine:
     name: libmudlet and the engine (${{ matrix.platform }})
-    # Not on pull requests: a build holds the organization's scarcest runners, the macOS ones, for hours, and few pull
-    # requests change what it builds. One that does has this workflow run by hand on its branch, whose engine the App
-    # workflow's run of that pull request takes (CONTRIBUTING.md, after "Stacked pull requests")
+    # Not on pull requests: a build holds the organization's scarcest runners, the macOS ones, for hours. A pull
+    # request's App run takes main's engine where its Engine/bridge is main's; one that changes the bridge has this
+    # workflow run by hand on its branch, whose engine that run then takes (CONTRIBUTING.md, after "Stacked pull
+    # requests")
     if: github.event_name != 'pull_request'
     needs: mudlet-commit
     strategy:
