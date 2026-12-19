@@ -45,6 +45,19 @@ import Testing
         #expect(LabelInfo.AccessibleValue(value: 5, min: 5, max: 5).percent == 0)
     }
 
+    @Test func aLabelOfOnlyWhiteSpaceIsNoStopUnlessLive() {
+        #expect(read(LabelInfo(text: " ")) == .decoration)
+        #expect(read(LabelInfo(text: "&nbsp;")) == .decoration)
+        #expect(read(LabelInfo(text: " ", liveRegion: "polite")) != .decoration, "its next text is heard")
+    }
+
+    @Test func aLabelShowingAPictureOfItsOwnIsReadByItsToolTip() {
+        #expect(read(LabelInfo(image: "compass.png"), toolTip: "Compass") == LabelReading(name: "Compass"))
+        #expect(read(LabelInfo(movie: "fire.gif"), toolTip: "Fire") == LabelReading(name: "Fire"))
+        #expect(read(LabelInfo(image: "bg.png")) == .decoration, "without one, a picture is decoration")
+        #expect(read(LabelInfo(text: "N", image: "n.png"), toolTip: "North") == LabelReading(name: "N"), "text first")
+    }
+
     @Test func aLabelOfOnlyImagesIsReadByItsToolTipElseItsLinksAltElseItsTarget() {
         let image = #"<img src="a.png" alt="Map">"#
         #expect(read(LabelInfo(), html: image, toolTip: "The map") == LabelReading(name: "The map"))

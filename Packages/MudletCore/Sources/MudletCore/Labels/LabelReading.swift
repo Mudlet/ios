@@ -137,6 +137,8 @@ public struct LabelReading: Sendable, Hashable {
         let accessibleName = label.accessibleName
         let live = LiveRegion(label.liveRegion) != .off
         func blank(_ text: String) -> Bool { text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
+        // A picture in its text, or one of its own, as desktop reads a QLabel showing a pixmap or movie by its tool tip
+        let pictured = !images.isEmpty || !label.image.isEmpty || !label.movie.isEmpty
         func besides(_ name: String) -> String? {
             guard !blank(plain),
                 plain.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
@@ -158,12 +160,12 @@ public struct LabelReading: Sendable, Hashable {
             let read: String
             if blank(plain), let first = links.first {
                 read = !toolTip.isEmpty ? toolTip : images.first { !$0.alt.isEmpty }?.alt ?? first.href
-            } else if blank(plain) && !images.isEmpty {
+            } else if blank(plain) && pictured {
                 read = toolTip
             } else {
                 read = plain
             }
-            if live || (!images.isEmpty && !read.isEmpty) || (!plain.isEmpty && (images.isEmpty || !blank(plain))) {
+            if live || (pictured && !read.isEmpty) || !blank(plain) {
                 return LabelReading(name: read, links: links)
             }
             return .decoration
