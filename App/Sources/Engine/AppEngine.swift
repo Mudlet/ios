@@ -253,15 +253,16 @@ struct GameNotLoaded: Error {}
 /// Where what the engine shows with no profile open goes, until the app shows it.
 @MainActor
 private final class QuietFrontend: IFrontend {
-    func line(_ text: String, runs: [ColorRun], isPrompt: Bool, time: Int64, lineId: Int64) {}
-    func lineUpdated(_ lineId: Int64, text: String, runs: [ColorRun], isPrompt: Bool, deleted: Bool) {}
-    func tail(_ text: String, runs: [ColorRun], isPrompt: Bool, time: Int64) {}
-    func cleared() {}
-    let notifications: any GameNotificationPosting
+    private let notifications: any GameNotificationPosting
 
     init(notifications: any GameNotificationPosting) {
         self.notifications = notifications
     }
+
+    func line(_ text: String, runs: [ColorRun], isPrompt: Bool, time: Int64, lineId: Int64) {}
+    func lineUpdated(_ lineId: Int64, text: String, runs: [ColorRun], isPrompt: Bool, deleted: Bool) {}
+    func tail(_ text: String, runs: [ColorRun], isPrompt: Bool, time: Int64) {}
+    func cleared() {}
 
     // The engine's own tells, of no game: posted under an empty profile, as Android's with no profile
     func notify(title: String, text: String, expireMs: Int) {

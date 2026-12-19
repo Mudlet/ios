@@ -42,7 +42,7 @@ final class GameNotifications: NSObject, GameNotificationPosting {
 
     /// The player tapped a notification about `game`.
     func tapped(_ game: String) {
-        guard opened?(game) != true else {
+        if opened?(game) == true {
             tappedBeforeOpened = nil
             return
         }

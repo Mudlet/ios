@@ -100,6 +100,7 @@ public final class GameAlerts {
         self.poster = poster
         self.withText = withText
         precondition(games.alerts == nil, "one GameAlerts to a game list: a second would take the first's place")
+        // From the app's state as it starts, which may be the background; nothing is shown yet to take away
         _ = notices.appState(away: !games.appActive)
         games.alerts = self
     }
