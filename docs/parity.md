@@ -51,7 +51,7 @@ logic is merged and the screen is in a pull request, the line says both.
 |---|---|---|
 | Main console: ANSI colours, styles, scrollback, scroll thumb | `ui/game/Console.kt`, `ui/AnsiText.kt` | logic merged (`Core/Console/`: `ConsoleText`, `ConsoleCells`, `ConsoleLine`, `LineUpdates`, `ScrollThumb`, `ScrollbackBudget`); the game screen, its colours and scrollback merged (`App/Sources/Game/GameView.swift`, `ConsoleRendering.swift`); the main console's own view PR #135 |
 | Jump to the newest line, with a count of new lines | `ui/game/JumpToNewest.kt` | spot merged (`Core/Console/JumpSpot.swift`); button merged (`App/Sources/Game/GameView.swift`) |
-| Select, copy and share the game's text | `ui/game/ConsoleSelection.kt` | logic merged (`Core/Console/LineSelection.swift`); screen PR #88 |
+| Select, copy and share the game's text | `ui/game/ConsoleSelection.kt` | logic merged (`Core/Console/LineSelection.swift`); sheet PR #88 |
 | Links in the game's text: tap, menus, hover tips | `ui/game/ConsoleLine.kt`, `ui/ConsoleLinksClient.kt` | logic merged (`Core/Console/ConsoleLinks.swift`, `Core/Input/MainConsoleLinks.swift`); screen PR #135 |
 | Search the game's text | `ui/game/ConsoleSearch.kt` | logic merged (`Core/Console/ScrollbackSearch.swift`, `Core/Input/ConsoleSearch.swift`); bar merged (`App/Sources/GameExtras/ConsoleSearchBar.swift`) |
 | Pinch to zoom the text | `ui/ConsoleZoomClient.kt` | logic merged (`Core/Console/ConsoleZoom.swift`), sizes kept (`Core/Console/ConsoleZooms.swift`, #109); gesture PR #135 |
