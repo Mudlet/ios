@@ -21,8 +21,8 @@ public struct ConsoleColor: Sendable, Hashable {
 
     public var rgb: Int { Int(red) << 16 | Int(green) << 8 | Int(blue) }
 
-    /// HSL lightness, 0 to 255, as Qt's QColor::lightness()
-    public var lightness: Int { (Int(max(red, green, blue)) + Int(min(red, green, blue))) / 2 }
+    /// HSL lightness, 0 to 255, as Qt's QColor::lightness(), which rounds: a full colour, as 0xFF0000, is 128
+    public var lightness: Int { (Int(max(red, green, blue)) + Int(min(red, green, blue)) + 1) / 2 }
 
     public static let transparent = ConsoleColor(red: 0, green: 0, blue: 0, alpha: 0)
 }
@@ -65,7 +65,8 @@ public struct ConsoleSpan: Sendable, Hashable {
     public var italic: Bool
     public var underline: Bool
     public var strikeOut: Bool
-    /// A line along the top, in the foreground, as desktop's TTextEdit draws it a pixel below the cell's top
+    /// A line along the top in the foreground, as desktop's TTextEdit draws it: with the font's overline, or by hand a
+    /// pixel below the cell's top for a link or a block element
     public var overline: Bool
 
     public init(start: Int, end: Int, foreground: ConsoleColor, background: ConsoleColor? = nil, bold: Bool = false, italic: Bool = false, underline: Bool = false, strikeOut: Bool = false, overline: Bool = false) {
@@ -148,13 +149,16 @@ public enum ConsoleText {
             let attributes = run.attributes
             var fg = runColor(run.fg) ?? colors.foreground
             var bg = runColor(run.bg)
-            // As desktop's TTextEdit::resolveRunColors: text in its background's colour stays as it is, unseen unless
-            // reversed, when it keeps its colour on white, or black where that colour is light
+            // Text in the console's own background colour, as black on the default black, would not show
+            if bg == nil && fg == colors.background { fg = ansi[0] }
+            // As desktop's TTextEdit::resolveRunColors: reversed text in its background's colour keeps its colour, on
+            // white, or black where that colour is light
             if attributes.contains(.reverse) {
                 let background = bg ?? colors.background
                 if fg == background {
                     bg = background.lightness < 128 ? ConsoleColor(rgb: 0xFFFFFF) : ConsoleColor(rgb: 0x000000)
                 } else {
+                    // Opaque, as desktop makes it, since a script can make the console's background translucent
                     var swapped = background
                     swapped.alpha = 1
                     bg = fg

@@ -508,11 +508,12 @@ which holds here too. The port keeps Android's behaviour where a player could se
 - `ConsoleText.spans` turns a line's `ColorRun`s into `ConsoleSpan`s, each a UTF-16 range with its colours and style,
   as Android's `ui/AnsiText.kt` draws them: the ANSI palette with black lifted to dark grey, xterm's cube and greys
   (`ansiColor`), the console's own colours from status `consoleColors` (`ConsoleColors.of`) where a run sets none,
-  concealed, and blinking text pulsing (`blinkOpacity`) or, with blinking off, italic, as on the desktop. Reverse and
-  overline follow desktop's `TTextEdit` rather than Android's: text in its background's colour is not lifted, and stays
-  unseen unless reversed, when it keeps its colour on white, or on black where that colour is light
-  (`resolveRunColors`); and an overlined span has `overline`, for a line a pixel below the cell's top in its
-  foreground (`drawCustomDecorations`). The app does not draw the overline yet: SwiftUI's text has none. The app makes an `AttributedString` of them, and
+  text in the console's background colour lifted so it shows, concealed, and blinking text pulsing (`blinkOpacity`)
+  or, with blinking off, italic, as on the desktop. Reverse and overline follow desktop's `TTextEdit` rather than
+  Android's: reversed text in its background's colour keeps its colour, on white, or on black where that colour is
+  light (`resolveRunColors`); and an overlined span has `overline`, for a line along the top in its foreground
+  (`drawCustomDecorations`). The app does not draw that line: SwiftUI's text has no overline
+  (`docs/parity.md`, "Gaps with desktop"). The app makes an `AttributedString` of them, and
   draws its own lines, as a reconnect's, in `ConsoleText.markerColor`. A line pulses only while the game's "Blinking
   text" (`ProfileSettings.value(AppSetting.blinkText)`) is on and Reduce Motion is off (`ConsoleText.pulses`).
   `GameSession` owns the game's `ProfileSettings`: it gives a game added in the app the app's settings as its profile
