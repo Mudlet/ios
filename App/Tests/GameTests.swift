@@ -269,6 +269,7 @@ struct GameSessionTests {
 
     @Test func aGameBehindAskingForThePlayerIsSaidOnceUntilSeen() {
         let games = OpenGames(appActive: true)
+        let alerts = GameAlerts(games: games, poster: AppEngineTests.PostedNotifications(), withText: { false })
         games.opened("Behind", state: .loaded)
         games.opened("Shown", state: .loaded)
         games.setFront("Shown")
@@ -285,7 +286,7 @@ struct GameSessionTests {
         #expect(said == ["New activity in Behind", "New activity in Behind"], "seen, so said again")
         games.setFront("Behind")
         games.setFront("Shown")
-        games.appActive = false
+        alerts.appState(active: false)
         behind.attention(0)
         #expect(said.count == 2, "VoiceOver says nothing in the background")
     }
