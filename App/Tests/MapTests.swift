@@ -59,15 +59,17 @@ struct MapTests {
         #expect(drawn.count == 1)
     }
 
-    @MainActor @Test func aRefusedSizeIsAskedAgainOnceARequestGoesThrough() {
-        let frontend = RecordingFrontend()
-        let engine = FakeEngine(frontend: frontend)
+    @MainActor @Test func aSizeTakenClearsOnlyTheSizesRefusal() {
+        let engine = FakeEngine()
         let model = AppMapModel(engine: engine)
         model.ask(size: CGSize(width: 300, height: 200), scale: 2)
+        #expect(model.refusal != nil)
         engine.map = FakeMapSession()
-        // The view's size stays as it was; a request the engine takes asks for it again
-        model.run { () throws(EngineRefusal) in try model.mover.followPlayer() }
-        #expect(frontend.events.contains { if case .appMap = $0 { true } else { false } })
+        model.ask(size: CGSize(width: 320, height: 200), scale: 2)
+        #expect(model.refusal == nil)
+        model.run { () throws(EngineRefusal) in throw EngineRefusal("busy") }
+        model.ask(size: CGSize(width: 300, height: 200), scale: 2)
+        #expect(model.refusal == "busy")
     }
 
     @MainActor @Test func eachRefusalIsCountedSoTheSameReasonIsToldAgain() {
@@ -75,7 +77,7 @@ struct MapTests {
         model.run { () throws(EngineRefusal) in throw EngineRefusal("no") }
         model.run { () throws(EngineRefusal) in throw EngineRefusal("no") }
         #expect(model.refusals == 2)
-        // A drag's moves refused for one reason are told once, and a move held back goes through leaving it shown
+        // A drag's moves refused for the reason shown are not told again, and a move held back goes through leaving it
         model.run(repeating: true) { () throws(EngineRefusal) in throw EngineRefusal("gone") }
         model.run(repeating: true) {}
         model.run(repeating: true) { () throws(EngineRefusal) in throw EngineRefusal("gone") }
