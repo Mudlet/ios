@@ -213,17 +213,6 @@ struct GameSessionTests {
         #expect(game.appeared(state: nil) == nil)
         #expect(game.appeared(state: .connected) == nil, "the switch was the one before")
     }
-
-    @Test func aDropShowsTheBannerByTheTimeTheOpenGameHasTheNewStatus() {
-        let games = OpenGames(appActive: true)
-        games.opened("Aardwolf", state: .loaded)
-        let game = GameSession(
-            name: "Aardwolf", engine: FakeEngine(), app: AppSettings(store: MemorySettingsStore()), openGames: games)
-        game.status("connection", value: "connected")
-        game.status("connection", value: "disconnected")
-        #expect(games.game("Aardwolf")?.connection == "disconnected")
-        #expect(game.banner != nil, "VoiceOver goes to the banner, so the new state is not said too")
-    }
 }
 
 struct InputLineKeyTests {

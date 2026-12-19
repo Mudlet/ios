@@ -199,7 +199,7 @@ struct GameView: View {
             game.readSettings()
             announceWhileVoiceOverRuns()
             heardConnection = connectionState
-            if let text = game.appeared(state: connectionState) {
+            if let text = game.appeared(state: game.statuses["connection"] == nil ? nil : connectionState) {
                 GameSession.post(text, assertive: false)
             }
         }

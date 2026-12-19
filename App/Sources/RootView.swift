@@ -87,7 +87,7 @@ struct RootView: View {
     private func show(_ name: String, fromRight: Bool?) -> Bool {
         guard engine.setFront(name) else { return false }
         arrival = fromRight.map { GameArrival(name: name, fromRight: $0) }
-        showGame(name)
+        showGame(name, switching: true)
         return true
     }
 
@@ -106,8 +106,8 @@ struct RootView: View {
         }
     }
 
-    private func showGame(_ name: String) {
-        bringIn(name)
+    private func showGame(_ name: String, switching: Bool = false) {
+        bringIn(name, switching: switching)
         compactColumn = .detail
         // Open another game shows the list over the game in a regular width; the game chosen goes back to the room
         columns = .automatic
@@ -117,16 +117,18 @@ struct RootView: View {
     /// the list once none is open
     private func follow(_ next: String?) {
         if let next {
-            bringIn(next)
+            bringIn(next, switching: true)
         } else {
             front = nil
             compactColumn = .sidebar
         }
     }
 
-    /// Shows the game: in place of another, a switch, which its screen says as it shows it, as Android's does
-    private func bringIn(_ name: String) {
-        if let front, front != name { engine.game(name)?.switchedTo = true }
+    /// Shows the game. In place of another, by the switcher, the title, a key or a close, it is a switch, which its
+    /// screen says as it shows it, as Android's does; a game opened from the list is not, as Android's list is
+    /// another screen than the game's
+    private func bringIn(_ name: String, switching: Bool) {
+        if switching, let front, front != name { engine.game(name)?.switchedTo = true }
         front = name
     }
 

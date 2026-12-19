@@ -1041,10 +1041,10 @@ only as long as the app runs, and every game is the fake one.
   reason; both with Try again. A new connect takes the banner away. VoiceOver goes to the banner's words as it shows,
   with its button next. Any other move to a new state is said with the game's name, "Aardwolf: Connected"
   (`GameSwitcherText.connectionAnnouncement`), as Android's game screen says it; a change of where to or why alone is
-  not. A switch to a game from another says its name and state (`GameSession.appeared`, `switchedTo` set by `RootView`),
-  as Android's does. A game behind the one shown that asks for the player, by a script's `alert()` or the game's bell,
-  has VoiceOver say "New activity in Aardwolf" once until it is seen (`GameSession.saysAloud`), as Android's
-  `ProfileSession` does.
+  not. A switch to a game from another, by the switcher, the title, a key or a close, says its name and state
+  (`GameSession.appeared`, `switchedTo` set by `RootView`), as Android's does; a game opened from the list does not. A
+  game behind the one shown that asks for the player, by a script's `alert()` or the game's bell, has VoiceOver say
+  "New activity in Aardwolf" once until it is seen (`GameSession.saysAloud`), as Android's `ProfileSession` does.
 - The game's offer of its secure port (`IFrontend.secureOffer`) is asked in the app's own words: "Connect securely" and
   "No, don't ask again" answer it as desktop Mudlet's question does (`IEngine.answerSecureOffer`); "Not now" answers
   neither, and the game asks again with its next offer. A certificate a secure connection was refused for
