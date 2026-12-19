@@ -38,7 +38,10 @@ struct ProfileEditor: View {
 
     /// The port as typed, in the digits of the player's region as the field shows them; 0 for no port
     private var typedPort: Int {
-        (try? Self.portFormat.parseStrategy.parse(portText.trimmingCharacters(in: .whitespaces))) ?? 0
+        let typed = portText.trimmingCharacters(in: .whitespaces)
+        // Digits alone: the parse would take the number at the start of "4000x" or "23.9" and drop the rest
+        guard !typed.isEmpty, typed.allSatisfy(\.isNumber) else { return 0 }
+        return (try? Self.portFormat.parseStrategy.parse(typed)) ?? 0
     }
 
     private static let portFormat = IntegerFormatStyle<Int>().grouping(.never)
