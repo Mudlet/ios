@@ -152,7 +152,8 @@ public enum ConsoleText {
             // Text in the console's own background colour, as black on the default black, would not show
             if bg == nil && fg == colors.background { fg = ansi[0] }
             // As desktop's TTextEdit::resolveRunColors: reversed text in its background's colour keeps its colour, on
-            // white, or black where that colour is light
+            // white, or black where that colour is light. A run with no background of its own was lifted above, so it
+            // is swapped instead: black on the black console reversed is black on the grey, where desktop's is on white
             if attributes.contains(.reverse) {
                 let background = bg ?? colors.background
                 if fg == background {

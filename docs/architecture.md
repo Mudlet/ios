@@ -511,10 +511,11 @@ which holds here too. The port keeps Android's behaviour where a player could se
   text in the console's background colour lifted so it shows, concealed, and blinking text pulsing (`blinkOpacity`)
   or, with blinking off, italic, as on the desktop. Reverse and overline follow desktop's `TTextEdit` rather than
   Android's: reversed text in its background's colour keeps its colour, on white, or on black where that colour is
-  light (`resolveRunColors`); and an overlined span has `overline`, for a line along the top in its foreground
-  (`drawCustomDecorations`). The app does not draw that line yet, as SwiftUI's text has no overline. The app makes an
-  `AttributedString` of them, and draws its own lines, as a reconnect's, in `ConsoleText.markerColor`. A line pulses
-  only while the game's "Blinking text" (`ProfileSettings.value(AppSetting.blinkText)`) is on and Reduce Motion is off
+  light (`resolveRunColors`), but for a run with no background of its own, which the lift reaches first, so that it is
+  swapped; and an overlined span has `overline`, for a line along the top in its foreground (`drawCustomDecorations`).
+  The app does not draw that line yet, as SwiftUI's text has no overline. The app makes an `AttributedString` of them,
+  and draws its own lines, as a reconnect's, in `ConsoleText.markerColor`. A line pulses only while the game's
+  "Blinking text" (`ProfileSettings.value(AppSetting.blinkText)`) is on and Reduce Motion is off
   (`ConsoleText.pulses`).
   `GameSession` owns the game's `ProfileSettings`: it gives a game added in the app the app's settings as its profile
   loads, and reads them again as the game screen shows and the connection changes. Closed captions for sounds and the
