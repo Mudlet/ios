@@ -428,3 +428,23 @@ closes, the one to its right takes over, else the one to its left, which the app
 stop at the ends. On Android the engine counts the unread lines, as the UI may be detached; here the app counts what
 each game's `IFrontend` is given: a line, a prompt too, is unread unless its game is in front with the app active,
 and `attention` is kept until the game is seen, which bringing it to the front, or the app back, does.
+
+## The input line and the game screen's extras
+
+`Packages/MudletCore/Sources/MudletCore/Input` is what the input line, the movement pad and the game screen's
+smaller controls do apart from their screens, ported from Android's `ui/game/` (Android's `docs/architecture.md`,
+"The movement pad" to "Timestamps and the lag", which hold here too):
+
+- `HistoryPosition` is where the input line's up and down buttons are in the engine's `history()`, newest first, with
+  the line being typed kept as the draft. Tab completion is the engine's `complete(_:fromHistory:)`, as on Android.
+- `LogFiles` lists a profile's `log` folder's `.html` and `.txt` logs, newest first, leaving out empty ones, and copies
+  one to share, as the game may still be writing it. The folder is the engine's to name.
+- `Sounds.buttonShown`, `allMuted` and `muteAllSettings` are the Sound button's: shown once the game played something
+  or a mute is on, and a tap's `setSettings` of `muteMediaAPI` and `muteMediaGame`, both off when both are on.
+- `GameFiles` copies a picked replay (as `replay.dat`), a saved one to share, and dropped files, each in a folder of
+  its own under its name, where the engine reads them.
+- `MovementKey` is the pad's twelve ways: a tap presses the profile's binding on the number pad's key for the way,
+  else sends the generic mapper's word for it (`MapperDirections`, read from `map.configs` at the tap, as the
+  engine answers at once). `MovementPadLayout` has the rows, when the pad shows, the ways a list offers and a swipe's
+  way, eight or four without the diagonals (`PadDiagonals`); `PadPlace` is where the pad is over the text, as a share
+  of the room the console leaves it.
