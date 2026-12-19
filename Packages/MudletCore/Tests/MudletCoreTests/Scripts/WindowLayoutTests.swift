@@ -264,6 +264,28 @@ import Testing
         #expect(high.frameTabs.first?.rect == LayoutRect(0, 0, 400, Self.header), "inside the area, over the page's top")
     }
 
+    @Test func inAPageAnMXPFramesTabsGoAboveThePageInFrontToo() {
+        let frames = frameWithTabs(current: 1, y: 230).map { frame in
+            var frame = frame
+            frame.parent = "ui"
+            frame.parentKind = WindowKind.userWindow
+            return frame
+        }
+        let ui = w("ui", WindowKind.userWindow, w: 400, h: 600, dock: dock("right"))
+        let layout = WindowLayout.of(
+            ScriptWindows(windows: [ui] + frames, mainArea: main(800, 500, 100, 25, 0, 0, 800, 500), charWidth: font),
+            area(800, 1600, fitted: false, selectedPage: ui.key))
+        let chat = layout.paneWindows.first { $0.window.name == "chat" }
+        let strip = layout.paneFrameTabs.first { $0.frame.name == "tabs" }
+        #expect(chat != nil && strip != nil)
+        if let chat, let strip { #expect(strip.rect.y + strip.rect.h == chat.full.y, "above it, not over its top") }
+    }
+
+    @Test func stackedGivesMudletALandscapeWindowWhateverTheAreasShape() {
+        let landscape = WindowLayout.of(state(main(1000, 500, 100, 25, 0, 0, 1000, 500)), area(1600, 800, fitted: false))
+        #expect(landscape.mainWindowSize == Size(width: 800, height: 400))
+    }
+
     @Test func stackedAPageInFrontOpensBelowItsTabsAndTheOneBroughtForwardStaysOpen() {
         let area = main(1000, 500, 100, 25, 300, 50, 600, 400)
         let chat = WindowKey("chat", WindowKind.mxpFrame)

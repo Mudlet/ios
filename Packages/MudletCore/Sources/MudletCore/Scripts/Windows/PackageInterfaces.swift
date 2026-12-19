@@ -60,7 +60,8 @@ extension ScriptWindows {
         // Parents come before the windows they hold
         var hidden: Set<WindowKey> = []
         for window in windows {
-            let own = (hiddenOwn(window.packages, window.mobile, shown) && !holders.contains(window.key)) || aside(window)
+            let kept = window.kind == WindowKind.mapper || holders.contains(window.key)
+            let own = (hiddenOwn(window.packages, window.mobile, shown) && !kept) || aside(window)
             if own || parent(window).map({ hidden.contains($0.key) }) == true { hidden.insert(window.key) }
         }
         return hidden
