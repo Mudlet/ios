@@ -57,14 +57,14 @@ logic is merged and the screen is in a pull request, the line says both.
 |---|---|---|
 | Main console: ANSI colours, styles, scrollback, scroll thumb | `ui/game/Console.kt`, `ui/AnsiText.kt` | logic merged (`Core/Console/`: `ConsoleText`, `ConsoleCells`, `ConsoleLine`, `LineUpdates`, `ScrollThumb`, `ScrollbackBudget`); the game screen, its colours and scrollback merged (`App/Sources/Game/GameView.swift`, `ConsoleRendering.swift`); the main console's own view PR #135 |
 | The screen keeps the game's Scrollback length, up to what the device's memory allows | `ui/ProfileSession.kt` | merged (`Core/Console/ScrollbackTrim.swift`, `App/Sources/Game/GameSession.swift`): `ScrollbackBudget.maxLines` caps it, as the engine runs in the app's process, where Android's UI has a Java heap of its own (Android's `ScrollbackBudget.screenLines`) |
-| Jump to the newest line, with a count of new lines | `ui/game/JumpToNewest.kt` | spot merged (`Core/Console/JumpSpot.swift`); button merged (`App/Sources/Game/GameView.swift`) |
+| Jump to the newest line, with a count of new lines | `ui/game/JumpToNewest.kt` | spot merged (`Core/Console/JumpSpot.swift`); button merged (`App/Sources/Game/GameView.swift`), in the main console's own view (`App/Sources/Console/ConsoleView.swift`) PR #135 |
 | Select, copy and share the game's text | `ui/game/ConsoleSelection.kt` | logic merged (`Core/Console/LineSelection.swift`); sheet merged (#88) |
 | Links in the game's text: tap, menus, hover tips | `ui/game/ConsoleLine.kt`, `ui/ConsoleLinksClient.kt` | logic merged (`Core/Console/ConsoleLinks.swift`, `Core/Input/MainConsoleLinks.swift`); screen PR #135, a line's tool tips and menus rather than the link's under the pointer |
 | Search the game's text | `ui/game/ConsoleSearch.kt` | logic merged (`Core/Console/ScrollbackSearch.swift`, `Core/Input/ConsoleSearch.swift`); bar merged (`App/Sources/GameExtras/ConsoleSearchBar.swift`) |
 | Pinch to zoom the text | `ui/ConsoleZoomClient.kt` | logic merged (`Core/Console/ConsoleZoom.swift`), sizes kept (`Core/Console/ConsoleZooms.swift`, #109); gesture PR #135 |
 | Timestamps | `ui/game/TimeStamps.kt` | merged (`Core/Game/TimeStamps.swift`); switch merged (`App/Sources/GameExtras/GameControls.swift`); shown in the console PR #135 |
 | Files and links dropped on the text | `ui/game/ConsoleFileDrop.kt` | merged (`Core/Input/ConsoleDrop.swift`, `App/Sources/GameExtras/ConsoleFileDrop.swift`) |
-| Blinking text, captions, echo of sent commands | `ui/game/Console.kt` | merged (`App/Sources/Game/ConsoleRendering.swift`, #126; captions and the echo are the engine's own lines; an open game's own switch on its Accessibility settings page, from the game menu) |
+| Blinking text, captions, echo of sent commands | `ui/game/Console.kt` | merged (`App/Sources/Console/ConsoleRendering.swift`, #126; captions and the echo are the engine's own lines; an open game's own switch on its Accessibility settings page, from the game menu) |
 
 ## Input
 
@@ -181,7 +181,7 @@ What desktop Mudlet shows a game's text with and both phone apps do not; each to
 
 | Gap | Android | iOS |
 |---|---|---|
-| Overlined text (SGR 53) is drawn without its line | `ui/AnsiText.kt` | the same: `ConsoleSpan.overline` (`Core/Console/ConsoleText.swift`, #214) marks it, and the app does not draw it yet, as SwiftUI's text has no overline |
+| Overlined text (SGR 53) is drawn without its line | `ui/AnsiText.kt` | drawn: `ConsoleSpan.overline` (`Core/Console/ConsoleText.swift`, #214) marks it, and `ConsoleOverlineRenderer` (`App/Sources/Console/ConsoleRendering.swift`) draws its line as desktop's `TTextEdit` does, PR #135 |
 | Text with no background of its own, in the console's background colour, is lifted to grey, which desktop does not do, and the lift ignores a console background that is itself that grey | `ui/AnsiText.kt`, which also lifts before reverse swaps the colours, so reversed black draws grey cells | the same, before reverse for a run with no background of its own; reverse otherwise as desktop's (`Core/Console/ConsoleText.swift`, `spans`, #214) |
 
 ## Not features
