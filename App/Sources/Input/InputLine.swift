@@ -215,7 +215,7 @@ struct InputLine: View {
 
     /// Whether a key was pressed with no modifier the player holds. UIKit marks the arrow keys as the number pad's, so
     /// an arrow's own press is never without a modifier.
-    static func unmodified(_ modifiers: EventModifiers) -> Bool {
+    nonisolated static func unmodified(_ modifiers: EventModifiers) -> Bool {
         modifiers.isDisjoint(with: [.command, .option, .control, .shift])
     }
 
