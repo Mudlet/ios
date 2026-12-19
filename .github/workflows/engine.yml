@@ -11,7 +11,12 @@ name: Engine
 on:
   push:
     branches: [main]
+    paths:
+      - 'Engine/**'
+      - 'scripts/**'
+      - '.github/workflows/engine.yml'
   pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
     paths:
       - 'Engine/**'
       - 'scripts/**'
@@ -29,9 +34,11 @@ on:
 permissions:
   contents: read
 
+# One run per pull request and one per push to main, a newer one cancelling the older: queued runs for commits main has
+# already moved past hold the organization's few macOS runners for hours. The nightly and runs by hand each run alone
 concurrency:
-  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || (github.event_name == 'push' && github.ref) || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' || github.event_name == 'push' }}
 
 defaults:
   run:
@@ -58,6 +65,9 @@ jobs:
 
   engine:
     name: libmudlet and the engine (${{ matrix.platform }})
+    # macOS runners are the organization's scarcest: a pull request stacked on another's branch, or a draft, runs them
+    # once it is ready and based on main
+    if: github.event_name != 'pull_request' || (github.base_ref == 'main' && !github.event.pull_request.draft)
     strategy:
       fail-fast: false
       matrix:

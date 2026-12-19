@@ -1,8 +1,9 @@
 name: App
 
 # The app in App/, built from project.yml: the lint (swift-format and the strings check) on Linux, then the build, the
-# unit tests and the UI tests on an iPhone and an iPad simulator on macOS. Failures are annotations, readable through
-# the check runs API, and each job writes a summary; the UI tests' screenshots are an artifact.
+# unit tests and the UI tests on an iPhone simulator, and on an iPad one while IPAD_TESTS is "true", on macOS. Failures
+# are annotations, readable through the check runs API, and each job writes a summary; the UI tests' screenshots are an
+# artifact, and so is, on main, an unsigned .ipa to sideload onto a device.
 on:
   push:
     branches: [main]
@@ -13,6 +14,7 @@ on:
       - .swift-format
       - .github/workflows/app.yml
   pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
     paths:
       - App/**
       - Packages/**
@@ -21,9 +23,11 @@ on:
       - .github/workflows/app.yml
   workflow_dispatch:
 
+# A pull request's newer push cancels its older run; main's runs finish, so the .ipa of a recent main is uploaded even
+# while pull requests merge faster than the run takes (GitHub keeps one waiting, the newest)
 concurrency:
   group: app-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
   contents: read
@@ -40,6 +44,9 @@ env:
   XCODEGEN_VERSION: 2.49.0
   XCODEGEN_SHA256: ae5598b33a19ad1e23e775d6648f97375c3529c970905f489358a21055b65e53
   SWIFT_IMAGE: swift:6.4.3-noble
+  # Off while the organization's macOS runners queue for an hour or more: the iPad's run doubles each job's time. Set it
+  # back to "true" once the queue clears
+  IPAD_TESTS: "false"
 
 jobs:
   lint:
@@ -63,6 +70,9 @@ jobs:
           exit "$status"
 
   test:
+    # macOS runners are the organization's scarcest: a pull request stacked on another's branch, or a draft, runs them
+    # once it is ready and based on main
+    if: github.event_name != 'pull_request' || (github.base_ref == 'main' && !github.event.pull_request.draft)
     runs-on: macos-26
     timeout-minutes: 60
     steps:
@@ -93,8 +103,23 @@ jobs:
         run: App/Scripts/ci-test.sh iphone "platform=iOS Simulator,name=iPhone 17,OS=$SIMULATOR_OS"
 
       - name: Tests on an iPad
-        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        if: ${{ env.IPAD_TESTS == 'true' && !cancelled() && steps.build.outcome == 'success' }}
         run: App/Scripts/ci-test.sh ipad "platform=iOS Simulator,name=iPad (A16),OS=$SIMULATOR_OS"
+
+      # On main and by hand only: a tester installs main's, not each pull request's. In this job rather than one of its
+      # own, so it costs no second wait in the macOS queue
+      - name: Build for devices, unsigned
+        id: ipa
+        if: ${{ !cancelled() && github.event_name != 'pull_request' }}
+        run: App/Scripts/build-ipa.sh
+
+      - name: Upload the .ipa
+        if: ${{ !cancelled() && steps.ipa.outcome == 'success' }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: mudlet-ipa
+          path: build/Mudlet-unsigned.ipa
+          if-no-files-found: error
 
       - name: Upload the screenshots
         if: success() || failure()
