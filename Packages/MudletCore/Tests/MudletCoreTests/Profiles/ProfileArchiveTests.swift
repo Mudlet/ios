@@ -279,6 +279,27 @@ import ZIPFoundation
         try expectRefused(.severalFolders, zip(("A/current/a.xml", "x"), ("B/", "")))
     }
 
+    // A zip's times are the wall clock where it was made, as desktop's unzip and Android's ZipEntry read and write
+    // them, where ZIPFoundation would take them as UTC: off by the time zone, a save from a zip could pass newer ones
+    @Test func aFilesTimeIsTheWallClockWhereTheZipWasMadeEachWay() throws {
+        let newYork = try #require(TimeZone(identifier: "America/New_York"))
+        let saved = Date(timeIntervalSince1970: 1_795_000_000)
+        let offset = TimeInterval(newYork.secondsFromGMT(for: saved))
+        let folder = try profile("Clock")
+        try write(folder, "current/a.xml", "<MudletPackage/>")
+        try FileManager.default.setAttributes(
+            [.modificationDate: saved], ofItemAtPath: folder.appendingPathComponent("current/a.xml").path)
+        let url = root.appendingPathComponent("clock.zip")
+        try ProfileArchive.export(folder, to: url, timeZone: newYork)
+        let entry = try #require(try Archive(url: url, accessMode: .read)["Clock/current/a.xml"])
+        // ZIPFoundation reads the zip's wall clock as UTC
+        #expect(entry.fileAttributes[.modificationDate] as? Date == saved + offset)
+
+        let unpacked = try unpacked(
+            ProfileArchive.unpack(url, into: staging, timeZone: newYork))
+        #expect(try modified(unpacked.appendingPathComponent("current"), "a.xml") == saved)
+    }
+
     // Mudlet loads the newest save and map by their files' times, and a folder zipped by hand lists autosave.xml and
     // autosave.dat after every dated save, so a file's time has to be the zip's, not the order it was written in
     @Test func keepsEachFilesTimeSoTheNewestSaveAndMapStayTheNewest() throws {
@@ -363,9 +384,34 @@ import ZIPFoundation
             try FileManager.default.contentsOfDirectory(atPath: profiles.appendingPathComponent("Kept/current").path)
                 == ["old.xml"])
 
+        // A name with a path in it would put the profile outside the profiles folder
+        let outside = #expect(throws: CocoaError.self) {
+            try ProfileArchive.install(first, into: profiles, as: "../Outside")
+        }
+        #expect(outside?.code == .fileWriteInvalidFileName)
+        #expect(!FileManager.default.fileExists(atPath: root.appendingPathComponent("Outside").path))
+
         try ProfileArchive.install(first, into: profiles, as: "Kept Too")
         let installed = profiles.appendingPathComponent("Kept Too/current/new.xml")
         #expect(try String(contentsOf: installed, encoding: .utf8) == "new")
+    }
+
+    @Test func aSlashIsASeparatorWhateverCharacterItIsWrittenBesideAsTheFileSystemSplitsThere() throws {
+        // U+0600 joins the slash after it into one Character, and U+0301 the slash before it: a path read by
+        // Character would see no separator where the file system sees one
+        let prepend = "\u{0600}"
+        let combining = "\u{0301}"
+        try expectRefused(
+            .unsafePath,
+            zip(("P/current/a.xml", "1"), ("P/x\(prepend)/../../\(combining)y\(prepend)/../../\(combining)evil", "bad"))
+        )
+        let checked = try ProfileArchive.check(
+            file(zip(("Q\(prepend)/", ""), ("Q\(prepend)/current/a.xml", "<MudletPackage/>"))))
+        guard case .profile(let contents) = checked else {
+            Issue.record("refused: \(checked)")
+            return
+        }
+        #expect(contents.name == "Q\(prepend)")
     }
 
     private func unpacked(_ result: ProfileArchive.Unpacked) throws -> URL {

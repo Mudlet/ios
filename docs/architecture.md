@@ -866,13 +866,15 @@ ported from Android's `data/ProfileArchive.kt` and `data/ProfileFolderCopy.kt`:
 
 - `ProfileArchive.export` zips a profile's folder as one folder of its name, as desktop keeps it, so it unzips into
   desktop's profiles folder, and is named by the Gregorian day; each file keeps its time, by which Mudlet picks the
-  newest save and map. The zip is ZIPFoundation's, the package's one dependency.
+  newest save and map, as the wall clock where it was made, as desktop's unzip and Android read it (ZIPFoundation takes
+  it as UTC: `wallClock`). The zip is ZIPFoundation's, the package's one dependency.
 - `ProfileArchive.unpack` unzips one into a staging folder, refusing what is not one profile's folder with a save, a
   path that leaves it, a path that is both a file and a folder, a name that is not UTF-8, fewer entries read than its
   central directory lists (ZIPFoundation stops at the first it cannot read), or more than 2 GiB or 50,000 entries,
-  counted as they unpack; a link is left out, as an export leaves it. `check` reads it the same way and writes nothing.
-  `install` moves it in under a name no profile has, ignoring case; `usableName`, `taken` and `freeName` are the names'
-  rules, `freeName` desktop's for a copy.
+  counted as they unpack; a link is left out, as an export leaves it. A path is split at each `/` scalar, as the file
+  system splits it, not by Swift's characters, which join a slash to the character beside it. `check` reads it the same
+  way and writes nothing. `install` moves it in under a name no profile has, ignoring case, and only a `usableName`;
+  `usableName`, `taken` and `freeName` are the names' rules, `freeName` desktop's for a copy.
 - No export, import or copy takes the profile's secrets and sign-ins (`ProfileArchive.credential`): the passwords,
   desktop's credential store and its record of a GMCP sign-in, whatever the case of their names, as the file
   systems of a Mac and an iPhone ignore it. For the same reason an archive with two names that differ only in case

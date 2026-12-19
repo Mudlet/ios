@@ -55,14 +55,15 @@ public enum ProfileArchive {
     /// it could reach files that are not the profile's. On an error no archive is left. Returns the number of files
     /// written.
     @discardableResult
-    public static func export(_ folder: URL, to archive: URL) throws -> Int {
+    public static func export(_ folder: URL, to archive: URL, timeZone: TimeZone = .current) throws -> Int {
         let files = FileManager.default
         guard isFolder(folder) else { throw noFolder(folder) }
         let zip = try Archive(url: archive, accessMode: .create)
         var written = 0
         func add(_ directory: URL, _ path: String, top: Bool) throws {
             try zip.addEntry(
-                with: path + "/", type: .directory, uncompressedSize: Int64(0), modificationDate: modified(directory),
+                with: path + "/", type: .directory, uncompressedSize: Int64(0),
+                modificationDate: wallClock(modified(directory), timeZone),
                 provider: { _, _ in Data() })
             let children = try files.contentsOfDirectory(atPath: directory.path)
                 .sorted { $0.utf16.lexicographicallyPrecedes($1.utf16) }
@@ -73,7 +74,7 @@ public enum ProfileArchive {
                 if type == .typeDirectory {
                     try add(child, "\(path)/\(name)", top: false)
                 } else if type == .typeRegular {
-                    try addFile(child, as: "\(path)/\(name)", to: zip)
+                    try addFile(child, as: "\(path)/\(name)", to: zip, timeZone: timeZone)
                     written += 1
                 }
             }
@@ -87,14 +88,15 @@ public enum ProfileArchive {
         return written
     }
 
-    private static func addFile(_ file: URL, as path: String, to zip: Archive) throws {
+    private static func addFile(_ file: URL, as path: String, to zip: Archive, timeZone: TimeZone) throws {
         let attributes = try FileManager.default.attributesOfItem(atPath: file.path)
         let size = (attributes[.size] as? NSNumber)?.int64Value ?? 0
         let handle = try FileHandle(forReadingFrom: file)
         defer { try? handle.close() }
         try zip.addEntry(
             with: path, type: .file, uncompressedSize: size,
-            modificationDate: attributes[.modificationDate] as? Date ?? Date(), compressionMethod: .deflate,
+            modificationDate: wallClock(attributes[.modificationDate] as? Date ?? Date(), timeZone),
+            compressionMethod: .deflate,
             provider: { position, chunk in try read(handle, at: position, count: chunk) })
     }
 
@@ -149,12 +151,13 @@ public enum ProfileArchive {
     /// entry's time, as an unzip does, so Mudlet loads the save and map that were newest where the zip was made rather
     /// than the last ones written.
     public static func unpack(
-        _ archive: URL, into staging: URL, maxBytes: Int64 = maxBytes, maxEntries: Int = maxEntries
+        _ archive: URL, into staging: URL, maxBytes: Int64 = maxBytes, maxEntries: Int = maxEntries,
+        timeZone: TimeZone = .current
     ) throws -> Unpacked {
         try FileManager.default.createDirectory(at: staging, withIntermediateDirectories: true)
         let checked: Checked
         do {
-            checked = try read(archive, into: staging, maxBytes: maxBytes, maxEntries: maxEntries)
+            checked = try read(archive, into: staging, maxBytes: maxBytes, maxEntries: maxEntries, timeZone: timeZone)
         } catch {
             try? FileManager.default.removeItem(at: staging)
             throw error
@@ -172,7 +175,7 @@ public enum ProfileArchive {
     public static func check(_ archive: URL, maxBytes: Int64 = maxBytes, maxEntries: Int = maxEntries) throws
         -> Checked
     {
-        try read(archive, into: nil, maxBytes: maxBytes, maxEntries: maxEntries)
+        try read(archive, into: nil, maxBytes: maxBytes, maxEntries: maxEntries, timeZone: .current)
     }
 
     // Thrown from inside an entry's extraction to stop it with a refusal
@@ -186,7 +189,9 @@ public enum ProfileArchive {
         let error: any Error
     }
 
-    private static func read(_ archive: URL, into staging: URL?, maxBytes: Int64, maxEntries: Int) throws -> Checked {
+    private static func read(
+        _ archive: URL, into staging: URL?, maxBytes: Int64, maxEntries: Int, timeZone: TimeZone
+    ) throws -> Checked {
         let zip: Archive
         do {
             zip = try Archive(url: archive, accessMode: .read)
@@ -194,14 +199,16 @@ public enum ProfileArchive {
             return .refused(.notAZip, detail: "\(error)")
         }
         do {
-            return try walk(zip, into: staging, maxBytes: maxBytes, maxEntries: maxEntries)
+            return try walk(zip, into: staging, maxBytes: maxBytes, maxEntries: maxEntries, timeZone: timeZone)
         } catch let stop as Stop {
             return .refused(stop.refusal, detail: stop.detail)
         }
     }
 
     // Writes the entries into staging, or only reads them while it is nil
-    private static func walk(_ zip: Archive, into staging: URL?, maxBytes: Int64, maxEntries: Int) throws -> Checked {
+    private static func walk(
+        _ zip: Archive, into staging: URL?, maxBytes: Int64, maxEntries: Int, timeZone: TimeZone
+    ) throws -> Checked {
         let files = FileManager.default
         let root = staging?.resolvingSymlinksInPath().standardizedFileURL
         var top: String?
@@ -221,17 +228,19 @@ public enum ProfileArchive {
             let name = entry.path(using: .utf8)
             let raw = entry.path(using: .isoLatin1)
             if name.isEmpty && !raw.isEmpty { return .refused(.unreadableName, detail: raw) }
-            // Some archivers mark a folder by its attributes alone
-            let isDirectory = name.hasSuffix("/") || entry.type == .directory
-            var trimmed = Substring(name)
-            while trimmed.hasSuffix("/") { trimmed = trimmed.dropLast() }
-            let segments = trimmed.split(separator: "/", omittingEmptySubsequences: false).map(String.init)
+            // By scalar, not Character: a slash joined to a character beside it is one Character, where the file
+            // system still splits there. Some archivers mark a folder by its attributes alone.
+            let scalars = name.unicodeScalars
+            let isDirectory = scalars.last == "/" || entry.type == .directory
+            var trimmed = Substring.UnicodeScalarView(scalars)
+            while trimmed.last == "/" { trimmed = trimmed.dropLast() }
+            let segments = trimmed.split(separator: "/", omittingEmptySubsequences: false).map { String($0) }
             // macOS's Archive Utility adds its resource forks beside the folder
             if segments[0] == "__MACOSX" { continue }
             entries += 1
             if entries > maxEntries { return .refused(.tooLarge, detail: "more than \(maxEntries) files") }
             let unsafe =
-                name.hasPrefix("/") || name.unicodeScalars.contains { $0 == "\\" || $0.value < 0x20 }
+                scalars.first == "/" || scalars.contains { $0 == "\\" || $0.value < 0x20 }
                 || segments.contains { $0.isEmpty || $0 == "." || $0 == ".." }
             if unsafe { return .refused(.unsafePath, detail: name) }
             if top == nil { top = segments[0] }
@@ -293,9 +302,9 @@ public enum ProfileArchive {
             }
             // ZIPFoundation checks an entry's checksum only where it writes the file itself
             if checksum != entry.checksum { return .refused(.notAZip, detail: "\(name): its checksum does not match") }
-            // ZIPFoundation takes a DOS time as UTC, where most zip tools take it as local time: a zip from one of
-            // them is out by its time zone, the same for every file, so the newest file stays the newest
-            if let target, let time = entry.fileAttributes[.modificationDate] as? Date {
+            // ZIPFoundation reads a DOS time as UTC; it is the wall clock where the zip was made (wallClock)
+            if let target, let clock = entry.fileAttributes[.modificationDate] as? Date {
+                let time = clock - TimeInterval(timeZone.secondsFromGMT(for: clock))
                 try out?.close()
                 out = nil
                 try files.setAttributes([.modificationDate: time], ofItemAtPath: target.path)
@@ -382,8 +391,12 @@ public enum ProfileArchive {
     }
 
     /// Moves an unpacked folder into profilesFolder as the profile name; refused, with
-    /// `CocoaError.fileWriteFileExists`, if it is taken
+    /// `CocoaError.fileWriteFileExists`, if it is taken, and `fileWriteInvalidFileName` if it is no `usableName`
     public static func install(_ folder: URL, into profilesFolder: URL, as name: String) throws {
+        // Here, where the move is, as a name with a path in it would put the profile outside the profiles folder
+        guard usableName(name) else {
+            throw CocoaError(.fileWriteInvalidFileName, userInfo: [NSFilePathErrorKey: name])
+        }
         let files = FileManager.default
         let existing = (try? files.contentsOfDirectory(atPath: profilesFolder.path)) ?? []
         if let taken = taken(existing, name) {
@@ -404,6 +417,12 @@ public enum ProfileArchive {
     static func isFolder(_ url: URL) -> Bool {
         var isDirectory: ObjCBool = false
         return FileManager.default.fileExists(atPath: url.path, isDirectory: &isDirectory) && isDirectory.boolValue
+    }
+
+    /// date as a zip holds it: the wall clock in timeZone, as desktop's unzip and Android's ZipEntry read a DOS time,
+    /// where ZIPFoundation writes and reads it as UTC
+    static func wallClock(_ date: Date, _ timeZone: TimeZone) -> Date {
+        date + TimeInterval(timeZone.secondsFromGMT(for: date))
     }
 
     static func modified(_ url: URL) throws -> Date {
