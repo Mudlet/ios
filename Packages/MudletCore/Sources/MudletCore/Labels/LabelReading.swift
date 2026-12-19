@@ -131,14 +131,14 @@ public struct LabelReading: Sendable, Hashable {
     /// The label named window, showing label, its text read as rich, its tool tip's text as toolTip
     public static func of(window: String, label: LabelInfo?, rich: RichText?, toolTip: String) -> LabelReading {
         guard let label else { return .decoration }
+        // A raster image or movie frame is drawn in place of the text, as a QLabel given a pixmap or movie drops it
+        let rich = label.raster == nil ? rich : nil
         let plain = rich?.plain ?? ""
         let images = rich?.images ?? []
         let links = label.clickThrough ? [] : rich?.links ?? []
         let accessibleName = label.accessibleName
         let live = LiveRegion(label.liveRegion) != .off
         func blank(_ text: String) -> Bool { text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
-        // A picture in its text, or one of its own, as desktop reads a QLabel showing a pixmap or movie by its tool tip
-        let pictured = !images.isEmpty || !label.image.isEmpty || !label.movie.isEmpty
         func besides(_ name: String) -> String? {
             guard !blank(plain),
                 plain.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
@@ -157,17 +157,19 @@ public struct LabelReading: Sendable, Hashable {
                 text: live && !accessibleName.isEmpty ? besides(accessibleName) : nil, button: true, links: links)
         }
         if accessibleName.isEmpty {
-            let read: String
-            if blank(plain), let first = links.first {
-                read = !blank(toolTip) ? toolTip : images.first { !$0.alt.isEmpty }?.alt ?? first.href
-            } else if blank(plain) && pictured {
-                read = toolTip
-            } else {
-                read = plain
+            if !blank(plain) { return LabelReading(name: plain, links: links) }
+            func some(_ text: String?) -> String? { text.flatMap { blank($0) ? nil : $0 } }
+            // A link stays, to be followed: read by its tool tip, an image's alt, where it goes, else the window's name
+            if let first = links.first {
+                let alt = images.lazy.compactMap { some($0.alt) }.first
+                return LabelReading(name: some(toolTip) ?? alt ?? some(first.href) ?? window, links: links)
             }
-            if live || ((pictured || !links.isEmpty) && !blank(read)) || !blank(plain) {
-                return LabelReading(name: read, links: links)
-            }
+            // A picture in its text, or one of its own, as desktop reads a QLabel showing a pixmap or movie by its
+            // tool tip
+            let pictured = !images.isEmpty || !label.image.isEmpty || !label.movie.isEmpty
+            if pictured, let tip = some(toolTip) { return LabelReading(name: tip) }
+            // Blank or not, so that its first text is a change VoiceOver hears
+            if live { return LabelReading(name: plain) }
             return .decoration
         }
         return LabelReading(name: accessibleName, text: live ? besides(accessibleName) : nil, links: links)

@@ -54,6 +54,8 @@ import Testing
                 == LabelReading(name: "send:look", links: [RichText.Link("", "send:look")]),
             "a link stays, to be followed")
         #expect(read(LabelInfo(text: #"<a href="send:look">&nbsp;</a>"#), toolTip: "\u{a0}").name == "send:look")
+        #expect(read(LabelInfo(text: #"<a href="send:look"><img src="l.png" alt=" "></a>"#)).name == "send:look")
+        #expect(read(LabelInfo(text: #"<a href=" ">&nbsp;</a>"#)).name == "win", "where nothing reads, the window")
     }
 
     @Test func aLabelShowingAPictureOfItsOwnIsReadByItsToolTip() {
@@ -61,7 +63,12 @@ import Testing
         #expect(read(LabelInfo(movie: "fire.gif"), toolTip: "Fire") == LabelReading(name: "Fire"))
         #expect(read(LabelInfo(image: "bg.png")) == .decoration, "without one, a picture is decoration")
         #expect(read(LabelInfo(image: "bg.png"), toolTip: "\u{a0}") == .decoration, "nor with one of white space")
-        #expect(read(LabelInfo(text: "N", image: "n.png"), toolTip: "North") == LabelReading(name: "N"), "text first")
+        #expect(
+            read(LabelInfo(text: "N", image: "n.png"), toolTip: "North") == LabelReading(name: "North"),
+            "its text is not drawn")
+        #expect(
+            read(LabelInfo(text: "N", image: "n.svg", svg: true), toolTip: "North") == LabelReading(name: "N"),
+            "an SVG is drawn under the text")
     }
 
     @Test func aLabelOfOnlyImagesIsReadByItsToolTipElseItsLinksAltElseItsTarget() {
