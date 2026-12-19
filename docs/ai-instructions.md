@@ -111,7 +111,8 @@ release) becomes a skill of its own, added to this list.
     forgets this device's state (`BackupScope.forgetIfRestored`). Renamed, every device forgets its state once.
   - The bundle id, `org.mudlet.mudlet` (`project.yml`), as Android's application id.
   - Notification categories `tells` and `newText`, a game's "new game text" notification's identifier
-    `newText.<the game's name>`, and the `profile` key of a notification's `userInfo` (`GameNotificationNames`).
+    `newText.<the game's name>`, the `profile` key of a notification's `userInfo`, and its `expires` key, when a tell
+    goes, in seconds since 1970 as a `Double` (`GameNotificationNames`).
   - `UserDefaults` "packageUiShown:" + a profile's name in lower case: the names of the packages whose interface the
     player shows on a phone anyway, as Android's preference of the same name (`PackageInterfacePreferences`).
   - A profile's command suggestions and pinned commands (`MudletSuggest`'s `SuggestFile`): `<profile>.txt` and

@@ -3343,6 +3343,66 @@
         }
       }
     },
+    "notificationsAttention" : {
+      "comment" : "A game's \"new game text\" notification, while the app is away, when the game asked for the player but has no unread lines",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wants your attention"
+          }
+        }
+      }
+    },
+    "notificationsHiddenNewText" : {
+      "comment" : "What a game's \"new game text\" notification says on a locked screen whose owner hides notifications' previews",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "New text in a game"
+          }
+        }
+      }
+    },
+    "notificationsHiddenTell" : {
+      "comment" : "What a script's notification says on a locked screen whose owner hides notifications' previews",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A message from a game"
+          }
+        }
+      }
+    },
+    "notificationsUnread" : {
+      "comment" : "A game's \"new game text\" notification, while the app is away: how many lines the game showed that the player has not read; %lld is that number",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld new line"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld new lines"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "ok" : {
       "comment" : "The button that closes an alert",
       "extractionState" : "manual",
