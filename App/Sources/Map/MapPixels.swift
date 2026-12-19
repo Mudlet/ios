@@ -69,8 +69,14 @@ enum MapPixels {
         return UIImage(cgImage: image)
     }
 
-    // An abgr pixel as 0xAARRGGBB; a translucent one stays premultiplied, which MapBehindText counts as opaque anyway
-    private static func argb(_ pixel: UInt32) -> UInt32 {
-        (pixel & 0xFF00_FF00) | (pixel >> 16 & 0xFF) | (pixel & 0xFF) << 16
+    // A premultiplied abgr pixel as 0xAARRGGBB, not premultiplied, as MapBehindText weighs it: premultiplied, a
+    // translucent pixel would count as darker than it shows over a background that is not black
+    static func argb(_ pixel: UInt32) -> UInt32 {
+        let alpha = pixel >> 24
+        func channel(_ shift: UInt32) -> UInt32 {
+            let value = pixel >> shift & 0xFF
+            return alpha == 0 || alpha == 0xFF ? value : min((value * 0xFF + alpha / 2) / alpha, 0xFF)
+        }
+        return alpha << 24 | channel(0) << 16 | channel(8) << 8 | channel(16)
     }
 }

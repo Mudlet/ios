@@ -106,4 +106,33 @@ struct MapTests {
         #expect(MapWords.destination(of: RoomExitInfo(direction: "n", to: 9)) == "Room 9")
         #expect(String(localized: .roomEditPosition(1, -2, 0)) == "Place: east 1, north -2, level 0")
     }
+
+    @Test func aTranslucentPixelIsWeighedAsTheColourItShows() {
+        // Red-first and premultiplied: half white is 0x80 in each channel, which is white, not grey
+        #expect(MapPixels.argb(0x8080_8080) == 0x80FF_FFFF)
+        #expect(MapPixels.argb(0x8000_0080) == 0x80FF_0000)
+        #expect(MapPixels.argb(0xFF40_0000) == 0xFF00_0040)
+        #expect(MapPixels.argb(0) == 0)
+    }
+
+    @MainActor
+    @Test func theTextShownBehindTheMapWhileItsFirstFrameDecodesStillCutsItOut() async throws {
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = 1
+        format.preferredRange = .standard
+        let png = UIGraphicsImageRenderer(size: CGSize(width: 100, height: 80), format: format).pngData { context in
+            UIColor.black.setFill()
+            context.fill(CGRect(x: 0, y: 0, width: 100, height: 80))
+            UIColor.white.setFill()
+            context.fill(CGRect(x: 30, y: 20, width: 40, height: 40))
+        }
+        let model = AppMapModel(engine: FakeEngine())
+        model.onFrame(MapFrame(png: png, size: Size(width: 100, height: 80)))
+        model.textBehind = true
+        let clock = ContinuousClock()
+        let until = clock.now + .seconds(5)
+        while model.ground == nil && clock.now < until { try await Task.sleep(for: .milliseconds(20)) }
+        #expect(model.ground != nil)
+        #expect(model.shownImage != nil)
+    }
 }

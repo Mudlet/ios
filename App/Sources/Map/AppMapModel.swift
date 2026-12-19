@@ -32,7 +32,9 @@ final class AppMapModel {
     /// Whether the map in front shows the console's text behind it, and so wants each frame cut out
     var textBehind = false {
         didSet {
-            if textBehind && !oldValue, let frame { onFrame(frame) }
+            // The last frame to come, not the one shown: one still decoding without its cut-out would otherwise be
+            // dropped for an older one, or, as the first, leave the map in front blank until the engine draws again
+            if textBehind && !oldValue, let latest { onFrame(latest) }
         }
     }
     /// Why the engine refused the last request that it refused, until dismissed or another goes through
@@ -47,6 +49,7 @@ final class AppMapModel {
 
     @ObservationIgnored private var asked: (size: Size, scale: Double)?
     @ObservationIgnored private var decoded = 0
+    @ObservationIgnored private var latest: MapFrame?
 
     init(engine: any IEngine) {
         self.engine = engine
@@ -57,6 +60,7 @@ final class AppMapModel {
     /// A frame from IFrontend.appMap. Shown once decoded, with its view, so the picture and the moves drawn over it are
     /// always of one frame; a frame that comes while another decodes replaces it.
     func onFrame(_ frame: MapFrame?) {
+        latest = frame
         decoded += 1
         let seq = decoded
         guard let frame, !frame.png.isEmpty else {
