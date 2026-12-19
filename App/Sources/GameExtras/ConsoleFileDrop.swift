@@ -42,8 +42,13 @@ struct ConsoleFileDrop: ViewModifier {
             }
             .fileImporter(isPresented: $picking, allowedContentTypes: [.item], allowsMultipleSelection: true) {
                 result in
-                guard case .success(let picked) = result else { return }
-                take(picked)
+                switch result {
+                case .success(let picked):
+                    take(picked)
+                case .failure(let error):
+                    Self.log.warning("the picked files were not given: \(String(describing: error), privacy: .private)")
+                    problem = .gameDropFailed
+                }
             }
             .alert(
                 Text(problem ?? .gameDropFailed),
