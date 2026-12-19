@@ -37,6 +37,12 @@ struct ProfileListView: View {
     }
 
     var body: some View {
+        ScrollViewReader { proxy in
+            list(proxy)
+        }
+    }
+
+    private func list(_ proxy: ScrollViewProxy) -> some View {
         List {
             if engine.profiles.isEmpty {
                 Section {
@@ -46,6 +52,7 @@ struct ProfileListView: View {
                 Section {
                     ForEach(engine.profiles, id: \.name) { profile in
                         profileRow(profile)
+                            .id(ListRow.profile(profile.name))
                     }
                 } header: {
                     Text(.profilesYours)
@@ -55,6 +62,7 @@ struct ProfileListView: View {
             Section {
                 ForEach(offered.filter { !hidden.names.contains($0.name) }) { game in
                     listedRow(game)
+                        .id(ListRow.listed(game.name))
                         .swipeActions {
                             hideButton(game)
                         }
@@ -70,9 +78,26 @@ struct ProfileListView: View {
             }
         }
         // iPadOS moves a hardware keyboard's focus between a list's buttons by Tab alone; the arrows walk the games,
-        // and Return or Space opens the one focused, as on a list of Android's with a keyboard
-        .onKeyPress(.downArrow) { moveFocus(by: 1) }
-        .onKeyPress(.upArrow) { moveFocus(by: -1) }
+        // and Return or Space opens the one focused, as on a list of Android's with a keyboard. With a modifier held
+        // the arrow is left to the keys it makes, as ⌘↓ for the game's Jump to newest
+        .onKeyPress(.downArrow) { press in
+            press.modifiers.isEmpty ? moveFocus(by: 1, proxy) : .ignored
+        }
+        .onKeyPress(.upArrow) { press in
+            press.modifiers.isEmpty ? moveFocus(by: -1, proxy) : .ignored
+        }
+        // The focused row gone (hidden, deleted, or a listed game made a profile by Return), the focus goes to the
+        // game's profile, or else to the row that took its place, so the next arrow goes on from there
+        .onChange(of: keyRows) { old, new in
+            guard let now = focusedRow, !new.contains(now), let at = old.firstIndex(of: now), !new.isEmpty else {
+                return
+            }
+            if case .listed(let name) = now, new.contains(.profile(name)) {
+                focusedRow = .profile(name)
+            } else {
+                focusedRow = new[min(at, new.count - 1)]
+            }
+        }
         .navigationTitle(Text(.profilesTitle))
         .toolbar {
             ToolbarItem(placement: .primaryAction) {
@@ -100,15 +125,17 @@ struct ProfileListView: View {
         }
     }
 
-    private func moveFocus(by step: Int) -> KeyPress.Result {
+    /// Moves from the focused game; with the focus on another control (a game's ⓘ, Show hidden games), the arrow is
+    /// left to the system
+    private func moveFocus(by step: Int, _ proxy: ScrollViewProxy) -> KeyPress.Result {
         let rows = keyRows
-        guard let first = rows.first else { return .ignored }
-        guard let now = focusedRow, let at = rows.firstIndex(of: now) else {
-            focusedRow = first
-            return .handled
+        guard let now = focusedRow, let at = rows.firstIndex(of: now), rows.indices.contains(at + step) else {
+            return .ignored
         }
-        guard rows.indices.contains(at + step) else { return .ignored }
-        focusedRow = rows[at + step]
+        let next = rows[at + step]
+        // A list makes its rows as they scroll into view, and focus cannot go to a row not made yet
+        proxy.scrollTo(next)
+        Task { focusedRow = next }
         return .handled
     }
 
@@ -221,6 +248,7 @@ struct ProfileListView: View {
             if listingHidden {
                 ForEach(hiddenOffered) { game in
                     listedRow(game)
+                        .id(ListRow.listed(game.name))
                         .swipeActions {
                             showButton(game)
                         }

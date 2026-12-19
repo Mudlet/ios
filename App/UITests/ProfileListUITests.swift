@@ -66,6 +66,8 @@ final class ProfileListUITests: UITestCase {
     // A hardware keyboard: Tab into the list, the arrows past the first game, Return opens the one focused
     @MainActor
     func testTheArrowKeysWalkTheGamesAndReturnOpensOne() throws {
+        // An iPhone moves no keyboard focus without Full Keyboard Access
+        try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .pad, "an iPad's keyboard focus")
         let app = launch()
         let first = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Abandoned Realms'")).firstMatch
         XCTAssertTrue(first.waitForExistence(timeout: 10))
