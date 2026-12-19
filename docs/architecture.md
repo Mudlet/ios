@@ -822,7 +822,7 @@ ported from Android's `data/ProfileArchive.kt` and `data/ProfileFolderCopy.kt`:
   app's own process alone, the engine's lines among them. Where a secret could not be read, or the profile folders are
   missing while the engine lists a profile, the log is left out, and the report's header and the app's log say what
   could not be read; until `LiveEngine` runs, `FakeEngineControl` writes no profile folders, so that is every report
-  once a game is listed. Mudlet's own credential store (`mudlet/credentials/`), which the engine encrypts, is not read:
+  once a profile is listed. Mudlet's own credential store (`mudlet/credentials/`), which the engine encrypts, is not read:
   Mudlet logs nothing it holds.
 
 ## The app

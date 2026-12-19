@@ -86,8 +86,8 @@ struct ReportProblemTests {
         }
     }
 
-    // Profile folders missing while the engine lists a profile are not where the report looks, so what they hold could
-    // not be taken out
+    // With the profile folders missing while the engine lists a profile, the profiles are elsewhere, so what they hold
+    // could not be taken out
     @Test func profileFoldersMissingWhileTheEngineListsAProfileLeaveTheLogOut() async throws {
         _ = try #require(try? KeychainSecrets.everySecret(), "the test host reads the Keychain")
         let missing = FileManager.default.temporaryDirectory.appending(component: "missing-\(UUID().uuidString)")

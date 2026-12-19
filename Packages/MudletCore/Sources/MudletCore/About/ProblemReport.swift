@@ -246,12 +246,13 @@ public func reportRedaction(passwords: [String]?, stored: StoredProfiles?, known
         var seen = Set<String>()
         return texts.map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }.filter { !$0.isEmpty && seen.insert($0).inserted }
     }
+    let openProxies = proxies ?? []
     let redactor = Redactor(
         // A password is taken out as it is: its spaces are part of it
         passwords: (passwords ?? []) + (stored?.passwords ?? []),
-        logins: cleaned((stored?.logins ?? []) + known.map(\.login) + (stored?.proxyLogins ?? []) + (proxies ?? []).map(\.user)),
+        logins: cleaned((stored?.logins ?? []) + known.map(\.login) + (stored?.proxyLogins ?? []) + openProxies.map(\.user)),
         names: cleaned((stored?.names ?? []) + known.map(\.name)),
-        hosts: cleaned((stored?.hosts ?? []) + known.map(\.host) + (stored?.proxyHosts ?? []) + (proxies ?? []).map(\.host)))
+        hosts: cleaned((stored?.hosts ?? []) + known.map(\.host) + (stored?.proxyHosts ?? []) + openProxies.map(\.host)))
     return (redactor, passwords != nil && stored != nil && proxies != nil)
 }
 

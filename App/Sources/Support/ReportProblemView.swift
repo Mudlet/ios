@@ -6,7 +6,8 @@ import UIKit
 /// What a problem report holds, shown whole before the player sends it, and the ways to send it: the share sheet, the
 /// clipboard, or a new GitHub issue in the browser. The app itself sends nothing. As Android's `ReportProblemScreen`.
 /// engine gives the profiles and the open games' proxies as they are now, so a name changed since its files were
-/// written is taken out too; nil where there is none, as in a preview.
+/// written is taken out too. It has no default, so no caller leaves out what only the engine knows; nil where there is
+/// none, as in a preview.
 struct ReportProblemView: View {
     let engine: AppEngine?
 
@@ -137,7 +138,7 @@ enum ReportCollector {
     /// A secret that could not be read leaves the log out: a proxy, a password, or the engine's profile folders, which
     /// count as unreadable when folder is missing while the engine lists a profile (`StoredProfiles.read`). The engine
     /// makes a profile's folder as it makes the profile (Engine/host/ProfileStore.cpp); FakeEngineControl makes none,
-    /// so until LiveEngine runs, a report with a game listed leaves the log out.
+    /// so while AppEngine.make() runs it, a report with a profile listed leaves the log out.
     static func collect(_ engine: EngineKnows, folder: URL = profilesFolder) async -> CollectedReport {
         let now = Date()
         // StoreKit may wait on the App Store's servers, so the secrets and the log are read meanwhile
@@ -145,7 +146,7 @@ enum ReportCollector {
         let device = await deviceLines()
         // The reads and the redaction are detached, so they are off the caller's actor in any concurrency setting
         let read = Task.detached(priority: .userInitiated) { () -> (Redactor, [String]?, [String]) in
-            // Said in the report's header too, as the app's log that says it is left out of the report
+            // Each unread secret is named in the report's header as well as in the app's log, which it leaves out
             var unread: [String] = []
             let passwords: [String]?
             do {
