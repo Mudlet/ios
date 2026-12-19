@@ -241,9 +241,12 @@ import Testing
         try control.openProfile("Beta", passwords: ProfilePasswords(), connect: false, alongside: true)
         try control.openProfile("Alpha", passwords: ProfilePasswords(), connect: false, alongside: true)
         #expect(control.profiles().map(\.name) == ["Beta", "Alpha"])
+        control.setFront("Beta")
         try control.openProfile("Alpha", passwords: ProfilePasswords(), connect: true, alongside: true)
         #expect(control.profiles().map(\.name) == ["Alpha", "Beta"])
         #expect(control.open.map(\.name) == ["Alpha", "Beta"])
+        // The front is the host's to set
+        #expect(control.front == "Beta")
     }
 
     @Test func onlyUnusedLeavesAUsedProfile() throws {

@@ -89,7 +89,6 @@ public final class FakeEngineControl: IEngineControl {
         profileList.remove(at: at)
         profileList.insert(profile, at: 0)
         if let already {
-            front = already.name
             openAgain(already, profile: profile, passwords: passwords, connect: connect)
             return
         }
