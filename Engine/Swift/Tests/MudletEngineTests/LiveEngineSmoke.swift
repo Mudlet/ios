@@ -566,6 +566,23 @@ func runLiveEngineSmoke(host hostName: String, port: Int, configDir: String, rep
     }
     check(wait(seconds: 30) { host.events.filter { if case .opened("Smoke", _, _) = $0 { true } else { false } }.count == 2 },
           "the profile opened again")
+    // A cancelAsked that calls into the engine, which waits in the load for its answer, is refused rather than hanging
+    var refusedInCancelAsked: [String] = []
+    _ = try? host.sessions["Smoke"]?.loadMapFile(configDir + "/smoke-map.json") {
+        do {
+            _ = try host.sessions["Smoke"]?.mapAreas()
+        } catch {
+            refusedInCancelAsked.append("\(error)")
+        }
+        do {
+            try host.sessions["Smoke"]?.loadMapFile(configDir + "/smoke-map.json") { false }
+        } catch {
+            refusedInCancelAsked.append("\(error)")
+        }
+        return true
+    }
+    check(refusedInCancelAsked.count == 2,
+          "a call and a map file's load into the engine from cancelAsked were refused: \(refusedInCancelAsked)")
     host.sessions["Smoke"]?.runLua("tempTimer(0, function() invokeFileDialog(true, 'Never answered') end)")
     let neverAnswered = wait(seconds: 30) { picks().last?.title == "Never answered" } ? picks().last?.id : nil
     check(neverAnswered != nil, "a pick waits as the engine stops")
