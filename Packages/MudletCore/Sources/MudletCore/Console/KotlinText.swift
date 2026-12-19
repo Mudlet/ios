@@ -10,7 +10,7 @@ enum KotlinText {
         return c == .spaceSeparator || c == .lineSeparator || c == .paragraphSeparator
     }
 
-    /// Kotlin's Char.uppercaseChar(), Java's simple mapping, as far as sameIgnoringCase can tell: where the full mapping
+    /// Kotlin's Char.uppercaseChar(), Java's simple mapping, as far as folded can tell: where the full mapping
     /// is longer, the character itself (U+00DF stays, not "S"). The simple capital of a few of those, U+1FB3's U+1FBC,
     /// lowercases back to them, so keeping them matches the same characters.
     static func uppercase(_ unit: UInt16) -> UInt16 {
@@ -32,23 +32,33 @@ enum KotlinText {
         return UInt16(only.value)
     }
 
-    /// Kotlin's Char.equals with ignoreCase
-    static func sameIgnoringCase(_ a: UInt16, _ b: UInt16) -> Bool {
-        if a == b { return true }
-        let upperA = uppercase(a)
-        let upperB = uppercase(b)
-        return upperA == upperB || lowercase(upperA) == lowercase(upperB)
+    // Each unit as folded gives it, worked out once: a search folds every unit of the scrollback, and Unicode's
+    // mappings make a String each time they are asked for one
+    private static let folds: [UInt16] = (0...0xFFFF).map { lowercase(uppercase(UInt16($0))) }
+
+    /// What Kotlin's Char.equals with ignoreCase compares a unit by: two units are the same, their uppercases are, or
+    /// those uppercases' lowercases are, each of which makes the last true
+    static func folded(_ unit: UInt16) -> UInt16 { folds[Int(unit)] }
+
+    /// Each of units folded
+    static func folded(_ units: some Sequence<UInt16>) -> [UInt16] {
+        folds.withUnsafeBufferPointer { folds in units.map { folds[Int($0)] } }
     }
 
-    /// Kotlin's String.indexOf(other, startIndex, ignoreCase = true) over UTF-16 units; -1 where there is none
-    static func indexIgnoringCase(_ text: [UInt16], of query: [UInt16], from startIndex: Int) -> Int {
+    /// Kotlin's String.indexOf(other, startIndex, ignoreCase = true) over UTF-16 units, of text and query folded; -1
+    /// where there is none
+    static func index(_ text: [UInt16], of query: [UInt16], from startIndex: Int) -> Int {
         let start = max(startIndex, 0)
         guard start + query.count <= text.count else { return -1 }
-        outer: for index in start...(text.count - query.count) {
-            for i in query.indices where !sameIgnoringCase(text[index + i], query[i]) { continue outer }
-            return index
+        return text.withUnsafeBufferPointer { text in
+            query.withUnsafeBufferPointer { query in
+                outer: for index in start...(text.count - query.count) {
+                    for i in 0..<query.count where text[index + i] != query[i] { continue outer }
+                    return index
+                }
+                return -1
+            }
         }
-        return -1
     }
 
     /// Kotlin's String.trim()

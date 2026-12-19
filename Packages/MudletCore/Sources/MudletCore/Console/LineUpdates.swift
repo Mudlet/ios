@@ -7,10 +7,15 @@ public enum LineUpdates {
     /// longer held changes nothing.
     public static func applyLineUpdates<T>(_ lines: inout [T], from: Int, updates: [LineUpdated], lineIdOf: (T) -> Int64, updated: (T, LineUpdated) -> T) {
         if updates.isEmpty { return }
+        // From the newest line back, as a script edits the lines it has just been given: stopping once each update's
+        // line is found keeps an edit from taking longer the longer the scrollback. The newest line of an id wins.
+        var wanted = Set(updates.lazy.map(\.lineId).filter { $0 > 0 })
         var at: [Int64: Int] = [:]
-        for i in stride(from: max(from, 0), to: lines.count, by: 1) {
+        var i = lines.count - 1
+        while i >= max(from, 0) && !wanted.isEmpty {
             let lineId = lineIdOf(lines[i])
-            if lineId > 0 { at[lineId] = i }
+            if lineId > 0 && wanted.remove(lineId) != nil { at[lineId] = i }
+            i -= 1
         }
         for update in updates {
             guard let i = at[update.lineId] else { continue }
