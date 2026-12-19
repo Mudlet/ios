@@ -2,13 +2,11 @@ import MudletCore
 import SwiftUI
 
 /// The bar over the main console that searches its scrollback, as desktop's search box: up for older, down for newer,
-/// from the line last found, which `onFound` scrolls to. What it says is read by VoiceOver once typing pauses and
-/// after each step. Command-F opens it from the game screen, or with it open goes back to its field (`focusRequests`);
-/// Return steps up, as desktop's Enter.
+/// from the line last found, which `onFound` scrolls to by its `ConsoleLine.id`. What it says is read by VoiceOver once
+/// typing pauses and after each step. Command-F opens it from the game screen, or with it open goes back to its field
+/// (`focusRequests`); Return steps up, as desktop's Enter.
 struct ConsoleSearchBar: View {
-    /// The scrollback's texts, oldest first, and how many lines the console has had in all
-    let texts: [String]
-    let linesAdded: Int
+    let lines: SearchedLines
     @Binding var search: ConsoleSearch
     let onFound: (Int) -> Void
     let onClose: () -> Void
@@ -63,14 +61,14 @@ struct ConsoleSearchBar: View {
             // Once typing pauses
             try? await Task.sleep(for: .milliseconds(500))
             guard !Task.isCancelled, !stepped, !search.query.isEmpty else { return }
-            say(.searchMatches(search.matchingLines(texts)))
+            say(.searchMatches(search.matchingLines(lines.texts)))
         }
         .accessibilityIdentifier("consoleSearch")
     }
 
     private func step(up: Bool) {
         stepped = true
-        search.step(texts, linesAdded: linesAdded, up: up)
+        search.step(lines.texts, linesAdded: lines.linesAdded, up: up)
         if let found = search.found, !search.exhausted {
             onFound(found)
             say(.searchFound)

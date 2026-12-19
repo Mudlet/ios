@@ -30,10 +30,9 @@ struct GameView: View {
             }
             if searching {
                 ConsoleSearchBar(
-                    texts: game.lines.map(\.text), linesAdded: game.lines.count, search: $search,
+                    lines: SearchedLines(game.lines, linesAdded: game.linesAdded), search: $search,
                     onFound: { found in
-                        guard game.lines.indices.contains(found) else { return }
-                        searchFound = game.lines[found].id
+                        searchFound = found
                         searchSteps += 1
                     }, onClose: { searching = false }, focusRequests: searchFocusRequests)
             }
@@ -104,6 +103,10 @@ struct GameView: View {
         // Reconnect is the next swipe: an announcement alone would be cut off by the game's text that follows
         .onChange(of: game.banner) { _, banner in
             if banner != nil { bannerFocused = true }
+        }
+        .onChange(of: game.clears) {
+            search.queryChanged(search.query)
+            searchFound = nil
         }
         .focusedSceneValue(
             \.gameScreen,

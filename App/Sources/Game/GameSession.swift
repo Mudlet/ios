@@ -18,6 +18,10 @@ final class GameSession: IFrontend {
     let name: String
     let engine: any IEngine
     private(set) var lines: [ConsoleLine] = []
+    /// How many lines the session has added, each one's `id` its place among them
+    private(set) var linesAdded = 0
+    /// How many times a script has cleared the main console, so a search over it starts again
+    private(set) var clears = 0
     private(set) var tailLine: ConsoleLine?
     private(set) var statuses: [String: String] = [:]
     private(set) var hidesInput = false
@@ -44,7 +48,6 @@ final class GameSession: IFrontend {
     private var dismissedCertificate: RefusedCertificate?
     /// Set by the player's Disconnect, so the connection ending then is no drop
     private var playerDisconnected = false
-    private var nextLine = 0
     /// What VoiceOver is to say of the game's new text: set while the game screen shows, and VoiceOver runs
     var announcer: ((String) -> Void)?
     private var unannounced: [String] = []
@@ -96,8 +99,8 @@ final class GameSession: IFrontend {
 
     func line(_ text: String, runs: [ColorRun], isPrompt: Bool, time: Int64, lineId: Int64) {
         tailLine = nil
-        lines.append(ConsoleLine(id: nextLine, text: text, runs: runs, isPrompt: isPrompt, lineId: lineId))
-        nextLine += 1
+        lines.append(ConsoleLine(id: linesAdded, text: text, runs: runs, isPrompt: isPrompt, lineId: lineId))
+        linesAdded += 1
         onLine?(text)
         speak(text)
     }
@@ -134,6 +137,7 @@ final class GameSession: IFrontend {
     func cleared() {
         lines.removeAll()
         tailLine = nil
+        clears += 1
     }
 
     func status(_ key: String, value: String) {

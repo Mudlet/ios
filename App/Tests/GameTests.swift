@@ -84,3 +84,46 @@ struct InputLineKeyTests {
         #expect(!InputLine.unmodified(.control))
     }
 }
+
+struct SearchedLinesTests {
+    private func lines(_ lines: [(id: Int, text: String)]) -> [Mudlet.ConsoleLine] {
+        lines.map { Mudlet.ConsoleLine(id: $0.id, text: $0.text, runs: [], isPrompt: false, lineId: Int64($0.id + 1)) }
+    }
+
+    private func step(_ search: inout ConsoleSearch, _ lines: SearchedLines, up: Bool) {
+        search.step(lines.texts, linesAdded: lines.linesAdded, up: up)
+    }
+
+    @Test func theLineFoundIsNotFoundAgainAfterALineAboveItIsDeleted() {
+        let before = SearchedLines(
+            lines([(2, "a troll"), (3, "a troll's club"), (4, "a fountain")]), linesAdded: 5)
+        var search = ConsoleSearch(query: "TROLL")
+        step(&search, before, up: true)
+        #expect(search.found == 3)
+
+        let after = SearchedLines(lines([(3, "a troll's club"), (4, "a fountain")]), linesAdded: 5)
+        step(&search, after, up: true)
+        #expect(search.exhausted)
+        #expect(search.found == 3)
+    }
+
+    @Test func aDeletedLineKeepsItsPlaceSoTheNextStepGoesPastIt() {
+        let before = SearchedLines(
+            lines([(0, "a troll"), (1, "a fountain"), (2, "a troll waves")]), linesAdded: 3)
+        var search = ConsoleSearch(query: "troll")
+        step(&search, before, up: true)
+        #expect(search.found == 2)
+
+        let after = SearchedLines(lines([(0, "a troll"), (2, "a troll waves")]), linesAdded: 3)
+        #expect(after.texts == ["a troll", "", "a troll waves"])
+        step(&search, after, up: true)
+        #expect(search.found == 0)
+        #expect(search.matchingLines(after.texts) == 2)
+    }
+
+    @Test func noLinesAreNoTexts() {
+        let none = SearchedLines([], linesAdded: 7)
+        #expect(none.texts.isEmpty)
+        #expect(none.linesAdded == 7)
+    }
+}
