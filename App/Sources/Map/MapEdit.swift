@@ -120,6 +120,7 @@ private struct DirectionGrid: View {
     let pick: (String) -> Void
 
     var body: some View {
+        // West on the left in every language, as the map draws it
         Grid(horizontalSpacing: 4, verticalSpacing: 4) {
             ForEach(ways.indices, id: \.self) { row in
                 GridRow {
@@ -142,6 +143,7 @@ private struct DirectionGrid: View {
                 }
             }
         }
+        .environment(\.layoutDirection, .leftToRight)
     }
 }
 
@@ -160,6 +162,7 @@ private struct RoomDetailsSheet: View {
     var body: some View {
         let weightValue = Int(weight).flatMap { $0 >= 1 ? $0 : nil }
         Form {
+            SheetRefusal(model: model)
             TextField(text: $name) { Text(.roomEditName) }
             TextField(text: $symbol) { Text(.roomEditSymbol) }
             Section {
@@ -190,6 +193,7 @@ private struct RoomDetailsSheet: View {
         }
         .navigationTitle(Text(verbatim: MapWords.name(of: room)))
         .navigationBarTitleDisplayMode(.inline)
+        .onAppear { model.refusal = nil }
         .toolbar {
             ToolbarItem(placement: .cancellationAction) {
                 Button {
@@ -265,8 +269,8 @@ private struct EnvPalette: View {
 }
 
 /// The room's exits by way: one picked leads to a room given by its number or found by its name, or tapped on the map
-/// next, with the exit back too or not, and an exit there is locked, unlocked or removed. Each closes it, so a refusal
-/// shows on the map.
+/// next, with the exit back too or not, and an exit there is locked, unlocked or removed. Each closes it as the engine
+/// takes it; a refusal shows in it (SheetRefusal).
 private struct RoomExitsSheet: View {
     let room: RoomDetails
     let model: AppMapModel
@@ -285,6 +289,7 @@ private struct RoomExitsSheet: View {
         let exits = Dictionary(room.exits.map { ($0.direction, $0) }, uniquingKeysWith: { first, _ in first })
         let toRoom = MapEditing.roomNumber(to)
         Form {
+            SheetRefusal(model: model)
             Section {
                 ExitGrid(exits: exits, chosen: way) { picked in
                     way = picked
@@ -365,6 +370,7 @@ private struct RoomExitsSheet: View {
         }
         .navigationTitle(Text(.roomEditExitsTitle(MapWords.name(of: room))))
         .navigationBarTitleDisplayMode(.inline)
+        .onAppear { model.refusal = nil }
         .toolbar {
             ToolbarItem(placement: .cancellationAction) {
                 Button {
@@ -438,6 +444,8 @@ private struct ExitGrid: View {
             }
         }
         .buttonStyle(.borderless)
+        // West on the left in every language, as the map draws it
+        .environment(\.layoutDirection, .leftToRight)
     }
 
     private func cell(_ way: String) -> some View {
@@ -493,6 +501,8 @@ private struct AddRoomSheet: View {
     var body: some View {
         let taken = Set(room.exits.map(\.direction))
         ScrollView {
+            SheetRefusal(model: model)
+                .padding(.horizontal)
             DirectionGrid(ways: MapEditing.placeWays, enabled: { !taken.contains($0) }) { way in
                 if model.run({ () throws(EngineRefusal) in try model.rooms.addRoom(room.id, direction: way) }) {
                     dismiss()
@@ -502,6 +512,7 @@ private struct AddRoomSheet: View {
         }
         .navigationTitle(Text(.roomEditAddTitle(MapWords.name(of: room))))
         .navigationBarTitleDisplayMode(.inline)
+        .onAppear { model.refusal = nil }
         .toolbar {
             ToolbarItem(placement: .cancellationAction) {
                 Button {
@@ -527,6 +538,7 @@ private struct MoveRoomSheet: View {
         let shown = model.rooms.room ?? room
         ScrollView {
             VStack(alignment: .leading, spacing: 12) {
+                SheetRefusal(model: model)
                 Text(.roomEditPosition(shown.x, shown.y, shown.z))
                 DirectionGrid(ways: MapEditing.placeWays) { way in
                     guard let place = MapEditing.moved(shown, way: way) else { return }
@@ -546,6 +558,7 @@ private struct MoveRoomSheet: View {
         }
         .navigationTitle(Text(.roomEditMoveTitle(MapWords.name(of: room))))
         .navigationBarTitleDisplayMode(.inline)
+        .onAppear { model.refusal = nil }
         .toolbar {
             ToolbarItem(placement: .confirmationAction) {
                 Button {
@@ -569,10 +582,12 @@ private struct RenameAreaSheet: View {
     var body: some View {
         let wanted = name.trimmingCharacters(in: .whitespaces)
         Form {
+            SheetRefusal(model: model)
             TextField(text: $name) { Text(.roomEditAreaName) }
         }
         .navigationTitle(Text(.roomEditRenameAreaTitle))
         .navigationBarTitleDisplayMode(.inline)
+        .onAppear { model.refusal = nil }
         .toolbar {
             ToolbarItem(placement: .cancellationAction) {
                 Button {
@@ -594,5 +609,23 @@ private struct RenameAreaSheet: View {
             }
         }
         .onAppear { name = room.area }
+    }
+}
+
+/// Why the engine refused the sheet's edit, in the sheet, which covers the map where the refusal otherwise shows;
+/// VoiceOver hears it as the map tells it. One from before the sheet opened is the map's, cleared as the sheet opens
+/// (each sheet's onAppear).
+struct SheetRefusal: View {
+    let model: AppMapModel
+
+    var body: some View {
+        if let refusal = model.refusal {
+            Label {
+                Text(.mapRefused(refusal))
+            } icon: {
+                Image(systemName: "exclamationmark.triangle.fill")
+            }
+            .foregroundStyle(.red)
+        }
     }
 }

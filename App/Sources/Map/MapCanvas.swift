@@ -20,7 +20,8 @@ struct MapCanvas: View {
 
     @State private var lastPan = CGSize.zero
     @State private var lastMagnification = 1.0
-    // True while a drag or pinch goes on: it resets on the gesture's end and on its cancelling, which calls no onEnded
+    // True while a drag or pinch goes on: it resets on the gesture's end and on its cancelling, which calls no onEnded,
+    // so a room drag cut short leaves no ghost and no room to move at the next pan's end
     @GestureState private var moving = false
     // A hardware keyboard's keys reach the map only while it has the focus, which it takes as it shows
     @FocusState private var focused: Bool
@@ -28,6 +29,8 @@ struct MapCanvas: View {
     @State private var roomDrag: RoomDrag?
 
     struct RoomDrag: Equatable {
+        /// The room dragged, which the drag's end moves, whatever room is shown by then
+        var room: Int
         var start: MapPoint
         var east = 0
         var north = 0
@@ -114,6 +117,7 @@ struct MapCanvas: View {
         .sensoryFeedback(.success, trigger: model.walks)
         .onChange(of: moving) { _, now in
             guard !now else { return }
+            roomDrag = nil
             lastPan = .zero
             lastMagnification = 1
             model.flushMoves()
@@ -124,8 +128,10 @@ struct MapCanvas: View {
         let pan = DragGesture(minimumDistance: 8)
             .onChanged { value in
                 guard let fit, fit.scale > 0 else { return }
-                if lastPan == .zero, roomDrag == nil, let start = roomDragStart(value.startLocation, fit) {
-                    roomDrag = RoomDrag(start: start)
+                if lastPan == .zero, roomDrag == nil, let start = roomDragStart(value.startLocation, fit),
+                    let shown = model.rooms.room
+                {
+                    roomDrag = RoomDrag(room: shown.id, start: start)
                 }
                 if var drag = roomDrag {
                     if let at = fit.toMap(value.location.x, value.location.y) {
@@ -149,7 +155,8 @@ struct MapCanvas: View {
                 lastPan = .zero
                 if let drag = roomDrag {
                     roomDrag = nil
-                    guard drag.east != 0 || drag.north != 0, let room = model.rooms.room else { return }
+                    guard drag.east != 0 || drag.north != 0, let room = model.rooms.room, room.id == drag.room
+                    else { return }
                     let place = MapEditing.dragged(room, east: drag.east, north: drag.north)
                     model.run { () throws(EngineRefusal) in
                         try model.rooms.edit(room.id, edit: RoomEdit(position: place))
