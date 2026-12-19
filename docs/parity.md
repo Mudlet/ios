@@ -93,12 +93,12 @@ logic is merged and the screen is in a pull request, the line says both.
 
 | Feature | Android | iOS |
 |---|---|---|
-| The app's map: beside, behind or in a corner of the text, full screen | `ui/game/AppMap.kt` | logic merged (`Core/Map/`); in front, behind the text and in the corner built, not reachable (`App/Sources/Map/MapScreen.swift`, `MapBehindTextView.swift`: nothing on the game screen opens or places them); beside, and placing each on the game screen, PR #91 |
-| Pan, zoom, levels, areas; a script's mapper window | `ui/game/ScriptMap.kt`, `ui/MapMover.kt` | logic merged (`Core/Map/MapMover.swift`, `MapMoves.swift`, `MapWheel.swift`); screen built, not reachable (`App/Sources/Map/MapScreen.swift`, `MapCanvas.swift`), as the app's map; a script's mapper window built, not reachable (`App/Sources/Map/ScriptMapView.swift`, #35) |
-| Room card, find a room, walk to it | `ui/MapRooms.kt` | logic merged (`Core/Map/MapRooms.swift`, `RoomSearch.swift`); screen built, not reachable (`App/Sources/Map/RoomCard.swift`), as the app's map |
+| The app's map: beside, behind or in a corner of the text, full screen | `ui/game/AppMap.kt` | logic merged (`Core/Map/`); in front, beside, behind the text and in the corner built, not reachable (`App/Sources/Map/MapScreen.swift`, `MapBehindTextView.swift`, and `GameMapLayers.swift`, which lays them round the console, #91, with the title bar's `MapToggleButton`: nothing on the game screen opens or places them yet) |
+| Pan, zoom, levels, areas; a script's mapper window | `ui/game/ScriptMap.kt`, `ui/MapMover.kt` | logic merged (`Core/Map/MapMover.swift`, `MapMoves.swift`, `MapWheel.swift`); screen built, not reachable (`App/Sources/Map/MapScreen.swift`, `MapCanvas.swift`), as the app's map; a script's mapper window built, not reachable (`App/Sources/Map/ScriptMapView.swift`, #35); a fling's glide, a double tap's drag to zoom and the mouse wheel missing |
+| Room card, find a room, walk to it | `ui/MapRooms.kt` | logic merged (`Core/Map/MapRooms.swift`, `RoomSearch.swift`); screen built, not reachable (`App/Sources/Map/RoomCard.swift`), as the app's map; the search's walk buttons, distances and area filter PR #192 |
 | Map info box | `ui/game/MapInfoBox.kt` | built, not reachable (`App/Sources/Map/MapScreen.swift`), as the app's map; in a script's mapper built, not reachable (`App/Sources/Map/ScriptMapView.swift`, #35) |
 | Editing rooms and exits | `ui/game/MapEdit.kt` | built, not reachable (`App/Sources/Map/MapEdit.swift`, #21), as the app's map |
-| Map files: load, save, share, the game's map download | `ui/game/MapFiles.kt`, `data/MapFileStaging.kt` | logic merged (`Core/Map/MapAutoDownload.swift`, `MapFileStaging.swift`); files built, not reachable (`App/Sources/Map/MapTransfers.swift`, #32), as the app's map; the game's map by itself PR #94 |
+| Map files: load, save, share, the game's map download | `ui/game/MapFiles.kt`, `data/MapFileStaging.kt` | logic merged (`Core/Map/MapAutoDownload.swift`, `MapFileStaging.swift`); files built, not reachable (`App/Sources/Map/MapTransfers.swift`, #32), as the app's map, saved where the player chooses in place of Share; the game's map by itself PR #94, its notice on the game screen missing |
 
 ## Scripts and packages
 
