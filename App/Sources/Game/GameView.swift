@@ -1,9 +1,9 @@
 import MudletCore
 import SwiftUI
 
-/// The game screen: the title with the connection's state, the banner after a drop, the main console's text, which
-/// follows the newest line until the player scrolls back, with Jump to newest, and the input line with its history.
-/// VoiceOver says new text as it comes.
+/// The game screen: the title with the connection's state, the banner after a drop, the main console's text in its
+/// colours, which follows the newest line until the player scrolls back, with Jump to newest, and the input line with
+/// its history. VoiceOver says new text as it comes.
 struct GameView: View {
     let game: GameSession
     let profile: Profile?
@@ -82,13 +82,13 @@ struct GameView: View {
             ScrollView {
                 LazyVStack(alignment: .leading, spacing: 0) {
                     ForEach(game.lines) { line in
-                        Text(verbatim: line.text.isEmpty ? " " : line.text)
+                        ConsoleLineText(text: line.text.isEmpty ? " " : line.text, runs: line.runs, colors: colors)
                             .id(line.id)
                             .accessibilityIdentifier(AccessibilityIDs.consoleLine)
                             .accessibilityHidden(line.text.trimmingCharacters(in: .whitespaces).isEmpty)
                     }
                     if let tail = game.tailLine {
-                        Text(verbatim: tail.text)
+                        ConsoleLineText(text: tail.text, runs: tail.runs, colors: colors)
                             .id(tail.id)
                             .accessibilityIdentifier(AccessibilityIDs.consoleLine)
                     }
@@ -98,6 +98,7 @@ struct GameView: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(.horizontal)
             }
+            .background(Color(colors.background))
             .defaultScrollAnchor(.bottom)
             .onScrollGeometryChange(for: Bool.self) { geometry in
                 geometry.contentOffset.y + geometry.containerSize.height >= geometry.contentSize.height - 24
@@ -130,6 +131,11 @@ struct GameView: View {
                 }
             }
         }
+    }
+
+    /// The console's own colours, where a run sets none; the screen around it keeps the system's, as on Android
+    private var colors: ConsoleColors {
+        ConsoleColors.of(game.statuses["consoleColors"])
     }
 
     private var inputLine: some View {
