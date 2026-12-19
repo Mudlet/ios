@@ -120,6 +120,8 @@
                 let folder = FileManager.default.temporaryDirectory.appendingPathComponent("uiTest", isDirectory: true)
                 let profile = folder.appendingPathComponent("profile", isDirectory: true)
                 let downloads = folder.appendingPathComponent("downloads", isDirectory: true)
+                // An index an earlier launch kept would be read in place of this one
+                try? FileManager.default.removeItem(at: folder)
                 try? FileManager.default.createDirectory(at: profile, withIntermediateDirectories: true)
                 let index = #"""
                     {"packages": [
