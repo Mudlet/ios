@@ -29,7 +29,7 @@
             GeometryReader { screen in
                 content(screenHeight: screen.size.height)
             }
-            .navigationTitle(Text(.selfTestTitle))
+            .navigationTitle(Text(.Support.selfTestTitle))
         }
 
         // The settings scroll within a share of the screen, so the console keeps the rest at any text size
@@ -37,28 +37,28 @@
             VStack(spacing: 8) {
                 ScrollView {
                     VStack(alignment: .leading, spacing: 12) {
-                        TextField(text: $host) { Text(.selfTestHost) }
+                        TextField(text: $host) { Text(.Support.selfTestHost) }
                             .textContentType(.URL)
                             .keyboardType(.URL)
                             .textInputAutocapitalization(.never)
                             .autocorrectionDisabled()
-                        TextField(text: $port) { Text(.selfTestPort) }
+                        TextField(text: $port) { Text(.Support.selfTestPort) }
                             .keyboardType(.numberPad)
-                        Toggle(isOn: $tls) { Text(.selfTestTls) }
-                        Button(.selfTestConnect, action: connect)
+                        Toggle(isOn: $tls) { Text(.Support.selfTestTls) }
+                        Button(.Support.selfTestConnect, action: connect)
                             .disabled(host.trimmingCharacters(in: .whitespaces).isEmpty)
-                        Button(.selfTestDisconnect) { session()?.disconnectFromGame() }
-                        Toggle(isOn: $showDebug) { Text(.selfTestShowDebug) }
+                        Button(.Support.selfTestDisconnect) { session()?.disconnectFromGame() }
+                        Toggle(isOn: $showDebug) { Text(.Support.selfTestShowDebug) }
                         if let refusal {
                             // The engine's own words
                             Text(verbatim: refusal)
                                 .foregroundStyle(.red)
                         }
                         if showDebug {
-                            Text(.selfTestDebugHeading)
+                            Text(.Support.selfTestDebugHeading)
                                 .font(.headline)
                                 .accessibilityAddTraits(.isHeader)
-                            Text(.selfTestProcess(Int(ProcessInfo.processInfo.processIdentifier)))
+                            Text(.Support.selfTestProcess(Int(ProcessInfo.processInfo.processIdentifier)))
                             // The engine's and the profile's lists may share a line, so each is told apart by its place
                             ForEach(Array(selfTest.statusLines.enumerated()), id: \.offset) { _, line in
                                 // The engine's keys and values, as it gives them
@@ -68,7 +68,7 @@
                             Button(role: .destructive) {
                                 fatalError("the self-test's crash")
                             } label: {
-                                Text(.selfTestCrash)
+                                Text(.Support.selfTestCrash)
                             }
                         }
                     }
@@ -78,12 +78,12 @@
                 .frame(maxHeight: screenHeight * (showDebug ? 0.6 : 0.35))
                 console
                 HStack {
-                    TextField(text: $command) { Text(.selfTestCommand) }
+                    TextField(text: $command) { Text(.Support.selfTestCommand) }
                         .textInputAutocapitalization(.never)
                         .autocorrectionDisabled()
                         .onSubmit(submit)
                         .submitLabel(.send)
-                    Button(.selfTestSend, action: submit)
+                    Button(.Support.selfTestSend, action: submit)
                 }
                 .padding(.horizontal)
             }
