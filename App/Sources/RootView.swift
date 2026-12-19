@@ -98,9 +98,11 @@ struct RootView: View {
 
     private func close(_ name: String) -> Bool {
         do {
+            let wasInFront = front == name && engine.openGames.front == name
             try engine.close(name)
-            // The game shown next, if this one was shown, is a switch, as on Android, where the game screen stays
-            if front == name, let next = engine.openGames.front, next != name {
+            // The game shown next, if this one was shown, is a switch, as on Android, where the game screen stays; only
+            // a front the close moved, so no game is marked that is not shown next
+            if wasInFront, let next = engine.openGames.front, next != name {
                 engine.game(next)?.switchedTo = true
             }
             return true
