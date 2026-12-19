@@ -99,6 +99,10 @@ struct RootView: View {
     private func close(_ name: String) -> Bool {
         do {
             try engine.close(name)
+            // The game shown next, if this one was shown, is a switch, as on Android, where the game screen stays
+            if front == name, let next = engine.openGames.front, next != name {
+                engine.game(next)?.switchedTo = true
+            }
             return true
         } catch {
             closeRefusal = String(describing: error)
@@ -117,16 +121,17 @@ struct RootView: View {
     /// the list once none is open
     private func follow(_ next: String?) {
         if let next {
-            bringIn(next, switching: true)
+            bringIn(next, switching: false)
         } else {
             front = nil
             compactColumn = .sidebar
         }
     }
 
-    /// Shows the game. In place of another, by the switcher, the title, a key or a close, it is a switch, which its
-    /// screen says as it shows it, as Android's does; a game opened from the list is not, as Android's list is
-    /// another screen than the game's
+    /// Shows the game. In place of another, by the switcher, the title or a key, it is a switch, which its screen says
+    /// as it shows it, as Android's does (`close` marks a close's); a game opened from the list or its editor is not,
+    /// as Android's list is another screen than the game's. Only the action says which: the engine's front moves
+    /// for both.
     private func bringIn(_ name: String, switching: Bool) {
         if switching, let front, front != name { engine.game(name)?.switchedTo = true }
         front = name
