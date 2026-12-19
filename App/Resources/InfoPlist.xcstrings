@@ -1,0 +1,18 @@
+{
+  "sourceLanguage" : "en",
+  "strings" : {
+    "NSLocalNetworkUsageDescription" : {
+      "comment" : "Why the app asks for the local network: iOS shows it when a game's address is on the player's own network",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mudlet connects to games at addresses on your local network, such as one you run yourself."
+          }
+        }
+      }
+    }
+  },
+  "version" : "1.0"
+}

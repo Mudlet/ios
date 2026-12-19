@@ -45,6 +45,11 @@ targets:
         GENERATE_INFOPLIST_FILE: YES
         INFOPLIST_KEY_CFBundleDisplayName: Mudlet
         INFOPLIST_KEY_LSApplicationCategoryType: public.app-category.role-playing-games
+        # Asked as a game's address is on the player's own network; translated in App/Resources/InfoPlist.xcstrings
+        INFOPLIST_KEY_NSLocalNetworkUsageDescription: >-
+          Mudlet connects to games at addresses on your local network, such as one you run yourself.
+        # Its only encryption is the system's TLS and keeping its own passwords, which are exempt (docs/release.md)
+        INFOPLIST_KEY_ITSAppUsesNonExemptEncryption: NO
         INFOPLIST_KEY_UIApplicationSceneManifest_Generation: YES
         INFOPLIST_KEY_UILaunchScreen_Generation: YES
         INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone: >-

@@ -10,12 +10,12 @@ Coding agents' instructions are in [`docs/ai-instructions.md`](docs/ai-instructi
 |---|---|
 | `project.yml` | XcodeGen's spec for `Mudlet.xcodeproj`: the app, which depends on the local `Packages/MudletCore`, its unit tests and its UI tests, and the `Mudlet` scheme. The project is generated, never committed |
 | `App/Sources/` | The app: SwiftUI, iPhone and iPad, iOS 18 and later (Qt 6.12's floor: "Support the oldest iOS" in `docs/ai-instructions.md`). `Profiles/`: the profile list, the games it offers and the hidden games |
-| `App/Resources/` | `Localizable.xcstrings`, the app's text; `Assets.xcassets`, the app icon ([`docs/app-icon.md`](docs/app-icon.md)) and the accent colour; `Games/`, the games the profile list offers ([`docs/listed-games.md`](docs/listed-games.md)) |
+| `App/Resources/` | `Localizable.xcstrings`, the app's text; `Assets.xcassets`, the app icon ([`docs/app-icon.md`](docs/app-icon.md)) and the accent colour; `Games/`, the games the profile list offers ([`docs/listed-games.md`](docs/listed-games.md)); `PrivacyInfo.xcprivacy`, the privacy manifest, and `InfoPlist.xcstrings`, the system's questions' text ([`docs/release.md`](docs/release.md)) |
 | `App/Tests/` | The unit tests (Swift Testing), run in the app |
 | `App/UITests/` | The UI tests (XCTest): each screen in the largest text size, double-length strings and right to left, with an accessibility audit and a screenshot |
 | `App/Scripts/` | `lint.sh` and what it runs: `check-strings.py` with its tests; `ci-test.sh`, which runs the tests on one simulator as CI does; `copy-android-games.sh`, which copies the games the profile list offers from Mudlet/android; `build-ipa.sh`, the unsigned `.ipa` to sideload |
 | `.github/workflows/app.yml` | The app's CI: the lint on Linux, the build and the tests on an iPhone simulator on macOS, and on an iPad one while its `IPAD_TESTS` is `"true"`, and, on `main`, the unsigned `.ipa` |
-| `docs/` | [`ai-instructions.md`](docs/ai-instructions.md), [`divergences.md`](docs/divergences.md) (where the app differs from Mudlet desktop on purpose), [`app-icon.md`](docs/app-icon.md), [`listed-games.md`](docs/listed-games.md) |
+| `docs/` | [`ai-instructions.md`](docs/ai-instructions.md), [`divergences.md`](docs/divergences.md) (where the app differs from Mudlet desktop on purpose), [`app-icon.md`](docs/app-icon.md), [`listed-games.md`](docs/listed-games.md), [`release.md`](docs/release.md) (what a TestFlight or App Store release has, and what is still open) |
 
 ## Setting up
 
