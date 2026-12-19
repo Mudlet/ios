@@ -1180,8 +1180,8 @@ that connects securely; the game of Mudlet's at any of its hosts, through `Telne
 list; or names a new profile after the host, as desktop does. Android reads the host with Java's `IDN.toASCII`;
 Foundation on Linux has no IDNA, so `IDNA` holds the part a host needs: nameprep's case folding, NFKC and prohibited
 characters (not its bidi rule), RFC 3492's Punycode, and STD3's letter-digit-hyphen and length rules. A label may also
-have "_" (`my_game.example.com`), ASCII or Unicode, as Qt's `QUrl::toAce` takes it. Java's STD3 rules refuse it, and
-Android takes it once Mudlet/android#363 is merged. "_" makes no host an address, as inet_aton reads no number with one.
+have "_" (`my_game.example.com`), ASCII or Unicode, as Qt's `QUrl::toAce` takes it. Android refuses it, as Java's STD3
+rules do, until its own change to take it merges. "_" makes no host an address, as inet_aton reads no number with one.
 For UTS #46's deviation characters it follows desktop's Qt, whose `QUrl::toAce` uses UTS #46 nontransitional processing,
 rather than Android's IDNA2003: ß and final sigma are kept (`straße.de` is `xn--strae-oqa.de`, where Android gives
 `strasse.de`), capital sharp s is ß, and a zero width joiner or non-joiner is kept where RFC 5892's CONTEXTJ rules allow
