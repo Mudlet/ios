@@ -18,9 +18,7 @@ private struct CrashReport: ViewModifier {
                 ReportProblemView(engine: engine)
                     .toolbar {
                         ToolbarItem(placement: .confirmationAction) {
-                            Button {
-                                place?.notices.reportClosed()
-                            } label: {
+                            Button(action: close) {
                                 Text(.close)
                             }
                             .keyboardShortcut(.cancelAction)
@@ -33,6 +31,10 @@ private struct CrashReport: ViewModifier {
     private var shown: Binding<Bool> {
         Binding(
             get: { place.map { $0.notices.reportIn == $0.window } ?? false },
-            set: { if !$0 { place?.notices.reportClosed() } })
+            set: { if !$0 { close() } })
+    }
+
+    private func close() {
+        place?.notices.reportClosed()
     }
 }
