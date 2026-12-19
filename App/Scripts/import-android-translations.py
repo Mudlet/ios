@@ -6,7 +6,7 @@ Usage: App/Scripts/import-android-translations.py <Mudlet/android checkout> [--c
 Mudlet for Android translates its strings on Crowdin (its docs/translations.md) and keeps them in
 app/src/main/res/values-<code>/strings.xml and engine-service/src/main/res/values-<code>/strings.xml. Where a string of
 App/Resources/Localizable.xcstrings has the same English as one of Android's, word for word once each side's escapes
-and format specifiers are read, this writes Android's translation into the catalog for that language. It never guesses:
+and format specifiers are read, each specifier a number or a text alike on both sides, this writes Android's translation into the catalog for that language. It never guesses:
 an iOS string with no Android twin stays untranslated, and so does one whose English Android has under several names
 translated differently, as the same words then mean different things there. App/Scripts/android-translations.json says
 which iOS strings to leave out though their English matches (`skip`), or which Android string one means where its
@@ -66,8 +66,13 @@ def android_text(element):
     text = "".join(element.itertext())
     if len(text) >= 2 and text[0] == '"' and text[-1] == '"':
         text = text[1:-1]
-    return re.sub(r"\\(u[0-9a-fA-F]{4}|.)", lambda m: chr(int(m.group(1)[1:], 16)) if len(m.group(1)) == 5
-                  else {"n": "\n", "t": "\t"}.get(m.group(1), m.group(1)), text)
+    def unescape(match):
+        escaped = match.group(1)
+        if len(escaped) == 5:
+            return chr(int(escaped[1:], 16))
+        return {"n": "\n", "t": "\t"}.get(escaped, escaped)
+
+    return re.sub(r"\\(u[0-9a-fA-F]{4}|.)", unescape, text)
 
 
 def read_strings(path):

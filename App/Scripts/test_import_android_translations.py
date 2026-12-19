@@ -86,11 +86,13 @@ class ImportTest(unittest.TestCase):
 
     def test_a_number_never_takes_the_place_of_a_text(self):
         # Android's %d and iOS's %@ give the same text with the specifiers taken out, but not the same kinds
-        self.catalog({"items": entry("%@ items")})
-        self.android_strings("values", {"items": "%d items"})
-        self.android_strings("values-de-rDE", {"items": "%d Elemente"})
+        # And position by position, where there are several
+        self.catalog({"items": entry("%@ items"), "of": entry("%1$@ of %2$lld")})
+        self.android_strings("values", {"items": "%d items", "of": "%1$d of %2$s"})
+        self.android_strings("values-de-rDE", {"items": "%d Elemente", "of": "%1$d von %2$s"})
         self.run_script()
         self.assertIsNone(self.value("items", "de"))
+        self.assertIsNone(self.value("of", "de"))
 
     def test_a_unicode_escape_is_read_as_its_character(self):
         self.catalog({"wait": entry("Wait\u2026")})
