@@ -57,7 +57,7 @@ import Testing
         #expect(library.drafts[hitKey] == nil)
         #expect(library.saved[hitKey]?.name == "Hit", "as the engine keeps it")
         #expect(library.lists[.trigger]?.last?.name == "Hit", "and lists it")
-        guard case .applied(let item, let previous) = library.notices.last else {
+        guard case .applied(let item, let previous, _) = library.notices.last else {
             Issue.record("no Undo offered")
             return
         }
@@ -153,6 +153,74 @@ import Testing
         library.apply(hitKey)
         library.deleteLater(hitKey, name: "Hit")
         #expect(library.notices == [.deleted(hitKey, name: "Hit")])
+    }
+
+    @Test func aDeleteDoneTakesItsUndoAway() {
+        library.ask(.trigger)
+        library.deleteLater(hitKey, name: "You hit")
+        library.commitDelete(hitKey)
+        #expect(library.notices.isEmpty)
+    }
+
+    @Test func closingTakesAwayWhatWasToBeSaidWhileOpen() {
+        library.ask(.trigger)
+        library.open(hitKey)
+        var draft = library.saved[hitKey]!
+        draft.name = "Hit"
+        library.edit(draft)
+        library.apply(hitKey)
+        library.deleteLater(ScriptItemKey(.trigger, combat), name: "Combat")
+        library.close()
+        #expect(library.notices.isEmpty, "an Undo would put back what is gone, or an old version")
+        #expect(library.deleting.isEmpty)
+        #expect(engine.scripts.items[.trigger]?.isEmpty == true)
+    }
+
+    @Test func closingKeepsWhatTheEngineRefused() throws {
+        library.open(hitKey)
+        var draft = library.saved[hitKey]!
+        draft.name = "Hit"
+        library.edit(draft)
+        try engine.deleteScriptItem(.trigger, item: hit)
+        library.apply(hitKey)
+        library.close()
+        #expect(library.notices == [.refused(EngineRefusal("no trigger with the id \(hit)"))])
+    }
+
+    @Test func anItemIsInItsFolderAndInTheFoldersThatHoldIt() {
+        let inner = engine.scripts.put(ScriptItem(id: 0, parent: hit, name: "Inner", details: .trigger(.init())))
+        library.ask(.trigger)
+        let combatKey = ScriptItemKey(.trigger, combat)
+        #expect(library.isIn(combatKey, combatKey))
+        #expect(library.isIn(hitKey, combatKey))
+        #expect(library.isIn(ScriptItemKey(.trigger, inner), combatKey), "in a folder within it")
+        #expect(!library.isIn(combatKey, hitKey), "the folder an item is in is not in the item")
+        #expect(!library.isIn(ScriptItemKey(.alias, hit), combatKey), "another kind's")
+    }
+
+    @Test func anApplysNoticeSaysWhatWasWrongWithItsLuaThen() {
+        engine.scripts.luaCheck = { $0.hasSuffix("(") ? LuaProblem(line: 1, message: "unexpected symbol near <eof>") : nil }
+        library.open(hitKey)
+        var draft = library.saved[hitKey]!
+        draft.script = "echo("
+        library.edit(draft)
+        library.apply(hitKey)
+        draft = library.saved[hitKey]!
+        draft.script = "echo('fixed')"
+        library.edit(draft)
+        guard case .applied(_, _, let problem) = library.notices.last else {
+            Issue.record("no notice of the apply")
+            return
+        }
+        #expect(problem == LuaProblem(line: 1, message: "unexpected symbol near <eof>"), "though the draft changed since")
+    }
+
+    @Test func aDeleteRefusedAsTheLibraryClosesIsStillSaid() throws {
+        library.ask(.trigger)
+        library.deleteLater(hitKey, name: "You hit")
+        try engine.deleteScriptItem(.trigger, item: hit)
+        library.close()
+        #expect(library.notices == [.refused(EngineRefusal("no trigger with the id \(hit)"))])
     }
 
     @Test func noticesAreTakenOffOnceShown() {

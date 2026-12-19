@@ -52,7 +52,10 @@ struct LuaField: View {
                 .focused($focused)
                 .accessibilityLabel(Text(.scriptsLua))
                 .onChange(of: code) { before, after in
-                    indent(before: before, after: after)
+                    guard after.utf16.count == before.utf16.count + 1 else { return }
+                    // The field tells its new text and its new cursor one after the other, in an order of its own:
+                    // the cursor is read once both have come
+                    Task { @MainActor in indent(before: before, after: after) }
                 }
                 .toolbar {
                     if focused {
@@ -112,11 +115,11 @@ struct LuaField: View {
     private var cursor: Int? { selectedRange.map { $0.1 } }
 
     private func indent(before: String, after: String) {
-        // The cursor is where the two first differ, past what was typed: the selection may not have moved yet
-        let prefix = zip(before.utf16, after.utf16).prefix { $0 == $1 }.count
-        let typed = after.utf16.count - before.utf16.count
-        guard typed == 1 else { return }
-        let edit = LuaEditing.autoIndent(before: before, after: LuaEdit(after, cursor: prefix + 1))
+        // Something else was typed since
+        guard code == after else { return }
+        let now = cursor.map { LuaEdit(after, cursor: $0) }
+        let typedAt = LuaEditing.typedCursor(before: before, after: after, seen: now)
+        let edit = LuaEditing.autoIndent(before: before, after: LuaEdit(after, cursor: typedAt))
         if edit.text != after { apply(edit) }
     }
 

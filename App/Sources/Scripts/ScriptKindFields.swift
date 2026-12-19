@@ -369,15 +369,7 @@ private struct TimerFields: View {
         Section {
             ForEach(TimePart.allCases, id: \.self) { part in
                 LabeledContent {
-                    TextField(
-                        value: Binding(
-                            get: { part.of(timer.time) }, set: { timer.time = part.set($0, in: timer.time) }),
-                        format: .number
-                    ) {
-                        Text(part.title)
-                    }
-                    .keyboardType(.numberPad)
-                    .multilineTextAlignment(.trailing)
+                    TimePartField(part: part, time: $timer.time)
                 } label: {
                     Text(part.title)
                 }
@@ -390,6 +382,43 @@ private struct TimerFields: View {
         } header: {
             Text(.scriptsCommand)
         }
+    }
+}
+
+/// One part of a timer's time. Text, not a value with a format, which is only written on Return or as focus goes:
+/// the number pad has no Return, and Apply would stay off. Its digits are read in whatever script they are.
+private struct TimePartField: View {
+    let part: TimePart
+    @Binding var time: Int
+    @State private var text: String
+
+    init(part: TimePart, time: Binding<Int>) {
+        self.part = part
+        _time = time
+        _text = State(initialValue: Self.shown(part, time.wrappedValue))
+    }
+
+    var body: some View {
+        TextField(text: $text) {
+            Text(part.title)
+        }
+        .keyboardType(.numberPad)
+        .multilineTextAlignment(.trailing)
+        .onChange(of: text) { _, typed in
+            let value = typed.compactMap(\.wholeNumberValue).prefix(9).reduce(0) { $0 * 10 + $1 }
+            time = part.set(value, in: time)
+            // A value held to the part's most, or no digits, leaves the time as it was, and the field would keep what
+            // was typed
+            let shown = Self.shown(part, time)
+            if typed != shown { text = shown }
+        }
+        .onChange(of: part.of(time)) {
+            text = Self.shown(part, time)
+        }
+    }
+
+    private static func shown(_ part: TimePart, _ time: Int) -> String {
+        part.of(time).formatted(.number.grouping(.never))
     }
 }
 
