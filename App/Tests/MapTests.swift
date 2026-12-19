@@ -45,15 +45,18 @@ struct MapTests {
         #expect(MapPixels.decode(png, cutOut: false).cutOut == nil)
     }
 
-    @MainActor @Test func aRefusedSizeIsAskedForAgain() {
-        let engine = FakeEngine()
+    @MainActor @Test func aRefusedSizeIsAskedForAgainAndTheSameSizeNot() {
+        let frontend = RecordingFrontend()
+        let engine = FakeEngine(frontend: frontend)
         let model = AppMapModel(engine: engine)
         // A fake with no map refuses the size
         model.ask(size: CGSize(width: 300, height: 200), scale: 2)
         #expect(model.refusal != nil)
         engine.map = FakeMapSession()
         model.ask(size: CGSize(width: 300, height: 200), scale: 2)
-        #expect(model.refusal == nil)
+        model.ask(size: CGSize(width: 300, height: 200), scale: 2)
+        let drawn = frontend.events.filter { if case .appMap = $0 { true } else { false } }
+        #expect(drawn.count == 1)
     }
 
     @MainActor @Test func eachRefusalIsCountedSoTheSameReasonIsToldAgain() {
@@ -61,11 +64,14 @@ struct MapTests {
         model.run { () throws(EngineRefusal) in throw EngineRefusal("no") }
         model.run { () throws(EngineRefusal) in throw EngineRefusal("no") }
         #expect(model.refusals == 2)
-        // A drag's moves refused for one reason are told once
-        model.run(continuous: true) { () throws(EngineRefusal) in throw EngineRefusal("no") }
-        #expect(model.refusals == 2)
-        model.run(continuous: true) { () throws(EngineRefusal) in throw EngineRefusal("gone") }
+        // A drag's moves refused for one reason are told once, and a move held back goes through leaving it shown
+        model.run(repeating: true) { () throws(EngineRefusal) in throw EngineRefusal("gone") }
+        model.run(repeating: true) {}
+        model.run(repeating: true) { () throws(EngineRefusal) in throw EngineRefusal("gone") }
         #expect(model.refusals == 3)
+        #expect(model.refusal == "gone")
+        model.run {}
+        #expect(model.refusal == nil)
     }
 
     @MainActor @Test func aFoundRoomRefusedIsTold() {

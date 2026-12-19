@@ -58,7 +58,7 @@ struct MapCanvas: View {
                 MapScroll { dx, dy in
                     pan(dx: dx, dy: dy, fit)
                 } onEnd: {
-                    model.run(continuous: true) { () throws(EngineRefusal) in try model.mover.flush() }
+                    model.run(repeating: true) { () throws(EngineRefusal) in try model.mover.flush() }
                 }
             )
             .gesture(MapRightClick { location in rightClick(location, fit) })
@@ -101,7 +101,7 @@ struct MapCanvas: View {
             guard !now else { return }
             lastPan = .zero
             lastMagnification = 1
-            model.run(continuous: true) { () throws(EngineRefusal) in try model.mover.flush() }
+            model.run(repeating: true) { () throws(EngineRefusal) in try model.mover.flush() }
         }
     }
 
@@ -112,7 +112,7 @@ struct MapCanvas: View {
                 let dx = value.translation.width - lastPan.width
                 let dy = value.translation.height - lastPan.height
                 lastPan = value.translation
-                model.run(continuous: true) { () throws(EngineRefusal) in
+                model.run(repeating: true) { () throws(EngineRefusal) in
                     try model.mover.move(
                         dx: dx / fit.scale, dy: dy / fit.scale, zoom: 1, about: fit.centre, middle: fit.centre)
                 }
@@ -123,7 +123,7 @@ struct MapCanvas: View {
                 guard let fit, let about = fit.toMap(value.startLocation.x, value.startLocation.y) else { return }
                 let zoom = value.magnification / lastMagnification
                 lastMagnification = value.magnification
-                model.run(continuous: true) { () throws(EngineRefusal) in
+                model.run(repeating: true) { () throws(EngineRefusal) in
                     try model.mover.move(dx: 0, dy: 0, zoom: zoom, about: about, middle: fit.centre)
                 }
             }
@@ -139,7 +139,7 @@ struct MapCanvas: View {
 
     private func pan(dx: CGFloat, dy: CGFloat, _ fit: MapFit?) {
         guard let fit, fit.scale > 0 else { return }
-        model.run(continuous: true) { () throws(EngineRefusal) in
+        model.run(repeating: true) { () throws(EngineRefusal) in
             try model.mover.move(dx: dx / fit.scale, dy: dy / fit.scale, zoom: 1, about: fit.centre, middle: fit.centre)
         }
     }

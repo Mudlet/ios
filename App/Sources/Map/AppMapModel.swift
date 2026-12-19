@@ -36,10 +36,13 @@ final class AppMapModel {
         }
     }
     /// Why the engine refused the last request that it refused, until dismissed or another goes through
-    var refusal: String?
+    var refusal: String? {
+        didSet { if refusal == nil { toldRepeating = nil } }
+    }
     /// Counts the refusals to tell: each of a tap's or a button's, so the same reason given twice is told twice, but of
-    /// a drag's or a pinch's many moves only one that gives a new reason
+    /// requests that repeat (a drag's moves, the size as the view's changes) only one that gives a new reason
     private(set) var refusals = 0
+    @ObservationIgnored private var toldRepeating: String?
     /// Counts the walks the engine took, for the confirming tick
     private(set) var walks = 0
 
@@ -89,7 +92,7 @@ final class AppMapModel {
         let within = min(max(Double(scale), 1), EngineLimits.maxAppMapScale)
         if let asked, asked.size == wanted, asked.scale == within { return }
         // A refused size is asked for again the next time, as the engine took none
-        let sent = run { () throws(EngineRefusal) in
+        let sent = run(repeating: true) { () throws(EngineRefusal) in
             try engine.setAppMapSize(wanted.isEmpty ? .zero : wanted, scale: within)
         }
         asked = sent ? (wanted, within) : nil
@@ -100,17 +103,20 @@ final class AppMapModel {
         asked = nil
     }
 
-    /// Runs a request of the map, keeping why the engine refused it to show. False when refused. A continuous one, one
-    /// of a drag's or a pinch's moves, tells its refusal again only when the reason changes.
+    /// Runs a request of the map, keeping why the engine refused it to show. False when refused. One that repeats, as a
+    /// drag's moves and the size as the view's changes do, tells its refusal only when the reason is new, and leaves
+    /// the refusal shown when it goes through: a move held back to send with the next goes through having sent
+    /// nothing, and the reason stays true until a request of the player's own goes through or they dismiss it.
     @discardableResult
-    func run(continuous: Bool = false, _ request: () throws(EngineRefusal) -> Void) -> Bool {
+    func run(repeating: Bool = false, _ request: () throws(EngineRefusal) -> Void) -> Bool {
         do {
             try request()
-            refusal = nil
+            if !repeating { refusal = nil }
             return true
         } catch {
-            if !continuous || refusal != error.reason { refusals += 1 }
+            if !repeating || toldRepeating != error.reason { refusals += 1 }
             refusal = error.reason
+            if repeating { toldRepeating = error.reason }
             return false
         }
     }
