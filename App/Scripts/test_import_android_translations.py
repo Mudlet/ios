@@ -84,6 +84,21 @@ class ImportTest(unittest.TestCase):
         self.run_script()
         self.assertIsNone(self.value("settingsTitle", "de"))
 
+    def test_a_number_never_takes_the_place_of_a_text(self):
+        # Android's %d and iOS's %@ give the same text with the specifiers taken out, but not the same kinds
+        self.catalog({"items": entry("%@ items")})
+        self.android_strings("values", {"items": "%d items"})
+        self.android_strings("values-de-rDE", {"items": "%d Elemente"})
+        self.run_script()
+        self.assertIsNone(self.value("items", "de"))
+
+    def test_a_unicode_escape_is_read_as_its_character(self):
+        self.catalog({"wait": entry("Wait\u2026")})
+        self.android_strings("values", {"wait": "Wait\\u2026"})
+        self.android_strings("values-de-rDE", {"wait": "Warte\\u2026"})
+        self.run_script()
+        self.assertEqual(self.value("wait", "de"), "Warte\u2026")
+
     def test_escapes_and_specifiers_are_read_and_written_as_each_side_has_them(self):
         self.catalog({
             "refused": entry("Not answered: %@"),

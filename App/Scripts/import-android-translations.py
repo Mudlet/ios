@@ -62,11 +62,12 @@ IOS_SPECIFIER = re.compile(r"%(?:(\d+)\$)?(@|lld|d)")
 
 
 def android_text(element):
-    """A <string>'s text as Android shows it: its escapes read, and its markup kept as text."""
+    """A <string>'s text as Android shows it: its escapes read, \\uXXXX among them, and its markup's tags left out."""
     text = "".join(element.itertext())
     if len(text) >= 2 and text[0] == '"' and text[-1] == '"':
         text = text[1:-1]
-    return re.sub(r"\\(.)", lambda m: {"n": "\n", "t": "\t"}.get(m.group(1), m.group(1)), text)
+    return re.sub(r"\\(u[0-9a-fA-F]{4}|.)", lambda m: chr(int(m.group(1)[1:], 16)) if len(m.group(1)) == 5
+                  else {"n": "\n", "t": "\t"}.get(m.group(1), m.group(1)), text)
 
 
 def read_strings(path):
@@ -124,9 +125,14 @@ def load_android(root):
 
 def plan(catalog, english, translations, config, imported):
     """{(key, language): value} for each translation to write"""
+    # The kinds as well as the text: Android's %d and iOS's %@ leave the same text, and a number is no text
+    def key_of(text, specifier):
+        placeholders, kinds = shape(text, specifier)
+        return placeholders, tuple(sorted(kinds))
+
     by_shape = {}
     for name, text in english.items():
-        by_shape.setdefault(shape(text, ANDROID_SPECIFIER)[0], []).append(name)
+        by_shape.setdefault(key_of(text, ANDROID_SPECIFIER), []).append(name)
     writes = {}
     for key, entry in catalog["strings"].items():
         if key in config.get("skip", []):
@@ -136,7 +142,7 @@ def plan(catalog, english, translations, config, imported):
             continue
         ios_english = unit["value"]
         names = [config["match"][key]] if key in config.get("match", {}) else by_shape.get(
-            shape(ios_english, IOS_SPECIFIER)[0], [])
+            key_of(ios_english, IOS_SPECIFIER), [])
         if not names:
             continue
         for language, strings in translations.items():
