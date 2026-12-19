@@ -97,6 +97,7 @@ struct GameView: View {
                             Image(systemName: "map")
                         }
                     }
+                    .accessibilityIdentifier(AccessibilityIDs.gameMenuMap)
                     Button {
                         searching = true
                         searchFocusRequests += 1

@@ -39,23 +39,42 @@ final class GameUITests: UITestCase {
     }
 
     @MainActor
-    func testTheTitleBarsMapButtonBringsTheMapAndPutsItAway() throws {
+    func testOnAPhoneTheMapButtonAndTheMenuBringTheMapInFrontAndPutItAway() throws {
+        try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .phone, "a phone's map in front")
         let app = openGame()
         let map = app.navigationBars.buttons["Map"]
         XCTAssertTrue(map.waitForExistence(timeout: 10))
         let search = app.textFields["Find a room"]
-        // A wide iPad shows the map beside the text from the start; a phone shows none until asked
-        let shownFirst = search.waitForExistence(timeout: 3)
+        XCTAssertFalse(search.exists)
+        XCTAssertFalse(map.isSelected)
         map.tap()
-        if shownFirst {
-            XCTAssertTrue(search.waitForNonExistence(timeout: 5))
-        } else {
-            XCTAssertTrue(search.waitForExistence(timeout: 5))
-            screenshot(app, named: "game-map")
-            try audit(app)
-        }
+        XCTAssertTrue(search.waitForExistence(timeout: 5))
+        XCTAssertTrue(map.isSelected)
+        screenshot(app, named: "game-map")
+        try audit(app)
         map.tap()
-        XCTAssertTrue(shownFirst ? search.waitForExistence(timeout: 5) : search.waitForNonExistence(timeout: 5))
+        XCTAssertTrue(search.waitForNonExistence(timeout: 5))
+        // The game menu's item, where a hardware keyboard's menu and VoiceOver reach it too
+        app.navigationBars.buttons["Game"].tap()
+        app.buttons["gameMenuMap"].tap()
+        XCTAssertTrue(search.waitForExistence(timeout: 5))
+    }
+
+    @MainActor
+    func testOnAnIPadInLandscapeTheMapIsBesideTheTextAndTheButtonPutsItAway() throws {
+        try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .pad, "an iPad's map beside the text")
+        XCUIDevice.shared.orientation = .landscapeLeft
+        addTeardownBlock { @MainActor in XCUIDevice.shared.orientation = .portrait }
+        let app = openGame()
+        let search = app.textFields["Find a room"]
+        XCTAssertTrue(search.waitForExistence(timeout: 10))
+        XCTAssertTrue(app.staticTexts["Welcome to Fake MUD!"].isHittable)
+        screenshot(app, named: "ipad-game-map-beside")
+        try audit(app)
+        let map = app.navigationBars.buttons["Map"]
+        XCTAssertTrue(map.isSelected)
+        map.tap()
+        XCTAssertTrue(search.waitForNonExistence(timeout: 5))
     }
 
     @MainActor
