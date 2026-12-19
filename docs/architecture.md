@@ -387,7 +387,11 @@ later as `QVersionNumber` compares them. `PackageRepository.https` fetches over 
 `raw.githubusercontent.com` and `github.com`, each redirect checked before it is followed, with no cache or cookies,
 the User-Agent `Mudlet` and `Accept-Language: *`, within desktop's timeouts and a size cap; tests give the browser a
 fake fetch, so they never reach GitHub. The app's `PackagesView` (`App/Sources/Packages`) draws them, and, given the
-profile's `ScriptWindowsSession`, that switch under each installed package `offersShowAnyway` names.
+profile's `ScriptWindowsSession`, that switch under each installed package `offersShowAnyway` names. Nothing presents
+it yet, so players cannot open it: the game screen that does must pass its `IFrontend`'s `packagesChanged` and
+`packageInstalled` on to the `PackageManager`, and give it `finished` as `PackageRepository.removeDownload` in the
+folder the view's and the browser's `downloads` name, which picked files are copied into
+(`PackageRepository.copyIn`) and repository packages downloaded to, each in a folder of its own.
 
 `PackageRepository.found`, run over the whole index at each letter typed into a search, and the sort by
 `PackageRepository.ordered` take as long as the packages are many, and the search as long as it and the fields are

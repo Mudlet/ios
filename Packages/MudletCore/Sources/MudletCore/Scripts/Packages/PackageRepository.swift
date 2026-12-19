@@ -282,6 +282,22 @@ public enum PackageRepository {
             && parts.user == nil && parts.password == nil && (parts.port == nil || parts.port == 443)
     }
 
+    /// Copies file, which the engine cannot read where it is, into a folder of its own in downloads, under its own name,
+    /// which Mudlet names an .xml package after; the copy's place
+    public static func copyIn(_ file: URL, to downloads: URL) throws -> URL {
+        let folder = downloads.appendingPathComponent(UUID().uuidString, isDirectory: true)
+        let copy = folder.appendingPathComponent(file.lastPathComponent)
+        do {
+            try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+            try FileManager.default.copyItem(at: file, to: copy)
+        } catch {
+            // Nothing else removes it: only a file handed to the engine is let go once it answers
+            try? FileManager.default.removeItem(at: folder)
+            throw error
+        }
+        return copy
+    }
+
     /// Writes data to file whole or not at all, as desktop's QSaveFile does: a reader (mpkg, desktop after a transfer)
     /// sees the old index or the new one, never part of one
     public static func save(_ data: Data, to file: URL) throws {
