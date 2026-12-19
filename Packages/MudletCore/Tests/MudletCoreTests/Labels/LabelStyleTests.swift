@@ -24,9 +24,17 @@ struct LabelStyleTests {
         LabelStyle.parse(sheet, selectors: selectors)
     }
 
-    private func milliseconds(_ body: () -> Void) -> Int64 {
-        let elapsed = ContinuousClock().measure(body)
-        return elapsed.components.seconds * 1000 + elapsed.components.attoseconds / 1_000_000_000_000_000
+    /// How many times as long the sheets make(4 * n) gives take to read as those make(n) gives: about 4 where reading
+    /// takes as long as they are long, 16 where it takes their square. A ratio, not a time, as the Simulator in CI runs
+    /// these tens of times slower than a Mac or Linux does, and the fastest of three runs, as other tests run alongside.
+    private func growth(_ n: Int, _ make: (Int) -> [String]) -> Double {
+        func fastest(_ sheets: [String]) -> Double {
+            (0..<3).map { _ in
+                let elapsed = ContinuousClock().measure { for sheet in sheets { _ = parse(sheet) } }
+                return Double(elapsed.components.seconds) + Double(elapsed.components.attoseconds) / 1e18
+            }.min()!
+        }
+        return fastest(make(4 * n)) / fastest(make(n))
     }
 
     @Test func colours() {
@@ -889,44 +897,40 @@ struct LabelStyleTests {
     }
 
     @Test func manyDeclarationsQtSkipsTakeAsLongAsTheyAreLong() {
-        // Each skipped one looking for the end of its block afresh would take 160 kB of them seconds, not milliseconds
-        let sheet = "QLabel { color: red; " + String(repeating: "a b; ", count: 32 * 1024) + "}"
-        var style = LabelStyle()
-        let ms = milliseconds { style = parse(sheet) }
-        #expect(ms < 2000, "\(ms) ms")
-        #expect(style.color == 0xFFFF_0000)
+        // Each skipped one looking for the end of its block afresh would take their square
+        func sheet(_ n: Int) -> String { "QLabel { color: red; " + String(repeating: "a b; ", count: n) + "}" }
+        let growth = growth(8 * 1024) { [sheet($0)] }
+        #expect(growth < 8, "\(growth) times")
+        #expect(parse(sheet(1024)).color == 0xFFFF_0000)
     }
 
     @Test func manyRulesEachOpeningWithADeclarationQtSkipsTakeAsLongAsTheyAreLong() {
-        // Each skipped one looking for a `;` past its block would take 256 kB of them seconds, not milliseconds
-        let sheet = String(repeating: "Q{a}", count: 64 * 1024) + "QLabel { color: red }"
-        var style = LabelStyle()
-        let ms = milliseconds { style = parse(sheet) }
-        #expect(ms < 2000, "\(ms) ms")
-        #expect(style.color == 0xFFFF_0000)
+        // Each skipped one looking for a `;` past its block would take their square
+        func sheet(_ n: Int) -> String { String(repeating: "Q{a}", count: n) + "QLabel { color: red }" }
+        let growth = growth(4 * 1024) { [sheet($0)] }
+        #expect(growth < 8, "\(growth) times")
+        #expect(parse(sheet(1024)).color == 0xFFFF_0000)
     }
 
     @Test func manyKeywordsWithNoBlockTakeAsLongAsTheyAreLong() {
-        // Each looking for a block's brace to the sheet's end would take 2 MB of them seconds, not milliseconds
-        let sheet = String(repeating: "@a}", count: 768 * 1024) + "QLabel { color: red }"
-        var style = LabelStyle()
-        let ms = milliseconds { style = parse(sheet) }
-        #expect(ms < 2000, "\(ms) ms")
-        #expect(style.color == 0xFFFF_0000)
+        // Each looking for a block's brace to the sheet's end would take their square
+        func sheet(_ n: Int) -> String { String(repeating: "@a}", count: n) + "QLabel { color: red }" }
+        let growth = growth(32 * 1024) { [sheet($0)] }
+        #expect(growth < 8, "\(growth) times")
+        #expect(parse(sheet(1024)).color == 0xFFFF_0000)
     }
 
     @Test func aLongNumberTakesAsLongAsItIsLong() {
-        // A number split every way between the parts that could take its digits would take 32 kB of them seconds
-        let digits = String(repeating: "1", count: 32 * 1024)
-        var padded = LabelStyle()
-        var bordered = LabelStyle()
-        let ms = milliseconds {
-            padded = parse("padding: 3px; padding: \(digits)_")
-            bordered = parse("border: 10px solid red; border: \(digits)_ solid red")
+        // A number split every way between the parts that could take its digits would take its square
+        func sheets(_ n: Int) -> [String] {
+            let digits = String(repeating: "1", count: n)
+            return ["padding: 3px; padding: \(digits)_", "border: 10px solid red; border: \(digits)_ solid red"]
         }
-        #expect(ms < 2000, "\(ms) ms")
-        #expect(padded.padding == Edges(3, 3, 3, 3))
-        #expect(bordered.drawnBorderWidth == 0)
+        let growth = growth(8 * 1024) { sheets($0) }
+        #expect(growth < 8, "\(growth) times")
+        let digits = sheets(32 * 1024)
+        #expect(parse(digits[0]).padding == Edges(3, 3, 3, 3))
+        #expect(parse(digits[1]).drawnBorderWidth == 0)
         #expect(parse("border: \(String(repeating: "0", count: 32 * 1024))10px solid red").drawnBorderWidth == 10)
     }
 
