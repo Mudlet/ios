@@ -124,7 +124,12 @@ struct FeatureCallout: ViewModifier {
             // A control that goes while its callout shows takes the popover with it, and no change of presented
             // follows
             .onDisappear {
-                if presented { callouts.gone(feature) }
+                // Closed too, so that a control that comes back with its state, as a pushed screen's, shows it again
+                // only as the rules allow
+                if presented {
+                    callouts.gone(feature)
+                    presented = false
+                }
             }
     }
 
