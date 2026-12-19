@@ -1,5 +1,8 @@
 name: Core
 
+# MudletCore's tests on Linux. On the iOS Simulator, as the app ships them, app.yml's test job runs them, as its paths
+# take in Packages/**, so that one macOS runner serves both
+
 on:
   push:
     branches: [main]
@@ -38,39 +41,3 @@ jobs:
       - name: Report a failure
         if: failure()
         run: ../../.github/scripts/report-failure.sh "ubuntu" "$RUNNER_TEMP/core.log"
-
-  # The package's tests on the iOS Simulator, as the app ships them, rather than on the Mac: one job, as macOS runners
-  # are scarce
-  ios-simulator:
-    name: xcodebuild test (iOS Simulator)
-    # Not on pull requests while the organization's macOS runners queue for hours: pull requests merge on their Linux
-    # checks, and main's run, or one started by hand on a branch, finds what breaks. Set it back to
-    # "|| (github.base_ref == 'main' && !github.event.pull_request.draft)" once the queue clears
-    if: github.event_name != 'pull_request'
-    runs-on: macos-26
-    timeout-minutes: 40
-    defaults:
-      run:
-        working-directory: Packages/MudletCore
-    steps:
-      - uses: actions/checkout@v7
-      - name: Pick a simulator
-        id: simulator
-        run: |
-          xcodebuild -version
-          udid=$(xcrun simctl list devices available --json | python3 ../../.github/scripts/newest-iphone.py)
-          echo "Simulator: $udid"
-          echo "udid=$udid" >> "$GITHUB_OUTPUT"
-      - name: Test
-        run: |
-          set -o pipefail
-          xcodebuild test -scheme MudletCore-Package -destination "id=${{ steps.simulator.outputs.udid }}" -jobs 2 \
-            2>&1 | tee "$RUNNER_TEMP/core.log"
-      # xcodebuild runs each test bundle on its own: the summary says what each ran, green or red
-      - name: Summary
-        if: always()
-        run: |
-          { echo "### iOS Simulator"; echo '```'; grep -E 'Test run with|Executed [0-9]+ test' "$RUNNER_TEMP/core.log" || true; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
-      - name: Report a failure
-        if: failure()
-        run: ../../.github/scripts/report-failure.sh "iOS Simulator" "$RUNNER_TEMP/core.log"
