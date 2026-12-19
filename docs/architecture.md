@@ -443,11 +443,16 @@ later as `QVersionNumber` compares them. `PackageRepository.https` fetches over 
 `raw.githubusercontent.com` and `github.com`, each redirect checked before it is followed, with no cache or cookies,
 the User-Agent `Mudlet` and `Accept-Language: *`, within desktop's timeouts and a size cap; tests give the browser a
 fake fetch, so they never reach GitHub. The app's `PackagesView` (`App/Sources/Packages`) draws them, and, given the
-profile's `ScriptWindowsSession`, that switch under each installed package `offersShowAnyway` names. Nothing presents
-it yet, so players cannot open it: the game screen that does must pass its `IFrontend`'s `packagesChanged` and
-`packageInstalled` on to the `PackageManager`, and give it `finished` as `PackageRepository.removeDownload` in the
-folder the view's and the browser's `downloads` name, which picked files are copied into
-(`PackageRepository.copyIn`) and repository packages downloaded to, each in a folder of its own.
+profile's `ScriptWindowsSession`, that switch under each installed package `offersShowAnyway` names. The game menu's
+"Packages of …" opens it over the whole screen, as Android's game menu opens its own screen, for the game in front.
+Each `GameSession` keeps its profile's `PackageManager` and `PackageRepositoryBrowser`, the index in the profile's
+folder under the engine's `profiles`, passes its `IFrontend`'s `packagesChanged` and `packageInstalled` on to the
+manager, and gives it `finished` as `PackageRepository.removeDownload` in `GameSession.packageDownloads`, the caches'
+`packages` as Android's, which the view's and the browser's `downloads` name: picked files are copied into it
+(`PackageRepository.copyIn`) and repository packages downloaded to it, each in a folder of its own. The fake engine's
+games, the UI tests' and the previews', are given `AppEngine.noRepository`, which refuses every request, so the
+repository shows as not available there. Android gives the package manager no key, and neither does the app's Game
+menu.
 
 `PackageRepository.found`, run over the whole index at each letter typed into a search, and the sort by
 `PackageRepository.ordered` take as long as the packages are many, and the search as long as it and the fields are

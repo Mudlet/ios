@@ -9715,6 +9715,18 @@
         }
       }
     },
+    "packagesOpen" : {
+      "comment" : "The game menu's item that opens the package manager, for the game's Mudlet packages; the game's name, such as \"Achaea\"",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Packages of %@"
+          }
+        }
+      }
+    },
     "packagesRefresh" : {
       "comment" : "Asks the game for its packages again and downloads Mudlet's package repository's list again",
       "extractionState" : "manual",
@@ -9812,13 +9824,13 @@
       }
     },
     "packagesTitle" : {
-      "comment" : "The title of the package manager, which lists a game's installed Mudlet packages and Mudlet's package repository",
+      "comment" : "The title of the package manager, which lists a game's installed Mudlet packages and Mudlet's package repository; the game's name, such as \"Achaea\"",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Packages"
+            "value" : "Packages of %@"
           }
         }
       }

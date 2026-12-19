@@ -91,7 +91,7 @@ logic is merged and the screen is in a pull request, the line says both.
 | Tabbed frames, see-through windows | `ui/game/ScriptFrameTabs.kt`, `SeeThrough.kt` | tabbed frames merged (`App/Sources/ScriptWindows/`), as the user windows, and a window's own background alpha; `SeeThrough.kt`'s see-through jump-to-newest button merged (`Core/Console/SeeThrough.swift`, `App/Sources/Game/SeeThroughButtonStyle.swift`, #134); the movement pad's missing, the Input lane's |
 | Button bars | `ui/game/ScriptButtonBars.kt` | logic merged (`Core/Buttons/ButtonBarLayout.swift`, `Core/Labels/ButtonStyle.swift`); screen merged (`App/Sources/ScriptWindows/ButtonBarsView.swift`, round the game screen's script windows) |
 | The commands packages add | `ui/game/ScriptCommands.kt` | merged (`App/Sources/ScriptWindows/CommandsMenu.swift`, the game screen's Extensions button in its title bar) |
-| Packages' interfaces for larger screens, hidden on a phone | `:protocol` `PackageUi.kt` | logic merged (`Core/Scripts/Windows/PackageInterfaces.swift`), the game screen leaving them out (`App/Sources/ScriptWindows/ScriptWindowsArea.swift`); shown anyway built, not reachable (`App/Sources/Packages/PackagesView.swift`, #121), as the package manager |
+| Packages' interfaces for larger screens, hidden on a phone | `:protocol` `PackageUi.kt` | logic merged (`Core/Scripts/Windows/PackageInterfaces.swift`), the game screen leaving them out (`App/Sources/ScriptWindows/ScriptWindowsArea.swift`); shown anyway merged (`App/Sources/Packages/PackagesView.swift`, #121), in the package manager |
 | A script's requests: file dialog, web page, clipboard | `ui/game/ScriptRequests.kt` | file copy merged (`Core/Game/ScriptFiles.swift`); web page rules merged (`Core/Game/ScriptWebPages.swift`); the app's clipboard, file prompt and page opener built, not reachable (`App/Sources/ScriptRequests/`, #113), not yet wired to the engine; the file dialog's request PR #132 |
 | Sound and the Sound button | `ui/game/SoundButton.kt` | button's logic merged (`Core/Input/SoundButton.swift`); button merged (`App/Sources/GameExtras/SoundButton.swift`); playing merged in the engine (#62), which the app runs on |
 | Tabletop posture of a foldable | `ui/game/TabletopFold.kt` | not on iOS: no foldable iPhone or iPad |
@@ -120,8 +120,8 @@ logic is merged and the screen is in a pull request, the line says both.
 | Variables | `ui/scripts/VariablesScreen.kt` | logic merged (`Core/Scripts/LuaVariables.swift`); screen merged (`App/Sources/Scripts/VariablesView.swift`), from the script library |
 | Error console | `ui/errors/ErrorConsoleScreen.kt` | logic merged (`Core/Scripts/ErrorConsole.swift`); screen merged (`App/Sources/Scripts/ErrorConsoleView.swift`), from the script library, its errors kept by the game's session while the library is closed |
 | Emergency stop | `ui/game/GameSheet.kt` | merged (`App/Sources/GameExtras/GameControls.swift`), its sign in the game's title (`App/Sources/Games/GameSwitcherTitle.swift`) |
-| Package manager: list, install from a file, remove | `ui/packages/PackagesScreen.kt` | logic merged (`Core/Scripts/Packages/`); screen built, not reachable (`App/Sources/Packages/PackagesView.swift`: nothing opens it) |
-| Mudlet's package repository | `ui/PackageRepositoryClient.kt` | logic merged (`Core/Scripts/Packages/`); screen built, not reachable (`App/Sources/Packages/PackagesView.swift`), as the package manager |
+| Package manager: list, install from a file, remove | `ui/packages/PackagesScreen.kt` | logic merged (`Core/Scripts/Packages/`); screen merged (`App/Sources/Packages/PackagesView.swift`), from the game menu's Packages of … as on Android |
+| Mudlet's package repository | `ui/PackageRepositoryClient.kt` | logic merged (`Core/Scripts/Packages/`); screen merged (`App/Sources/Packages/PackagesView.swift`), in the package manager |
 
 ## Logs and replays
 

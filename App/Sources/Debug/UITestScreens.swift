@@ -170,7 +170,8 @@
                         PackageInfo(name: "generic_mapper", title: "Generic Mapper", author: "Mudlet", version: "1.0"))
                     fake.packageStore.put(PackageInfo(name: "deleteOldProfiles", title: "Delete old profiles"))
                 }
-                let manager = PackageManager(engine: context.game.engine)
+                // The game's own, which the engine's answers reach
+                let manager = context.game.packages
                 let folder = FileManager.default.temporaryDirectory.appendingPathComponent("uiTest", isDirectory: true)
                 let profile = folder.appendingPathComponent("profile", isDirectory: true)
                 let downloads = folder.appendingPathComponent("downloads", isDirectory: true)
@@ -191,7 +192,9 @@
                 packageScreen = (manager, repository, downloads)
             }
             guard let (manager, repository, downloads) = packageScreen else { return AnyView(EmptyView()) }
-            return AnyView(PackagesView(manager: manager, repository: repository, downloads: downloads, tab: tab))
+            return AnyView(
+                PackagesView(
+                    game: context.game.name, manager: manager, repository: repository, downloads: downloads, tab: tab))
         }
 
         /// Globals with a table in them, so the Variables screen has rows to audit: the fake engine has none of its own,
@@ -216,7 +219,7 @@
             let control = FakeEngineControl(host: nil, profiles: [Profile(name: "Fake", host: "fake.example")])
             let engine = AppEngine(
                 passwords: PasswordStore(items: MemorySecrets()), control: control,
-                settings: AppSettings(store: MemorySettingsStore()))
+                settings: AppSettings(store: MemorySettingsStore()), repositoryFetch: AppEngine.noRepository)
             control.host = engine
             return try engine.connect("Fake").map { Context(engine: engine, game: $0) }
         }

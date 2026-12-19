@@ -171,6 +171,8 @@ release) becomes a skill of its own, added to this list.
     save is `current/Copied profile (settings only).xml`, beside the items `url`, `port`, `ssl_tsl`, `login` and
     `description`. The secrets and sign-ins no export, import or copy takes, at the top of the folder: `password`,
     `irc_password`, `encryption_key`, `reconnect` and the folder `passwords/`.
+  - Mudlet's package repository index, `mpkg.packages.json` in the profile's folder `mudlet/profiles/<name>/`
+    (`PackageRepository.indexFileName`), where desktop's Package Manager and the mpkg package keep it, as Android.
   - `UserDefaults` "consoleZoom:" + a profile's name in lower case + ":" + a script console's name, both encoded as
     Java's `URLEncoder` does: the text size the player pinched that console to and its scripts' size, as
     "chosen,scripts" (`ConsoleZooms`), as Android's preference of that name.

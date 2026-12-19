@@ -126,11 +126,22 @@ final class GameSession: IFrontend {
     /// The windows, button bars and commands the profile's scripts made, which the game screen draws
     let scriptWindows: ScriptWindowsSession
 
+    /// The profile's packages, which this frontend gives the engine's answers, for the package manager
+    let packages: PackageManager
+
+    /// Mudlet's package repository as the profile's package manager shows it, its index kept in the profile's folder
+    let repository: PackageRepositoryBrowser<UIImage>
+
+    /// Where a package file is put for the engine to read, each in a folder of its own, gone once the engine has
+    /// answered: the caches' `packages`, as Android's
+    static var packageDownloads: URL { URL.cachesDirectory.appending(path: "packages", directoryHint: .isDirectory) }
+
     /// app is the app's settings, which this game's own fall back on until Mudlet gives them, and which it is given as
     /// it loads if it was added in the app
     init(
         name: String, engine: any IEngine, app: AppSettings, openGames: OpenGames? = nil,
-        notifications: (any GameNotificationPosting)? = nil, autoReconnect: @escaping () -> Bool = { false }
+        notifications: (any GameNotificationPosting)? = nil, autoReconnect: @escaping () -> Bool = { false },
+        repositoryFetch: @escaping RepositoryFetch = PackageRepository.https
     ) {
         self.name = name
         self.engine = engine
@@ -146,6 +157,12 @@ final class GameSession: IFrontend {
         mapperModel = AppMapModel(engine: engine, target: .mapper, profile: name)
         mapAutoDownload = MapAutoDownloader(profile: name, engine: engine, download: mapModel.download)
         scriptWindows = ScriptWindowsSession(engine: engine, profile: name)
+        let downloads = Self.packageDownloads
+        let packages = PackageManager(engine: engine) { PackageRepository.removeDownload($0, in: downloads) }
+        self.packages = packages
+        repository = PackageRepositoryBrowser(
+            profileFolder: ReportCollector.profilesFolder.appending(path: name, directoryHint: .isDirectory),
+            downloads: downloads, packages: packages, fetch: repositoryFetch, decode: { UIImage(data: $0) })
         playerExits = PlayerExits(
             roomInfo: { [engine] (room: Int) throws(EngineRefusal) -> RoomDetails in try engine.roomInfo(room) },
             onChange: { [weak self] in self?.roomExits = $0 })
@@ -510,8 +527,10 @@ final class GameSession: IFrontend {
     }
     func mapFile(_ file: MapFile) { mapModel.files.onMapFile(file) }
     func sounds(_ sounds: Sounds) { self.sounds = sounds }
-    func packagesChanged() {}
-    func packageInstalled(_ path: String, result: PackageInstallResult, error: String) {}
+    func packagesChanged() { packages.packagesChanged() }
+    func packageInstalled(_ path: String, result: PackageInstallResult, error: String) {
+        packages.packageInstalled(path, result: result, error: error)
+    }
     func errorConsoleEntry(_ entry: ErrorConsoleEntry) { errors.entryAdded(entry) }
     func errorConsoleCleared() { errors.cleared() }
     func secureOffer(_ offered: Bool) { secureOffered = offered }
