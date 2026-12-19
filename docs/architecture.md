@@ -628,9 +628,6 @@ assertive one's at once.
   one runs. Android's Share is not ported: the mover saves to any file provider. The download by itself
   (`MapAutoDownload`) and the game screen's notice of it wait for the profile's session, which keeps whether a
   profile has decided its offer.
-  `AppMapModel` with target `.mapper` is the mapper window's map, which `ScriptMapView` draws where the game screen
-  places the window (in a corner with its panel on request, as a page of the dock, or under its panel), asking the
-  engine to draw it at the scale shown (`setMapScale`), its rooms laid out in points.
 - `MudletCoreTesting`'s `FakeMap` is a map of rooms, exits and areas, with the player's room, and `FakeMapSession`
   answers the engine's map calls from it, as Mudlet would closely enough for tests and previews: the shortest walk
   through no locked room or exit, `findRooms`' order, the edits, and the app's map (`setAppMapSize`, `appMap`) drawn

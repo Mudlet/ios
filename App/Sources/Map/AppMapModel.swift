@@ -80,8 +80,9 @@ final class AppMapModel {
             path: "_" + name, directoryHint: .isDirectory)
     }
 
-    /// A frame from IFrontend.appMap. Shown once decoded, with its view, so the picture and the moves drawn over it are
-    /// always of one frame; a frame that comes while another decodes replaces it.
+    /// A frame from IFrontend.appMap, or IFrontend.map for the mapper window. Shown once decoded, with its view, so the
+    /// picture and the moves drawn over it are always of one frame; a frame that comes while another decodes replaces
+    /// it.
     func onFrame(_ frame: MapFrame?) {
         latest = frame
         decoded += 1
@@ -116,18 +117,16 @@ final class AppMapModel {
     /// sharp as it is shown there, with its rooms laid out in points, as the app's map's are.
     func ask(size: CGSize, scale: CGFloat) {
         let wanted: Size
-        let within: Double
+        let within = min(max(Double(scale), 1), EngineLimits.maxAppMapScale)
         if target == .mapper {
             let fit = MapFit(
                 frameW: windowSize.width, frameH: windowSize.height, box: PxRect(0, 0, size.width, size.height))
             if fit.scale <= 0 { return }
-            within = min(max(Double(scale), 1), EngineLimits.maxAppMapScale)
-            // In hundredths, down, so a box a fraction of a point larger asks for no new map; kept as the size asked for
+            // In hundredths, down, so a box a fraction of a point larger asks for no new map; kept as the size asked
             let render = min(max((fit.scale * Double(scale) * 100).rounded(.down) / 100, 1), EngineLimits.maxMapScale)
             wanted = Size(width: Int(render * 100), height: 0)
         } else {
             wanted = Size(width: Int(size.width.rounded(.down)), height: Int(size.height.rounded(.down)))
-            within = min(max(Double(scale), 1), EngineLimits.maxAppMapScale)
         }
         if let asked, asked.size == wanted, asked.scale == within { return }
         // A refused size is asked for again the next time the view asks, as the engine took none
