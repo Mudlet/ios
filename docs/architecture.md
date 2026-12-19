@@ -930,3 +930,10 @@ changes: `AppSettings` for "New games" and the app's own pages, `ProfileSettings
 list's navigation bar opens `SettingsView` with the app's values; nothing opens a game's pages yet, and nothing reads
 the app's values yet: the game screen does not follow them, and no game added in the app is given the "New games" ones
 (`ProfileSettings.loaded`).
+
+`settingsScreen` always presents `SettingsView` as a full-screen cover, never on the caller's stack: the profile list is
+a split view's sidebar, whose size class is not the window's, and an iPad sheet is a compact form sheet. Inside, the
+view follows its own width: a stack of its own at compact width, a sidebar beside the page at regular width, Close
+(and Escape) on whatever is on screen. `SettingsNavigation` keeps the page chosen across a change of width, and the
+search is the view's, so resizing a window does not start the settings again. A typed field that is not kept says so
+as the focus leaves it, once, not when its row scrolls off (`SettingsTyped.announcesNotKept`).

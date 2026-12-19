@@ -71,4 +71,26 @@ import Testing
         #expect(
             SettingsTyped.spokenValue("", refusal: "A whole number from 0 to 100") == "A whole number from 0 to 100")
     }
+
+    @Test func aRefusedFieldSaysSoOnlyAsTheFocusLeaves() {
+        #expect(SettingsTyped.announcesNotKept(.unfocused, draft: "a/b", announced: nil))
+        #expect(SettingsTyped.announcesNotKept(.submitted, draft: "a/b", announced: nil))
+        #expect(!SettingsTyped.announcesNotKept(.gone, draft: "a/b", announced: nil), "scrolled off")
+        #expect(!SettingsTyped.announcesNotKept(.unfocused, draft: "a/b", announced: "a/b"), "said on return")
+        #expect(SettingsTyped.announcesNotKept(.unfocused, draft: "c/d", announced: "a/b"))
+    }
+
+    @Test func thePageChosenOutlivesAChangeOfWidth() {
+        let first = SettingsDestination(section: "new", page: .display)
+        let found = SettingsDestination(section: "app", page: .appearance, highlight: "textSizeSp")
+        var navigation = SettingsNavigation()
+        #expect(navigation.selection(default: first) == first)
+        #expect(navigation.path.isEmpty, "regular width's first page, not pushed for compact")
+        navigation.select(found)
+        #expect(navigation.path == [found], "pushed when narrowed")
+        navigation.path.append(first)
+        #expect(navigation.selection(default: nil) == first, "the page on top, chosen when widened")
+        navigation.select(nil)
+        #expect(navigation.path.isEmpty)
+    }
 }

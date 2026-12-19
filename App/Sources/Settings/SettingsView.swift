@@ -3,20 +3,20 @@ import SwiftUI
 
 /// The settings: each open game's pages, then those of what games added in the app start with ("New games"), then
 /// the app's own. A search lists every row it finds with where it lives: a switch turns where it is found, any other
-/// opens its page at it. Command-F goes to the search. At compact width it is meant to be pushed on a
-/// `NavigationStack`; at regular width the pages are a sidebar beside the page chosen, and `close`, if given, puts it
-/// away. `settingsScreen` presents it either way.
+/// opens its page at it. Command-F goes to the search. At compact width the pages are pushed on a stack of its own; at
+/// regular width they are a sidebar beside the page chosen. The page chosen and the search outlive a change of width.
+/// `close`, in a toolbar whatever the width, and Escape put it away. `settingsScreen` presents it.
 struct SettingsView: View {
     let settings: AppSettings
     let games: [ProfileSettings]
-    let close: (() -> Void)?
+    let close: () -> Void
 
     @Environment(\.horizontalSizeClass) private var sizeClass
     @State private var query = ""
-    @State private var selection: SettingsDestination?
+    @State private var navigation = SettingsNavigation()
     @FocusState private var searchFocused: Bool
 
-    init(settings: AppSettings, games: [ProfileSettings] = [], close: (() -> Void)? = nil) {
+    init(settings: AppSettings, games: [ProfileSettings] = [], close: @escaping () -> Void) {
         self.settings = settings
         self.games = games
         self.close = close
@@ -25,37 +25,49 @@ struct SettingsView: View {
     var body: some View {
         if sizeClass == .regular {
             NavigationSplitView {
-                pages(selection: $selection)
-                    .toolbar {
-                        ToolbarItem(placement: .cancellationAction) {
-                            if let close = close {
-                                Button(action: close) {
-                                    Text(.close)
-                                }
-                                .keyboardShortcut(.cancelAction)
-                            }
-                        }
-                    }
+                pages(selection: selection)
             } detail: {
                 NavigationStack {
-                    if let selection = selection {
-                        page(selection)
-                            .id(selection)
+                    Group {
+                        if let shown = navigation.selection(default: firstPage) {
+                            page(shown)
+                                .id(shown)
+                        }
                     }
-                }
-            }
-            .onAppear {
-                if selection == nil {
-                    selection = sections.first.flatMap { section in
-                        section.pages.first.map { SettingsDestination(section: section.id, page: $0) }
-                    }
+                    // On the detail, always on screen, where the sidebar may be hidden
+                    .toolbar { closeItem }
                 }
             }
         } else {
-            pages(selection: nil)
-                .navigationDestination(for: SettingsDestination.self) { destination in
-                    page(destination)
-                }
+            NavigationStack(path: $navigation.path) {
+                pages(selection: nil)
+                    .toolbar { closeItem }
+                    .navigationDestination(for: SettingsDestination.self) { destination in
+                        page(destination)
+                            .toolbar { closeItem }
+                    }
+            }
+        }
+    }
+
+    private var closeItem: some ToolbarContent {
+        ToolbarItem(placement: .topBarTrailing) {
+            Button(action: close) {
+                Text(.close)
+            }
+            .keyboardShortcut(.cancelAction)
+        }
+    }
+
+    private var selection: Binding<SettingsDestination?> {
+        Binding(
+            get: { navigation.selection(default: firstPage) },
+            set: { navigation.select($0) })
+    }
+
+    private var firstPage: SettingsDestination? {
+        sections.first.flatMap { section in
+            section.pages.first.map { SettingsDestination(section: section.id, page: $0) }
         }
     }
 
@@ -107,10 +119,25 @@ struct SettingsView: View {
 }
 
 /// A page of a section, and the row on it a search found, if one did.
-private struct SettingsDestination: Hashable {
+struct SettingsDestination: Hashable {
     let section: String
     let page: SettingsPage
     var highlight: String?
+}
+
+/// Where the settings are, kept whatever the width: the pages pushed at compact width, the last of them the page
+/// chosen beside the sidebar at regular width. With none pushed, regular width shows its first page without pushing
+/// it, so that narrowing the window shows the list.
+struct SettingsNavigation: Equatable {
+    var path: [SettingsDestination] = []
+
+    func selection(default first: SettingsDestination?) -> SettingsDestination? {
+        path.last ?? first
+    }
+
+    mutating func select(_ destination: SettingsDestination?) {
+        path = destination.map { [$0] } ?? []
+    }
 }
 
 /// A section of the list of pages: a game's pages, or, for the app's values, those of "New games" (`forGame`) or of
@@ -256,35 +283,15 @@ private struct ResultRow: View {
 }
 
 extension View {
-    /// Opens the settings while `isPresented`: pushed on the `NavigationStack` this is in at compact width, or over the
-    /// whole screen at regular width, where they have a sidebar of their own, which a pushed split view cannot.
+    /// Opens the settings over the whole screen while `isPresented`, whatever the width: they adapt to it inside, and
+    /// a size class change neither closes them nor starts them again. Not a sheet, whose iPad form sheet is compact.
     func settingsScreen(isPresented: Binding<Bool>, settings: AppSettings) -> some View {
-        modifier(SettingsPresentation(isPresented: isPresented, settings: settings))
-    }
-}
-
-private struct SettingsPresentation: ViewModifier {
-    @Binding var isPresented: Bool
-    let settings: AppSettings
-
-    @Environment(\.horizontalSizeClass) private var sizeClass
-
-    func body(content: Content) -> some View {
-        let split = sizeClass == .regular
-        content
-            .navigationDestination(
-                isPresented: Binding(get: { isPresented && !split }, set: { isPresented = $0 })
-            ) {
-                SettingsView(settings: settings)
-            }
-            .fullScreenCover(isPresented: Binding(get: { isPresented && split }, set: { isPresented = $0 })) {
-                SettingsView(settings: settings, close: { isPresented = false })
-            }
+        fullScreenCover(isPresented: isPresented) {
+            SettingsView(settings: settings, close: { isPresented.wrappedValue = false })
+        }
     }
 }
 
 #Preview {
-    NavigationStack {
-        SettingsView(settings: AppSettings(store: MemorySettingsStore()))
-    }
+    SettingsView(settings: AppSettings(store: MemorySettingsStore()), close: {})
 }

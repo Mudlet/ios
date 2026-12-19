@@ -320,6 +320,7 @@ private struct TypedNumberRow: View {
     let refused: @MainActor (EngineRefusal) -> Void
 
     @State private var draft = ""
+    @State private var announced: String?
     @FocusState private var focused: Bool
 
     init(
@@ -349,7 +350,7 @@ private struct TypedNumberRow: View {
             .autocorrectionDisabled()
             .submitLabel(.done)
             .focused($focused)
-            .onSubmit(done)
+            .onSubmit { done(.submitted) }
             .accessibilityValue(Text(verbatim: SettingsTyped.spokenValue(draft, refusal: isRefused ? refusal : nil)))
             .accessibilityFocused(focus, equals: row.id)
             if isRefused {
@@ -368,10 +369,12 @@ private struct TypedNumberRow: View {
             }
         }
         .onAppear { draft = String(stored) }
-        .onDisappear(perform: done)
+        .onDisappear { done(.gone) }
         .onChange(of: focused) { _, now in
-            if !now {
-                done()
+            if now {
+                announced = nil
+            } else {
+                done(.unfocused)
             }
         }
         .onChange(of: stored) { _, new in
@@ -381,15 +384,18 @@ private struct TypedNumberRow: View {
         }
     }
 
-    private func done() {
+    private func done(_ exit: FieldExit) {
         let stored = owner.value(setting)
         guard let value = SettingsTyped.wholeNumber(draft, in: range) else {
+            if SettingsTyped.announcesNotKept(exit, draft: draft, announced: announced) {
+                AccessibilityNotification.Announcement(
+                    String(
+                        localized: LocalizedStringResource.settingsWholeNumberKept(
+                            range.lowerBound, range.upperBound, stored))
+                ).post()
+            }
+            announced = draft
             draft = String(stored)
-            AccessibilityNotification.Announcement(
-                String(
-                    localized: LocalizedStringResource.settingsWholeNumberKept(
-                        range.lowerBound, range.upperBound, stored))
-            ).post()
             return
         }
         if value != stored && !SettingsBinding.change(setting, to: value, of: owner, refused: refused) {
@@ -410,6 +416,7 @@ private struct TypedTextRow: View {
     let refused: @MainActor (EngineRefusal) -> Void
 
     @State private var draft = ""
+    @State private var announced: String?
     @FocusState private var focused: Bool
 
     init(
@@ -439,7 +446,7 @@ private struct TypedTextRow: View {
                 .textInputAutocapitalization(.never)
                 .submitLabel(.done)
                 .focused($focused)
-                .onSubmit(done)
+                .onSubmit { done(.submitted) }
                 .accessibilityValue(
                     Text(verbatim: SettingsTyped.spokenValue(draft, refusal: nameRefused ? refusal : nil))
                 )
@@ -465,10 +472,12 @@ private struct TypedTextRow: View {
             }
         }
         .onAppear { draft = stored }
-        .onDisappear(perform: done)
+        .onDisappear { done(.gone) }
         .onChange(of: focused) { _, now in
-            if !now {
-                done()
+            if now {
+                announced = nil
+            } else {
+                done(.unfocused)
             }
         }
         .onChange(of: stored) { _, new in
@@ -486,11 +495,14 @@ private struct TypedTextRow: View {
         rules == .logFileName && logFileNameRefused(text)
     }
 
-    private func done() {
+    private func done(_ exit: FieldExit) {
         if isRefused(draft) {
-            AccessibilityNotification.Announcement(
-                String(localized: LocalizedStringResource.settingsLogFileNameNotKept)
-            ).post()
+            if SettingsTyped.announcesNotKept(exit, draft: draft, announced: announced) {
+                AccessibilityNotification.Announcement(
+                    String(localized: LocalizedStringResource.settingsLogFileNameNotKept)
+                ).post()
+            }
+            announced = draft
             return
         }
         guard draft != owner.value(setting) else { return }
@@ -595,9 +607,23 @@ enum SettingsTyped {
         Int(text.trimmingCharacters(in: .whitespaces)).flatMap { range.contains($0) ? $0 : nil }
     }
 
+    /// Whether leaving a field with `draft`, which is not kept, says so: not when the row only scrolls off or its page
+    /// closes, and not again for the draft it was said for, as a return also takes the focus away.
+    static func announcesNotKept(_ exit: FieldExit, draft: String, announced: String?) -> Bool {
+        exit != .gone && draft != announced
+    }
+
     /// The field's text, then why it is not kept while it is not.
     static func spokenValue(_ text: String, refusal: String?) -> String {
         guard let refusal = refusal else { return text }
         return text.isEmpty ? refusal : text + ", " + refusal
     }
+}
+
+/// How a typed field was left: return pressed, the focus gone elsewhere, or the row gone from the screen, which in a
+/// `Form` is also scrolling it off.
+enum FieldExit {
+    case submitted
+    case unfocused
+    case gone
 }
