@@ -125,7 +125,7 @@ public struct StoredProfiles: Sendable, Hashable {
     /// Read from profilesDir, the engine's `profiles` folder; nil if it, or a profile's host, login or secret, is
     /// unreadable. The proxy is each of a profile's saved files' (`current/*.xml`), as an older one may be loaded. A
     /// missing folder holds no profiles, unless the engine lists one: then its profiles are elsewhere, and nil.
-    public static func read(_ profilesDir: URL, engineListsProfiles: Bool = false) -> StoredProfiles? {
+    public static func read(_ profilesDir: URL, engineListsProfiles: Bool) -> StoredProfiles? {
         let files = FileManager.default
         if !files.fileExists(atPath: profilesDir.path) {
             return engineListsProfiles ? nil : StoredProfiles(names: [], hosts: [], logins: [])
@@ -266,7 +266,8 @@ public func newestLines(_ lines: some Sequence<String>, keeping count: Int) -> [
     return Array(kept.suffix(count))
 }
 
-/// A report's header and its whole text, each redacted once: a placeholder holds a word a secret may be
+/// A report's header and its whole text, each redacted from the raw header once: redacting them again would take a
+/// profile named as a placeholder's word, such as "profile", out of the placeholder
 public func redactedReport(header: [String], log: [String]?, redactor: Redactor) -> (header: [String], text: String) {
     (header.map(redactor.redact), composeReport(header: header, log: log, redactor: redactor))
 }
@@ -319,5 +320,5 @@ public let issuesUrl = "https://github.com/Mudlet/ios/issues/new"
 public let maxReportChars = 60_000
 
 private let logHeading = "Log (newest last):"
-public let logWithheld = "Log: left out, as a saved password or a profile's name, game address or login could not be read to take it out of the log."
+public let logWithheld = "Log: left out, as a saved password or a profile's name, game address, login or proxy could not be read to take it out of the log."
 

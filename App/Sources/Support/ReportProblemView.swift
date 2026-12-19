@@ -106,7 +106,7 @@ struct EngineKnows: Sendable {
     let proxies: [Proxy]?
 
     /// No engine, as in a preview: nothing to take out
-    static let none = EngineKnows(profiles: [], proxies: [])
+    static let noEngine = EngineKnows(profiles: [], proxies: [])
 }
 
 /// Collects a report on this device, off the main thread: the versions, the device and this run's log, which is the
@@ -121,7 +121,7 @@ enum ReportCollector {
 
     @MainActor
     static func engineKnows(_ engine: AppEngine?) -> EngineKnows {
-        guard let engine else { return .none }
+        guard let engine else { return .noEngine }
         var proxies: [Proxy] = []
         for game in engine.games {
             do {
@@ -134,9 +134,9 @@ enum ReportCollector {
         return EngineKnows(profiles: engine.profiles, proxies: proxies)
     }
 
-    /// A secret that could not be read leaves the log out: a proxy, a password, or the engine's profile folders,
-    /// missing at folder among them while the engine lists a profile (`StoredProfiles.read`).
     // The reads and the redaction are detached, so they are off the caller's actor whatever the concurrency settings
+    /// A secret that could not be read leaves the log out: a proxy, a password, or the engine's profile folders, which
+    /// count as unreadable when folder is missing while the engine lists a profile (`StoredProfiles.read`).
     static func collect(_ engine: EngineKnows, folder: URL = profilesFolder) async -> CollectedReport {
         let now = Date()
         // StoreKit may wait on the App Store's servers, so the secrets and the log are read meanwhile

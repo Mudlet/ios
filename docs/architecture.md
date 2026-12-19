@@ -821,7 +821,7 @@ ported from Android's `data/ProfileArchive.kt` and `data/ProfileFolderCopy.kt`:
   of the header and of this run's log, its newest 3000 entries of the last hour, which `OSLogStore` gives for the
   app's own process alone, the engine's lines among them. Where a secret could not be read, or the profile folders are
   missing while the engine lists a profile, the log is left out, and why goes to the app's log. Mudlet's own
-  credential store (`mudlet/credentials/`), which the engine encrypts, is not read.
+  credential store (`mudlet/credentials/`), which the engine encrypts, is not read: Mudlet logs nothing it holds.
 
 ## The app
 

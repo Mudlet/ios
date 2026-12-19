@@ -90,7 +90,7 @@ struct ReportProblemTests {
         let listed = await ReportCollector.collect(
             EngineKnows(profiles: [Profile(name: "Zq9Realm", host: "zq9.example")], proxies: []), folder: missing)
         #expect(listed.text.contains(logWithheld))
-        let none = await ReportCollector.collect(.none, folder: missing)
+        let none = await ReportCollector.collect(.noEngine, folder: missing)
         #expect(!none.text.contains(logWithheld), "no profiles yet, so no folders")
     }
 

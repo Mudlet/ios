@@ -80,7 +80,7 @@ struct ProblemReportTests {
         let profiles = files.temporaryDirectory.appendingPathComponent("profiles-\(UUID().uuidString)")
         try files.createDirectory(at: profiles, withIntermediateDirectories: true)
         defer { try? files.removeItem(at: profiles) }
-        #expect(StoredProfiles.read(profiles.appendingPathComponent("none"))?.names == [])
+        #expect(StoredProfiles.read(profiles.appendingPathComponent("none"), engineListsProfiles: false)?.names == [])
         #expect(
             StoredProfiles.read(profiles.appendingPathComponent("none"), engineListsProfiles: true) == nil,
             "the engine's profiles are elsewhere, so what they hold could not be taken out")
@@ -89,12 +89,12 @@ struct ProblemReportTests {
         try item("Heroine").write(to: profiles.appendingPathComponent("Dark Realm/login"))
         try files.createDirectory(at: profiles.appendingPathComponent("Bare"), withIntermediateDirectories: false)
         try Data("[]".utf8).write(to: profiles.appendingPathComponent("profile-order.json"))
-        let read = try #require(StoredProfiles.read(profiles))
+        let read = try #require(StoredProfiles.read(profiles, engineListsProfiles: false))
         #expect(Set(read.names) == ["Dark Realm", "Bare"])
         #expect(Set(read.hosts) == ["realm.example.org", ""])
         #expect(Set(read.logins) == ["Heroine", ""])
         try Data([0, 0]).write(to: profiles.appendingPathComponent("Bare/url"))
-        #expect(StoredProfiles.read(profiles) == nil, "an unreadable host withholds the log")
+        #expect(StoredProfiles.read(profiles, engineListsProfiles: false) == nil, "an unreadable host withholds the log")
     }
 
     @Test func readsEachProfilesProxyAndTheSecretsAnEarlierMudletLeftInItsFolder() throws {
@@ -108,12 +108,12 @@ struct ProblemReportTests {
         try Data("not xml".utf8).write(to: current.appendingPathComponent("broken.xml"))
         try item("hunter2").write(to: profiles.appendingPathComponent("Dark Realm/password"))
         try item("irc-secret").write(to: profiles.appendingPathComponent("Dark Realm/irc_password"))
-        let read = try #require(StoredProfiles.read(profiles))
+        let read = try #require(StoredProfiles.read(profiles, engineListsProfiles: false))
         #expect(Set(read.proxyLogins) == ["sock&user", "older-user"])
         #expect(read.proxyHosts == ["proxy.example.net"])
         #expect(Set(read.passwords) == ["hunter2", "irc-secret"])
         try Data([0, 0]).write(to: profiles.appendingPathComponent("Dark Realm/password"))
-        #expect(StoredProfiles.read(profiles) == nil, "an unreadable password withholds the log")
+        #expect(StoredProfiles.read(profiles, engineListsProfiles: false) == nil, "an unreadable password withholds the log")
     }
 
     @Test func takesTheProxyPasswordAnOlderMudletSavedInTheFile_andWithholdsTheLogWhereAFileCannotBeRead() throws {
@@ -124,12 +124,12 @@ struct ProblemReportTests {
         defer { try? files.removeItem(at: profiles) }
         try hostFile(proxyUser: "user", proxyHost: "proxy.example.net", proxyPassword: "pr&amp;xy-pw")
             .write(to: current.appendingPathComponent("1.xml"))
-        #expect(try #require(StoredProfiles.read(profiles)).passwords == ["pr&xy-pw"])
+        #expect(try #require(StoredProfiles.read(profiles, engineListsProfiles: false)).passwords == ["pr&xy-pw"])
         try Data().write(to: current.appendingPathComponent("empty.xml"))
-        #expect(StoredProfiles.read(profiles) != nil, "an empty save is a broken one, which holds nothing to take out")
+        #expect(StoredProfiles.read(profiles, engineListsProfiles: false) != nil, "an empty save is a broken one, which holds nothing to take out")
         // A save that cannot be read, which a folder of a save's name stands for wherever a file's permissions do not
         try files.createDirectory(at: current.appendingPathComponent("2.xml"), withIntermediateDirectories: false)
-        #expect(StoredProfiles.read(profiles) == nil, "its proxy could not be taken out of the log")
+        #expect(StoredProfiles.read(profiles, engineListsProfiles: false) == nil, "its proxy could not be taken out of the log")
     }
 
     @Test func aSavesHostTagIsReadWholeHoweverTheFileComesInChunks() throws {
@@ -183,6 +183,7 @@ struct ProblemReportTests {
         #expect(newestLines((1...10).lazy.map(String.init), keeping: 3) == ["8", "9", "10"])
         #expect(newestLines((1...2).lazy.map(String.init), keeping: 3) == ["1", "2"])
         #expect(newestLines(EmptyCollection<String>(), keeping: 3).isEmpty)
+        #expect(newestLines(["a"], keeping: 0).isEmpty)
     }
 
     @Test func keepsTheNewestLinesThatFitAndSaysHowManyAreLeftOut() {
