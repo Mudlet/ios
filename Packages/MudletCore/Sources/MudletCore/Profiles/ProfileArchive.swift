@@ -428,14 +428,25 @@ public enum ProfileArchive {
     /// The moment a zip's wall clock, as ZIPFoundation reads it, was in timeZone: by the zone's own calendar, as the
     /// offset at the wall clock read as UTC is another moment's, an hour out by a change of the clocks. The hour the
     /// clocks go back holds each wall clock twice, and the first is taken, as a DOS time cannot say which it was for
-    /// desktop's unzip and Android's either.
+    /// desktop's unzip and Android's either; one in the hour they skip is the moment of the change.
     static func moment(_ wallClock: Date, _ timeZone: TimeZone) -> Date {
         var utc = Calendar(identifier: .gregorian)
         utc.timeZone = TimeZone(identifier: "UTC") ?? .gmt
         var local = Calendar(identifier: .gregorian)
         local.timeZone = timeZone
-        let parts = utc.dateComponents([.year, .month, .day, .hour, .minute, .second], from: wallClock)
-        return local.date(from: parts) ?? wallClock - TimeInterval(timeZone.secondsFromGMT(for: wallClock))
+        let fields: Set<Calendar.Component> = [.year, .month, .day, .hour, .minute, .second]
+        let parts = utc.dateComponents(fields, from: wallClock)
+        guard let moment = local.date(from: parts) else {
+            return wallClock - TimeInterval(timeZone.secondsFromGMT(for: wallClock))
+        }
+        // A wall clock in the hour the clocks skip, from a zip made where they did not, is the change itself: the
+        // calendar's hour later would pass the times just after it
+        if local.dateComponents(fields, from: moment) != parts,
+            let change = timeZone.nextDaylightSavingTimeTransition(after: moment - 2 * 3600), change <= moment
+        {
+            return change
+        }
+        return moment
     }
 
     static func modified(_ url: URL) throws -> Date {
