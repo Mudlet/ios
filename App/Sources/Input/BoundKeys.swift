@@ -117,7 +117,8 @@ private final class BoundKeysController: UIViewController {
     }
 
     // Each way of pressing the key that `HardwareKeys.caretKeyMatches` takes for it, as a key command matches its flags
-    // exactly: Tab with or without Option (Shift makes it Qt's Backtab), Control+Tab likewise, F6 alone
+    // exactly: Tab with or without Option (Shift makes it Qt's Backtab; Command+Tab is iPadOS's app switcher),
+    // Control+Tab likewise, F6 alone
     private static func caretKeyCommands(_ caretKey: CaretKey) -> [UIKeyCommand] {
         let ways: [(String, UIKeyModifierFlags)] =
             switch caretKey {

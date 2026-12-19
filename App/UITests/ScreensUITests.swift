@@ -67,6 +67,9 @@ final class ScreensUITests: UITestCase {
     // Desktop's caret key, Tab for this game: from the input line to the text, and a key that types back again
     @MainActor
     func testTheCaretKeyGoesToTheTextAndAKeyThatTypesBackToTheInputLine() throws {
+        // An iPhone moves no keyboard focus to a view without Full Keyboard Access, and the caret then gives the keys
+        // straight back to the input line
+        try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .pad, "an iPad's keyboard focus")
         let app = launch(["-uiTestScreen", "gameCaretTab"])
         let field = app.textFields["Command"]
         XCTAssertTrue(field.waitForExistence(timeout: 30))

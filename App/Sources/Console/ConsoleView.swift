@@ -10,10 +10,12 @@ import SwiftUI
 /// the setting, as Android's `pinchToZoom` does. The engine is told the columns and rows that fit
 /// (`setScreenSize`, which a game that asks hears as NAWS) once they have held for a moment.
 ///
-/// With `caret`, desktop Mudlet's caret mode, a hardware keyboard's focus is on one line, the last at first, which
-/// VoiceOver reads and a frame marks: Up and Down move it a line, Page Up and Page Down a screen, Control with Home or
-/// End, or Command with an arrow, to the first or the last (`HardwareKeys.caretTarget`). A key that types goes to
-/// `onCaretLeft`, for the input line, as does nil when there is no line or the focus went elsewhere, where it stays.
+/// With `caret`, desktop Mudlet's caret mode, a hardware keyboard's focus is on one line, the last until it moves,
+/// which VoiceOver reads and a frame marks: Up and Down move it a line, Page Up and Page Down a screen less a line,
+/// Control with Home or End, or Command with Up or Down, to the first or the last (`HardwareKeys.caretTarget`).
+/// `onCaretLeft` gets a key that types, which goes to the input line; an empty string for Esc, as Android's Back, or
+/// for a device that gives the text no keyboard focus; and nil when there is no line or the focus went elsewhere, where
+/// it stays.
 struct ConsoleView: View {
     let game: GameSession
     @Binding var atBottom: Bool
@@ -36,7 +38,7 @@ struct ConsoleView: View {
     @State private var scroll = ScrollPosition()
     @State private var wheel = ConsoleWheel()
     @State private var wheelRoom: WheelRoom?
-    // The caret's line by its id; nil for the last, as lines come
+    // The caret's line by its id once it moves; nil for the last, which new lines carry it to
     @State private var caretAt: Int?
     @FocusState private var caretFocused: Bool
     @AccessibilityFocusState private var readLine: Int?
@@ -81,13 +83,21 @@ struct ConsoleView: View {
             .focused($caretFocused)
             .onKeyPress(phases: [.down, .repeat]) { press in caretKey(press, proxy) }
             .onChange(of: caret, initial: true) { startCaret(proxy) }
+            // The focus asked for once the console is focusable, after the update that made it so. Without Full
+            // Keyboard Access an iPhone gives keyboard focus to a text field only, never to a view: the keys, which
+            // would reach nothing here, go back to the input line. A task of the caret's, so one that ends is
+            // cancelled, rather than one that would read the caret as it was.
+            .task(id: caret) {
+                guard caret, !caretLines.isEmpty else { return }
+                caretFocused = true
+                guard (try? await Task.sleep(for: .milliseconds(250))) != nil, !caretFocused else { return }
+                onCaretLeft("")
+            }
+            .onChange(of: caretLine) {
+                if caret, let caretLine { follow(caretLine, proxy) }
+            }
             .onChange(of: caretFocused) { wasFocused, focused in
-                guard caret, wasFocused, !focused else { return }
-                // A frame on: the focus may only be passing, as the caret's line scrolls in
-                Task {
-                    await Task.yield()
-                    if caret && !caretFocused { onCaretLeft(nil) }
-                }
+                if caret && wasFocused && !focused { onCaretLeft(nil) }
             }
             .onScrollGeometryChange(for: Bool.self) { geometry in
                 // Text that fits the view is all at the bottom, wherever the offset puts it: on a short console the
@@ -144,7 +154,7 @@ struct ConsoleView: View {
                             }
                         }
                         .buttonStyle(SeeThroughButtonStyle())
-                        // The caret's own, while it has the keys
+                        // ⌘↓ moves the caret to the last line while it has the keys
                         .keyboardShortcut(caret ? nil : KeyboardShortcut(.downArrow, modifiers: .command))
                     }
                 }
@@ -170,9 +180,11 @@ struct ConsoleView: View {
         game.lines.map(\.id) + (game.tailLine.map { [$0.id] } ?? [])
     }
 
-    /// The caret's line, the last while it has not moved, or one the oldest dropped
+    /// The caret's line: the last while it has not moved, and once its own is dropped the next one kept after it, the
+    /// oldest when the buffer's top goes
     private var caretLine: Int? {
-        caretAt.flatMap { at in caretLines.contains(at) ? at : nil } ?? caretLines.last
+        let lines = caretLines
+        return caretAt.flatMap { at in lines.first { $0 >= at } } ?? lines.last
     }
 
     private func startCaret(_ proxy: ScrollViewProxy) {
@@ -186,12 +198,10 @@ struct ConsoleView: View {
             onCaretLeft(nil)
             return
         }
-        caretFocused = true
-        moveCaret(to: last, proxy)
+        follow(last, proxy)
     }
 
-    private func moveCaret(to line: Int, _ proxy: ScrollViewProxy) {
-        caretAt = line
+    private func follow(_ line: Int, _ proxy: ScrollViewProxy) {
         proxy.scrollTo(line)
         readLine = line
     }
@@ -213,10 +223,14 @@ struct ConsoleView: View {
             let lines = caretLines
             guard let line = caretLine, let from = lines.firstIndex(of: line),
                 let to = HardwareKeys.caretTarget(
-                    step, held: held, from: from, page: max((screen?.rows ?? 2) - 1, 1), last: lines.count - 1)
+                    step, held: held, from: from, page: (screen?.rows ?? 2) - 1, last: lines.count - 1)
             else { return .ignored }
-            moveCaret(
-                to: lines[HardwareKeys.caretStop(from: from, to: to, last: lines.count - 1) { _ in false }], proxy)
+            // The last line is followed rather than pinned: the line still being written has no id that orders it
+            caretAt = to == lines.count - 1 ? nil : lines[to]
+            return .handled
+        }
+        if press.key == .escape {
+            onCaretLeft("")
             return .handled
         }
         guard press.phase == .down, HardwareKeys.typesFromCaret(held, press.characters) else { return .ignored }

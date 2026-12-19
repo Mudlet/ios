@@ -43,8 +43,8 @@
                         .environment(context.engine))
             },
             "gameCaretTab": { context in
-                // Logged in, once, as the host makes the screen again on each update, with Tab the game's caret key:
-                // read again, as the game read its settings as it loaded
+                // Logged in once only, as the host makes the screen again on each update; Tab made the caret key, and
+                // the settings read again, as the game read them as it loaded
                 if let fake = context.game.engine as? FakeEngine {
                     if fake.sent.isEmpty {
                         fake.send("Ann")

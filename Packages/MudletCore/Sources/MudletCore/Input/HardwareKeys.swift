@@ -151,18 +151,21 @@ public enum HardwareKeys {
         case up, down, pageUp, pageDown, home, end
     }
 
-    /// The line the console's caret moves to with `step` from `from`, of the lines 0 to `last`, before `caretStop` passes
-    /// over those not drawn: a line for an arrow, `page` lines for Page Up and Page Down, and the first or the last for
-    /// Control with Home or End, as on Android, or Command with an arrow, as on a Mac. Nil for a key it leaves alone.
+    /// The line the console's caret moves to with `step` from `from`, one of the lines 0 to `last`: a line for Up or
+    /// Down, `page` lines for Page Up and Page Down, and the first or the last for Control with Home or End, as on
+    /// Android, or Command with Up or Down, as on a Mac. Nil for Home or End alone, which do not move it. The app drops
+    /// deleted lines, so none is passed over; `caretStop` skips them, as Android's console must.
     public static func caretTarget(_ step: CaretStep, held: Held, from: Int, page: Int, last: Int) -> Int? {
-        switch step {
-        case .up: held.contains(.command) ? 0 : from - 1
-        case .down: held.contains(.command) ? last : from + 1
-        case .pageUp: from - max(page, 1)
-        case .pageDown: from + max(page, 1)
-        case .home: held.contains(.control) ? 0 : nil
-        case .end: held.contains(.control) ? last : nil
-        }
+        let to: Int? =
+            switch step {
+            case .up: held.contains(.command) ? 0 : from - 1
+            case .down: held.contains(.command) ? last : from + 1
+            case .pageUp: from - max(page, 1)
+            case .pageDown: from + max(page, 1)
+            case .home: held.contains(.control) ? 0 : nil
+            case .end: held.contains(.control) ? last : nil
+            }
+        return to.map { min(max($0, 0), max(last, 0)) }
     }
 
     /// The line the console's caret goes to from `from` towards `to`, of the lines 0 to `last`, passing over those

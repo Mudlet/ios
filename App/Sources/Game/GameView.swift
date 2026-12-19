@@ -361,7 +361,8 @@ struct GameView: View {
                     search: openSearch,
                     games: engine.openGames.names, showGames: navigation.showGames, switchTo: { switchTo($0) },
                     openScripts: { openScripts() }, openSettings: { settingsShown = true },
-                    covered: { cover.covered })
+                    covered: { cover.covered },
+                    caretKey: mapInFront ? .none : game.settings.value(AppSetting.caretKey))
         )
         .coverProbe(cover)
         .opensScriptWebPages(engine.webPages)
@@ -496,8 +497,8 @@ struct GameView: View {
         ConsoleColors.of(game.statuses["consoleColors"])
     }
 
-    /// The caret gives the keyboard back: to the input line, with what was typed if anything, or, for nil, to whatever
-    /// took the focus, a tapped field say, which keeps it
+    /// The caret gives the keyboard back: to the input line, with what was typed if anything, or, for nil, nowhere:
+    /// whatever has the focus keeps it (a tapped field, or the input line when there was no line to read)
     private func leaveCaret(_ typed: String?) {
         caret = false
         guard let typed else { return }

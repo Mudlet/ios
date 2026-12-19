@@ -966,8 +966,9 @@ main console's links", "A mouse on the text" and "Searching the game's text"):
 - `HardwareKeys` names a hardware keyboard's key as Qt does, so the profile's key bindings and `pressKey` see what a
   desktop player's keyboard gives: from the HID usage, modifier flags and character UIKit's `UIKey` has, Control as
   Control and Command as Meta, Option as Alt (no AltGr: UIKit does not tell the Options apart), a keypad key with the
-  keypad's bit, and Num Lock taken as on, as iOS reports none. It also matches desktop's caret key, moves the
-  console's caret past deleted lines, and says which keys go from the caret to the input line.
+  keypad's bit, and Num Lock taken as on, as iOS reports none. It also matches desktop's caret key, moves the console's
+  caret (`caretTarget`; iOS drops deleted lines, which `caretStop` would skip, as Android's console must), and says
+  which keys go from the caret to the input line.
 - `BoundKeyCommand` is the way back from `HardwareKeys.of`: a profile's binding as a key command names its key (the
   character it types, a letter in lower case, or a named key, with the modifier flags and the number pad's), and what
   the key types for `pressKey`; `all` leaves out the keys a main window shortcut takes.
@@ -1286,11 +1287,14 @@ its `IFrontend`, and keeps the passwords the engine does not (`PasswordStore`, i
   responder above the field. A key a main window shortcut takes (⌘R, ⌘D) stays the shortcut's, and a binding on
   Control+R takes it from the history, as Android's bindings come before its Control keys.
 - The game's caret key (`AppSetting.caretKey`: Tab, Control+Tab or F6) is a key command of its own on that controller,
-  before the bindings, as desktop's beats a binding on it, and before Tab's completion and the Game menu's Control+Tab.
-  It moves the keyboard's focus from the input line to the main console (`ConsoleView`'s caret) and back. There a frame
-  marks one line, which VoiceOver's focus follows, and the arrows, Page Up and Page Down, Control with Home or End, and
-  Command with an arrow move it (`HardwareKeys.caretTarget`); a key that types goes back to the input line and is
-  typed there (`InputLine.Request.typed`), as Android's `Console.kt` does; a binding on such a key runs instead.
+  before the bindings, as desktop's beats a binding on it, and before Tab's completion; the Game menu drops its
+  Control+Tab while that is the caret key, as a menu's key would beat it. It moves the keyboard's focus from the input
+  line to the main console (`ConsoleView`'s caret) and back. There a frame marks one line, the last until it moves,
+  which VoiceOver's focus follows, and Up and Down, Page Up and Page Down, Control with Home or End, and Command with Up
+  or Down move it (`HardwareKeys.caretTarget`); a key that types goes back to the input line and is typed there
+  (`InputLine.Request.typed`), as Android's `Console.kt` does, and Esc goes back, as Android's Back; a binding on such a
+  key runs instead. An iPhone gives the console no keyboard focus without Full Keyboard Access: the caret then goes back
+  to the input line at once.
 - The main console (`App/Sources/Console`, Android's `Console.kt` and `ConsoleLine.kt`) draws each line's runs in
   their colours and styles (`ConsoleRendering`, from `ConsoleText.spans`, a span that ends inside a character taking it
   whole) on the console's background colour (`ConsoleColors.of` status `consoleColors`), as Android's `AnsiText`; the

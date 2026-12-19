@@ -131,9 +131,11 @@ import Testing
         #expect(to(.end, [.control]) == 20)
         #expect(to(.up, [.command]) == 0, "a Mac's Command+Up")
         #expect(to(.down, [.command]) == 20)
-        #expect(to(.home) == nil, "Home alone is the console's own")
+        #expect(to(.home) == nil, "Home alone does not move it, as on Android")
         #expect(to(.end) == nil)
         #expect(HardwareKeys.caretTarget(.pageDown, held: [], from: 3, page: 0, last: 9) == 4, "a page is a line at least")
+        #expect(HardwareKeys.caretTarget(.up, held: [], from: 0, page: 4, last: 9) == 0, "up from the first: it stays")
+        #expect(HardwareKeys.caretTarget(.pageDown, held: [], from: 8, page: 4, last: 9) == 9, "a page past the end")
     }
 
     @Test func aPrintableKeyWithoutCtrlAltOrCommandGoesFromTheCaretToTheInputLine() {
