@@ -35,19 +35,14 @@ struct ToastNotice: ViewModifier {
                     }
                     // Android's snackbar goes after 4 seconds, longer where its accessibility settings ask for more
                     // time; iOS has no such setting, so the toast stays twice as long, and until Close for VoiceOver,
-                    // which would lose its place in the toast as it went. VoiceOver turned on or off restarts it.
-                    .task(id: Countdown(message: message, stays: voiceOver || staysForTests)) {
+                    // which would lose its place in the toast as it went. VoiceOver turned off starts it afresh.
+                    .task(id: voiceOver || staysForTests ? nil : message) {
                         guard !voiceOver && !staysForTests else { return }
                         try? await Task.sleep(for: .seconds(8))
                         if !Task.isCancelled { self.message = nil }
                     }
                 }
             }
-    }
-
-    private struct Countdown: Equatable {
-        let message: String
-        let stays: Bool
     }
 
     @ViewBuilder private func parts(_ message: String) -> some View {
