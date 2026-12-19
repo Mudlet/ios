@@ -557,9 +557,8 @@ func runLiveEngineSmoke(host hostName: String, port: Int, configDir: String, rep
     }
     check(wait(seconds: 30) { host.events.contains(.closed("Smoke")) }, "the profile closed")
 
-    // The app stops the engine from inside a call it made, here a map file's cancelAsked, as it could from inside the
-    // run loop a script's file dialog runs: the stop waits for the call to return, as the engine's thread waits in it.
-    // A script waits for a file meanwhile, which the stop ends.
+    // The app stops the engine from inside a call it made, here a map file's cancelAsked: the stop waits for the call
+    // to return, as the engine's thread waits in it. A script waits for a file meanwhile, which the stop ends.
     do {
         try control.openProfile("Smoke", passwords: ProfilePasswords(), connect: false, alongside: false)
     } catch {
@@ -605,11 +604,12 @@ func runLiveEngineSmoke(host hostName: String, port: Int, configDir: String, rep
     var during: LiveEngineControl?
     var dropped: LiveEngineControl?
     let duringHost = RecordingEngineHost()
+    let answeringDuring = ReenteringHost(duringHost)
     answeringAgain.onClipboard = {
         again.stop()
         dropped = LiveEngineControl(host: RecordingEngineHost(), configDir: configDir)
         dropped?.stop()
-        during = LiveEngineControl(host: duringHost, configDir: configDir)
+        during = LiveEngineControl(host: answeringDuring, configDir: configDir)
     }
     do {
         try again.openProfile("Smoke", passwords: ProfilePasswords(), connect: false, alongside: false)
@@ -646,7 +646,29 @@ func runLiveEngineSmoke(host hostName: String, port: Int, configDir: String, rep
     check(duringHost.events.contains(.profilesChanged) && during?.profiles().contains { $0.name == "Smoke" } == true,
           "and tells its host of the profiles it then reads")
     check(ignoredHost.events.isEmpty, "and tells nothing to the host a second start(host:) gave")
-    during?.stop()
+
+    // The app stops the engine from the picker while its own call waits for the pick, in the run loop awaitFilePick
+    // runs: the call returns, the stop happens as it does, and the host hears nothing of the pick the stop ended
+    answeringDuring.control = during
+    do {
+        try during?.openProfile("Smoke", passwords: ProfilePasswords(), connect: false, alongside: false)
+    } catch {
+        check(false, "openProfile on the engine made during a stop: \(error)")
+    }
+    check(wait(seconds: 30) { duringHost.sessions["Smoke"] != nil }, "it opened the profile")
+    var stoppedFromPicker: Int64?
+    answeringDuring.onPick = {
+        stoppedFromPicker = duringHost.events.lazy
+            .compactMap { if case let .filePick(id, _, _, _) = $0 { id } else { nil } }.last
+        during?.stop()
+    }
+    duringHost.sessions["Smoke"]?.runLua("send('echo stopped [' .. invokeFileDialog(true, 'Stopped') .. ']')")
+    check(stoppedFromPicker != nil, "the call's pick reached the picker, which stopped the engine")
+    check(during?.isRunning == false && during?.profiles().isEmpty == true,
+          "a stop asked from the picker stopped the engine once the call returned")
+    _ = wait(seconds: 1) { false }
+    check(!duringHost.events.contains { if case .filePickEnded = $0 { true } else { false } },
+          "the host heard nothing of the pick the stop ended")
 
     // One stopped before it is started never starts, as the app's would not once stopped
     let neverHost = RecordingEngineHost()

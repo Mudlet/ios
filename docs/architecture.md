@@ -216,7 +216,8 @@ thread.
   still under way stops the engine as it returns (`Busy` in `MudletBridge.cpp`). An engine started before then would
   be a second Qt application, so `start()` gives none, and `stop()`'s `stopped` callback tells when another may start:
   a `LiveEngineControl` made meanwhile starts then, on the main queue once that call has returned, and tells its host
-  `profilesChanged()` (`isRunning` says whether it has).
+  `profilesChanged()` (`isRunning` says whether it has). `LiveEngineSmoke` stops from each: from the picker while a
+  call awaits its pick, and from a `cancelAsked`.
 - **What it carries:** all of `IEngine`, `IFrontend`, `IEngineHost` and `IEngineControl`. A session call names its
   open profile, or none for `defaultSession()`, which the bridge asks the engine for at each call, as the role passes
   from profile to profile as they open and close. A `QVariantMap` (settings, a script item's fields) crosses as a flat
