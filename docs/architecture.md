@@ -422,3 +422,9 @@ ported from Android's `data/ProfileArchive.kt` and `data/ProfileFolderCopy.kt`:
   connection details and the `Host` settings of the newest save, written as the copy's only save. Foundation's
   `XMLParser` does not keep an element's attributes in order, so that save has them by name, where desktop keeps
   the order they were in.
+
+`App/Sources/Backup` is their screens, for the profile editor and the profile list to place, as Android's Export and
+Import: `ProfileExportSection` writes the profile to the app's temporary files and hands it to iOS's file mover, so
+the app needs no access to the player's files, and is off while the game is open, as its profile is whole only once
+closed; `ProfileImportButton` takes a `.zip` from iOS's file importer, unpacks it under the app's temporary files while
+the picked file's security scope is held, asks for a name that no profile has, ignoring case, and moves it in.

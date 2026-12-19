@@ -73,7 +73,7 @@ Status is "not started", "in progress", "done" or "not on iOS" (with why).
 | Area | Status |
 |---|---|
 | Main console, links, lines changed after shown | not started |
-| Profiles: list, editor, backup, move to and from desktop | not started |
+| Profiles: list, editor, backup, move to and from desktop | in progress: backup's export and import screens (`App/Sources/Backup`), not yet placed in the editor and list |
 | Copy, search, timestamps, lag | not started |
 | Hardware keyboards and key bindings | not started |
 | Display and input settings | not started |

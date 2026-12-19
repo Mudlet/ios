@@ -1,6 +1,318 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
+    "backupExportButton" : {
+      "comment" : "The profile editor's button that writes the profile to a file and opens the system's picker to choose where it goes",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Export to a File"
+          }
+        }
+      }
+    },
+    "backupExportCloseFirst" : {
+      "comment" : "Under the profile editor's Export while the game is open, whose button is then off: the profile is whole only once the game has closed and saved it",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Close this game to export it: its profile is saved as it closes."
+          }
+        }
+      }
+    },
+    "backupExportFailed" : {
+      "comment" : "Shown when the profile could not be written to the file; %1$@ is why, from the system",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Could not export the profile: %1$@"
+          }
+        }
+      }
+    },
+    "backupExportText" : {
+      "comment" : "Under the profile editor's Export: what the exported file holds, where it opens (Mudlet Web is the browser edition of Mudlet) and that passwords are not in it",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Saves this profile's settings, scripts, map and logs to a .zip file, which Mudlet Web imports and desktop Mudlet opens once it is unzipped into its profiles folder. Passwords are left out: type them in again where you use the file."
+          }
+        }
+      }
+    },
+    "backupExportTitle" : {
+      "comment" : "The heading of the profile editor's part that saves the profile to a file",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Export"
+          }
+        }
+      }
+    },
+    "backupExported" : {
+      "comment" : "Shown, and read by VoiceOver, once the profile has been written to the file",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Exported."
+          }
+        }
+      }
+    },
+    "backupExporting" : {
+      "comment" : "Shown, and read by VoiceOver, while the profile is being written to the file",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Exporting…"
+          }
+        }
+      }
+    },
+    "backupImportButton" : {
+      "comment" : "The profile list's button that opens the system's file picker to choose a .zip of a profile to add",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Import a Profile…"
+          }
+        }
+      }
+    },
+    "backupImportCancel" : {
+      "comment" : "The import sheet's button that drops the profile in the file without adding it",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cancel"
+          }
+        }
+      }
+    },
+    "backupImportConfirm" : {
+      "comment" : "The import sheet's button that adds the profile under the name typed",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Import"
+          }
+        }
+      }
+    },
+    "backupImportFailed" : {
+      "comment" : "Shown when importing a profile failed for a reason the device gave; %1$@ is that reason, from the system",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Could not import the profile: %1$@"
+          }
+        }
+      }
+    },
+    "backupImportName" : {
+      "comment" : "The label of the import sheet's field for the name the imported profile gets",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Name"
+          }
+        }
+      }
+    },
+    "backupImportNameRules" : {
+      "comment" : "Under the import sheet's name field when the name has characters Mudlet cannot use for a profile",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Use only the letters A to Z, digits, spaces and . _ ( ) - # &, with no space at either end and no two dots together."
+          }
+        }
+      }
+    },
+    "backupImportNoSave" : {
+      "comment" : "Why a picked .zip was not imported: its folder has no saved profile (Mudlet keeps them as .xml files in a folder named current)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The .zip holds no saved profile: its folder has no current folder with an .xml file in it."
+          }
+        }
+      }
+    },
+    "backupImportNotAZip" : {
+      "comment" : "Why a picked file was not imported: it cannot be read as a .zip",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This is not a .zip file, or it is damaged or empty."
+          }
+        }
+      }
+    },
+    "backupImportNotOneFolder" : {
+      "comment" : "Why a picked .zip was not imported: it must hold one profile's folder and nothing beside it",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The .zip must hold one profile's folder, as Export writes it, and nothing beside it."
+          }
+        }
+      }
+    },
+    "backupImportReading" : {
+      "comment" : "Shown while a picked .zip file is read and checked, before the player names the profile",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reading the file…"
+          }
+        }
+      }
+    },
+    "backupImportSeveralFolders" : {
+      "comment" : "Why a picked .zip was not imported: it holds the folders of several profiles, as Mudlet Web (the browser edition of Mudlet) writes when the player exports more than one profile at once",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The .zip holds several profiles. Import one at a time: zip each profile's folder on its own, or export each from Mudlet Web by itself."
+          }
+        }
+      }
+    },
+    "backupImportTaken" : {
+      "comment" : "Under the import sheet's name field when a profile of that name exists, ignoring case; %1$@ is that profile's name",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "There is already a profile named %1$@. Pick another name: an import never replaces a profile."
+          }
+        }
+      }
+    },
+    "backupImportText" : {
+      "comment" : "Under the name field of the import sheet: what comes with the profile, and that passwords do not",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Adds this profile's settings, scripts, map and logs as a new profile. Passwords are not imported: type them in again in its editor."
+          }
+        }
+      }
+    },
+    "backupImportTitle" : {
+      "comment" : "The title of the sheet that names an imported profile; %1$@ is the profile's name in the file",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Import %1$@"
+          }
+        }
+      }
+    },
+    "backupImportTooLarge" : {
+      "comment" : "Why a picked .zip was not imported: it unpacks to more than the app takes in one import",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The .zip is too large to import."
+          }
+        }
+      }
+    },
+    "backupImportUnreadableName" : {
+      "comment" : "Why a picked .zip was not imported: the tool that made it wrote a file name in an encoding it does not name (not UTF-8), as some do for names with accented letters",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A file name in the .zip cannot be read. Zip the folder again with a tool that writes names as UTF-8."
+          }
+        }
+      }
+    },
+    "backupImportUnsafePath" : {
+      "comment" : "Why a picked .zip was not imported: a file in it has a path that would put it outside the profile's folder, as a harmful file can",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The .zip has a file whose path leads out of its folder, so it was not opened."
+          }
+        }
+      }
+    },
+    "backupImported" : {
+      "comment" : "Shown once a profile has been imported; %1$@ is the name it was added under",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Imported %1$@."
+          }
+        }
+      }
+    },
+    "backupImporting" : {
+      "comment" : "Shown while the unpacked profile is added",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Importing…"
+          }
+        }
+      }
+    },
     "profilesEmptyDescription" : {
       "comment" : "Under the heading of the profile list while the player has no games of their own",
       "extractionState" : "manual",
