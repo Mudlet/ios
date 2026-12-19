@@ -17,6 +17,7 @@ public final class FakeEngine: IEngine {
     public private(set) var connection = Connection.disconnected
     private var login = Login.playing
     private var hidden = false
+    private var errorCount: Int64 = 0
     private var nextLineId: Int64 = 1
     /// What the fake was asked, in order, for a test to check
     public private(set) var sent: [String] = []
@@ -153,6 +154,17 @@ public final class FakeEngine: IEngine {
             return
         }
         sent.append(line)
+        // At the password prompt the game takes any line as the password, which ends its hiding as sendHidden's does;
+        // and the game's echo is off, so the engine neither echoes it nor keeps it in the history
+        if login == .password {
+            login = .playing
+            if hidden {
+                hidden = false
+                frontend?.hiddenInput(false)
+            }
+            play(game.afterPassword)
+            return
+        }
         if !line.isEmpty {
             historyLines.removeAll { $0 == line }
             historyLines.insert(line, at: 0)
@@ -366,7 +378,7 @@ public final class FakeEngine: IEngine {
                 continue
             }
             switch (old, value) {
-            case (.bool, .bool), (.double, .double), (.string, .string):
+            case (.bool, .bool), (.int, .int), (.double, .double), (.string, .string), (.list, .list), (.map, .map):
                 configValues[key] = value
             default:
                 refused[key] = "wrong type"
@@ -416,7 +428,9 @@ public final class FakeEngine: IEngine {
 
     /// Adds an entry to the error console, as a Lua error would, and tells the frontend
     public func addError(_ message: String) {
-        let entry = ErrorConsoleEntry(n: Int64(errors.count + 1), at: now(), message: message)
+        // Counting on through a clear, as the engine does
+        errorCount += 1
+        let entry = ErrorConsoleEntry(n: errorCount, at: now(), message: message)
         errors.append(entry)
         frontend?.errorConsoleEntry(entry)
     }

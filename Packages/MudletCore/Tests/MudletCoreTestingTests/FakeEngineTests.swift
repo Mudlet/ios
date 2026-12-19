@@ -122,6 +122,45 @@ import Testing
         #expect(refused == ["showSentText": "wrong type", "nope": "unknown key"])
         #expect(try engine.settings(["mapRoomSize", "nope"]) == ["mapRoomSize": .double(7)])
     }
+
+    @Test func settingsOfEachKindAreTaken() throws {
+        engine.configValues = ["wrapAt": .int(80), "order": .list([.string("a")]), "colours": .map(["fg": .int(1)])]
+        let refused = try engine.setSettings([
+            "wrapAt": .int(100), "order": .list([.string("b")]), "colours": .map(["fg": .int(2)]),
+        ])
+        #expect(refused.isEmpty)
+        #expect(engine.configValues["wrapAt"] == .int(100))
+        #expect(try engine.setSettings(["wrapAt": .double(1)]) == ["wrapAt": "wrong type"])
+    }
+
+    @Test func aDismissedPasswordPromptTakesTheNextLineAsThePassword() {
+        engine.connectTo(host: "h", port: 23, tls: nil)
+        engine.send("ann")
+        engine.dismissHidden()
+        frontend.removeAll()
+        engine.send("secret")
+        #expect(frontend.lineTexts.contains("Welcome back."))
+    }
+
+    @Test func aLineSentAtTheHiddenPromptEndsTheHiding() {
+        engine.connectTo(host: "h", port: 23, tls: nil)
+        engine.send("ann")
+        frontend.removeAll()
+        engine.send("secret")
+        #expect(frontend.events.contains(.hiddenInput(false)))
+        #expect(frontend.lineTexts.contains("Welcome back."))
+        #expect(!frontend.lineTexts.contains("secret"))
+        #expect(engine.history() == ["ann"])
+        engine.dismissHidden()
+        #expect(frontend.statuses["sendError"] == "input is not hidden")
+    }
+
+    @Test func errorsKeepCountingAfterAClear() {
+        engine.addError("a")
+        engine.clearErrorConsole()
+        engine.addError("b")
+        #expect(engine.errorConsole().map(\.n) == [2])
+    }
 }
 
 @MainActor
@@ -180,6 +219,56 @@ import Testing
         #expect(throws: EngineRefusal("Alpha is open")) { try control.deleteProfile("Alpha", onlyUnused: false) }
         try control.deleteProfile("Beta", onlyUnused: false)
         #expect(control.profiles().map(\.name) == ["Alpha"])
+    }
+
+    @Test func theFrontIsNamedAsTheProfileIs() throws {
+        try control.openProfile("Alpha", passwords: ProfilePasswords(), connect: false, alongside: false)
+        try control.openProfile("Beta", passwords: ProfilePasswords(), connect: false, alongside: true)
+        control.setFront("alpha")
+        #expect(control.front == "Alpha")
+        try control.closeProfile("Alpha")
+        #expect(control.front == "Beta")
+    }
+
+    @Test func openingTheOpenProfileAloneKeepsItsSession() throws {
+        try control.openProfile("Alpha", passwords: ProfilePasswords(), connect: true, alongside: false)
+        let engine = try #require(control.session("Alpha"))
+        try control.openProfile("alpha", passwords: ProfilePasswords(), connect: true, alongside: false)
+        #expect(control.session("Alpha") === engine)
+        #expect(engine.connection == .connected)
+        #expect(!host.events.contains(.closed("Alpha")))
+    }
+
+    @Test func openingTheOpenProfileAgainGivesItsPasswordAndConnects() throws {
+        try control.openProfile("Alpha", passwords: ProfilePasswords(), connect: false, alongside: false)
+        let engine = try #require(control.session("Alpha"))
+        try control.openProfile("alpha", passwords: ProfilePasswords(game: "pw"), connect: true, alongside: false)
+        #expect(host.events.last == .passwordGiven("Alpha", true))
+        #expect(engine.connection == .connected)
+        try control.openProfile("Alpha", passwords: ProfilePasswords(), connect: false, alongside: true)
+        #expect(host.events.last == .passwordGiven("Alpha", false))
+    }
+
+    @Test func connectingAnOpenProfileAlongsideListsItFirst() throws {
+        try control.openProfile("Alpha", passwords: ProfilePasswords(), connect: false, alongside: false)
+        try control.openProfile("Beta", passwords: ProfilePasswords(), connect: false, alongside: true)
+        try control.openProfile("Alpha", passwords: ProfilePasswords(), connect: false, alongside: true)
+        #expect(control.profiles().map(\.name) == ["Beta", "Alpha"])
+        control.setFront("Beta")
+        try control.openProfile("Alpha", passwords: ProfilePasswords(), connect: true, alongside: true)
+        #expect(control.profiles().map(\.name) == ["Alpha", "Beta"])
+        #expect(control.open.map(\.name) == ["Alpha", "Beta"])
+        // The front is the host's to set
+        #expect(control.front == "Beta")
+    }
+
+    @Test func onlyUnusedLeavesAUsedProfile() throws {
+        control.usedProfiles = ["alpha"]
+        try control.deleteProfile("Alpha", onlyUnused: true)
+        #expect(control.profiles().map(\.name) == ["Alpha", "Beta"])
+        try control.deleteProfile("Beta", onlyUnused: true)
+        try control.deleteProfile("Alpha", onlyUnused: false)
+        #expect(control.profiles().isEmpty)
     }
 
     @Test func leavingTheFrontSaves() {

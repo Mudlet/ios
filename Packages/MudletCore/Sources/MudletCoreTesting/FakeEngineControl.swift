@@ -14,6 +14,9 @@ public final class FakeEngineControl: IEngineControl {
     public private(set) var passwordsGiven = ProfilePasswords()
     public private(set) var appState = (active: true, minimized: false)
     public private(set) var saves = 0
+    /// The profiles, by name in any case, that hold more than their connection details, which a delete with
+    /// onlyUnused leaves
+    public var usedProfiles: Set<String> = []
     public private(set) var startScreenSize = Size.zero
     public private(set) var startMainWindowSize = Size.zero
     public private(set) var startMainWindowDevice = MainWindowDevice()
@@ -63,22 +66,32 @@ public final class FakeEngineControl: IEngineControl {
         if session(name) != nil {
             throw EngineRefusal("\(name) is open")
         }
+        if onlyUnused, usedProfiles.contains(where: { $0.caseInsensitiveCompare(name) == .orderedSame }) {
+            return
+        }
         profileList.remove(at: at)
     }
 
     public func openProfile(_ name: String, passwords: ProfilePasswords, connect: Bool, alongside: Bool) throws(EngineRefusal) {
         guard let at = index(of: name) else { throw EngineRefusal("no profile \(name)") }
         let profile = profileList[at]
-        if alongside, session(name) != nil {
+        let already = open.first { $0.name.caseInsensitiveCompare(name) == .orderedSame }
+        // As the engine: passwords alone for one open beside the others leave the list's order as it is
+        if alongside, !connect, let already {
+            openAgain(already, profile: profile, passwords: passwords, connect: false)
             return
         }
         if !alongside {
-            for other in open.map(\.name) {
+            for other in open.map(\.name) where other.caseInsensitiveCompare(name) != .orderedSame {
                 try closeProfile(other)
             }
         }
         profileList.remove(at: at)
         profileList.insert(profile, at: 0)
+        if let already {
+            openAgain(already, profile: profile, passwords: passwords, connect: connect)
+            return
+        }
 
         let engine = FakeEngine(game: game)
         open.append((profile.name, engine))
@@ -92,6 +105,17 @@ public final class FakeEngineControl: IEngineControl {
         frontend?.history([])
         if connect {
             engine.connectTo(host: profile.host, port: profile.port, tls: profile.tls)
+        }
+    }
+
+    /// A profile opened while open keeps its session, as the engine's openAgain: its passwords are told to the host,
+    /// and a connect connects it where it is not
+    private func openAgain(
+        _ already: (name: String, engine: FakeEngine), profile: Profile, passwords: ProfilePasswords, connect: Bool
+    ) {
+        host?.profilePasswordGiven(already.name, given: !passwords.game.isEmpty)
+        if connect, already.engine.connection == .disconnected {
+            already.engine.connectTo(host: profile.host, port: profile.port, tls: profile.tls)
         }
     }
 
@@ -115,8 +139,8 @@ public final class FakeEngineControl: IEngineControl {
     public func restorePending() -> Bool { false }
 
     public func setFront(_ name: String) {
-        if session(name) != nil {
-            front = name
+        if let shown = open.first(where: { $0.name.caseInsensitiveCompare(name) == .orderedSame }) {
+            front = shown.name
         }
     }
 
