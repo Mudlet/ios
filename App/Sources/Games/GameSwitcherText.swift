@@ -40,9 +40,12 @@ extension ConnectionState {
 /// What the game switcher shows and VoiceOver reads, as Android's `GameSheet` and `GameTitle` word it
 enum GameSwitcherText {
     /// What VoiceOver says as the game's connection moves to another state, "Aardwolf: Connected", as Android's game
-    /// screen does: nil for the first state the screen hears, and for a change of where to or why alone
-    static func connectionAnnouncement(name: String, was: ConnectionState?, now: ConnectionState) -> String? {
-        guard let was, !was.isLike(now) else { return nil }
+    /// screen does: nil for the first state the screen hears, for a change of where to or why alone, and while the
+    /// banner shows, as VoiceOver goes to the banner's own words
+    static func connectionAnnouncement(
+        name: String, was: ConnectionState?, now: ConnectionState, bannerShown: Bool = false
+    ) -> String? {
+        guard let was, !was.isLike(now), !bannerShown else { return nil }
         return String(localized: .connectionAnnounce(name, now.words))
     }
 

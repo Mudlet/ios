@@ -72,6 +72,31 @@ struct GameSwitcherTests {
                 == "Aardwolf: \(ConnectionState.reconnecting.words)")
     }
 
+    @Test func whatTheGameScreenHearsIsSaid() {
+        #expect(
+            GameSwitcherText.connectionAnnouncement(name: "Aardwolf", was: .connected, now: .disconnected)
+                == "Aardwolf: Disconnected", "the player's Disconnect, which shows no banner")
+        #expect(
+            GameSwitcherText.connectionAnnouncement(
+                name: "Aardwolf", was: .connecting(target: nil), now: .failed(reason: "refused"))
+                == "Aardwolf: \(ConnectionState.failed(reason: "refused").words)")
+    }
+
+    @Test func aChangeTheBannerShowsIsLeftToTheBanner() {
+        #expect(
+            GameSwitcherText.connectionAnnouncement(
+                name: "Aardwolf", was: .connected, now: .disconnected, bannerShown: true) == nil)
+    }
+
+    @Test func eachStateIsLikeItself() {
+        let states: [ConnectionState] = [
+            .noEngine, .disconnected, .connecting(target: nil), .connected, .reconnecting, .lost, .unreachable,
+            .retrying, .failed(reason: "x"), .other(value: "x"),
+        ]
+        for state in states { #expect(state.isLike(state), "\(state)") }
+        #expect(!ConnectionState.connected.isLike(.disconnected))
+    }
+
     @Test func theFirstStateHeardAndAChangeOfTargetOrReasonAloneAreNotSaid() {
         #expect(GameSwitcherText.connectionAnnouncement(name: "Aardwolf", was: nil, now: .connected) == nil)
         #expect(GameSwitcherText.connectionAnnouncement(name: "Aardwolf", was: .connected, now: .connected) == nil)

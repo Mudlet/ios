@@ -199,18 +199,14 @@ struct GameView: View {
             game.readSettings()
             announceWhileVoiceOverRuns()
             heardConnection = connectionState
-            if game.shownBefore, let connectionState {
-                AccessibilityNotification.Announcement(
-                    String(localized: .gameState(game.name, connectionState.words))
-                ).post()
+            if let text = game.appeared(state: connectionState) {
+                AccessibilityNotification.Announcement(text).post()
             }
-            game.shownBefore = true
         }
         .onChange(of: connectionState) { _, now in
             guard let now else { return }
-            // A banner takes VoiceOver to its own words, which say the same
-            if game.banner == nil,
-                let text = GameSwitcherText.connectionAnnouncement(name: game.name, was: heardConnection, now: now)
+            if let text = GameSwitcherText.connectionAnnouncement(
+                name: game.name, was: heardConnection, now: now, bannerShown: game.banner != nil)
             {
                 AccessibilityNotification.Announcement(text).post()
             }

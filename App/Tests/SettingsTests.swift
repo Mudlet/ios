@@ -99,14 +99,21 @@ import Testing
         let app = AppSettings(store: MemorySettingsStore())
         #expect(!ScreenReaderOffer.shows(voiceOver: false, settings: app))
         #expect(ScreenReaderOffer.shows(voiceOver: true, settings: app))
-        ScreenReaderOffer.answer(false, settings: app, open: [])
+        app.set(AppSetting.advertiseScreenReader, true)
+        let engine = FakeEngine()
+        engine.configValues[AppSetting.advertiseScreenReader.key] = .bool(true)
+        let open = ProfileSettings(name: "Fake", engine: engine, app: app)
+        ScreenReaderOffer.answer(false, settings: app, open: [open])
         #expect(!ScreenReaderOffer.shows(voiceOver: true, settings: app))
-        #expect(!app[AppSetting.advertiseScreenReader])
+        #expect(!app[AppSetting.advertiseScreenReader], "the answer, over what Settings had")
+        #expect(engine.configValues[AppSetting.advertiseScreenReader.key] == .bool(false))
     }
 
     @Test func tellingGamesIsTheSettingForTheGamesToComeAndEachOpenNow() {
         let app = AppSettings(store: MemorySettingsStore())
         let engine = FakeEngine()
+        // The fake engine takes only a key it holds, as Mudlet's setConfig() does
+        engine.configValues[AppSetting.advertiseScreenReader.key] = .bool(false)
         let open = ProfileSettings(name: "Fake", engine: engine, app: app)
         ScreenReaderOffer.answer(true, settings: app, open: [open])
         #expect(app[AppSetting.advertiseScreenReader])

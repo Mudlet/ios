@@ -40,6 +40,33 @@ final class GameExtrasUITests: UITestCase {
         XCTAssertEqual(stamps.value as? String, "1")
     }
 
+    /// The title says what the emergency stop holds, for VoiceOver in its label, as Android's title does
+    @MainActor
+    func testTheTitleSaysTheScriptsAreStoppedWhileTheyAre() throws {
+        let app = openGame()
+        let stoppedTitle = app.buttons.matching(
+            NSPredicate(format: "label BEGINSWITH 'Abandoned Realms' AND label CONTAINS 'scripts stopped'")
+        ).firstMatch
+        XCTAssertFalse(stoppedTitle.exists)
+        app.buttons["Game"].tap()
+        app.buttons["Game options"].tap()
+        let stop = app.switches.matching(NSPredicate(format: "label BEGINSWITH 'Emergency stop'")).firstMatch
+        XCTAssertTrue(stop.waitForExistence(timeout: 10))
+        stop.switches.firstMatch.tap()
+        expectation(for: NSPredicate(format: "value == '1'"), evaluatedWith: stop)
+        waitForExpectations(timeout: 5)
+        app.buttons["Done"].tap()
+        XCTAssertTrue(stoppedTitle.waitForExistence(timeout: 5))
+        app.buttons["Game"].tap()
+        app.buttons["Game options"].tap()
+        XCTAssertTrue(stop.waitForExistence(timeout: 10))
+        stop.switches.firstMatch.tap()
+        expectation(for: NSPredicate(format: "value == '0'"), evaluatedWith: stop)
+        waitForExpectations(timeout: 5)
+        app.buttons["Done"].tap()
+        XCTAssertTrue(stoppedTitle.waitForNonExistence(timeout: 5))
+    }
+
     @MainActor
     func testARefusedRecordingSaysWhy() throws {
         let app = openGame()
