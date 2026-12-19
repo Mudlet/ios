@@ -1222,9 +1222,9 @@ its `IFrontend`, and keeps the passwords the engine does not (`PasswordStore`, i
   (`ConsoleRendering.linkLayer`): a tap on one comes to the console's `openURL`, which follows it, and VoiceOver reads
   the links as links, with following each and each item of its menu as actions. A long press, or a right click, opens
   the menus of the line's links, each under its title, then the line's own Copy line, Share and Search
-  (`ConsoleLineMenu`, which alone is the menu of a line without links), and a pointer over the line shows their tool
-  tips. A SwiftUI `Text` does not say which character a point is on, so the menu and the tool tip are the line's, where
-  desktop's and Android's are the link's under the finger or pointer (`docs/divergences.md`).
+  (`ConsoleLineMenu`, which alone is the menu of a line whose links have none), and a pointer over the line shows
+  their tool tips. A SwiftUI `Text` does not say which character a point is on, so the menu and the tool tip are the
+  line's, where desktop's and Android's are the link's under the finger or pointer (`docs/divergences.md`).
 - The text is the "Text size" setting (`AppSetting.textSize`, the app's `AppEngine.settings`), scaled by Dynamic
   Type; a two-finger pinch changes the setting, as Android's `pinchToZoom` does. `ConsoleMetrics` counts the columns
   and rows of the monospaced font that fit, which the game is told with `setScreenSize` (NAWS) once they have held for

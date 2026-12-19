@@ -47,9 +47,11 @@ struct ConsoleLineView: View {
         let reachable = spans.filter { answers[$0.link]?.concealed != true }
         let followable = reachable.filter { answers[$0.link]?.disabled != true }
         let menus = Self.menus(reachable, answers: answers, text: line.text)
+        // The row's width, so a right click past the end of a short line is still the line's, as a line without links
         ConsoleLineText(text: text, runs: runs, colors: colors, blinkText: blinkText, stamp: stamp)
+            .frame(maxWidth: .infinity, alignment: .leading)
             .accessibilityHidden(true)
-            .overlay {
+            .overlay(alignment: .topLeading) {
                 Text(
                     ConsoleRendering.linkLayer(
                         text, runs: runs, colors: colors,
@@ -57,6 +59,8 @@ struct ConsoleLineView: View {
                         stamp: stamp, links: followable)
                 )
                 .tint(.clear)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .contentShape(Rectangle())
                 .accessibilityIdentifier(AccessibilityIDs.consoleLine)
                 .accessibilityHidden(Self.isBlank(text))
                 .accessibilityActions {
@@ -175,14 +179,21 @@ extension View {
     /// The menus as the view's context menu, a long press's or a right click's, each a section under its title, with
     /// the line's own items (`ConsoleLineMenu`) after them: a view has one context menu, and a `Text` does not say which
     /// character a point is on, so the links' and the line's share it. A separator is a divider, an item that is not
-    /// enabled is greyed out, and one with no label takes its link's name
+    /// enabled is greyed out, and one with no label takes its menu's title
     @ViewBuilder
     fileprivate func linkMenus(
         _ menus: [ConsoleLineView.LinkMenu], line: String, onSearch: @escaping () -> Void,
         follow: @escaping @MainActor (_ link: Int, _ item: Int) -> Void
     ) -> some View {
+        // The line's Copy line action is the caller's, among the links' actions
         if menus.isEmpty {
-            consoleLineMenu(line, onSearch: onSearch)
+            if ConsoleLineMenu.offered(for: line) {
+                contextMenu {
+                    ConsoleLineMenu.Items(text: line, onSearch: onSearch)
+                }
+            } else {
+                self
+            }
         } else {
             contextMenu {
                 ForEach(menus) { menu in
