@@ -7,8 +7,8 @@ import UIKit
 /// Mudlet's main window is that, as the GUI's bars take their room from its main console. `fitted` is whether the game
 /// screen lays the area out fitted, which decides where a side or floating bar goes. A tap on a button sends
 /// pressButton; the engine's next buttonBars shows what it did. `enabled` is false while no engine can be told. A
-/// command's keyboard shortcut is the engine's: a key pressed on the input line goes to IEngine.pressKey, which runs
-/// a key binding on it first and the command after, as on the desktop.
+/// command's keyboard shortcut is the engine's (IEngine.pressKey runs a key binding first, the command after), not a
+/// shortcut of the app's, which would take the key from a game's bindings.
 struct ButtonBarsView<Content: View>: View {
     let session: ScriptWindowsSession
     let fitted: Bool
@@ -139,7 +139,8 @@ struct BarGridView: View {
         let border = MudletCore.ButtonStyle.barBorder(
             barStyle, width: Float(room.width - BarMetrics.minButton),
             height: Float(room.height - BarMetrics.minButton))
-        // The buttons have what the bar's border leaves of its room, so border and buttons together keep within it
+        // Each button has what the bar's border leaves of its room, so the border never takes the room from a column
+        // of buttons; a bar of several columns in a side strip, or rows in a row, scrolls within it
         let inner = CGSize(
             width: max(room.width - 2 * CGFloat(border), BarMetrics.minButton),
             height: max(room.height - 2 * CGFloat(border), BarMetrics.minButton))

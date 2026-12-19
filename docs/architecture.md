@@ -564,8 +564,10 @@ assertive one's at once.
   0.1 s at 250 rooms and 6.6 s at 2,000, 69 times as long. Android's docs give no figures for its map.
 - `MudletCore/Buttons` lays out what packages add: `ButtonBarLayout` the side of the game area each `ButtonBar` is
   drawn on and its buttons' grid, as Mudlet's are, and a folder's menu; `CommandMenu` the added commands in their
-  submenus. A command's keyboard shortcut needs nothing of the app: a key pressed on the input line goes to
-  `IEngine.pressKey`, which runs a key binding on it first and the command after, as on the desktop.
+  submenus. A command's keyboard shortcut is the engine's: `IEngine.pressKey` runs a key binding on a key first and
+  the command after, as on the desktop. It works once the input line sends a hardware keyboard's keys there, which
+  it doesn't yet (`docs/parity.md`, "Hardware keyboard keys"); the app adds no shortcut of its own, which would take
+  such keys from a game's bindings.
 
 ## Game notices and packages
 
