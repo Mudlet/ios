@@ -101,6 +101,64 @@ class MakeXCFramework(unittest.TestCase):
         self.assertIn("merge-engine-lib.py", result.stderr)
         self.assertFalse(os.path.exists(self.repo_info))
 
+    def ffmpeg(self, symbols):
+        """libavutil.xcframework as Qt for iOS ships it, beside the device's engine, each slice naming a dSYMs folder
+        that holds symbols when symbols is given and nothing otherwise"""
+        xcframework = os.path.join(self.device, "libavutil.xcframework")
+        libraries = []
+        for identifier, arch, variant in (("ios-arm64", "arm64", None), ("ios-x86_64-simulator", "x86_64", "simulator")):
+            slice_folder = os.path.join(xcframework, identifier)
+            write(os.path.join(slice_folder, "libavutil.framework", "libavutil"), "")
+            os.makedirs(os.path.join(slice_folder, "dSYMs"))
+            if symbols:
+                write(os.path.join(slice_folder, "dSYMs", "libavutil.framework.dSYM", symbols), "")
+            entry = {"BinaryPath": "libavutil.framework/libavutil", "DebugSymbolsPath": "dSYMs",
+                     "LibraryIdentifier": identifier, "LibraryPath": "libavutil.framework",
+                     "SupportedArchitectures": [arch], "SupportedPlatform": "ios"}
+            if variant:
+                entry["SupportedPlatformVariant"] = variant
+            libraries.append(entry)
+        write(os.path.join(xcframework, "Info.plist"),
+              plist({"AvailableLibraries": libraries, "CFBundlePackageType": "XFWK", "XCFrameworkFormatVersion": "1.0"}))
+        for folder in (self.device, self.simulator):
+            link = os.path.join(folder, "link.json")
+            with open(link) as f:
+                need = json.load(f)
+            need["embedded_frameworks"] = ["libavutil"]
+            write(link, json.dumps(need))
+        self.infos(self.info, self.info)
+        return xcframework
+
+    def copied(self):
+        out = os.path.join(self.root, "elsewhere", "MudletEngineCore.xcframework")
+        result = self.make(out)
+        return result, os.path.join(self.root, "elsewhere", "libavutil.xcframework")
+
+    def test_debug_symbols_a_framework_names_but_has_none_of_are_left_out(self):
+        self.ffmpeg(symbols=None)
+        result, copy = self.copied()
+        self.assertEqual(result.returncode, 0, result.stderr)
+        for entry in self.read(os.path.join(copy, "Info.plist"))["AvailableLibraries"]:
+            self.assertNotIn("DebugSymbolsPath", entry)
+            self.assertFalse(os.path.exists(os.path.join(copy, entry["LibraryIdentifier"], "dSYMs")))
+            binary = os.path.join(copy, entry["LibraryIdentifier"], entry["BinaryPath"])
+            self.assertTrue(os.access(binary, os.X_OK), binary)
+
+    def test_debug_symbols_a_framework_has_are_kept(self):
+        self.ffmpeg(symbols="Contents/Info.plist")
+        result, copy = self.copied()
+        self.assertEqual(result.returncode, 0, result.stderr)
+        for entry in self.read(os.path.join(copy, "Info.plist"))["AvailableLibraries"]:
+            self.assertEqual(entry["DebugSymbolsPath"], "dSYMs")
+
+    def test_a_framework_without_its_library_is_refused(self):
+        xcframework = self.ffmpeg(symbols=None)
+        os.remove(os.path.join(xcframework, "ios-x86_64-simulator", "libavutil.framework", "libavutil"))
+        result, _ = self.copied()
+        self.assertNotEqual(result.returncode, 0)
+        self.assertNotIn("Traceback", result.stderr)
+        self.assertIn("libavutil.framework/libavutil", result.stderr)
+
 
 if __name__ == "__main__":
     unittest.main()
