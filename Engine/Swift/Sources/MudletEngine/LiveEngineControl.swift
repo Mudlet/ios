@@ -11,28 +11,43 @@ internal import MudletBridge
 /// that need an answer (clipboard, file picker, web pages, speech) reach the IEngineHost on the main actor while the
 /// script waits, which they may answer with calls into the engine.
 ///
-/// One per process, as Qt allows one application: `stop()` it before making another. One made while another runs, as
+/// One per process, as Qt allows one application: `stop()` it before making another. One started while another runs, as
 /// when a stop asked inside a call to the engine waits for that call to return, starts once that one has stopped
 /// (`isRunning`), and then tells its host `profilesChanged()`, as its profiles were none until then.
 @MainActor
 public final class LiveEngineControl: IEngineControl {
-    private let host: any IEngineHost
+    // Set by start(host:), before which the engine runs nothing that tells the host
+    private var host: (any IEngineHost)!
     private let configDir: String
     private let inbox: Inbox
     private var engine: OpaquePointer?
     private var sessions: [String: LiveEngine] = [:]
     private var frontends: [String: any IFrontend] = [:]
     private var idle: LiveEngine?
+    private var stopped = false
 
-    /// The controls made while another engine ran, in the order made, to start once it has stopped
+    /// The controls started while another engine ran, in the order started, to start once it has stopped
     private static var waiting: [WeakControl] = []
 
-    /// Starts the engine, or once the one before it has stopped. configDir empty keeps its files where the app's are
-    /// (QStandardPaths::AppDataLocation); tests give one of their own.
-    public init(host: any IEngineHost, configDir: String = "") {
-        self.host = host
+    /// The engine, not yet started: the app makes its host with this control, then starts it with start(host:).
+    /// configDir empty keeps its files where the app's are (QStandardPaths::AppDataLocation); tests give one of their
+    /// own.
+    public init(configDir: String = "") {
         self.configDir = configDir
         inbox = Inbox()
+    }
+
+    /// As init(configDir:), then start(host:)
+    public convenience init(host: any IEngineHost, configDir: String = "") {
+        self.init(configDir: configDir)
+        start(host: host)
+    }
+
+    /// Starts the engine, which tells host what happens from then on, or once the one before it has stopped. Once
+    /// only: a stopped engine is not started again, as Qt allows one application in a process.
+    public func start(host: any IEngineHost) {
+        guard self.host == nil, !stopped else { return }
+        self.host = host
         begin()
     }
 
@@ -46,8 +61,10 @@ public final class LiveEngineControl: IEngineControl {
     }
 
     /// Saves and closes the open profiles, then stops Qt and its thread. Events still on their way to the main actor
-    /// are dropped. One still waiting to start never does.
+    /// are dropped. One not started yet, or still waiting to start, neither starts nor tells its host anything from
+    /// then on.
     public func stop() {
+        stopped = true
         Self.waiting.removeAll { $0.control == nil || $0.control === self }
         inbox.control = nil
         guard let engine else { return }

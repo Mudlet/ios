@@ -30,8 +30,10 @@ func runLiveEngineSmoke(host hostName: String, port: Int, configDir: String, rep
 
     let host = RecordingEngineHost()
     let answering = ReenteringHost(host)
-    let control = LiveEngineControl(host: answering, configDir: configDir)
+    // As the app makes it: the control first, its host with it, then the start
+    let control = LiveEngineControl(configDir: configDir)
     answering.control = control
+    control.start(host: answering)
     say("engine started on its own thread")
 
     // What the engine tells of itself as it starts, through the bridge to the app's IEngineHost on the main actor
@@ -440,6 +442,11 @@ func runLiveEngineSmoke(host hostName: String, port: Int, configDir: String, rep
         againHost.events.contains { if case .engineStatus("platform", "offscreen") = $0 { true } else { false } }
     }, "a second engine started once the first had stopped")
     check(again.profiles().contains { $0.name == "Smoke" }, "and reads the first's profiles")
+    // Once only: a second start would ask the bridge for another engine, refused while this one runs, and the control
+    // would drop this one to wait behind it
+    let ignoredHost = RecordingEngineHost()
+    again.start(host: ignoredHost)
+    check(again.isRunning, "a second start(host:) leaves the engine running")
 
     // One made while the last one's stop still waits for the call it was asked in, as from a host answer, waits, as
     // Qt's application is still the last one's, and starts once that stop is over
@@ -472,7 +479,16 @@ func runLiveEngineSmoke(host hostName: String, port: Int, configDir: String, rep
     check(dropped?.isRunning == false, "but not one stopped as it waited")
     check(duringHost.events.contains(.profilesChanged) && during?.profiles().contains { $0.name == "Smoke" } == true,
           "and tells its host of the profiles it then reads")
+    check(ignoredHost.events.isEmpty, "and tells nothing to the host a second start(host:) gave")
     during?.stop()
+
+    // One stopped before it is started never starts, as the app's would not once stopped
+    let neverHost = RecordingEngineHost()
+    let never = LiveEngineControl(configDir: configDir)
+    never.stop()
+    never.start(host: neverHost)
+    check(!wait(seconds: 5) { never.isRunning } && neverHost.events.isEmpty,
+          "an engine stopped before start(host:) never starts")
     return failures
 }
 
