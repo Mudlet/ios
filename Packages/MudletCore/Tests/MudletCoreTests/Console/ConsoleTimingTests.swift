@@ -63,9 +63,9 @@ struct ConsoleTimingTests {
         #expect(ratio < 24, "8 times the lines took \(ratio) times as long")
     }
 
-    // Read as the search reads each line, by MudletCore's own folding: a baseline in the standard library runs at its
-    // optimization whatever the test's build, so a Simulator's unoptimized build with coverage made the search look
-    // ten times slower against it than it is
+    // Against reading each line as the search does, by MudletCore's own folding, so both sides run in the test's
+    // build: the standard library's own code runs optimized whatever the build, and against it an unoptimized build
+    // with coverage, as the Simulator's tests, times the search at a hundred times as long
     @Test func aSearchTakesLittleLongerThanReadingTheText() {
         let texts = Self.scrollback(10_000).map(\.text)
         var read = 0
@@ -74,6 +74,6 @@ struct ConsoleTimingTests {
             { #expect(ScrollbackSearch.nextMatchingLine(texts, query: "Dragon", from: texts.count, up: true) == nil) }
         )
         #expect(read > 0)
-        #expect(ratio < 60, "searching took \(ratio) times as long as reading the lines")
+        #expect(ratio < 5, "searching took \(ratio) times as long as reading the lines")
     }
 }
