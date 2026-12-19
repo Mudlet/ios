@@ -159,7 +159,7 @@ public struct LabelReading: Sendable, Hashable {
         if accessibleName.isEmpty {
             let read: String
             if blank(plain), let first = links.first {
-                read = !toolTip.isEmpty ? toolTip : images.first { !$0.alt.isEmpty }?.alt ?? first.href
+                read = !blank(toolTip) ? toolTip : images.first { !$0.alt.isEmpty }?.alt ?? first.href
             } else if blank(plain) && pictured {
                 read = toolTip
             } else {

@@ -53,6 +53,7 @@ import Testing
             read(LabelInfo(text: #"<a href="send:look">&nbsp;</a>"#))
                 == LabelReading(name: "send:look", links: [RichText.Link("", "send:look")]),
             "a link stays, to be followed")
+        #expect(read(LabelInfo(text: #"<a href="send:look">&nbsp;</a>"#), toolTip: "\u{a0}").name == "send:look")
     }
 
     @Test func aLabelShowingAPictureOfItsOwnIsReadByItsToolTip() {
