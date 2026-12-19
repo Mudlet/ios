@@ -121,4 +121,42 @@ struct ScriptSpeechTests {
         await game.linesRead()
         #expect(said == ["A rat arrives."])
     }
+
+    // A script's announce(), as Android's ScreenReaderTest's announceIsReadAssertiveOrPolite and ProfileSession's
+    // naming of a game in the background
+    private struct Said: Equatable {
+        let text: String
+        let assertive: Bool
+    }
+
+    private func announced(by game: GameSession) -> () -> [Said] {
+        var said: [Said] = []
+        game.scriptAnnouncer = { said.append(Said(text: $0, assertive: $1)) }
+        return { said }
+    }
+
+    @Test func theFrontGamesAnnouncementIsSaidAsItIs() throws {
+        let (engine, games) = try connectedGames(["First", "Second"])
+        #expect(engine.openGames.front == "Second")
+        let said = announced(by: games[1])
+        games[1].announce("Run!", assertive: true)
+        games[1].announce("You are hungry.", assertive: false)
+        #expect(said() == [Said(text: "Run!", assertive: true), Said(text: "You are hungry.", assertive: false)])
+    }
+
+    @Test func anotherGamesAnnouncementNamesItAndDoesNotInterrupt() throws {
+        let (_, games) = try connectedGames(["First", "Second"])
+        let said = announced(by: games[0])
+        games[0].announce("Run!", assertive: true)
+        #expect(said() == [Said(text: "First: Run!", assertive: false)])
+    }
+
+    @Test func nothingIsAnnouncedInTheBackgroundOrForBlankText() throws {
+        let (engine, game) = try connectedGame()
+        let said = announced(by: game)
+        game.announce(" ", assertive: true)
+        engine.openGames.appActive = false
+        game.announce("Run!", assertive: true)
+        #expect(said().isEmpty)
+    }
 }

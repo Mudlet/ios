@@ -251,6 +251,8 @@ private final class QuietFrontend: IFrontend {
     func hiddenInput(_ wanted: Bool) {}
     func history(_ lines: [String]) {}
     func commandLine(_ text: String) {}
+    // Not said, as on Android: a script's here comes from a profile not yet given its game, or one closed, and said
+    // without that game's name it would pass for the front game's
     func announce(_ text: String, assertive: Bool) {}
     func linksChanged(_ ids: [Int]) {}
     func attention(_ ms: Int) {}

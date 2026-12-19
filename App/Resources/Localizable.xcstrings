@@ -2179,6 +2179,18 @@
         }
       }
     },
+    "gameAnnounce" : {
+      "comment" : "What VoiceOver says when a script of a game in the background asks it to say something; %1$@ is the game's (profile's) name, %2$@ what the script asked to be said",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@: %2$@"
+          }
+        }
+      }
+    },
     "gameBannerDropped" : {
       "comment" : "The banner under the game screen's title after the connection dropped without the player's Disconnect; %@ is the game's name. Its button is Reconnect",
       "extractionState" : "manual",
