@@ -64,7 +64,7 @@ final class GameUITests: UITestCase {
     func testTheGameMenuOpensTheGamesSettingsAndTheApps() throws {
         let app = openGame()
         app.navigationBars.buttons["Game"].tap()
-        let settings = app.buttons["Settings"]
+        let settings = app.buttons["gameMenuSettings"]
         XCTAssertTrue(settings.waitForExistence(timeout: 5))
         settings.tap()
         let close = app.buttons["Close"].firstMatch

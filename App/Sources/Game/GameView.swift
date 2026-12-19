@@ -214,6 +214,7 @@ struct GameView: View {
                                 Image(systemName: "gear")
                             }
                         }
+                        .accessibilityIdentifier(AccessibilityIDs.gameMenuSettings)
                         Button {
                             aboutShown = true
                         } label: {

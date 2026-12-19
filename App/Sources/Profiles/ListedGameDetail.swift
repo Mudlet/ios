@@ -85,4 +85,7 @@ enum AccessibilityIDs {
     static let consoleLine = "consoleLine"
     /// The game menu's Map item, which the title bar's map button shares its label with
     static let gameMenuMap = "gameMenuMap"
+    /// The game menu's Settings item, which the profile list's settings button, beside it in a split view, shares its
+    /// label with
+    static let gameMenuSettings = "gameMenuSettings"
 }

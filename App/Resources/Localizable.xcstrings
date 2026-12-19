@@ -2846,7 +2846,7 @@
       }
     },
     "gameMenu" : {
-      "comment" : "VoiceOver's label for the game screen's menu button, which holds the search, Game options, Reconnect, Disconnect, the open games and Help and about; also the name of the app's Game menu",
+      "comment" : "VoiceOver's label for the game screen's menu button, which holds the game's actions, the open games, Settings and Help and about; also the name of the app's Game menu",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
