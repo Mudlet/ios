@@ -61,14 +61,20 @@ public final class ConsoleZooms {
         let zoom = zooms[name]
         if zoom == nil && size == reported { return }
         let next = (zoom ?? ConsoleZoom(chosen: reported, scripts: reported)).chosen(size)
-        put(name, size == reported ? next : sent(next, name, size))
+        // A size still on its way would be answered after this one and set the console to it, so this one goes too
+        let awaiting = !(zoom?.inFlight.isEmpty ?? true)
+        put(name, size == reported && !awaiting ? next : sent(next, name, size))
     }
 
     /// Forgets the player's size for the console `name` and gives it its scripts' last size again; kept if that could
     /// not go.
     public func reset(_ name: String, reported: Int) {
-        guard let size = zooms[name]?.scripts else { return }
-        if size != reported && !runLua(ConsoleZoom.setFontSizeLua(name, size: size)) { return }
+        guard let zoom = zooms[name] else { return }
+        let size = zoom.scripts
+        // Without it, a size of the player's still on its way would land after the reset, with nothing to set it back
+        if (size != reported || !zoom.inFlight.isEmpty) && !runLua(ConsoleZoom.setFontSizeLua(name, size: size)) {
+            return
+        }
         zooms[name] = nil
         store.setString(nil, forKey: key(name))
     }

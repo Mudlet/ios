@@ -107,6 +107,30 @@ final class MemoryZoomStore: ConsoleZoomStore {
         #expect(lua.count == 2)
     }
 
+    // A size still on its way is answered by the engine after the player has moved on, so the latest choice is sent
+    @Test func aPinchBackWhileASizeIsOnItsWayIsSentToo() {
+        var lua: [String] = []
+        let zooms = zooms { lua.append($0) }
+        zooms.choose("chat", size: 14, reported: 10)
+        zooms.choose("chat", size: 10, reported: 10)
+        #expect(lua.last == ConsoleZoom.setFontSizeLua("chat", size: 10))
+        lua.removeAll()
+        zooms.reported("chat", size: 14)
+        zooms.reported("chat", size: 10)
+        #expect(lua.isEmpty)
+        #expect(zooms.chosen("chat") == 10)
+    }
+
+    @Test func aResetWhileASizeIsOnItsWaySendsTheScriptsSize() {
+        var lua: [String] = []
+        let zooms = zooms { lua.append($0) }
+        zooms.choose("chat", size: 14, reported: 10)
+        lua.removeAll()
+        zooms.reset("chat", reported: 10)
+        #expect(lua == [ConsoleZoom.setFontSizeLua("chat", size: 10)])
+        #expect(zooms.chosen("chat") == nil)
+    }
+
     @Test func theMainConsoleAndPixelSizedOnesAreNotPinched() {
         var lua: [String] = []
         let zooms = zooms { lua.append($0) }
