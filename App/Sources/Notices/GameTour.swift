@@ -190,7 +190,6 @@ private struct TourCard: View {
             Text(step.body)
             Text(.tourProgress(step.rawValue + 1, TourStep.allCases.count))
                 .font(.footnote)
-                .foregroundStyle(.secondary)
             ViewThatFits(in: .horizontal) {
                 HStack { buttons(last: last) }
                 VStack(alignment: .trailing) { buttons(last: last) }
