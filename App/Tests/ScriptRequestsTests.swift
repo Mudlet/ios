@@ -274,15 +274,11 @@ struct ScriptWebPageOpenerTests {
     }
 }
 
-/// A script's clipboard read waits for the main thread, at once when called there
+/// A script's clipboard, on the main actor as IEngineHost is
 @MainActor
 struct ScriptClipboardTests {
-    @Test func onTheMainThreadItRunsAtOnce() {
-        #expect(ScriptClipboard.onMain(wait: .milliseconds(10)) { 7 } == 7)
-    }
-
-    @Test func fromAnotherThreadItWaitsForTheMainThread() async {
-        let value = await Task.detached { ScriptClipboard.onMain(wait: .seconds(5)) { 8 } }.value
-        #expect(value == 8)
+    @Test func whatAScriptWritesItReads() {
+        ScriptClipboard.setText("north;open door")
+        #expect(ScriptClipboard.text() == "north;open door")
     }
 }

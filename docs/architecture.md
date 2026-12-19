@@ -1048,10 +1048,8 @@ game screen or the profile list, is not wired yet.
 What a script asks of the device, in `App/Sources/ScriptRequests`, as Android's `ui/game/ScriptRequests.kt`:
 
 - **The clipboard** (`ScriptClipboard`): `getClipboardText()` and `setClipboardText()` use `UIPasteboard` on the main
-  thread. Called there, at once; called from another thread, a read waits for the main thread at most five seconds,
-  as the main thread may be waiting on the engine's (a synchronous engine call) while the script waits here, and then
-  reads an empty clipboard. A write is posted and not waited for. iOS may ask the player whether the app may paste;
-  a read gives empty if they say no, and `hasStrings` is checked first so an empty clipboard asks nothing.
+  actor, where `IEngineHost` is called. iOS may ask the player whether the app may paste; a read gives empty if they
+  say no, and `hasStrings` is checked first so an empty clipboard asks nothing.
 - **A file** (`ScriptFileRequests`): the engine asks with `IEngineHost.filePick(id:folder:title:location:)` and goes
   on; the app answers later with `IEngineControl.answerFilePick(id:path:)`. `ask` holds the pick, which the game
   screen's `.scriptFileRequests(_:)` shows as a prompt with the script's title, then `.fileImporter`. The file is
