@@ -5180,13 +5180,13 @@
       }
     },
     "movementPadPlace" : {
-      "comment" : "Said by VoiceOver after the movement pad over the text moves; both are per cent of the room it has",
+      "comment" : "Said by VoiceOver after the movement pad over the text moves; %1$@ is how far across the room it has it is, %2$@ how far down, each a percentage formatted for the language, as 40%",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Movement pad at %lld%% across, %lld%% down"
+            "value" : "Movement pad at %1$@ across, %2$@ down"
           }
         }
       }

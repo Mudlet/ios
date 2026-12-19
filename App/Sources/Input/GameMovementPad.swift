@@ -285,8 +285,9 @@ struct MovementPadOverText: View {
 
     private func moveTo(_ moved: PadPlace) {
         put(moved)
+        let percent = FloatingPointFormatStyle<Double>.Percent().precision(.fractionLength(0))
         AccessibilityNotification.Announcement(
-            String(localized: .movementPadPlace(Int((moved.x * 100).rounded()), Int((moved.y * 100).rounded())))
+            String(localized: .movementPadPlace(moved.x.formatted(percent), moved.y.formatted(percent)))
         ).post()
     }
 
