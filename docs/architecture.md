@@ -413,6 +413,11 @@ main console's links", "A mouse on the text" and "Searching the game's text"):
   text does, as desktop's console.
 - `MainConsoleLinks` keeps what `IEngine.link(window:id:)` last said of each link the main console shows, asks again
   after `linksChanged`, and follows them; the engine answers at once, so there is nothing pending.
+- `HardwareKeys` names a hardware keyboard's key as Qt does, so the profile's key bindings and `pressKey` see what a
+  desktop player's keyboard gives: from the HID usage, modifier flags and character UIKit's `UIKey` has, Control as
+  Control and Command as Meta, Option as Alt (no AltGr: UIKit does not tell the Options apart), a keypad key with the
+  keypad's bit, and Num Lock taken as on, as iOS reports none. It also matches desktop's caret key, moves the
+  console's caret past deleted lines, and says which keys go from the caret to the input line.
 
 ## The profiles' passwords
 

@@ -67,6 +67,7 @@ Status is "not started", "in progress", "done" or "not on iOS" (with why).
 | Several games at once: order, front, unread lines, attention | `native/enginehost/ControlBridge.cpp` (`openProfiles`, `markSeen`), `:app` `ui/EngineClient.kt` | done: the switcher's screens are not started | 9e9427083c |
 | Input history, log files, Sound button, replay and dropped files' copies | `:app` `ui/game/InputLine.kt`, `SoundButton.kt`, `ReplayPlayback.kt`, `ReplayRecording.kt`, `ConsoleFileDrop.kt`, `data/LogFiles.kt` | done | 9e94270 |
 | Movement pad: keys, swipes, diagonals, place over the text, the mapper's words | `:app` `ui/game/MovementKeys.kt`, `PadDiagonals.kt`, `PadPlace.kt`, `ui/MapperDirections.kt` | done | 9e94270 |
+| Hardware keys as Qt names them, the caret key and the caret's stops | `:app` `ui/game/HardwareKeys.kt` | done, but `fromRemote` (Android TV's D-pad) | 9e94270 |
 | Search bar state, mouse wheel and right click, the main console's links | `:protocol` `Mouse.kt`, `:app` `ui/game/ConsoleSearch.kt`, `ConsoleLinksClient` | done | 9e94270 |
 | Script library, Lua field, Variables view and error console logic | `:app` `ui/scripts/ScriptTree.kt`, `LuaEditing.kt`, `ScriptItemsClient.kt`, `VariablesClient.kt`, `ErrorConsoleClient.kt`, `:protocol` `Variables.kt` | done | 9e94270 |
 
@@ -77,7 +78,7 @@ Status is "not started", "in progress", "done" or "not on iOS" (with why).
 | Main console, links, lines changed after shown | not started |
 | Profiles: list, editor, backup, move to and from desktop | not started |
 | Copy, search, timestamps, lag | in progress: the logic is in `Packages/MudletCore/Sources/MudletCore/Input`; the screens are not started |
-| Hardware keyboards and key bindings | not started |
+| Hardware keyboards and key bindings | in progress: the keys' Qt names (`HardwareKeys`); not yet the game screen's key handling, shortcuts or caret |
 | Display and input settings | not started |
 | Sound, music, text to speech | not started |
 | Map, map files, map settings, areas, map download | in progress: the logic in `MudletCore/Map`, and a fake map to test the UI with |
