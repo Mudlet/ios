@@ -2929,6 +2929,30 @@
         }
       }
     },
+    "gameShareReplay" : {
+      "comment" : "A button on the game sheet, under the replay recording switch, once a recording is saved: offers its file to the share sheet",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Share the replay"
+          }
+        }
+      }
+    },
+    "gameShareReplayFailed" : {
+      "comment" : "An alert when the saved replay file cannot be read to share",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The replay file could not be read"
+          }
+        }
+      }
+    },
     "gameShow" : {
       "comment" : "VoiceOver's hint for an open game in the game sheet: activating it brings that game to the front",
       "extractionState" : "manual",

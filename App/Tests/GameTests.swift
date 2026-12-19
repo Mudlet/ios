@@ -53,6 +53,17 @@ struct GameSessionTests {
         #expect(game.connection == .connected)
     }
 
+    @Test func aSavedReplayIsSharedOnlyWhileNoneRecords() throws {
+        let (_, game) = try connectedGame()
+        #expect(game.shareableReplay == nil)
+        game.replayRecording(true, file: "")
+        #expect(game.shareableReplay == nil)
+        game.replayRecording(false, file: "2026-11-18#04-05-06.dat")
+        #expect(game.shareableReplay == "2026-11-18#04-05-06.dat")
+        game.replayRecording(true, file: "2026-11-18#04-05-06.dat")
+        #expect(game.shareableReplay == nil)
+    }
+
     @Test func thePlayersDisconnectShowsNoBanner() throws {
         let (_, game) = try connectedGame()
         game.disconnect()

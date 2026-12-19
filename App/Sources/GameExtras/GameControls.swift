@@ -3,9 +3,11 @@ import SwiftUI
 import UniformTypeIdentifiers
 
 /// The game sheet's controls from desktop Mudlet's toolbar and the bar under its console, for the game in front: the
-/// emergency stop, recording a replay, playing one, and timestamps. Each switch follows what
+/// emergency stop, recording a replay and sharing it, playing one, and timestamps. Each switch follows what
 /// the engine says (`scriptsStopped`, `recording`, `timeStamps`), not the tap, so a refused change never shows as made.
 /// `onPlayReplay` gets a picked file copied where the engine reads it; it answers with a refusal's text, or nil.
+/// `onShareReplay`, nil while there is no saved replay to share, copies the last one for the share sheet, nil if it
+/// cannot.
 struct GameControls: View {
     let scriptsStopped: Bool
     let recording: Bool
@@ -15,8 +17,10 @@ struct GameControls: View {
     let onRecording: (Bool) -> Void
     let onTimeStamps: (Bool) -> Void
     let onPlayReplay: (URL) -> String?
+    let onShareReplay: (() -> URL?)?
 
     @State private var picking = false
+    @State private var shared: URL?
     @State private var problem: LocalizedStringResource?
 
     var body: some View {
@@ -31,6 +35,23 @@ struct GameControls: View {
                 Text(.gameRecordReplay)
                 Text(recording ? LocalizedStringResource.gameRecordReplayOn : .gameRecordReplayOff)
                     .foregroundStyle(.primary)
+            }
+            if let onShareReplay {
+                Button {
+                    shared = onShareReplay()
+                    if shared == nil { problem = .gameShareReplayFailed }
+                } label: {
+                    Label {
+                        Text(.gameShareReplay)
+                    } icon: {
+                        Image(systemName: "square.and.arrow.up")
+                    }
+                }
+                .accessibilityIdentifier("shareReplay")
+                // On the button, not the section: the section's file importer is a sheet too, and one view presents one
+                .sheet(isPresented: Binding(get: { shared != nil }, set: { if !$0 { shared = nil } })) {
+                    if let shared { ShareSheet(url: shared) }
+                }
             }
             if !replayPlaying {
                 Button {

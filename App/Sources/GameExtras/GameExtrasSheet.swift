@@ -1,5 +1,6 @@
 import MudletCore
 import SwiftUI
+import os
 
 /// The sheet the game screen's menu opens for the game in front: desktop Mudlet's controls for it, and its lag
 struct GameExtrasSheet: View {
@@ -9,6 +10,8 @@ struct GameExtrasSheet: View {
     @AppStorage(PadSettings.shown) private var padOn = true
     @AppStorage(PadSettings.overText) private var padOverText = true
     @State private var refusal: String?
+
+    private static let log = Logger(subsystem: "org.mudlet.mudlet", category: "GameExtrasSheet")
 
     var body: some View {
         NavigationStack {
@@ -34,7 +37,8 @@ struct GameExtrasSheet: View {
                         } catch {
                             return error.reason
                         }
-                    })
+                    },
+                    onShareReplay: shareReplay)
                 LogList(folder: game.logFolder)
                 Section {
                     Toggle(isOn: $padOn) {
@@ -69,6 +73,21 @@ struct GameExtrasSheet: View {
                 try change(value)
             } catch {
                 refusal = error.reason
+            }
+        }
+    }
+
+    // Mudlet saves a replay beside the logs, in the profile's log folder
+    private var shareReplay: (() -> URL?)? {
+        guard let file = game.shareableReplay else { return nil }
+        let folder = game.logFolder
+        return {
+            let into = URL.cachesDirectory.appending(path: "shared-replays", directoryHint: .isDirectory)
+            do {
+                return try GameFiles.copySavedReplay(from: folder, file: file, into: into)
+            } catch {
+                Self.log.error("Copying a replay to share failed: \(error.localizedDescription, privacy: .private)")
+                return nil
             }
         }
     }
