@@ -3,14 +3,15 @@ import SwiftUI
 import UIKit
 
 /// The app's map, model's frame drawn as large as fits and moved by what the engine has not drawn yet: a drag pans it,
-/// and glides on when let go quickly, a pinch zooms it about where it began, a tap shows the room under it and a double tap walks there, each sent to the
-/// engine as Android's map sends it. VoiceOver reads it as the map, viewed or edited and whether it follows the player;
-/// a double tap selects the room in its middle, and its actions walk there, zoom, scroll it a third of the way, show
-/// the level above or below, and centre it on the player. A hardware keyboard's arrows scroll it, + and - zoom it, Page
-/// Up and Page Down show the level above or below, Return shows the room in its middle and Shift-Return walks there.
-/// It takes the keyboard's focus as it shows only with takesFocus, as the map in front does, so that a map beside the
-/// text leaves the keys to the input line. A trackpad's two-finger scroll pans it, where the desktop's and Android's
-/// zoom it (docs/divergences.md), and a right click on a room shows it, as Android's map does.
+/// and glides on when let go quickly, a pinch zooms it about where it began, a tap shows the room under it and a double
+/// tap walks there, each sent to the engine as Android's map sends it. VoiceOver reads it as the map, viewed or edited
+/// and whether it follows the player; a double tap selects the room in its middle, and its actions walk there, zoom,
+/// scroll it a third of the way, show the level above or below, and centre it on the player. A hardware keyboard's
+/// arrows scroll it, + and - zoom it, Page Up and Page Down show the level above or below, Return shows the room in its
+/// middle and Shift-Return walks there. It takes the keyboard's focus as it shows only with takesFocus, as the map in
+/// front does, so that a map beside the text leaves the keys to the input line. A trackpad's two-finger scroll pans it,
+/// where the desktop's and Android's zoom it (docs/divergences.md), and a right click on a room shows it, as Android's
+/// map does.
 struct MapCanvas: View {
     let model: AppMapModel
     var takesFocus = false
@@ -21,6 +22,8 @@ struct MapCanvas: View {
     @State private var lastPan = CGSize.zero
     /// The map gliding on after a flick, which the next touch stops
     @State private var glide: Task<Void, Never>?
+    /// Whether the gesture under way pinched, after which it does not glide
+    @State private var pinched = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var lastMagnification = 1.0
     // True while a drag or pinch goes on: it resets on the gesture's end and on its cancelling, which calls no onEnded,
@@ -72,6 +75,8 @@ struct MapCanvas: View {
             .environment(\.layoutDirection, .leftToRight)
             .clipped()
             .contentShape(Rectangle())
+            // A finger set down stops a glide at once, as a scroll view's does, before it moves or lifts
+            .simultaneousGesture(DragGesture(minimumDistance: 0).onChanged { _ in stopGlide() })
             .gesture(moves(fit))
             .simultaneousGesture(taps(fit))
             .modifier(MapAccessibility(model: model, fit: fit))
@@ -124,7 +129,10 @@ struct MapCanvas: View {
             lastMagnification = 1
             model.flushMoves()
             // After the drag's onEnded, which moves the room, has had its turn: a gesture's state may reset first
-            Task { roomDrag = nil }
+            Task {
+                roomDrag = nil
+                pinched = false
+            }
         }
         .modifier(MapAnnouncements(model: model))
         .onDisappear { stopGlide() }
@@ -174,7 +182,7 @@ struct MapCanvas: View {
                 }
                 // A drag let go quickly glides on, as Android's map does; not while a pinch goes on, nor with Reduce
                 // Motion on
-                guard let fit, fit.scale > 0, lastMagnification == 1, !reduceMotion,
+                guard let fit, fit.scale > 0, !pinched, !reduceMotion,
                     hypot(value.velocity.width, value.velocity.height) >= Self.minFlingSpeed
                 else { return }
                 glide = Task { await glideOn(value.velocity, fit) }
@@ -183,6 +191,7 @@ struct MapCanvas: View {
             .onChanged { value in
                 guard let fit, let about = fit.toMap(value.startLocation.x, value.startLocation.y) else { return }
                 stopGlide()
+                pinched = true
                 let zoom = value.magnification / lastMagnification
                 lastMagnification = value.magnification
                 // A room drag that a pinch joins moves no room: its start was on the map at the zoom before
