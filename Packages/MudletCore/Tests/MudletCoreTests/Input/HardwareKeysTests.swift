@@ -85,6 +85,7 @@ import Testing
         #expect(HardwareKeys.caretStop(from: 5, to: 0, last: 7, hidden: hidden) == 1, "to the first, deleted")
         #expect(HardwareKeys.caretStop(from: 1, to: 0, last: 7, hidden: hidden) == 1, "up from the first drawn: it stays")
         #expect(HardwareKeys.caretStop(from: 2, to: 1, last: 7) { _ in false } == 1)
+        #expect(HardwareKeys.caretStop(from: 0, to: 1, last: -1) { _ in false } == 0, "a console with no lines yet")
     }
 
     @Test func aPrintableKeyWithoutCtrlAltOrCommandGoesFromTheCaretToTheInputLine() {

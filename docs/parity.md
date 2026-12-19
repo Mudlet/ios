@@ -67,7 +67,6 @@ Status is "not started", "in progress", "done" or "not on iOS" (with why).
 | Several games at once: order, front, unread lines, attention | `native/enginehost/ControlBridge.cpp` (`openProfiles`, `markSeen`), `:app` `ui/EngineClient.kt` | done: the switcher's screens are not started | 9e9427083c |
 | Input history, log files, Sound button, replay and dropped files' copies | `:app` `ui/game/InputLine.kt`, `SoundButton.kt`, `ReplayPlayback.kt`, `ReplayRecording.kt`, `ConsoleFileDrop.kt`, `data/LogFiles.kt` | done | 9e94270 |
 | Movement pad: keys, swipes, diagonals, place over the text, the mapper's words | `:app` `ui/game/MovementKeys.kt`, `PadDiagonals.kt`, `PadPlace.kt`, `ui/MapperDirections.kt` | done | 9e94270 |
-| Input history | `:app` `ui/game/` | not started | |
 | Hardware keys as Qt names them, the caret key and the caret's stops | `:app` `ui/game/HardwareKeys.kt` | done, but `fromRemote` (Android TV's D-pad) | 9e94270 |
 | Search bar state, mouse wheel and right click, the main console's links | `:protocol` `Mouse.kt`, `:app` `ui/game/ConsoleSearch.kt`, `ConsoleLinksClient` | done | 9e94270 |
 | Script library, Lua field, Variables view and error console logic | `:app` `ui/scripts/ScriptTree.kt`, `LuaEditing.kt`, `ScriptItemsClient.kt`, `VariablesClient.kt`, `ErrorConsoleClient.kt`, `:protocol` `Variables.kt` | done | 9e94270 |

@@ -134,6 +134,7 @@ public enum HardwareKeys {
     /// `hidden` says are not drawn, which no focus reaches: the first drawn one at or past `to`, else the nearest drawn
     /// one between, else `from`
     public static func caretStop(from: Int, to: Int, last: Int, hidden: (Int) -> Bool) -> Int {
+        guard last >= 0 else { return from }
         let target = min(max(to, 0), last)
         let step = target > from ? 1 : -1
         var i = target
