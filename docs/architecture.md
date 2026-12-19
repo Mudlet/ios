@@ -1192,3 +1192,15 @@ that join across it, as in Arabic script); elsewhere the host is refused. Androi
 looser reading of the rules takes a few such hosts (`docs/divergences.md`). An IPv6 link matches a profile at the same
 address however it is written, and names a new one with "-" for its ":". Opening a link, on the game screen or the
 profile list, is not wired yet.
+
+## The notices as the app starts
+
+iOS tells an app nothing as it ends a suspended one, nor as the app crashes, so each run records where it is
+(`Packages/MudletCore/Sources/MudletCore/Game/AppRuns.swift`): in front, away with games connected or not, or ended,
+as the scene moves and as iOS sends `willTerminate`. The next run reads it as it starts (`App/Sources/Notices`): one
+that ended away with games connected was stopped by iOS, or closed from the app switcher, which iOS does the same way,
+and the app explains it once, as Android's `EngineStoppedExplanation`; one that ended in front crashed, and the app
+offers to report it, on a new GitHub issue with the versions filled in until Report a problem has a screen. The game
+screen gives the count of games connected (`LaunchNotices.connectedGames`); until it does, none are, and the first
+notice never shows. A UI test's run (`-resetForUITests YES`) shows neither, as XCTest ends each run the way a crash
+does.

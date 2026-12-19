@@ -138,7 +138,7 @@ logic is merged and the screen is in a pull request, the line says both.
 | Staying connected away from the screen | `:engine-service` `EngineService.kt` | logic merged (`Core/Profiles/AwayFromScreen.swift`); the app's part PR #85 |
 | "New game text" and tells notifications | `:engine-service` `EngineNotifications.kt` | rules merged (`Core/Profiles/GameNotices.swift`); posting PR #64 |
 | Notice that the system stopped the engine | `ui/EngineStopped.kt` | PR #72, with how the last run ended (`Core/Game/AppRuns.swift`), without Android's Battery settings, which iOS has nothing like |
-| Offer to report a problem after a crash | `ui/EngineCrash.kt` | PR #72 |
+| Offer to report a problem after a crash | `ui/EngineCrash.kt` | PR #72: to a new issue on GitHub until Report a problem has a screen |
 
 ## Accessibility and first steps
 

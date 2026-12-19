@@ -3,6 +3,8 @@ import SwiftUI
 
 @main
 struct MudletApp: App {
+    @Environment(\.scenePhase) private var scenePhase
+
     init() {
         #if DEBUG
             // The UI tests start each test from a new install's state, which XCUIApplication cannot give
@@ -20,15 +22,24 @@ struct MudletApp: App {
 
     var body: some Scene {
         WindowGroup {
-            #if DEBUG
-                if let name = UITestScreens.requested {
-                    UITestScreens.Host(name: name)
-                } else {
+            Group {
+                #if DEBUG
+                    if let name = UITestScreens.requested {
+                        UITestScreens.Host(name: name)
+                    } else {
+                        RootView()
+                    }
+                #else
                     RootView()
-                }
-            #else
-                RootView()
-            #endif
+                #endif
+            }
+            .launchNotices(LaunchNotices.shared)
+            .onReceive(NotificationCenter.default.publisher(for: UIApplication.willTerminateNotification)) { _ in
+                LaunchNotices.shared.ending()
+            }
+        }
+        .onChange(of: scenePhase) { _, phase in
+            LaunchNotices.shared.moved(to: phase)
         }
         .commands { GameCommands() }
     }

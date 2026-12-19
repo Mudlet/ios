@@ -1507,6 +1507,54 @@
         }
       }
     },
+    "crashOfferMessage" : {
+      "comment" : "The text of the offer titled crashOfferTitle. Report (crashOfferReport) opens a new issue on Mudlet's GitHub page with the versions filled in, which the player sends or not",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mudlet stopped unexpectedly and was started again. You can tell the developers about it on GitHub, where you see what the report holds before you send it. Nothing is sent unless you send it."
+          }
+        }
+      }
+    },
+    "crashOfferNotNow" : {
+      "comment" : "The button that closes the offer titled crashOfferTitle without reporting the crash",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Not now"
+          }
+        }
+      }
+    },
+    "crashOfferReport" : {
+      "comment" : "The button on the offer titled crashOfferTitle that opens a new report of the crash on Mudlet's GitHub page",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Report"
+          }
+        }
+      }
+    },
+    "crashOfferTitle" : {
+      "comment" : "The title of the offer, as the app starts, to report the crash that ended its last run",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mudlet crashed"
+          }
+        }
+      }
+    },
     "editorAutoReconnect" : {
       "comment" : "The profile editor's switch: Mudlet connects again by itself when the game's connection drops",
       "extractionState" : "manual",
@@ -1851,6 +1899,42 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Secure connection (TLS)"
+          }
+        }
+      }
+    },
+    "engineEndedMessage" : {
+      "comment" : "The text of the notice titled engineEndedTitle. The player can do nothing to keep iOS from stopping an app that is away from the screen, so it says what happened and how to stay connected",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iOS stopped Mudlet while you were using other apps, or it was closed from the app switcher, so your games were disconnected. iOS lets an app keep running for only a short while after you leave it: to stay connected, keep Mudlet on the screen."
+          }
+        }
+      }
+    },
+    "engineEndedOk" : {
+      "comment" : "The button that closes the notice titled engineEndedTitle, which then never shows again",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "OK"
+          }
+        }
+      }
+    },
+    "engineEndedTitle" : {
+      "comment" : "The title of the notice, as the app starts, that iOS stopped Mudlet while the player was away from it with games connected",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mudlet was stopped"
           }
         }
       }
@@ -5697,6 +5781,30 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "No games of your own yet. Each game below is a world made of text that you play together with other people."
+          }
+        }
+      }
+    },
+    "profilesEmptyDescription" : {
+      "comment" : "Under the heading of the profile list while the player has no games of their own",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Each game is a world made of text that you play together with other people."
+          }
+        }
+      }
+    },
+    "profilesEmptyTitle" : {
+      "comment" : "The heading of the profile list while the player has no games of their own",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No games of your own yet"
           }
         }
       }
