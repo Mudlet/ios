@@ -1,3 +1,5 @@
+import Foundation
+
 /// The app's settings, as Android's `data/Settings.kt` has them and under its keys, which are stored names. A
 /// `isMudlet` one is each game's own, kept by Mudlet with its profile: here it is only what a game added in the app is
 /// given as it first loads (`ProfileSettings`). A new setting is a member here and in `all`.
@@ -41,9 +43,14 @@ public enum AppSetting {
     public static let borders = [borderTop, borderBottom, borderLeft, borderRight]
 
     /// The lines of the game's text the profile's main console keeps, which its scripts read, desktop Mudlet's "Main
-    /// display size". The app gives a game it adds a tenth of Mudlet's, as Android does.
+    /// display size". The app gives a game it adds a tenth of Mudlet's, as Android does. From Mudlet's least, 100, to
+    /// the most this device keeps (`ScrollbackBudget`), as desktop Mudlet's preferences go up to what the computer's
+    /// memory holds and Android's to its `EngineScrollback`.
     public static let consoleBufferSize = Setting<Int>.int(
-        "consoleBufferSize", default: 10_000, range: 100...1_000_000, mudlet: true, mudletDefault: 100_000)
+        "consoleBufferSize", default: 10_000, range: 100...mostLines, mudlet: true, mudletDefault: 100_000)
+
+    private static let mostLines = ScrollbackBudget.maxLines(
+        totalMemBytes: Int64(clamping: ProcessInfo.processInfo.physicalMemory), lowRamDevice: false)
 
     /// Desktop Mudlet's "Use maximum lines possible".
     public static let useMaxConsoleBufferSize = Setting<Bool>.bool(

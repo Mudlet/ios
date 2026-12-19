@@ -97,6 +97,14 @@ import Testing
         #expect(again.awaitsDefaults("Achaea"))
     }
 
+    @Test func aScrollbackLengthGoesNoHigherThanThisDeviceKeeps() {
+        let most = ScrollbackBudget.maxLines(
+            totalMemBytes: Int64(clamping: ProcessInfo.processInfo.physicalMemory), lowRamDevice: false)
+        #expect(AppSetting.consoleBufferSize.normalised(Int.max) == most)
+        #expect(AppSetting.consoleBufferSize.value(fromMudlet: .double(Double(most) + 1000)) == most)
+        #expect(AppSetting.consoleBufferSize.normalised(1) == 100)
+    }
+
     @Test func aValueIsKeptWithinWhatTheSettingTakes() {
         let settings = AppSettings(store: store)
         settings[AppSetting.textSize] = 99
