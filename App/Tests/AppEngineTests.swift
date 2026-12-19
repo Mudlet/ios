@@ -143,6 +143,15 @@ struct AppEngineTests {
         #expect(PadSettings.diagonals("Fake"), "a profile added again by that name starts with them, as a new one does")
     }
 
+    @Test func deletingAProfileForgetsItsOfferedMapWasDecided() throws {
+        let engine = try makeEngine()
+        try engine.save(Profile(name: "Fake", host: "fake.example"), password: nil)
+        let store = MapAutoDownloadStore()
+        store.setDecided(profile: "Fake")
+        try engine.delete("Fake")
+        #expect(!store.decided(profile: "Fake"), "a profile added again by that name is offered its game's map again")
+    }
+
     @Test func forgettingAPasswordOnSaveRemovesIt() throws {
         let engine = try makeEngine()
         try engine.save(Profile(name: "Fake", host: "fake.example"), password: "secret")
