@@ -10195,6 +10195,18 @@
         }
       }
     },
+    "profileDropBusy" : {
+      "comment" : "Said when a .zip file is dropped on the list of profiles, from the Files app say, while an import is under way; nothing is done with the dropped file",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Another profile is being imported. Drop the file again once that has ended."
+          }
+        }
+      }
+    },
     "profileEdit" : {
       "comment" : "The action on one of the player's games in the profile list that opens its editor",
       "extractionState" : "manual",

@@ -170,6 +170,52 @@ import Testing
         #expect(contents.name == "Other")
     }
 
+    // MARK: A drop
+
+    @Test func aDroppedFileIsOfferedAndItsCopyGoesOnceDismissed() async throws {
+        let copy = try AppFiles.copyDropped(try exported("Game"))
+
+        #expect(transfers.dropped([copy]))
+        try await settled { self.transfers.importState != .checking }
+        guard case .offered(_, let contents, _) = transfers.importState else {
+            Issue.record("not offered: \(String(describing: transfers.importState))")
+            return
+        }
+        #expect(contents.name == "Game")
+        transfers.dismissOpened()
+        #expect(!FileManager.default.fileExists(atPath: copy.deletingLastPathComponent().path))
+    }
+
+    @Test func aDropOfMoreThanOneFileTakesNone() throws {
+        let copies = [try AppFiles.copyDropped(try exported("Game")), try AppFiles.copyDropped(try exported("Other"))]
+
+        #expect(!transfers.dropped(copies))
+        #expect(transfers.importState == nil)
+        #expect(transfers.alert == nil)
+        #expect(copies.allSatisfy { !FileManager.default.fileExists(atPath: $0.path) })
+    }
+
+    @Test func aDropWhileAnotherIsWrittenIsRefusedAndSaysSo() async throws {
+        let archive = try exported("Game")
+        transfers.importOpened(archive)
+        try await settled { self.transfers.importState != .checking }
+        guard case .offered(let url, _, _) = transfers.importState else {
+            Issue.record("not offered")
+            return
+        }
+        transfers.importOffered(url, as: "Imported")
+        let copy = try AppFiles.copyDropped(archive)
+
+        #expect(!transfers.dropped([copy]))
+
+        guard case .dropWhileImporting = transfers.alert else {
+            Issue.record("not told: \(String(describing: transfers.alert))")
+            return
+        }
+        #expect(!FileManager.default.fileExists(atPath: copy.path))
+        try await settled { self.transfers.importState?.ended == true }
+    }
+
     @Test func aFileThatIsNoProfileIsRefused() async throws {
         let file = root.appending(path: "not.zip")
         try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
@@ -423,8 +469,8 @@ import Testing
         try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
         try Data().write(to: elsewhere)
 
-        AppFiles.removeFromInbox(opened)
-        AppFiles.removeFromInbox(elsewhere)
+        AppFiles.removeCopy(opened)
+        AppFiles.removeCopy(elsewhere)
 
         #expect(!FileManager.default.fileExists(atPath: opened.path))
         #expect(FileManager.default.fileExists(atPath: elsewhere.path))

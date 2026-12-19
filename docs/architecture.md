@@ -1282,7 +1282,10 @@ its `IFrontend`, and keeps the passwords the engine does not (`PasswordStore`, i
   registers the `telnet` and `telnets` schemes and `.zip` files (`public.zip-archive`, as an alternate handler). A
   `.zip`, shared or opened from Files or Mail, is moved out of `Documents/Inbox`, which backups would take
   (`AppFiles.adopt`; one that cannot be moved, or arrives while another import runs, is removed from there once done
-  with), read through with the import's checks, writing nothing, and offered for its name in the import's sheet. A link
+  with), read through with the import's checks, writing nothing, and offered for its name in the import's sheet. One
+  dropped on the profile list (`profileFileDrop`, Android's `ProfileFileDrop`) goes the same way, copied as the drop
+  arrives into a folder of its own under the staging folder (`AppFiles.copyDropped`), removed once the import is done
+  with it; a drop of more than one file takes none, and one while another import runs says so. A link
   goes as desktop's handleTelnetUri (`TelnetLink.parse(_:)` reading a host iOS may hand over percent-encoded, then
   `TelnetLink.target`): to the player's profile at its address, else to one of Mudlet's games they have not added, each
   after a question that names the address; else to a new game's editor filled in from the link, which says so; one
