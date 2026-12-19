@@ -24,17 +24,24 @@ struct LabelStyleTests {
         LabelStyle.parse(sheet, selectors: selectors)
     }
 
-    /// How many times as long the sheets make(4 * n) gives take to read as those make(n) gives: about 4 where reading
-    /// takes as long as they are long, 16 where it takes their square. A ratio, not a time, as the Simulator in CI runs
-    /// these tens of times slower than a Mac or Linux does, and the fastest of three runs, as other tests run alongside.
+    /// How many times as long the sheets make(8 * n) gives take to read as those make(n) gives: about 8 where reading
+    /// takes as long as they are long, 64 where it takes their square, so the tests' limit of 24 holds either way on a
+    /// busy machine. A ratio, not a time, as the Simulator in CI runs these tens of times slower than Linux does; the
+    /// fastest of five runs of each, taken in turns, so that other tests running alongside slow both alike.
     private func growth(_ n: Int, _ make: (Int) -> [String]) -> Double {
-        func fastest(_ sheets: [String]) -> Double {
-            (0..<3).map { _ in
-                let elapsed = ContinuousClock().measure { for sheet in sheets { _ = parse(sheet) } }
-                return Double(elapsed.components.seconds) + Double(elapsed.components.attoseconds) / 1e18
-            }.min()!
+        func seconds(_ sheets: [String]) -> Double {
+            let elapsed = ContinuousClock().measure { for sheet in sheets { _ = parse(sheet) } }
+            return Double(elapsed.components.seconds) + Double(elapsed.components.attoseconds) / 1e18
         }
-        return fastest(make(4 * n)) / fastest(make(n))
+        let short = make(n)
+        let long = make(8 * n)
+        var fastestShort = Double.infinity
+        var fastestLong = Double.infinity
+        for _ in 0..<5 {
+            fastestShort = min(fastestShort, seconds(short))
+            fastestLong = min(fastestLong, seconds(long))
+        }
+        return fastestLong / fastestShort
     }
 
     @Test func colours() {
@@ -899,24 +906,24 @@ struct LabelStyleTests {
     @Test func manyDeclarationsQtSkipsTakeAsLongAsTheyAreLong() {
         // Each skipped one looking for the end of its block afresh would take their square
         func sheet(_ n: Int) -> String { "QLabel { color: red; " + String(repeating: "a b; ", count: n) + "}" }
-        let growth = growth(8 * 1024) { [sheet($0)] }
-        #expect(growth < 8, "\(growth) times")
+        let growth = growth(4 * 1024) { [sheet($0)] }
+        #expect(growth < 24, "\(growth) times")
         #expect(parse(sheet(1024)).color == 0xFFFF_0000)
     }
 
     @Test func manyRulesEachOpeningWithADeclarationQtSkipsTakeAsLongAsTheyAreLong() {
         // Each skipped one looking for a `;` past its block would take their square
         func sheet(_ n: Int) -> String { String(repeating: "Q{a}", count: n) + "QLabel { color: red }" }
-        let growth = growth(4 * 1024) { [sheet($0)] }
-        #expect(growth < 8, "\(growth) times")
+        let growth = growth(2 * 1024) { [sheet($0)] }
+        #expect(growth < 24, "\(growth) times")
         #expect(parse(sheet(1024)).color == 0xFFFF_0000)
     }
 
     @Test func manyKeywordsWithNoBlockTakeAsLongAsTheyAreLong() {
         // Each looking for a block's brace to the sheet's end would take their square
         func sheet(_ n: Int) -> String { String(repeating: "@a}", count: n) + "QLabel { color: red }" }
-        let growth = growth(32 * 1024) { [sheet($0)] }
-        #expect(growth < 8, "\(growth) times")
+        let growth = growth(16 * 1024) { [sheet($0)] }
+        #expect(growth < 24, "\(growth) times")
         #expect(parse(sheet(1024)).color == 0xFFFF_0000)
     }
 
@@ -926,8 +933,8 @@ struct LabelStyleTests {
             let digits = String(repeating: "1", count: n)
             return ["padding: 3px; padding: \(digits)_", "border: 10px solid red; border: \(digits)_ solid red"]
         }
-        let growth = growth(8 * 1024) { sheets($0) }
-        #expect(growth < 8, "\(growth) times")
+        let growth = growth(4 * 1024) { sheets($0) }
+        #expect(growth < 24, "\(growth) times")
         let digits = sheets(32 * 1024)
         #expect(parse(digits[0]).padding == Edges(3, 3, 3, 3))
         #expect(parse(digits[1]).drawnBorderWidth == 0)
