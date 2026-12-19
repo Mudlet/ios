@@ -135,7 +135,9 @@ enum ReportCollector {
     }
 
     /// A secret that could not be read leaves the log out: a proxy, a password, or the engine's profile folders, which
-    /// count as unreadable when folder is missing while the engine lists a profile (`StoredProfiles.read`).
+    /// count as unreadable when folder is missing while the engine lists a profile (`StoredProfiles.read`). The engine
+    /// makes a profile's folder as it makes the profile (Engine/host/ProfileStore.cpp); FakeEngineControl makes none,
+    /// so until LiveEngine runs, a report with a game listed leaves the log out.
     static func collect(_ engine: EngineKnows, folder: URL = profilesFolder) async -> CollectedReport {
         let now = Date()
         // StoreKit may wait on the App Store's servers, so the secrets and the log are read meanwhile
@@ -143,7 +145,7 @@ enum ReportCollector {
         let device = await deviceLines()
         // The reads and the redaction are detached, so they are off the caller's actor in any concurrency setting
         let read = Task.detached(priority: .userInitiated) { () -> (Redactor, [String]?, [String]) in
-            // What could not be read is said in the report too, as the app's log saying it is left out of it
+            // Said in the report's header too, as the app's log that says it is left out of the report
             var unread: [String] = []
             let passwords: [String]?
             do {
