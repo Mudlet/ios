@@ -88,7 +88,12 @@ struct ProfileListView: View {
                 // The developers' screen, below the games, as on Android's list in a debug build
                 Section {
                     Button {
-                        showingSelfTest = true
+                        // A game of the player's open under its name stays theirs: Connect would take it over
+                        if engine.game(SelfTest.profile) == nil {
+                            showingSelfTest = true
+                        } else {
+                            refusal = String(localized: .selfTestNameTaken)
+                        }
                     } label: {
                         Text(.selfTestTitle)
                     }
@@ -385,7 +390,7 @@ struct ProfileListView: View {
     private func connect(_ name: String) {
         #if DEBUG
             // Its profile shows on the self-test's screen, not as a game
-            if engine.game(name) == nil, engine.isSelfTest(name) {
+            if engine.isSelfTest(name) {
                 showingSelfTest = true
                 return
             }

@@ -43,7 +43,8 @@ final class AppEngine: IEngineHost {
         /// Whether the profile is the self-test's, as SelfTest.connect tells it: spelt as it spells it, with no login
         /// and no reconnecting; any other is the player's own, a game like the others
         func isSelfTest(_ name: String) -> Bool {
-            guard name == SelfTest.profile else { return false }
+            // One open as a game stays a game, whatever its stored profile now says
+            guard name == SelfTest.profile, game(name) == nil else { return false }
             // The engine's list, not the one kept here, which a restore or the self-test's own save may be ahead of
             guard let stored = control.profiles().first(where: { $0.name == name }) else { return true }
             return stored.login.isEmpty && !stored.autoReconnect
@@ -176,7 +177,7 @@ final class AppEngine: IEngineHost {
     func openOffline(_ name: String) throws -> GameSession? {
         #if DEBUG
             // Its screen is the self-test's, from the list
-            if game(name) == nil, isSelfTest(name) { throw EngineRefusal(String(localized: .selfTestOpenOffline)) }
+            if isSelfTest(name) { throw EngineRefusal(String(localized: .selfTestOpenOffline)) }
         #endif
         if game(name) == nil {
             try control.openProfile(name, passwords: storedPasswords(name), connect: false, alongside: true)
@@ -242,8 +243,7 @@ final class AppEngine: IEngineHost {
     {
         #if DEBUG
             // The self-test's profile shows on its own screen, not as a game
-            // One open as a game already stays a game, whatever its stored profile now says
-            if game(name) == nil, isSelfTest(name) {
+            if isSelfTest(name) {
                 let frontend = SelfTestFrontend(selfTest: selfTest, notifications: notifications)
                 selfTestSession = session
                 selfTestFrontend = frontend
@@ -253,10 +253,20 @@ final class AppEngine: IEngineHost {
                     // screen and connected again since
                     let open = selfTestOpens
                     Task {
-                        guard open == self.selfTestOpens, !self.selfTestShown else { return }
-                        try? self.control.closeProfile(name)
-                        // Its open made it the engine's front; the game shown is again
-                        if let front = self.openGames.front { self.control.setFront(front) }
+                        // Tried again a while, as the engine refuses a close while it is still starting or restoring
+                        for _ in 0..<10 {
+                            guard open == self.selfTestOpens, !self.selfTestShown, self.selfTestSession != nil else {
+                                return
+                            }
+                            do {
+                                try self.control.closeProfile(name)
+                                // Its open made it the engine's front; the game shown is again
+                                if let front = self.openGames.front { self.control.setFront(front) }
+                                return
+                            } catch {
+                                try? await Task.sleep(for: .seconds(1))
+                            }
+                        }
                     }
                 }
                 return frontend

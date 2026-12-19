@@ -13375,6 +13375,18 @@
         }
       }
     },
+    "selfTestNameTaken" : {
+      "comment" : "In an alert, in test builds made with Xcode only, when the developers' self-test is opened while a game of the player's named Self-test is open",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A game of yours named Self-test is open. Close it before using the self-test, which keeps that name for itself."
+          }
+        }
+      }
+    },
     "selfTestOpenOffline" : {
       "comment" : "In an alert, in test builds made with Xcode only, when Open offline is asked for the developers' self-test's own profile",
       "extractionState" : "manual",
