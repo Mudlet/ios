@@ -60,6 +60,37 @@ final class GameUITests: UITestCase {
         XCTAssertTrue(search.waitForExistence(timeout: 5))
     }
 
+    // As Android's game screen: the title bar's scripts button, the menu's Scripts and Packages of the game, and a
+    // line's Make a trigger, whose trigger opens in the script library
+    @MainActor
+    func testTheGameScreenOpensTheScriptsThePackagesAndATriggerFromALine() throws {
+        let app = openGame()
+        app.buttons["gameScripts"].tap()
+        XCTAssertTrue(app.navigationBars["Scripts"].waitForExistence(timeout: 10))
+        screenshot(app, named: "game-scripts")
+        app.navigationBars["Scripts"].buttons["Done"].tap()
+        XCTAssertTrue(app.navigationBars["Scripts"].waitForNonExistence(timeout: 5))
+
+        app.navigationBars.buttons["Game"].tap()
+        let packages = app.buttons["Packages of Abandoned Realms"]
+        XCTAssertTrue(packages.waitForExistence(timeout: 5))
+        packages.tap()
+        XCTAssertTrue(app.navigationBars["Packages"].waitForExistence(timeout: 10))
+        app.navigationBars["Packages"].buttons["Done"].tap()
+        XCTAssertTrue(app.navigationBars["Packages"].waitForNonExistence(timeout: 5))
+
+        app.staticTexts["Welcome to Fake MUD!"].press(forDuration: 1)
+        let make = app.buttons["Make a trigger from this line"]
+        XCTAssertTrue(make.waitForExistence(timeout: 5))
+        make.tap()
+        XCTAssertTrue(app.navigationBars["Make a Trigger"].waitForExistence(timeout: 10))
+        screenshot(app, named: "game-trigger-from-line")
+        try audit(app)
+        app.buttons["Make Trigger"].firstMatch.tap()
+        XCTAssertTrue(app.navigationBars["Make a Trigger"].waitForNonExistence(timeout: 10))
+        XCTAssertTrue(app.navigationBars["Scripts"].waitForExistence(timeout: 10), "the trigger made, in the library")
+    }
+
     @MainActor
     func testOnAnIPadInLandscapeTheMapIsBesideTheTextAndTheButtonPutsItAway() throws {
         try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .pad, "an iPad's map beside the text")

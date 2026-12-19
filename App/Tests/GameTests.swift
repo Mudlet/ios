@@ -112,6 +112,36 @@ struct GameSessionTests {
         #expect(!said.joined().contains("Huh?"))
     }
 
+    // The error console and the package manager the game screen opens hear what the engine tells of them, and the
+    // same ones open again, as an install goes on with its screen closed
+    @Test func theScriptsScreensModelsHearTheEngineAndAreKeptWithTheGame() throws {
+        let engine = FakeEngine()
+        let game = GameSession(name: "Fake", engine: engine, app: AppSettings(store: MemorySettingsStore()))
+        engine.frontend = game
+        engine.addError("before the console was opened")
+        let errors = game.errors
+        #expect(errors.entries.map(\.message) == ["before the console was opened"])
+        engine.addError("a trigger failed")
+        #expect(errors.entries.map(\.message) == ["before the console was opened", "a trigger failed"])
+        engine.clearErrorConsole()
+        #expect(errors.entries.isEmpty)
+        #expect(game.errors === errors)
+
+        let folder = GameSession.packageDownloads.appendingPathComponent(UUID().uuidString, isDirectory: true)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        let file = folder.appendingPathComponent("mapper.mpackage")
+        try Data().write(to: file)
+        engine.packageStore.files["mapper.mpackage"] = PackageInfo(name: "mapper", title: "Mapper")
+        let packages = game.packages
+        packages.ask()
+        #expect(packages.install(file.path))
+        #expect(packages.installing.isEmpty, "the engine's answer reached it")
+        #expect(packages.packages?.map(\.name) == ["mapper"])
+        #expect(!FileManager.default.fileExists(atPath: folder.path), "the copy made for the engine goes")
+        #expect(game.packages === packages)
+        #expect(game.scripts === game.scripts)
+    }
+
     @Test func theConsoleKeepsTheGamesScrollbackLengthAndEachLineItsNumber() {
         let engine = FakeEngine()
         engine.configValues[AppSetting.consoleBufferSize.key] = .double(3000)
