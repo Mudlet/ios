@@ -28,9 +28,9 @@ Status is "not started", "in progress", "done" or "not on iOS" (with why).
 
 | Command suggestions, their session and pinned commands | `:suggest` (all of it) as `MudletSuggest` | done | 9e9427083c |
 | Script windows' state and layout | `:protocol` `ScriptWindows`, `WindowLayout` | not started | |
-| Labels: style sheet, rich text, links, gauges | `:protocol` `LabelStyle`, `RichText`, `LabelLink`, `Gauge` | not started | |
+| Labels: style sheet, rich text | `:protocol` `LabelStyle`, `RichText` (`LabelLink` and `Gauge` are #22's) | done | 9e9427083c |
 | Button bars, button style, commands' menu | `:protocol` `ButtonBarLayout`, `CommandMenu` | done | 9e9427083c |
-| Button style sheets | `:protocol` `ButtonStyle` | not started | |
+| Button style sheets | `:protocol` `ButtonStyle` | done | 9e9427083c |
 | Map fit, zoom notches, map behind text | `:protocol` `MapFit`, `ZoomNotches`, `MapBehindText` | done | 9e9427083c |
 | The map's moves, corner, placement, wheel, room search and download by itself | `:protocol` `MapMoves`, `MapCorner` (not `wholeIn`, which waits for `WindowLayout`), `MapPlacement`, `MapWheel` in `Mouse.kt`, `RoomSearch`, `MapAutoDownload` | done | 9e9427083c |
 | One map's moves and rooms for the UI | `:app` `ui/MapMover.kt`, `ui/MapRooms.kt` (calls in place of requests) | done | 9e9427083c |
