@@ -111,7 +111,7 @@ public:
         return values;
     }
 
-    // Where the first of the engine's statuses key=value is in what arrived, after or before profile's profileClosed
+    // Whether a status key=value arrived after profile's profileClosed
     bool statusAfterClose(const std::string& keyValue, const std::string& profile)
     {
         const std::lock_guard lock(mMutex);
@@ -220,7 +220,7 @@ int runEngineSmoke(const std::string& host, int port, int tlsPort, int soundPort
     // Each save() is answered, even with nothing to save
     mb::save(engine);
     const auto idleSave = events.waitForStatuses("", "save", 1, std::chrono::seconds(10));
-    check(idleSave.size() == 1 && idleSave[0].rfind("saved", 0) == 0,
+    check(idleSave.size() == 1 && idleSave[0] == "saved",
           "a save with no profile open answers once, saved: " + (idleSave.empty() ? std::string("(none)") : idleSave[0]));
 
     mb::Profile profile;
