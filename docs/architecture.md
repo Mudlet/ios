@@ -1493,17 +1493,21 @@ popovers are: it takes the keyboard's focus, a tap elsewhere only hides it, and 
 a control the player is not typing at; before a callout points at a control on the game screen, where the input line
 has the keyboard, it becomes an overlay anchored to the control that takes neither focus nor Return.
 
-The game screen's tour (`App/Sources/Notices/GameTour.swift`) is desktop Mudlet's, as Android's `GameTourHost`: a screen
-takes `.gameTour(held:)`, held while something more urgent shows, and marks the controls its steps point at with
-`.tourTarget(_:)`: the console, the input line, the scripts button and the menu with Settings. A screen takes the tour
-over its `NavigationStack`, not inside it, so that it dims and holds the navigation bar too. The marks give their frames
-through the environment (`TourTargets`), not an anchor preference, as no preference reaches past a toolbar item to the
-tour. A card per step sits at
-the other end of the screen from the control, which is lit through the dimmed screen; the screen under it takes neither
-touches nor keys, and VoiceOver reads the card alone, moving to each step's title. It shows once (`GameTourShown`), and
-again after `GameTourShown.takeAgain()`. Only the notices gallery wears it so far, for its UI tests (`-noticesGallery
-tour`): the game screen is to take it and mark its controls, and Help and about to have Take a UI tour call
-`takeAgain()`, as Android's does; until then the last step's pointer to that button names one still to come.
+The game screen's tour (`App/Sources/Notices/GameTour.swift`) is desktop Mudlet's, as Android's `GameTourHost`. The
+detail column's `NavigationStack` (`RootView`) takes `.gameTour(held:)`, over the stack rather than inside it, so that it
+dims and holds the navigation bar too; it is held, as Android's, while the notifications' explanation asks first, and
+while a launch notice holds the callouts. The game screen marks the controls the steps point at with `.tourTarget(_:)`:
+the console, the input line, the scripts button and the menu with Settings. The marks give their frames through the
+environment (`TourTargets`), not an anchor preference, as no preference reaches past a toolbar item to the tour. The
+tour waits too for a game screen to be on screen with nothing it presents over it (`tourScreen(ready:)`), so the
+profile list alone, Help and about, or the settings over the game, never have it start under them. A card per step
+sits at the other end of the screen from the control, which is lit through the dimmed screen; the screen under it takes
+neither touches nor keys, and VoiceOver reads the card alone, moving to each step's title. It shows once
+(`GameTourShown`), the first time a game's screen is up, and again after Help and about's Take a UI tour calls
+`GameTourShown.takeAgain()` and closes, as Android's does: the host reads the key through `@AppStorage`, so it starts
+once the game screen is uncovered, or at the next one opened. The UI tests hold it back with `-gameTourShown YES`
+(`UITestCase.noGameTour`), but for its own; the notices gallery (`-noticesGallery tour`) keeps a stand-in screen for
+the steps' UI tests.
 
 That a changed setting waits for the next connection (`App/Sources/Notices/ConnectionNotices.swift`), as Android's
 `SettingsNotices`, is shown by the settings (`SettingsView`, over all its pages and the search) with
