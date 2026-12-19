@@ -36,6 +36,20 @@ final class ScreensUITests: UITestCase {
     }
 
     @MainActor
+    func testTheTitleBarsScriptsButtonOpensTheScriptLibraryAndDoneClosesIt() throws {
+        let app = launch(["-uiTestScreen", "game"])
+        let scripts = app.buttons["Scripts of Fake"]
+        XCTAssertTrue(scripts.waitForExistence(timeout: 30))
+        scripts.tap()
+        // The kind's row is read with its count
+        let triggers = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Triggers")).firstMatch
+        XCTAssertTrue(triggers.waitForExistence(timeout: 10), "the library's kinds")
+        screenshot(app, named: "scripts-from-the-game")
+        app.buttons["Done"].firstMatch.tap()
+        XCTAssertTrue(scripts.waitForExistence(timeout: 10), "back on the game screen")
+    }
+
+    @MainActor
     func testTheProfileEditor() throws {
         try checkScreen(uiTestScreen: "profileEditor", ready: "Address")
     }

@@ -64,6 +64,16 @@ struct GameSessionTests {
         #expect(game.connection == .connected)
     }
 
+    @Test func theErrorConsoleKeepsWhatTheEngineAddsWhileTheLibraryIsClosed() throws {
+        let (_, game) = try connectedGame()
+        let fake = try #require(game.engine as? FakeEngine)
+        fake.addError("attempt to index a nil value")
+        #expect(game.errors.entries.map(\.message) == ["attempt to index a nil value"])
+        #expect(game.errors.unseen == 1, "for the library's count of errors not seen")
+        game.errors.clear()
+        #expect(game.errors.entries.isEmpty)
+    }
+
     @Test func aSavedReplayIsSharedOnlyWhileNoneRecords() throws {
         let (_, game) = try connectedGame()
         #expect(game.shareableReplay == nil)

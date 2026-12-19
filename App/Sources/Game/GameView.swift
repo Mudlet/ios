@@ -40,6 +40,7 @@ struct GameView: View {
     @State private var scriptMapperDrawn = false
     private var mapInFront: Bool { mapPlacement.place(fits: mapFits) == .inFront }
     @State private var settingsShown = false
+    @State private var scriptsShown = false
     /// Where the settings open: set by the certificate question's "Game settings", and shown once the question's
     /// sheet has gone
     @State private var settingsOpening: SettingsDestination?
@@ -132,10 +133,22 @@ struct GameView: View {
                     switchTo: navigation.show, onArrived: navigation.arrived
                 )
             }
-            // Before the map's button, as Android's Extensions button is
+            // Before the scripts' and the map's buttons, as Android's Extensions button is
             if CommandsMenu.shown(game.scriptWindows) {
                 ToolbarItem(placement: .primaryAction) {
                     CommandsMenu(session: game.scriptWindows)
+                }
+            }
+            // Before the map's button, as Android's title bar has it
+            ToolbarItem(placement: .primaryAction) {
+                Button {
+                    scriptsShown = true
+                } label: {
+                    Label {
+                        Text(.scriptsOpen(game.name))
+                    } icon: {
+                        Image(systemName: "wand.and.stars")
+                    }
                 }
             }
             ToolbarItem(placement: .primaryAction) {
@@ -296,8 +309,13 @@ struct GameView: View {
                     searching = true
                     searchFocusRequests += 1
                 },
-                games: engine.openGames.names, showGames: navigation.showGames, switchTo: { switchTo($0) })
+                games: engine.openGames.names, showGames: navigation.showGames, switchTo: { switchTo($0) },
+                openScripts: { scriptsShown = true })
         )
+        // The whole screen, as Android's: the Lua field wants the room, and the library has a Done of its own
+        .fullScreenCover(isPresented: $scriptsShown) {
+            ScriptLibraryView(library: game.scripts, variables: game.variables, errors: game.errors)
+        }
         .sheet(isPresented: $extrasShown) { GameExtrasSheet(game: game) }
         .aboutScreen(isPresented: $aboutShown, engine: engine)
         .focusedSceneValue(\.openAbout, { aboutShown = true })

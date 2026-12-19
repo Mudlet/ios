@@ -110,14 +110,14 @@ logic is merged and the screen is in a pull request, the line says both.
 
 | Feature | Android | iOS |
 |---|---|---|
-| Script library: tree, folders, search, enable, add, delete with Undo | `ui/scripts/ScriptLibraryScreen.kt` | logic merged (`Core/Scripts/`); screen built, not reachable (`App/Sources/Scripts/ScriptLibraryView.swift`, #15: nothing opens it) |
-| An item's page and the Lua field | `ui/scripts/ScriptItemScreen.kt`, `LuaField.kt` | logic merged (`Core/Scripts/LuaEditing.swift`); screen built, not reachable (`App/Sources/Scripts/ScriptItemView.swift`, `LuaField.swift`), as the script library |
-| Move an item to another folder | `ui/scripts/ScriptMoveSheet.kt` | built, not reachable (`App/Sources/Scripts/`, #15), as the script library |
+| Script library: tree, folders, search, enable, add, delete with Undo | `ui/scripts/ScriptLibraryScreen.kt` | logic merged (`Core/Scripts/`); screen merged (`App/Sources/Scripts/ScriptLibraryView.swift`), from the game screen's title bar and Command-E (`App/Sources/Game/GameView.swift`) |
+| An item's page and the Lua field | `ui/scripts/ScriptItemScreen.kt`, `LuaField.kt` | logic merged (`Core/Scripts/LuaEditing.swift`); screen merged (`App/Sources/Scripts/ScriptItemView.swift`, `LuaField.swift`), from the script library |
+| Move an item to another folder | `ui/scripts/ScriptMoveSheet.kt` | merged (`App/Sources/Scripts/`), from the script library |
 | A trigger from a line of the game's text | `ui/scripts/TriggerFromLineScreen.kt` | logic merged (`Core/Scripts/TriggerFromLine.swift`); screen built, not reachable (`App/Sources/Scripts/TriggerFromLineView.swift`, #79: nothing opens it) |
 | The editor's other designs (Workbench, Recipes, One page) | `ui/scripts/designs/` | not on iOS yet: the current design comes first |
-| Script help menu | `ui/scripts/ScriptHelp.kt` | built, not reachable (`App/Sources/Scripts/ScriptHelpMenu.swift`), as the script library |
-| Variables | `ui/scripts/VariablesScreen.kt` | logic merged (`Core/Scripts/LuaVariables.swift`); screen built, not reachable (`App/Sources/Scripts/VariablesView.swift`), as the script library |
-| Error console | `ui/errors/ErrorConsoleScreen.kt` | logic merged (`Core/Scripts/ErrorConsole.swift`); screen built, not reachable (`App/Sources/Scripts/ErrorConsoleView.swift`), as the script library |
+| Script help menu | `ui/scripts/ScriptHelp.kt` | merged (`App/Sources/Scripts/ScriptHelpMenu.swift`), from the script library |
+| Variables | `ui/scripts/VariablesScreen.kt` | logic merged (`Core/Scripts/LuaVariables.swift`); screen merged (`App/Sources/Scripts/VariablesView.swift`), from the script library |
+| Error console | `ui/errors/ErrorConsoleScreen.kt` | logic merged (`Core/Scripts/ErrorConsole.swift`); screen merged (`App/Sources/Scripts/ErrorConsoleView.swift`), from the script library, its errors kept by the game's session while the library is closed |
 | Emergency stop | `ui/game/GameSheet.kt` | merged (`App/Sources/GameExtras/GameControls.swift`), its sign in the game's title (`App/Sources/Games/GameSwitcherTitle.swift`) |
 | Package manager: list, install from a file, remove | `ui/packages/PackagesScreen.kt` | logic merged (`Core/Scripts/Packages/`); screen built, not reachable (`App/Sources/Packages/PackagesView.swift`: nothing opens it) |
 | Mudlet's package repository | `ui/PackageRepositoryClient.kt` | logic merged (`Core/Scripts/Packages/`); screen built, not reachable (`App/Sources/Packages/PackagesView.swift`), as the package manager |

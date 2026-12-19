@@ -13279,6 +13279,18 @@
         }
       }
     },
+    "scriptsOpen" : {
+      "comment" : "The game screen's title bar button that opens the game's script library, read by VoiceOver and shown when the button is held; %@ is the game's name",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scripts of %@"
+          }
+        }
+      }
+    },
     "scriptsPatternAdd" : {
       "comment" : "Adds a pattern to a trigger",
       "extractionState" : "manual",

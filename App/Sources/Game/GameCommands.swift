@@ -12,6 +12,7 @@ struct GameScreenActions {
     var showGames: () -> Void = {}
     /// Brings an open game to the front, its title coming in from the side it lies on
     var switchTo: (String) -> Void = { _ in }
+    var openScripts: () -> Void = {}
 }
 
 extension FocusedValues {
@@ -62,6 +63,13 @@ struct GameCommands: Commands {
             }
             .keyboardShortcut("d", modifiers: .command)
             .disabled(shown?.game.connectionState.canDisconnect != true)
+            Button {
+                shown?.openScripts()
+            } label: {
+                Text(.scriptsTitle)
+            }
+            .keyboardShortcut("e", modifiers: .command)
+            .disabled(shown == nil)
             Divider()
             // No key: desktop's Option+Command+C is left to the game screen's own keys (`GameShortcuts.desktop`)
             Button {
