@@ -6,10 +6,11 @@
 public final class AwayFromScreen {
     /// What the app is to do, in order
     public enum Step: Sendable, Hashable {
-        /// `IEngineControl.setAppState`, which raises Mudlet's `sysApplicationFocusChangeEvent` in each game
+        /// `IEngineControl.setAppState`, which raises Mudlet's `sysApplicationFocusChangeEvent` in each game, and
+        /// saves as the app leaves the front
         case appState(active: Bool, minimized: Bool)
-        /// `IEngineControl.save`: iOS may end a suspended app without a word. It only starts the save; the app calls
-        /// `saveFinished` once the engine's status `save` says it ended.
+        /// `IEngineControl.save`: iOS may end a suspended app without a word. It only starts the save; the app passes
+        /// each of the engine's statuses `save` to `saveFinished`.
         case save
         /// Ask iOS for time to keep running, for the games connected now
         case askForTime
@@ -27,7 +28,9 @@ public final class AwayFromScreen {
     private var phase = Phase.active
     private var hasTime = false
     private var warned = false
-    private var saving = false
+    /// The engine's saves asked for, by `save` or by leaving the front, not yet answered. The engine answers each with
+    /// one status `save`, in the order asked, so the last of them answers the last asked.
+    private var unanswered = 0
 
     public init() {}
 
@@ -35,11 +38,12 @@ public final class AwayFromScreen {
     /// over it: still on screen, so the games count as seen there, as desktop Mudlet's window behind another.
     public func phaseChanged(to new: Phase, connected: [String]) -> [Step] {
         guard new != phase else { return [] }
+        // The engine saves on leaving the front, as desktop Mudlet
+        if phase == .active { unanswered += 1 }
         phase = new
         switch new {
         case .active:
             warned = false
-            saving = false
             return [.appState(active: true, minimized: false)] + giveBack()
         case .inactive:
             return [.appState(active: false, minimized: false)]
@@ -51,7 +55,7 @@ public final class AwayFromScreen {
                 steps.append(.askForTime)
             }
             steps.append(.save)
-            saving = true
+            unanswered += 1
             return steps
         }
     }
@@ -61,6 +65,7 @@ public final class AwayFromScreen {
     public func timeRunningOut(connected: [String]) -> [Step] {
         guard phase == .background else { return giveBack() }
         var steps: [Step] = [.save]
+        unanswered += 1
         if !connected.isEmpty && !warned {
             warned = true
             steps.append(.warnOfSuspension(games: connected))
@@ -72,7 +77,7 @@ public final class AwayFromScreen {
     /// time again; none left gives it back.
     public func connectionsChanged(connected: [String]) -> [Step] {
         guard phase == .background else { return [] }
-        if connected.isEmpty { return saving ? [] : giveBack() }
+        if connected.isEmpty { return unanswered > 0 ? [] : giveBack() }
         guard !hasTime else { return [] }
         hasTime = true
         return [.askForTime]
@@ -86,11 +91,11 @@ public final class AwayFromScreen {
         return timeRunningOut(connected: connected)
     }
 
-    /// The engine's save ended, saved or not, with `connected` the games connected now: the time kept for it is given
-    /// back once no game needs it either.
+    /// The engine's status `save` said a save ended, saved or not, with `connected` the games connected now: once it
+    /// answers the last save asked for, the time kept for it is given back unless a game needs it.
     public func saveFinished(connected: [String]) -> [Step] {
-        saving = false
-        guard phase == .background, connected.isEmpty else { return [] }
+        unanswered = max(unanswered - 1, 0)
+        guard phase == .background, unanswered == 0, connected.isEmpty else { return [] }
         return giveBack()
     }
 

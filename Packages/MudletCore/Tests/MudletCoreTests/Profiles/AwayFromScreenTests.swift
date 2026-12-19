@@ -16,6 +16,8 @@ import Testing
     }
 
     @Test func leavingWithNothingConnectedAsksForTimeOnlyToSave() {
+        _ = away.phaseChanged(to: .inactive, connected: [])
+        #expect(away.saveFinished(connected: []).isEmpty)
         #expect(
             away.phaseChanged(to: .background, connected: []) == [
                 .appState(active: false, minimized: true), .askForTime, .save,
@@ -26,11 +28,43 @@ import Testing
 
     // IEngineControl.save only starts the save: the time is kept until the engine says it ended
     @Test func theTimeIsKeptUntilTheSaveEnds() {
+        _ = away.phaseChanged(to: .inactive, connected: ["Achaea"])
+        _ = away.saveFinished(connected: ["Achaea"])
         _ = away.phaseChanged(to: .background, connected: ["Achaea"])
         #expect(away.connectionsChanged(connected: []).isEmpty)
-        #expect(away.saveFinished(connected: ["Achaea"]).isEmpty)
         #expect(away.saveFinished(connected: []) == [.giveBackTime])
         #expect(away.saveFinished(connected: []).isEmpty)
+    }
+
+    // The engine answers each save in the order asked, setAppState's on leaving the front too: the time is kept until
+    // the answer to the save it was asked for, not an earlier one's
+    @Test func theEnginesOwnSaveOnLeavingTheFrontDoesNotEndTheWait() {
+        _ = away.phaseChanged(to: .inactive, connected: [])
+        _ = away.phaseChanged(to: .background, connected: [])
+        #expect(away.saveFinished(connected: []).isEmpty)
+        #expect(away.saveFinished(connected: []) == [.giveBackTime])
+    }
+
+    @Test func anEarlierLeavingsSaveDoesNotEndTheWait() {
+        // Straight from active: setAppState saves, then the save asked for
+        _ = away.phaseChanged(to: .background, connected: [])
+        _ = away.phaseChanged(to: .active, connected: [])
+        #expect(away.saveFinished(connected: []).isEmpty)
+        _ = away.phaseChanged(to: .background, connected: [])
+        #expect(away.saveFinished(connected: []).isEmpty)
+        #expect(away.saveFinished(connected: []).isEmpty)
+        #expect(away.saveFinished(connected: []) == [.giveBackTime])
+    }
+
+    @Test func theSaveAsTheTimeRunsOutIsWaitedForToo() {
+        _ = away.phaseChanged(to: .background, connected: ["Achaea"])
+        _ = away.saveFinished(connected: ["Achaea"])
+        _ = away.saveFinished(connected: ["Achaea"])
+        #expect(
+            away.timeRunningOut(connected: ["Achaea"]) == [.save, .warnOfSuspension(games: ["Achaea"]), .giveBackTime])
+        #expect(away.connectionsChanged(connected: ["Achaea"]) == [.askForTime])
+        #expect(away.connectionsChanged(connected: []).isEmpty)
+        #expect(away.saveFinished(connected: []) == [.giveBackTime])
     }
 
     @Test func comingBackGivesTheTimeBack() {
@@ -73,7 +107,9 @@ import Testing
     }
 
     @Test func theTimeFollowsTheGamesConnectedWhileAway() {
+        _ = away.phaseChanged(to: .inactive, connected: ["Achaea"])
         _ = away.phaseChanged(to: .background, connected: ["Achaea"])
+        #expect(away.saveFinished(connected: ["Achaea"]).isEmpty)
         #expect(away.saveFinished(connected: ["Achaea"]).isEmpty)
         #expect(away.connectionsChanged(connected: []) == [.giveBackTime])
         #expect(away.connectionsChanged(connected: []).isEmpty)
