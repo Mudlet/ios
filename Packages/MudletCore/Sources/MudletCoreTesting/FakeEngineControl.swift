@@ -25,10 +25,12 @@ public final class FakeEngineControl: IEngineControl {
     public private(set) var startScreenSize = Size.zero
     public private(set) var startMainWindowSize = Size.zero
     public private(set) var startMainWindowDevice = MainWindowDevice()
-    /// The file pick a script waits on, and what each pick that ended returned to its script, by id
-    public private(set) var pendingPick: Int64?
+    /// The id of the file pick a script waits on, and what each pick that ended returned to its script, by id
+    public var pendingPick: Int64? { waitingPick?.id }
     public private(set) var pickAnswers: [Int64: String] = [:]
     private var lastPick: Int64 = 0
+    /// The pick waiting, and the open profile whose script asked for it
+    private var waitingPick: (id: Int64, profile: String)?
 
     public init(host: (any IEngineHost)?, profiles: [Profile] = [], game: FakeGame = .demo) {
         self.host = host
@@ -94,6 +96,10 @@ public final class FakeEngineControl: IEngineControl {
         if !alongside {
             for other in open.map(\.name) where other.caseInsensitiveCompare(name) != .orderedSame {
                 try closeProfile(other)
+                if session(other) != nil {
+                    // As libmudlet's engine, a refused close drops the open it was for
+                    return
+                }
             }
         }
         profileList.remove(at: at)
@@ -137,6 +143,12 @@ public final class FakeEngineControl: IEngineControl {
         }
         let (openName, engine) = open[at]
         host?.profileState(openName, state: .closing)
+        if let waitingPick, waitingPick.profile.caseInsensitiveCompare(openName) == .orderedSame {
+            // As libmudlet's engine: the close would delete the Lua state the script's wait returns into
+            host?.profileState(openName, state: .loaded)
+            engine.frontend?.status("profile", value: "\(openName) not closed: a script of it is running")
+            return
+        }
         engine.disconnectFromGame()
         engine.frontend?.status("profile", value: "\(openName) closed")
         open.remove(at: at)
@@ -168,21 +180,40 @@ public final class FakeEngineControl: IEngineControl {
         startMainWindowDevice = device
     }
 
+    /// As LiveEngineControl.stop(): the profiles close and the pick waiting gets an empty path, with nothing told to
+    /// the host, then or after
+    public func stop() {
+        if let pick = waitingPick {
+            pickAnswers[pick.id] = ""
+            waitingPick = nil
+        }
+        host = nil
+        for (_, engine) in open {
+            engine.disconnectFromGame()
+            engine.frontend = nil
+        }
+        open.removeAll()
+        front = ""
+    }
+
     public func answerFilePick(id: Int64, path: String) {
         guard id == pendingPick else { return }
-        pendingPick = nil
+        waitingPick = nil
         pickAnswers[id] = path
     }
 
-    /// A script's invokeFileDialog(), as libmudlet's engine asks the host for it: returns the request's id
+    /// A script's invokeFileDialog(), as libmudlet's engine asks the host for it, from the open profile named, whose
+    /// close is refused while it waits: returns the request's id
     @discardableResult
-    public func askForFile(folder: Bool = false, title: String = "", location: String = "") -> Int64 {
+    public func askForFile(
+        profile: String = "", folder: Bool = false, title: String = "", location: String = ""
+    ) -> Int64 {
         lastPick += 1
         if let older = pendingPick {
             pickAnswers[older] = ""
             host?.filePickEnded(id: older)
         }
-        pendingPick = lastPick
+        waitingPick = (lastPick, profile)
         host?.filePick(id: lastPick, folder: folder, title: title, location: location)
         return lastPick
     }

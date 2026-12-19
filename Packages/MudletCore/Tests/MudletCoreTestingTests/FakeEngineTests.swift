@@ -313,6 +313,42 @@ import Testing
         #expect(!host.events.contains(.filePickEnded(id: newer)))
     }
 
+    @Test func aCloseWhileItsScriptWaitsForAFileIsRefused() throws {
+        try control.openProfile("Alpha", passwords: ProfilePasswords(), connect: false, alongside: false)
+        let id = control.askForFile(profile: "Alpha")
+        try control.closeProfile("Alpha")
+        #expect(control.open.map(\.name) == ["Alpha"])
+        #expect(control.pendingPick == id)
+        #expect(host.events.suffix(2) == [.state("Alpha", .closing), .state("Alpha", .loaded)])
+        #expect(host.frontends["Alpha"]?.statuses["profile"]?.hasPrefix("Alpha not closed: ") == true)
+        try control.openProfile("Beta", passwords: ProfilePasswords(), connect: false, alongside: false)
+        #expect(control.open.map(\.name) == ["Alpha"])
+        control.answerFilePick(id: id, path: "/alpha")
+        #expect(control.pickAnswers == [id: "/alpha"])
+        try control.closeProfile("Alpha")
+        #expect(control.open.isEmpty)
+    }
+
+    @Test func aPickOfAnotherProfileLeavesItsCloseAlone() throws {
+        try control.openProfile("Alpha", passwords: ProfilePasswords(), connect: false, alongside: false)
+        try control.openProfile("Beta", passwords: ProfilePasswords(), connect: false, alongside: true)
+        let id = control.askForFile(profile: "Beta")
+        try control.closeProfile("Alpha")
+        #expect(control.open.map(\.name) == ["Beta"])
+        #expect(control.pendingPick == id)
+    }
+
+    @Test func stoppingEndsThePickWithNothingMoreTold() throws {
+        try control.openProfile("Alpha", passwords: ProfilePasswords(), connect: false, alongside: false)
+        let id = control.askForFile(profile: "Alpha")
+        let told = host.events.count
+        control.stop()
+        #expect(control.pickAnswers == [id: ""])
+        #expect(control.pendingPick == nil)
+        #expect(control.open.isEmpty)
+        #expect(host.events.count == told)
+    }
+
     @Test func leavingTheFrontSaves() {
         control.setAppState(active: false, minimized: true)
         control.setAppState(active: false, minimized: false)
