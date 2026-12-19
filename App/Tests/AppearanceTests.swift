@@ -34,13 +34,20 @@ import UIKit
             #expect(picks.contains(setting.mudletDefault), "\(setting.key)")
             #expect(Set(picks).count == picks.count, "\(setting.key)")
         }
-        #expect(String(localized: ColourDialogPicks.description(of: 0x404040, mudlets: 0)) == "Dark grey")
+        #expect(ColourDialogPicks.description(of: 0x404040, mudlets: 0) == "Dark grey")
         #expect(
-            String(localized: ColourDialogPicks.description(of: 0xC0C0C0, mudlets: 0xC0C0C0))
+            ColourDialogPicks.description(of: 0xC0C0C0, mudlets: 0xC0C0C0)
                 == "White, Mudlet's default")
         // Mudlet's 0x717100 for commands is none of the palette's: it is offered first, by that name alone
         #expect(ColourDialogPicks.picks(mudlets: 0x717100).first == 0x717100)
-        #expect(String(localized: ColourDialogPicks.description(of: 0x717100, mudlets: 0x717100)) == "Mudlet's default")
+        #expect(ColourDialogPicks.description(of: 0x717100, mudlets: 0x717100) == "Mudlet's default")
+    }
+
+    // A colour the palette has no name for is never called Mudlet's default when it is not
+    @Test func aNamelessPickIsReadAsItsHex() {
+        let palette: [(rgb: Int, name: LocalizedStringResource?)] = [(rgb: 0x123456, name: nil)]
+        #expect(ColourDialogPicks.description(of: 0x123456, mudlets: 0, palette: palette) == "#123456")
+        #expect(ColourDialogPicks.description(of: 0x123456, mudlets: 0x123456, palette: palette) == "Mudlet's default")
     }
 
     @Test func theLanguagesAreTheBundlesAndTheOneShownIsAmongThem() throws {

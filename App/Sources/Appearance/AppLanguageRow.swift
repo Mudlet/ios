@@ -7,7 +7,7 @@ enum AppLanguageList {
 
     /// The language the app is shown in.
     static var current: AppLanguageChoice? {
-        Bundle.main.preferredLocalizations.first.map { AppLanguages.choice(of: $0, in: languages) }
+        Bundle.main.preferredLocalizations.first { $0 != "Base" }.map { AppLanguages.choice(of: $0, in: languages) }
     }
 }
 

@@ -4,7 +4,7 @@ import SwiftUI
 /// Android's colour dialog (`ui/settings/ColourDialog.kt`): the colour beside what it is seen with and the contrast
 /// between them; colours to tap, with Mudlet's default among them; a saturation and brightness square and a hue bar to
 /// pick any other by touch; the colour as "#rrggbb" to type; and, folded, a slider each for red, green and blue.
-/// `onPick` takes it as OK is pressed.
+/// `onPick` takes it as OK, or Return in the field, is pressed.
 struct ColourDialog: View {
     let title: Text
     let mudlets: Int
@@ -120,8 +120,8 @@ struct ColourDialog: View {
             .submitLabel(.done)
             .onSubmit {
                 // Return in the field is OK's, as the field takes it from the default action
-                if let picked = parseColourName(typed) {
-                    onPick(picked)
+                if parseColourName(typed) != nil {
+                    onPick(rgb)
                     dismiss()
                 }
             }
@@ -165,15 +165,17 @@ enum ColourDialogPicks {
     }
 
     /// What VoiceOver reads for `pick`: its name, and that it is Mudlet's default where it is.
-    static func description(of pick: Int, mudlets: Int) -> LocalizedStringResource {
+    /// What VoiceOver reads for `pick`: its name, or its "#rrggbb" where it has none, and that it is Mudlet's default
+    /// where it is.
+    static func description(
+        of pick: Int, mudlets: Int, palette: [(rgb: Int, name: LocalizedStringResource?)] = Self.palette
+    ) -> String {
         let name = palette.first { $0.rgb == pick }?.name
-        guard pick == mudlets else { return name ?? .colourDialogMudlets }
-        return name.map { .colourDialogMudletsNamed(String(localized: $0)) } ?? .colourDialogMudlets
+        guard pick == mudlets else { return name.map { String(localized: $0) } ?? colourName(pick) }
+        return String(localized: name.map { .colourDialogMudletsNamed(String(localized: $0)) } ?? .colourDialogMudlets)
     }
 }
 
-// Hidden from VoiceOver, which reads the colour from the hex field and the contrast from the line under it, as a colour
-// that can barely be seen against the other is what the preview is there to show
 private struct PreviewRow: View {
     let rgb: Int
     let preview: ColourPreview
@@ -192,6 +194,8 @@ private struct PreviewRow: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .background(SettingsBinding.colour(colours.background))
             }
+            // Hidden from VoiceOver, which reads the colour from the hex field and the contrast from the line under it,
+            // as a colour that can barely be seen against the other is what the preview is there to show
             .accessibilityHidden(true)
             Text(.colourDialogContrast(ratio.formatted(.number.precision(.fractionLength(1)))))
             if ratio < MapBehindText.minContrast {
@@ -247,7 +251,7 @@ private struct QuickPicks: View {
                 .buttonStyle(.plain)
                 // A plain button draws no pointer hover of its own
                 .hoverEffect(.lift)
-                .accessibilityLabel(Text(ColourDialogPicks.description(of: pick, mudlets: mudlets)))
+                .accessibilityLabel(Text(verbatim: ColourDialogPicks.description(of: pick, mudlets: mudlets)))
                 .accessibilityAddTraits(selected ? .isSelected : [])
             }
         }
@@ -340,8 +344,8 @@ private struct HueBar: View {
 
     @Environment(\.layoutDirection) private var direction
 
-    // A twentieth of the bar, as VoiceOver steps a slider
-    private static let step: Float = 18
+    // As many steps across the bar as across the square
+    private static let step = 360 / Float(Hsb.steps)
     private static let hues = (0...6).map {
         SettingsBinding.colour(Hsb(hue: Float($0) * 60, saturation: 1, brightness: 1).toRgb())
     }

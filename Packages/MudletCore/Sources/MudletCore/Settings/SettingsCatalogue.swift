@@ -107,7 +107,7 @@ public struct SettingsRow: Sendable, Identifiable {
         switch kind {
         case let .action(action): return action.rawValue
         case .appLanguage: return "appLanguage"
-        default: return setting?.key ?? ""
+        case .toggle, .choice, .number, .typedNumber, .typedText, .colour, .pick: return setting?.key ?? ""
         }
     }
 

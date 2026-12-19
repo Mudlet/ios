@@ -2,7 +2,7 @@ import MudletCore
 import SwiftUI
 
 /// A colour setting's row: its label beside its "#rrggbb" and a swatch, which opens the colour dialog. What the dialog
-/// gives on OK is kept as it closes, once, as a game's is sent to the engine.
+/// gives on OK is kept as it closes, once, and for a game's setting sent to the engine then.
 struct ColourSettingRow: View {
     let row: SettingsRow
     let setting: Setting<Int>

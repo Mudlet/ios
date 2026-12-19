@@ -692,10 +692,10 @@ the settings parts of its `ProfileSession` (Android's `docs/architecture.md`, "S
 `increasedContrastPrimary` with Increase Contrast, which an app test holds it to; the app's backgrounds are iOS's own.
 `ColourSettingRow` is the settings' colour row, which opens `ColourDialog`, Android's colour dialog: the colour beside
 what it is seen with and their contrast, the palette's quick picks with Mudlet's default, a saturation and brightness
-square and a hue bar that VoiceOver steps by actions and a hardware keyboard by its arrows, the colour typed as
-`#rrggbb`, and red, green and blue sliders, folded. Its logic is `ColourPicking` and `Hsb` (`MudletCore/Settings`).
-`AppLanguageRow` shows the language the app is in, and opens the languages it has with the way to iOS's Settings, where
-an app's language is chosen (`docs/divergences.md`).
+square that VoiceOver steps by named actions and a hue bar it adjusts, both stepped by a hardware keyboard's arrows, the
+colour typed as `#rrggbb`, and red, green and blue sliders, folded. Its logic is `ColourPicking` and `Hsb`
+(`MudletCore/Settings`). `AppLanguageRow` shows the language the app is in, and opens the languages it has with the way
+to iOS's Settings, where an app's language is chosen (`docs/divergences.md`).
 
 ## The game's text: what the player does to it
 
@@ -1017,15 +1017,15 @@ in.
 
 `SettingsCatalogue`, beside them, is the settings screens' pages and rows as data, Android's `settingsCatalogue` in its
 order and without strings: each `SettingsPage` (`forGame`, or the app's own; `sharedByGames` ones are not among "New
-games"), and each `SettingsRow` with its kind (a switch, one of a few options, a number on a slider or typed, some
-text, a colour, one of many, an action, the app's language), its setting, whether only a game's page has it and when it shows. A row's
-`id` is its setting's key, or Android's key for an action. Its tests hold each of Mudlet's settings to exactly one game
-page. `App/Sources/Settings` renders it: `SettingsView`, the pages in sections (each open game's, "New games", the
-app's) with a search over each row's label, hint, keywords and options; `SettingsPageView`, one page's rows in a
+games"), and each `SettingsRow` with its kind (a switch, one of a few options, a number on a slider or typed, some text,
+a colour, one of many, an action, the app's language), its setting, whether only a game's page has it and when it shows.
+A row's `id` is its setting's key, or Android's key for an action. Its tests hold each of Mudlet's settings to exactly
+one game page. `App/Sources/Settings` renders it: `SettingsView`, the pages in sections (each open game's, "New games",
+the app's) with a search over each row's label, hint, keywords and options; `SettingsPageView`, one page's rows in a
 `Form`; and `SettingsText`, the app's strings for each row by its `id`. A `SettingsOwner` is whose values a page
-changes: `AppSettings` for "New games" and the app's own pages, `ProfileSettings` for an open game's. The profile
-list's navigation bar opens `SettingsView` with the app's values; nothing opens a game's pages yet, and nothing reads
-the app's values yet: the game screen does not follow them, and no game added in the app is given the "New games" ones
+changes: `AppSettings` for "New games" and the app's own pages, `ProfileSettings` for an open game's. The profile list's
+navigation bar opens `SettingsView` with the app's values; nothing opens a game's pages yet, and nothing reads the app's
+values yet: the game screen does not follow them, and no game added in the app is given the "New games" ones
 (`ProfileSettings.loaded`).
 
 `settingsScreen` always presents `SettingsView` as a full-screen cover, never on the caller's stack: the profile list is
@@ -1050,8 +1050,6 @@ keeps to UIKit's readable width (672 points at the default text size, scaled wit
 and the link to Qt's source are constants of `HelpLink`, so no list the app fails to read takes them away; `AboutTests`
 holds the list's Qt entry to them. `AboutView` pushes `LicenceView` onto whatever navigation stack presents it, and
 does not make one of its own.
-
-
 
 ## Telnet links
 

@@ -1316,7 +1316,7 @@
       }
     },
     "colourDialogSaturationBrightness" : {
-      "comment" : "In the dialog that changes one of the game's colours, such as the colour of its text or of the map's background: what VoiceOver reads for the square a finger picks a colour's saturation (across) and brightness (down) on",
+      "comment" : "In the dialog that changes one of the game's colours, such as the colour of its text or of the map's background: what VoiceOver reads for the square a finger picks a colour's saturation (across) and brightness (darker toward the bottom) on",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
