@@ -91,7 +91,8 @@ struct PackagesView: View {
                     }
                 }
             }
-            // A menu's items are not in the view hierarchy until it opens: the shortcut is on a button that always is
+            // A menu's items are not in the view hierarchy until it opens: the shortcut is on a button that always is,
+            // clear rather than .hidden(), which takes a button's keyboard shortcut away with it
             .background {
                 Button {
                     picking = true
@@ -99,7 +100,8 @@ struct PackagesView: View {
                     Text(.packagesInstallFile)
                 }
                 .keyboardShortcut("o", modifiers: .command)
-                .hidden()
+                .opacity(0)
+                .allowsHitTesting(false)
                 .accessibilityHidden(true)
             }
             .navigationDestination(for: PackageInfo.self) { package in
