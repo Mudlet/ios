@@ -14,6 +14,9 @@ public final class FakeEngineControl: IEngineControl {
     public private(set) var passwordsGiven = ProfilePasswords()
     public private(set) var appState = (active: true, minimized: false)
     public private(set) var saves = 0
+    /// The profiles, by name in any case, that hold more than their connection details, which a delete with
+    /// onlyUnused leaves
+    public var usedProfiles: Set<String> = []
     public private(set) var startScreenSize = Size.zero
     public private(set) var startMainWindowSize = Size.zero
     public private(set) var startMainWindowDevice = MainWindowDevice()
@@ -63,6 +66,9 @@ public final class FakeEngineControl: IEngineControl {
         if session(name) != nil {
             throw EngineRefusal("\(name) is open")
         }
+        if onlyUnused, usedProfiles.contains(where: { $0.caseInsensitiveCompare(name) == .orderedSame }) {
+            return
+        }
         profileList.remove(at: at)
     }
 
@@ -73,12 +79,16 @@ public final class FakeEngineControl: IEngineControl {
             return
         }
         if !alongside {
-            for other in open.map(\.name) {
+            for other in open.map(\.name) where other.caseInsensitiveCompare(name) != .orderedSame {
                 try closeProfile(other)
             }
         }
         profileList.remove(at: at)
         profileList.insert(profile, at: 0)
+        if let already = open.first(where: { $0.name.caseInsensitiveCompare(name) == .orderedSame }) {
+            front = already.name
+            return
+        }
 
         let engine = FakeEngine(game: game)
         open.append((profile.name, engine))
@@ -115,8 +125,8 @@ public final class FakeEngineControl: IEngineControl {
     public func restorePending() -> Bool { false }
 
     public func setFront(_ name: String) {
-        if session(name) != nil {
-            front = name
+        if let shown = open.first(where: { $0.name.caseInsensitiveCompare(name) == .orderedSame }) {
+            front = shown.name
         }
     }
 

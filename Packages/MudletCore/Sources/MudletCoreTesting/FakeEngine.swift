@@ -17,6 +17,7 @@ public final class FakeEngine: IEngine {
     public private(set) var connection = Connection.disconnected
     private var login = Login.playing
     private var hidden = false
+    private var errorCount: Int64 = 0
     private var nextLineId: Int64 = 1
     /// What the fake was asked, in order, for a test to check
     public private(set) var sent: [String] = []
@@ -159,6 +160,12 @@ public final class FakeEngine: IEngine {
             frontend?.history(historyLines)
         }
         emitLine(FakeText(line, fg: echoColor), isPrompt: false)
+        // With the password prompt's hiding dismissed, the line goes to the game as it is, which takes it as the password
+        if login == .password {
+            login = .playing
+            play(game.afterPassword)
+            return
+        }
         if login == .name, let ask = game.askPassword {
             login = .password
             play(ask)
@@ -365,7 +372,7 @@ public final class FakeEngine: IEngine {
                 continue
             }
             switch (old, value) {
-            case (.bool, .bool), (.double, .double), (.string, .string):
+            case (.bool, .bool), (.int, .int), (.double, .double), (.string, .string), (.list, .list), (.map, .map):
                 configValues[key] = value
             default:
                 refused[key] = "wrong type"
@@ -415,7 +422,9 @@ public final class FakeEngine: IEngine {
 
     /// Adds an entry to the error console, as a Lua error would, and tells the frontend
     public func addError(_ message: String) {
-        let entry = ErrorConsoleEntry(n: Int64(errors.count + 1), at: now(), message: message)
+        // Counting on through a clear, as the engine does
+        errorCount += 1
+        let entry = ErrorConsoleEntry(n: errorCount, at: now(), message: message)
         errors.append(entry)
         frontend?.errorConsoleEntry(entry)
     }
