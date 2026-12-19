@@ -30,6 +30,7 @@ struct ChangelogView: View {
             }
         }
         .textSelection(.enabled)
+        .readableWidth()
         .navigationTitle(Text(.changelogTitle))
         .task {
             releases = await Self.load(Bundle.main.url(forResource: ReleaseNotes.asset, withExtension: nil))
