@@ -6,6 +6,8 @@ struct GameExtrasSheet: View {
     let game: GameSession
 
     @Environment(\.dismiss) private var dismiss
+    @AppStorage(PadSettings.shown) private var padOn = true
+    @AppStorage(PadSettings.overText) private var padOverText = true
     @State private var refusal: String?
 
     var body: some View {
@@ -33,6 +35,15 @@ struct GameExtrasSheet: View {
                             return error.reason
                         }
                     })
+                Section {
+                    Toggle(isOn: $padOn) {
+                        Text(.movementPadSetting)
+                    }
+                    Toggle(isOn: $padOverText) {
+                        Text(.movementPadOverText)
+                    }
+                    .disabled(!padOn)
+                }
             }
             .refusalAlert($refusal)
             .navigationTitle(Text(verbatim: game.name))

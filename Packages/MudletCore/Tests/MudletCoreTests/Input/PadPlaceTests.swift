@@ -77,4 +77,20 @@ import Testing
         #expect(abs(PadPlace(0.2, 0.4).on(.right).x - 0.8) <= 1e-6)
         #expect(PadPlace(0.5, 0.4).on(.right) == PadPlace(0.5, 0.4))
     }
+
+    @Test func aDropAcrossTheMiddleSetsTheOtherSideWhichLeavesItWhereItWasDropped() {
+        let dropped = dragged(.corner(.right), -900, 0)
+        #expect(dropped.side(or: .right) == .left)
+        #expect(dropped.on(dropped.side(or: .right)) == dropped, "read back through that side, it stays")
+        #expect(PadPlace(0.5, 1).side(or: .right) == .right, "in the very middle the side stays as it was")
+        #expect(PadPlace(0.5, 1).side(or: .left) == .left)
+    }
+
+    @Test func itFitsOverTheTextOnlyWhereTheAreaHoldsItWhole() {
+        #expect(PadPlace.fits(area: Self.area, pad: Self.pad))
+        #expect(PadPlace.fits(area: Self.pad, pad: Self.pad), "just as large")
+        #expect(!PadPlace.fits(area: Size(width: 1_080, height: 400), pad: Self.pad), "a console lower than the pad")
+        #expect(!PadPlace.fits(area: Size(width: 600, height: 1_600), pad: Self.pad), "narrower than the pad")
+        #expect(PadPlace.fits(area: Self.area, pad: .zero), "not measured yet")
+    }
 }

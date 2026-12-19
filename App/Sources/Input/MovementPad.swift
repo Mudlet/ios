@@ -5,21 +5,32 @@ import SwiftUI
 enum MovementPadDesign: String, CaseIterable {
     /// The three rows of keys
     case classic = "CURRENT"
+    /// The Classic keys with one in the middle that walks the last way again, on the side the player picks
+    case thumb = "THUMB"
     /// One strip that walks the way it is swiped, the pad a player has from the start
     case swipe = "SWIPE"
 }
 
 /// The movement pad, for walking with one thumb: a key for each way, or a strip to swipe across, which `onWalk` walks
-/// (`MovementKey.walk`). West is on the left in every language, as on a map. Its buttons hide it (`onHide`) and pick
-/// its design.
-struct MovementPad: View {
+/// (`MovementKey.walk`). West is on the left in every language, as on a map. Its buttons, on the side away from the
+/// edge it keeps to, hide it (`onHide`), list its designs with the game's "Diagonal directions" (`onDiagonals`, with
+/// no game none), move it to the other side (the Thumb pad) and, over the text, carry it (`move`).
+struct MovementPad<Move: View>: View {
     let design: MovementPadDesign
     let diagonals: PadDiagonals
+    let side: MovementPadSide
     let onWalk: (MovementKey) -> Void
     let onHide: () -> Void
     let onDesign: (MovementPadDesign) -> Void
+    let onDiagonals: (Bool) -> Void
+    let onSide: (MovementPadSide) -> Void
+    @ViewBuilder var move: Move
+
+    @State private var lastWay: MovementKey?
+    @AppStorage(PadSettings.overText) private var overText = true
 
     @ScaledMetric(relativeTo: .body) private var scaledSide = Double(MovementPadLayout.keySide)
+    @Environment(\.layoutDirection) private var direction
 
     // The keys grow with the text, but at the largest sizes they would overrun a phone: each smaller side down to the
     // least is tried in turn, and the first that fits the width offered is shown
@@ -29,19 +40,31 @@ struct MovementPad: View {
     }
 
     var body: some View {
+        // The side is the screen's, in a language written from the right too
+        let keysFirst = (side == .left) == (direction == .leftToRight)
         ViewThatFits(in: .horizontal) {
             ForEach(keySides, id: \.self) { keySide in
                 HStack(alignment: .center, spacing: 8) {
+                    if keysFirst { keys(keySide) }
                     buttons
-                    switch design {
-                    case .classic: ClassicKeys(side: keySide, diagonals: diagonals, onWalk: onWalk)
-                    case .swipe: SwipeStrip(side: keySide, diagonals: diagonals, onWalk: onWalk)
-                    }
+                    if !keysFirst { keys(keySide) }
                 }
             }
         }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("movementPad")
+    }
+
+    @ViewBuilder private func keys(_ keySide: Double) -> some View {
+        let walk: (MovementKey) -> Void = { key in
+            lastWay = key
+            onWalk(key)
+        }
+        switch design {
+        case .classic: ClassicKeys(side: keySide, diagonals: diagonals, again: nil, onWalk: walk)
+        case .thumb: ClassicKeys(side: keySide, diagonals: diagonals, again: diagonals.kept(lastWay), onWalk: walk)
+        case .swipe: SwipeStrip(side: keySide, diagonals: diagonals, onWalk: walk)
+        }
     }
 
     private var buttons: some View {
@@ -56,9 +79,18 @@ struct MovementPad: View {
             Menu {
                 Picker(selection: Binding(get: { design }, set: { onDesign($0) })) {
                     Text(.movementPadDesignSwipe).tag(MovementPadDesign.swipe)
+                    Text(.movementPadDesignThumb).tag(MovementPadDesign.thumb)
                     Text(.movementPadDesignClassic).tag(MovementPadDesign.classic)
                 } label: {
                     Text(.movementPadDesign)
+                }
+                Toggle(isOn: $overText) {
+                    Text(.movementPadOverText)
+                }
+                if diagonals.game != nil {
+                    Toggle(isOn: Binding(get: { diagonals.on }, set: { onDiagonals($0) })) {
+                        Text(.movementPadDiagonals)
+                    }
                 }
             } label: {
                 Label {
@@ -67,9 +99,35 @@ struct MovementPad: View {
                     Image(systemName: "square.grid.3x3")
                 }
             }
+            if design == .thumb {
+                Button {
+                    onSide(side == .left ? .right : .left)
+                } label: {
+                    Label {
+                        Text(side == .left ? LocalizedStringResource.movementPadToRight : .movementPadToLeft)
+                    } icon: {
+                        Image(systemName: side == .left ? "arrow.right.to.line" : "arrow.left.to.line")
+                    }
+                }
+            }
+            move
         }
         .labelStyle(.iconTarget)
         .frame(minWidth: 44)
+    }
+}
+
+extension MovementPad where Move == EmptyView {
+    init(
+        design: MovementPadDesign, diagonals: PadDiagonals, side: MovementPadSide,
+        onWalk: @escaping (MovementKey) -> Void,
+        onHide: @escaping () -> Void, onDesign: @escaping (MovementPadDesign) -> Void,
+        onDiagonals: @escaping (Bool) -> Void, onSide: @escaping (MovementPadSide) -> Void
+    ) {
+        self.init(
+            design: design, diagonals: diagonals, side: side, onWalk: onWalk, onHide: onHide, onDesign: onDesign,
+            onDiagonals: onDiagonals, onSide: onSide
+        ) { EmptyView() }
     }
 }
 
@@ -91,6 +149,24 @@ func goName(_ key: MovementKey) -> LocalizedStringResource {
     }
 }
 
+/// The Thumb pad's middle key, as "Go east again"
+func goAgainName(_ key: MovementKey) -> LocalizedStringResource {
+    switch key {
+    case .north: .movementGoNorthAgain
+    case .northeast: .movementGoNortheastAgain
+    case .east: .movementGoEastAgain
+    case .southeast: .movementGoSoutheastAgain
+    case .south: .movementGoSouthAgain
+    case .southwest: .movementGoSouthwestAgain
+    case .west: .movementGoWestAgain
+    case .northwest: .movementGoNorthwestAgain
+    case .up: .movementGoUpAgain
+    case .down: .movementGoDownAgain
+    case .in: .movementGoInAgain
+    case .out: .movementGoOutAgain
+    }
+}
+
 private func symbol(_ key: MovementKey) -> String {
     switch key {
     case .north: "arrow.up"
@@ -108,10 +184,12 @@ private func symbol(_ key: MovementKey) -> String {
     }
 }
 
-/// The Classic pad: in and out before the compass, up and down after, three rows of keys
+/// The Classic pad: in and out before the compass, up and down after, three rows of keys; with `again`, the Thumb
+/// pad's key in the middle gap that walks that way again
 private struct ClassicKeys: View {
     let side: Double
     let diagonals: PadDiagonals
+    let again: MovementKey?
     let onWalk: (MovementKey) -> Void
 
     var body: some View {
@@ -134,6 +212,23 @@ private struct ClassicKeys: View {
                             }
                             .buttonStyle(.borderless)
                             // A key held back from growing with the text shows its way large while pressed
+                            .accessibilityShowsLargeContentViewer()
+                        } else if let again, row == MovementPadLayout.middleRow,
+                            column == MovementPadLayout.middleColumn
+                        {
+                            Button {
+                                onWalk(again)
+                            } label: {
+                                Label {
+                                    Text(goAgainName(again))
+                                } icon: {
+                                    Image(systemName: "arrow.clockwise")
+                                }
+                                .labelStyle(.iconTarget)
+                                .frame(width: side, height: side)
+                                .contentShape(Rectangle())
+                            }
+                            .buttonStyle(.borderless)
                             .accessibilityShowsLargeContentViewer()
                         } else {
                             Color.clear.frame(width: side, height: side)

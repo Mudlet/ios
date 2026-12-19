@@ -72,7 +72,8 @@ final class AppEngine: IEngineHost {
         (try? passwords.has(name)) == true
     }
 
-    /// Deletes the profile and forgets its passwords, command suggestions and pinned commands.
+    /// Deletes the profile and forgets its passwords, command suggestions, pinned commands and the pad's diagonal
+    /// directions, so a profile added again by that name starts as a new one does.
     func delete(_ name: String) throws {
         // The passwords first: one left behind would be given to the next profile of the name, so the profile stays
         // till they go. Read first, to be put back if a forget or the engine's delete fails
@@ -102,6 +103,7 @@ final class AppEngine: IEngineHost {
         // A profile of this name made later, not in the app, as an import, must not be given the app's settings
         settings.setAwaitsDefaults(name, false)
         CommandSuggestions.forget(name)
+        PadSettings.setDiagonals(true, game: name)
         refresh()
     }
 

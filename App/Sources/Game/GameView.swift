@@ -19,6 +19,9 @@ struct GameView: View {
     @State private var unseen = 0
     // ⌘↓ on the input line, which is outside the console's ScrollViewReader: each one scrolls to the newest
     @State private var jumpRequests = 0
+    @State private var padFitsOverText = true
+    @State private var padOverText: PxRect?
+    @State private var padUnderLine: CGFloat = 0
     @State private var refusal: String?
     @AccessibilityFocusState private var bannerFocused: Bool
     @Environment(\.accessibilityVoiceOverEnabled) private var voiceOver
@@ -42,8 +45,14 @@ struct GameView: View {
                     }, onClose: { searching = false }, focusRequests: searchFocusRequests)
             }
             console
+                .overlay {
+                    MovementPadOverText(
+                        game: game, spare: padUnderLine, fits: $padFitsOverText, placed: $padOverText)
+                }
             Divider()
-            GameInputArea(game: game, onJumpToNewest: atBottom ? nil : { jumpRequests += 1 })
+            GameInputArea(
+                game: game, onJumpToNewest: atBottom ? nil : { jumpRequests += 1 }, padFitsOverText: padFitsOverText,
+                padHeight: $padUnderLine)
         }
         .navigationTitle(Text(verbatim: game.name))
         .navigationBarTitleDisplayMode(.inline)
@@ -240,20 +249,21 @@ struct GameView: View {
                     unseen += max(new - old, 0)
                 }
             }
-            .overlay(alignment: .bottomTrailing) {
+            .overlay {
                 if !atBottom {
-                    Button {
-                        jumpToNewest(proxy)
-                    } label: {
-                        Label {
-                            unseen > 0 ? Text(.gameJumpToNewestCount(unseen)) : Text(.gameJumpToNewest)
-                        } icon: {
-                            Image(systemName: "arrow.down")
+                    JumpPlace(clearOf: padOverText) {
+                        Button {
+                            jumpToNewest(proxy)
+                        } label: {
+                            Label {
+                                unseen > 0 ? Text(.gameJumpToNewestCount(unseen)) : Text(.gameJumpToNewest)
+                            } icon: {
+                                Image(systemName: "arrow.down")
+                            }
                         }
+                        .buttonStyle(SeeThroughButtonStyle())
+                        .keyboardShortcut(.downArrow, modifiers: .command)
                     }
-                    .buttonStyle(SeeThroughButtonStyle())
-                    .padding()
-                    .keyboardShortcut(.downArrow, modifiers: .command)
                 }
             }
         }
@@ -355,5 +365,36 @@ struct FilledButtonStyle: SwiftUI.ButtonStyle {
             .background(Color.accentColor, in: Capsule())
             .opacity(configuration.isPressed ? 0.7 : 1)
             .contentShape(Capsule())
+    }
+}
+
+/// The jump to the newest line, jump, where `JumpSpot` puts it in the console: its bottom end corner, or clear of the
+/// movement pad over the text, clearOf, in the console's space from its left
+private struct JumpPlace<Jump: View>: View {
+    let clearOf: PxRect?
+    @ViewBuilder let jump: Jump
+
+    @Environment(\.layoutDirection) private var direction
+    @State private var size = CGSize.zero
+
+    private let margin = 16
+
+    var body: some View {
+        GeometryReader { geometry in
+            let spot = JumpSpot.jumpSpot(
+                area: Size(width: Int(geometry.size.width), height: Int(geometry.size.height)),
+                jump: Size(width: Int(size.width.rounded(.up)), height: Int(size.height.rounded(.up))), margin: margin,
+                ltr: direction == .leftToRight, clearOf: clearOf)
+            jump
+                .environment(\.layoutDirection, direction)
+                .onGeometryChange(for: CGSize.self) {
+                    $0.size
+                } action: {
+                    size = $0
+                }
+                .offset(x: Double(spot.x), y: Double(spot.y))
+        }
+        // The spot is from the console's left, as the pad's place is, in a language written from the right too
+        .environment(\.layoutDirection, .leftToRight)
     }
 }
