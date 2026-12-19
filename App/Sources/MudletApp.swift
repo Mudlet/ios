@@ -19,6 +19,8 @@ struct MudletApp: App {
                 try? FileManager.default.removeItem(at: CommandSuggestions.folder)
             }
         #endif
+        // Once a launch, before any window makes the engine; every window of an iPad makes a RootView
+        AppBackup.atStart()
         AppFiles.clearStaging()
         // Last: whatever changes the engine's files as the app starts must run before the engine reads them here
         let engine = AppEngine.make()
@@ -59,6 +61,10 @@ struct MudletApp: App {
         .onChange(of: scenePhase) { _, phase in
             LaunchNotices.shared.moved(to: phase)
             background.phaseChanged(to: phase)
+            // The app's phase, once for all its windows. Inactive too: under the app switcher it can be swiped away
+            // without reaching the background. The suggestions mark their own files as they save them, and the log
+            // and credential folders keep theirs; what the engine replaces after this waits for the next start.
+            if phase != .active { AppBackup.markExcluded() }
         }
     }
 }

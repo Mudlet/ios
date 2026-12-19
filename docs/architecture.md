@@ -1213,6 +1213,13 @@ shows, as the engine is the app's.
   and the editor when nothing in it is unsaved. A sheet raised replaces an alert showing, after a moment with nothing
   presented (`hold`), as SwiftUI drops a presentation made while another goes; the window lets a touch outside what it
   presents through, and what it holds but could not show it presents afresh once, then drops (`dropUnshown`).
+- Backups (`AppBackup`, "Backup and moving to a new phone" below): `MudletApp` forgets a restore's device-only state and
+  marks what no backup takes as it starts, once a launch and before any window makes the engine, and marks again as
+  the app leaves active, inactive under the app switcher included, once for all its windows. The suggestions
+  (`CommandSuggestions.folder`) mark their own files as they save them, and the log and credential folders keep their
+  marks. A file the engine replaces as it leaves, its session or a new sign-in file, is unmarked until the next start,
+  as nothing marks after the engine's background saves yet; the engine's state is forgotten after a restore in any
+  case.
 
 
 ## Backup and moving to a new phone
@@ -1259,8 +1266,9 @@ The app, which is to do it from its first release (a release that adds it later 
 - At each start, before the engine starts and anything reads those keys:
   `BackupScope.forgetIfRestored(dataFolder:defaults:)`, then `BackupScope.markExcluded(dataFolder:suggestionsFolder:)`,
   with Qt's AppDataLocation, `UserDefaults.standard` and the suggestions' own folder, which holds nothing else.
-- As it leaves the screen: `markExcluded` again after each `.save` of `AwayFromScreen`'s, the one as it goes to the
-  background and the one as the time runs out, as a save replaces files.
+- As it leaves the screen: `markExcluded` again, as a save replaces files. `AppBackup` marks as the app leaves active,
+  just after it asks for the save as it goes to the background; once a live engine saves in the background, a mark
+  after each `.save` of `AwayFromScreen`'s, that one and the one as the time runs out, is still to do.
 
 Mudlet's credential store, the sign-in tokens and passwords it keeps itself with the key that encrypts them, is in
 `mudlet/credentials/` (`MudletApp::credentialFilesRoot()`), not in QtKeychain: the engine chooses Mudlet's folder, and
