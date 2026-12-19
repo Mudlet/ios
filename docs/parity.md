@@ -1,9 +1,11 @@
 # Parity with Mudlet for Android
 
 Mudlet for Android ([Mudlet/android](https://github.com/Mudlet/android)) came first. Each line is a feature a player
-of Android's app sees, from its `app/` sources at commit 9e9427083c, and where iOS is with it: **merged** (the iOS
-files, on `main`), **PR #n** (open), **missing**, or **not on iOS** (with why). A port's later changes on Android are
-found with `git log 9e9427083c..main -- <path>` there.
+of Android's app sees, from its `app/` sources, and where iOS is with it: **merged** (the iOS files, on `main`), **PR
+#n** (open), **missing**, or **not on iOS** (with why). The ports were taken from commit 9e9427083c; this list was last
+checked against Android's `main` at 64abf64b52, whose changes since are a Gradle dependency bump alone. Android's later
+changes, to keep this up to date, are `git log 64abf64b52..main -- app/ protocol/ suggest/ engine-service/ native/`
+there.
 
 Paths: Android's are under `app/src/main/kotlin/org/mudlet/android/` unless they name a module. `Core/` is
 `Packages/MudletCore/Sources/MudletCore/` and `Suggest/` is `Packages/MudletCore/Sources/MudletSuggest/`. Where the
