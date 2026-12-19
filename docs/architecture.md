@@ -285,9 +285,10 @@ iOS.
 ### The engine's files
 
 The engine keeps, as on Android, under `QStandardPaths::AppDataLocation` in the app's container:
-`mudlet/` (`MUDLET_CONFIG_DIR`: the profiles and `Mudlet.ini`), `engine-session.json` (`MUDLET_ENGINE_STATE`: what a
-restart brings back) and `engine-stopped` (`MUDLET_ENGINE_STOPPED`), and QtKeychain's passwords in the iOS keychain.
-They are the player's data ("Stored names" in `docs/ai-instructions.md`).
+`mudlet/` (`MUDLET_CONFIG_DIR`: the profiles, `Mudlet.ini` and Mudlet's credential store in `credentials/`),
+`engine-session.json` (`MUDLET_ENGINE_STATE`: what a restart brings back) and `engine-stopped`
+(`MUDLET_ENGINE_STOPPED`). They are the player's data ("Stored names" in `docs/ai-instructions.md`). The app keeps
+`on-this-device` beside them ("Backup and moving to a new phone").
 
 ## The script library's logic
 
@@ -758,9 +759,12 @@ only as long as the app runs, and every game is the fake one.
   and the game it opened are side by side, the game given the room (`.prominentDetail`), with "Pick a game to play
   it, or add one." until a game is open. The list marks the game in front as selected, for VoiceOver too.
 - The profile list (`App/Sources/Profiles/ProfileListView.swift`) shows the engine's profiles, last opened first, then
-  "More games" ([`listed-games.md`](listed-games.md)). A tap on a profile opens it beside the games open
-  (`openProfile` with `alongside`) with its stored passwords, connects it and shows its game; a tap on a listed game
-  saves a profile of its name and connects it the same way. A swipe or the context menu edits or deletes a profile.
+  "More games" ([`listed-games.md`](listed-games.md)). A tap on a profile opens it beside the games open (`openProfile`
+  with `alongside`) with its stored passwords, connects it and shows its game; a tap on a listed game saves a profile of
+  its name and connects it the same way. A swipe or the context menu edits or deletes a profile. With a hardware
+  keyboard the arrows walk the games and Show hidden games once Tab is in the list, and Return opens the one focused;
+  when the focused game's row goes (hidden, deleted, or a listed game saved as the player's), Tab puts the focus back in
+  the list.
 - The editor (`ProfileEditor.swift`, a sheet) asks for what connecting needs: a new game's name, which cannot change
   later as the engine keeps the name a profile was created with, the address, port and TLS, then the character and
   password it logs in with and Reconnect automatically. The name is checked as the engine checks it
@@ -799,7 +803,9 @@ only as long as the app runs, and every game is the fake one.
   input line, the row of the Sound button and the pinned commands, and the movement pad. The input line
   (`InputLine`) steps through the engine's history with its buttons and a hardware keyboard's arrows
   (`HistoryPosition`), completes with Tab or its button (`complete(_:fromHistory: false)`), a Tab with nothing to
-  complete moving the focus on as Full Keyboard Access needs, and shows the rest of the
+  complete moving the focus on as Full Keyboard Access needs; with Shift, Control, Option or Command held these keys
+  are left to what they make, such as a selection or Jump to newest, while the number pad's flag UIKit puts on every
+  arrow does not count. It shows the rest of the
   best suggestion greyed after the cursor, drawn over the field rather than put in its text, so the keyboard and
   VoiceOver read only what was typed; the right arrow, a tap on it or VoiceOver's action accepts it. The History
   button or Control-R opens `HistorySheet`: the pinned commands and the history's, searched as typed; a row puts its
@@ -809,3 +815,61 @@ only as long as the app runs, and every game is the fake one.
   Classic) shows below, as Android's does without "over the text", unless a hardware keyboard is attached, the
   on-screen keyboard is up, the game hides input or the window is too low.
 
+
+## Backup and moving to a new phone
+
+iOS's backups (iCloud Backup, and a Mac's or PC's) take all of the app's `Documents` and `Library` but
+`Library/Caches`, and a new phone set up from one, or from the old phone directly, gets what a backup has.
+`UserDefaults` is one file in `Library/Preferences`, and goes whole. A file or folder marked `isExcludedFromBackup` goes in none. Android tells a
+cloud backup from a transfer to a new phone and sends some data to the new phone alone (its `docs/architecture.md`,
+"Backup and transfer to a new phone"); iOS has one list for both, so that data goes nowhere here
+(`docs/divergences.md`, "A backup and a new phone take neither the logs nor the command suggestions").
+
+`BackupScope`, in `Packages/MudletCore/Sources/MudletCore/Profiles`, is what goes, after Android's
+`data/BackupScope.kt`:
+
+| Data | Backup and new phone | Android: cloud / new phone | Why |
+|---|---|---|---|
+| `mudlet/`: profiles, scripts, packages, maps, media, `Mudlet.ini`, fonts | yes | yes / yes | the player's games |
+| a profile's older dated saves in `map/` and `current/` | yes | no / yes | Android's cloud keeps 25 MB an app; an iCloud backup has no quota of its own |
+| `mudlet/profiles/<name>/log/` (logs and replays) | no | no / yes | the game's text, and what the player sent |
+| the suggestions' folder but the `*.pins`: `<profile>.txt` | no | no / yes | learned from what the player typed and the game's lines |
+| `<profile>.pins` (pinned commands) | yes | yes / yes | the player's own choice |
+| `UserDefaults`: each `AppSetting`, `gamesAwaitingDefaults` | yes | yes / yes | the player's settings: Android's `settings` |
+| `UserDefaults`: `startSizes`, `packageUiShown:<profile>` | forgotten | no / no | this device's screen and engine: Android's `engine` |
+| `UserDefaults`: `ptbLastCheck`, `ptbNewestVersion`, `ptbDismissedVersion` | forgotten | no / no | what this device asked: Android's `ui` |
+| Keychain `org.mudlet.mudlet.profiles` (`PasswordStore`) | no | no / no | kept on this device only |
+| `mudlet/credentials/`: Mudlet's own sign-in tokens and passwords, and their key | no, and forgotten | no / no | see below |
+| `profiles/<name>/password`, `irc_password`, `encryption_key`, `passwords/`, `reconnect` | no | no / no | desktop's secrets and sign-ins (`ProfileArchive.credential`) |
+| `engine-session.json`, `engine-stopped` | no, and forgotten | no / no | this device's engine runs: restored, a new phone would reopen and reconnect games at its first start, or keep the engine stopped |
+| `on-this-device` | no | (none) | its absence tells a restore |
+
+`BackupScope.excluded` lists what is there to mark, and `markExcluded` marks it. A mark is the file's own, and a file
+saved by replacing it, as the engine's and the suggestions' are, loses it. `SuggestFile` marks a suggestions file
+(`backedUp` false) before it renames it into place, so each save keeps it out. Unlike Android's list of what goes,
+this is a list of what stays, as iOS takes everything unmarked, so a file added later goes until it is named here.
+
+`UserDefaults` cannot be marked, so what is this device's alone is forgotten as the app starts on data it did not
+write: `forgetIfRestored` finds no `on-this-device` in the engine's data folder, removes the device-only keys
+(`BackupScope.deviceOnly`), the engine's state and Mudlet's credential store, should a file saved since the last
+mark have gone with a backup, and writes the marker, marked at once. A first start finds none either, and has
+nothing to forget.
+
+The app, which is to do it from its first release (a release that adds it later forgets each phone's state once):
+
+- At each start, before the engine starts and anything reads those keys:
+  `BackupScope.forgetIfRestored(dataFolder:defaults:)`, then `BackupScope.markExcluded(dataFolder:suggestionsFolder:)`,
+  with Qt's AppDataLocation, `UserDefaults.standard` and the suggestions' own folder, which holds nothing else.
+- As it leaves the screen: `markExcluded` again after each `.save` of `AwayFromScreen`'s, the one as it goes to the
+  background and the one as the time runs out, as a save replaces files.
+
+Mudlet's credential store, the sign-in tokens and passwords it keeps itself with the key that encrypts them, is in
+`mudlet/credentials/` (`MudletApp::credentialFilesRoot()`), not in QtKeychain: the engine chooses Mudlet's folder, and
+off Android a chosen folder keeps its passwords in files (`chosenRootKeepsPasswords`). Android's engine gives them to
+QtKeychain and its KeyStore, which its backup leaves out. QtKeychain would be no better here: its Apple backend
+(`keychain_apple.mm`, at Mudlet's submodule) sets no `kSecAttrAccessible`, so its items would have iOS's default,
+`kSecAttrAccessibleWhenUnlocked`, which an encrypted backup, as iCloud's always is, and a new phone take; a Mudlet that
+used it here would need a patch writing them `kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly`.
+
+After a restore no profile has a stored password, as on Android: the game's own prompt asks, and the player types it
+in.

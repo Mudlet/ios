@@ -1,9 +1,10 @@
 name: App
 
 # The app in App/, built from project.yml: the lint (swift-format and the strings check) on Linux, then the build, the
-# unit tests and the UI tests on an iPhone simulator, and on an iPad one while IPAD_TESTS is "true", on macOS. Failures
-# are annotations, readable through the check runs API, and each job writes a summary; the UI tests' screenshots are an
-# artifact, and so is, on main, an unsigned .ipa to sideload onto a device.
+# unit tests and the UI tests on an iPhone simulator, and on an iPad one while IPAD_TESTS is "true", on macOS, with
+# MudletCore's tests on the same iPhone (core.yml runs them on Linux). Failures are annotations, readable through the
+# check runs API, and each job writes a summary; the UI tests' screenshots are an artifact, and so is, on main, an
+# unsigned .ipa to sideload onto a device.
 on:
   push:
     branches: [main]
@@ -105,6 +106,33 @@ jobs:
 
       - name: Tests on an iPhone
         run: App/Scripts/ci-test.sh iphone "platform=iOS Simulator,name=iPhone 17,OS=$SIMULATOR_OS"
+
+      # MudletCore's own tests on the same iPhone, as the app ships them: in this job rather than one of their own, as
+      # macOS runners are scarce. After the app's, whose build they do not need
+      - name: MudletCore's tests on an iPhone
+        id: core
+        if: ${{ !cancelled() }}
+        working-directory: Packages/MudletCore
+        run: |
+          set -o pipefail
+          xcodebuild test -scheme MudletCore-Package \
+            -destination "platform=iOS Simulator,name=iPhone 17,OS=$SIMULATOR_OS" -jobs 2 \
+            2>&1 | tee "$RUNNER_TEMP/core.log"
+
+      # xcodebuild runs each test bundle on its own: the summary says what each ran, green or red
+      - name: MudletCore's summary
+        if: ${{ !cancelled() && steps.core.outcome != 'skipped' }}
+        run: |
+          {
+            echo "### MudletCore on an iPhone (platform=iOS Simulator,name=iPhone 17,OS=$SIMULATOR_OS)"
+            echo '```'
+            grep -E 'Test run with|Executed [0-9]+ test' "$RUNNER_TEMP/core.log" || true
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: MudletCore's failures
+        if: ${{ !cancelled() && steps.core.outcome == 'failure' }}
+        run: .github/scripts/report-failure.sh "MudletCore on an iPhone" "$RUNNER_TEMP/core.log"
 
       - name: Tests on an iPad
         if: ${{ env.IPAD_TESTS == 'true' && !cancelled() && steps.build.outcome == 'success' }}

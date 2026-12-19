@@ -70,3 +70,13 @@ expired certificates" and connect again. The app asks as the connection ends, in
 (`CertificateQuestion`), and its "Accept and connect" turns on those same settings for the game. A certificate with
 any other error gets no such button, only where "Ignore all certificate errors" is: the desktop puts that box beside
 the other two, but a phone's sheet is tapped through too readily for it. As on Android.
+
+## A backup and a new phone take neither the logs nor the command suggestions
+
+Desktop Mudlet has no backup of its own: a player moving computers copies its folder, logs and all. Android sends a
+profile's logs and replays and its command suggestions, which hold the game's text and what the player typed, to a
+new phone but not to its cloud backup, telling the two apart by the backup's transport. iOS cannot: an iCloud backup,
+a computer's backup and a new phone take the same files, by one mark (`docs/architecture.md`, "Backup and moving to a
+new phone"). So they go to none, keeping the game's text and the player's typing out of a backup, as on Android, at
+the cost of leaving them behind on a new phone. A player who wants a log on the new phone shares it first
+(`LogFiles`), and the suggestions learn again; the pinned commands go.

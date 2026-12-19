@@ -18,6 +18,9 @@ struct ProfileListView: View {
     @State private var editing: EditorTarget?
     @State private var deleting: Profile?
     @State private var refusal: String?
+    @FocusState private var focusedRow: ListRow?
+    /// Where the last arrow sent the focus, until it lands, so a key held down goes on from there
+    @State private var pendingRow: ListRow?
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     private var addresses: [ProfileAddress] {
@@ -26,7 +29,23 @@ struct ProfileListView: View {
 
     private var offered: [ListedGame] { ListedGames.offered(games, profiles: addresses) }
 
+    private var hiddenOffered: [ListedGame] { offered.filter { hidden.names.contains($0.name) } }
+
+    /// The rows a hardware keyboard's arrows move between, top to bottom; a game's ⓘ is reached by Tab
+    private var keyRows: [ListRow] {
+        engine.profiles.map { .profile($0.name) }
+            + offered.filter { !hidden.names.contains($0.name) }.map { .listed($0.name) }
+            + (hiddenOffered.isEmpty ? [] : [.hiddenToggle])
+            + (listingHidden ? hiddenOffered.map { .listed($0.name) } : [])
+    }
+
     var body: some View {
+        ScrollViewReader { proxy in
+            list(proxy)
+        }
+    }
+
+    private func list(_ proxy: ScrollViewProxy) -> some View {
         List {
             if engine.profiles.isEmpty {
                 Section {
@@ -36,6 +55,7 @@ struct ProfileListView: View {
                 Section {
                     ForEach(engine.profiles, id: \.name) { profile in
                         profileRow(profile)
+                            .id(ListRow.profile(profile.name))
                     }
                 } header: {
                     Text(.profilesYours)
@@ -45,6 +65,7 @@ struct ProfileListView: View {
             Section {
                 ForEach(offered.filter { !hidden.names.contains($0.name) }) { game in
                     listedRow(game)
+                        .id(ListRow.listed(game.name))
                         .swipeActions {
                             hideButton(game)
                         }
@@ -58,6 +79,15 @@ struct ProfileListView: View {
                 Text(.moreGamesTitle)
                     .sectionHeading()
             }
+        }
+        // iPadOS moves a hardware keyboard's focus between a list's buttons by Tab alone; the arrows walk the games,
+        // and Return or Space opens the one focused, as on a list of Android's with a keyboard. With a modifier held
+        // the arrow is left to the keys it makes, as ⌘↓ for the game's Jump to newest
+        .onKeyPress(.downArrow) { press in
+            press.modifiers.isDisjoint(with: Self.heldKeys) ? moveFocus(by: 1, proxy) : .ignored
+        }
+        .onKeyPress(.upArrow) { press in
+            press.modifiers.isDisjoint(with: Self.heldKeys) ? moveFocus(by: -1, proxy) : .ignored
         }
         .navigationTitle(Text(.profilesTitle))
         .toolbar {
@@ -86,6 +116,30 @@ struct ProfileListView: View {
         }
     }
 
+    /// The modifiers a player holds: an arrow key also carries `.numericPad`, as UIKit marks it
+    private static let heldKeys: EventModifiers = [.command, .option, .control, .shift]
+
+    /// Moves from the focused game; with the focus on another control (a game's ⓘ, Show hidden games), or none, the
+    /// arrow is left to the system
+    private func moveFocus(by step: Int, _ proxy: ScrollViewProxy) -> KeyPress.Result {
+        let rows = keyRows
+        guard let now = [pendingRow, focusedRow].compactMap({ $0 }).first(where: rows.contains),
+            let at = rows.firstIndex(of: now), rows.indices.contains(at + step)
+        else {
+            return .ignored
+        }
+        let next = rows[at + step]
+        // A list makes its rows as they scroll into view, and focus cannot go to a row not made yet
+        proxy.scrollTo(next)
+        pendingRow = next
+        Task {
+            focusedRow = next
+            // Landed or refused, the arrows go on from the focus the player sees
+            if pendingRow == next { pendingRow = nil }
+        }
+        return .handled
+    }
+
     private func profileRow(_ profile: Profile) -> some View {
         Button {
             connect(profile.name)
@@ -104,6 +158,7 @@ struct ProfileListView: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+        .focused($focusedRow, equals: .profile(profile.name))
         .contentShape(.hoverEffect, RoundedRectangle(cornerRadius: 8))
         .hoverEffect(.highlight)
         .swipeActions {
@@ -168,6 +223,7 @@ struct ProfileListView: View {
     private func listedRow(_ game: ListedGame) -> some View {
         HStack(alignment: .top) {
             ListedGameRow(game: game) { add(game) }
+                .focused($focusedRow, equals: .listed(game.name))
             Button {
                 details = game
             } label: {
@@ -180,7 +236,6 @@ struct ProfileListView: View {
     }
 
     @ViewBuilder private var hiddenGames: some View {
-        let hiddenOffered = offered.filter { hidden.names.contains($0.name) }
         if !hiddenOffered.isEmpty {
             Button {
                 withAnimation(reduceMotion ? nil : .default) { listingHidden.toggle() }
@@ -191,9 +246,12 @@ struct ProfileListView: View {
                     Text(.showHiddenGames(hiddenOffered.count))
                 }
             }
+            .focused($focusedRow, equals: .hiddenToggle)
+            .id(ListRow.hiddenToggle)
             if listingHidden {
                 ForEach(hiddenOffered) { game in
                     listedRow(game)
+                        .id(ListRow.listed(game.name))
                         .swipeActions {
                             showButton(game)
                         }
@@ -259,6 +317,14 @@ struct ProfileListView: View {
             refusal = String(describing: error)
         }
     }
+}
+
+/// A row of the profile list: one of the player's games, or one Mudlet lists.
+enum ListRow: Hashable {
+    case profile(String)
+    case listed(String)
+    /// Show hidden games, or Show fewer games
+    case hiddenToggle
 }
 
 /// Which profile the editor sheet edits: nil for a new one.

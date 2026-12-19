@@ -16,12 +16,11 @@ From the repository's top; `CONTRIBUTING.md` says what to install first. CI runs
 
 - `cd Packages/MudletCore && swift build --jobs 2 --build-tests && swift test --skip-build`: builds and tests
   MudletCore on Linux or macOS. Needs Swift 6.0 or later (on Linux, a toolchain from swift.org), and github.com the
-  first time, to fetch ZIPFoundation at the version `Package.resolved` pins. CI runs it on both
+  first time, to fetch ZIPFoundation at the version `Package.resolved` pins. CI runs it on Linux
   (`.github/workflows/core.yml`).
 - `cd Packages/MudletCore && xcodebuild test -scheme MudletCore-Package -destination 'id=<an iPhone simulator's UDID>'
-  -jobs 2`: the same tests on the iOS Simulator, as they ship. Needs Xcode on macOS; CI's macOS job runs it on the
-  newest iPhone simulator it has (`.github/scripts/newest-iphone.py` picks it from `xcrun simctl list devices available
-  --json`).
+  -jobs 2`: the same tests on the iOS Simulator, as they ship. Needs Xcode on macOS; CI runs it in `app.yml`'s test
+  job, on the iPhone the app's tests use, so one macOS runner serves both.
 - Engine scripts' lint, on Linux or a Mac (`pip install shellcheck-py pyflakes`):
   `shellcheck -x scripts/*.sh && python3 -m pyflakes scripts/*.py Engine/tests/run_engine_smoke.py
   Engine/tests/run_engine_restore.py`
@@ -105,8 +104,11 @@ release) becomes a skill of its own, added to this list.
   migration that runs before the first read, and a test that reads the old name. List each here as it lands: the
   bundle id, `UserDefaults` keys and the values they hold, Keychain services and accounts, the files and folders the
   app and the engine keep, notification categories.
-  - The engine's files under `QStandardPaths::AppDataLocation`: `mudlet/` (the profiles and `Mudlet.ini`),
-    `engine-session.json` and `engine-stopped`, named in `Engine/host/MudletEngine.cpp` as on Android.
+  - The engine's files under `QStandardPaths::AppDataLocation`: `mudlet/` (the profiles, `Mudlet.ini` and Mudlet's
+    credential store `credentials/`), `engine-session.json` and `engine-stopped`, named in
+    `Engine/host/MudletEngine.cpp` as on Android.
+  - `on-this-device` beside them (`BackupScope.markerName`), empty and in no backup: a start that finds it missing
+    forgets this device's state (`BackupScope.forgetIfRestored`). Renamed, every device forgets its state once.
   - The bundle id, `org.mudlet.mudlet` (`project.yml`), as Android's application id.
   - Notification categories `tells` and `newText`, a game's "new game text" notification's identifier
     `newText.<the game's name>`, and the `profile` key of a notification's `userInfo` (`GameNotificationNames`).

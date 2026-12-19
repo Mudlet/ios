@@ -11,9 +11,13 @@ public protocol SuggestStore: Sendable {
 /// A SuggestStore in one UTF-8 file, replaced through a temporary file beside it so a failed save leaves the old one
 public struct SuggestFile: SuggestStore {
     public let file: URL
+    /// Whether iOS's backups and a new phone take the file: not the suggestions, learned from what the player typed
+    /// and the game's lines (MudletCore's BackupScope)
+    public let backedUp: Bool
 
-    public init(file: URL) {
+    public init(file: URL, backedUp: Bool = true) {
         self.file = file
+        self.backedUp = backedUp
     }
 
     public func load() throws -> String? {
@@ -27,6 +31,15 @@ public struct SuggestFile: SuggestStore {
         let temporary = dir.appendingPathComponent(file.lastPathComponent + ".tmp")
         defer { try? FileManager.default.removeItem(at: temporary) }
         try Data(text.utf8).write(to: temporary)
+        #if canImport(Darwin)
+            // The mark is the file's, and the old one goes with it: the new file carries its own through the rename
+            if !backedUp {
+                var values = URLResourceValues()
+                values.isExcludedFromBackup = true
+                var marked = temporary
+                try marked.setResourceValues(values)
+            }
+        #endif
         // rename(2) replaces the old file in one step, where FileManager's move refuses an existing one
         guard rename(temporary.path, file.path) == 0 else {
             throw CocoaError(.fileWriteUnknown, userInfo: [NSFilePathErrorKey: file.path])
@@ -46,14 +59,18 @@ public struct SuggestFile: SuggestStore {
 
     /// The suggestions' file for profile in dir: its name URL-encoded as Android's URLEncoder encodes it, so any
     /// profile name is one file name, and the same one as on Android
-    public static func forProfile(_ dir: URL, _ profile: String) -> SuggestFile { named(dir, profile, ".txt") }
+    public static func forProfile(_ dir: URL, _ profile: String) -> SuggestFile {
+        named(dir, profile, ".txt", backedUp: false)
+    }
 
     /// The pinned commands' file for profile in dir, beside its suggestions' file
-    public static func pinsForProfile(_ dir: URL, _ profile: String) -> SuggestFile { named(dir, profile, ".pins") }
+    public static func pinsForProfile(_ dir: URL, _ profile: String) -> SuggestFile {
+        named(dir, profile, ".pins", backedUp: true)
+    }
 
     // Each kind ends in its own extension, so no profile's pins are another profile's suggestions ("a.pins" + ".txt")
-    private static func named(_ dir: URL, _ profile: String, _ ext: String) -> SuggestFile {
-        SuggestFile(file: dir.appendingPathComponent(formEncoded(profile) + ext))
+    private static func named(_ dir: URL, _ profile: String, _ ext: String, backedUp: Bool) -> SuggestFile {
+        SuggestFile(file: dir.appendingPathComponent(formEncoded(profile) + ext), backedUp: backedUp)
     }
 
     /// java.net.URLEncoder.encode(text, "UTF-8"): letters, digits and . - * _ kept, a space as +, every other byte

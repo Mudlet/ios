@@ -25,6 +25,13 @@ final class SuggestFileTests {
         #expect(fileNames(dir.appendingPathComponent("suggest")) == ["Achaea.txt"])
     }
 
+    @Test func theSuggestionsGoInNoBackupAndThePinsDo() {
+        // What the player typed and the game's lines stay on the phone: MudletCore's BackupScope
+        #expect(!SuggestFile.forProfile(dir, "Achaea").backedUp)
+        #expect(SuggestFile.pinsForProfile(dir, "Achaea").backedUp)
+        #expect(SuggestFile(file: dir.appendingPathComponent("other")).backedUp)
+    }
+
     @Test func nothingSavedLoadsNothing() throws {
         #expect(try SuggestFile.forProfile(dir, "new").load() == nil)
     }

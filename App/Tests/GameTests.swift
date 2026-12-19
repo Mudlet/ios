@@ -1,5 +1,6 @@
 import MudletCore
 import MudletCoreTesting
+import SwiftUI
 import Testing
 
 @testable import Mudlet
@@ -68,5 +69,18 @@ struct GameSessionTests {
         try await Task.sleep(for: .milliseconds(400))
         #expect(said.count == 1)
         #expect(said.first?.contains("A fountain splashes here.") == true)
+    }
+}
+
+struct InputLineKeyTests {
+    // UIKit's arrow keys carry the number pad's flag, and with it alone they are still unmodified
+    @Test func anArrowsNumberPadFlagIsNoModifier() {
+        #expect(InputLine.unmodified([]))
+        #expect(InputLine.unmodified(.numericPad))
+        #expect(InputLine.unmodified([.numericPad, .capsLock]))
+        #expect(!InputLine.unmodified([.numericPad, .command]))
+        #expect(!InputLine.unmodified(.shift))
+        #expect(!InputLine.unmodified(.option))
+        #expect(!InputLine.unmodified(.control))
     }
 }

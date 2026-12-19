@@ -32,9 +32,9 @@ public final class PtbUpdateCheck {
     /// The most of GitHub's answer to read; a few kilobytes is usual.
     public static let maxAnswerBytes = 1 << 20
 
-    public static let lastCheckKey = "ptbLastCheck"
-    public static let newestVersionKey = "ptbNewestVersion"
-    public static let dismissedVersionKey = "ptbDismissedVersion"
+    nonisolated public static let lastCheckKey = "ptbLastCheck"
+    nonisolated public static let newestVersionKey = "ptbNewestVersion"
+    nonisolated public static let dismissedVersionKey = "ptbDismissedVersion"
 
     private let store: any Store
     private let installedVersion: Int64
