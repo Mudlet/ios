@@ -50,6 +50,7 @@ logic is merged and the screen is in a pull request, the line says both.
 | Feature | Android | iOS |
 |---|---|---|
 | Main console: ANSI colours, styles, scrollback, scroll thumb | `ui/game/Console.kt`, `ui/AnsiText.kt` | logic merged (`Core/Console/`: `ConsoleText`, `ConsoleCells`, `ConsoleLine`, `LineUpdates`, `ScrollThumb`, `ScrollbackBudget`); the game screen, its colours and scrollback merged (`App/Sources/Game/GameView.swift`, `ConsoleRendering.swift`); the main console's own view PR #135 |
+| The screen keeps the game's Scrollback length, up to what the device's memory allows | `ui/ProfileSession.kt` | merged (`Core/Console/ScrollbackTrim.swift`, `App/Sources/Game/GameSession.swift`): `ScrollbackBudget.maxLines` caps it, as the engine runs in the app's process, where Android's UI has a Java heap of its own (Android's `ScrollbackBudget.screenLines`) |
 | Jump to the newest line, with a count of new lines | `ui/game/JumpToNewest.kt` | spot merged (`Core/Console/JumpSpot.swift`); button merged (`App/Sources/Game/GameView.swift`) |
 | Select, copy and share the game's text | `ui/game/ConsoleSelection.kt` | logic merged (`Core/Console/LineSelection.swift`); screen PR #88 |
 | Links in the game's text: tap, menus, hover tips | `ui/game/ConsoleLine.kt`, `ui/ConsoleLinksClient.kt` | logic merged (`Core/Console/ConsoleLinks.swift`, `Core/Input/MainConsoleLinks.swift`); screen PR #135 |

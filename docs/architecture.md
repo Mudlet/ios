@@ -527,6 +527,10 @@ which holds here too. The port keeps Android's behaviour where a player could se
 - `ScrollThumb` is a console's scroll bar thumb: its place and size, how far a drag moves the rows, and whether it
   is white or black on the console's colour, as desktop picks.
 - `ScrollbackBudget.maxLines` is the most lines a console keeps, from the device's memory, as on Android.
+- `ScrollbackTrim` is how many of a game's lines the game screen keeps, as Android's `ProfileSession`: `maxLines` the
+  game's Scrollback length (`ProfileSettings.screenLines`), from `ScrollbackBudget.least` up to
+  `ScrollbackBudget.maxLines`, and all of that with "Use maximum lines possible"; `excess` the oldest to drop, none
+  until `batch` more have come, as dropping them moves the rest of the array (below).
 - `JumpSpot.jumpSpot` is where the jump to the newest line goes: the bottom end corner, else right above the
   movement pad, else the bottom start corner, else as high above the pad as it goes.
 - They measure text in UTF-16 units, as `ColorRun` does, and compare case as Kotlin does, a unit at a time
@@ -550,7 +554,8 @@ in four runs, at 100,000 lines:
   first search), so 100,000 lines that do not match take 37-41 ms, about what reading their UTF-16 units takes, where
   asking Unicode each unit's case took 1.4 s; `matchingLines` 65-80 ms.
 - Dropping the oldest of 100,000 `ConsoleLine`s from the front of a Swift array moves the rest: 0.24 ms a line. A
-  console that keeps its lines in one array drops them in batches, or keeps them in a ring.
+  console that keeps its lines in one array drops them in batches, as `GameSession` does (`ScrollbackTrim.batch`), or
+  keeps them in a ring.
 
 `ConsoleTimingTests` time the thread's own CPU, the fastest of five runs taken in turns, and hold the growth: 8 times
 the lines in under 24 times the time; an edit of a new line in under 3 times the time with 8 times the scrollback (13
@@ -1002,10 +1007,14 @@ only as long as the app runs, and every game is the fake one.
   background colour (`ConsoleColors.of` status `consoleColors`), as Android's `AnsiText`; the screen around it keeps the
   system's colours. Blinking text pulses, or with Reduce Motion stays still in italics. The up and down arrows of a
   hardware keyboard walk the input history (MudletCore's `HistoryPosition`), newest first, and back to what was being
-  typed. The console follows the newest line until the player scrolls back; then a button counts the lines that came
-  since and jumps to the newest (⌘↓, which the input line passes on, as its field would take it as the end of its
-  text), its fill see-through over the text at rest and opaque while the player is at it, VoiceOver runs or Reduce
-  Transparency is on (`SeeThroughButtonStyle`, MudletCore's `SeeThrough`, Android's `SeeThrough.kt`). The title holds
+  typed. The console keeps the game's newest lines, as many as its Scrollback length allows on this device
+  (`ScrollbackTrim`), each with its number since the game opened (`ConsoleLine.id`, under `GameSession.linesAdded`), so
+  a search and a script's edit of a line keep to their lines as the oldest are dropped. It follows the newest line until
+  the player scrolls back; then a button counts the lines that came since (by `linesAdded`, as the count kept stays the
+  same once lines are dropped) and jumps to the newest (⌘↓, which the input line passes on, as its field would take it
+  as the end of its text), its fill see-through over the text at rest and opaque while the player is at it, VoiceOver
+  runs or Reduce Transparency is on (`SeeThroughButtonStyle`, MudletCore's `SeeThrough`, Android's `SeeThrough.kt`).
+  The title holds
   the game's name with its connection's state under it, read as one heading, kept to the bar's height at the largest
   text sizes with a long press showing it large, and switches games ("Several games at once"). Its menu has Reconnect,
   Disconnect and Games…, and so does the app's Game menu (`GameCommands`), with desktop Mudlet's macOS keys ⌘R and ⌘D

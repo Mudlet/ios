@@ -1,3 +1,4 @@
+import Foundation
 import MudletCore
 import MudletCoreTesting
 import Testing
@@ -90,6 +91,22 @@ import Testing
         engine.configValues["consoleBufferSize"] = nil
         #expect(try game.loaded() == ["consoleBufferSize": "unknown key"])
         #expect(!app.awaitsDefaults("Achaea"))
+    }
+
+    @Test func theScreenKeepsTheGamesScrollbackLengthAsFarAsTheDeviceKeepsLines() throws {
+        let device = ScrollbackBudget.maxLines(
+            totalMemBytes: Int64(clamping: ProcessInfo.processInfo.physicalMemory), lowRamDevice: false)
+        #expect(game.screenLines == 10_000, "the app's, until Mudlet gives the game's")
+        engine.configValues["consoleBufferSize"] = .double(3000)
+        try game.refresh()
+        #expect(game.screenLines == 3000)
+        engine.configValues["consoleBufferSize"] = .double(Double(device) + 1000)
+        try game.refresh()
+        #expect(game.screenLines == device)
+        engine.configValues["consoleBufferSize"] = .double(3000)
+        engine.configValues["useMaxConsoleBufferSize"] = .bool(true)
+        try game.refresh()
+        #expect(game.screenLines == device)
     }
 
     @Test func resetPutsBackWhatMudletStartsAProfileWith() throws {

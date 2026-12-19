@@ -13,7 +13,8 @@ public enum ScrollbackBudget {
     /// The games the engine opens at once, as Android's `ControlBridge::maxOpenProfiles`
     public static let games = 4
 
-    /// The least it gives, the lines Android's screen keeps (`ProfileSession.MAX_LINES`), on any device
+    /// The least it gives, and the least the game screen keeps (`ScrollbackTrim`), on any device: what Android's screen
+    /// kept before it followed the scrollback length
     public static let least = 2000
 
     /// For a device with totalMemBytes, in whole thousands. iOS marks no device as low-RAM, so the app passes false.
