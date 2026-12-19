@@ -51,7 +51,7 @@ final class GameNotifications: NSObject, GameNotificationPosting {
     }
 
     private var center: UNUserNotificationCenter { .current() }
-    private static let log = Logger(subsystem: "org.mudlet.mudlet", category: "Notifications")
+    private nonisolated static let log = Logger(subsystem: "org.mudlet.mudlet", category: "Notifications")
 
     // UNUserNotificationCenter drops a request without a word otherwise; one the player did not allow is logged as
     // info, not an error, as it is their choice

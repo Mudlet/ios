@@ -57,4 +57,12 @@ import UIKit
         let current = try #require(AppLanguageList.current)
         #expect(languages.contains(current))
     }
+
+    @Test func eachLanguagesNameIsMarkedAsInThatLanguageForVoiceOver() {
+        for language in AppLanguageList.languages {
+            let marked = language.inItself
+            #expect(String(marked.characters) == language.name)
+            #expect(marked.runs.allSatisfy { $0.languageIdentifier == language.tag }, "\(language.tag)")
+        }
+    }
 }

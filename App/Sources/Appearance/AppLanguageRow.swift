@@ -12,10 +12,11 @@ enum AppLanguageList {
 }
 
 extension AppLanguageChoice {
-    /// The name, marked as in its language, so VoiceOver reads it in that language's voice.
+    /// The name, marked as in its language, so VoiceOver reads it in that language's voice. Foundation's language
+    /// identifier: Swift's accessibility attributes have no speech language, which only `NSAttributedString` carries.
     var inItself: AttributedString {
         var name = AttributedString(self.name)
-        name[AttributeScopes.AccessibilityAttributes.SpeechLanguageAttribute.self] = tag
+        name.languageIdentifier = tag
         return name
     }
 }
