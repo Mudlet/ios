@@ -131,6 +131,15 @@ final class MemoryZoomStore: ConsoleZoomStore {
         #expect(zooms.chosen("chat") == nil)
     }
 
+    // A pinch reports its size as it moves; one already on its way is not sent again, so scripts hear it once
+    @Test func theSameSizeOnItsWayIsSentOnce() {
+        var lua: [String] = []
+        let zooms = zooms { lua.append($0) }
+        zooms.choose("chat", size: 14, reported: 10)
+        zooms.choose("chat", size: 14, reported: 10)
+        #expect(lua.count == 1)
+    }
+
     @Test func theMainConsoleAndPixelSizedOnesAreNotPinched() {
         var lua: [String] = []
         let zooms = zooms { lua.append($0) }

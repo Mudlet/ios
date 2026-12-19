@@ -60,6 +60,7 @@ public final class ConsoleZooms {
         guard Self.zoomable(name, reported: reported) else { return }
         let zoom = zooms[name]
         if zoom == nil && size == reported { return }
+        if let zoom, zoom.chosen == size && zoom.inFlight.contains(size) { return }
         let next = (zoom ?? ConsoleZoom(chosen: reported, scripts: reported)).chosen(size)
         // A size still on its way would be answered after this one and set the console to it, so this one goes too
         let awaiting = !(zoom?.inFlight.isEmpty ?? true)
