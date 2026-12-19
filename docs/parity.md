@@ -78,7 +78,7 @@ logic is merged and the screen is in a pull request, the line says both.
 | Labels: style sheets, rich text, links, images | `ui/game/ScriptLabel.kt` | logic merged (`Core/Labels/`, `Core/Scripts/Windows/`, `Core/Game/FontFamily.swift`, `Core/Game/MediaCache.swift`); screen merged (`App/Sources/ScriptWindows/LabelView.swift`) |
 | Gauges | `ui/game/ScriptWindowsArea.kt` | logic merged (`Core/Scripts/Windows/`); screen merged (`App/Sources/ScriptWindows/WindowViews.swift`) |
 | A script's text boxes and command lines | `ui/game/ScriptTextBox.kt` | merged (`App/Sources/ScriptWindows/WindowViews.swift`) |
-| Tabbed frames, see-through windows | `ui/game/ScriptFrameTabs.kt`, `SeeThrough.kt` | tabbed frames merged (`App/Sources/ScriptWindows/`), and a window's own background alpha; `SeeThrough.kt`'s see-through movement pad and jump-to-newest button missing, the Input lane's |
+| Tabbed frames, see-through windows | `ui/game/ScriptFrameTabs.kt`, `SeeThrough.kt` | tabbed frames merged (`App/Sources/ScriptWindows/`), and a window's own background alpha; `SeeThrough.kt`'s see-through jump-to-newest button PR #N (`Core/Console/SeeThrough.swift`); the movement pad's missing, the Input lane's |
 | Button bars | `ui/game/ScriptButtonBars.kt` | logic merged (`Core/Buttons/ButtonBarLayout.swift`, `Core/Labels/ButtonStyle.swift`); screen merged (`App/Sources/ScriptWindows/ButtonBarsView.swift`) |
 | The commands packages add | `ui/game/ScriptCommands.kt` | merged (`App/Sources/ScriptWindows/CommandsMenu.swift`) |
 | Packages' interfaces for larger screens, hidden on a phone | `:protocol` `PackageUi.kt` | logic merged (`Core/Scripts/Windows/PackageInterfaces.swift`); shown anyway PR #121 |

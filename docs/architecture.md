@@ -894,7 +894,9 @@ only as long as the app runs, and every game is the fake one.
   system's colours. Blinking text pulses, or with Reduce Motion stays still in italics. The up and down arrows of a
   hardware keyboard walk the input history (MudletCore's `HistoryPosition`), newest first, and back to what was being
   typed. The console follows the newest line until the player scrolls back; then a button counts the lines that came
-  since and jumps to the newest (⌘↓). The title holds the game's name with its connection's state under it, read as one
+  since and jumps to the newest (⌘↓), its fill see-through over the text at rest and opaque while the player is at it,
+  VoiceOver runs or Reduce Transparency is on (`SeeThroughButtonStyle`, MudletCore's `SeeThrough`, Android's
+  `SeeThrough.kt`). The title holds the game's name with its connection's state under it, read as one
   heading, kept to the bar's height at the largest text sizes with a long press showing it large, and switches games
   ("Several games at once"). Its menu has Reconnect, Disconnect and Games…, and so does the app's Game menu
   (`GameCommands`), with desktop Mudlet's macOS keys ⌘R and ⌘D (MudletCore's `GameShortcuts`) and the switcher's: a key

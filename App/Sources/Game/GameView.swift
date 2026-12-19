@@ -256,7 +256,7 @@ struct GameView: View {
                             Image(systemName: "arrow.down")
                         }
                     }
-                    .buttonStyle(FilledButtonStyle())
+                    .buttonStyle(SeeThroughButtonStyle())
                     .padding()
                     .keyboardShortcut(.downArrow, modifiers: .command)
                 }
