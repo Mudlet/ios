@@ -71,17 +71,21 @@ struct RootView: View {
         compactColumn = .sidebar
     }
 
-    private func close(_ name: String) {
+    private func close(_ name: String) -> Bool {
         do {
             try engine.close(name)
+            return true
         } catch {
             closeRefusal = String(describing: error)
+            return false
         }
     }
 
     private func showGame(_ name: String) {
         front = name
         compactColumn = .detail
+        // Open another game shows the list over the game in a regular width; the game chosen goes back to the room
+        columns = .automatic
     }
 
     /// Shows the game the engine has in front, which a close or the engine's own open may move, in the column shown;

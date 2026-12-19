@@ -27,7 +27,7 @@ struct GameSides: Equatable, Sendable {
     static func arrivesFromRight(forward: Bool, rightToLeft: Bool) -> Bool { forward != rightToLeft }
 }
 
-/// A game switched to by a swipe or a key, and the side it slides in from
+/// A game switched to by a key, and the side it slides in from, as a swipe would have brought it
 struct GameArrival: Equatable, Sendable {
     let name: String
     let fromRight: Bool

@@ -744,7 +744,8 @@ game in the same column, or the list once none is open.
   heading, and offers the next and previous games as actions, with no wrap-around. It keeps to the bar's height at
   the largest text sizes, a long press showing the name whole. A tap shows the switcher. A sideways drag is
   `GameSwipe`'s: the name follows the finger, the next game's name comes in from the right, or from the left right to
-  left (`GameSides`), and a switch ticks; the new game's name slides in, unless Reduce Motion is on.
+  left (`GameSides`), and a switch ticks. A key's switch slides the new game's name in from the side a swipe would
+  have, unless Reduce Motion is on.
 - `GameSwitcherSheet`, from the title or Games… in the game screen's menu and the app's Game menu, lists the open
   games, each with its state in words (MudletCore's `ConnectionState` from its `connection` status, a status it does
   not know as the engine sent it), its unread lines ("99+" past 99) and a bell for `attention`, which VoiceOver hears

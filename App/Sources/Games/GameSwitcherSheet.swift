@@ -10,7 +10,8 @@ import SwiftUI
 struct GameSwitcherSheet: View {
     let games: OpenGames
     var bringToFront: (String) -> Void
-    var close: (String) -> Void
+    /// Closes the game; false when the engine refused, which the presenter says why
+    var close: (String) -> Bool
     var openAnother: () -> Void
 
     @Environment(\.dismiss) private var dismiss
@@ -88,7 +89,7 @@ struct GameSwitcherSheet: View {
     /// it, and says the game closed over what the new focus reads
     private func closeNow(_ name: String) {
         let names = games.games.map(\.name)
-        close(name)
+        guard close(name) else { return }
         if let after = Self.focusAfterClosing(name, in: names) {
             focus = .game(after)
         } else {
@@ -121,7 +122,7 @@ extension View {
         isPresented: Binding<Bool>,
         games: OpenGames,
         bringToFront: @escaping (String) -> Void,
-        close: @escaping (String) -> Void,
+        close: @escaping (String) -> Bool,
         openAnother: @escaping () -> Void,
         refusal: Binding<String?> = .constant(nil),
         attachmentAnchor: PopoverAttachmentAnchor = .rect(.bounds)

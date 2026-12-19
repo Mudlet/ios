@@ -30,7 +30,7 @@ struct GameSwitcherTitle: View {
     /// A drag this fast as the finger lifts is a fling, however short, as on Android
     private static let flingSpeed = 500.0
 
-    /// `arrivingFromRight` slides the name in from that side as the title first shows, after a switch by swipe or key
+    /// `arrivingFromRight` slides the name in from that side as the title first shows, after a switch by a key
     init(
         games: OpenGames, arrivingFromRight: Bool? = nil, showGames: @escaping () -> Void,
         switchTo: @escaping (_ name: String, _ fromRight: Bool?) -> Bool, onArrived: @escaping () -> Void = {}
@@ -176,21 +176,21 @@ struct GameSwitcherTitle: View {
                     return
                 }
                 if reduceMotion {
-                    switched(to: target, way: way)
+                    switched(to: target)
                 } else {
                     withAnimation(.easeIn(duration: 0.15)) {
                         slide = Double(way)
                     } completion: {
-                        switched(to: target, way: way)
+                        switched(to: target)
                     }
                 }
             }
     }
 
-    private func switched(to target: String, way: Int) {
+    private func switched(to target: String) {
         swipe.slid(to: slide)
-        // A slide to the left brings the game from the right
-        if switchTo(target, way < 0) {
+        // The slide has brought the name in already: no arrival to slide it in again
+        if switchTo(target, nil) {
             UISelectionFeedbackGenerator().selectionChanged()
         } else {
             settle()
