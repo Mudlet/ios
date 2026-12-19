@@ -280,11 +280,12 @@ struct InputLine: View {
         focused = true
     }
 
-    // Return ends the field's editing, so the focus is given back for the field that follows, as `submit` does
+    // Return ends the field's editing, so the focus is given back for the field that follows, as `submit` does; before
+    // the send, as the engine may end hidden input within it
     private func submitHidden() {
+        secretFocused = true
         onSendHidden(secret)
         secret = ""
-        secretFocused = true
     }
 
     // The note beside the line is not read out as it appears, so VoiceOver is told
