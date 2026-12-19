@@ -229,7 +229,8 @@ public enum SettingsCatalogue {
                 .display,
                 .number(
                     AppSetting.consoleBufferSize,
-                    NumberSlider(100...1_000_000, step: 1000, heldAtMostBy: AppSetting.useMaxConsoleBufferSize))),
+                    NumberSlider(
+                        100...AppSetting.mostLines, step: 1000, heldAtMostBy: AppSetting.useMaxConsoleBufferSize))),
             SettingsRow(.display, .toggle(AppSetting.useMaxConsoleBufferSize)),
             SettingsRow(.display, .toggle(AppSetting.gameLinks)),
             SettingsRow(.display, .toggle(AppSetting.alertOnNewData)),

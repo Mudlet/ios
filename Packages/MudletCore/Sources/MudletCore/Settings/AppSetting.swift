@@ -49,7 +49,8 @@ public enum AppSetting {
     public static let consoleBufferSize = Setting<Int>.int(
         "consoleBufferSize", default: 10_000, range: 100...mostLines, mudlet: true, mudletDefault: 100_000)
 
-    private static let mostLines = ScrollbackBudget.maxLines(
+    /// The most lines of scrollback this device keeps, the top of `consoleBufferSize` and of its slider
+    static let mostLines = ScrollbackBudget.maxLines(
         totalMemBytes: Int64(clamping: ProcessInfo.processInfo.physicalMemory), lowRamDevice: false)
 
     /// Desktop Mudlet's "Use maximum lines possible".
