@@ -149,6 +149,8 @@ import Testing
         engine.send("secret")
         #expect(frontend.events.contains(.hiddenInput(false)))
         #expect(frontend.lineTexts.contains("Welcome back."))
+        #expect(!frontend.lineTexts.contains("secret"))
+        #expect(engine.history() == ["ann"])
         engine.dismissHidden()
         #expect(frontend.statuses["sendError"] == "input is not hidden")
     }

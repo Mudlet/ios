@@ -154,13 +154,8 @@ public final class FakeEngine: IEngine {
             return
         }
         sent.append(line)
-        if !line.isEmpty {
-            historyLines.removeAll { $0 == line }
-            historyLines.insert(line, at: 0)
-            frontend?.history(historyLines)
-        }
-        emitLine(FakeText(line, fg: echoColor), isPrompt: false)
-        // At the password prompt the game takes any line as the password, which ends its hiding as sendHidden's does
+        // At the password prompt the game takes any line as the password, which ends its hiding as sendHidden's does;
+        // and the game's echo is off, so the engine neither echoes it nor keeps it in the history
         if login == .password {
             login = .playing
             if hidden {
@@ -170,6 +165,12 @@ public final class FakeEngine: IEngine {
             play(game.afterPassword)
             return
         }
+        if !line.isEmpty {
+            historyLines.removeAll { $0 == line }
+            historyLines.insert(line, at: 0)
+            frontend?.history(historyLines)
+        }
+        emitLine(FakeText(line, fg: echoColor), isPrompt: false)
         if login == .name, let ask = game.askPassword {
             login = .password
             play(ask)
