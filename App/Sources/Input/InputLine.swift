@@ -136,21 +136,21 @@ struct InputLine: View {
             }
         }
         // A held modifier leaves the key to what it makes: ⌘↓ Jump to newest, ⇧→ a selection, ⇧Tab the focus back
-        .onKeyPress(.upArrow) { press in
+        .onKeyPress(keys: [.upArrow]) { press in
             guard Self.unmodified(press.modifiers), at.canGoBack(history) else { return .ignored }
             back()
             return .handled
         }
-        .onKeyPress(.downArrow) { press in
+        .onKeyPress(keys: [.downArrow]) { press in
             guard Self.unmodified(press.modifiers), at.canGoForward else { return .ignored }
             move(at.forward())
             return .handled
         }
         // With nothing to complete, Tab moves the focus on, as Full Keyboard Access needs it to
-        .onKeyPress(.tab) { press in
+        .onKeyPress(keys: [.tab]) { press in
             Self.unmodified(press.modifiers) && completed() ? .handled : .ignored
         }
-        .onKeyPress(.rightArrow) { press in
+        .onKeyPress(keys: [.rightArrow]) { press in
             guard Self.unmodified(press.modifiers), let suggestion else { return .ignored }
             accept(suggestion)
             return .handled
