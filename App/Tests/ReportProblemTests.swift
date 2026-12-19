@@ -19,6 +19,8 @@ struct ReportProblemTests {
                 "Mudlet for iOS problem report, 1970-01-01T00:00:00Z", "App: org.mudlet.mudlet 1.2 (34), TestFlight",
                 "iOS: 18.0, iPhone iPhone16,2",
             ])
+        let unknown = ReportCollector.header(now: Date(timeIntervalSince1970: 0), info: info, source: nil, device: [])
+        #expect(unknown[1] == "App: org.mudlet.mudlet 1.2 (34), source unknown", "StoreKit could not say")
     }
 
     @Test func theEnginesProfilesAreWhereQtKeepsItsAppData() {

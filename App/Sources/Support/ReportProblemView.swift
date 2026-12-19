@@ -128,7 +128,7 @@ enum ReportCollector {
     }
 
     /// The report's first lines, in English, as the issues it goes to are
-    static func header(now: Date, info: [String: Any], source: UpdateSource, device: [String]) -> [String] {
+    static func header(now: Date, info: [String: Any], source: UpdateSource?, device: [String]) -> [String] {
         let id = info["CFBundleIdentifier"] as? String ?? "?"
         let version = info["CFBundleShortVersionString"] as? String ?? "?"
         let build = info["CFBundleVersion"] as? String ?? "?"
@@ -137,6 +137,7 @@ enum ReportCollector {
             case .testFlight: "TestFlight"
             case .appStore: "App Store"
             case .fromSource: "built from source"
+            case nil: "source unknown"
             }
         return ["Mudlet for iOS problem report, \(now.ISO8601Format())", "App: \(id) \(version) (\(build)), \(from)"]
             + device
