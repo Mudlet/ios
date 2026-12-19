@@ -596,7 +596,10 @@ final class AppEngine: IEngineHost {
     func controlFrontend() -> any IFrontend { quietFrontend }
     func clipboardText() -> String { "" }
     func setClipboardText(_ text: String) {}
-    func pickFile(folder: Bool, title: String, location: String) -> String { "" }
+    /// No picker yet: the script's invokeFileDialog gets "", as a cancel
+    func filePick(id: Int64, folder: Bool, title: String, location: String) {
+        control.answerFilePick(id: id, path: "")
+    }
     func openWebPage(_ url: URL) -> Bool { false }
     func speakForScripts(_ text: String) -> Bool {
         for game in games where game.scriptSpeech(text) { return true }
