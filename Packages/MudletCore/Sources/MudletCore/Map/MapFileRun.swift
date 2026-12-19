@@ -50,6 +50,8 @@ public final class MapFileRun {
     @ObservationIgnored private var end: MapFile?
     /// The call returned before its end came: what to do with the file once it does
     @ObservationIgnored private var awaiting: Awaiting?
+    /// Whether this run's engine call has begun: a frame before it is an earlier run's, late
+    @ObservationIgnored private var called = false
 
     private enum Awaiting {
         case load(URL)
@@ -83,8 +85,11 @@ public final class MapFileRun {
         complete(done, .failed(.unanswered))
     }
 
-    /// Whether the engine can still stop it: a JSON map's, once its progress has begun
-    public var cancelable: Bool { progress?.state == .running && progress?.cancelable == true && !cancelAsked }
+    /// Whether the engine can still stop it: a JSON map's, once its progress has begun, while its call runs; not once
+    /// the call returned, as the live engine's progress comes then, with nothing left to stop
+    public var cancelable: Bool {
+        progress?.state == .running && progress?.cancelable == true && !cancelAsked && awaiting == nil
+    }
 
     /// How far it has got, 0 to 1; nil while that is not known, as for a binary map, which shows no progress
     public var fraction: Double? {
@@ -186,7 +191,7 @@ public final class MapFileRun {
 
     /// A new IFrontend.mapFile, from inside the engine's call or after it returned
     public func onMapFile(_ frame: MapFile) {
-        guard let job, end == nil, saved == nil, frame.operation == Self.operation(job) else { return }
+        guard let job, called, end == nil, saved == nil, frame.operation == Self.operation(job) else { return }
         if frame.state == .running {
             progress = frame
         } else if let done = awaiting {
@@ -227,6 +232,7 @@ public final class MapFileRun {
 
     // How the engine's call went: its refusal, else the end it said from inside the call; nil while its end is to come
     private func runEngine(_ call: () throws(EngineRefusal) -> Void) -> Outcome? {
+        called = true
         do {
             try call()
         } catch {
@@ -252,6 +258,7 @@ public final class MapFileRun {
         progress = nil
         end = nil
         awaiting = nil
+        called = false
         cancelAsked = false
     }
 }

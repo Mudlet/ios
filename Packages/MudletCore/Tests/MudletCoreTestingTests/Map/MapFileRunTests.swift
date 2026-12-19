@@ -59,6 +59,16 @@ import Testing
         #expect(run.saved == MapFileStaging.file(folder: folder, format: .json))
     }
 
+    @Test func anEndBeforeTheCallBeginsIsAnEarlierRunsAndIgnored() throws {
+        defer { try? FileManager.default.removeItem(at: root) }
+        let file = try picked("Achaea.dat", "binary map")
+        #expect(run.beginLoad())
+        // A given-up load's end, late, while this one's file is staged in
+        run.onMapFile(MapFile(operation: .load, state: .failed, error: "old"))
+        run.staged(MapFileRun.stage(file, folder: folder))
+        #expect(run.ended?.outcome == .done)
+    }
+
     @Test func oneWhoseEndNeverComesIsGivenUpUnanswered() throws {
         defer { try? FileManager.default.removeItem(at: root) }
         session.fileHeard = { _ in }
