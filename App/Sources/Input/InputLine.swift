@@ -99,7 +99,6 @@ struct InputLine: View {
                     Text(.inputNoCompletion)
                         .font(.caption)
                         .foregroundStyle(.secondary)
-                        .accessibilityAddTraits(.updatesFrequently)
                 }
                 lineButtons
             }
@@ -288,8 +287,12 @@ struct InputLine: View {
         secret = ""
     }
 
+    // The note beside the line is not read out as it appears, so VoiceOver is told
     private func complete() {
-        if !completed() { noCompletion = true }
+        if !completed() {
+            noCompletion = true
+            AccessibilityNotification.Announcement(String(localized: .inputNoCompletion)).post()
+        }
     }
 
     // Whether the engine had a completion, which then replaces the line

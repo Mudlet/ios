@@ -29,7 +29,6 @@ struct HistorySheet: View {
                 if full {
                     Text(.historyPinsFull(state.maxPins))
                         .foregroundStyle(.secondary)
-                        .accessibilityAddTraits(.updatesFrequently)
                 }
                 if !pinned.isEmpty {
                     Section {
@@ -166,9 +165,14 @@ struct HistorySheet: View {
         }
     }
 
+    // The note at the top of the list is not read out as it appears, so VoiceOver is told
     private func pin(_ command: String) {
         full = !state.canPin
-        if !full { state.pin(command) }
+        if full {
+            AccessibilityNotification.Announcement(String(localized: .historyPinsFull(state.maxPins))).post()
+        } else {
+            state.pin(command)
+        }
     }
 
     private func unpin(_ command: String) {
