@@ -117,6 +117,8 @@ struct MapCornerView: View {
                             y: fit.drawn.y + shift.y * fit.scale + height / 2)
                 }
             }
+            // The engine's frame and the shift of its moves run left to right in every language, as in MapCanvas
+            .environment(\.layoutDirection, .leftToRight)
             .clipped()
             .background(Color.black)
             .overlay { Rectangle().strokeBorder(Color.secondary, lineWidth: 1) }
