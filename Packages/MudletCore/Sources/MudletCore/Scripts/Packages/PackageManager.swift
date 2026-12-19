@@ -131,8 +131,17 @@ public final class PackageManager {
 
     /// text as a Lua long string, its level past any closing bracket it holds
     public static func luaString(_ text: String) -> String {
-        var level = ""
-        while text.contains("]\(level)]") { level += "=" }
-        return "[\(level)[\(text)]\(level)]"
+        // Lua closes the string at the first ]=*] of its level in the bytes, the closing one's ] included: text's own
+        // last ] would close [[ a]]] early
+        let bytes = Array(text.utf8) + [UInt8(ascii: "]")]
+        func closes(_ level: Int) -> Bool {
+            let close = Array("]\(String(repeating: "=", count: level))]".utf8)
+            guard bytes.count >= close.count else { return false }
+            return (0...(bytes.count - close.count)).contains { bytes[$0..<($0 + close.count)].elementsEqual(close) }
+        }
+        var level = 0
+        while closes(level) { level += 1 }
+        let equals = String(repeating: "=", count: level)
+        return "[\(equals)[\(text)]\(equals)]"
     }
 }
