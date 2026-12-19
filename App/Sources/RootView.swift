@@ -10,7 +10,7 @@ struct RootView: View {
             ProfileListView(engine: engine, games: games, path: $path)
                 .navigationDestination(for: String.self) { name in
                     if let game = engine.game(name) {
-                        GameView(game: game)
+                        GameView(game: game, profile: engine.profiles.first { $0.name == name })
                     }
                 }
         }

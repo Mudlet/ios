@@ -19,5 +19,6 @@ struct MudletApp: App {
         WindowGroup {
             RootView()
         }
+        .commands { GameCommands() }
     }
 }

@@ -724,5 +724,20 @@ only as long as the app runs, and every game is the fake one.
   (`Profile.newNameProblem`) and a refusal shows the engine's reason, in its English, as on Android. A stored
   password is never shown: a new one replaces it, Forget password removes it, and deleting the profile forgets it and
   its proxy's. Delete is off while the game is open, as the engine would refuse it.
-- The game screen (`GameView`) shows the main console's text and sends the input line, masked while the game hides
-  input (`sendHidden`).
+- The game screen (`App/Sources/Game/GameView.swift`) shows the main console's text and sends the input line,
+  masked while the game hides input (`sendHidden`). The up and down arrows of a hardware keyboard walk the input
+  history (MudletCore's `HistoryPosition`), newest first, and back to what was being typed. The console follows the
+  newest line until the player scrolls back; then a button counts the lines that came since and jumps to the newest
+  (⌘↓). The title holds the game's name with its connection's state under it, read as one heading, kept to the bar's
+  height at the largest text sizes with a long press showing it large. Its menu has Reconnect and Disconnect, and so
+  does the app's Game menu (`GameCommands`), with desktop Mudlet's macOS keys ⌘R and ⌘D (MudletCore's
+  `GameShortcuts`): a key on an item of the toolbar's menu works only while that menu is open.
+- The status `connection` (`Connection`) drives the banner under the title (`ConnectionBanner.after`), as on Android:
+  a connection that ends without the player's Disconnect shows "Connection to … lost." with Reconnect, a connect that
+  ends before it connected says what may be wrong for a player new to these games, and an `error: …` shows the
+  engine's reason; both with Try again. A new connect takes the banner away. VoiceOver goes to the banner's words as
+  it shows, with its button next.
+- VoiceOver says the game's new text as it comes (`GameSession.announcer`, set while the game screen shows and
+  VoiceOver runs): the lines of a burst are said together once the game pauses for 150 ms, so one is not cut off by the
+  next, and empty lines are skipped, in the console as in what is said.
+

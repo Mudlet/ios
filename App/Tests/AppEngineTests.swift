@@ -21,7 +21,7 @@ struct AppEngineTests {
         #expect(engine.hasPassword("Fake"))
 
         let game = try #require(try engine.connect("Fake"))
-        #expect(game.connection == "connected")
+        #expect(game.connection == .connected)
         #expect(game.lines.map(\.text) == ["Welcome to Fake MUD!", "", "What is your name? "])
         #expect(game.lines.last?.isPrompt == true)
         game.engine.send("Ann")
