@@ -993,12 +993,19 @@ void call(Engine* engine, const std::function<void()>& work)
     requests.serveUntil(done);
 }
 
+// On Qt's thread. The default session is asked for at each call, as the engine hands that role from profile to
+// profile as they open and close.
+IEngine* sessionNamed(Engine* engine, const std::string& profile)
+{
+    return profile.empty() ? engine->running->engine->defaultSession() : engine->running->host->session(profile);
+}
+
 // Runs work with the open profile's session on Qt's thread, or refuses
 std::string withSession(Engine* engine, const std::string& profile, const std::function<QString(IEngine*)>& work)
 {
     QString refusal;
     call(engine, [&] {
-        IEngine* session = engine->running->host->session(profile);
+        IEngine* session = sessionNamed(engine, profile);
         refusal = session ? work(session) : QStringLiteral("no open profile is called %1").arg(qt(profile));
     });
     return utf8(refusal);
@@ -1891,7 +1898,7 @@ std::string runMapFile(Engine* engine, const std::string& profile, const std::st
         return answer;
     };
     engine->qt->post([&] {
-        IEngine* session = engine->running->host->session(profile);
+        IEngine* session = sessionNamed(engine, profile);
         const QString given = !session ? QStringLiteral("no open profile is called %1").arg(qt(profile))
                               : load   ? session->loadMapFile(qt(path), askCaller)
                                        : session->saveMapFile(qt(path), askCaller);

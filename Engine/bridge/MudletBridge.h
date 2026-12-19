@@ -11,7 +11,8 @@
 // thread waits in a call here, else once it calls serveHost() at the hostRequest event.
 //
 // A refusal is native/api's: a string that is empty once done, or says why not. The IEngineControl calls take what
-// MudletEngine takes; a profile's session calls name the open profile they are for.
+// MudletEngine takes; a profile's session calls name the open profile they are for, or none (an empty name) for
+// IEngineControl's defaultSession(), what takes a profile's requests while none is open.
 
 #include <cstdint>
 #include <string>
