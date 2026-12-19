@@ -11,6 +11,8 @@ on:
     paths:
       - App/**
       - Packages/**
+      - Engine/tests/fake_telnet.py
+      - scripts/start-fake-game.sh
       - project.yml
       - .swift-format
       - .github/workflows/app.yml
@@ -19,6 +21,8 @@ on:
     paths:
       - App/**
       - Packages/**
+      - Engine/tests/fake_telnet.py
+      - scripts/start-fake-game.sh
       - project.yml
       - .swift-format
       - .github/workflows/app.yml
@@ -108,13 +112,16 @@ jobs:
         run: App/Scripts/ci-test.sh iphone "platform=iOS Simulator,name=iPhone 17,OS=$SIMULATOR_OS"
 
       # MudletCore's own tests on the same iPhone, as the app ships them: in this job rather than one of their own, as
-      # macOS runners are scarce. After the app's, whose build they do not need
+      # macOS runners are scarce. After the app's, whose build they do not need. The fake game they connect to runs on
+      # the Mac, as the simulator cannot start it (FakeGameServer)
       - name: MudletCore's tests on an iPhone
         id: core
         if: ${{ !cancelled() }}
         working-directory: Packages/MudletCore
         run: |
           set -o pipefail
+          TEST_RUNNER_MUDLET_FAKE_GAME_PORT=$(../../scripts/start-fake-game.sh "$RUNNER_TEMP/fake-game.log")
+          export TEST_RUNNER_MUDLET_FAKE_GAME_PORT
           xcodebuild test -scheme MudletCore-Package \
             -destination "platform=iOS Simulator,name=iPhone 17,OS=$SIMULATOR_OS" -jobs 2 \
             2>&1 | tee "$RUNNER_TEMP/core.log"

@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
 # Runs the tests that `xcodebuild build-for-testing` built into build/DerivedData on one simulator, as CI does:
 #   App/Scripts/ci-test.sh <name> <xcodebuild destination>
-# Writes build/<name>.xcresult and build/<name>.log, the screenshots the tests attach to build/screenshots/<name>
-# under the names the tests give them, and, on CI, the counts and failures to the job summary. Needs xcbeautify.
+# Writes build/<name>.xcresult and build/<name>.log, the fake game's log to build/<name>-fake-game.log, the screenshots
+# the tests attach to build/screenshots/<name> under the names the tests give them, and, on CI, the counts and failures
+# to the job summary. Needs xcbeautify.
 set -euo pipefail
 
 name=$1
@@ -10,6 +11,12 @@ destination=$2
 result=build/$name.xcresult
 rm -rf "$result" "build/screenshots/$name"
 mkdir -p "build/screenshots/$name"
+
+# The fake game for tests of the real engine, on the Mac, as the simulator cannot start it (MudletCoreTesting's
+# FakeGameServer)
+TEST_RUNNER_MUDLET_FAKE_GAME_PORT=$(scripts/start-fake-game.sh "build/$name-fake-game.log")
+export TEST_RUNNER_MUDLET_FAKE_GAME_PORT
+trap 'kill "$(cat "build/$name-fake-game.log.pid")" 2> /dev/null || true' EXIT
 
 status=0
 xcodebuild test-without-building -project Mudlet.xcodeproj -scheme Mudlet -destination "$destination" \

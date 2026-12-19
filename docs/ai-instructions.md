@@ -18,9 +18,11 @@ From the repository's top; `CONTRIBUTING.md` says what to install first. CI runs
   MudletCore on Linux or macOS. Needs Swift 6.0 or later (on Linux, a toolchain from swift.org), and github.com the
   first time, to fetch ZIPFoundation at the version `Package.resolved` pins. CI runs it on Linux
   (`.github/workflows/core.yml`).
-- `cd Packages/MudletCore && xcodebuild test -scheme MudletCore-Package -destination 'id=<an iPhone simulator's UDID>'
-  -jobs 2`: the same tests on the iOS Simulator, as they ship. Needs Xcode on macOS; CI runs it in `app.yml`'s test
-  job, on the iPhone the app's tests use, so one macOS runner serves both.
+- `export TEST_RUNNER_MUDLET_FAKE_GAME_PORT=$(scripts/start-fake-game.sh /tmp/fake-game.log)`, then
+  `cd Packages/MudletCore && xcodebuild test -scheme MudletCore-Package -destination 'id=<an iPhone simulator's UDID>'
+  -jobs 2`: the same tests on the iOS Simulator, as they ship, against the fake game the first starts on the Mac (the
+  Simulator cannot start it; `kill $(cat /tmp/fake-game.log.pid)` ends it). Needs Xcode on macOS; CI runs it in
+  `app.yml`'s test job, on the iPhone the app's tests use, so one macOS runner serves both.
 - Engine scripts' lint, on Linux or a Mac (`pip install shellcheck-py pyflakes`):
   `shellcheck -x scripts/*.sh && python3 -m pyflakes scripts/*.py Engine/tests/run_engine_smoke.py
   Engine/tests/run_engine_restore.py`
@@ -90,6 +92,9 @@ release) becomes a skill of its own, added to this list.
   ones that are tied together, and says which floor moved and why.
 - Changes Mudlet needs go upstream to Mudlet/Mudlet, and are carried here as patches until merged there. Each carried
   patch names its Mudlet/Mudlet pull request once it is open.
+- `Engine/tests/fake_telnet.py`, the fake game the tests connect a real engine to, is Mudlet/android's
+  `native/tests/fake_telnet.py`, copied unchanged: change it there first, never here (`docs/architecture.md`,
+  "The fake engine").
 - Mudlet desktop is the reference for anything a script or a game can see. Close a gap upstream or in the app's
   renderer; never add an iOS-only Lua function or event. A deliberate difference goes in `docs/divergences.md`, with
   why matching desktop would be worse.

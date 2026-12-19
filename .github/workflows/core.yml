@@ -6,10 +6,16 @@ name: Core
 on:
   push:
     branches: [main]
-    paths: ["Packages/MudletCore/**", ".github/workflows/core.yml"]
+    paths:
+      - Packages/MudletCore/**
+      - Engine/tests/fake_telnet.py
+      - .github/workflows/core.yml
   pull_request:
     types: [opened, synchronize, reopened, ready_for_review]
-    paths: ["Packages/MudletCore/**", ".github/workflows/core.yml"]
+    paths:
+      - Packages/MudletCore/**
+      - Engine/tests/fake_telnet.py
+      - .github/workflows/core.yml
   workflow_dispatch:
 
 concurrency:
