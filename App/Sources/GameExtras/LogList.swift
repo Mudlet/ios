@@ -12,6 +12,7 @@ struct LogList: View {
     @State private var showAll = false
     @State private var previewed: URL?
     @State private var shared: URL?
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     private static let shown = 10
 
@@ -21,35 +22,25 @@ struct LogList: View {
                 Text(.logsNone).foregroundStyle(.secondary)
             }
             ForEach(showAll ? logs : Array(logs.prefix(Self.shown)), id: \.name) { log in
-                HStack {
+                // At the accessibility sizes the buttons go under the name, which beside them would have no room
+                let layout =
+                    typeSize.isAccessibilitySize
+                    ? AnyLayout(VStackLayout(alignment: .leading)) : AnyLayout(HStackLayout())
+                layout {
                     VStack(alignment: .leading) {
                         Text(verbatim: log.name)
                         Text(
-                            verbatim:
-                                "\(log.modified.formatted(date: .abbreviated, time: .shortened)) · \(log.size.formatted(.byteCount(style: .file)))"
+                            .logsDetails(
+                                log.modified.formatted(date: .abbreviated, time: .shortened),
+                                log.size.formatted(.byteCount(style: .file)))
                         )
                         .font(.caption)
                         .foregroundStyle(.secondary)
                     }
+                    .frame(maxWidth: .infinity, alignment: .leading)
                     .accessibilityElement(children: .combine)
-                    Spacer()
-                    Button {
-                        previewed = copy(log)
-                    } label: {
-                        Label {
-                            Text(.logsOpen(log.name))
-                        } icon: {
-                            Image(systemName: "doc.text.magnifyingglass")
-                        }
-                    }
-                    Button {
-                        shared = copy(log)
-                    } label: {
-                        Label {
-                            Text(.logsShare(log.name))
-                        } icon: {
-                            Image(systemName: "square.and.arrow.up")
-                        }
+                    HStack {
+                        logButtons(log)
                     }
                 }
                 .labelStyle(.iconOnly)
@@ -69,6 +60,27 @@ struct LogList: View {
         .quickLookPreview($previewed)
         .sheet(isPresented: Binding(get: { shared != nil }, set: { if !$0 { shared = nil } })) {
             if let shared { ShareSheet(url: shared) }
+        }
+    }
+
+    @ViewBuilder private func logButtons(_ log: LogFile) -> some View {
+        Button {
+            previewed = copy(log)
+        } label: {
+            Label {
+                Text(.logsOpen(log.name))
+            } icon: {
+                Image(systemName: "doc.text.magnifyingglass")
+            }
+        }
+        Button {
+            shared = copy(log)
+        } label: {
+            Label {
+                Text(.logsShare(log.name))
+            } icon: {
+                Image(systemName: "square.and.arrow.up")
+            }
         }
     }
 
