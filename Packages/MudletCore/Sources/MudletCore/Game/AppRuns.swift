@@ -3,9 +3,10 @@
 /// to report. The engine runs in the app's process, so the app's end is the engine's.
 ///
 /// iOS tells an app nothing as it ends a suspended one, nor as the app crashes, so each run records where it is as it
-/// goes (`appRun` in the store, the player's data) and the next one reads it: a run that never recorded its end ended
-/// where it last was. Away, that is iOS ending it, or the player closing it from the app switcher, which iOS does the
-/// same way; in front, nothing but a crash, or iOS's watchdog stopping a run that hung, ends it.
+/// goes (`appRun` in the store, with when the device started, `appRunBoot`: the player's data) and the next one reads
+/// it: a run that never recorded its end ended where it last was. Away, that is iOS ending it, or the player closing it
+/// from the app switcher once it was away, which iOS does the same way; in front, a crash, or iOS's watchdog stopping a
+/// run that hung. A run from before the device last started ended with the device, which is no crash.
 @MainActor
 public final class AppRuns {
     /// How the last run ended.
@@ -24,18 +25,26 @@ public final class AppRuns {
     }
 
     public static let runKey = "appRun"
+    public static let bootKey = "appRunBoot"
     public static let stoppedAnsweredKey = "engineStoppedAnswered"
 
     private let store: any SettingsStore
+    private let bootedAt: Double
 
-    public init(store: any SettingsStore) {
+    /// bootedAt is when the device started, in seconds since 1970: `Date().timeIntervalSince1970 -
+    /// ProcessInfo.processInfo.systemUptime` in the app.
+    public init(store: any SettingsStore, bootedAt: Double) {
         self.store = store
+        self.bootedAt = bootedAt
     }
 
     /// How the last run ended, read once as this one starts, in front.
     public func started() -> Ending {
         let last = (store.object(forKey: Self.runKey) as? String).flatMap(Record.init(rawValue:))
+        let lastBoot = store.object(forKey: Self.bootKey) as? Double
         record(.front)
+        // Two readings of the start differ by the time between them; a restart is minutes at the least
+        if let lastBoot, abs(lastBoot - bootedAt) > 60 { return .clean }
         switch last {
         case nil, .ended: return .clean
         case .away: return .endedAway(connected: false)
@@ -56,7 +65,14 @@ public final class AppRuns {
 
     /// Whether the player has answered the notice that iOS ended Mudlet, which then never shows again, as on Android.
     public var stoppedAnswered: Bool {
-        get { store.object(forKey: Self.stoppedAnsweredKey) as? Bool ?? false }
+        // A launch argument (`-engineStoppedAnswered NO`) comes as a string
+        get {
+            switch store.object(forKey: Self.stoppedAnsweredKey) {
+            case let answered as Bool: answered
+            case let answered as String: ["YES", "true", "1"].contains(answered)
+            default: false
+            }
+        }
         set { store.set(newValue, forKey: Self.stoppedAnsweredKey) }
     }
 
@@ -72,6 +88,7 @@ public final class AppRuns {
 
     private func record(_ record: Record) {
         store.set(record.rawValue, forKey: Self.runKey)
+        store.set(bootedAt, forKey: Self.bootKey)
     }
 }
 

@@ -1195,12 +1195,12 @@ profile list, is not wired yet.
 
 ## The notices as the app starts
 
-iOS tells an app nothing as it ends a suspended one, nor as the app crashes, so each run records where it is
-(`Packages/MudletCore/Sources/MudletCore/Game/AppRuns.swift`): in front, away with games connected or not, or ended,
-as the scene moves and as iOS sends `willTerminate`. The next run reads it as it starts (`App/Sources/Notices`): one
-that ended away with games connected was stopped by iOS, or closed from the app switcher, which iOS does the same way,
-and the app explains it once, as Android's `EngineStoppedExplanation`; one that ended in front crashed, and the app
-offers to report it, on a new GitHub issue with the versions filled in until Report a problem has a screen. The game
-screen gives the count of games connected (`LaunchNotices.connectedGames`); until it does, none are, and the first
-notice never shows. A UI test's run (`-resetForUITests YES`) shows neither, as XCTest ends each run the way a crash
-does.
+iOS tells an app nothing as it ends a suspended one, nor as the app crashes, so each run records where it is, with
+when the device started (`Packages/MudletCore/Sources/MudletCore/Game/AppRuns.swift`): in front, away with games
+connected or not, or ended, as the scene moves and as iOS sends `willTerminate`. The next run reads it as it starts
+(`App/Sources/Notices`). One that ended away with games connected was stopped by iOS, or closed from the app switcher
+once away, which iOS does the same way, and the app explains it once, as Android's `EngineStoppedExplanation`. One
+that ended in front since the device last started crashed, and the app offers to report it, on a new GitHub issue with
+the versions filled in until Report a problem has a screen. The game screen is to give the count of games connected
+(`LaunchNotices.connectedGames`); until it does, none are, and the first notice never shows. A UI test's run
+(`-resetForUITests YES`) shows neither, as XCTest ends each run the way a crash does.

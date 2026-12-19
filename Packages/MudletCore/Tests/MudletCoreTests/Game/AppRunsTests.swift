@@ -4,7 +4,7 @@ import Testing
 @MainActor struct AppRunsTests {
     private let store = MemorySettingsStore()
 
-    private func nextRun() -> AppRuns { AppRuns(store: store) }
+    private func nextRun(bootedAt: Double = 1_000_000) -> AppRuns { AppRuns(store: store, bootedAt: bootedAt) }
 
     @Test func theFirstRunFollowsNoEnding() {
         let runs = nextRun()
@@ -72,5 +72,19 @@ import Testing
         #expect(store.values["appRun"] as? String == "front")
         runs.ending()
         #expect(store.values["appRun"] as? String == "ended")
+    }
+
+    @Test func aRunFromBeforeTheDeviceStartedEndedWithIt() {
+        _ = nextRun().started()
+        // The same start read a few seconds apart, then a restart
+        #expect(nextRun(bootedAt: 1_000_002).started() == .crashed)
+        #expect(nextRun(bootedAt: 1_003_600).started() == .clean)
+    }
+
+    @Test func aLaunchArgumentAnswersAsAString() {
+        store.set("YES", forKey: "engineStoppedAnswered")
+        #expect(nextRun().stoppedAnswered)
+        store.set("NO", forKey: "engineStoppedAnswered")
+        #expect(!nextRun().stoppedAnswered)
     }
 }

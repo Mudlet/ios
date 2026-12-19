@@ -22,7 +22,7 @@ final class LaunchNotices {
     /// A UI test's run (`-resetForUITests YES`) starts as after a clean ending, as XCTest ends each run the way a
     /// crash does
     init(defaults: UserDefaults) {
-        runs = AppRuns(store: defaults)
+        runs = AppRuns(store: defaults, bootedAt: Date().timeIntervalSince1970 - ProcessInfo.processInfo.systemUptime)
         let ending = runs.started()
         showing = defaults.bool(forKey: "resetForUITests") ? nil : runs.notice(after: ending)
     }
