@@ -8,8 +8,11 @@ internal import MudletBridge
 /// reached through the Qt-free bridge (Engine/bridge/MudletBridge.h). Each call waits for the engine's thread to make
 /// it. What the engine tells comes on the engine's thread, is copied into Swift values there, and reaches the
 /// IEngineHost and the IFrontends it returns on the main actor, in the order the engine told it. A script's host calls
-/// that need an answer (clipboard, file picker, web pages, speech) reach the IEngineHost on the main actor while the
-/// script waits, which they may answer with calls into the engine.
+/// that need an answer (clipboard, web pages, speech) reach the IEngineHost on the main actor while the script waits,
+/// which they may answer with calls into the engine. A script's file pick is a request answered later with
+/// answerFilePick(id:path:): one asked during a call of the main actor's, which waits for it, runs the main run loop
+/// meanwhile, telling the host of it and of the events before it there, so answer it from the picker's own callback,
+/// not from a Task that waits for the main actor.
 ///
 /// One per process, as Qt allows one application: `stop()` it before making another. One started while another runs, as
 /// when a stop asked inside a call to the engine waits for that call to return, starts once that one has stopped
@@ -25,6 +28,10 @@ public final class LiveEngineControl: IEngineControl {
     private var frontends: [String: any IFrontend] = [:]
     private var idle: LiveEngine?
     private var stopped = false
+
+    /// How long a script's host request (clipboard, web page, speech) waits for the host to take it up before the
+    /// script gets the answer for none. A file pick waits with no limit.
+    public static let hostRequestTimeout = TimeInterval(mudlet_bridge.hostRequestTimeoutMs()) / 1000
 
     /// The controls started while another engine ran, in the order started, to start once it has stopped
     private static var waiting: [WeakControl] = []
@@ -180,6 +187,11 @@ public final class LiveEngineControl: IEngineControl {
         mudlet_bridge.setStartMainWindowDevice(running, mudlet_bridge.MainWindowDevice(device))
     }
 
+    public func answerFilePick(id: Int64, path: String) {
+        guard let running else { return }
+        mudlet_bridge.answerFilePick(running, id, std.string(path))
+    }
+
     // MARK: What the engine tells
 
     fileprivate func handle(_ event: BridgedEvent) {
@@ -204,6 +216,8 @@ public final class LiveEngineControl: IEngineControl {
         case .hostRequest:
             guard let running else { return }
             mudlet_bridge.serveHost(running)
+        case .filePick:
+            host.filePick(id: event.number, folder: event.flag, title: event.text, location: event.key)
         case .frontend(let call):
             guard let frontend = event.profile.isEmpty ? host.controlFrontend() : frontends[event.profile] else {
                 return
@@ -219,8 +233,14 @@ public final class LiveEngineControl: IEngineControl {
         case .setClipboardText:
             host.setClipboardText(request.text)
             return .init()
-        case .pickFile:
-            return .init(text: host.pickFile(folder: request.flag, title: request.text, location: request.location))
+        case .awaitFilePick:
+            // The main queue may be the one waiting, in a block of its own, so the events are taken here, not from it
+            inbox.deliver()
+            if !RunLoop.main.run(mode: .default, before: Date(timeIntervalSinceNow: 0.05)) {
+                // A run loop with nothing to run returns at once
+                Thread.sleep(forTimeInterval: 0.05)
+            }
+            return .init()
         case .openWebPage:
             return .init(flag: URL(string: request.text).map { host.openWebPage($0) } ?? false)
         case .speakForScripts:
@@ -258,14 +278,43 @@ private let engineStopped: mudlet_bridge.Stopped = { _ in
 
 /// Where the engine's thread leaves events for the main actor. The engine holds it unretained, so it lives as long as
 /// the LiveEngineControl, which stops the engine before it goes.
-private final class Inbox: Sendable {
+private final class Inbox: @unchecked Sendable {
     @MainActor weak var control: LiveEngineControl?
+    private let lock = NSLock()
+    // Under lock: the engine's thread adds, the main actor takes from head
+    private var waiting: [BridgedEvent] = []
+    private var head = 0
 
     nonisolated func receive(_ event: BridgedEvent) {
+        lock.withLock {
+            waiting.append(event)
+        }
         DispatchQueue.main.async {
             MainActor.assumeIsolated {
-                self.control?.handle(event)
+                self.deliver()
             }
+        }
+    }
+
+    /// Hands the events waiting to the control, oldest first, one at a time, as one may wait in a call that delivers
+    /// the next. Once it has stopped, they are dropped.
+    @MainActor
+    func deliver() {
+        while let event = next() {
+            control?.handle(event)
+        }
+    }
+
+    private func next() -> BridgedEvent? {
+        lock.withLock {
+            guard head < waiting.count else { return nil }
+            let event = waiting[head]
+            head += 1
+            if head == waiting.count {
+                waiting.removeAll(keepingCapacity: true)
+                head = 0
+            }
+            return event
         }
     }
 }
@@ -279,13 +328,11 @@ private struct HostRequest {
 
     var kind: mudlet_bridge.HostRequest.Kind
     var text: String
-    var location: String
     var flag: Bool
 
     init(_ request: mudlet_bridge.HostRequest) {
         kind = request.kind
         text = String(request.text)
-        location = String(request.location)
         flag = request.flag
     }
 }

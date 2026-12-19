@@ -23,6 +23,14 @@ namespace {
 
 namespace mb = mudlet_bridge;
 
+struct FilePick
+{
+    int64_t id = 0;
+    bool folder = false;
+    std::string title;
+    std::string location;
+};
+
 struct Line
 {
     std::string text;
@@ -123,6 +131,16 @@ public:
         std::unique_lock lock(mMutex);
         mChanged.wait_for(lock, timeout, [&] { return mCalled.has_value(); });
         return mCalled;
+    }
+
+    // The count-th file pick asked for, from 1, waiting up to timeout for it
+    std::optional<FilePick> waitForPick(size_t count, std::chrono::seconds timeout)
+    {
+        std::unique_lock lock(mMutex);
+        if (!mChanged.wait_for(lock, timeout, [&] { return mPicks.size() >= count; })) {
+            return std::nullopt;
+        }
+        return mPicks[count - 1];
     }
 
     bool hasStatus(const std::string& profile, const std::string& keyValue)
@@ -247,6 +265,8 @@ private:
             shown.refused = event.certificate;
         } else if (event.kind == mb::Event::Kind::secureOffer && event.flag) {
             ++shown.secureOffers;
+        } else if (event.kind == mb::Event::Kind::filePick) {
+            mPicks.push_back({event.number, event.flag, event.text, event.key});
         }
         mChanged.notify_all();
         if (mCallOn && event.kind == mb::Event::Kind::status && event.profile == mCallOn->profile
@@ -283,6 +303,7 @@ private:
     std::optional<std::string> mCalled;
     // The statuses and closes, in the order they arrived
     std::vector<std::string> mOrder;
+    std::vector<FilePick> mPicks;
 };
 
 } // namespace
@@ -736,6 +757,40 @@ int runEngineSmoke(const std::string& host, int port, int tlsPort, int soundPort
     mb::save(engine);
     const size_t besideSavesFrom = saves;
     ++saves;
+    // A script's file dialog, from a timer, so that no call of this thread waits for it: answered later than a host
+    // request waits for an app that has not taken it up, which the player picking a file may well be
+    mb::runLua(engine, "Smoke", "tempTimer(0, function() send('echo picked [' .. invokeFileDialog(true, 'Pick a file') .. ']') end)");
+    const auto pick = events.waitForPick(1, std::chrono::seconds(30));
+    if (check(pick.has_value(), "invokeFileDialog() asked the app for a file")) {
+        // Desktop's invokeFileDialog(true) is the file dialog, false the folder's
+        check(!pick->folder && pick->title == "Pick a file" && !pick->location.empty(),
+              "for a file, with its title, into the profile's folder: \"" + pick->title + "\", \"" + pick->location + "\"");
+        const auto askedAt = std::chrono::steady_clock::now();
+        std::this_thread::sleep_for(std::chrono::milliseconds(mb::hostRequestTimeoutMs() + 1000));
+        mb::answerFilePick(engine, pick->id, "/picked/file.txt");
+        const auto picked = events.waitForLine("Smoke", "You said: picked", std::chrono::seconds(30));
+        const auto took = std::chrono::duration_cast<std::chrono::seconds>(std::chrono::steady_clock::now() - askedAt);
+        check(picked && picked->text == "You said: picked [/picked/file.txt]",
+              "the script got the path answered " + std::to_string(took.count()) + " s later: \""
+                  + (picked ? picked->text : std::string()) + "\"");
+    }
+
+    // A newer pick replaces the older, whose script gets none, and an answer to the older is then ignored
+    mb::runLua(engine, "Smoke", "tempTimer(0, function() send('echo first [' .. invokeFileDialog(true, 'First') .. ']') end)");
+    const auto older = events.waitForPick(2, std::chrono::seconds(30));
+    mb::runLua(engine, "Smoke", "tempTimer(0, function() send('echo second [' .. invokeFileDialog(false, 'Second') .. ']') end)");
+    const auto newer = events.waitForPick(3, std::chrono::seconds(30));
+    if (check(older && newer && newer->id != older->id && newer->folder, "a second pick was asked for while the first waited")) {
+        mb::answerFilePick(engine, older->id, "/stale");
+        mb::answerFilePick(engine, newer->id, "/second");
+        const auto second = events.waitForLine("Smoke", "You said: second", std::chrono::seconds(30));
+        check(second && second->text == "You said: second [/second]",
+              "the newer got its answer: \"" + (second ? second->text : std::string()) + "\"");
+        const auto first = events.waitForLine("Smoke", "You said: first", std::chrono::seconds(30));
+        check(first && first->text == "You said: first []",
+              "the older got none, not the stale answer: \"" + (first ? first->text : std::string()) + "\"");
+    }
+
     const std::string closing = mb::closeProfile(engine, "Smoke");
     check(closing.empty(), "closeProfile: " + said(closing, "closing"));
     const auto closeAsked = std::chrono::steady_clock::now();
@@ -867,6 +922,12 @@ int runEngineSmoke(const std::string& host, int port, int tlsPort, int soundPort
         }
     }
     check(waitedAtStop, "a save waited behind another as the engine was stopped" + inTries(tries, lastAliases));
+    // A stop while a script waits for a file ends its wait
+    const std::string reopened = mb::openProfile(engine, "Smoke", {}, {}, false, false);
+    check(reopened.empty(), "openProfile Smoke again: " + said(reopened, "opened"));
+    mb::runLua(engine, "Smoke", "tempTimer(0, function() invokeFileDialog(true, 'Never answered') end)");
+    check(events.waitForPick(4, std::chrono::seconds(30)).has_value(), "a pick waits as the engine stops");
+
     mb::stop(engine);
     const auto atStop = events.waitForStatuses("", "save", saves, std::chrono::seconds(0));
     check(atStop.size() == saves && atStop[saves - 2] == "saved"

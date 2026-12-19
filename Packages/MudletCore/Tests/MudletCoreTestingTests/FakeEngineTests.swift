@@ -288,6 +288,29 @@ import Testing
         #expect(control.profiles().isEmpty)
     }
 
+    @Test func aScriptsFilePickIsAskedAndAnswered() {
+        let id = control.askForFile(folder: true, title: "Pick a folder", location: "/home")
+        #expect(host.events == [.filePick(id: id, folder: true, title: "Pick a folder", location: "/home")])
+        #expect(control.pendingPick == id)
+        control.answerFilePick(id: id, path: "/home/maps")
+        #expect(control.pickAnswers == [id: "/home/maps"])
+        #expect(control.pendingPick == nil)
+    }
+
+    @Test func aNewerPickReplacesTheOlderAndStaleAnswersAreIgnored() {
+        let older = control.askForFile()
+        let newer = control.askForFile()
+        #expect(newer != older)
+        #expect(control.pickAnswers == [older: ""])
+        control.answerFilePick(id: older, path: "/late")
+        #expect(control.pickAnswers == [older: ""])
+        #expect(control.pendingPick == newer)
+        control.answerFilePick(id: newer, path: "")
+        #expect(control.pickAnswers == [older: "", newer: ""])
+        control.answerFilePick(id: newer, path: "/again")
+        #expect(control.pickAnswers[newer] == "")
+    }
+
     @Test func leavingTheFrontSaves() {
         control.setAppState(active: false, minimized: true)
         control.setAppState(active: false, minimized: false)

@@ -49,6 +49,10 @@ public protocol IEngineControl: AnyObject {
     func setStartScreenSize(columns: Int, rows: Int)
     func setStartMainWindowSize(width: Int, height: Int)
     func setStartMainWindowDevice(_ device: MainWindowDevice)
+    /// The player's answer to IEngineHost.filePick id: the path of the file chosen, copied where the request said, or
+    /// empty for a cancel or a failure, which the script's invokeFileDialog() returns. An id no longer waiting, as one
+    /// a newer pick replaced, is ignored.
+    func answerFilePick(id: Int64, path: String)
 }
 
 /// What an engine tells the host of its profiles as they open and close, and of itself, as native/api's IEngineHost
@@ -73,9 +77,11 @@ public protocol IEngineHost: AnyObject {
     /// setClipboardText() writes it
     func clipboardText() -> String
     func setClipboardText(_ text: String)
-    /// A script's invokeFileDialog(): the path of the file the player chose, copied into location, or empty for a
-    /// cancel. Returns only once the player has answered, running the event loop meanwhile.
-    func pickFile(folder: Bool, title: String, location: String) -> String
+    /// A script's invokeFileDialog() waits for the player to choose a file, or a folder, titled title, which the app
+    /// copies into location; IEngineControl.answerFilePick(id:path:) answers it, as late as the player takes, while
+    /// the engine runs the game on. A newer request replaces this one, whose script gets an empty path, as it does
+    /// when the engine stops first.
+    func filePick(id: Int64, folder: Bool, title: String, location: String)
     /// A script's openUrl() or openWebPage() for a valid URL: whether the app opened it, during the script's call
     func openWebPage(_ url: URL) -> Bool
     /// A script's ttsSpeak() or queued line, during the script's call: true when the app's screen reader took it,

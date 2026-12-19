@@ -175,8 +175,8 @@ thread.
 - **Events** are copied into Swift values on the engine's thread (`BridgedEvent`), then queued to the main actor, which
   makes the `IEngineHost` and `IFrontend` calls, so they keep the engine's order. The engine's thread does not wait for
   them.
-- **Host requests** are the `IEngineHost` calls a script waits on: `clipboardText()`, `pickFile()`, `openWebPage()`
-  and `speakForScripts()`, and `setClipboardText()`, which waits for nothing but keeps its place before them. The
+- **Host requests** are the `IEngineHost` calls a script waits on: `clipboardText()`, `openWebPage()` and
+  `speakForScripts()`, and `setClipboardText()`, which waits for nothing but keeps its place before them. The
   engine's thread queues each in `HostRequests`, tells the sink (a `hostRequest` event), and waits in a `QEventLoop`
   of its own, so Qt goes on serving the engine meanwhile, as desktop's file dialog does: the answer may call into the
   engine (an app's host that reads `profiles()` to answer), which that loop runs. The app's thread, the one that
@@ -186,16 +186,29 @@ thread.
   that reads the clipboard), and that call's wait would otherwise hold the main actor from the event until the
   script's own wait gave up. So a bridge call from the app's thread posts its work to the engine's thread and waits
   on a condition variable that a host request also wakes, not on `EngineThread::call()`'s blocking connection.
-  A request nothing has taken up in 10 seconds gets the answer for none (an empty clipboard, no file, no page, the
-  engine's own text to speech); one being answered is waited for as long as it takes, as a player picking a file.
+  A request nothing has taken up in 10 seconds gets the answer for none (an empty clipboard, no page, the engine's own
+  text to speech); one being answered is waited for as long as it takes.
   Once `stop()` begins, requests get the answer for none at once, and the application's quit ends any wait.
-- **Stopping from inside a call.** The app may call `stop()` from inside a bridge call of its own: from a host
-  answer, whose file dialog runs the app's event loop, or from a map file's `cancelAsked`. The engine's thread may then
-  be waiting in that call, and the call still reads the engine as it unwinds, so `stop()` only marks the stop, and the
-  outermost call or answer still under way stops the engine as it returns (`Busy` in `MudletBridge.cpp`). An engine
-  started before then would be a second Qt application, so `start()` gives none, and `stop()`'s `stopped` callback
-  tells when another may start: a `LiveEngineControl` made meanwhile starts then, on the main queue once that call has
-  returned, and tells its host `profilesChanged()` (`isRunning` says whether it has).
+- **A script's file dialog** (`invokeFileDialog()`) is a request the app answers later, as Android's
+  `EngineClient.filePick` and `answerFilePick`: iOS presents a document picker only once the main thread is free
+  again. The engine's thread tells the sink (a `filePick` event, with an id, which `IEngineHost.filePick` gets) and
+  waits in a `QEventLoop` of its own, with no time limit, so the game runs on while the player chooses, until
+  `answerFilePick()` gives that id's path (empty for a cancel), from any thread. A newer pick replaces the one
+  waiting, whose script gets an empty path once the newer's returns, as its wait is the loop the newer runs in; an
+  answer for an id no longer waiting is ignored; `stop()` ends the wait with an empty path. A pick a script asks for
+  during a call the app's thread waits in (an alias that `send()` runs) holds that call until answered, so while it
+  waits the bridge hands the app's thread `awaitFilePick` requests, at which `LiveEngineControl` delivers the events
+  queued for the main actor itself, the `filePick` among them, and runs the main run loop once: the picker shows and
+  answers as from a modal dialog. It runs from inside whatever main-actor code made the call, so the main queue may
+  be the one waiting: the picker's answer must come from its own callback, not a `Task` or a block on the main queue,
+  which would wait for the call.
+- **Stopping from inside a call.** The app may call `stop()` from inside a bridge call of its own: from the run loop
+  `awaitFilePick` runs, or from a map file's `cancelAsked`. The engine's thread may then be waiting in that call, and
+  the call still reads the engine as it unwinds, so `stop()` only marks the stop, and the outermost call or answer
+  still under way stops the engine as it returns (`Busy` in `MudletBridge.cpp`). An engine started before then would
+  be a second Qt application, so `start()` gives none, and `stop()`'s `stopped` callback tells when another may start:
+  a `LiveEngineControl` made meanwhile starts then, on the main queue once that call has returned, and tells its host
+  `profilesChanged()` (`isRunning` says whether it has).
 - **What it carries:** all of `IEngine`, `IFrontend`, `IEngineHost` and `IEngineControl`. A session call names its
   open profile, or none for `defaultSession()`, which the bridge asks the engine for at each call, as the role passes
   from profile to profile as they open and close. A `QVariantMap` (settings, a script item's fields) crosses as a flat
@@ -208,7 +221,7 @@ thread.
   that tell of its progress reach the app, in order, only once the call has returned, and a `cancelAsked` can only
   read what another thread set.
   That wait answers no host request: a map file's load that ran a script asking for the clipboard would get its answer
-  for none after 10 seconds.
+  for none after 10 seconds, and one asking for a file would hold the main actor until the engine stopped.
 - **C++ interoperability** is on for `MudletEngine`, and so must be for what imports it: Swift records in a module the
   C++ modules it was built with, though `MudletEngine` imports them `internal`. In Xcode that is the target's "C++ and
   Objective-C Interoperability" set to C++ (`SWIFT_OBJC_INTEROP_MODE = objcxx`).

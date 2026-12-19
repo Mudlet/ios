@@ -25,6 +25,10 @@ public final class FakeEngineControl: IEngineControl {
     public private(set) var startScreenSize = Size.zero
     public private(set) var startMainWindowSize = Size.zero
     public private(set) var startMainWindowDevice = MainWindowDevice()
+    /// The file pick a script waits on, and what each pick that ended returned to its script, by id
+    public private(set) var pendingPick: Int64?
+    public private(set) var pickAnswers: [Int64: String] = [:]
+    private var lastPick: Int64 = 0
 
     public init(host: (any IEngineHost)?, profiles: [Profile] = [], game: FakeGame = .demo) {
         self.host = host
@@ -162,5 +166,23 @@ public final class FakeEngineControl: IEngineControl {
 
     public func setStartMainWindowDevice(_ device: MainWindowDevice) {
         startMainWindowDevice = device
+    }
+
+    public func answerFilePick(id: Int64, path: String) {
+        guard id == pendingPick else { return }
+        pendingPick = nil
+        pickAnswers[id] = path
+    }
+
+    /// A script's invokeFileDialog(), as libmudlet's engine asks the host for it: returns the request's id
+    @discardableResult
+    public func askForFile(folder: Bool = false, title: String = "", location: String = "") -> Int64 {
+        lastPick += 1
+        if let older = pendingPick {
+            pickAnswers[older] = ""
+        }
+        pendingPick = lastPick
+        host?.filePick(id: lastPick, folder: folder, title: title, location: location)
+        return lastPick
     }
 }

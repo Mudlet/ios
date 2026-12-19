@@ -650,6 +650,10 @@ private:
 // engine's thread waits in an event loop of its own, not a lock: the answer may call into the engine, which that loop
 // then serves. The app's thread answers at serveHost() and also while it waits in a call: a script that call runs (a
 // send that runs an alias) would otherwise wait for an app that is waiting for it.
+//
+// A script's file pick waits the same way, but for answerPick(), from any thread, with no time limit, as the player
+// may take long over it. One started during a call the app's thread waits in holds that call until answered, so the
+// app is asked to run its own event loop meanwhile (awaitFilePick), as a modal dialog would.
 class HostRequests
 {
 public:
@@ -669,7 +673,7 @@ public:
             return {};
         }
         QEventLoop loop;
-        // Only while no answer is on its way: an answer the app has begun, as the player picking a file, is waited for
+        // Only while no answer is on its way: an answer the app has begun is waited for
         QTimer unanswered;
         unanswered.setSingleShot(true);
         QObject::connect(&unanswered, &QTimer::timeout, &loop, [&] {
@@ -685,7 +689,7 @@ public:
             }
             pending->loop = &loop;
         }
-        unanswered.start(unansweredMs);
+        unanswered.start(hostRequestTimeoutMs());
         // Returns at once once the application is quitting, as the engine stops
         loop.exec();
         const std::lock_guard lock(mMutex);
@@ -713,20 +717,86 @@ public:
         }
     }
 
-    // On the app's thread: until done, as a call on the engine's thread sets it with finish(), serves the requests
-    void serveUntil(const bool& done)
+    // On the engine's thread: the path answerPick() gives, or empty once a newer pick replaces this one or the engine
+    // stops
+    QString pick(bool folder, const QString& title, const QString& location)
+    {
+        QEventLoop loop;
+        FilePick pick;
+        pick.loop = &loop;
+        {
+            const std::lock_guard lock(mMutex);
+            if (mStopping) {
+                return {};
+            }
+            pick.id = ++lastPickId;
+            if (mPick) {
+                // Its script returns only once this one's has, as its wait is the loop this one runs in
+                end(*mPick, {});
+            }
+            mPick = &pick;
+            mChanged.notify_all();
+        }
+        Event event;
+        event.kind = Event::Kind::filePick;
+        event.number = pick.id;
+        event.flag = folder;
+        event.text = utf8(title);
+        event.key = utf8(location);
+        mSink(mContext, &event);
+        // Returns at once once the application is quitting, as the engine stops
+        loop.exec();
+        const std::lock_guard lock(mMutex);
+        if (mPick == &pick) {
+            mPick = nullptr;
+        }
+        return qt(pick.path);
+    }
+
+    // From any thread
+    void answerPick(int64_t id, const std::string& path)
+    {
+        const std::lock_guard lock(mMutex);
+        if (mPick && mPick->id == id) {
+            end(*mPick, path);
+            mPick = nullptr;
+            mChanged.notify_all();
+        }
+    }
+
+    // The id the last pick was given, before a call that may start one
+    int64_t lastPick()
+    {
+        return lastPickId;
+    }
+
+    // On the app's thread: until done, as a call on the engine's thread sets it with finish(), serves the requests,
+    // and while a pick the call started (one after picksBefore) waits, asks the app to run its event loop
+    void serveUntil(const bool& done, int64_t picksBefore)
     {
         for (;;) {
+            int64_t picking = 0;
             {
                 std::unique_lock lock(mMutex);
                 mChanged.wait(lock, [&] {
-                    return done || !mWaiting.empty();
+                    return done || !mWaiting.empty() || (mPick && mPick->id > picksBefore);
                 });
                 if (done) {
                     return;
                 }
+                if (mWaiting.empty()) {
+                    picking = mPick->id;
+                }
             }
-            serveOne();
+            if (picking) {
+                HostRequest request;
+                request.kind = HostRequest::Kind::awaitFilePick;
+                request.number = picking;
+                HostAnswer none;
+                mServer(mContext, &request, &none);
+            } else {
+                serveOne();
+            }
         }
     }
 
@@ -739,17 +809,19 @@ public:
 
     bool servesHere() const { return mServer && std::this_thread::get_id() == mAppThread; }
 
-    // From stop(): the requests to come get none, as nothing answers them
+    // From stop(): the requests to come get none, as nothing answers them, and the pick waiting an empty path
     void stop()
     {
         const std::lock_guard lock(mMutex);
         mStopping = true;
+        if (mPick) {
+            end(*mPick, {});
+            mPick = nullptr;
+        }
+        mChanged.notify_all();
     }
 
 private:
-    // Long enough for an app busy drawing, short enough that a script does not seem hung
-    static constexpr int unansweredMs = 10000;
-
     struct Pending
     {
         HostRequest request;
@@ -759,6 +831,22 @@ private:
         // Where ask() waits, while it does
         QEventLoop* loop = nullptr;
     };
+
+    // On the stack of pick(), which waits in loop
+    struct FilePick
+    {
+        int64_t id = 0;
+        std::string path;
+        QEventLoop* loop = nullptr;
+    };
+
+    // Under mMutex
+    static void end(FilePick& pick, const std::string& path)
+    {
+        pick.path = path;
+        // Queued, as the loop is the engine's thread's, and may be one a newer pick's runs inside
+        QMetaObject::invokeMethod(pick.loop, [loop = pick.loop] { loop->quit(); }, Qt::QueuedConnection);
+    }
 
     bool queue(const std::shared_ptr<Pending>& pending)
     {
@@ -815,6 +903,11 @@ private:
     std::condition_variable mChanged;
     std::deque<std::shared_ptr<Pending>> mWaiting;
     bool mStopping = false;
+    // The pick waiting, the newest; those it replaced wait only to return
+    FilePick* mPick = nullptr;
+    // Across the engines of the process, so that an answer for an earlier engine's pick, given late, matches none of a
+    // later one's
+    static inline std::atomic<int64_t> lastPickId{0};
 };
 
 // The engine's host: what it tells of the profiles becomes events, and it keeps each open profile's session for the
@@ -889,7 +982,7 @@ public:
 
     QString pickFile(bool folder, const QString& title, const QString& location) override
     {
-        return qt(mRequests.ask({HostRequest::Kind::pickFile, utf8(title), utf8(location), folder}).text);
+        return mRequests.pick(folder, title, location);
     }
 
     bool openWebPage(const QUrl& url) override
@@ -965,7 +1058,7 @@ void finishStop(Engine* engine)
 }
 
 // Marks a bridge call or host answer under way. The app can stop the engine from inside one, as an answer runs the
-// app's own event loop (a file dialog) and cancelAsked is the app's code: the stop then waits for the outermost to
+// app's own event loop (awaitFilePick) and cancelAsked is the app's code: the stop then waits for the outermost to
 // return, as the engine's thread may be waiting in it, and the call still reads the engine as it unwinds.
 class Busy
 {
@@ -998,11 +1091,12 @@ void call(Engine* engine, const std::function<void()>& work)
         return;
     }
     bool done = false;
+    const int64_t picksBefore = requests.lastPick();
     engine->qt->post([&] {
         work();
         requests.finish(done);
     });
-    requests.serveUntil(done);
+    requests.serveUntil(done, picksBefore);
 }
 
 // On Qt's thread. The default session is asked for at each call, as the engine hands that role from profile to
@@ -1063,6 +1157,11 @@ void serveHost(Engine* engine)
 {
     const Busy busy(engine);
     engine->requests->serve();
+}
+
+void answerFilePick(Engine* engine, int64_t id, const std::string& path)
+{
+    engine->requests->answerPick(id, path);
 }
 
 void setAppState(Engine* engine, bool active, bool minimized)
