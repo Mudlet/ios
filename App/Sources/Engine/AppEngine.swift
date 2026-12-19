@@ -153,7 +153,7 @@ final class AppEngine: IEngineHost {
         if game(name) == nil {
             try control.openProfile(name, passwords: storedPasswords(name), connect: false, alongside: true)
         }
-        // By the name it opened under: the switcher matches names exactly, and the list's may differ in case
+        // By the name it opened under: the switcher matches names exactly, and the one asked for may differ in case
         let front = game(name)?.name ?? name
         control.setFront(front)
         openGames.setFront(front)
