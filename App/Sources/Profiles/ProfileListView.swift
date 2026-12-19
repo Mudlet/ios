@@ -83,10 +83,10 @@ struct ProfileListView: View {
         // iPadOS moves a hardware keyboard's focus between a list's buttons by Tab alone; the arrows walk the games,
         // and Return or Space opens the one focused, as on a list of Android's with a keyboard. With a modifier held
         // the arrow is left to the keys it makes, as ⌘↓ for the game's Jump to newest
-        .onKeyPress(.downArrow) { press in
+        .onKeyPress(.downArrow, phases: [.down, .repeat]) { press in
             press.modifiers.isDisjoint(with: Self.heldKeys) ? moveFocus(by: 1, proxy) : .ignored
         }
-        .onKeyPress(.upArrow) { press in
+        .onKeyPress(.upArrow, phases: [.down, .repeat]) { press in
             press.modifiers.isDisjoint(with: Self.heldKeys) ? moveFocus(by: -1, proxy) : .ignored
         }
         .navigationTitle(Text(.profilesTitle))
