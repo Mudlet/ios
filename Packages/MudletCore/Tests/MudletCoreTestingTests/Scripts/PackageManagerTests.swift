@@ -130,6 +130,16 @@ import Testing
         #expect(packages.notices.isEmpty, "the console tells how it went")
     }
 
+    @Test func aWebAddressIsAnHttpOneTrimmedOfBlanksAndLineBreaks() {
+        #expect(PackageManager.webAddress(" https://example.org/a.mpackage\n") == "https://example.org/a.mpackage")
+        #expect(PackageManager.webAddress("\thttp://example.org/a.zip\r\n") == "http://example.org/a.zip")
+        #expect(PackageManager.webAddress("") == nil)
+        #expect(PackageManager.webAddress(" \n") == nil)
+        #expect(PackageManager.webAddress("example.org/a.mpackage") == nil, "installPackage() would take it for a file")
+        #expect(PackageManager.webAddress("ftp://example.org/a.mpackage") == nil)
+        #expect(PackageManager.webAddress("HTTPS://example.org/a.mpackage") == nil, "Mudlet's Lua asks for it in lower case")
+    }
+
     @Test func aLongStringOutlastsEveryClosingBracketInIt() {
         #expect(PackageManager.luaString("x") == "[[x]]")
         #expect(PackageManager.luaString("a]]b]=]c") == "[==[a]]b]=]c]==]")

@@ -20,27 +20,27 @@ struct PackagesView: View {
     @State private var askingURL = false
     @State private var url = ""
     @State private var removing: PackageInfo?
+    /// The details pages open, which a package's removal closes
+    @State private var path: [PackageInfo] = []
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     enum PackagesTab: Hashable { case installed, explore, updates }
 
     var body: some View {
-        NavigationStack {
+        NavigationStack(path: $path) {
             List {
                 Section {
-                    Picker(selection: $view) {
-                        Text(.packagesInstalled).tag(PackagesTab.installed)
-                        Text(.packagesExplore).tag(PackagesTab.explore)
-                        Text(updatesTitle).tag(PackagesTab.updates)
-                    } label: {
-                        Text(.packagesView)
+                    // Segments truncate "Updates (n)" at the accessibility sizes, where a menu has the room
+                    if typeSize.isAccessibilitySize {
+                        viewPicker.pickerStyle(.menu)
+                    } else {
+                        viewPicker.pickerStyle(.segmented).listRowBackground(Color.clear)
                     }
-                    .pickerStyle(.segmented)
-                    .listRowBackground(Color.clear)
                 }
                 switch view {
                 case .installed: installed(manager.packages ?? [])
-                case .updates: installed(repository.updates(manager.packages))
+                case .updates: updates
                 case .explore: explore
                 }
             }
@@ -60,6 +60,20 @@ struct PackagesView: View {
                         Text(.packagesDone)
                     }
                     .keyboardShortcut(.cancelAction)
+                }
+                ToolbarItem(placement: .primaryAction) {
+                    // Shift, as Command-R is the game's Reconnect, which the game screen under this sheet still has
+                    Button {
+                        refresh()
+                    } label: {
+                        Label {
+                            Text(.packagesRefresh)
+                        } icon: {
+                            Image(systemName: "arrow.clockwise")
+                        }
+                    }
+                    .keyboardShortcut("r", modifiers: [.command, .shift])
+                    .disabled(repository.refreshing)
                 }
                 ToolbarItem(placement: .primaryAction) {
                     Menu {
@@ -119,10 +133,11 @@ struct PackagesView: View {
             .textInputAutocapitalization(.never)
             .autocorrectionDisabled()
             Button {
-                manager.install(from: url.trimmingCharacters(in: .whitespaces))
+                if let address = PackageManager.webAddress(url) { manager.install(from: address) }
             } label: {
                 Text(.packagesInstall)
             }
+            .disabled(PackageManager.webAddress(url) == nil)
             Button(role: .cancel) {
             } label: {
                 Text(.packagesCancel)
@@ -134,7 +149,7 @@ struct PackagesView: View {
             titleVisibility: .visible, presenting: removing
         ) { package in
             Button(role: .destructive) {
-                manager.uninstall(package.name)
+                if manager.uninstall(package.name) { path.removeAll { $0 == package } }
             } label: {
                 Text(.packagesRemove)
             }
@@ -144,6 +159,21 @@ struct PackagesView: View {
         }
         .onAppear { manager.ask() }
         .task { await repository.open() }
+    }
+
+    private var viewPicker: some View {
+        Picker(selection: $view) {
+            Text(.packagesInstalled).tag(PackagesTab.installed)
+            Text(.packagesExplore).tag(PackagesTab.explore)
+            Text(updatesTitle).tag(PackagesTab.updates)
+        } label: {
+            Text(.packagesView)
+        }
+    }
+
+    private func refresh() {
+        manager.ask()
+        Task { await repository.refresh() }
     }
 
     private var updatesTitle: LocalizedStringResource {
@@ -165,7 +195,7 @@ struct PackagesView: View {
             ForEach(manager.installing, id: \.self) { file in
                 HStack {
                     ProgressView()
-                    Text(verbatim: URL(fileURLWithPath: file).lastPathComponent)
+                    Text(.packagesInstalling(URL(fileURLWithPath: file).lastPathComponent))
                 }
                 .accessibilityElement(children: .combine)
             }
@@ -177,12 +207,12 @@ struct PackagesView: View {
                 }
                 .swipeActions { removeButton(package) }
                 .contextMenu { removeButton(package) }
-                if view == .installed, let windows, windows.offersShowAnyway(package) {
+                if let windows, windows.offersShowAnyway(package) {
                     LargerScreensRow(name: package.name, windows: windows)
                 }
             }
         }
-        if manager.packages?.isEmpty == true && manager.installing.isEmpty && view == .installed {
+        if manager.packages?.isEmpty == true && manager.installing.isEmpty {
             Text(.packagesNone).foregroundStyle(.secondary)
         }
     }
@@ -203,29 +233,56 @@ struct PackagesView: View {
     private var explore: some View {
         switch repository.state {
         case .unread, .loading:
-            ProgressView()
+            ProgressView {
+                Text(.packagesRepositoryLoading)
+            }
         case .unavailable:
             Text(.packagesRepositoryUnavailable).foregroundStyle(.secondary)
         case .ready:
             ForEach(
                 (repository.index ?? []).filter { found([$0.name, $0.title, $0.description, $0.author]) }, id: \.self
             ) { entry in
-                HStack(alignment: .top) {
-                    PackageRow(
-                        title: entry.title.isEmpty ? entry.name : entry.title, name: entry.name, version: entry.version,
-                        author: entry.author, description: entry.description, icon: repository.icons[entry.name])
-                    Spacer()
-                    repositoryButton(entry)
-                }
-                .task { await repository.iconShown(entry.name) }
+                repositoryRow(entry)
             }
         }
+    }
+
+    /// Desktop's Updates view: the installed packages the repository has a newer version of, each with its Update
+    @ViewBuilder
+    private var updates: some View {
+        switch repository.state {
+        case .unread, .loading:
+            ProgressView {
+                Text(.packagesRepositoryLoading)
+            }
+        case .unavailable:
+            Text(.packagesRepositoryUnavailable).foregroundStyle(.secondary)
+        case .ready:
+            let mine = repository.updates(manager.packages)
+            ForEach(mine.filter { found([$0.name, $0.title, $0.description, $0.author]) }, id: \.self) { package in
+                if let entry = repository.entry(package.name) { repositoryRow(entry) }
+            }
+            if mine.isEmpty {
+                Text(.packagesUpToDate).foregroundStyle(.secondary)
+            }
+        }
+    }
+
+    private func repositoryRow(_ entry: RepositoryPackage) -> some View {
+        HStack(alignment: .top) {
+            PackageRow(
+                title: entry.title.isEmpty ? entry.name : entry.title, name: entry.name, version: entry.version,
+                author: entry.author, description: entry.description, icon: repository.icons[entry.name])
+            Spacer()
+            repositoryButton(entry)
+        }
+        .task { await repository.iconShown(entry.name) }
     }
 
     @ViewBuilder
     private func repositoryButton(_ entry: RepositoryPackage) -> some View {
         if repository.busy(entry.name) {
-            ProgressView()
+            ProgressView().accessibilityLabel(Text(.packagesInstalling(entry.name)))
         } else {
             switch repository.standing(entry, installed: manager.packages) {
             case .available:
@@ -235,6 +292,7 @@ struct PackagesView: View {
                     Text(.packagesInstall)
                 }
                 .buttonStyle(.bordered)
+                .accessibilityLabel(Text(.packagesInstallNamed(entry.name)))
             case .update:
                 Button {
                     Task { await repository.install(entry.name) }
@@ -242,22 +300,20 @@ struct PackagesView: View {
                     Text(.packagesUpdate)
                 }
                 .buttonStyle(.borderedProminent)
+                .accessibilityLabel(Text(.packagesUpdateNamed(entry.name)))
             case .installed:
                 Text(.packagesInstalledState).font(.footnote).foregroundStyle(.secondary)
             }
         }
     }
 
-    // The picker's file is the app's only while it is open, and the engine cannot read it where it is: it is copied
-    // under its own name, which Mudlet names an .xml package after, into a folder of its own
+    // The picker's file is the app's only while it is open, and the engine cannot read it where it is
     private func install(_ file: URL) {
         let scoped = file.startAccessingSecurityScopedResource()
         defer { if scoped { file.stopAccessingSecurityScopedResource() } }
-        let folder = downloads.appendingPathComponent(UUID().uuidString, isDirectory: true)
-        let copy = folder.appendingPathComponent(file.lastPathComponent)
+        let copy: URL
         do {
-            try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-            try FileManager.default.copyItem(at: file, to: copy)
+            copy = try PackageRepository.copyIn(file, to: downloads)
         } catch {
             manager.tell(.refused(.install, EngineRefusal(error.localizedDescription)))
             return
@@ -364,9 +420,12 @@ struct PackageDetailView: View {
     }
 }
 
-/// The package manager's notices, one at a time, read out by VoiceOver
+/// The package manager's notices, one at a time, read out by VoiceOver; each goes after a while, but stays until
+/// dismissed while VoiceOver or Switch Control runs, whose players take longer to reach it
 struct PackageNoticeBar: View {
     let manager: PackageManager
+    @Environment(\.accessibilityVoiceOverEnabled) private var voiceOver
+    @Environment(\.accessibilitySwitchControlEnabled) private var switchControl
 
     var body: some View {
         if let notice = manager.notices.first {
@@ -383,6 +442,9 @@ struct PackageNoticeBar: View {
             .padding(.horizontal)
             .task(id: notice) {
                 AccessibilityNotification.Announcement(String(localized: message(notice))).post()
+            }
+            .task(id: voiceOver || switchControl ? nil : notice) {
+                guard !voiceOver && !switchControl else { return }
                 try? await Task.sleep(for: .seconds(8))
                 guard !Task.isCancelled else { return }
                 manager.shown(notice)

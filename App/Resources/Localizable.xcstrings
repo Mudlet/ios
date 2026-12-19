@@ -3349,6 +3349,18 @@
         }
       }
     },
+    "packagesInstallNamed" : {
+      "comment" : "What VoiceOver reads for a repository package's Install button; the package's name",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Install %@"
+          }
+        }
+      }
+    },
     "packagesInstallURL" : {
       "comment" : "Installs a Mudlet package from a web address, as Mudlet downloads it",
       "extractionState" : "manual",
@@ -3381,6 +3393,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Installed"
+          }
+        }
+      }
+    },
+    "packagesInstalling" : {
+      "comment" : "Beside a spinner while a package installs; the file's or the package's name",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Installing %@"
           }
         }
       }
@@ -3541,6 +3565,18 @@
         }
       }
     },
+    "packagesRefresh" : {
+      "comment" : "Asks the game for its packages again and downloads Mudlet's package repository's list again",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Refresh"
+          }
+        }
+      }
+    },
     "packagesRemove" : {
       "comment" : "Removes an installed package from the game",
       "extractionState" : "manual",
@@ -3561,6 +3597,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Remove “%@”?"
+          }
+        }
+      }
+    },
+    "packagesRepositoryLoading" : {
+      "comment" : "Under a spinner while the list of Mudlet's package repository is read or downloaded",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Loading the package repository…"
           }
         }
       }
@@ -3637,6 +3685,18 @@
         }
       }
     },
+    "packagesUpToDate" : {
+      "comment" : "Shown in the Updates view when the repository has no newer version of any installed package",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "All packages are up to date"
+          }
+        }
+      }
+    },
     "packagesUpdate" : {
       "comment" : "Installs the repository's newer version of a package in place of the installed one",
       "extractionState" : "manual",
@@ -3645,6 +3705,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Update"
+          }
+        }
+      }
+    },
+    "packagesUpdateNamed" : {
+      "comment" : "What VoiceOver reads for a package's Update button; the package's name",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Update %@"
           }
         }
       }

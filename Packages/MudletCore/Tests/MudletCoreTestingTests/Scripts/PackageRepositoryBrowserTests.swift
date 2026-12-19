@@ -306,6 +306,22 @@ import Testing
         #expect(try FileManager.default.contentsOfDirectory(atPath: downloads.path).isEmpty)
     }
 
+    @Test func aPickedFileIsCopiedIntoAFolderOfItsOwnAndAFailedCopyLeavesNoFolder() throws {
+        let picked = root.appendingPathComponent("picked/notes.xml")
+        try FileManager.default.createDirectory(at: picked.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try Data("<xml/>".utf8).write(to: picked)
+        let copy = try PackageRepository.copyIn(picked, to: downloads)
+        #expect(copy.lastPathComponent == "notes.xml")
+        #expect(copy.deletingLastPathComponent().deletingLastPathComponent().standardizedFileURL.path == downloads.standardizedFileURL.path)
+        #expect(try Data(contentsOf: copy) == Data("<xml/>".utf8))
+        try FileManager.default.removeItem(at: copy.deletingLastPathComponent())
+
+        #expect(throws: (any Error).self) {
+            try PackageRepository.copyIn(root.appendingPathComponent("picked/gone.mpackage"), to: downloads)
+        }
+        #expect(try FileManager.default.contentsOfDirectory(atPath: downloads.path).isEmpty)
+    }
+
     @Test func aPackageWithNoFileIsNotInTheRepositoryAndTheIndexIsDownloadedAgain() async throws {
         try keep(index(entry("generic_mapper", file: "")))
         await repository.open()

@@ -1,3 +1,4 @@
+import Foundation
 import Observation
 
 /// The engine's package calls, for a refusal to say which was refused
@@ -68,6 +69,14 @@ public final class PackageManager {
     /// and tells the console how it went, and packagesChanged follows if it installed
     public func install(from url: String) {
         engine.runLua("installPackage(\(Self.luaString(url)))")
+    }
+
+    /// What the player typed as a package's web address, without the blanks and line breaks a paste brings, or nil
+    /// unless it starts as Mudlet's Lua installPackage() asks of an address it downloads: anything else it would take
+    /// for a file (Android's UrlDialog)
+    public static func webAddress(_ text: String) -> String? {
+        let address = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        return address.hasPrefix("https://") || address.hasPrefix("http://") ? address : nil
     }
 
     /// Installs the package file at path in place of the installed package name, as desktop's Package Manager
