@@ -102,6 +102,8 @@ struct GameView: View {
                 padFitsOverText: padFitsOverText && !mapInFront,
                 padHeight: $padUnderLine)
         }
+        // For a script's mapper window, wherever the script windows are drawn
+        .environment(\.scriptMapper, game.mapperModel)
         .navigationTitle(Text(verbatim: game.name))
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {

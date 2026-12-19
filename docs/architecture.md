@@ -669,7 +669,10 @@ assertive one's at once.
   with Undo, as Android's snackbar, read out by VoiceOver, going by itself after 10 s but not while VoiceOver runs.
   `AppMapModel` with target `.mapper` is the mapper window's map, which `ScriptMapView` draws wherever it is placed
   (in a corner with its panel on request, as a page of the dock, or under its panel), asking the engine to draw it at
-  the scale shown (`setMapScale`), its rooms laid out in points.
+  the scale shown (`setMapScale`), its rooms laid out in points. `GameSession.mapperModel` is the profile's, fed
+  the engine's mapper frames; the game screen gives it to the script windows as `\.scriptMapper`, and
+  `ScriptMapperWindow` draws it in the space the windows' host gives a window of kind mapper, telling the model the
+  window's size in pixels; none is drawn until the game screen shows that host.
 - `MapDownloadState` and `MapFileRun` are the map's download and its map files for SwiftUI, as `AppMapClient`'s
   download and `MapFileClient` are on Android
   ([architecture.md, "Downloading the map" and "Map files"](https://github.com/Mudlet/android/blob/main/docs/architecture.md#downloading-the-map)):

@@ -100,6 +100,10 @@ final class GameSession: IFrontend {
     /// The profile's own map, which this frontend gives its frames, its offered map's download and its map files
     let mapModel: AppMapModel
 
+    /// The map a script's mapper window shows (a Geyser.Mapper, openMapWidget()'s dock), which this frontend gives the
+    /// engine's mapper frames
+    let mapperModel: AppMapModel
+
     /// The map the game offers, downloaded by itself once in the profile's life, with the game screen's notice of it
     let mapAutoDownload: MapAutoDownloader
 
@@ -117,6 +121,7 @@ final class GameSession: IFrontend {
         self.notifications = notifications
         settings = ProfileSettings(name: name, engine: engine, app: app)
         mapModel = AppMapModel(engine: engine, profile: name)
+        mapperModel = AppMapModel(engine: engine, target: .mapper, profile: name)
         mapAutoDownload = MapAutoDownloader(profile: name, engine: engine, download: mapModel.download)
         playerExits = PlayerExits(
             roomInfo: { [engine] (room: Int) throws(EngineRefusal) -> RoomDetails in try engine.roomInfo(room) },
@@ -446,7 +451,10 @@ final class GameSession: IFrontend {
     func buttonBars(_ bars: [ButtonBar]) {}
     func commands(_ commands: [AddonCommandInfo]) {}
     func keyBindings(_ bindings: [KeyBinding]) { keyBindings = Set(bindings) }
-    func map(_ frame: MapFrame?) { playerExits?.onFrame(.mapper, view: frame?.view) }
+    func map(_ frame: MapFrame?) {
+        mapperModel.onFrame(frame)
+        playerExits?.onFrame(.mapper, view: frame?.view)
+    }
     func appMap(_ frame: MapFrame?) {
         mapModel.onFrame(frame)
         playerExits?.onFrame(.app, view: frame?.view)
