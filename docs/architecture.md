@@ -1043,8 +1043,7 @@ game in the same column, or the list once none is open.
 - A hardware keyboard, from the app's Game menu (`GameCommands`, through `GameScreenActions`): Control+Tab the next
   game and Control+Shift+Tab the previous, none past either end, and Command and a digit the game of that number, as
   `GameShortcuts` has them. They are in the menu rather than on hidden buttons in the title, which UIKit may not take
-  keys from, and the menu lists each only while it has a game to go to. Games… there has no key: desktop's ⌥⌘C for it
-  is left to the game screen's own keys (`GameShortcuts.desktop`).
+  keys from, and the menu lists each only while it has a game to go to. Games… there takes desktop's ⌥⌘C.
 
 ## The input line and the game screen's extras
 
@@ -1275,8 +1274,8 @@ its `IFrontend`, and keeps the passwords the engine does not (`PasswordStore`, i
   history (MudletCore's `HistoryPosition`), newest first, and back to what was being typed. The title holds the game's
   name with its connection's state under it, read as one heading, kept to the bar's height at the largest text sizes
   with a long press showing it large, and switches games ("Several games at once"). Its menu has Reconnect, Disconnect
-  and Games…, and so does the app's Game menu (`GameCommands`), with desktop Mudlet's macOS keys ⌘R and ⌘D
-  (MudletCore's `GameShortcuts`) and the switcher's: a key on an item of the toolbar's menu works only while that menu
+  and Games…, and so does the app's Game menu (`GameCommands`), beside Scripts and Settings, with desktop Mudlet's
+  macOS keys ⌘R, ⌘D, ⌥⌘C, ⌘E and ⌘P (MudletCore's `GameShortcuts`) and the switcher's: a key on an item of the toolbar's menu works only while that menu
   is open. The Game menu's items do nothing while anything is presented over the game screen, its own sheets or the
   history's, a pad's, a launch notice's or the transfers' window's (`CoverProbe`, which asks UIKit as the item runs, as
   UIKit tells no one of a presentation): the keys are then for what is in front.

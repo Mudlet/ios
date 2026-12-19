@@ -69,28 +69,28 @@ struct GameCommands: Commands {
             } label: {
                 Text(.gameReconnect)
             }
-            .keyboardShortcut("r", modifiers: .command)
+            .keyboardShortcut(.game(.reconnect))
             .disabled(shown == nil)
             Button {
                 acting?.game.disconnect()
             } label: {
                 Text(.gameDisconnect)
             }
-            .keyboardShortcut("d", modifiers: .command)
+            .keyboardShortcut(.game(.disconnect))
             .disabled(shown?.game.connectionState.canDisconnect != true)
             Button {
                 acting?.openScripts()
             } label: {
                 Text(.scriptsTitle)
             }
-            .keyboardShortcut("e", modifiers: .command)
+            .keyboardShortcut(.game(.scripts))
             .disabled(shown == nil)
             Button {
                 acting?.openSettings()
             } label: {
                 Text(.settingsTitle)
             }
-            .keyboardShortcut("p", modifiers: .command)
+            .keyboardShortcut(.game(.settings))
             .disabled(shown == nil)
             Divider()
             Button {
@@ -98,7 +98,7 @@ struct GameCommands: Commands {
             } label: {
                 Text(.gamesMenu)
             }
-            .keyboardShortcut("c", modifiers: [.command, .option])
+            .keyboardShortcut(.game(.games))
             .disabled(shown == nil)
             switches
         }
