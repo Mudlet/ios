@@ -165,7 +165,7 @@ public struct LabelReading: Sendable, Hashable {
             } else {
                 read = plain
             }
-            if live || (pictured && !read.isEmpty) || !blank(plain) {
+            if live || ((pictured || !links.isEmpty) && !read.isEmpty) || !blank(plain) {
                 return LabelReading(name: read, links: links)
             }
             return .decoration

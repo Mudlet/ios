@@ -553,7 +553,7 @@ takes 1.1 ms a KB. Android gives no figures for its own.
 
 `LabelReading.of` is what a screen reader is told of a label that is no gauge's, as Android's `ScriptLabel.kt` reads
 it: a button, a progress bar (`LabelInfo.AccessibleValue.percent`), a named or live label, text with images or links,
-or nothing for one of only a colour, white space, or a picture with no tool tip. A picture of its own, an image or a
+or nothing for one of only a colour, white space with no link, or a picture with no tool tip. A picture of its own, an image or a
 movie, is read by its tool tip, as desktop reads a `QLabel` showing one, where Android reads nothing.
 `LiveRegion.announcement` is what a live label's new text announces.
 `LabelInfo.raster` is the image or movie frame shown in place of a label's text, `LabelInfo.fontPx` the size of its

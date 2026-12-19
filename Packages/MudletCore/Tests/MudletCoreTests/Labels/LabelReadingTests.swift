@@ -45,10 +45,14 @@ import Testing
         #expect(LabelInfo.AccessibleValue(value: 5, min: 5, max: 5).percent == 0)
     }
 
-    @Test func aLabelOfOnlyWhiteSpaceIsNoStopUnlessLive() {
+    @Test func aLabelOfOnlyWhiteSpaceIsNoStopUnlessLiveOrALink() {
         #expect(read(LabelInfo(text: " ")) == .decoration)
         #expect(read(LabelInfo(text: "&nbsp;")) == .decoration)
         #expect(read(LabelInfo(text: " ", liveRegion: "polite")) != .decoration, "its next text is heard")
+        #expect(
+            read(LabelInfo(text: #"<a href="send:look">&nbsp;</a>"#))
+                == LabelReading(name: "send:look", links: [RichText.Link("\u{a0}", "send:look")]),
+            "a link stays, to be followed")
     }
 
     @Test func aLabelShowingAPictureOfItsOwnIsReadByItsToolTip() {
