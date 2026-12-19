@@ -18,6 +18,9 @@ final class GameTourUITests: XCTestCase {
         for (index, title) in titles.enumerated() {
             XCTAssertTrue(app.staticTexts[title].waitForExistence(timeout: 30), title)
             try check(app, named: "tour-\(index + 1)")
+            // The first and last steps point at nothing; each between at its control, the navigation bar's too
+            let spotlit = index > 0 && index < titles.count - 1
+            XCTAssertEqual(card(app).identifier, spotlit ? "tourCard.spotlit" : "tourCard", title)
             app.buttons[index == titles.count - 1 ? "Finish" : "Next"].tap()
         }
         XCTAssertTrue(app.staticTexts[titles[titles.count - 1]].waitForNonExistence(timeout: 10))
@@ -107,6 +110,11 @@ final class GameTourUITests: XCTestCase {
     }
 
     @MainActor
+    private func card(_ app: XCUIApplication) -> XCUIElement {
+        app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH 'tourCard'")).firstMatch
+    }
+
+    @MainActor
     private func check(_ app: XCUIApplication, named name: String) throws {
         // A step's card may still be moving into place, and the audit reads what shows through it meanwhile
         sleep(1)
@@ -115,9 +123,9 @@ final class GameTourUITests: XCTestCase {
         screenshot.lifetime = .keepAlways
         add(screenshot)
         // The card alone: the gallery's stand-ins under it are no screen of the app's, and VoiceOver skips them
-        let card = app.descendants(matching: .any)["tourCard"].firstMatch.frame
+        let cardFrame = card(app).frame
         try app.performAccessibilityAudit { issue in
-            let onCard = issue.element.map { card.contains(CGPoint(x: $0.frame.midX, y: $0.frame.midY)) }
+            let onCard = issue.element.map { cardFrame.contains(CGPoint(x: $0.frame.midX, y: $0.frame.midY)) }
             // Text that grows but not without limit is "partially" unsupported, as the first screen's tests leave it;
             // the screenshots at the largest size show it
             let ignored = onCard != true || issue.compactDescription.contains("partially")

@@ -131,8 +131,6 @@ private struct TourCard: View {
 
     // VoiceOver moves to each step's title as it comes, and reads on from there
     @AccessibilityFocusState private var titleFocused: Bool
-    // Back is the arrow that points back the way the text reads
-    @Environment(\.layoutDirection) private var layoutDirection
 
     // Desktop's spotlightMargin
     private static let margin: CGFloat = 6
@@ -160,7 +158,7 @@ private struct TourCard: View {
                     .position(x: around.midX, y: around.midY)
                     .accessibilityHidden(true)
             }
-            card
+            card(spotlit: around != nil)
                 .frame(maxWidth: 560, maxHeight: room(around))
                 .padding()
         }
@@ -169,7 +167,7 @@ private struct TourCard: View {
         }
     }
 
-    private var card: some View {
+    private func card(spotlit: Bool) -> some View {
         ViewThatFits(in: .vertical) {
             content
             ScrollView { content }
@@ -182,7 +180,8 @@ private struct TourCard: View {
         }
         .accessibilityElement(children: .contain)
         .accessibilityLabel(Text(.tourName))
-        .accessibilityIdentifier("tourCard")
+        // Whether a spotlight shows, for the UI tests: VoiceOver reads no identifier, and the spotlight is hidden from it
+        .accessibilityIdentifier(spotlit ? "tourCard.spotlit" : "tourCard")
         .accessibilityAddTraits(.isModal)
     }
 
@@ -216,7 +215,8 @@ private struct TourCard: View {
             } label: {
                 Text(.tourBack)
             }
-            .keyboardShortcut(layoutDirection == .rightToLeft ? .rightArrow : .leftArrow, modifiers: [])
+            // The shortcut's automatic localization mirrors it to the right arrow in a right-to-left layout
+            .keyboardShortcut(.leftArrow, modifiers: [])
         }
         Button {
             if let next = TourStep(rawValue: step.rawValue + 1) { onStep(next) } else { onClose() }
