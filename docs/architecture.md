@@ -750,8 +750,9 @@ game in the same column, or the list once none is open.
   not know as the engine sent it), its unread lines ("99+" past 99) and a bell for `attention`, which VoiceOver hears
   in the row's label rather than from the badges; a row brings its game to the front, its close button closes it,
   asking first while it is connected, and "Open another game" shows the profile list, or says why not at the cap.
-  `.gameSwitcher(isPresented:games:bringToFront:close:openAnother:)` on the title presents it, a popover pointing at
-  the title at regular width and a sheet at compact width (`presentationCompactAdaptation(.sheet)`). From the status
+  RootView presents it with `.gameSwitcher` on the game's column, not on the game screen, which a close of the game in
+  front replaces with the next: a popover pointing at the title at regular width and a sheet at compact width
+  (`presentationCompactAdaptation(.sheet)`), saying over itself why the engine refused a close. From the status
   alone, a game that Mudlet reconnects on its own reads as disconnected between attempts and closes without the
   question; Android's sheet reads the session's dropped and retrying flags as well, which `OpenGame` does not carry
   yet.

@@ -18,13 +18,13 @@ struct GameSwitcherTitle: View {
     @Environment(\.layoutDirection) private var layoutDirection
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var swipe = GameSwipe()
-    /// How far the name has slid, as a share of its width, negative to the left; animated, where `swipe` is not
+    /// How far the name has slid, as a share of the title's width, negative to the left; animated, where `swipe` is not
     @State private var slide: Double
     /// The drag's translation so far, nil between drags
     @State private var dragged: Double?
     /// Whether a finger drags, which the system may take away with no end to the drag, as for its own gestures
     @GestureState private var dragging = false
-    /// The name's width, which a drag's points are a share of
+    /// The title's width, which a drag's points and the names' slide are a share of
     @State private var width = 1.0
 
     /// A drag this fast as the finger lifts is a fling, however short, as on Android
@@ -61,6 +61,13 @@ struct GameSwitcherTitle: View {
                     }
                 }
                 .frame(minWidth: 44, minHeight: 44)
+                // The names slide by the title's width, as GameSwipe measures the drag, and show only inside it
+                .onGeometryChange(for: Double.self) {
+                    Double($0.size.width)
+                } action: {
+                    width = max($0, 1)
+                }
+                .clipped()
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
@@ -130,26 +137,15 @@ struct GameSwitcherTitle: View {
         return Text(verbatim: name)
             .font(.headline)
             .lineLimit(1)
-            // The drag moves the name by its own width, as its offset below does
-            .onGeometryChange(for: Double.self) {
-                Double($0.size.width)
-            } action: {
-                width = max($0, 1)
-            }
-            .visualEffect { [slide] content, proxy in
-                content.offset(x: CGFloat(slide) * proxy.size.width)
-            }
+            .offset(x: CGFloat(slide * width))
             .overlay {
                 if let beside {
                     Text(verbatim: beside)
                         .font(.headline)
                         .lineLimit(1)
-                        .visualEffect { [slide] content, proxy in
-                            content.offset(x: CGFloat(slide < 0 ? slide + 1 : slide - 1) * proxy.size.width)
-                        }
+                        .offset(x: CGFloat((slide < 0 ? slide + 1 : slide - 1) * width))
                 }
             }
-            .clipped()
             .environment(\.layoutDirection, .leftToRight)
     }
 

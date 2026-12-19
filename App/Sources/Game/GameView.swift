@@ -23,7 +23,6 @@ struct GameView: View {
     @Environment(AppEngine.self) private var engine
     @Environment(\.gameNavigation) private var navigation
     @Environment(\.layoutDirection) private var layoutDirection
-    @State private var showingGames = false
 
     var body: some View {
         VStack(spacing: 0) {
@@ -51,12 +50,8 @@ struct GameView: View {
                 GameSwitcherTitle(
                     games: engine.openGames,
                     arrivingFromRight: navigation.arrival?.name == game.name ? navigation.arrival?.fromRight : nil,
-                    showGames: { showingGames = true }, switchTo: navigation.show, onArrived: navigation.arrived
+                    showGames: navigation.showGames, switchTo: navigation.show, onArrived: navigation.arrived
                 )
-                .gameSwitcher(
-                    isPresented: $showingGames, games: engine.openGames,
-                    bringToFront: { _ = navigation.show($0, nil) }, close: close,
-                    openAnother: navigation.showProfiles)
             }
             ToolbarItem(placement: .primaryAction) {
                 Menu {
@@ -99,9 +94,7 @@ struct GameView: View {
                     }
                     .disabled(game.connection == .disconnected)
                     Section {
-                        Button {
-                            showingGames = true
-                        } label: {
+                        Button(action: navigation.showGames) {
                             Label {
                                 Text(.gamesMenu)
                             } icon: {
@@ -144,7 +137,7 @@ struct GameView: View {
                     searching = true
                     searchFocusRequests += 1
                 },
-                games: engine.openGames.names, showGames: { showingGames = true }, switchTo: switchTo)
+                games: engine.openGames.names, showGames: navigation.showGames, switchTo: switchTo)
         )
         .sheet(isPresented: $extrasShown) { GameExtrasSheet(game: game) }
         .onDisappear { game.announcer = nil }
@@ -185,14 +178,6 @@ struct GameView: View {
                 cancel: { game.dismissCertificate() })
         }
         .refusalAlert($refusal)
-    }
-
-    private func close(_ name: String) {
-        do {
-            try engine.close(name)
-        } catch {
-            refusal = String(describing: error)
-        }
     }
 
     /// Brings an open game to the front from the keyboard, its title coming in from the side the swipe would bring it

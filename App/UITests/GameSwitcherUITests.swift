@@ -93,14 +93,14 @@ final class GameSwitcherUITests: UITestCase {
         close.tap()
         XCTAssertTrue(app.buttons["Achaea, Connected"].waitForNonExistence(timeout: 10))
 
-        // The game in front closed: the one to its right takes over
+        // The game in front closed: the one to its right takes over, and the switcher stays
         app.buttons["Close Abandoned Realms"].tap()
         XCTAssertTrue(close.waitForExistence(timeout: 10))
         close.tap()
-        showing(app, "3Kingdoms", place: 1, of: 1)
+        XCTAssertTrue(app.buttons["Abandoned Realms, Connected"].waitForNonExistence(timeout: 10))
+        XCTAssertTrue(sheet.exists)
+        XCTAssertTrue(app.buttons["3Kingdoms, Connected"].isSelected)
 
-        title(app, "3Kingdoms", place: 1, of: 1).tap()
-        XCTAssertTrue(sheet.waitForExistence(timeout: 10))
         app.buttons["Open another game"].tap()
         XCTAssertTrue(app.navigationBars["Profiles"].waitForExistence(timeout: 10))
     }

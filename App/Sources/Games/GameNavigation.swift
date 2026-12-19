@@ -9,6 +9,8 @@ struct GameNavigation {
     var show: (_ name: String, _ fromRight: Bool?) -> Bool = { _, _ in false }
     /// Shows the profile list, to open another game
     var showProfiles: () -> Void = {}
+    /// Shows the game switcher
+    var showGames: () -> Void = {}
     /// The game a swipe or a key last brought, until its title has slid in
     var arrival: GameArrival?
     var arrived: () -> Void = {}

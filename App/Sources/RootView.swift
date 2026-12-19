@@ -13,6 +13,8 @@ struct RootView: View {
     @State private var compactColumn = NavigationSplitViewColumn.sidebar
     @State private var columns = NavigationSplitViewVisibility.automatic
     @State private var arrival: GameArrival?
+    @State private var showingGames = false
+    @State private var closeRefusal: String?
     @Environment(\.scenePhase) private var scenePhase
 
     var body: some View {
@@ -33,23 +35,20 @@ struct RootView: View {
                     }
                 }
             }
+            // Here rather than on the game screen, which a close of the game in front replaces with the next, and the
+            // switcher with it; the top's middle is where the title is
+            .gameSwitcher(
+                isPresented: $showingGames, games: engine.openGames,
+                bringToFront: { _ = show($0, fromRight: nil) }, close: close, openAnother: showProfiles,
+                refusal: $closeRefusal, attachmentAnchor: .point(.top))
         }
         .navigationSplitViewStyle(.prominentDetail)
         .environment(engine)
         .environment(
             \.gameNavigation,
             GameNavigation(
-                show: { name, fromRight in
-                    guard engine.setFront(name) else { return false }
-                    arrival = fromRight.map { GameArrival(name: name, fromRight: $0) }
-                    showGame(name)
-                    return true
-                },
-                showProfiles: {
-                    columns = .all
-                    compactColumn = .sidebar
-                },
-                arrival: arrival, arrived: { arrival = nil })
+                show: show, showProfiles: showProfiles, showGames: { showingGames = true }, arrival: arrival,
+                arrived: { arrival = nil })
         )
         .onChange(of: engine.openGames.front) { _, next in
             follow(next)
@@ -57,6 +56,26 @@ struct RootView: View {
         .onChange(of: scenePhase, initial: true) {
             // Inactive, as under the app switcher, still shows the game, so its lines count as seen
             engine.openGames.appActive = scenePhase != .background
+        }
+    }
+
+    private func show(_ name: String, fromRight: Bool?) -> Bool {
+        guard engine.setFront(name) else { return false }
+        arrival = fromRight.map { GameArrival(name: name, fromRight: $0) }
+        showGame(name)
+        return true
+    }
+
+    private func showProfiles() {
+        columns = .all
+        compactColumn = .sidebar
+    }
+
+    private func close(_ name: String) {
+        do {
+            try engine.close(name)
+        } catch {
+            closeRefusal = String(describing: error)
         }
     }
 
