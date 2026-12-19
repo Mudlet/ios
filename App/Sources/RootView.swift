@@ -19,7 +19,7 @@ struct RootView: View {
 
     var body: some View {
         NavigationSplitView(columnVisibility: $columns, preferredCompactColumn: $compactColumn) {
-            ProfileListView(engine: engine, games: games, front: front, open: showGame)
+            ProfileListView(engine: engine, games: games, front: front, open: { showGame($0) })
         } detail: {
             NavigationStack {
                 if let front, let game = engine.game(front) {
@@ -39,7 +39,7 @@ struct RootView: View {
             // switcher with it; the top's middle is where the title is
             .gameSwitcher(
                 isPresented: $showingGames, games: engine.openGames,
-                bringToFront: { _ = show($0, fromRight: nil) }, close: close, openAnother: showProfiles,
+                bringToFront: { _ = show($0, fromRight: nil) }, close: { close($0) }, openAnother: { showProfiles() },
                 refusal: $closeRefusal, attachmentAnchor: .point(.top))
         }
         .navigationSplitViewStyle(.prominentDetail)
@@ -47,7 +47,8 @@ struct RootView: View {
         .environment(
             \.gameNavigation,
             GameNavigation(
-                show: show, showProfiles: showProfiles, showGames: { showingGames = true }, arrival: arrival,
+                show: { show($0, fromRight: $1) }, showProfiles: { showProfiles() }, showGames: { showingGames = true },
+                arrival: arrival,
                 arrived: { arrival = nil })
         )
         .onChange(of: engine.openGames.front) { _, next in

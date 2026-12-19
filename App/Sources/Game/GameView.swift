@@ -137,7 +137,7 @@ struct GameView: View {
                     searching = true
                     searchFocusRequests += 1
                 },
-                games: engine.openGames.names, showGames: navigation.showGames, switchTo: switchTo)
+                games: engine.openGames.names, showGames: navigation.showGames, switchTo: { switchTo($0) })
         )
         .sheet(isPresented: $extrasShown) { GameExtrasSheet(game: game) }
         .onDisappear { game.announcer = nil }
