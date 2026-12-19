@@ -9,12 +9,14 @@ on:
     paths:
       - Packages/MudletCore/**
       - Engine/tests/fake_telnet.py
+      - .github/scripts/report-failure.sh
       - .github/workflows/core.yml
   pull_request:
     types: [opened, synchronize, reopened, ready_for_review]
     paths:
       - Packages/MudletCore/**
       - Engine/tests/fake_telnet.py
+      - .github/scripts/report-failure.sh
       - .github/workflows/core.yml
   workflow_dispatch:
 

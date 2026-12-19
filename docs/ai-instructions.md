@@ -24,8 +24,8 @@ From the repository's top; `CONTRIBUTING.md` says what to install first. CI runs
   Simulator cannot start it; `kill $(cat /tmp/fake-game.log.pid)` ends it). Needs Xcode on macOS; CI runs it in
   `app.yml`'s test job, on the iPhone the app's tests use, so one macOS runner serves both.
 - Engine scripts' lint, on Linux or a Mac (`pip install shellcheck-py pyflakes`):
-  `shellcheck -x scripts/*.sh && python3 -m pyflakes scripts/*.py scripts/tests/*.py Engine/tests/run_engine_smoke.py
-  Engine/tests/run_engine_restore.py`
+  `shellcheck -x scripts/*.sh && python3 -m pyflakes scripts/*.py scripts/tests/*.py .github/scripts/*.py
+  Engine/tests/run_engine_smoke.py Engine/tests/run_engine_restore.py`
 - The scripts' own tests, on Linux or a Mac with cmake and ninja: `for test in scripts/tests/test_*.py; do python3
   "$test"; done`. CI runs them in `engine.yml`'s lint job.
 - The engine's sources, fetched and checked against their sha256s, on Linux or a Mac:
@@ -50,7 +50,7 @@ From the repository's top; `CONTRIBUTING.md` says what to install first. CI runs
 The app:
 
 ```sh
-App/Scripts/lint.sh                    # swift-format, the strings check and its tests, ShellCheck, actionlint
+App/Scripts/lint.sh                    # swift-format, the strings check and its tests, ShellCheck, actionlint, pyflakes
 xcodegen generate                      # Mudlet.xcodeproj from project.yml, after any change to it or to App/'s files
 xcodebuild build-for-testing -project Mudlet.xcodeproj -scheme Mudlet \
   -destination "generic/platform=iOS Simulator" -derivedDataPath build/DerivedData -jobs 2

@@ -15,6 +15,7 @@ on:
       - scripts/start-fake-game.sh
       - project.yml
       - .swift-format
+      - .github/scripts/report-failure.sh
       - .github/workflows/app.yml
   pull_request:
     types: [opened, synchronize, reopened, ready_for_review]
@@ -25,7 +26,10 @@ on:
       - scripts/start-fake-game.sh
       - project.yml
       - .swift-format
-      - .github/workflows/app.yml
+      # Every workflow and helper, which the lint's actionlint and ShellCheck read: on pull requests alone, where the
+      # macOS jobs do not run, so an edit to another workflow costs the lint and no more
+      - .github/scripts/**
+      - .github/workflows/**
   workflow_dispatch:
 
 # A pull request's newer push cancels its older run; main's runs finish, so the .ipa of a recent main is uploaded even
@@ -69,7 +73,7 @@ jobs:
           App/Scripts/lint.sh 2>&1 | tee lint.log
           status=${PIPESTATUS[0]}
           {
-            echo "### Lint (swift-format from $SWIFT_IMAGE, the strings check, ShellCheck, actionlint)"
+            echo "### Lint (swift-format from $SWIFT_IMAGE, the strings check, ShellCheck, actionlint, pyflakes)"
             if [ "$status" = 0 ]; then echo "No findings."; else echo '```'; cat lint.log; echo '```'; fi
           } >> "$GITHUB_STEP_SUMMARY"
           exit "$status"

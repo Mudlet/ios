@@ -14,6 +14,7 @@ on:
     paths:
       - 'Engine/**'
       - 'scripts/**'
+      - '.github/scripts/newest-iphone.py'
       - '.github/workflows/engine.yml'
   pull_request:
     types: [opened, synchronize, reopened, ready_for_review]
@@ -69,7 +70,7 @@ jobs:
           for f in scripts/*.sh scripts/*.py Engine/tests/run_engine_smoke.py Engine/tests/run_engine_restore.py; do
             [ -x "$f" ] || { echo "::error file=$f::$f is not executable (git update-index --chmod=+x $f)"; exit 1; }
           done
-          python3 -m pyflakes scripts/*.py scripts/tests/*.py Engine/tests/run_engine_smoke.py \
+          python3 -m pyflakes scripts/*.py scripts/tests/*.py .github/scripts/*.py Engine/tests/run_engine_smoke.py \
             Engine/tests/run_engine_restore.py
       - name: The scripts' tests
         run: for test in scripts/tests/test_*.py; do python3 "$test"; done
