@@ -57,6 +57,8 @@ final class ScreensUITests: UITestCase {
         XCTAssertTrue(field.waitForExistence(timeout: 30))
         field.tap()
         field.typeText("look\n")
+        // Sent, not merely left on the line
+        XCTAssertTrue(app.staticTexts["The Square"].waitForExistence(timeout: 10))
         let kept = XCTNSPredicateExpectation(predicate: NSPredicate(format: "value == %@", "look"), object: field)
         XCTAssertEqual(
             XCTWaiter().wait(for: [kept], timeout: 5), .completed, "the field holds \(field.value ?? "nothing")")
