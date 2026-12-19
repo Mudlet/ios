@@ -679,3 +679,13 @@ ported from Android's `data/ProfileArchive.kt` and `data/ProfileFolderCopy.kt`:
   connection details and the `Host` settings of the newest save, written as the copy's only save. Foundation's
   `XMLParser` does not keep an element's attributes in order, so that save has them by name, where desktop keeps
   the order they were in.
+
+## Help, reports and updates
+
+`App/Sources/Support` holds the screens "Help and about" opens, as Android's `ui/about`, `ui/report` and
+`ui/selftest`:
+
+- `SelfTestView`, in debug builds only, is Android's `SelfTestScreen` over MudletCore's `SelfTest`: host, port and
+  TLS, Connect and Disconnect, the game's text, a command line where `lua ` runs Lua, and behind "Show debug" the
+  engine's and the profile's statuses and a button that crashes the app, to try the crash notice. It is given the
+  engine's `IEngineControl` and the `Self-test` profile's session.
