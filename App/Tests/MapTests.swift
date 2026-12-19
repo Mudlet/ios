@@ -169,4 +169,33 @@ struct MapTests {
     @Test func theMapButtonIsReadAsMap() {
         #expect(String(localized: .appMapShow) == "Map")
     }
+
+    @Test func aFoundRoomsPlaceSaysHowFarItIs() {
+        #expect(
+            String(localized: .roomPlaceSteps("Castle", 12, String(localized: RoomCard.distance(steps: 3))))
+                == "Castle · room 12 · 3 steps away")
+        #expect(String(localized: RoomCard.distance(steps: -1)) == String(localized: .roomNoWay))
+    }
+
+    @MainActor @Test func aWalkTheEngineRefusesSaysSo() {
+        let engine = FakeEngine()
+        engine.map = FakeMapSession()
+        let model = AppMapModel(engine: engine)
+        #expect(!model.walk(999_999))
+        #expect(model.walks == 0)
+        #expect(model.refusal != nil)
+    }
+
+    @MainActor @Test func aWalkTheEngineTakesTicksAndClearsTheRefusal() {
+        let engine = FakeEngine()
+        let session = FakeMapSession()
+        engine.map = session
+        let model = AppMapModel(engine: engine)
+        model.refusal = "earlier"
+        // Room 2 is a step from the demo map's player, in room 1
+        #expect(model.walk(2, name: "Throne Room"))
+        #expect(model.walks == 1)
+        #expect(model.refusal == nil)
+        #expect(session.walks == [2])
+    }
 }

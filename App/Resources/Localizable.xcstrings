@@ -4255,6 +4255,18 @@
         }
       }
     },
+    "mapSearchAllAreas" : {
+      "comment" : "The map search's filter that shows the rooms found in every area",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "All areas"
+          }
+        }
+      }
+    },
     "mapSearchClose" : {
       "comment" : "Closes the list of rooms the map's search found",
       "extractionState" : "manual",
@@ -4303,6 +4315,18 @@
         }
       }
     },
+    "mapSearchMoreHint" : {
+      "comment" : "Under the map search's results when more rooms match than it lists, as it lists only so many",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "More rooms match than are shown: try more of the name"
+          }
+        }
+      }
+    },
     "mapSearchNone" : {
       "comment" : "The heading of the map search's results when no room matched; the argument is what was searched for",
       "extractionState" : "manual",
@@ -4335,6 +4359,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Viewing"
+          }
+        }
+      }
+    },
+    "mapWalkTo" : {
+      "comment" : "Walks the player's character to a room the map search found; the argument is the room's name",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Walk to %@"
           }
         }
       }
@@ -6669,6 +6705,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%1$@ · room %2$lld"
+          }
+        }
+      }
+    },
+    "roomPlaceSteps" : {
+      "comment" : "Under a room's name in the map search's results: its area's name, its number, and how far it is, as a whole phrase such as “3 steps away” or “Here”",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ · room %2$lld · %3$@"
           }
         }
       }

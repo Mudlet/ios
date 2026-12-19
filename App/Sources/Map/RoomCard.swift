@@ -93,10 +93,13 @@ struct RoomCard: View {
         }
     }
 
-    private var distance: LocalizedStringResource {
-        if room.steps == 0 { return .roomHere }
-        if room.steps < 0 { return .roomNoWay }
-        return .roomSteps(room.steps)
+    private var distance: LocalizedStringResource { Self.distance(steps: room.steps) }
+
+    /// How far a room is: here, no way there, or its steps
+    nonisolated static func distance(steps: Int) -> LocalizedStringResource {
+        if steps == 0 { return .roomHere }
+        if steps < 0 { return .roomNoWay }
+        return .roomSteps(steps)
     }
 
     private func exitLabel(_ exit: RoomExitInfo) -> LocalizedStringResource {
