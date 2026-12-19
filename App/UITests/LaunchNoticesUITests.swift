@@ -36,6 +36,18 @@ final class LaunchNoticesUITests: XCTestCase {
     }
 
     @MainActor
+    func testReportOpensReportAProblem() throws {
+        let app = launch(lastRun: "front", largest: false)
+        let alert = app.alerts["Mudlet crashed"]
+        XCTAssertTrue(alert.waitForExistence(timeout: 30))
+        alert.buttons["Report"].tap()
+        let report = app.navigationBars["Report a problem"]
+        XCTAssertTrue(report.waitForExistence(timeout: 10))
+        report.buttons["Close"].tap()
+        XCTAssertTrue(report.waitForNonExistence(timeout: 10))
+    }
+
+    @MainActor
     func testACrashOfferInDoubleLengthStringsAndRightToLeft() throws {
         let app = launch(
             lastRun: "front",

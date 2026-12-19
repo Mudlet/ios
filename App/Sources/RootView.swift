@@ -48,6 +48,7 @@ struct RootView: View {
         }
         .navigationSplitViewStyle(.prominentDetail)
         .environment(engine)
+        .crashReport(engine: engine)
         .environment(
             \.gameNavigation,
             GameNavigation(
