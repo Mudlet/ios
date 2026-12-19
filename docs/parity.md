@@ -23,13 +23,13 @@ logic is merged and the screen is in a pull request, the line says both.
 | Start screen: open games, then profiles, last used first, with Connect and Edit | `ui/profiles/ProfileListScreen.kt` | merged (`App/Sources/Profiles/ProfileListView.swift`), beside the game on an iPad (#76), its profiles in the engine's order; the open games at the top, with their state and badges and a Close that asks first while connected, #218; last used first, as the engine keeps them in `profile-order.json` (`Engine/host/ProfileStore.cpp`, as Android's) |
 | More games: Mudlet's listed games, a tap connects, hidden by a swipe and shown again | `ui/profiles/DefaultGames.kt`, `HiddenGames.kt` | merged (`App/Sources/Profiles/ListedGames.swift`, `ListedGameDetail.swift`, `HiddenGames.swift`); Undo after hiding, Connect in a game's details, and "the game stays in the list" after its profile is deleted, #218 |
 | Profile editor: host, port, TLS, encoding, auto-login, proxy | `ui/profiles/ProfileEditor.kt` | merged (`App/Sources/Profiles/ProfileEditor.swift`, `Core/Profiles/PasswordStore.swift`, `Core/Game/ServerEncodings.swift`); a proxy while open, and Open offline, merged (`App/Sources/Profiles/ProxyForm.swift`, `ProfileEditor.swift`) |
-| Copy a profile, or its settings only | `ui/profiles/ProfileCopy.kt`, `data/ProfileFolderCopy.kt` | logic merged (`Core/Profiles/ProfileFolderCopy.swift`); screen PR #98 |
-| Export and import a profile as desktop's .zip, with a preview | `ui/profiles/ProfileExport.kt`, `ProfileImport.kt`, `data/ProfileArchive.kt` | logic merged (`Core/Profiles/ProfileArchive.swift`); screens PR #98 |
-| A profile's .zip dropped on the profile list | `ui/profiles/ProfileFileDrop.kt` | this PR (`App/Sources/Transfer/ProfileFileDrop.swift`, `ProfileTransfers.dropped`) |
+| Copy a profile, or its settings only | `ui/profiles/ProfileCopy.kt`, `data/ProfileFolderCopy.kt` | logic merged (`Core/Profiles/ProfileFolderCopy.swift`); screen merged (#98, `App/Sources/Transfer/ProfileCopySection.swift`) |
+| Export and import a profile as desktop's .zip, with a preview | `ui/profiles/ProfileExport.kt`, `ProfileImport.kt`, `data/ProfileArchive.kt` | logic merged (`Core/Profiles/ProfileArchive.swift`); screens merged (#98, `App/Sources/Transfer/ProfileExportSection.swift`, `ProfileImport.swift`) |
+| A profile's .zip dropped on the profile list | `ui/profiles/ProfileFileDrop.kt` | merged (#236, `App/Sources/Transfer/ProfileFileDrop.swift`, `ProfileTransfers.dropped`) |
 | Delete a profile | `ui/profiles/ProfileEditor.kt` | merged (`App/Sources/Profiles/ProfileEditor.swift`) |
 | Profile editor: a warning under the password that it goes unencrypted while TLS is off | `ui/profiles/ProfileEditor.kt` | merged (#200) |
 | Profile editor: Close game, where deleting needs the game closed, asking first while it is connected or connecting | `ui/profiles/ProfileEditor.kt`, `ui/game/CloseGame.kt` | merged (#200) |
-| telnet:// and telnets:// links from other apps | `ui/profiles/TelnetLink.kt`, `GameLinkPrompt.kt` | logic merged (`Core/Profiles/TelnetLink.swift`), a host's ß, ς, joiners and "_" read as desktop's Qt reads them, not as Android does (`docs/architecture.md`, "Telnet links"); opened from other apps PR #98 |
+| telnet:// and telnets:// links from other apps | `ui/profiles/TelnetLink.kt`, `GameLinkPrompt.kt` | logic merged (`Core/Profiles/TelnetLink.swift`), a host's ß, ς, joiners and "_" read as desktop's Qt reads them, not as Android does (`docs/architecture.md`, "Telnet links"); opened from other apps merged (#98, `App/Sources/Transfer/GameLinkPrompt.swift`, `ProfileTransfers.opened`) |
 | A profile's logs: view, share, delete | `ui/profiles/ProfileLogs.kt`, `data/LogFiles.kt` | names merged (`Core/Game/LogNaming.swift`); files merged (`Core/Input/LogFiles.swift`); the list merged in Game options (#52), and in the profile editor, with delete, which Android lacks (#212, `App/Sources/GameExtras/LogList.swift`) |
 
 ## Connection
@@ -145,11 +145,11 @@ logic is merged and the screen is in a pull request, the line says both.
 
 | Feature | Android | iOS |
 |---|---|---|
-| Staying connected away from the screen | `:engine-service` `EngineService.kt` | logic merged (`Core/Profiles/AwayFromScreen.swift`); the app's part PR #85 |
+| Staying connected away from the screen | `:engine-service` `EngineService.kt` | logic merged (`Core/Profiles/AwayFromScreen.swift`); the app's part merged (#85, `App/Sources/Background/BackgroundSession.swift`, `BackgroundTime.swift`) |
 | "New game text" and tells notifications | `:engine-service` `EngineNotifications.kt` | merged (#187, `Core/Profiles/GameNotices.swift`, `App/Sources/Notifications`): tells, each game's new text while away, a tap opening the game |
 | Asking to notify, explained first | `ui/MainActivity.kt` (`NotificationsExplanation`) | merged (#187), as the app starts; iOS asks only once, so not again after a refusal as Android may |
 | Notice that the system stopped the engine | `ui/EngineStopped.kt` | merged (#72), with how the last run ended (`Core/Game/AppRuns.swift`), without Android's Battery settings, which iOS has nothing like |
-| Offer to report a problem after a crash | `ui/EngineCrash.kt` | merged (#72), to a new issue on GitHub; PR #226 opens Report a problem instead (`App/Sources/Support/CrashReport.swift`) |
+| Offer to report a problem after a crash | `ui/EngineCrash.kt` | merged (#72); the offer's Report opens Report a problem, as Android's (#226, `App/Sources/Support/CrashReport.swift`) |
 
 ## Accessibility and first steps
 
@@ -160,7 +160,7 @@ logic is merged and the screen is in a pull request, the line says both.
 | A new connection state, and the game after a switch, said by the screen reader | `ui/game/GameScreen.kt` | merged (`App/Sources/Game/GameView.swift`, `App/Sources/Games/GameSwitcherText.swift`) |
 | "New activity in" a game behind that asks for the player, said by the screen reader | `ui/ProfileSession.kt` | merged (`App/Sources/Game/GameSession.swift`) |
 | The game title's Reconnect and Disconnect for the screen reader | `ui/game/GameTitle.kt` | merged (`App/Sources/Games/GameSwitcherTitle.swift`) |
-| First game's tour | `ui/game/GameTour.kt` | PR #74, the game screen to mark its controls and Help and about to take it again |
+| First game's tour | `ui/game/GameTour.kt` | built (#74, `App/Sources/Notices/GameTour.swift`), seen only in the debug notices gallery; the game screen to show it and mark its controls, and Help and about to take it again, missing |
 | Feature callouts, shown once | `ui/FeatureCallout.kt` | rules merged (`Core/Game/CalloutRules.swift`); callouts built, not reachable (`App/Sources/Notices/FeatureCallouts.swift`), the game's name to wear one in the game screen |
 
 ## Help, about, reports and updates
@@ -172,8 +172,8 @@ logic is merged and the screen is in a pull request, the line says both.
 | Changelog | `ui/about/ChangelogScreen.kt` | parser merged (`Core/About/ReleaseNotes.swift`); screen merged (`App/Sources/Support/ChangelogView.swift`), in Help and about |
 | Report a problem, its secrets redacted | `ui/report/ReportProblemScreen.kt` | report merged (`Core/About/ProblemReport.swift`); screen merged (`App/Sources/Support/ReportProblemView.swift`), in Help and about |
 | Test build updates | `ui/about/UpdateCheck.kt`, `update/PtbUpdates.kt` | check merged (`Core/About/PtbUpdateCheck.swift`); where updates come from merged (`App/Sources/Support/UpdatesSection.swift`), in Help and about |
-| Self-test | `ui/selftest/SelfTestScreen.kt` | logic merged (`Core/About/SelfTest.swift`); screen built, debug builds only, not reachable (`App/Sources/Support/SelfTestView.swift`); opened from the profile list PR #152 |
-| Backup and moving to a new phone | `data/MudletBackupAgent.kt` | logic merged (`Core/Profiles/BackupScope.swift`, #100); the app's part PR #101 |
+| Self-test | `ui/selftest/SelfTestScreen.kt` | logic merged (`Core/About/SelfTest.swift`); screen merged, debug builds only, opened from the profile list (#152, `App/Sources/Support/SelfTestView.swift`) |
+| Backup and moving to a new phone | `data/MudletBackupAgent.kt` | logic merged (`Core/Profiles/BackupScope.swift`, #100); the app's part merged (#101, `App/Sources/Transfer/AppBackup.swift`), marking again after each save away from the screen (#234) |
 
 ## Gaps with desktop, the same on Android
 
