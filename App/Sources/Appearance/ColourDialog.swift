@@ -86,14 +86,11 @@ struct ColourDialog: View {
                 }
                 ToolbarItem(placement: .confirmationAction) {
                     // OK takes only a whole colour, never the last one picked while the typed name is not one
-                    Button {
-                        onPick(rgb)
-                        dismiss()
-                    } label: {
+                    Button(action: pick) {
                         Text(.colourDialogOk)
                     }
                     .keyboardShortcut(.defaultAction)
-                    .disabled(parseColourName(typed) == nil)
+                    .disabled(!typedIsWhole)
                 }
             }
         }
@@ -122,16 +119,15 @@ struct ColourDialog: View {
             .submitLabel(.done)
             .onSubmit {
                 // The field takes Return before OK's default action can, so it does OK's work here
-                if parseColourName(typed) != nil {
-                    onPick(rgb)
-                    dismiss()
+                if typedIsWhole {
+                    pick()
                 } else {
                     // Return ends the field's editing after onSubmit, which still finds it focused, so the focus is
                     // asked back on the next turn: a colour not yet whole is still being typed
                     Task { @MainActor in typing = true }
                 }
             }
-            if parseColourName(typed) == nil {
+            if !typedIsWhole {
                 Label {
                     Text(.colourDialogNameRefused)
                 } icon: {
@@ -140,6 +136,13 @@ struct ColourDialog: View {
                 .font(.footnote)
             }
         }
+    }
+
+    private var typedIsWhole: Bool { parseColourName(typed) != nil }
+
+    private func pick() {
+        onPick(rgb)
+        dismiss()
     }
 
     private func take(_ colour: Int) {
@@ -383,17 +386,20 @@ private struct HueBar: View {
         .accessibilityValue(Text(.colourDialogHueValue(Int(hsb.hue.rounded()))))
         .accessibilityAdjustableAction { adjustment in
             switch adjustment {
-            case .increment: onHue(min(hsb.hue + Self.step, 360))
-            case .decrement: onHue(max(hsb.hue - Self.step, 0))
+            case .increment: stepHue(up: true)
+            case .decrement: stepHue(up: false)
             @unknown default: break
             }
         }
         .focusable()
         .onKeyPress(keys: [.leftArrow, .rightArrow]) { press in
-            let up = (press.key == .rightArrow) != rtl
-            onHue(up ? min(hsb.hue + Self.step, 360) : max(hsb.hue - Self.step, 0))
+            stepHue(up: (press.key == .rightArrow) != rtl)
             return .handled
         }
+    }
+
+    private func stepHue(up: Bool) {
+        onHue(up ? min(hsb.hue + Self.step, 360) : max(hsb.hue - Self.step, 0))
     }
 }
 
