@@ -217,11 +217,59 @@ import Testing
         #expect(away.phaseChanged(to: .active, connected: []) == [.appState(active: true, minimized: false)])
     }
 
+    // Refused as it leaves, before the leaving's own save: that is the save, and none is asked or waited for twice
+    @Test func aRefusalOnLeavingAsksForNoSecondSave() {
+        _ = away.phaseChanged(to: .background, connected: ["Achaea"])
+        #expect(away.timeRefused(connected: ["Achaea"], saveFollows: true) == [.warnOfSuspension(games: ["Achaea"])])
+        _ = away.saveFinished(connected: ["Achaea"])
+        _ = away.saveFinished(connected: ["Achaea"])
+        #expect(away.savesOwed == 0)
+        _ = away.phaseChanged(to: .active, connected: ["Achaea"])
+        _ = away.phaseChanged(to: .background, connected: [])
+        #expect(away.saveFinished(connected: []).isEmpty)
+        #expect(away.saveFinished(connected: []) == [.giveBackTime])
+    }
+
+    // An engine started in the background is told the app's state after the ask, which saves as leaving's does
+    @Test func aRefusalAsAnEngineStartsInTheBackgroundAsksForNoSecondSave() throws {
+        _ = away.engineStopped(connected: [])
+        _ = away.phaseChanged(to: .background, connected: [])
+        let steps = away.engineStarted()
+        let rest = try #require(steps.firstIndex(of: .askForTime)).advanced(by: 1)
+        #expect(AwayFromScreen.saveFollows(steps[rest...]))
+        #expect(away.timeRefused(connected: [], saveFollows: true).isEmpty)
+        #expect(away.savesOwed == 1)
+    }
+
+    @Test func onlyASaveOrLeavingTheFrontIsASaveFollowing() {
+        #expect(AwayFromScreen.saveFollows([.save]))
+        #expect(AwayFromScreen.saveFollows([.appState(active: false, minimized: true)]))
+        #expect(AwayFromScreen.saveFollows([.appState(active: false, minimized: false)]))
+        #expect(!AwayFromScreen.saveFollows([]))
+        #expect(!AwayFromScreen.saveFollows([.appState(active: true, minimized: false), .giveBackTime]))
+        #expect(!AwayFromScreen.saveFollows([.warnOfSuspension(games: ["Achaea"])]))
+    }
+
+    // The engine answers in order, so a save still owed as the app comes back is answered before the next leaving's
+    @Test func aSaveOwedOnComingBackIsAnsweredBeforeTheNextLeavings() {
+        _ = away.phaseChanged(to: .background, connected: [])
+        _ = away.saveFinished(connected: [])
+        _ = away.phaseChanged(to: .active, connected: [])
+        #expect(away.savesOwed == 1)
+        _ = away.phaseChanged(to: .background, connected: [])
+        #expect(away.savesOwed == 3)
+        #expect(away.saveFinished(connected: []).isEmpty)
+        #expect(away.saveFinished(connected: []).isEmpty)
+        #expect(away.saveFinished(connected: []) == [.giveBackTime])
+        #expect(away.savesOwed == 0)
+    }
+
     @Test func aRefusedTimeWarnsOnceAndIsAskedForAgainAsTheGamesChange() {
         _ = away.phaseChanged(to: .background, connected: ["Achaea"])
-        #expect(away.timeRefused(connected: ["Achaea"]) == [.save, .warnOfSuspension(games: ["Achaea"])])
+        #expect(
+            away.timeRefused(connected: ["Achaea"], saveFollows: false) == [.save, .warnOfSuspension(games: ["Achaea"])])
         #expect(away.connectionsChanged(connected: ["Achaea", "Aardwolf"]) == [.askForTime])
-        #expect(away.timeRefused(connected: ["Achaea", "Aardwolf"]) == [.save])
+        #expect(away.timeRefused(connected: ["Achaea", "Aardwolf"], saveFollows: false) == [.save])
         #expect(away.phaseChanged(to: .active, connected: ["Achaea"]) == [.appState(active: true, minimized: false)])
     }
 }

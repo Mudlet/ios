@@ -30,8 +30,11 @@ public final class AwayFromScreen {
     private var warned = false
     /// The engine's saves asked for, by `save` or by leaving the front, not yet answered. The engine answers each with
     /// one status `save`, in the order asked, so at zero the last save asked for has ended. It counts on these steps
-    /// being the only ones to save or set the app's state.
-    private var unanswered = 0
+    /// being the only ones to save or set the app's state. It outlives a return to the front: as the answers come in
+    /// order, a later leaving's save is answered only after these, and one never answered, behind a load that never
+    /// ends or a profile stuck stopping (`IEngineControl.save`), holds back every answer after it, so the time is then
+    /// kept until it runs out. The app logs it as the time runs out.
+    public private(set) var savesOwed = 0
     private var engineRunning = true
 
     /// Assumes a running engine and the app in front, as both start
@@ -51,11 +54,10 @@ public final class AwayFromScreen {
         case .inactive:
             return [.appState(active: false, minimized: false)]
         case .background:
-            // The `.save` both returns below carry, counted if an engine runs
-            asked()
-            guard engineRunning || !connected.isEmpty else {
+            if !engineRunning && connected.isEmpty {
                 return [.appState(active: false, minimized: true), .save] + giveBack()
             }
+            asked()
             // The time covers the save too, which iOS could otherwise cut off a few seconds in
             return [.appState(active: false, minimized: true)] + askForTime() + [.save]
         }
@@ -65,9 +67,16 @@ public final class AwayFromScreen {
     /// have changed something since, and the player told once a leaving. The time is given back now; time a game asks
     /// for later while away is kept until this save is answered too.
     public func timeRunningOut(connected: [String]) -> [Step] {
+        runningOut(connected: connected, save: true)
+    }
+
+    private func runningOut(connected: [String], save: Bool) -> [Step] {
         guard phase == .background else { return giveBack() }
-        asked()
-        var steps: [Step] = [.save]
+        var steps: [Step] = []
+        if save {
+            asked()
+            steps.append(.save)
+        }
         if !connected.isEmpty && !warned {
             warned = true
             steps.append(.warnOfSuspension(games: connected))
@@ -85,16 +94,29 @@ public final class AwayFromScreen {
 
     /// iOS refused the time `askForTime` asked for, as when the app has used up its background time, with `connected`
     /// the games connected now: iOS suspends the app soon, so it is taken as the time running out, and asked for again
-    /// as the games connected change while away.
-    public func timeRefused(connected: [String]) -> [Step] {
+    /// as the games connected change while away. With `saveFollows`, a save among the steps not yet taken follows the
+    /// ask, as leaving's does: that one is the save, and no second is asked for or waited for.
+    public func timeRefused(connected: [String], saveFollows: Bool = false) -> [Step] {
         hasTime = false
-        return timeRunningOut(connected: connected)
+        return runningOut(connected: connected, save: !saveFollows)
+    }
+
+    /// Whether `rest`, the steps after an `.askForTime` iOS refused, save: a `.save`, as leaving's, or an `.appState`
+    /// away from the front, which follows the ask only for an engine started away, and saves as a new engine starts as
+    /// if in front (`engineStarted`). For `timeRefused`'s `saveFollows`.
+    public static func saveFollows(_ rest: some Sequence<Step>) -> Bool {
+        rest.contains {
+            switch $0 {
+            case .save, .appState(active: false, _): true
+            default: false
+            }
+        }
     }
 
     /// The engine's status `save` said a save ended, saved or not, with `connected` the games connected now: once it
     /// answers the last save asked for, the time kept for it is given back unless a game needs it.
     public func saveFinished(connected: [String]) -> [Step] {
-        unanswered = max(unanswered - 1, 0)
+        savesOwed = max(savesOwed - 1, 0)
         return giveBackIfIdle(connected: connected)
     }
 
@@ -102,7 +124,7 @@ public final class AwayFromScreen {
     /// unless a game needs it, and none is waited for until `engineStarted`.
     public func engineStopped(connected: [String]) -> [Step] {
         engineRunning = false
-        unanswered = 0
+        savesOwed = 0
         return giveBackIfIdle(connected: connected)
     }
 
@@ -119,12 +141,13 @@ public final class AwayFromScreen {
             return [.appState(active: false, minimized: false)]
         case .background:
             asked()
+            // Before setAppState, as it saves
             return askForTime() + [.appState(active: false, minimized: true)]
         }
     }
 
     private func asked() {
-        if engineRunning { unanswered += 1 }
+        if engineRunning { savesOwed += 1 }
     }
 
     private func askForTime() -> [Step] {
@@ -135,7 +158,7 @@ public final class AwayFromScreen {
 
     /// Away with no game connected and no save waited for
     private func giveBackIfIdle(connected: [String]) -> [Step] {
-        guard phase == .background, connected.isEmpty, unanswered == 0 else { return [] }
+        guard phase == .background, connected.isEmpty, savesOwed == 0 else { return [] }
         return giveBack()
     }
 
