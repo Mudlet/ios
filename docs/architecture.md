@@ -669,7 +669,8 @@ what VoiceOver is saying. Each label is drawn from its own `LabelInfo` (and a ga
 an `Equatable` view, so that a change to another label parses and decodes nothing of it again; while an image it
 asked for is missing (`ScriptWindowsSession.retryImages(for:)`), it alone draws again as the windows change, to ask
 for it, as a `QLabel` asks for a missing image each time it paints, in each of an iPad's windows that shows it: which
-labels draw again is decided as the windows change, not as one copy draws.
+labels draw again is decided as the windows change, not as one copy draws, and a copy not drawn at that change draws
+again at a later one, though another copy has found the image since.
 
 ## Maps and button bars
 

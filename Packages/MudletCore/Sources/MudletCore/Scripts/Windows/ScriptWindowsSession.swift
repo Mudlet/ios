@@ -42,21 +42,23 @@ public final class ScriptWindowsSession {
     public var openWeb: (URL) -> Void = { _ in }
 
     // The images the engine had none of, by the label that asked and the change of the windows it asked at; the
-    // change each label last drew at; and the labels whose last drawing missed one, decided at each change and not as
-    // a label draws: one session draws a label in each of an iPad's windows, and each copy must be told the same
+    // change each label last drew at; and the last change at which each label was to draw again for one, decided at
+    // each change and not as a label draws: one session draws a label in each of an iPad's windows, and each copy must
+    // be told the same. It never goes back to nil: a copy not drawn at that change also drew without the image, and
+    // must see a change once another copy has found it
     @ObservationIgnored private var missing: [String: (since: Int, keys: Set<ImageKey>)] = [:]
     @ObservationIgnored private var drawnAt: [String: Int] = [:]
-    @ObservationIgnored private var retrying: Set<String> = []
+    @ObservationIgnored private var retriedAt: [String: Int] = [:]
     private var windowsChanges = 0
 
-    /// Asked as the label draws: since the last change of the windows, when an image the label asked for as it last
-    /// drew was missing, a number that changes with each change, so that the label, drawn from its own info alone,
-    /// draws again and asks for it once more, as a QLabel asks for a missing image each time it paints; else nil. The
-    /// same for every copy of the label until the next change; it notes the change the label drew at, so that one
-    /// that no longer asks for an image it missed is not drawn again for it
+    /// Asked as the label draws: the last change of the windows at which an image the label asked for as it last drew
+    /// was missing, which differs from what a copy drawn before it was given, so that the label, drawn from its own
+    /// info alone, draws again and asks for it once more, as a QLabel asks for a missing image each time it paints;
+    /// nil if it never missed one. The same for every copy of the label until such a change; it notes the change the
+    /// label drew at, so that one that no longer asks for an image it missed is not drawn again for it
     public func retryImages(for label: String) -> Int? {
         drawnAt[label] = windowsChanges
-        return retrying.contains(label) ? windowsChanges : nil
+        return retriedAt[label]
     }
 
     /// The most images kept, the oldest let go first; one let go is asked for again when a label shows it
@@ -88,9 +90,12 @@ public final class ScriptWindowsSession {
         let names = Set(windows.map(\.name))
         missing = missing.filter { names.contains($0.key) }
         drawnAt = drawnAt.filter { names.contains($0.key) }
+        retriedAt = retriedAt.filter { names.contains($0.key) }
         // A label not drawn since it missed one is still to ask: the windows can change more than once before
         // SwiftUI draws it again
-        retrying = Set(missing.filter { $0.value.since >= drawnAt[$0.key, default: -1] }.keys)
+        for (name, missed) in missing where missed.since >= drawnAt[name, default: -1] {
+            retriedAt[name] = windowsChanges
+        }
         let consoles = Set(windows.filter { $0.console != nil }.map(\.name))
         texts = texts.filter { consoles.contains($0.key) }
         typing = typing.filter { state.textBoxes[$0.key] != nil }
