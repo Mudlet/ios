@@ -153,6 +153,20 @@ import Testing
         #expect(exits.exits == nil)
     }
 
+    @Test func aPadShownAsksOnceTheEngineHasReturnedToo() {
+        let engine = Engine()
+        engine.rooms[7] = room(7, "n")
+        var waiting: [@MainActor () -> Void] = []
+        let exits = exits(engine, later: { waiting.append($0) })
+        exits.onFrame(.app, view: view(player: 7))
+        exits.watch(true)
+        exits.roomEdited(room(9))
+        #expect(engine.asked.isEmpty)
+        waiting.forEach { $0() }
+        #expect(engine.asked == [7], "one ask for the watch and the edit")
+        #expect(exits.exits == [.north])
+    }
+
     @Test func anEditOfAnotherRoomAsksForThePlayersAgain() {
         // A two-way exit made or taken away from room 8 changes room 7's too, which the edit's answer does not give
         let engine = Engine()

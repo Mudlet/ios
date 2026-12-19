@@ -53,7 +53,7 @@ public final class PlayerExits {
         if details.id == room { change(Self.ways(details)) } else { askLater() }
     }
 
-    // Once for all that come before it is asked, of the room the player is in then
+    // One ask, through later, for every frame, edit and watch until it runs, of the room the player is in then
     private func askLater() {
         if asking { return }
         asking = true
