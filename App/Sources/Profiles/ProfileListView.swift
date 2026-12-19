@@ -373,8 +373,13 @@ struct ProfileListView: View {
     /// connects it.
     private func add(_ game: ListedGame) {
         // A folder the engine has not listed yet, as an import's, which a save would write over
-        if let taken = ProfileArchive.taken(transfers.takenNames(), game.name) {
-            refusal = String(localized: .profileNameTaken(taken))
+        do {
+            if let taken = ProfileArchive.taken(try transfers.takenNames(), game.name) {
+                refusal = String(localized: .profileNameTaken(taken))
+                return
+            }
+        } catch {
+            refusal = String(describing: error)
             return
         }
         // Its passwords are none, never one an earlier profile of the game's name left behind

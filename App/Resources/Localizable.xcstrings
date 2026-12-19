@@ -9769,6 +9769,18 @@
         }
       }
     },
+    "profileCopiedSettingsUnreadablePasswordNotCopied" : {
+      "comment" : "Said once a copy of the settings is made without them and without its password; %@ is the new profile's name",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Copied as %@. Only its connection details were copied: the profile's saved settings could not be read. Its password could not be copied either: type it in again in the new profile's editor."
+          }
+        }
+      }
+    },
     "profileCopy" : {
       "comment" : "The button that copies a profile with all it holds, and the copy sheet's button that makes the copy",
       "extractionState" : "manual",

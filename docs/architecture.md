@@ -1194,10 +1194,14 @@ shows, as the engine is the app's.
   writing its profile. Until the live engine is there, the fake engine keeps its profiles in memory, with no folders to
   copy or export. An import, and a game a link adds, forget any password a profile of the same name left in the
   Keychain, as a copy does, before its folder is in place, and refuse when that fails.
-- What other apps open with Mudlet (`ProfileTransfersModifier`, on the root view): `project.yml` registers the `telnet`
-  and `telnets` schemes and `.zip` files (`public.zip-archive`, as an alternate handler). A `.zip`, shared or opened
-  from Files or Mail, is moved out of `Documents/Inbox`, which backups would take (`AppFiles.adopt`), read through with
-  the import's checks, writing nothing, and offered for its name in the import's sheet. A link goes as desktop's
+- What other apps open with Mudlet (`ProfileTransfers.opened`, from the root view's `onOpenURL`): `project.yml`
+  registers the `telnet` and `telnets` schemes and `.zip` files (`public.zip-archive`, as an alternate handler). A
+  `.zip`, shared or opened from Files or Mail, is moved out of `Documents/Inbox`, which backups would take
+  (`AppFiles.adopt`; one that cannot be moved, or arrives while another import runs, is removed from there once done
+  with), read through with the import's checks, writing nothing, and offered for its name in the import's sheet. A
+  screen a sheet covers can present nothing, so the root view, the profile editor and the import's sheet each register
+  as a host (`transferHost`), and the questions, alerts and sheets these raise show over the one in front; a sheet
+  stays with the host it was raised over. A link goes as desktop's
   handleTelnetUri (`TelnetLink.parse(_:)` reading a host iOS may hand over percent-encoded, then `TelnetLink.target`):
   to the player's profile at its address, else to one of Mudlet's games they have not added, each after a question that
   names the address; else to a new game's editor filled in from the link, which says so; one that is no game's address

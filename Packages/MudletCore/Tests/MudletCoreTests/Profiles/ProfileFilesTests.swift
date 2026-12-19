@@ -24,7 +24,7 @@ import Testing
         let copied = try files.copy("Game", as: "Game1", kind: .whole)
 
         #expect(copied == ProfileFiles.Copied(name: "Game1", unreadableSettings: nil))
-        #expect(files.folderNames() == ["Game", "Game1"])
+        #expect(try files.folderNames() == ["Game", "Game1"])
         #expect(try read("Game1", "url") == "game.example")
         #expect(try read("Game1", "current/1.xml") == "<MudletPackage/>")
         #expect(!exists("Game1", "password"))
@@ -58,12 +58,22 @@ import Testing
         #expect(throws: ProfileFiles.NameProblem.unusable) {
             try self.files.copy("Game", as: "../Game", kind: .whole)
         }
-        #expect(files.folderNames() == ["Game"])
+        #expect(try files.folderNames() == ["Game"])
     }
 
-    @Test func aCopyOfAProfileWithNoFolderFailsAndLeavesNothing() {
+    // A profiles folder that cannot be read is not one with no profiles in it, whose every name would look free
+    @Test func profilesThatCannotBeListedAreAnError_andNoneYetAreNone() throws {
+        #expect(try files.folderNames().isEmpty)
+        try FileManager.default.createDirectory(
+            at: files.profilesFolder.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try Data().write(to: files.profilesFolder)
+
+        #expect(throws: (any Error).self) { try self.files.folderNames() }
+    }
+
+    @Test func aCopyOfAProfileWithNoFolderFailsAndLeavesNothing() throws {
         #expect(throws: (any Error).self) { try self.files.copy("Gone", as: "Gone1", kind: .whole) }
-        #expect(files.folderNames().isEmpty)
+        #expect(try files.folderNames().isEmpty)
     }
 
     @Test func anExportImportsBackAsTheSameProfileUnderANewName() throws {
@@ -79,11 +89,11 @@ import Testing
             return
         }
         #expect(folder.lastPathComponent == "Game")
-        let name = ProfileFiles.importName(folder.lastPathComponent, taken: files.folderNames())
+        let name = ProfileFiles.importName(folder.lastPathComponent, taken: try files.folderNames())
         #expect(name == "Game1")
         try files.install(folder, as: name)
 
-        #expect(files.folderNames() == ["Game", "Game1"])
+        #expect(try files.folderNames() == ["Game", "Game1"])
         #expect(try read("Game1", "url") == "game.example")
         #expect(!FileManager.default.fileExists(atPath: folder.deletingLastPathComponent().path))
     }

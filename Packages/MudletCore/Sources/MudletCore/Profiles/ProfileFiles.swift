@@ -18,9 +18,11 @@ public struct ProfileFiles: Sendable {
     public var profilesFolder: URL { ProfileArchive.profilesFolder(in: dataFolder) }
 
     /// The folders in the profiles folder: the engine lists one it did not make only when asked again, so a name is
-    /// checked against these too
-    public func folderNames() -> [String] {
-        let names = (try? FileManager.default.contentsOfDirectory(atPath: profilesFolder.path)) ?? []
+    /// checked against these too. None before the engine has made the profiles folder; throws if it cannot be read,
+    /// as an unreadable folder would look empty and every name in it free.
+    public func folderNames() throws -> [String] {
+        guard FileManager.default.fileExists(atPath: profilesFolder.path) else { return [] }
+        let names = try FileManager.default.contentsOfDirectory(atPath: profilesFolder.path)
         return names.filter { ProfileArchive.isFolder(profilesFolder.appendingPathComponent($0)) }.sorted()
     }
 

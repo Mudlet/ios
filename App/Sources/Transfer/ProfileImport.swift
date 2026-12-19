@@ -34,14 +34,15 @@ extension View {
 
     /// The import's sheet over whichever screen shows: how reading the file goes, the name to import it under, and
     /// how it ended. A file another app opened with Mudlet shows here too, as the list's Import may be out of sight;
-    /// nothing of it is written until the player confirms.
-    func profileImportSheet(_ transfers: ProfileTransfers) -> some View {
+    /// nothing of it is written until the player confirms. shown: whether this screen is the one it shows over.
+    func profileImportSheet(_ transfers: ProfileTransfers, shown: Bool) -> some View {
         sheet(
             isPresented: Binding(
-                get: { transfers.importState != nil },
-                set: { shown in if !shown { ImportSheet.dismissed(transfers) } })
+                get: { shown && transfers.importState != nil },
+                set: { if !$0 { ImportSheet.dismissed(transfers) } })
         ) {
             ImportSheet()
+                .transferHost()
                 .environment(transfers)
         }
     }
@@ -54,8 +55,9 @@ private struct ProfileImporter: ViewModifier {
 
     func body(content: Content) -> some View {
         content.fileImporter(isPresented: $isPresented, allowedContentTypes: [.zip]) { result in
-            if case .success(let url) = result {
-                transfers.importPicked(url)
+            switch result {
+            case .success(let url): transfers.importPicked(url)
+            case .failure(let error): transfers.importPickFailed(error)
             }
         }
     }

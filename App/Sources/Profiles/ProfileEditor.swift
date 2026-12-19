@@ -312,6 +312,8 @@ struct ProfileEditor: View {
             }
             .closeGameQuestion($closing, close: close)
         }
+        // A sheet over the list, which can present nothing while it shows
+        .transferHost()
     }
 
     /// Closes the open game, as the game switcher does, then gives VoiceOver's focus to Delete, first in the section
@@ -412,12 +414,18 @@ struct ProfileEditor: View {
 
     private func save() {
         let saved = edited
-        // A new game never takes the place of a profile of its name, whose folder the engine would save over
-        if original == nil, let taken = ProfileArchive.taken(transfers.takenNames(), saved.name),
-            saved.name != savedAs
-        {
-            refusal = String(localized: .profileNameTaken(taken))
-            return
+        // A new game never takes the place of a profile or a folder of its name, which the engine would save over;
+        // the one an earlier Save of it made before failing is its own
+        if original == nil, ProfileArchive.taken([savedAs].compactMap { $0 }, saved.name) == nil {
+            do {
+                if let taken = ProfileArchive.taken(try transfers.takenNames(), saved.name) {
+                    refusal = String(localized: .profileNameTaken(taken))
+                    return
+                }
+            } catch {
+                refuse(error)
+                return
+            }
         }
         // A new game's passwords are only those typed here, never one an earlier profile of its name left behind
         if original == nil && !transfers.forgetLeftPasswords(saved.name) {
@@ -429,7 +437,9 @@ struct ProfileEditor: View {
             dismiss()
         } catch {
             // The engine may have saved the profile before its password failed: Save again is then a retry of it
-            if original == nil, engine.profiles.contains(where: { $0.name == saved.name }) { savedAs = saved.name }
+            if original == nil, ProfileArchive.taken(engine.profiles.map(\.name), saved.name) != nil {
+                savedAs = saved.name
+            }
             refuse(error)
         }
     }

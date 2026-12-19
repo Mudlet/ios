@@ -27,10 +27,7 @@ enum AppFiles {
     /// the player's backups, into the window's scratch folder, removing the one adopted there before, and returns
     /// where it now is. A file not in the inbox stays where it is. Only while no import reads the one adopted before.
     static func adopt(_ opened: URL, into scratch: URL) -> URL {
-        // iOS gives the inbox's path under /private/var, where the app's own folders are named under /var
-        let inbox = URL.documentsDirectory.appending(path: "Inbox", directoryHint: .isDirectory)
-            .resolvingSymlinksInPath().path
-        guard opened.resolvingSymlinksInPath().path.hasPrefix(inbox + "/") else { return opened }
+        guard inInbox(opened) else { return opened }
         let folder = scratch.appending(path: "profile-opened", directoryHint: .isDirectory)
         let files = FileManager.default
         try? files.removeItem(at: folder)
@@ -42,5 +39,19 @@ enum AppFiles {
         } catch {
             return opened
         }
+    }
+
+    /// Whether the file is one iOS copied into Documents/Inbox
+    static func inInbox(_ url: URL) -> Bool {
+        // iOS gives the inbox's path under /private/var, where the app's own folders are named under /var
+        let inbox = URL.documentsDirectory.appending(path: "Inbox", directoryHint: .isDirectory)
+            .resolvingSymlinksInPath().path
+        return url.resolvingSymlinksInPath().path.hasPrefix(inbox + "/")
+    }
+
+    /// Removes a file iOS copied into Documents/Inbox, which the player's backups would keep; any other is not the
+    /// app's to remove
+    static func removeFromInbox(_ url: URL) {
+        if inInbox(url) { try? FileManager.default.removeItem(at: url) }
     }
 }

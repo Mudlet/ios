@@ -49,7 +49,8 @@ func copyStatus(_ state: CopyState?) -> LocalizedStringResource? {
         switch (unreadable, trouble) {
         case (false, nil): .profileCopied(copy)
         case (true, nil): .profileCopiedSettingsUnreadable(copy)
-        case (_, .some(.notCopied)): .profileCopiedPasswordNotCopied(copy)
+        case (false, .some(.notCopied)): .profileCopiedPasswordNotCopied(copy)
+        case (true, .some(.notCopied)): .profileCopiedSettingsUnreadablePasswordNotCopied(copy)
         }
     case .failed(let why): .profileCopyFailed(why)
     }
@@ -71,7 +72,8 @@ struct CopySheet: View {
     @State private var withPassword = false
 
     var body: some View {
-        let taken = transfers.takenNames()
+        // Unreadable, the profiles folder fails the copy, which says why
+        let taken = (try? transfers.takenNames()) ?? transfers.engine.profiles.map(\.name)
         ProfileNameSheet(
             title: kind == .whole ? Text(.profileCopyWholeTitle(source)) : Text(.profileCopySettingsTitle(source)),
             explanation: kind == .whole ? Text(.profileCopyWholeText) : Text(.profileCopySettingsText),
