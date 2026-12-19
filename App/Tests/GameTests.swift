@@ -282,4 +282,35 @@ struct BlinkingTextTests {
         game.status("connection", value: "disconnected")
         #expect(!game.settings.isConnected)
     }
+
+    @Test func aGameBehindAskingForThePlayerIsSaidOnceUntilSeen() {
+        let games = OpenGames(appActive: true)
+        games.opened("Behind", state: .loaded)
+        games.opened("Shown", state: .loaded)
+        games.setFront("Shown")
+        let behind = GameSession(
+            name: "Behind", engine: FakeEngine(), app: AppSettings(store: MemorySettingsStore()), openGames: games)
+        var said: [String] = []
+        behind.saysAloud = { said.append($0) }
+        behind.attention(0)
+        behind.attention(0)
+        #expect(said == ["New activity in Behind"])
+        games.setFront("Behind")
+        games.setFront("Shown")
+        behind.attention(0)
+        #expect(said == ["New activity in Behind", "New activity in Behind"], "seen, so said again")
+    }
+
+    @Test func theGameInFrontAskingForThePlayerIsNotSaid() {
+        let games = OpenGames(appActive: false)
+        games.opened("Shown", state: .loaded)
+        games.setFront("Shown")
+        let shown = GameSession(
+            name: "Shown", engine: FakeEngine(), app: AppSettings(store: MemorySettingsStore()), openGames: games)
+        var said: [String] = []
+        shown.saysAloud = { said.append($0) }
+        shown.attention(0)
+        #expect(games.game("Shown")?.attention == true, "kept for when the app comes back")
+        #expect(said.isEmpty)
+    }
 }

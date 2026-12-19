@@ -75,6 +75,8 @@ final class GameSession: IFrontend {
     var announcer: ((String) -> Void)?
     /// Where its scripts' `showNotification()` goes, the app's notifications; none in a preview
     private let notifications: (any GameNotificationPosting)?
+    /// What VoiceOver says whichever game shows, such as that this one, behind it, asks for the player
+    @ObservationIgnored var saysAloud: (String) -> Void = { AccessibilityNotification.Announcement($0).post() }
     /// The game's lines not said yet, by their ids, so a script's change to a line changes what is said; past
     /// unannouncedLimit the oldest go, counted in unannouncedDropped
     private var unannounced: [(lineId: Int64, text: String)] = []
@@ -378,7 +380,12 @@ final class GameSession: IFrontend {
 
     func linksChanged(_ ids: [Int]) {}
     func attention(_ ms: Int) {
+        let asked = openGames?.game(name)?.attention ?? false
         openGames?.attention(name)
+        // Once until the player sees it, and never for the game in front, as Android's ProfileSession says it
+        if !asked, openGames?.game(name)?.attention == true, openGames?.front != name {
+            saysAloud(String(localized: .gameAttentionAnnounce(name)))
+        }
     }
     func moveTypedLine() {}
     func windows(_ windows: [ScriptWindowInfo], labels: [LabelInfo], textBoxes: [TextBoxInfo]) {}

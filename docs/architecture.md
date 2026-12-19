@@ -1038,6 +1038,8 @@ only as long as the app runs, and every game is the fake one.
   it shows, with its button next. Any other move to a new state is said with the game's name, "Aardwolf: Connected"
   (`GameSwitcherText.connectionAnnouncement`), as Android's game screen says it; a change of where to or why alone is
   not. A switch back to a game says its name and state (`GameSession.shownBefore`), as Android's does.
+  A game behind the one shown that asks for the player, by a script's `alert()` or the game's bell, has VoiceOver say
+  "New activity in Aardwolf" once until it is seen (`GameSession.saysAloud`), as Android's `ProfileSession` does.
 - The game's offer of its secure port (`IFrontend.secureOffer`) is asked in the app's own words: "Connect securely" and
   "No, don't ask again" answer it as desktop Mudlet's question does (`IEngine.answerSecureOffer`); "Not now" answers
   neither, and the game asks again with its next offer. A certificate a secure connection was refused for

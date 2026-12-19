@@ -2425,6 +2425,18 @@
         }
       }
     },
+    "gameAttentionAnnounce" : {
+      "comment" : "What VoiceOver says when an open game behind the one shown asks for the player's attention, as a script's alert() or the game's bell does; the placeholder is that game's (profile's) name",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "New activity in %@"
+          }
+        }
+      }
+    },
     "gameBannerDropped" : {
       "comment" : "The banner under the game screen's title after the connection dropped without the player's Disconnect; %@ is the game's name. Its button is Reconnect",
       "extractionState" : "manual",
