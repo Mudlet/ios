@@ -35,13 +35,14 @@ void say(const std::string& line)
 - (BOOL)application:(UIApplication*)application didFinishLaunchingWithOptions:(NSDictionary*)launchOptions
 {
     NSArray<NSString*>* args = NSProcessInfo.processInfo.arguments;
-    if (args.count < 4) {
-        say("usage: EngineSmoke <host> <port> <tls-port>");
+    if (args.count < 5) {
+        say("usage: EngineSmoke <host> <port> <tls-port> <sound-port>");
         exit(2);
     }
     const std::string host = args[1].UTF8String;
     const int port = args[2].intValue;
     const int tlsPort = args[3].intValue;
+    const int soundPort = args[4].intValue;
     NSString* library = NSSearchPathForDirectoriesInDomains(NSLibraryDirectory, NSUserDomainMask, YES).firstObject;
     const std::string configDir = [library stringByAppendingPathComponent:@"EngineSmoke"].UTF8String;
 
@@ -51,7 +52,7 @@ void say(const std::string& line)
     dispatch_async(dispatch_get_global_queue(QOS_CLASS_USER_INITIATED, 0), ^{
         say(std::string("main thread is ") + ([NSThread isMainThread] ? "this one" : "UIKit's"));
         const auto started = gMainTicks.load();
-        int status = runEngineSmoke(host, port, tlsPort, configDir, say);
+        int status = runEngineSmoke(host, port, tlsPort, soundPort, configDir, say);
         const auto ticks = gMainTicks.load() - started;
         // The run takes seconds, so a main run loop that kept turning ticked many times
         if (ticks < 10) {

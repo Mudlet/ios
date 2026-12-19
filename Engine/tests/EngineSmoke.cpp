@@ -159,7 +159,7 @@ private:
 
 } // namespace
 
-int runEngineSmoke(const std::string& host, int port, int tlsPort, const std::string& configDir,
+int runEngineSmoke(const std::string& host, int port, int tlsPort, int soundPort, const std::string& configDir,
                    const std::function<void(const std::string&)>& report)
 {
     int failures = 0;
@@ -224,7 +224,10 @@ int runEngineSmoke(const std::string& host, int port, int tlsPort, const std::st
             "echo('[sound] ' .. name .. ' ' .. tostring(file) .. '\\n') end) "
             "end");
     check(handlers.empty(), "runLua, the sound's event handlers: " + said(handlers, "ran"));
-    const std::string asked = mb::send(engine, "Smoke", "sound tone.ogg");
+    // fake_telnet.py's gmcp command, as a game sends MCMP's Client.Media.Play
+    const std::string asked = mb::send(engine, "Smoke",
+            "gmcp Client.Media.Play {\"name\": \"tone.ogg\", \"url\": \"http://" + host + ":"
+                + std::to_string(soundPort) + "/\", \"type\": \"sound\", \"key\": \"smoke\", \"loops\": -1}");
     check(asked.empty(), "send, for the game's sound: " + said(asked, "sent"));
     const bool passed = events.waitForLines("Smoke", "[sound] sysMediaStarted tone.ogg", 2, std::chrono::seconds(30));
     check(passed, "the game's tone.ogg played one pass to its end and started the next");

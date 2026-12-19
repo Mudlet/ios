@@ -94,17 +94,17 @@ def main():
     with tempfile.TemporaryDirectory() as keys:
         tls_port = fake_telnet.start_in_thread(tls=self_signed_context(keys))
     print(f"fake game over TLS, its certificate self-signed, on 127.0.0.1:{tls_port}", flush=True)
-    fake_telnet.SOUND_URL_BASE = f"http://127.0.0.1:{serve_sounds()}"
-    print(f"the game's sounds on {fake_telnet.SOUND_URL_BASE}", flush=True)
+    sound_port = serve_sounds()
+    print(f"the game's sounds on http://127.0.0.1:{sound_port}", flush=True)
     with tempfile.TemporaryDirectory() as config:
         if kind == "program":
-            cmd = [target, "127.0.0.1", str(port), config, str(tls_port)]
+            cmd = [target, "127.0.0.1", str(port), config, str(tls_port), str(sound_port)]
         else:
             ensure_booted()
             run(["xcrun", "simctl", "install", "booted", target], check=True)
             # --console waits for the app to exit, giving its standard output; its own status is not the app's
             cmd = ["xcrun", "simctl", "launch", "--console", "--terminate-running-process", "booted", BUNDLE_ID,
-                   "127.0.0.1", str(port), str(tls_port)]
+                   "127.0.0.1", str(port), str(tls_port), str(sound_port)]
         try:
             result = run(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, timeout=TIMEOUT_S)
             output, status = result.stdout, result.returncode
@@ -125,7 +125,7 @@ def main():
     if "echo smoke" not in fake_telnet.RECEIVED:
         problems.append(f"the game never received \"echo smoke\"; it received {fake_telnet.RECEIVED!r}")
     # LiveEngineSmoke plays no sound; EngineSmoke asks the game for one, which the engine then fetches
-    if "sound tone.ogg" in fake_telnet.RECEIVED and "/tone.ogg" not in FETCHED:
+    if any("Client.Media.Play" in line for line in fake_telnet.RECEIVED) and "/tone.ogg" not in FETCHED:
         problems.append(f"the game sent its sound, but the engine never fetched it; it fetched {FETCHED!r}")
     # LiveEngineSmoke takes the TLS port but makes no TLS checks; EngineSmoke reports opening its secure profile
     tried_tls = "openProfile Secure" in output

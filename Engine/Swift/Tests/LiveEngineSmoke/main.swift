@@ -1,12 +1,12 @@
 // LiveEngineSmoke as a program, for Linux, where Engine/CMakeLists.txt builds it with MUDLET_ENGINE_SWIFT:
-// usage: LiveEngineSmoke <host> <port> <config-dir> [<tls-port>]; Engine/tests/run_engine_smoke.py runs it, passing
-// the TLS port EngineSmoke takes, which this leaves alone.
+// usage: LiveEngineSmoke <host> <port> <config-dir> [<tls-port> <sound-port>]; Engine/tests/run_engine_smoke.py runs
+// it, passing the TLS and sound ports EngineSmoke takes, which this leaves alone.
 
 import Foundation
 
 let arguments = CommandLine.arguments
-guard arguments.count == 4 || arguments.count == 5, let port = Int(arguments[2]) else {
-    print("usage: LiveEngineSmoke <host> <port> <config-dir> [<tls-port>]")
+guard [4, 5, 6].contains(arguments.count), let port = Int(arguments[2]) else {
+    print("usage: LiveEngineSmoke <host> <port> <config-dir> [<tls-port> <sound-port>]")
     exit(2)
 }
 
