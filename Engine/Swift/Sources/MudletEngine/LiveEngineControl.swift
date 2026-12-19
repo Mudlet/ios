@@ -338,34 +338,34 @@ private final class Inbox: @unchecked Sendable {
 
     private func nextFilePick() -> BridgedEvent? {
         lock.withLock {
-            guard let at = waiting[head...].firstIndex(where: {
+            waiting[head...].firstIndex(where: {
                 switch $0.kind {
                 case .filePick, .filePickEnded: true
                 default: false
                 }
-            }) else {
-                return nil
-            }
-            let event = waiting.remove(at: at)
-            if head == waiting.count {
-                waiting.removeAll(keepingCapacity: true)
-                head = 0
-            }
-            return event
+            }).map(take)
         }
     }
 
     private func next() -> BridgedEvent? {
         lock.withLock {
-            guard head < waiting.count else { return nil }
-            let event = waiting[head]
-            head += 1
-            if head == waiting.count {
-                waiting.removeAll(keepingCapacity: true)
-                head = 0
-            }
-            return event
+            head < waiting.count ? take(head) : nil
         }
+    }
+
+    /// Under lock: removes and returns the event at index at, which is head or after it
+    private func take(_ at: Int) -> BridgedEvent {
+        let event = waiting[at]
+        if at == head {
+            head += 1
+        } else {
+            waiting.remove(at: at)
+        }
+        if head == waiting.count {
+            waiting.removeAll(keepingCapacity: true)
+            head = 0
+        }
+        return event
     }
 }
 
