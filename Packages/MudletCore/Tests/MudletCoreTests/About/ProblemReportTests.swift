@@ -122,6 +122,8 @@ struct ProblemReportTests {
         try hostFile(proxyUser: "user", proxyHost: "proxy.example.net", proxyPassword: "pr&amp;xy-pw")
             .write(to: current.appendingPathComponent("1.xml"))
         #expect(try #require(StoredProfiles.read(profiles)).passwords == ["pr&xy-pw"])
+        try Data().write(to: current.appendingPathComponent("empty.xml"))
+        #expect(StoredProfiles.read(profiles) != nil, "an empty save is a broken one, which holds nothing to take out")
         // A save that cannot be read, which a folder of a save's name stands for wherever a file's permissions do not
         try files.createDirectory(at: current.appendingPathComponent("2.xml"), withIntermediateDirectories: false)
         #expect(StoredProfiles.read(profiles) == nil, "its proxy could not be taken out of the log")

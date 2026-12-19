@@ -164,10 +164,18 @@ public struct StoredProfiles: Sendable, Hashable {
         }
         var proxies: [(host: String, user: String, password: String)] = []
         for file in saved where file.pathExtension.lowercased() == "xml" {
-            // Read whole, as a stream that cannot be opened fails only as its parse does, which a broken file does too
-            guard let data = try? Data(contentsOf: file) else { return nil }
+            // A file that cannot be read fails only as its parse does, as a broken one's does, so a byte is read first: a
+            // folder of a save's name, a permission or a file locked with the device fails there; an empty one is broken
+            do {
+                let handle = try FileHandle(forReadingFrom: file)
+                defer { try? handle.close() }
+                _ = try handle.read(upToCount: 1)
+            } catch {
+                return nil
+            }
+            guard let stream = InputStream(url: file) else { return nil }
             let reader = HostAttributes()
-            let parser = XMLParser(data: data)
+            let parser = XMLParser(stream: stream)
             parser.delegate = reader
             _ = parser.parse()
             if let host = reader.attributes {
