@@ -10,6 +10,8 @@ on:
       - Packages/MudletCore/**
       - Engine/tests/fake_telnet.py
       - .github/scripts/report-failure.sh
+      - docs/parity.md
+      - scripts/check-fake-game.py
       - .github/workflows/core.yml
   pull_request:
     types: [opened, synchronize, reopened, ready_for_review]
@@ -17,6 +19,8 @@ on:
       - Packages/MudletCore/**
       - Engine/tests/fake_telnet.py
       - .github/scripts/report-failure.sh
+      - docs/parity.md
+      - scripts/check-fake-game.py
       - .github/workflows/core.yml
   workflow_dispatch:
 
@@ -37,6 +41,10 @@ jobs:
         working-directory: Packages/MudletCore
     steps:
       - uses: actions/checkout@v7
+      # First: tests run against a copy edited here would no longer say what Android's do. It fetches from
+      # raw.githubusercontent.com, so an outage there fails the job before the tests
+      - name: The fake game is Android's
+        run: python3 ../../scripts/check-fake-game.py
       - run: swift --version
       - name: Build
         run: |

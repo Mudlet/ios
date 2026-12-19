@@ -23,6 +23,8 @@ From the repository's top; `CONTRIBUTING.md` says what to install first. CI runs
   -jobs 2`: the same tests on the iOS Simulator, as they ship, against the fake game the first starts on the Mac (the
   Simulator cannot start it; `kill $(cat /tmp/fake-game.log.pid)` ends it). Needs Xcode on macOS; CI runs it in
   `app.yml`'s test job, on the iPhone the app's tests use, so one macOS runner serves both.
+- `python3 scripts/check-fake-game.py`: that `Engine/tests/fake_telnet.py` is Android's at the commit `docs/parity.md`
+  pins, fetched from raw.githubusercontent.com; CI runs it first in `core.yml`'s Linux job.
 - Engine scripts' lint, on Linux or a Mac (`pip install shellcheck-py pyflakes`):
   `shellcheck -x scripts/*.sh && python3 -m pyflakes scripts/*.py scripts/tests/*.py .github/scripts/*.py
   Engine/tests/run_engine_smoke.py Engine/tests/run_engine_restore.py`
