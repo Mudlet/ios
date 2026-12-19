@@ -1483,15 +1483,21 @@ run the way a crash does, nor does a UI test's relaunch keeping the app's state 
 the kernel's boot time (`LaunchNotices.bootedAt`), not one made from the uptime, which stops while the device sleeps.
 
 Feature callouts (`App/Sources/Notices/FeatureCallouts.swift`) point out a control once the player could use it, under
-desktop Mudlet's rules (`CalloutRules`), kept in `UserDefaults` (`StoredCallouts`): a popover at the control, with
-Got it, that VoiceOver moves to as it appears. A screen marks the control with `.featureCallout(_:wanted:)`;
-callouts wait while `calloutsHeld` is set in the environment, as it is while a launch notice or the tour shows. Their
-UI tests show them over a stand-in for the game screen (`NoticesGallery`, `-noticesGallery callout`, in debug builds).
+desktop Mudlet's rules (`CalloutRules`), kept in `UserDefaults` (`StoredCallouts`), each with Got it. A screen marks the
+control with `.featureCallout(_:wanted:place:)`; callouts wait while `calloutsHeld` is set in the environment, as it is
+while a launch notice or the tour shows. The game screen has one (`Feature.gameSwitching`): once two games are open, as
+Android's, and never over what the screen presents. It goes for good with Got it, the game switcher shown (from the title,
+the game menu or the menu bar) or a game picked in it, a switch by the title's swipe or keys, or another game brought
+to the front from the profile list, as on Android.
 
-Unlike Android's, whose callout leaves the input line the keyboard and Back, the popover is modal, as SwiftUI's
-popovers are: it takes the keyboard's focus, a tap elsewhere only hides it, and Return is its Got it. That is fine over
-a control the player is not typing at; before a callout points at a control on the game screen, where the input line
-has the keyboard, it becomes an overlay anchored to the control that takes neither focus nor Return.
+A callout is a popover at its control (`CalloutPlace.popover`), or a card under the top of the view it is on
+(`underTop`). The popover is modal, as SwiftUI's popovers are: it takes the keyboard's focus, a tap elsewhere only
+hides it, Return is its Got it, and VoiceOver moves to it. That suits a control the player is not typing at. The game
+screen's callout is the card instead, under the title, as Android's is under the game's name: the input line keeps the
+keyboard, Return and VoiceOver's focus, and VoiceOver says the callout as it appears. It is put on the screen's content,
+not the title, as a toolbar item's overlay is cut to the navigation bar. The UI tests hold callouts back with
+`-calloutsDismissed YES` (`UITestCase.noCallouts`) but for their own: `GameSwitcherUITests` for the game screen's, and
+the notices gallery's stand-in (`-noticesGallery callout`, in debug builds) for the popover.
 
 The game screen's tour (`App/Sources/Notices/GameTour.swift`) is desktop Mudlet's, as Android's `GameTourHost`. The
 detail column's `NavigationStack` (`RootView`) takes `.gameTour(held:)`, over the stack rather than inside it, so that it

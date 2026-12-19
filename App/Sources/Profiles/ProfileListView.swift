@@ -447,7 +447,10 @@ struct ProfileListView: View {
             state: engine.connectionState(of: game),
             isFront: isFront(game.name),
             bringToFront: {
+                let other = !isFront(game.name)
                 if engine.setFront(game.name) {
+                    // As Android's: bringing another game to the front from here is a switch the player knows of
+                    if other { FeatureCallouts.shared.dismiss(.gameSwitching) }
                     used()
                     open(game.name)
                 }

@@ -7,8 +7,16 @@ final class GameSwitcherUITests: UITestCase {
 
     /// Opens each game from the profile list's More games in turn, the last in front
     @MainActor
-    private func openGames(_ names: [String] = games, _ arguments: [String] = []) -> XCUIApplication {
-        let app = launch(arguments)
+    private func openGames(_ names: [String] = games, _ arguments: [String] = [], callouts: Bool = false)
+        -> XCUIApplication
+    {
+        let app = launch(arguments, callouts: callouts)
+        open(names, in: app)
+        return app
+    }
+
+    @MainActor
+    private func open(_ names: [String], in app: XCUIApplication) {
         for (i, name) in names.enumerated() {
             if i > 0 { backToList(app) }
             let row = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", name)).firstMatch
@@ -17,7 +25,37 @@ final class GameSwitcherUITests: UITestCase {
             row.tap()
             XCTAssertTrue(title(app, name, place: i + 1, of: i + 1).waitForExistence(timeout: 10))
         }
-        return app
+    }
+
+    // Android's FeatureCalloutTest: once two games are open the title's callout says how to switch, and a tap on the
+    // title, the switch it points out, dismisses it for good
+    @MainActor
+    func testTheSecondGameOpenCallsOutTheTitleUntilItIsTapped() throws {
+        let app = openGames(Array(Self.games.prefix(1)), callouts: true)
+        let callout = app.descendants(matching: .any)["featureCallout"]
+        XCTAssertFalse(callout.waitForExistence(timeout: 3), "one game open")
+        backToList(app)
+        let second = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", Self.games[1])).firstMatch
+        scrollTo(second, in: app)
+        second.tap()
+        XCTAssertTrue(callout.waitForExistence(timeout: 10))
+        XCTAssertTrue(app.staticTexts["Switch between your games"].exists)
+        screenshot(app, named: "callout-switch-games")
+        try audit(app)
+        // Not modal: the input line takes taps and keys while it shows, Return among them
+        // The fake game asks for a password first, which the line takes as one
+        let input = app.textFields["Command"].exists ? app.textFields["Command"] : app.secureTextFields["Password"]
+        input.tap()
+        input.typeText("look\n")
+        XCTAssertTrue(callout.exists)
+        // Under the title, not over it: the title takes the tap
+        title(app, Self.games[1], place: 2, of: 2).tap()
+        XCTAssertTrue(switcher(app).waitForExistence(timeout: 5))
+        XCTAssertTrue(callout.waitForNonExistence(timeout: 5))
+
+        relaunchKeepingState(app)
+        open(Array(Self.games.prefix(2)), in: app)
+        XCTAssertFalse(callout.waitForExistence(timeout: 3), "dismissed by the tap on the title")
     }
 
     /// The game title as VoiceOver reads it, connected

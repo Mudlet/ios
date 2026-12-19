@@ -130,6 +130,11 @@ struct GameView: View {
             .tourTarget(.inputLine)
         }
         .tourScreen(ready: !presenting)
+        // Under the title, as Android's, until the player switches or taps the title, never over what this screen
+        // presents. Not on the title: a toolbar item's overlay is cut to the navigation bar
+        .featureCallout(
+            .gameSwitching, wanted: engine.openGames.names.count > 1 && !presenting, place: .underTop
+        )
         // For a script's mapper window, wherever the script windows are drawn
         .environment(\.scriptMapper, game.mapperModel)
         .navigationTitle(Text(verbatim: game.name))
@@ -142,7 +147,10 @@ struct GameView: View {
                     showGames: navigation.showGames, scriptsStopped: game.scriptsStopped,
                     reconnect: { game.reconnect(to: profile) },
                     disconnect: game.connectionState.canDisconnect ? { game.disconnect() } : nil,
-                    switchTo: navigation.show, onArrived: navigation.arrived
+                    switchTo: { name, fromRight in
+                        switched(navigation.show(name, fromRight))
+                    },
+                    onArrived: navigation.arrived
                 )
             }
             // Before the scripts' and the map's buttons, as Android's Extensions button is
@@ -422,8 +430,15 @@ struct GameView: View {
         guard name != game.name, let at = games.firstIndex(of: name), let from = games.firstIndex(of: game.name) else {
             return
         }
-        _ = navigation.show(
-            name, GameSides.arrivesFromRight(forward: at > from, rightToLeft: layoutDirection == .rightToLeft))
+        _ = switched(
+            navigation.show(
+                name, GameSides.arrivesFromRight(forward: at > from, rightToLeft: layoutDirection == .rightToLeft)))
+    }
+
+    /// A switch the player made shows they know of it, so the callout about it goes for good
+    private func switched(_ shown: Bool) -> Bool {
+        if shown { FeatureCallouts.shared.dismiss(.gameSwitching) }
+        return shown
     }
 
     private var console: some View {

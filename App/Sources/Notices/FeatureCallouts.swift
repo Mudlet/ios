@@ -33,11 +33,13 @@ final class FeatureCallouts {
     private let stored: StoredCallouts
     private let rules: CalloutRules
 
-    /// A UI test's run (`-resetForUITests YES`) starts with every callout never shown, and not dismissed
+    /// A UI test's run (`-resetForUITests YES`) starts with every callout never shown, and not dismissed unless
+    /// `-calloutsDismissed YES`, which the tests about something else pass: a launch argument of the stored key itself
+    /// would be a string, which `StoredCallouts` does not read as dismissed
     init(defaults: UserDefaults) {
         stored = StoredCallouts(store: defaults)
         if defaults.bool(forKey: "resetForUITests") {
-            stored.reset(Feature.allCases.map(\.rawValue), dismissed: false)
+            stored.reset(Feature.allCases.map(\.rawValue), dismissed: defaults.bool(forKey: "calloutsDismissed"))
         }
         rules = CalloutRules(store: stored)
     }
@@ -73,20 +75,28 @@ extension EnvironmentValues {
     @Entry var calloutsHeld = false
 }
 
-/// A callout, its title, text and Got it, at the control it points out, as desktop Mudlet's TFeatureCallout: a popover
-/// that stays until it is dealt with. It shows while wanted, once the control has settled, unless `calloutsHeld`, and
-/// as `FeatureCallouts`' rules allow; VoiceOver moves to it as it appears. Got it dismisses it for good, as
-/// `FeatureCallouts.dismiss` does wherever the player reaches the feature; a tap elsewhere only hides it, until a later
-/// run.
+/// Where a callout shows. `popover` at the control, modal as SwiftUI's popovers are: it takes the keyboard's focus,
+/// and Return is its Got it, which suits a control the player is not typing at. `underTop` a card at the top of the
+/// view it is on, under the navigation bar's middle, where the title is, as Android's is under the game's name: it
+/// takes neither the keyboard's focus nor Return, so the game screen's input line keeps both.
+enum CalloutPlace {
+    case popover, underTop
+}
+
+/// A callout, its title, text and Got it, at the control it points out, as desktop Mudlet's TFeatureCallout: it stays
+/// until it is dealt with. It shows while wanted, once the control has settled, unless `calloutsHeld`, and as
+/// `FeatureCallouts`' rules allow. Got it dismisses it for good, as `FeatureCallouts.dismiss` does wherever the player
+/// reaches the feature; a tap elsewhere hides a popover only, until a later run.
 struct FeatureCallout: ViewModifier {
     let feature: Feature
     let wanted: Bool
+    let place: CalloutPlace
     let callouts: FeatureCallouts
 
     @Environment(\.calloutsHeld) private var held
     @State private var presented = false
-    // VoiceOver moves to the callout's title as it appears, and reads on from there: an announcement would be cut
-    // off by the popover taking the focus
+    // In a popover VoiceOver moves to the callout's title as it appears, and reads on from there: an announcement
+    // would be cut off by the popover taking the focus
     @AccessibilityFocusState private var titleFocused: Bool
 
     private var due: Bool {
@@ -94,34 +104,29 @@ struct FeatureCallout: ViewModifier {
     }
 
     func body(content: Content) -> some View {
-        content
+        shown(content)
             .task(id: due) {
                 guard due, !presented else { return }
                 // As desktop's, for the control to settle where it stays
                 try? await Task.sleep(for: .milliseconds(800))
                 guard !Task.isCancelled, callouts.appear(feature) else { return }
                 presented = true
+                if place == .underTop {
+                    // Said rather than moved to, so that VoiceOver stays at the input line, as TalkBack does on Android
+                    GameSession.post(
+                        String(
+                            localized: .calloutAnnouncement(
+                                String(localized: feature.title), String(localized: feature.body))),
+                        assertive: false)
+                }
             }
             .onChange(of: due) { _, isDue in
                 if !isDue && presented { presented = false }
             }
-            .popover(isPresented: $presented) {
-                // At the largest text sizes the callout is taller than the room a popover has, so it scrolls there
-                ViewThatFits(in: .vertical) {
-                    callout
-                    ScrollView { callout }
-                }
-                .frame(idealWidth: 360, maxWidth: 420)
-                // Opaque under the text, as the popover's own background lets what is behind it show through
-                .background(Color(.systemBackground))
-                .accessibilityElement(children: .contain)
-                .accessibilityIdentifier("featureCallout")
-                .presentationCompactAdaptation(.popover)
-            }
             .onChange(of: presented) { _, isPresented in
                 if !isPresented { callouts.gone(feature) }
             }
-            // A control that goes while its callout shows takes the popover with it, without SwiftUI changing
+            // A control that goes while its callout shows takes the callout with it, without SwiftUI changing
             // presented
             .onDisappear {
                 // Closed too, so that a control that comes back with its state, as a pushed screen's, shows it again
@@ -133,13 +138,53 @@ struct FeatureCallout: ViewModifier {
             }
     }
 
+    @ViewBuilder
+    private func shown(_ content: Content) -> some View {
+        switch place {
+        case .popover:
+            content
+                .popover(isPresented: $presented) {
+                    // At the largest text sizes the callout is taller than the room a popover has, so it scrolls there
+                    ViewThatFits(in: .vertical) {
+                        callout
+                        ScrollView { callout }
+                    }
+                    .frame(idealWidth: 360, maxWidth: 420)
+                    // Opaque under the text, as the popover's own background lets what is behind it show through
+                    .background(Color(.systemBackground))
+                    .accessibilityElement(children: .contain)
+                    .accessibilityIdentifier("featureCallout")
+                    .presentationCompactAdaptation(.popover)
+                }
+        case .underTop:
+            content
+                .overlay(alignment: .top) {
+                    if presented {
+                        ViewThatFits(in: .vertical) {
+                            callout
+                            ScrollView { callout }
+                        }
+                        .frame(maxWidth: 420)
+                        .background(Color(.systemBackground), in: RoundedRectangle(cornerRadius: 12))
+                        .overlay(RoundedRectangle(cornerRadius: 12).stroke(Color.accentColor, lineWidth: 2))
+                        .shadow(radius: 8)
+                        .padding(.horizontal)
+                        .padding(.top, 8)
+                        .accessibilityElement(children: .contain)
+                        .accessibilityIdentifier("featureCallout")
+                        .transition(.opacity)
+                    }
+                }
+        }
+    }
+
     private var callout: some View {
         VStack(alignment: .leading, spacing: 8) {
             Text(feature.title)
                 .font(.headline)
                 .accessibilityAddTraits(.isHeader)
                 .accessibilityFocused($titleFocused)
-                .onAppear { titleFocused = true }
+                .onAppear { if place == .popover { titleFocused = true } }
             Text(feature.body)
             HStack {
                 Spacer()
@@ -150,7 +195,7 @@ struct FeatureCallout: ViewModifier {
                     Text(.calloutGotIt)
                 }
                 .buttonStyle(.borderedProminent)
-                .keyboardShortcut(.defaultAction)
+                .keyboardShortcut(place == .popover ? KeyboardShortcut.defaultAction : nil)
             }
         }
         .fixedSize(horizontal: false, vertical: true)
@@ -159,8 +204,10 @@ struct FeatureCallout: ViewModifier {
 }
 
 extension View {
-    /// Points out feature at this control while wanted (`FeatureCallout`).
-    func featureCallout(_ feature: Feature, wanted: Bool, callouts: FeatureCallouts = .shared) -> some View {
-        modifier(FeatureCallout(feature: feature, wanted: wanted, callouts: callouts))
+    /// Points out feature at this control while wanted (`FeatureCallout`), in a popover unless place says otherwise
+    func featureCallout(
+        _ feature: Feature, wanted: Bool, place: CalloutPlace = .popover, callouts: FeatureCallouts = .shared
+    ) -> some View {
+        modifier(FeatureCallout(feature: feature, wanted: wanted, place: place, callouts: callouts))
     }
 }
