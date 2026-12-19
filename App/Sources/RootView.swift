@@ -36,7 +36,8 @@ struct RootView: View {
     }
 
     private func profile(_ name: String) -> Profile? {
-        engine.profiles.first { $0.name == name }
+        // The engine's names ignore case, as engine.game's lookup does
+        engine.profiles.first { $0.name.caseInsensitiveCompare(name) == .orderedSame }
     }
 }
 

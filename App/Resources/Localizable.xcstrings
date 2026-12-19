@@ -277,6 +277,30 @@
         }
       }
     },
+    "announceBurst" : {
+      "comment" : "What VoiceOver says before the last few of many game lines that came at once, which follow it; %lld is how many lines came",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld new line:"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld new lines, ending:"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "ansiBlack" : {
       "comment" : "ANSI colour 0",
       "extractionState" : "manual",

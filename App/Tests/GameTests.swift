@@ -70,6 +70,36 @@ struct GameSessionTests {
         #expect(said.count == 1)
         #expect(said.first?.contains("A fountain splashes here.") == true)
     }
+
+    @Test func aBurstIsSaidAsItsCountAndItsLastLines() async throws {
+        let (_, game) = try connectedGame()
+        game.engine.send("Ann")
+        game.engine.sendHidden("secret")
+        var said: [String] = []
+        game.announcer = { said.append($0) }
+        for _ in 0..<3 { game.engine.send("look") }
+        try await Task.sleep(for: .milliseconds(600))
+        #expect(said.count == 1)
+        let spoken = try #require(said.first)
+        // The count first, then the last three lines alone
+        #expect(!spoken.hasPrefix("The Square"))
+        #expect(spoken.hasSuffix("HP:100 MP:50 > "))
+        #expect(spoken.components(separatedBy: "\n").count == GameSession.burstTail)
+    }
+
+    @Test func aLineAScriptGagsIsNotSaid() async throws {
+        let (_, game) = try connectedGame()
+        game.engine.send("Ann")
+        game.engine.sendHidden("secret")
+        var said: [String] = []
+        game.announcer = { said.append($0) }
+        game.engine.send("nonsense")
+        let huh = try #require(game.lines.last { $0.text == "Huh?" })
+        game.lineUpdated(huh.lineId, text: "", runs: [], isPrompt: false, deleted: true)
+        try await Task.sleep(for: .milliseconds(600))
+        #expect(!said.joined().contains("Huh?"))
+    }
+
 }
 
 struct InputLineKeyTests {

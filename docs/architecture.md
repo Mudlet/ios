@@ -873,8 +873,10 @@ only as long as the app runs, and every game is the fake one.
   gets no such button, only where "Ignore all certificate errors" is, so ignoring every error is never one tap away. A
   certificate put away unanswered is not asked about again until a later connection is refused, as on Android.
 - VoiceOver says the game's new text as it comes (`GameSession.announcer`, set while the game screen shows and
-  VoiceOver runs): the lines of a burst are said together once the game pauses for 150 ms, so one is not cut off by the
-  next, and empty lines are skipped, in the console as in what is said.
+  VoiceOver runs), as Android's `Announcer` has TalkBack say it: the lines of a burst are said together once the game
+  pauses for 300 ms, and a game that never pauses every 2 s, so one is not cut off by the next; a burst of more than
+  five as its count and its last three. Empty lines are skipped, and a line a script gags or rewrites before it is
+  said is said as it now reads, if at all. A prompt with no line's end is said once it ends, as on Android.
 - The bottom of the game screen is `GameInputArea` (`App/Sources/Input`): the replay bar while a replay plays, the
   input line, the row of the Sound button and the pinned commands, and the movement pad. The input line
   (`InputLine`) steps through the engine's history with its buttons and a hardware keyboard's arrows
