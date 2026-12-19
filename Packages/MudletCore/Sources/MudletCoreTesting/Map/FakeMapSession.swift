@@ -131,7 +131,8 @@ public final class FakeMapSession {
         draw()
     }
 
-    /// A press, release or move on that map does nothing here; a double-click on a room walks there, as on the desktop
+    /// A press, release or move on that map does nothing here; a double-click on a room walks there, as on the desktop,
+    /// and one on a room with no way there is no refusal
     func pointer(_ target: MapTarget, event: PointerEvent) throws(EngineRefusal) {
         guard let frame = frame(target), let view = frame.view else { throw EngineRefusal("no map is drawn") }
         guard event.kind == .doubleClick else { return }
@@ -139,7 +140,7 @@ public final class FakeMapSession {
         guard
             let room = view.rooms.first(where: {
                 abs($0.position.x - event.position.x) <= half && abs($0.position.y - event.position.y) <= half
-            }), room.id != map.player
+            }), room.id != map.player, map.path(to: room.id) != nil
         else { return }
         try walkToRoom(room.id)
     }
@@ -384,7 +385,7 @@ public final class FakeMapSession {
         views[target]?.following = true
     }
 
-    // Both maps follow the player to another room, as the desktop's views do, but for one moved away from them
+    // Both maps follow the player to another room, one panned away from it too
     private func playerMoved() {
         followPlayerNow(.app)
         followPlayerNow(.mapper)

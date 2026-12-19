@@ -181,5 +181,10 @@ import Testing
         #expect(session.walks.isEmpty)
         try engine.appMapPointer(PointerEvent(kind: .doubleClick, position: kitchen.position, button: 1, buttons: 1))
         #expect(session.walks == [3])
+        // A room with no way there is no refusal, as Mudlet's map only says so in the game's text
+        try engine.showRoom(.app, room: 9)
+        let cellar = try #require(lastFrame?.view?.rooms.first { $0.id == 9 })
+        try engine.appMapPointer(PointerEvent(kind: .doubleClick, position: cellar.position, button: 1, buttons: 1))
+        #expect(session.walks == [3])
     }
 }
