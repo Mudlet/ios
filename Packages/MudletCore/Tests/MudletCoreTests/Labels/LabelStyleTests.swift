@@ -1,5 +1,17 @@
+#if canImport(Darwin)
+import Darwin
+#else
+import Glibc
+#endif
 import Testing
 @testable import MudletCore
+
+/// The CPU time the calling thread has run, in seconds
+func threadSeconds() -> Double {
+    var now = timespec()
+    clock_gettime(CLOCK_THREAD_CPUTIME_ID, &now)
+    return Double(now.tv_sec) + Double(now.tv_nsec) / 1e9
+}
 
 // A fill of one colour, a linear gradient, and a declaration, as the tests write them
 func solid(_ argb: Int) -> LabelFill {
@@ -25,13 +37,15 @@ struct LabelStyleTests {
     }
 
     /// How many times as long the sheets make(8 * n) gives take to read as those make(n) gives: about 8 where reading
-    /// takes as long as they are long, 64 where it takes their square, so the tests' limit of 24 holds either way on a
-    /// busy machine. A ratio, not a time, as the Simulator in CI runs these tens of times slower than Linux does; the
-    /// fastest of five runs of each, taken in turns, so that other tests running alongside slow both alike.
+    /// takes as long as they are long, 64 where it takes their square, so the tests' limit of 24 tells them apart. A
+    /// ratio, as the Simulator in CI runs these tens of times slower than Linux does, of the time the thread itself
+    /// ran, as on a busy runner the tests running alongside hold a long read up far more than a short one; the least of
+    /// five runs of each, taken in turns.
     private func growth(_ n: Int, _ make: (Int) -> [String]) -> Double {
         func seconds(_ sheets: [String]) -> Double {
-            let elapsed = ContinuousClock().measure { for sheet in sheets { _ = parse(sheet) } }
-            return Double(elapsed.components.seconds) + Double(elapsed.components.attoseconds) / 1e18
+            let start = threadSeconds()
+            for sheet in sheets { _ = parse(sheet) }
+            return threadSeconds() - start
         }
         let short = make(n)
         let long = make(8 * n)
