@@ -759,9 +759,10 @@ only as long as the app runs, and every game is the fake one.
   and the game it opened are side by side, the game given the room (`.prominentDetail`), with "Pick a game to play
   it, or add one." until a game is open. The list marks the game in front as selected, for VoiceOver too.
 - The profile list (`App/Sources/Profiles/ProfileListView.swift`) shows the engine's profiles, last opened first, then
-  "More games" ([`listed-games.md`](listed-games.md)). A tap on a profile opens it beside the games open
-  (`openProfile` with `alongside`) with its stored passwords, connects it and shows its game; a tap on a listed game
-  saves a profile of its name and connects it the same way. A swipe or the context menu edits or deletes a profile.
+  "More games" ([`listed-games.md`](listed-games.md)). A tap on a profile opens it beside the games open (`openProfile`
+  with `alongside`) with its stored passwords, connects it and shows its game; a tap on a listed game saves a profile of
+  its name and connects it the same way. A swipe or the context menu edits or deletes a profile. With a hardware
+  keyboard the arrows walk the games once Tab is in the list, and Return opens the one focused.
 - The editor (`ProfileEditor.swift`, a sheet) asks for what connecting needs: a new game's name, which cannot change
   later as the engine keeps the name a profile was created with, the address, port and TLS, then the character and
   password it logs in with and Reconnect automatically. The name is checked as the engine checks it
