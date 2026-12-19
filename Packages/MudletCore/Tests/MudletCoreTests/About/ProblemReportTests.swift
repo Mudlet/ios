@@ -81,6 +81,9 @@ struct ProblemReportTests {
         try files.createDirectory(at: profiles, withIntermediateDirectories: true)
         defer { try? files.removeItem(at: profiles) }
         #expect(StoredProfiles.read(profiles.appendingPathComponent("none"))?.names == [])
+        #expect(
+            StoredProfiles.read(profiles.appendingPathComponent("none"), engineListsProfiles: true) == nil,
+            "the engine's profiles are elsewhere, so what they hold could not be taken out")
         try files.createDirectory(at: profiles.appendingPathComponent("Dark Realm"), withIntermediateDirectories: false)
         try item("realm.example.org").write(to: profiles.appendingPathComponent("Dark Realm/url"))
         try item("Heroine").write(to: profiles.appendingPathComponent("Dark Realm/login"))
@@ -163,6 +166,17 @@ struct ProblemReportTests {
         #expect(reportRedaction(passwords: [], stored: nil, known: known, proxies: []).redactor.redact("Hero") == Redactor.login)
         #expect(!reportRedaction(passwords: [], stored: stored, known: [], proxies: nil).complete, "an open game's proxy unread")
         #expect(reportRedaction(passwords: [], stored: stored, known: [], proxies: []).complete)
+    }
+
+    // A name the same as a placeholder's word is taken out once, not again inside the placeholder
+    @Test func aReportsHeaderIsRedactedOnce() {
+        let redactor = reportRedaction(
+            passwords: [], stored: StoredProfiles(names: [], hosts: [], logins: []),
+            known: [Profile(name: "iOS", host: "x.example"), Profile(name: "profile", host: "y.example")], proxies: []
+        ).redactor
+        let report = redactedReport(header: ["iOS: 18.0"], log: nil, redactor: redactor)
+        #expect(report.header == ["\(Redactor.profile): 18.0"])
+        #expect(report.text.hasPrefix("\(Redactor.profile): 18.0\n"))
     }
 
     @Test func aLogKeepsItsNewestLines() {

@@ -56,8 +56,9 @@ struct ReportProblemView: View {
                 Text(report == nil ? LocalizedStringResource.reportCollecting : .reportReady)
                 if let report {
                     ForEach(Array(report.lines.enumerated()), id: \.offset) { _, line in
-                        // The lines are shown as they are, not read as Markdown. An empty Text takes no height, and the
-                        // report's blank lines part its sections.
+                        // The report is in English, as the issues it goes to are, and its lines are shown as they are,
+                        // not read as Markdown. An empty Text takes no height, and the report's blank lines part its
+                        // sections.
                         Text(ChangelogView.english(line.isEmpty ? " " : line))
                             .font(.footnote.monospaced())
                             .inEnglish()
@@ -84,8 +85,8 @@ struct ReportProblemView: View {
     }
 }
 
-/// A report as it is shown and sent, its secrets already taken out: only `ReportCollector.collect` makes one. header also
-/// fills a new issue's text.
+/// A report as it is shown and sent, its secrets already taken out: only `ReportCollector.collect` makes one. header
+/// also fills a new issue's text.
 struct CollectedReport: Sendable {
     let header: [String]
     let text: String
@@ -101,14 +102,17 @@ struct CollectedReport: Sendable {
 /// What the engine lists now: its profiles, and each open game's proxy. proxies is nil where one could not be read, so
 /// could not be taken out, which leaves the log out.
 struct EngineKnows: Sendable {
-    var profiles: [Profile] = []
-    var proxies: [Proxy]? = []
+    let profiles: [Profile]
+    let proxies: [Proxy]?
+
+    /// No engine, as in a preview: nothing to take out
+    static let none = EngineKnows(profiles: [], proxies: [])
 }
 
 /// Collects a report on this device, off the main thread: the versions, the device and this run's log, which is the
 /// engine's too, as it runs in the app's process. Every password in the Keychain and the profiles' files, and every
-/// profile's name, game address, login and proxy, is taken out first (`reportRedaction`); where one could not be read, the log
-/// is left out.
+/// profile's name, game address, login and proxy, is taken out first (`reportRedaction`); where one could not be read,
+/// the log is left out.
 enum ReportCollector {
     /// At most how many of the log's newest entries a report keeps
     static let logEntries = 3000
@@ -117,24 +121,21 @@ enum ReportCollector {
 
     @MainActor
     static func engineKnows(_ engine: AppEngine?) -> EngineKnows {
-        guard let engine else { return EngineKnows() }
+        guard let engine else { return .none }
         var proxies: [Proxy] = []
         for game in engine.games {
             do {
                 proxies.append(try game.engine.proxy())
             } catch {
-                log.error(
-                    "The report leaves the log out: \(game.name, privacy: .private)'s proxy could not be read: \(error, privacy: .public)"
-                )
+                log.error("Log left out: \(game.name, privacy: .private)'s proxy unread: \(error, privacy: .public)")
                 return EngineKnows(profiles: engine.profiles, proxies: nil)
             }
         }
         return EngineKnows(profiles: engine.profiles, proxies: proxies)
     }
 
-    /// A secret that could not be read leaves the log out: a proxy, a password, or the engine's profile folders. Those
-    /// missing while the engine lists a profile mean they are not where folder says, so what they hold could not be
-    /// taken out.
+    /// A secret that could not be read leaves the log out: a proxy, a password, or the engine's profile folders,
+    /// missing at folder among them while the engine lists a profile (`StoredProfiles.read`).
     // The reads and the redaction are detached, so they are off the caller's actor whatever the concurrency settings
     static func collect(_ engine: EngineKnows, folder: URL = profilesFolder) async -> CollectedReport {
         let now = Date()
@@ -149,12 +150,10 @@ enum ReportCollector {
                 log.error("The report leaves the log out: the Keychain could not be read: \(error, privacy: .public)")
                 passwords = nil
             }
-            let stored =
-                engine.profiles.isEmpty || FileManager.default.fileExists(atPath: folder.path)
-                ? StoredProfiles.read(folder) : nil
+            let stored = StoredProfiles.read(folder, engineListsProfiles: !engine.profiles.isEmpty)
             if stored == nil {
                 log.error(
-                    "The report leaves the log out: the engine's profile folders could not be read: \(folder.path, privacy: .private)"
+                    "The report leaves the log out: the profile folders could not be read: \(folder, privacy: .private)"
                 )
             }
             let (redactor, complete) = reportRedaction(
@@ -164,9 +163,8 @@ enum ReportCollector {
         let (redactor, logLines) = await read.value
         let top = header(now: now, info: Bundle.main.infoDictionary ?? [:], source: await source, device: device)
         return await Task.detached(priority: .userInitiated) {
-            let redacted = top.map(redactor.redact)
-            return CollectedReport(
-                header: redacted, text: composeReport(header: redacted, log: logLines, redactor: redactor))
+            let (header, text) = redactedReport(header: top, log: logLines, redactor: redactor)
+            return CollectedReport(header: header, text: text)
         }.value
     }
 

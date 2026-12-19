@@ -58,6 +58,7 @@ struct ReportProblemTests {
     // A proxy the engine could not give now could not be taken out, so the log is left out
     @MainActor
     @Test func anOpenGamesProxyThatCannotBeReadLeavesTheLogOut() async throws {
+        #expect(ReportCollector.engineKnows(nil).proxies == [], "no engine, nothing to take out")
         let knows = ReportCollector.engineKnows(try engineWithAGame(proxy: nil))
         #expect(knows.proxies == nil)
         #expect(knows.profiles.map(\.name) == ["Zq9Realm"])
@@ -75,7 +76,7 @@ struct ReportProblemTests {
         Logger(subsystem: "org.mudlet.mudlet", category: "ReportTest").notice(
             "\(marker, privacy: .public) Zq9Realm zq9.example proxy-Zq9.example zq9-login")
         let report = await ReportCollector.collect(knows, folder: try profilesFolder())
-        #expect(!report.text.contains(logWithheld))
+        #expect(!report.text.contains(logWithheld), "the Keychain and the folders are read in the test host")
         #expect(report.text.contains(marker), "this run's log is read")
         for secret in ["Zq9Realm", "zq9.example", "proxy-Zq9.example", "zq9-login"] {
             #expect(!report.text.contains(secret))
@@ -87,9 +88,9 @@ struct ReportProblemTests {
     @Test func profileFoldersMissingWhileTheEngineListsAProfileLeaveTheLogOut() async {
         let missing = FileManager.default.temporaryDirectory.appending(component: "missing-\(UUID().uuidString)")
         let listed = await ReportCollector.collect(
-            EngineKnows(profiles: [Profile(name: "Zq9Realm", host: "zq9.example")]), folder: missing)
+            EngineKnows(profiles: [Profile(name: "Zq9Realm", host: "zq9.example")], proxies: []), folder: missing)
         #expect(listed.text.contains(logWithheld))
-        let none = await ReportCollector.collect(EngineKnows(), folder: missing)
+        let none = await ReportCollector.collect(.none, folder: missing)
         #expect(!none.text.contains(logWithheld), "no profiles yet, so no folders")
     }
 

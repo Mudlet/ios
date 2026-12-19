@@ -123,10 +123,13 @@ public struct StoredProfiles: Sendable, Hashable {
     private static let secretItems = ["password", "irc_password"]
 
     /// Read from profilesDir, the engine's `profiles` folder; nil if it, or a profile's host, login or secret, is
-    /// unreadable. The proxy is each of a profile's saved files' (`current/*.xml`), as an older one may be loaded.
-    public static func read(_ profilesDir: URL) -> StoredProfiles? {
+    /// unreadable. The proxy is each of a profile's saved files' (`current/*.xml`), as an older one may be loaded. A
+    /// missing folder holds no profiles, unless the engine lists one: then its profiles are elsewhere, and nil.
+    public static func read(_ profilesDir: URL, engineListsProfiles: Bool = false) -> StoredProfiles? {
         let files = FileManager.default
-        if !files.fileExists(atPath: profilesDir.path) { return StoredProfiles(names: [], hosts: [], logins: []) }
+        if !files.fileExists(atPath: profilesDir.path) {
+            return engineListsProfiles ? nil : StoredProfiles(names: [], hosts: [], logins: [])
+        }
         guard let items = try? files.contentsOfDirectory(at: profilesDir, includingPropertiesForKeys: [.isDirectoryKey]) else { return nil }
         let folders = items.filter { (try? $0.resourceValues(forKeys: [.isDirectoryKey]).isDirectory) == true }
         var read = StoredProfiles(names: folders.map(\.lastPathComponent), hosts: [], logins: [])
@@ -232,8 +235,8 @@ private final class HostAttributes: NSObject, XMLParserDelegate {
 
 /// What a report takes out of its text: every password the app keeps (passwords, nil if any could not be read), and
 /// each profile's name, game host, login, proxy host and proxy login, as the engine's files hold them (stored, nil if
-/// unreadable) and as the engine lists them now (known, and the open profiles' proxies), which holds one changed since
-/// the files were written; proxies nil if one could not be read). A proxy's host goes as a game's address, its login as
+/// unreadable) and as the engine lists them now (known, and the open profiles' proxies, nil if one could not be read),
+/// which holds one changed since the files were written. A proxy's host goes as a game's address, its login as
 /// a login. complete is false where something could not be read, so could not be taken out, and the report then leaves
 /// the log out.
 public func reportRedaction(passwords: [String]?, stored: StoredProfiles?, known: [Profile], proxies: [Proxy]?) -> (
@@ -254,12 +257,18 @@ public func reportRedaction(passwords: [String]?, stored: StoredProfiles?, known
 
 /// The last count of lines, holding no more than twice that meanwhile, as a log can be long
 public func newestLines(_ lines: some Sequence<String>, keeping count: Int) -> [String] {
+    precondition(count >= 0)
     var kept: [String] = []
     for line in lines {
         kept.append(line)
         if kept.count >= count * 2 { kept.removeFirst(kept.count - count) }
     }
     return Array(kept.suffix(count))
+}
+
+/// A report's header and its whole text, each redacted once: a placeholder holds a word a secret may be
+public func redactedReport(header: [String], log: [String]?, redactor: Redactor) -> (header: [String], text: String) {
+    (header.map(redactor.redact), composeReport(header: header, log: log, redactor: redactor))
 }
 
 /// The text of a report: header (the versions, the device, the recent exits) and then as many of log's newest lines
