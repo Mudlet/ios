@@ -20,7 +20,8 @@ struct ChangelogView: View {
                     Section {
                         ForEach(Array(release.lines.enumerated()), id: \.offset) { _, line in
                             // The notes are written in English alone, as the App Store's are
-                            Text(verbatim: line)
+                            Text(Self.english(line))
+                                .inEnglish()
                         }
                     } header: {
                         Text(.changelogVersion(release.version))
@@ -35,6 +36,13 @@ struct ChangelogView: View {
         .task {
             releases = await Self.load(Bundle.main.url(forResource: ReleaseNotes.asset, withExtension: nil))
         }
+    }
+
+    /// text marked as English, so that VoiceOver reads it in an English voice whatever the app's language
+    static func english(_ text: String) -> AttributedString {
+        var marked = AttributedString(text)
+        marked.languageIdentifier = "en"
+        return marked
     }
 
     /// The releases in the file at url, read off the main thread; none where the bundle lacks it, which
