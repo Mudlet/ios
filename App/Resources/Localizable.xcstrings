@@ -1568,13 +1568,13 @@
       }
     },
     "inputSuggestion" : {
-      "comment" : "What VoiceOver reads after the input line's text while a suggestion follows it; %@ is the whole line the suggestion makes",
+      "comment" : "What VoiceOver reads for the input line's text while a suggestion follows it; %1$@ is the line's text, %2$@ the whole line the suggestion makes",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Suggestion: %@"
+            "value" : "%1$@, suggestion: %2$@"
           }
         }
       }

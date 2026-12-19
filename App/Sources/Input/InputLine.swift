@@ -125,10 +125,7 @@ struct InputLine: View {
             }
         }
         // The line's own text first, which a value of the modifier's would otherwise replace, then the suggestion
-        .accessibilityValue(
-            suggestion.map { Text(verbatim: text + ", ") + Text(.inputSuggestion(text + $0)) }
-                ?? Text(verbatim: text)
-        )
+        .accessibilityValue(suggestion.map { Text(.inputSuggestion(text, text + $0)) } ?? Text(verbatim: text))
         .accessibilityActions {
             if let suggestion {
                 Button {
