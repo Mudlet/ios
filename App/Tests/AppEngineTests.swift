@@ -162,6 +162,18 @@ struct AppEngineTests {
         #expect(try engine.passwords.password("Fake", .proxy) == nil)
     }
 
+    @Test func theEngineKeepsTheNameLastDeleted_notOneItRefused() throws {
+        let engine = try makeEngine()
+        try engine.save(Profile(name: "Fake", host: "fake.example"), password: nil)
+        #expect(engine.deleted == nil)
+        try engine.delete("Fake")
+        #expect(engine.deleted == "Fake")
+        #expect(throws: (any Error).self) { try engine.delete("Missing") }
+        #expect(engine.deleted == "Fake", "a refused delete leaves it")
+        engine.forgetDeleted()
+        #expect(engine.deleted == nil)
+    }
+
     @Test func deletingAProfileForgetsItsDiagonalDirections() throws {
         let engine = try makeEngine()
         try engine.save(Profile(name: "Fake", host: "fake.example"), password: nil)

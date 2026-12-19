@@ -47,6 +47,13 @@ class UITestCase: XCTestCase {
         }
     }
 
+    /// One of the player's games in the profile list, by its name: not its row under Open games, which begins the same
+    /// but reads the game's state where this reads its address
+    @MainActor
+    func profileRow(_ app: XCUIApplication, _ name: String) -> XCUIElement {
+        app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@ AND label CONTAINS ', port '", name)).firstMatch
+    }
+
     /// Swipes the list up until the element is on screen, as a long list makes its rows only as they come into view
     @MainActor
     func scrollTo(_ element: XCUIElement, in app: XCUIApplication) {

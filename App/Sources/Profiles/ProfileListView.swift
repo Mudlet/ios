@@ -1,9 +1,10 @@
 import MudletCore
 import SwiftUI
 
-/// The first screen: the player's games, a tap connecting one, and below them the games Mudlet's connection dialog
-/// offers that the player has no profile for ("More games"), a tap adding and connecting one, each hidden by a swipe,
-/// with the hidden ones listed again on demand.
+/// The first screen: the games open, a tap showing one; the player's games, a tap connecting one; and below them the
+/// games Mudlet's connection dialog offers that the player has no profile for ("More games"), a tap adding and
+/// connecting one, each hidden by a swipe, which Undo takes back, with the hidden ones listed again on demand. Once a
+/// profile named after a listed game is deleted, it says the game stays in the list.
 struct ProfileListView: View {
     let engine: AppEngine
     let games: [ListedGame]
@@ -11,10 +12,22 @@ struct ProfileListView: View {
     let front: String?
     /// Shows the game of that name, once it is open
     let open: (String) -> Void
+    /// Closes the open game of that name, as the switcher's Close does, so the game shown next says it is a switch
+    let close: (String) throws -> Void
 
     @State private var hidden = HiddenGames()
     @State private var listingHidden = false
     @State private var details: ListedGame?
+    /// The listed game whose details' Connect was chosen, connected once its sheet is gone
+    @State private var connectingFromDetails: ListedGame?
+    /// The game just hidden, whose Undo shows below the list until `used()` or the game is shown again: with no time
+    /// limit, as one would cut a VoiceOver or Switch Control player short
+    @State private var justHidden: String?
+    /// The open game whose close waits for the player to confirm it
+    @State private var closing: String?
+    @AccessibilityFocusState private var gameFocus: OpenGameFocus?
+    /// Where VoiceOver goes once the last open game closes, its section going with it
+    @AccessibilityFocusState private var profileFocus: String?
     @State private var editing: EditorTarget?
     /// The game the editor opened, shown once its sheet is gone
     @State private var openedFromEditor: String?
@@ -36,11 +49,17 @@ struct ProfileListView: View {
 
     private var offered: [ListedGame] { ListedGames.offered(games, profiles: addresses) }
 
+    /// The listed game whose profile the player just deleted, which the list says stays in it
+    private var stayed: ListedGame? {
+        engine.deleted.flatMap { ListedGames.stays(deleted: $0, games: games, profiles: addresses) }
+    }
+
     private var hiddenOffered: [ListedGame] { offered.filter { hidden.names.contains($0.name) } }
 
     /// The rows a hardware keyboard's arrows move between, top to bottom; a game's ⓘ is reached by Tab
     private var keyRows: [ListRow] {
-        engine.profiles.map { .profile($0.name) }
+        engine.openGames.games.map { .open($0.name) }
+            + engine.profiles.map { .profile($0.name) }
             + offered.filter { !hidden.names.contains($0.name) }.map { .listed($0.name) }
             + (hiddenOffered.isEmpty ? [] : [.hiddenToggle])
             + (listingHidden ? hiddenOffered.map { .listed($0.name) } : [])
@@ -54,6 +73,22 @@ struct ProfileListView: View {
 
     private func list(_ proxy: ScrollViewProxy) -> some View {
         List {
+            if let stayed {
+                Section {
+                    Text(.profileDeletedGameStays(stayed.name))
+                }
+            }
+            if !engine.openGames.games.isEmpty {
+                Section {
+                    ForEach(engine.openGames.games) { game in
+                        openGameRow(game)
+                            .id(ListRow.open(game.name))
+                    }
+                } header: {
+                    Text(.gamesTitle)
+                        .sectionHeading()
+                }
+            }
             if engine.profiles.isEmpty {
                 Section {
                     Text(.profilesEmpty)
@@ -155,8 +190,8 @@ struct ProfileListView: View {
         .aboutScreen(isPresented: $showingAbout, engine: engine)
         .focusedSceneValue(\.openAbout, { showingAbout = true })
         .screenReaderOffer(engine: engine)
-        .sheet(item: $details) { game in
-            ListedGameDetail(game: game)
+        .sheet(item: $details, onDismiss: connectFromDetails) { game in
+            ListedGameDetail(game: game) { connectingFromDetails = game }
         }
         .sheet(item: $editing, onDismiss: showOpenedFromEditor) { target in
             ProfileEditor(engine: engine, profile: target.profile) { openedFromEditor = $0 }
@@ -175,12 +210,26 @@ struct ProfileListView: View {
             titleVisibility: .visible, presenting: deleting
         ) { profile in
             Button(role: .destructive) {
-                attempt { try engine.delete(profile.name) }
+                if attempt({ try engine.delete(profile.name) }), let stayed {
+                    OpenGameRow.announce(String(localized: .profileDeletedGameStays(stayed.name)))
+                }
             } label: {
                 Text(.profileDelete)
             }
         } message: { _ in
             Text(.profileDeleteMessage)
+        }
+        .closeGameQuestion($closing) { closeNow($0) }
+        .onChange(of: editing?.id) { _, id in
+            if id != nil { used() }
+        }
+        .safeAreaInset(edge: .bottom) {
+            if let justHidden {
+                HiddenGameUndo(name: justHidden) { undoHide(justHidden) }
+            }
+        }
+        .onChange(of: hidden.names) {
+            if let justHidden, !hidden.names.contains(justHidden) { self.justHidden = nil }
         }
         .refusalAlert($refusal)
         .profileImporter(isPresented: $importing)
@@ -294,6 +343,7 @@ struct ProfileListView: View {
                 }
             }
         }
+        .accessibilityFocused($profileFocus, equals: profile.name)
         .accessibilityAddTraits(isFront(profile.name) ? .isSelected : [])
         .listRowBackground(isFront(profile.name) ? Color(.systemFill) : nil)
     }
@@ -353,7 +403,10 @@ struct ProfileListView: View {
 
     private func hideButton(_ game: ListedGame) -> some View {
         Button {
+            used()
             hidden.hide(game.name)
+            withAnimation(reduceMotion ? nil : .default) { justHidden = game.name }
+            OpenGameRow.announce(String(localized: .listedGameHidden(game.name)))
         } label: {
             Label {
                 Text(.listedGameHide)
@@ -376,6 +429,59 @@ struct ProfileListView: View {
         .tint(.accentColor)
     }
 
+    private func openGameRow(_ game: OpenGame) -> some View {
+        OpenGameRow(
+            game: game,
+            state: engine.connectionState(of: game),
+            isFront: isFront(game.name),
+            bringToFront: {
+                if engine.setFront(game.name) {
+                    used()
+                    open(game.name)
+                }
+            },
+            close: {
+                OpenGameRow.close(
+                    game.name, live: engine.connectionState(of: game).live, asking: $closing, now: closeNow)
+            },
+            focus: $gameFocus,
+            keyFocus: $focusedRow
+        )
+    }
+
+    /// Closes the game, then gives VoiceOver's focus to the open game that takes its row's place, else the first of
+    /// the player's games
+    private func closeNow(_ name: String) {
+        let names = engine.openGames.games.map(\.name)
+        guard attempt({ try close(name) }) else { return }
+        if let after = OpenGameRow.focusAfterClosing(name, in: names) {
+            gameFocus = .game(after)
+        } else {
+            profileFocus = engine.profiles.first?.name
+        }
+        announceGameClosed(name)
+    }
+
+    private func undoHide(_ name: String) {
+        hidden.show([name])
+        withAnimation(reduceMotion ? nil : .default) { justHidden = nil }
+    }
+
+    /// The list was used: a game connected, edited, hidden or shown, which ends the delete's notice and the Undo.
+    /// Android keeps the delete's notice through a hide; here a hide ends it too, as the two would sit at the list's
+    /// top and bottom at once. Android's Undo goes as its snackbar times out.
+    private func used() {
+        engine.forgetDeleted()
+        justHidden = nil
+    }
+
+    private func connectFromDetails() {
+        if let game = connectingFromDetails {
+            connectingFromDetails = nil
+            add(game)
+        }
+    }
+
     /// Saves a profile of the game's name, so Mudlet treats it as that game, as one made from its dialog, and
     /// connects it.
     private func add(_ game: ListedGame) {
@@ -394,13 +500,12 @@ struct ProfileListView: View {
             refusal = ProfileTransfers.why(error)
             return
         }
-        var saved = false
-        attempt {
-            try engine.save(Profile(name: game.name, host: game.host, port: game.port, tls: game.tls), password: nil)
-            saved = true
-        }
         // A save refused keeps its reason in the alert, not a connect's to a profile that is not there
-        if saved { connect(game.name) }
+        if attempt({
+            try engine.save(Profile(name: game.name, host: game.host, port: game.port, tls: game.tls), password: nil)
+        }) {
+            connect(game.name)
+        }
     }
 
     #if DEBUG
@@ -423,31 +528,72 @@ struct ProfileListView: View {
                 return
             }
         #endif
+        // A refused connect leaves the Undo and the delete's notice: the list was not used
         attempt {
             if try engine.connect(name) != nil {
+                used()
                 open(name)
             }
         }
     }
 
+    /// Once the editor's sheet is gone: says a delete made in it (its going moves VoiceOver's focus), then shows the
+    /// game it opened
     private func showOpenedFromEditor() {
+        if let stayed { OpenGameRow.announce(String(localized: .profileDeletedGameStays(stayed.name))) }
         if let name = openedFromEditor {
             openedFromEditor = nil
             open(name)
         }
     }
 
-    private func attempt(_ action: () throws -> Void) {
+    /// Whether the action went through; a refusal's reason goes to the alert
+    @discardableResult
+    private func attempt(_ action: () throws -> Void) -> Bool {
         do {
             try action()
+            return true
         } catch {
             refusal = String(describing: error)
+            return false
         }
     }
 }
 
-/// A row of the profile list: one of the player's games, or one Mudlet lists.
+/// What shows below the list once a game is hidden: that it is, and Undo. Not ⌘Z: on an iPad the list stays beside
+/// the game, whose input line's own undo that would take.
+private struct HiddenGameUndo: View {
+    let name: String
+    var undo: () -> Void
+
+    var body: some View {
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: 16) { content }
+            VStack(alignment: .leading, spacing: 8) { content }
+        }
+        .padding(.horizontal, 16)
+        .padding(.vertical, 12)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 12))
+        .padding(.horizontal, 16)
+        .padding(.bottom, 8)
+        .accessibilityElement(children: .contain)
+    }
+
+    @ViewBuilder private var content: some View {
+        Text(.listedGameHidden(name))
+            .frame(maxWidth: .infinity, alignment: .leading)
+        Button(action: undo) {
+            Text(.listedGameHiddenUndo)
+                .bold()
+        }
+    }
+}
+
+/// A row of the profile list: a game open, one of the player's games, or one Mudlet lists.
 enum ListRow: Hashable {
+    /// A game open, by its name
+    case open(String)
     case profile(String)
     case listed(String)
     /// Show hidden games, or Show fewer games

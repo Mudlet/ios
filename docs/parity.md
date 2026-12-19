@@ -20,8 +20,8 @@ logic is merged and the screen is in a pull request, the line says both.
 
 | Feature | Android | iOS |
 |---|---|---|
-| Start screen: open games, then profiles, last used first, with Connect and Edit | `ui/profiles/ProfileListScreen.kt` | merged (`App/Sources/Profiles/ProfileListView.swift`), beside the game on an iPad (#76), its profiles in the engine's order; last used first, and the open games at the top of the list (on iOS only in the game sheet), missing |
-| More games: Mudlet's listed games, a tap connects, hidden by a swipe and shown again | `ui/profiles/DefaultGames.kt`, `HiddenGames.kt` | merged (`App/Sources/Profiles/ListedGames.swift`, `ListedGameDetail.swift`, `HiddenGames.swift`) |
+| Start screen: open games, then profiles, last used first, with Connect and Edit | `ui/profiles/ProfileListScreen.kt` | merged (`App/Sources/Profiles/ProfileListView.swift`), beside the game on an iPad (#76), its profiles in the engine's order; the open games at the top, with their state and badges and a Close that asks first while connected, #218; last used first, missing |
+| More games: Mudlet's listed games, a tap connects, hidden by a swipe and shown again | `ui/profiles/DefaultGames.kt`, `HiddenGames.kt` | merged (`App/Sources/Profiles/ListedGames.swift`, `ListedGameDetail.swift`, `HiddenGames.swift`); Undo after hiding, Connect in a game's details, and "the game stays in the list" after its profile is deleted, #218 |
 | Profile editor: host, port, TLS, encoding, auto-login, proxy | `ui/profiles/ProfileEditor.kt` | merged (`App/Sources/Profiles/ProfileEditor.swift`, `Core/Profiles/PasswordStore.swift`, `Core/Game/ServerEncodings.swift`); a proxy while open, and Open offline, merged (`App/Sources/Profiles/ProxyForm.swift`, `ProfileEditor.swift`) |
 | Copy a profile, or its settings only | `ui/profiles/ProfileCopy.kt`, `data/ProfileFolderCopy.kt` | logic merged (`Core/Profiles/ProfileFolderCopy.swift`); screen PR #98 |
 | Export and import a profile as desktop's .zip, with a preview | `ui/profiles/ProfileExport.kt`, `ProfileImport.kt`, `data/ProfileArchive.kt` | logic merged (`Core/Profiles/ProfileArchive.swift`); screens PR #98 |

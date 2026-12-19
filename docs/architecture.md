@@ -1036,13 +1036,15 @@ shows, as the engine is the app's.
   it: compact (an iPhone, or an iPad window as narrow), the game is pushed over the profile list; regular, the list
   and the game it opened are side by side, the game given the room (`.prominentDetail`), with "Pick a game to play
   it, or add one." until a game is open. The list marks the game in front as selected, for VoiceOver too.
-- The profile list (`App/Sources/Profiles/ProfileListView.swift`) shows the engine's profiles, last opened first, then
-  "More games" ([`listed-games.md`](listed-games.md)). A tap on a profile opens it beside the games open (`openProfile`
-  with `alongside`) with its stored passwords, connects it and shows its game; a tap on a listed game saves a profile of
-  its name and connects it the same way. A swipe or the context menu edits or deletes a profile. With a hardware
-  keyboard the arrows walk the games and Show hidden games once Tab is in the list, and Return opens the one focused;
-  when the focused game's row goes (hidden, deleted, or a listed game saved as the player's), Tab puts the focus back in
-  the list.
+- The profile list (`App/Sources/Profiles/ProfileListView.swift`) shows the games open, with the switcher's row
+  (`OpenGameRow`), then the engine's profiles, in the engine's order, then "More games"
+  ([`listed-games.md`](listed-games.md)). A tap on an open game shows it, and its close asks first while it is connected
+  or trying to connect, as the switcher's does (`closeGameQuestion`); VoiceOver's focus goes to the open game after it,
+  else the one before, else the first profile. A tap on a profile opens it beside the games open (`openProfile` with
+  `alongside`) with its stored passwords, connects it and shows its game; a tap on a listed game saves a profile of its name and connects it the same
+  way. A swipe or the context menu edits or deletes a profile. With a hardware keyboard the arrows walk the open games,
+  the profiles and Show hidden games once Tab is in the list, and Return opens the one focused; when the focused game's
+  row goes (closed, hidden, deleted, or a listed game saved as the player's), Tab puts the focus back in the list.
 - The first run with VoiceOver on asks over the profile list, once, whether to tell games a screen reader is in use
   (`ScreenReaderOffer`), as Android's `OfferScreenReaderSetting`: the answer is `advertiseScreenReader` for the games to
   come and each open now (`setForEveryGame`), and an answer or putting it away sets `screenReaderOffered`. The profile

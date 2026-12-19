@@ -14,6 +14,9 @@ final class AppEngine: IEngineHost {
     private(set) var profiles: [Profile] = []
     /// The games open, in the order opened
     private(set) var games: [GameSession] = []
+    /// The profile last deleted, by name, until the profile list is used (Android's `DeletedProfile`); kept while the
+    /// player is elsewhere, as nothing outside the list uses it
+    private(set) var deleted: String?
     /// The open games as the switcher shows them: which is in front, and what the others showed unseen
     let openGames = OpenGames(appActive: true)
     let passwords: PasswordStore
@@ -170,7 +173,13 @@ final class AppEngine: IEngineHost {
         PadSettings.setDiagonals(true, game: name)
         MapAutoDownloadStore().forget(profile: name)
         PackageInterfacePreferences().forget(profile: name)
+        deleted = name
         refresh()
+    }
+
+    /// The profile list said what it had to of the last delete
+    func forgetDeleted() {
+        deleted = nil
     }
 
     /// Opens the profile beside the games open, with its stored passwords, and connects it; returns its game.
