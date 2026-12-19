@@ -30,9 +30,11 @@ final class GameExtrasUITests: UITestCase {
         screenshot(app, named: "game-options")
         try auditOverKeyboard(app)
         stop.switches.firstMatch.tap()
-        XCTAssertTrue(
-            app.staticTexts["Scripts are stopped. What you type goes to the game as it is."].waitForExistence(
-                timeout: 5))
+        // A Form's Toggle may merge its description into the switch's label, so it is not looked for on its own
+        expectation(for: NSPredicate(format: "value == '1'"), evaluatedWith: stop)
+        waitForExpectations(timeout: 5)
+        let stopped = "Scripts are stopped. What you type goes to the game as it is."
+        XCTAssertTrue(stop.label.contains(stopped) || app.staticTexts[stopped].exists)
         let stamps = app.switches.matching(NSPredicate(format: "label BEGINSWITH 'Timestamps'")).firstMatch
         stamps.switches.firstMatch.tap()
         XCTAssertEqual(stamps.value as? String, "1")
