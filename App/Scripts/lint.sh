@@ -40,6 +40,7 @@ swift_format() {
 
 run swift-format swift_format
 run "strings check tests" python3 App/Scripts/test_check_strings.py
+run "translation import tests" python3 App/Scripts/test_import_android_translations.py
 run "strings check" python3 App/Scripts/check-strings.py
 run shellcheck shellcheck -f gcc App/Scripts/*.sh
 run actionlint actionlint .github/workflows/app.yml

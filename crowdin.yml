@@ -1,0 +1,14 @@
+# Crowdin: the app's English strings go to translators, and their translations come back as a pull request, as for
+# Mudlet for Android and Mudlet's desktop app. Crowdin's GitHub integration reads this file; CONTRIBUTING.md,
+# "Translations", says how it is set up and how the Crowdin CLI can use it instead. No token is ever written here: the
+# CLI reads the project and its token from the environment variables named below.
+project_id_env: CROWDIN_PROJECT_ID
+api_token_env: CROWDIN_PERSONAL_TOKEN
+pull_request_title: "Improve: New Crowdin updates"
+
+files:
+  # The app's text: a String Catalog holds every language, so Crowdin writes its translations into the file it reads
+  # the English from. A string not translated yet is left out of a language, and iOS shows the English for it
+  - source: /App/Resources/Localizable.xcstrings
+    translation: /App/Resources/Localizable.xcstrings
+    skip_untranslated_strings: true
