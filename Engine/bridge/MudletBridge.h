@@ -935,7 +935,9 @@ std::string mapEnvs(Engine* engine, const std::string& profile, MapEnvs& envs);
 std::string downloadMap(Engine* engine, const std::string& profile);
 std::string cancelMapDownload(Engine* engine, const std::string& profile);
 // Asked, with its context, on the thread that called loadMapFile() or saveMapFile(), which waits for the engine's
-// thread to ask between the steps of the load or save: true stops it. Null asks nothing.
+// thread to ask between the steps of the load or save: true stops it. Null asks nothing. It may stop() the engine, but
+// a call into the engine from it is refused, as the engine's thread is waiting for the answer: one that gives a refusal
+// says so, and the others do nothing and give their empty answer.
 using CancelAsked = bool (*)(void* context);
 std::string loadMapFile(Engine* engine, const std::string& profile, const std::string& path, CancelAsked cancelAsked,
                         void* context);

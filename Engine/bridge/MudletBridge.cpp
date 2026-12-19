@@ -1165,9 +1165,36 @@ private:
     Engine* mEngine;
 };
 
-// Runs work on Qt's thread and waits for it, answering host requests meanwhile on the app's thread
+// Set on the thread a map file's cancelAsked runs on while it runs. Qt's thread waits for its answer, between two steps
+// of the load or save, and serves no call meanwhile: one would wait for it for good.
+thread_local bool askingCancel = false;
+
+class AskingCancel
+{
+public:
+    AskingCancel()
+    {
+        askingCancel = true;
+    }
+    ~AskingCancel()
+    {
+        askingCancel = false;
+    }
+    AskingCancel(const AskingCancel&) = delete;
+    AskingCancel& operator=(const AskingCancel&) = delete;
+};
+
+const QString askingCancelRefusal = QStringLiteral("a map file's cancelAsked cannot call into the engine");
+
+// Runs work on Qt's thread and waits for it, answering host requests meanwhile on the app's thread; from inside a map
+// file's cancelAsked, does not run it
 void call(Engine* engine, const std::function<void()>& work)
 {
+    if (askingCancel) {
+        // Most calls cannot say they were refused, and give their empty answer
+        qWarning("MudletBridge: a call into the engine from inside a map file's cancelAsked was refused");
+        return;
+    }
     const Busy busy(engine);
     HostRequests& requests = *engine->requests;
     if (!requests.servesHere()) {
@@ -1193,7 +1220,7 @@ IEngine* sessionNamed(Engine* engine, const std::string& profile)
 // Runs work with the open profile's session on Qt's thread, or refuses
 std::string withSession(Engine* engine, const std::string& profile, const std::function<QString(IEngine*)>& work)
 {
-    QString refusal;
+    QString refusal = askingCancelRefusal;
     call(engine, [&] {
         IEngine* session = sessionNamed(engine, profile);
         refusal = session ? work(session) : QStringLiteral("no open profile is called %1").arg(qt(profile));
@@ -1283,7 +1310,7 @@ std::string saveProfile(Engine* engine, const Profile& profile)
     saved.tls = profile.tls;
     saved.login = qt(profile.login);
     saved.autoReconnect = profile.autoReconnect;
-    QString refusal;
+    QString refusal = askingCancelRefusal;
     call(engine, [&] {
         refusal = engine->running->engine->saveProfile(saved);
     });
@@ -1292,7 +1319,7 @@ std::string saveProfile(Engine* engine, const Profile& profile)
 
 std::string deleteProfile(Engine* engine, const std::string& name, bool onlyUnused)
 {
-    QString refusal;
+    QString refusal = askingCancelRefusal;
     call(engine, [&] {
         refusal = engine->running->engine->deleteProfile(qt(name), onlyUnused);
     });
@@ -1303,7 +1330,7 @@ std::string openProfile(Engine* engine, const std::string& name, const std::stri
                         const std::string& proxyPassword, bool connect, bool alongside)
 {
     const ProfilePasswords passwords{qt(gamePassword), qt(proxyPassword)};
-    QString refusal;
+    QString refusal = askingCancelRefusal;
     call(engine, [&] {
         refusal = engine->running->engine->openProfile(qt(name), passwords, connect, alongside);
     });
@@ -1312,7 +1339,7 @@ std::string openProfile(Engine* engine, const std::string& name, const std::stri
 
 std::string closeProfile(Engine* engine, const std::string& name)
 {
-    QString refusal;
+    QString refusal = askingCancelRefusal;
     call(engine, [&] {
         refusal = engine->running->engine->closeProfile(qt(name));
     });
@@ -2081,10 +2108,16 @@ namespace {
 std::string runMapFile(Engine* engine, const std::string& profile, const std::string& path, bool load,
                        CancelAsked cancelAsked, void* context)
 {
+    if (askingCancel) {
+        return utf8(askingCancelRefusal);
+    }
     const Busy busy(engine);
     HostRequests& requests = *engine->requests;
     HostRequests::CallerQuestion question;
-    question.ask = [&] { return cancelAsked(context); };
+    question.ask = [&] {
+        const AskingCancel asking;
+        return cancelAsked(context);
+    };
     const std::function<bool()> askCaller = [&] {
         return cancelAsked && requests.askCaller(question);
     };

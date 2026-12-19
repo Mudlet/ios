@@ -229,10 +229,11 @@ thread.
   than calling it, and answers each question that thread asks between its steps, so the closure never leaves the main
   actor or escapes the call. The main thread is held for the whole load or save, so the `IFrontend.mapFile` frames
   that tell of its progress reach the app, in order, only once the call has returned, and a `cancelAsked` can only
-  read what another thread set. That wait serves host requests and file picks as any call's does, as the load runs
-  scripts (a `sysMapLoaded` handler) that may ask for the clipboard or a file. While no script waits, a request needing
-  no answer (`setClipboardText`) is held until the load returns: handling it could call into the engine, whose thread
-  is blocked waiting for `cancelAsked`.
+  read what another thread set. The engine's thread waits for that answer, so a call into the engine from a
+  `cancelAsked` is refused, as it would wait for good; it may still `stop()` the engine. The wait for the load or save
+  serves host requests and file picks as any call's does, as the load runs scripts (a `sysMapLoaded` handler) that may
+  ask for the clipboard or a file. While no script waits, a request needing no answer (`setClipboardText`) is held
+  until the load returns: handling it could call into the engine, whose thread is blocked waiting for `cancelAsked`.
 - **C++ interoperability** is on for `MudletEngine`, and so must be for what imports it: Swift records in a module the
   C++ modules it was built with, though `MudletEngine` imports them `internal`. In Xcode that is the target's "C++ and
   Objective-C Interoperability" set to C++ (`SWIFT_OBJC_INTEROP_MODE = objcxx`).
