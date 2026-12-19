@@ -100,25 +100,22 @@ import Testing
         #expect(!follow.showsScriptsRow)
     }
 
-    @Test func aScriptsRowNumberedAnewByMudletsTrimIsNoNewScroll() {
-        typealias Scroll = ConsoleFollow.ScriptScroll
+    @Test func anyChangeOfTheScriptsRowIsAScroll() {
         var follow = ConsoleFollow()
-        func scrolled(_ old: Scroll, _ new: Scroll) -> Bool { follow.scriptScrolled(from: old, to: new) }
-        #expect(!scrolled(Scroll(row: nil, first: 9700), Scroll(row: nil, first: 9700)), "as it starts, at the end")
-        #expect(!scrolled(Scroll(row: nil, first: 9700), Scroll(row: nil, first: 9701)), "a new row")
-        #expect(scrolled(Scroll(row: nil, first: 9701), Scroll(row: 9800, first: 9701)))
+        func scrolled(_ old: Int?, _ new: Int?) -> Bool { follow.scriptScrolled(from: old, to: new) }
+        #expect(!scrolled(nil, nil), "as it starts, at the end")
+        #expect(scrolled(nil, 9800))
         #expect(!follow.following)
         follow.playerScrollStarted(text(first: 9701, count: 300), contentHeight: 6000)
         follow.playerScrolled(text(first: 9701, count: 300), top: 5600, visibleHeight: 400, contentHeight: 6000)
         #expect(follow.following, "the player scrolled to the end")
-        #expect(!scrolled(Scroll(row: 9800, first: 9701), Scroll(row: 8800, first: 8702)), "trimmed")
-        #expect(follow.following)
-        #expect(!follow.showsScriptsRow)
-        #expect(scrolled(Scroll(row: 8800, first: 8702), Scroll(row: 8900, first: 8702)))
+        #expect(scrolled(9800, 8800), "trimmed, which the engine does not tell, as on Android")
+        #expect(!follow.following)
         #expect(follow.showsScriptsRow)
-        #expect(scrolled(Scroll(row: 8900, first: 8702), Scroll(row: 10, first: 0)), "cleared, then scrolled back")
+        #expect(scrolled(8800, nil))
+        #expect(follow.following)
         var again = ConsoleFollow()
-        let starts = again.scriptScrolled(from: Scroll(row: 10, first: 0), to: Scroll(row: 10, first: 0))
+        let starts = again.scriptScrolled(from: 10, to: 10)
         #expect(starts, "as it starts")
         #expect(again.showsScriptsRow)
     }

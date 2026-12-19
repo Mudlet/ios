@@ -68,10 +68,9 @@ struct ConsoleWindowView: View {
                 }
                 // At the bottom, as Mudlet's scroll position is the last row it shows (TTextEdit's mCursorY), where
                 // Android puts it at the top
-                .onChange(of: ConsoleFollow.ScriptScroll(row: scrolledBackTo, first: text.first), initial: true) {
-                    old, new in
+                .onChange(of: scrolledBackTo, initial: true) { old, new in
                     guard follow.scriptScrolled(from: old, to: new), follow.showsScriptsRow,
-                        let id = text.rowID(scrolledBackTo: new.row)
+                        let id = text.rowID(scrolledBackTo: new)
                     else { return }
                     // After the rows are laid out, as a view drawn anew would scroll before, and then to its bottom,
                     // unless the player has started a scroll since

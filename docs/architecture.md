@@ -450,10 +450,10 @@ the view where it is, as on Android. The view keys each row by its number in the
 newest row's id changes with each new row though the rows sent are capped, and shows a script's scroll back with its row
 at the bottom, as desktop does; one older than the rows sent shows nothing more, as on Android. A view scrolled back
 keeps its top row as rows come and go, and as Mudlet numbers them anew when it trims its oldest lines
-(`rowKept(atTop:from:)`), which also moves the row a script scrolled back to without being a new scroll
-(`scriptScrolled(from:to:)`). The engine reports neither a trim nor a script's scroll as such, so a trim is told only by
-the rows sent moving back with that row in one update, and is missed in a console of fewer lines than the rows sent, or
-when more rows come than go. A window moving between the game area and the pane is drawn anew, following, as on Android.
+(`rowKept(atTop:from:)`). Any change of the row a script scrolled back to is a scroll of the script's
+(`scriptScrolled(from:to:)`), as on Android: the engine reports neither a trim nor a script's scroll as such, and a trim
+moves that row with the rows sent, so the view goes back to the same row, also when the player had scrolled from it. A
+window moving between the game area and the pane is drawn anew, following, as on Android.
 `ScriptWindowsSession` is the game screen's model of them (Android's `ScriptWindowsClient`): the app's `IFrontend`
 passes on `windows`, `windowText`, `mainArea`, `windowCommandLine`, `buttonBars`, `commands` and `keyBindings`, and the
 screen calls it for what the player does: the main window's size and device and the user windows' places, sent only when

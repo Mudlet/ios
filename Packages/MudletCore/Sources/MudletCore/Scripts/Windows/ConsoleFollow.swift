@@ -70,30 +70,14 @@ public struct ConsoleFollow: Sendable, Hashable {
     private var lastAtStart: Int?
     private var heightAtStart: Double?
 
-    /// Where a script has a console scrolled back to (its Console.scrolledBackTo), with the first of the rows sent
-    public struct ScriptScroll: Sendable, Hashable {
-        public var row: Int?
-        public var first: Int
-
-        public init(row: Int?, first: Int) {
-            self.row = row
-            self.first = first
-        }
-    }
-
-    /// The engine's scroll went from old to new, or is new as the view starts, for old equal to it: whether it was a
-    /// script's, which scriptScrolled(backTo:) is then told of, rather than new rows alone. A view starting where the
-    /// console follows its rows keeps what it was given
-    public mutating func scriptScrolled(from old: ScriptScroll, to new: ScriptScroll) -> Bool {
-        guard old == new ? new.row != nil : old.row != new.row else { return false }
-        // Mudlet's trim of its oldest lines moves the row scrolled back to back by as many lines, and the rows sent by
-        // as many less the rows that came; a clear numbers the rows from 0 again
-        if let was = old.row, let row = new.row, new.first > 0, new.first < old.first,
-            was - row >= old.first - new.first
-        {
-            return false
-        }
-        scriptScrolled(backTo: new.row)
+    /// The row a script has the console scrolled back to (its Console.scrolledBackTo) went from old to new, or is new
+    /// as the view starts, for old equal to it: whether it was a script's scroll, which scriptScrolled(backTo:) is then
+    /// told of. Any change is, as on Android: Mudlet's trim of its oldest lines also moves that row, by as many as the
+    /// rows sent move, so the view goes to the same row, and the engine reports neither a trim nor a scroll as such. A
+    /// view starting where the console follows its rows keeps what it was given
+    public mutating func scriptScrolled(from old: Int?, to new: Int?) -> Bool {
+        guard old != new || new != nil else { return false }
+        scriptScrolled(backTo: new)
         return true
     }
 
