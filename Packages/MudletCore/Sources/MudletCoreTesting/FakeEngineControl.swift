@@ -75,7 +75,8 @@ public final class FakeEngineControl: IEngineControl {
     public func openProfile(_ name: String, passwords: ProfilePasswords, connect: Bool, alongside: Bool) throws(EngineRefusal) {
         guard let at = index(of: name) else { throw EngineRefusal("no profile \(name)") }
         let profile = profileList[at]
-        if alongside, session(name) != nil {
+        if alongside, let already = open.first(where: { $0.name.caseInsensitiveCompare(name) == .orderedSame }) {
+            openAgain(already, profile: profile, passwords: passwords, connect: connect)
             return
         }
         if !alongside {
@@ -87,6 +88,7 @@ public final class FakeEngineControl: IEngineControl {
         profileList.insert(profile, at: 0)
         if let already = open.first(where: { $0.name.caseInsensitiveCompare(name) == .orderedSame }) {
             front = already.name
+            openAgain(already, profile: profile, passwords: passwords, connect: connect)
             return
         }
 
@@ -102,6 +104,17 @@ public final class FakeEngineControl: IEngineControl {
         frontend?.history([])
         if connect {
             engine.connectTo(host: profile.host, port: profile.port, tls: profile.tls)
+        }
+    }
+
+    /// A profile opened while open keeps its session, as the engine's openAgain: its passwords are told to the host,
+    /// and a connect connects it where it is not
+    private func openAgain(
+        _ already: (name: String, engine: FakeEngine), profile: Profile, passwords: ProfilePasswords, connect: Bool
+    ) {
+        host?.profilePasswordGiven(already.name, given: !passwords.game.isEmpty)
+        if connect, already.engine.connection == .disconnected {
+            already.engine.connectTo(host: profile.host, port: profile.port, tls: profile.tls)
         }
     }
 

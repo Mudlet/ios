@@ -226,6 +226,16 @@ import Testing
         #expect(!host.events.contains(.closed("Alpha")))
     }
 
+    @Test func openingTheOpenProfileAgainGivesItsPasswordAndConnects() throws {
+        try control.openProfile("Alpha", passwords: ProfilePasswords(), connect: false, alongside: false)
+        let engine = try #require(control.session("Alpha"))
+        try control.openProfile("alpha", passwords: ProfilePasswords(game: "pw"), connect: true, alongside: false)
+        #expect(host.events.last == .passwordGiven("Alpha", true))
+        #expect(engine.connection == .connected)
+        try control.openProfile("Alpha", passwords: ProfilePasswords(), connect: false, alongside: true)
+        #expect(host.events.last == .passwordGiven("Alpha", false))
+    }
+
     @Test func onlyUnusedLeavesAUsedProfile() throws {
         control.usedProfiles = ["alpha"]
         try control.deleteProfile("Alpha", onlyUnused: true)
