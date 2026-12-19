@@ -818,9 +818,10 @@ ported from Android's `data/ProfileArchive.kt` and `data/ProfileFolderCopy.kt`:
   nothing itself. `ReportCollector` reads, off the main thread, every password in the app's Keychain under any service
   (`KeychainSecrets.everySecret`, so the engine's QtKeychain entries too) and the engine's profile folders
   (`StoredProfiles`, under Qt's AppDataLocation: Application Support/Mudlet/Mudlet/mudlet/profiles), and takes them out
-  of the header and of the last hour of this run's log, which `OSLogStore` gives for the app's own process alone, the
-  engine's lines among them. Where a secret could not be read, the log is left out. Mudlet's own credential store
-  (`mudlet/credentials/`), which the engine encrypts, is not read: Mudlet logs nothing it holds.
+  of the header and of this run's log, its newest 3000 entries of the last hour, which `OSLogStore` gives for the
+  app's own process alone, the engine's lines among them. Where a secret could not be read, or the profile folders are
+  missing while the engine lists a profile, the log is left out, and why goes to the app's log. Mudlet's own
+  credential store (`mudlet/credentials/`), which the engine encrypts, is not read.
 
 ## The app
 

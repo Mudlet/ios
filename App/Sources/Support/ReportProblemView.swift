@@ -5,10 +5,9 @@ import UIKit
 
 /// What a problem report holds, shown whole before the player sends it, and the ways to send it: the share sheet, the
 /// clipboard, or a new GitHub issue in the browser. The app itself sends nothing. As Android's `ReportProblemScreen`.
-/// engine is the app's: its profiles and the open games' proxies are read as the report is collected, as what only it
-/// knows, a name changed since its files were written, is taken out too.
+/// engine gives the profiles and the open games' proxies as they are now, so a name changed since its files were
+/// written is taken out too; nil where there is none, as in a preview.
 struct ReportProblemView: View {
-    // Required, so no caller leaves out what only the engine knows; nil where there is none, as in a preview
     let engine: AppEngine?
 
     @State private var report: CollectedReport?
@@ -57,7 +56,8 @@ struct ReportProblemView: View {
                 Text(report == nil ? LocalizedStringResource.reportCollecting : .reportReady)
                 if let report {
                     ForEach(Array(report.lines.enumerated()), id: \.offset) { _, line in
-                        // The report is in English, as the issues it goes to are, and holds the log as it was written
+                        // The report is in English, as the issues it goes to are, and its lines are shown as they are,
+                        // not read as Markdown
                         // An empty Text takes no height, and the report's blank lines part its sections
                         Text(ChangelogView.english(line.isEmpty ? " " : line))
                             .font(.footnote.monospaced())
@@ -72,9 +72,7 @@ struct ReportProblemView: View {
         .readableWidth()
         .navigationTitle(Text(.reportTitle))
         .task {
-            let knows = ReportCollector.engineKnows(engine)
-            let collected = await ReportCollector.collect(known: knows.known, proxies: knows.proxies)
-            report = collected
+            report = await ReportCollector.collect(ReportCollector.engineKnows(engine))
             // Said once, as the buttons above come on
             AccessibilityNotification.Announcement(String(localized: .reportReady)).post()
         }
@@ -87,12 +85,25 @@ struct ReportProblemView: View {
     }
 }
 
-/// What a report holds before it is sent: header also fills a new issue's text.
+/// A report as it is shown and sent, its secrets already taken out: only `ReportCollector.collect` makes one. header also
+/// fills a new issue's text.
 struct CollectedReport: Sendable {
     let header: [String]
     let text: String
+    let lines: [String]
 
-    var lines: [String] { text.components(separatedBy: "\n") }
+    fileprivate init(header: [String], text: String) {
+        self.header = header
+        self.text = text
+        lines = text.components(separatedBy: "\n")
+    }
+}
+
+/// What the engine lists now: its profiles, and each open game's proxy. proxies is nil where one could not be read, so
+/// could not be taken out, which leaves the log out.
+struct EngineKnows: Sendable {
+    var profiles: [Profile] = []
+    var proxies: [Proxy]? = []
 }
 
 /// Collects a report on this device, off the main thread: the versions, the device and this run's log, which is the
@@ -100,35 +111,52 @@ struct CollectedReport: Sendable {
 /// name, game address, login and proxy, is taken out first (`reportRedaction`); where one could not be read, the log
 /// is left out.
 enum ReportCollector {
-    /// The newest of the log's entries read
+    /// How many of the log's newest entries a report keeps
     static let logEntries = 3000
 
-    // The reads and the redaction are detached, as a nonisolated async function runs on its caller's actor where
-    // approachable concurrency is on
-    /// What the engine lists now: its profiles, and each open game's proxy; proxies nil where one could not be read, so
-    /// could not be taken out
+    private static let log = Logger(subsystem: "org.mudlet.mudlet", category: "Report")
+
     @MainActor
-    static func engineKnows(_ engine: AppEngine?) -> (known: [Profile], proxies: [Proxy]?) {
-        guard let engine else { return ([], []) }
+    static func engineKnows(_ engine: AppEngine?) -> EngineKnows {
+        guard let engine else { return EngineKnows() }
         var proxies: [Proxy] = []
         for game in engine.games {
-            guard let proxy = try? game.engine.proxy() else { return (engine.profiles, nil) }
-            proxies.append(proxy)
+            do {
+                proxies.append(try game.engine.proxy())
+            } catch {
+                log.error("The report leaves the log out: a game's proxy could not be read: \(error, privacy: .public)")
+                return EngineKnows(profiles: engine.profiles, proxies: nil)
+            }
         }
-        return (engine.profiles, proxies)
+        return EngineKnows(profiles: engine.profiles, proxies: proxies)
     }
 
-    /// proxies nil, as one could not be read, leaves the log out, as a secret that could not be read does
-    static func collect(known: [Profile], proxies: [Proxy]?) async -> CollectedReport {
+    /// A secret that could not be read leaves the log out: a proxy, a password, or the engine's profile folders, which
+    /// must be there while the engine lists a profile, as otherwise they are not where profilesFolder says.
+    // The reads and the redaction are detached, as a nonisolated async function runs on its caller's actor where
+    // approachable concurrency is on
+    static func collect(_ engine: EngineKnows, folder: URL = profilesFolder) async -> CollectedReport {
         let now = Date()
         // StoreKit may wait on the App Store's servers, so the secrets and the log are read meanwhile
         async let source = UpdateSource.current()
         let device = await deviceLines()
         let read = Task.detached(priority: .userInitiated) { () -> (Redactor, [String]?) in
+            let passwords: [String]?
+            do {
+                passwords = try KeychainSecrets.everySecret()
+            } catch {
+                log.error("The report leaves the log out: the Keychain could not be read: \(error, privacy: .public)")
+                passwords = nil
+            }
+            let stored =
+                engine.profiles.isEmpty || FileManager.default.fileExists(atPath: folder.path)
+                ? StoredProfiles.read(folder) : nil
+            if stored == nil {
+                log.error("The report leaves the log out: the engine's profile folders could not be read")
+            }
             let (redactor, complete) = reportRedaction(
-                passwords: try? KeychainSecrets.everySecret(), stored: StoredProfiles.read(profilesFolder),
-                known: known, proxies: proxies ?? [])
-            return (redactor, complete && proxies != nil ? readLog() : nil)
+                passwords: passwords, stored: stored, known: engine.profiles, proxies: engine.proxies ?? [])
+            return (redactor, complete && engine.proxies != nil ? readLog() : nil)
         }
         let (redactor, log) = await read.value
         let top = header(now: now, info: Bundle.main.infoDictionary ?? [:], source: await source, device: device)
