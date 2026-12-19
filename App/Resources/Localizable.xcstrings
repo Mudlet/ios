@@ -4165,6 +4165,66 @@
         }
       }
     },
+    "logsDelete" : {
+      "comment" : "A log's button that asks whether to delete it; %@ is the log's file name",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Delete %@"
+          }
+        }
+      }
+    },
+    "logsDeleteConfirm" : {
+      "comment" : "The button of the question whether to delete a log that deletes it",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Delete"
+          }
+        }
+      }
+    },
+    "logsDeleteFailed" : {
+      "comment" : "Alert when a log the player chose to delete could not be deleted",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The log could not be deleted"
+          }
+        }
+      }
+    },
+    "logsDeleteText" : {
+      "comment" : "The text of the question whether to delete a log",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The log is deleted from this device."
+          }
+        }
+      }
+    },
+    "logsDeleteTitle" : {
+      "comment" : "The title of the question whether to delete a log; %@ is the log's file name",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Delete %@?"
+          }
+        }
+      }
+    },
     "logsDetails" : {
       "comment" : "Under a log's name in the game's logs: %1$@ is when the game last wrote it, a date and time, %2$@ its size, as 12 KB",
       "extractionState" : "manual",
@@ -4177,14 +4237,26 @@
         }
       }
     },
-    "logsNone" : {
-      "comment" : "Under Logs while the game has written none",
+    "logsFooter" : {
+      "comment" : "Under the Log files list: what it holds and what the buttons beside each log do",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "No logs yet"
+            "value" : "The logs of this profile's games, newest first. Open one, share it with another app, or delete it."
+          }
+        }
+      }
+    },
+    "logsNone" : {
+      "comment" : "Under Log files while the profile has no log yet",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No logs yet."
           }
         }
       }
@@ -4214,25 +4286,37 @@
       }
     },
     "logsShowAll" : {
-      "comment" : "Under the ten newest logs, shows every one",
+      "comment" : "The button under the ten newest logs that shows the rest; %lld is how many logs there are in all",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Show all"
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Show the %lld log"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Show all %lld logs"
+                }
+              }
+            }
           }
         }
       }
     },
     "logsTitle" : {
-      "comment" : "The heading of the game's log files in Game options",
+      "comment" : "The heading of the profile's logs, in a game's Game options and in the profile editor",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Logs"
+            "value" : "Log files"
           }
         }
       }

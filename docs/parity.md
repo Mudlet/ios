@@ -27,7 +27,7 @@ logic is merged and the screen is in a pull request, the line says both.
 | Profile editor: a warning under the password that it goes unencrypted while TLS is off | `ui/profiles/ProfileEditor.kt` | PR #200 |
 | Profile editor: Close game, where deleting needs the game closed, asking first while it is connected or connecting | `ui/profiles/ProfileEditor.kt`, `ui/game/CloseGame.kt` | PR #200 |
 | telnet:// and telnets:// links from other apps | `ui/profiles/TelnetLink.kt`, `GameLinkPrompt.kt` | logic merged (`Core/Profiles/TelnetLink.swift`), a host's ß, ς, joiners and "_" read as desktop's Qt reads them, not as Android does (`docs/architecture.md`, "Telnet links"); opened from other apps PR #98 |
-| A profile's logs: view, share, delete | `ui/profiles/ProfileLogs.kt`, `data/LogFiles.kt` | names merged (`Core/Game/LogNaming.swift`); files merged (`Core/Input/LogFiles.swift`); screen PR #52 |
+| A profile's logs: view, share, delete | `ui/profiles/ProfileLogs.kt`, `data/LogFiles.kt` | names merged (`Core/Game/LogNaming.swift`); files merged (`Core/Input/LogFiles.swift`); the list merged in Game options (#52), and in the profile editor, with delete, which Android lacks, PR #212 (`App/Sources/GameExtras/LogList.swift`) |
 
 ## Connection
 
