@@ -55,11 +55,6 @@ public final class FakeGameServer: @unchecked Sendable {
     /// The environment variable that names the port of a server the host started
     public static let portVariable = "MUDLET_FAKE_GAME_PORT"
 
-    /// Whether a test here has a server: one the host started, or one of its own
-    public static var available: Bool {
-        canStartOne || ProcessInfo.processInfo.environment[portVariable].flatMap(UInt16.init) != nil
-    }
-
     /// Whether this process can start a server of its own, as a test of another banner or maps' base needs
     public static var canStartOne: Bool {
         #if os(macOS) || os(Linux)
@@ -162,10 +157,13 @@ public final class FakeGameServer: @unchecked Sendable {
             }
             let line = firstLine(of: output.fileHandleForReading, within: 10)
             guard let line, let port = UInt16(line) else {
-                // SIGKILL, which the signals it may have blocked cannot stop, as it may not read its input yet
-                kill(process.processIdentifier, SIGKILL)
-                var status: Int32 = 0
-                _ = waitpid(process.processIdentifier, &status, 0)
+                // SIGKILL, which the signals it may have blocked cannot stop, as it may not read its input yet; and only
+                // while it runs, as the process id of one that ended may be another's by now
+                if process.isRunning {
+                    kill(process.processIdentifier, SIGKILL)
+                    var status: Int32 = 0
+                    _ = waitpid(process.processIdentifier, &status, 0)
+                }
                 throw Failure.notStarted("fake_telnet.py gave no port: \(line ?? "nothing in 10 s")")
             }
             return (process, input, port)
