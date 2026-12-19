@@ -13,6 +13,9 @@ final class LaunchNotices {
     /// The notice showing, or nil
     private(set) var showing: LaunchNotice?
 
+    /// The window that shows it: on an iPad each of the app's windows has the alerts, and one shows the notice
+    private(set) var shownIn: UUID?
+
     /// How many games are connected now, which the run records as the app goes away: the game screen sets it, and
     /// until it does none are
     @ObservationIgnored var connectedGames: () -> Int = { 0 }
@@ -34,6 +37,16 @@ final class LaunchNotices {
         // Inactive is the app switcher or a call over the app, which is still on the screen
         default: break
         }
+    }
+
+    /// window claims the notice, unless another window has
+    func claim(for window: UUID) {
+        if shownIn == nil { shownIn = window }
+    }
+
+    /// window goes, and another may claim the notice
+    func release(from window: UUID) {
+        if shownIn == window { shownIn = nil }
     }
 
     func ending() {
@@ -77,11 +90,13 @@ final class LaunchNotices {
 struct LaunchNoticeAlerts: ViewModifier {
     let notices: LaunchNotices
     @Environment(\.openURL) private var openURL
+    @State private var window = UUID()
 
     func body(content: Content) -> some View {
         content
             .alert(Text(.engineEndedTitle), isPresented: shown(.endedAway)) {
-                Button {
+                // Its one button, which Escape answers too
+                Button(role: .cancel) {
                     notices.answer(.endedAway)
                 } label: {
                     Text(.engineEndedOk)
@@ -96,6 +111,7 @@ struct LaunchNoticeAlerts: ViewModifier {
                 } label: {
                     Text(.crashOfferReport)
                 }
+                .keyboardShortcut(.defaultAction)
                 Button(role: .cancel) {
                     notices.answer(.crashed)
                 } label: {
@@ -104,11 +120,13 @@ struct LaunchNoticeAlerts: ViewModifier {
             } message: {
                 Text(.crashOfferMessage)
             }
+            .onAppear { notices.claim(for: window) }
+            .onDisappear { notices.release(from: window) }
     }
 
     private func shown(_ notice: LaunchNotice) -> Binding<Bool> {
         Binding(
-            get: { notices.showing == notice },
+            get: { notices.showing == notice && notices.shownIn == window },
             // Each button answers for itself; this only follows the alert as it goes
             set: { _ in })
     }

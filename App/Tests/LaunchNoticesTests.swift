@@ -68,4 +68,18 @@ import Testing
         let body = try #require(items.first { $0.name == "body" }?.value)
         #expect(body.contains("Mudlet 0.1 (7), iOS 18.6, iPhone"))
     }
+
+    @Test func oneWindowShowsTheNoticeUntilItGoes() {
+        let notices = LaunchNotices(defaults: defaults)
+        let first = UUID()
+        let second = UUID()
+        notices.claim(for: first)
+        notices.claim(for: second)
+        #expect(notices.shownIn == first)
+        notices.release(from: second)
+        #expect(notices.shownIn == first)
+        notices.release(from: first)
+        notices.claim(for: second)
+        #expect(notices.shownIn == second)
+    }
 }
