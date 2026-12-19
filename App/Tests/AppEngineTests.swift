@@ -126,6 +126,11 @@ struct AppEngineTests {
         #expect(throws: PasswordNotKept.self) { try engine.delete("Fake") }
         #expect(engine.profiles.map(\.name).contains("Fake"))
         #expect(String(describing: PasswordNotKept()) == String(localized: .passwordNotKept))
+        // The refused connect asks for nothing to be shown: the profile opened later by no connect is not
+        secrets.failing = nil
+        try control.openProfile("Fake", passwords: ProfilePasswords(), connect: false, alongside: true)
+        #expect(engine.game("Fake") != nil)
+        #expect(engine.shown?.name == "Open")
     }
 
     #if DEBUG
@@ -214,6 +219,499 @@ struct AppEngineTests {
         #expect(throws: EngineRefusal.self) {
             try engine.save(Profile(name: "a/b", host: "fake.example"), password: nil)
         }
+    }
+
+    private func makeEngine(_ control: FakeEngineControl, defaults: UserDefaults = .standard) -> AppEngine {
+        AppEngine(
+            passwords: PasswordStore(items: MemorySecrets()), control: control,
+            settings: AppSettings(store: MemorySettingsStore()), defaults: defaults)
+    }
+
+    @Test func theGameIsShownOnceTheEngineHasOpenedIt() throws {
+        // No host yet: the real engine tells profileOpened after openProfile has returned
+        let control = FakeEngineControl(host: nil, profiles: [Profile(name: "Fake", host: "fake.example")])
+        let engine = makeEngine(control)
+        #expect(try engine.connect("Fake") == nil)
+        #expect(engine.shown == nil)
+
+        let session = try #require(control.session("Fake"))
+        _ = engine.profileOpened("Fake", session: session, state: .starting, passwordGiven: false)
+        #expect(engine.shown?.name == "Fake")
+    }
+
+    @Test func connectingAnOpenGameShowsItAgainInFront() throws {
+        let (engine, control) = try makeEngineAndControl()
+        try engine.save(Profile(name: "Fake", host: "fake.example"), password: nil)
+        try engine.save(Profile(name: "Other", host: "other.example"), password: nil)
+        try engine.connect("Fake")
+        let first = try #require(engine.shown)
+        try engine.connect("Other")
+        try engine.connect("fake")
+        #expect(engine.shown?.name == "Fake")
+        #expect(engine.shown != first)
+        #expect(engine.openGames.front == "Fake")
+        #expect(control.front == "Fake")
+        #expect(control.open.count == 2)
+    }
+
+    @Test func aGameIsShownInTheWindowThatConnectedIt() throws {
+        let engine = try makeEngine()
+        try engine.save(Profile(name: "Fake", host: "fake.example"), password: nil)
+        let window = UUID()
+        try engine.connect("Fake", from: window)
+        #expect(engine.shown?.window == window)
+        try engine.connect("Fake", from: nil)
+        #expect(engine.shown?.window == nil)
+    }
+
+    // A connect the engine refuses leaves nothing to show: the profile opened later, not by it, is shown in no window
+    @Test func aRefusedConnectShowsNothingOnceTheProfileOpensAnotherWay() throws {
+        let control = FakeEngineControl(host: nil, profiles: [Profile(name: "Fake", host: "fake.example")])
+        let engine = makeEngine(control)
+        let window = UUID()
+        control.openRefusal = EngineRefusal("refused")
+        #expect(throws: EngineRefusal("refused")) { try engine.connect("Fake", from: window) }
+        control.openRefusal = nil
+
+        try control.openProfile("Fake", passwords: ProfilePasswords(), connect: false, alongside: true)
+        let session = try #require(control.session("Fake"))
+        _ = engine.profileOpened("Fake", session: session, state: .starting, passwordGiven: false)
+        #expect(engine.game("Fake") != nil)
+        #expect(engine.shown?.isFor(window: window) != true)
+    }
+
+    @Test func whatAWindowAskedForIsItsAloneAndWhatNoneAskedForIsEverys() {
+        let asking = UUID()
+        let other = UUID()
+        let shown = ShownGame(name: "Fake", window: asking, serial: 1)
+        #expect(shown.isFor(window: asking))
+        #expect(!shown.isFor(window: other))
+        #expect(ShownGame(name: "Fake", window: nil, serial: 1).isFor(window: other))
+        let refusal = LateRefusal(text: "refused", window: asking, serial: 1)
+        #expect(refusal.isFor(window: asking))
+        #expect(!refusal.isFor(window: other))
+        #expect(LateRefusal(text: "refused", window: nil, serial: 1).isFor(window: other))
+    }
+
+    // Previews and the UI tests: the fake engine, its passwords in memory and each engine's own, not the Keychain's
+    @Test func theFakeEngineIsMadeWithPasswordsInMemory() throws {
+        let engine = AppEngine.make(fake: true, profiles: [Profile(name: "Fake", host: "fake.example")])
+        let other = AppEngine.make(fake: true)
+        #expect(engine.control is FakeEngineControl)
+        #expect(engine.profiles.map(\.name) == ["Fake"])
+        defer { _ = engine.passwords.forget("Fake") }
+        #expect(engine.passwords.set("Fake", "secret"))
+        #expect(try engine.passwords.password("Fake") == "secret")
+        #expect(try other.passwords.password("Fake") == nil)
+    }
+
+    @Test func twoConnectsAtOnceEachShowTheirGame() throws {
+        let control = FakeEngineControl(
+            host: nil, profiles: [Profile(name: "Alpha", host: "a.example"), Profile(name: "Beta", host: "b.example")])
+        let engine = makeEngine(control)
+        // The real engine tells profileOpened of each after both connects have returned
+        let first = UUID()
+        let second = UUID()
+        try engine.connect("Alpha", from: first)
+        try engine.connect("Beta", from: second)
+        let alpha = try #require(control.session("Alpha"))
+        let beta = try #require(control.session("Beta"))
+        _ = engine.profileOpened("Alpha", session: alpha, state: .starting, passwordGiven: false)
+        #expect(engine.shown?.name == "Alpha")
+        #expect(engine.shown?.window == first)
+        _ = engine.profileOpened("Beta", session: beta, state: .starting, passwordGiven: false)
+        #expect(engine.shown?.name == "Beta")
+        #expect(engine.shown?.window == second)
+    }
+
+    @Test func aRestoredProfileIsGivenItsStoredPasswords() throws {
+        let control = FakeEngineControl(host: nil, profiles: [Profile(name: "Fake", host: "fake.example")])
+        let engine = makeEngine(control)
+        try engine.save(Profile(name: "Fake", host: "fake.example"), password: "secret")
+        // As the engine's restore: opened with no passwords, before the host hears of it
+        try control.openProfile("Fake", passwords: ProfilePasswords(), connect: false, alongside: true)
+        let session = try #require(control.session("Fake"))
+        _ = engine.profileOpened("Fake", session: session, state: .restoring, passwordGiven: false)
+        #expect(control.passwordsGiven == ProfilePasswords(game: "secret"))
+        #expect(control.session("Fake") === session)
+    }
+
+    @Test func aRestoreClosedBeforeItsPasswordsArriveIsNotOpenedAgainByThem() throws {
+        let control = FakeEngineControl(host: nil, profiles: [Profile(name: "Fake", host: "fake.example")])
+        let engine = makeEngine(control)
+        try engine.save(Profile(name: "Fake", host: "fake.example"), password: "secret")
+        try control.openProfile("Fake", passwords: ProfilePasswords(), connect: false, alongside: true)
+        let restored = try #require(control.session("Fake"))
+        // The engine closes the restored run before the app hears it opened: the passwords the app gives then find no
+        // run, and the engine opens a new one with them, told after the old one's close
+        try control.closeProfile("Fake")
+        _ = engine.profileOpened("Fake", session: restored, state: .restoring, passwordGiven: false)
+        let unasked = try #require(control.session("Fake"))
+        #expect(unasked !== restored)
+        engine.profileState("Fake", state: .closing)
+        engine.profileClosed("Fake")
+        _ = engine.profileOpened("Fake", session: unasked, state: .starting, passwordGiven: true)
+        #expect(control.session("Fake") == nil)
+        #expect(engine.game("Fake") == nil)
+        #expect(engine.openGames.games.isEmpty)
+    }
+
+    @Test func aRunThePasswordsOpenedThatTheEngineWillNotCloseStaysAGame() throws {
+        let control = FakeEngineControl(host: nil, profiles: [Profile(name: "Fake", host: "fake.example")])
+        let engine = makeEngine(control)
+        try engine.save(Profile(name: "Fake", host: "fake.example"), password: "secret")
+        try control.openProfile("Fake", passwords: ProfilePasswords(), connect: false, alongside: true)
+        let restored = try #require(control.session("Fake"))
+        try control.closeProfile("Fake")
+        _ = engine.profileOpened("Fake", session: restored, state: .restoring, passwordGiven: false)
+        let unasked = try #require(control.session("Fake"))
+        engine.profileClosed("Fake")
+        // Gone from the engine before the app's close reaches it, which the engine refuses
+        try control.closeProfile("Fake")
+        _ = engine.profileOpened("Fake", session: unasked, state: .starting, passwordGiven: true)
+        #expect(engine.game("Fake")?.engine as? FakeEngine === unasked)
+    }
+
+    @Test func aConnectAfterAClosedRestoreKeepsTheRunThePasswordsOpened() throws {
+        let control = FakeEngineControl(host: nil, profiles: [Profile(name: "Fake", host: "fake.example")])
+        let engine = makeEngine(control)
+        try engine.save(Profile(name: "Fake", host: "fake.example"), password: "secret")
+        try control.openProfile("Fake", passwords: ProfilePasswords(), connect: false, alongside: true)
+        let restored = try #require(control.session("Fake"))
+        try control.closeProfile("Fake")
+        _ = engine.profileOpened("Fake", session: restored, state: .restoring, passwordGiven: false)
+        let unasked = try #require(control.session("Fake"))
+        engine.profileState("Fake", state: .closing)
+        engine.profileClosed("Fake")
+        // The player connects the game before the new run is told of: the engine connects that run
+        let window = UUID()
+        try engine.connect("Fake", from: window)
+        _ = engine.profileOpened("Fake", session: unasked, state: .starting, passwordGiven: true)
+        #expect(control.session("Fake") === unasked)
+        #expect(engine.game("Fake")?.engine as? FakeEngine === unasked)
+        #expect(engine.shown?.window == window)
+    }
+
+    @Test func theProfileRestoredFirstIsShownInAnyWindow() throws {
+        let control = FakeEngineControl(
+            host: nil, profiles: [Profile(name: "Alpha", host: "a.example"), Profile(name: "Beta", host: "b.example")])
+        let engine = makeEngine(control)
+        // As the engine's restore: the front profile first, then the others, the host told after each has opened
+        try control.openProfile("Alpha", passwords: ProfilePasswords(), connect: false, alongside: true)
+        try control.openProfile("Beta", passwords: ProfilePasswords(), connect: false, alongside: true)
+        let alpha = try #require(control.session("Alpha"))
+        let beta = try #require(control.session("Beta"))
+        _ = engine.profileOpened("Alpha", session: alpha, state: .restoring, passwordGiven: false)
+        let shown = try #require(engine.shown)
+        #expect(shown.name == "Alpha")
+        #expect(shown.window == nil)
+        _ = engine.profileOpened("Beta", session: beta, state: .restoring, passwordGiven: false)
+        #expect(engine.shown == shown)
+    }
+
+    @Test func theSelfTestsRestoredProfileIsNotShown() throws {
+        let control = FakeEngineControl(host: nil, profiles: [Profile(name: SelfTest.profile, host: "127.0.0.1")])
+        let engine = makeEngine(control)
+        try control.openProfile(SelfTest.profile, passwords: ProfilePasswords(), connect: false, alongside: true)
+        let session = try #require(control.session(SelfTest.profile))
+        _ = engine.profileOpened(SelfTest.profile, session: session, state: .restoring, passwordGiven: false)
+        #expect(engine.shown == nil)
+    }
+
+    @Test func aProfileOpenedByNoConnectIsNotShown() throws {
+        let control = FakeEngineControl(host: nil, profiles: [Profile(name: "Fake", host: "fake.example")])
+        let engine = makeEngine(control)
+        try control.openProfile("Fake", passwords: ProfilePasswords(), connect: false, alongside: true)
+        let session = try #require(control.session("Fake"))
+        _ = engine.profileOpened("Fake", session: session, state: .starting, passwordGiven: false)
+        #expect(engine.shown == nil)
+    }
+
+    /// A suite of the test's own, which it removes with `forget` as it ends: each would be left on the simulator
+    private func freshDefaults() throws -> (defaults: UserDefaults, suite: String) {
+        let suite = "AppEngineTests-\(UUID().uuidString)"
+        return (try #require(UserDefaults(suiteName: suite)), suite)
+    }
+
+    private func forget(_ fresh: (defaults: UserDefaults, suite: String)) {
+        fresh.defaults.removePersistentDomain(forName: fresh.suite)
+    }
+
+    @Test func aFirstRunWithNoProfileForgetsTheKeychainsPasswordsOnceStarted() throws {
+        let fresh = try freshDefaults()
+        defer { forget(fresh) }
+        let defaults = fresh.defaults
+        let engine = makeEngine(FakeEngineControl(host: nil), defaults: defaults)
+        #expect(engine.passwords.set("Old game", "secret"))
+        engine.start()
+        #expect(!engine.hasPassword("Old game"))
+        #expect(defaults.bool(forKey: AppEngine.installRunKey))
+        // Once only: a password kept after the start stays through another
+        #expect(engine.passwords.set("New game", "secret"))
+        engine.start()
+        #expect(engine.hasPassword("New game"))
+    }
+
+    @Test func aLaterRunWithNoProfileKeepsThePasswords() throws {
+        let fresh = try freshDefaults()
+        defer { forget(fresh) }
+        let defaults = fresh.defaults
+        defaults.set(true, forKey: AppEngine.installRunKey)
+        let engine = makeEngine(FakeEngineControl(host: nil), defaults: defaults)
+        #expect(engine.passwords.set("Old game", "secret"))
+        engine.start()
+        #expect(engine.hasPassword("Old game"))
+    }
+
+    @Test func aFirstRunWithProfilesKeepsTheirPasswords() throws {
+        let fresh = try freshDefaults()
+        defer { forget(fresh) }
+        let defaults = fresh.defaults
+        let control = FakeEngineControl(host: nil, profiles: [Profile(name: "Fake", host: "fake.example")])
+        let engine = makeEngine(control, defaults: defaults)
+        #expect(engine.passwords.set("Fake", "secret"))
+        engine.start()
+        #expect(engine.hasPassword("Fake"))
+        #expect(defaults.bool(forKey: AppEngine.installRunKey))
+    }
+
+    // An upgrade whose engine did not start lists no profile, as a new install does: its passwords are no earlier
+    // install's leftovers, and the next launch looks again
+    @Test(arguments: [true, false])
+    func aFirstRunForgetsTheKeychainsPasswordsOnlyIfItsEngineRuns(runs: Bool) throws {
+        let fresh = try freshDefaults()
+        defer { forget(fresh) }
+        let defaults = fresh.defaults
+        let control = FakeEngineControl(host: nil)
+        var starts = 0
+        let engine = AppEngine(
+            passwords: PasswordStore(items: MemorySecrets()), control: control,
+            settings: AppSettings(store: MemorySettingsStore()), defaults: defaults,
+            startEngine: { host in
+                starts += 1
+                control.host = host
+                return runs
+            })
+        #expect(!engine.started)
+        #expect(engine.passwords.set("Old game", "secret"))
+        engine.start()
+        #expect(engine.started)
+        #expect(control.host === engine)
+        #expect(engine.hasPassword("Old game") == !runs)
+        #expect(defaults.bool(forKey: AppEngine.installRunKey) == runs)
+        // Each iPad window's first frame calls start(): the engine starts once
+        engine.start()
+        #expect(starts == 1)
+    }
+
+    // The list says the engine is starting rather than that there is no game, and the first run is looked for once
+    // the engine runs, which it tells with profilesChanged
+    @Test func anEngineThatWaitsToStartListsNothing_untilItRuns() throws {
+        let fresh = try freshDefaults()
+        defer { forget(fresh) }
+        let control = FakeEngineControl(host: nil)
+        let engine = AppEngine(
+            passwords: PasswordStore(items: MemorySecrets()), control: control,
+            settings: AppSettings(store: MemorySettingsStore()), defaults: fresh.defaults,
+            startEngine: { host in
+                control.host = host
+                return false
+            })
+        #expect(!engine.running)
+        #expect(engine.passwords.set("Old game", "secret"))
+        engine.start()
+        #expect(engine.started)
+        #expect(!engine.running)
+        #expect(engine.hasPassword("Old game"))
+
+        engine.profilesChanged()
+        #expect(engine.running)
+        #expect(!engine.hasPassword("Old game"))
+        #expect(fresh.defaults.bool(forKey: AppEngine.installRunKey))
+    }
+
+    @Test func aFirstRunWithTheKeychainLockedForgetsNothing_untilALaterLaunch() throws {
+        let fresh = try freshDefaults()
+        defer { forget(fresh) }
+        let defaults = fresh.defaults
+        let secrets = MemorySecrets()
+        let passwords = PasswordStore(items: secrets)
+        #expect(passwords.set("Old game", "secret"))
+        func launch() -> AppEngine {
+            let engine = AppEngine(
+                passwords: passwords, control: FakeEngineControl(host: nil),
+                settings: AppSettings(store: MemorySettingsStore()), defaults: defaults)
+            engine.start()
+            return engine
+        }
+        secrets.failing = SecretItemsError(status: -25308)
+        _ = launch()
+        #expect(!defaults.bool(forKey: AppEngine.installRunKey))
+        secrets.failing = nil
+        #expect(try passwords.password("Old game") == "secret")
+        _ = launch()
+        #expect(try passwords.password("Old game") == nil)
+        #expect(defaults.bool(forKey: AppEngine.installRunKey))
+    }
+
+    // A restore while the Keychain is locked runs without the password, which a connect would have refused: said all
+    // the same, in any window
+    @Test func aRestoreTheKeychainGivesNoPasswordIsSaid() throws {
+        let secrets = MemorySecrets()
+        let control = FakeEngineControl(
+            host: nil, profiles: [Profile(name: "Fake", host: "fake.example", login: "Ann")])
+        let engine = AppEngine(
+            passwords: PasswordStore(items: secrets), control: control,
+            settings: AppSettings(store: MemorySettingsStore()))
+        #expect(engine.passwords.set("Fake", "secret"))
+        try control.openProfile("Fake", passwords: ProfilePasswords(), connect: false, alongside: true)
+        let session = try #require(control.session("Fake"))
+        secrets.failing = SecretItemsError(status: -25308)
+        _ = engine.profileOpened("Fake", session: session, state: .restoring, passwordGiven: false)
+        #expect(engine.lateRefusal?.text == String(localized: .passwordNotKept))
+        #expect(engine.lateRefusal?.window == nil)
+        #expect(control.passwordsGiven == ProfilePasswords())
+        #expect(engine.game("Fake") != nil, "the game runs on")
+    }
+
+    // Said as a Keychain's refusal is; and with no profilePasswordGiven to come of it, the restored run's close is its
+    // own, so the profile's next run is a game, not one the passwords opened
+    @Test func aRestoreTheEngineRefusesItsPasswordsIsSaid() throws {
+        let control = FakeEngineControl(host: nil, profiles: [Profile(name: "Fake", host: "fake.example")])
+        let engine = makeEngine(control)
+        try engine.save(Profile(name: "Fake", host: "fake.example"), password: "secret")
+        try control.openProfile("Fake", passwords: ProfilePasswords(), connect: false, alongside: true)
+        let session = try #require(control.session("Fake"))
+        control.openRefusal = EngineRefusal("refused")
+        _ = engine.profileOpened("Fake", session: session, state: .restoring, passwordGiven: false)
+        #expect(engine.lateRefusal?.text == "refused")
+        #expect(engine.lateRefusal?.window == nil)
+        control.openRefusal = nil
+
+        engine.profileClosed("Fake")
+        _ = engine.profileOpened("Fake", session: session, state: .starting, passwordGiven: false)
+        #expect(engine.game("Fake") != nil)
+        #expect(control.session("Fake") === session)
+    }
+
+    @Test func aConnectWhileTheRunThePasswordsOpenedClosesIsOpenedOnceClosed() throws {
+        let control = FakeEngineControl(host: nil, profiles: [Profile(name: "Fake", host: "fake.example")])
+        let engine = makeEngine(control)
+        try engine.save(Profile(name: "Fake", host: "fake.example"), password: "secret")
+        try control.openProfile("Fake", passwords: ProfilePasswords(), connect: false, alongside: true)
+        let restored = try #require(control.session("Fake"))
+        try control.closeProfile("Fake")
+        _ = engine.profileOpened("Fake", session: restored, state: .restoring, passwordGiven: false)
+        let unasked = try #require(control.session("Fake"))
+        engine.profileState("Fake", state: .closing)
+        engine.profileClosed("Fake")
+        // The app closes the run the passwords opened; the player connects before the engine tells of that close,
+        // which the engine would refuse an open during
+        _ = engine.profileOpened("Fake", session: unasked, state: .starting, passwordGiven: true)
+        #expect(control.session("Fake") == nil)
+        let window = UUID()
+        #expect(try engine.connect("Fake", from: window) == nil)
+        #expect(control.session("Fake") == nil)
+
+        engine.profileClosed("Fake")
+        let new = try #require(control.session("Fake"))
+        #expect(new !== unasked)
+        _ = engine.profileOpened("Fake", session: new, state: .starting, passwordGiven: true)
+        #expect(engine.game("Fake")?.engine as? FakeEngine === new)
+        #expect(engine.shown?.window == window)
+    }
+
+    @Test func aGameConnectedWhileItClosesIsOpenedOnceClosed() throws {
+        let (engine, control) = try makeEngineAndControl()
+        try engine.save(Profile(name: "Fake", host: "fake.example"), password: nil)
+        try engine.connect("Fake")
+        let old = try #require(control.session("Fake"))
+        let before = try #require(engine.shown)
+        // As the engine tells of a close it has begun, which it refuses to open again until it has ended
+        engine.profileState("Fake", state: .closing)
+        let window = UUID()
+        #expect(try engine.connect("fake", from: window) == nil)
+        #expect(control.session("Fake") === old)
+        #expect(engine.shown == before)
+
+        try control.closeProfile("Fake")
+        let new = try #require(control.session("Fake"))
+        #expect(new !== old)
+        #expect(engine.shown?.window == window)
+        #expect(engine.shown != before)
+    }
+
+    @Test func aGameConnectedAsTheAppClosesItIsOpenedOnceClosed() throws {
+        let (engine, control) = try makeEngineAndControl()
+        try engine.save(Profile(name: "Fake", host: "fake.example"), password: nil)
+        try engine.connect("Fake")
+        let old = try #require(control.session("Fake"))
+        // The real engine tells of the close after closeProfile returns
+        control.host = nil
+        try engine.close("Fake")
+        control.host = engine
+        try engine.connect("Fake")
+        #expect(control.session("Fake") == nil)
+
+        engine.profileClosed("Fake")
+        let new = try #require(control.session("Fake"))
+        #expect(new !== old)
+        #expect(engine.game("Fake")?.engine as? FakeEngine === new)
+    }
+
+    // No profileClosed follows a close the engine refused, which a connect waiting for it would wait for forever
+    @Test func aCloseRefusedLeavesTheGameToOpen() throws {
+        let (engine, control) = try makeEngineAndControl()
+        try engine.save(Profile(name: "Fake", host: "fake.example"), password: nil)
+        #expect(throws: EngineRefusal.self) { try engine.close("Fake") }
+        let game = try engine.connect("Fake")
+        #expect(game != nil)
+        #expect(control.session("Fake") != nil)
+    }
+
+    @Test func aGameClosedAsItLoadsStaysClosingThroughItsLoadedState() throws {
+        let (engine, control) = try makeEngineAndControl()
+        try engine.save(Profile(name: "Fake", host: "fake.example"), password: nil)
+        try engine.connect("Fake")
+        control.host = nil
+        try engine.close("Fake")
+        // The engine closes a profile still loading once it has loaded, telling loaded first
+        engine.profileState("Fake", state: .loaded)
+        #expect(try engine.connect("Fake") == nil)
+        #expect(control.session("Fake") == nil)
+    }
+
+    @Test func aConnectWaitingForARefusedCloseShowsTheGameStillOpen() throws {
+        let (engine, control) = try makeEngineAndControl()
+        try engine.save(Profile(name: "Fake", host: "fake.example"), password: nil)
+        try engine.connect("Fake")
+        let session = try #require(control.session("Fake"))
+        let before = try #require(engine.shown)
+        engine.profileState("Fake", state: .closing)
+        let window = UUID()
+        try engine.connect("Fake", from: window)
+        #expect(engine.shown == before)
+        // The engine was refused the close, as while a script runs: the profile runs on
+        engine.profileState("Fake", state: .loaded)
+        #expect(engine.shown != before)
+        #expect(engine.shown?.window == window)
+        #expect(control.session("Fake") === session)
+    }
+
+    @Test func aConnectWaitingForAClosePutsALateRefusalToItsWindow() throws {
+        let (engine, control) = try makeEngineAndControl()
+        try engine.save(Profile(name: "Fake", host: "fake.example"), password: nil)
+        try engine.connect("Fake")
+        engine.profileState("Fake", state: .closing)
+        let window = UUID()
+        try engine.connect("Fake", from: window)
+        // The close ends, and the profile is deleted, before the app hears of either
+        control.host = nil
+        try control.closeProfile("Fake")
+        try control.deleteProfile("Fake", onlyUnused: false)
+        engine.profileClosed("Fake")
+        #expect(engine.lateRefusal?.window == window)
+        #expect(engine.lateRefusal?.text.isEmpty == false)
     }
 
     @Test func aClosedGameIsGone() throws {

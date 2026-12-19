@@ -68,7 +68,7 @@ final class LaunchNoticesUITests: XCTestCase {
     @MainActor
     private func launch(lastRun: String, _ arguments: [String] = [], largest: Bool = true) -> XCUIApplication {
         let app = XCUIApplication()
-        app.launchArguments += ["-appRun", lastRun] + arguments
+        app.launchArguments += ["-appRun", lastRun] + arguments + UITestCase.fakeEngine
         if largest {
             app.launchArguments += ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]
         }

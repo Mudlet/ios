@@ -10,6 +10,9 @@ options:
 packages:
   MudletCore:
     path: Packages/MudletCore
+  # Over Engine/Swift/MudletEngineCore.xcframework, which is not in git: scripts/fetch-engine.sh fetches CI's
+  MudletEngine:
+    path: Engine/Swift
 settings:
   base:
     SWIFT_VERSION: "6.0"
@@ -20,6 +23,9 @@ settings:
     LOCALIZATION_PREFERS_STRING_CATALOGS: YES
     STRING_CATALOG_GENERATE_SYMBOLS: YES
     SWIFT_EMIT_LOC_STRINGS: YES
+    # The engine's simulator libraries are x86_64 alone, as Qt for iOS 6.12.0's are: an arm64 simulator link finds
+    # none of them, so on Apple silicon the simulator runs the app under Rosetta
+    "EXCLUDED_ARCHS[sdk=iphonesimulator*]": arm64
 targets:
   Mudlet:
     type: application
@@ -39,7 +45,9 @@ targets:
         product: MudletCore
       - package: MudletCore
         product: MudletSuggest
-      # The engine until the Engine lane's LiveEngine takes its place (AppEngine.make)
+      - package: MudletEngine
+        product: MudletEngine
+      # The fake engine, for previews and the UI tests that launch with -fakeEngine YES (AppEngine.make)
       - package: MudletCore
         product: MudletCoreTesting
     # XcodeGen writes App/Info.plist from these, and the build adds the INFOPLIST_KEY_ settings to it
@@ -66,6 +74,8 @@ targets:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: org.mudlet.mudlet
         PRODUCT_NAME: Mudlet
+        # MudletEngine is built with C++ interoperability, which Swift records in its module: its importers need it
+        SWIFT_OBJC_INTEROP_MODE: objcxx
         TARGETED_DEVICE_FAMILY: "1,2"
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
@@ -94,6 +104,8 @@ targets:
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: org.mudlet.mudlet.tests
+        # As the app's, which its tests import
+        SWIFT_OBJC_INTEROP_MODE: objcxx
         GENERATE_INFOPLIST_FILE: YES
   MudletUITests:
     type: bundle.ui-testing
@@ -102,6 +114,9 @@ targets:
       - App/UITests
     dependencies:
       - target: Mudlet
+      # FakeGameServer, for EngineUITests
+      - package: MudletCore
+        product: MudletCoreTesting
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: org.mudlet.mudlet.uitests
@@ -114,6 +129,10 @@ schemes:
         Mudlet: all
     test:
       gatherCoverageData: true
+      # The unit tests' host, the app, runs the fake engine rather than starting Qt; the UI tests launch the app with
+      # arguments of their own
+      commandLineArguments:
+        "-fakeEngine YES": true
       targets:
         - MudletTests
         - MudletUITests

@@ -20,16 +20,22 @@ struct RootView: View {
     /// The game shown that the player is closing, until the engine moves its front off it: the game it moves to is a
     /// switch. The live engine closes after `close` returns, so `follow` sees the move, not `close`.
     @State private var closingShown: String?
+    /// Each of an iPad's windows has a RootView of its own: a game is shown in the window whose list or link opened it
+    @State private var window: UUID
+    @State private var lateRefusal: String?
 
     init(engine: AppEngine) {
         self.engine = engine
-        _transfers = State(initialValue: ProfileTransfers(engine: engine))
+        let window = UUID()
+        _window = State(initialValue: window)
+        _transfers = State(initialValue: ProfileTransfers(engine: engine, window: window))
     }
 
     var body: some View {
         NavigationSplitView(columnVisibility: $columns, preferredCompactColumn: $compactColumn) {
             ProfileListView(
-                engine: engine, games: games, front: front, open: { showGame($0) }, close: { try closeShowing($0) })
+                engine: engine, games: games, front: front, window: window, open: { showGame($0) },
+                close: { try closeShowing($0) })
         } detail: {
             NavigationStack {
                 if let front, let game = engine.game(front) {
@@ -62,9 +68,22 @@ struct RootView: View {
                 arrival: arrival,
                 arrived: { arrival = nil })
         )
+        // Not in MudletApp's init: the engine's start waits for Qt, which would hold the launch screen meanwhile
+        .task { engine.start() }
         .onChange(of: engine.openGames.front) { _, next in
             follow(next)
         }
+        .onChange(of: engine.shown) {
+            if let shown = engine.shown, shown.isFor(window: window) {
+                showGame(shown.name)
+            }
+        }
+        .onChange(of: engine.lateRefusal) {
+            if let late = engine.lateRefusal, late.isFor(window: window) {
+                lateRefusal = late.text
+            }
+        }
+        .refusalAlert($lateRefusal)
         .onAppear {
             GameNotifications.shared.opened = { show($0, fromRight: nil) }
         }
@@ -158,5 +177,5 @@ struct RootView: View {
 }
 
 #Preview {
-    RootView(engine: .make())
+    RootView(engine: .make(fake: true))
 }
