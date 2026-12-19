@@ -70,9 +70,10 @@ jobs:
           exit "$status"
 
   test:
-    # macOS runners are the organization's scarcest: a pull request stacked on another's branch, or a draft, runs them
-    # once it is ready and based on main
-    if: github.event_name != 'pull_request' || (github.base_ref == 'main' && !github.event.pull_request.draft)
+    # Not on pull requests while the organization's macOS runners queue for hours: pull requests merge on their Linux
+    # checks, and main's run, or one started by hand on a branch, finds what breaks. Set it back to
+    # "|| (github.base_ref == 'main' && !github.event.pull_request.draft)" once the queue clears
+    if: github.event_name != 'pull_request'
     runs-on: macos-26
     timeout-minutes: 60
     steps:

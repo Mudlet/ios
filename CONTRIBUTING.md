@@ -14,7 +14,7 @@ Coding agents' instructions are in [`docs/ai-instructions.md`](docs/ai-instructi
 | `App/Tests/` | The unit tests (Swift Testing), run in the app |
 | `App/UITests/` | The UI tests (XCTest): each screen in the largest text size, double-length strings and right to left, with an accessibility audit and a screenshot |
 | `App/Scripts/` | `lint.sh` and what it runs: `check-strings.py` with its tests; `ci-test.sh`, which runs the tests on one simulator as CI does; `copy-android-games.sh`, which copies the games the profile list offers from Mudlet/android; `import-android-translations.py` with its tests, which fills the app's text with Mudlet/android's translations of the same English; `build-ipa.sh`, the unsigned `.ipa` to sideload |
-| `.github/workflows/app.yml` | The app's CI: the lint on Linux, the build and the tests on an iPhone simulator on macOS, and on an iPad one while its `IPAD_TESTS` is `"true"`, and, on `main`, the unsigned `.ipa` |
+| `.github/workflows/app.yml` | The app's CI: the lint on Linux, the build and the tests on an iPhone simulator on macOS (on `main` and by hand only, while the macOS queue is long), and on an iPad one while its `IPAD_TESTS` is `"true"`, and, on `main`, the unsigned `.ipa` |
 | `docs/` | [`ai-instructions.md`](docs/ai-instructions.md), [`divergences.md`](docs/divergences.md) (where the app differs from Mudlet desktop on purpose), [`app-icon.md`](docs/app-icon.md), [`listed-games.md`](docs/listed-games.md), [`release.md`](docs/release.md) (what a TestFlight or App Store release has, and what is still open) |
 
 ## Setting up
@@ -218,5 +218,6 @@ Stacked pull requests: once the lower one is squashed into `main`, rebase the ne
 one's commits (`git rebase --onto origin/main <the lower branch as it was before the squash> <the next branch>`), and
 set its base to `main` before pushing the rebase, if GitHub has not already: changing the base alone starts no run, so a
 push made while the base is still the lower branch leaves the macOS jobs unrun. The macOS jobs, the organization's
-scarcest runners, run only on a ready pull request into `main`: a stacked or draft one gets the Linux checks alone until
-it is both, so build on Linux what can be (`Packages/MudletCore`) and expect the macOS jobs' findings then.
+scarcest runners, are off on pull requests while their queue runs to hours: a pull request merges on its Linux checks,
+and `main`'s run finds what the macOS jobs would have, fixed by a pull request of its own. Build on Linux what can be
+(`Packages/MudletCore`), and run a workflow by hand on a branch ("Run workflow") for a change that needs a Mac first.
