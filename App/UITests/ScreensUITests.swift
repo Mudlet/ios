@@ -84,6 +84,41 @@ final class ScreensUITests: UITestCase {
     }
 
     @MainActor
+    func testACertificateOnlyIgnoreAllLetsThroughOffersTheGamesSettings() throws {
+        try checkScreen(uiTestScreen: "certificateOthers", ready: "Certificate not trusted")
+    }
+
+    @MainActor
+    func testGameSettingsOpenTheGamesSecurityPageAtIgnoreAll() throws {
+        let app = launch(["-uiTestScreen", "gameRefusedCertificate"])
+        let open = app.buttons["Game settings"]
+        XCTAssertTrue(open.waitForExistence(timeout: 30))
+        XCTAssertFalse(app.buttons["Accept and connect"].exists)
+        open.tap()
+        XCTAssertTrue(app.navigationBars["Security"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.switches["Ignore all certificate errors"].waitForExistence(timeout: 5))
+        screenshot(app, named: "certificate-game-settings")
+        // At compact width the page is pushed over the list: Back to it
+        if !app.navigationBars["Settings"].exists {
+            app.navigationBars["Security"].buttons.firstMatch.tap()
+        }
+        XCTAssertTrue(app.staticTexts["Fake"].waitForExistence(timeout: 5))
+        XCTAssertFalse(app.staticTexts["New games"].exists, "opened from a game: its settings and the app's")
+        app.buttons["Close"].firstMatch.tap()
+        XCTAssertTrue(app.buttons["Close"].firstMatch.waitForNonExistence(timeout: 5))
+    }
+
+    @MainActor
+    func testCancellingTheCertificateQuestionOpensNoSettings() throws {
+        let app = launch(["-uiTestScreen", "gameRefusedCertificate"])
+        let cancel = app.navigationBars["Certificate not trusted"].buttons["Cancel"]
+        XCTAssertTrue(cancel.waitForExistence(timeout: 30))
+        cancel.tap()
+        XCTAssertTrue(cancel.waitForNonExistence(timeout: 5))
+        XCTAssertFalse(app.navigationBars["Security"].waitForExistence(timeout: 2))
+    }
+
+    @MainActor
     func testTheSelfTest() throws {
         try checkScreen(uiTestScreen: "selfTest", ready: "Self-test")
     }

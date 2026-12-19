@@ -24,6 +24,8 @@ logic is merged and the screen is in a pull request, the line says both.
 | Copy a profile, or its settings only | `ui/profiles/ProfileCopy.kt`, `data/ProfileFolderCopy.kt` | logic merged (`Core/Profiles/ProfileFolderCopy.swift`); screen PR #98 |
 | Export and import a profile as desktop's .zip, with a preview | `ui/profiles/ProfileExport.kt`, `ProfileImport.kt`, `data/ProfileArchive.kt` | logic merged (`Core/Profiles/ProfileArchive.swift`); screens PR #98 |
 | Delete a profile | `ui/profiles/ProfileEditor.kt` | merged (`App/Sources/Profiles/ProfileEditor.swift`) |
+| Profile editor: a warning under the password that it goes unencrypted while TLS is off | `ui/profiles/ProfileEditor.kt` | PR #200 |
+| Profile editor: Close game, where deleting needs the game closed, asking first while it is connected or connecting | `ui/profiles/ProfileEditor.kt`, `ui/game/CloseGame.kt` | PR #200 |
 | telnet:// and telnets:// links from other apps | `ui/profiles/TelnetLink.kt`, `GameLinkPrompt.kt` | logic merged (`Core/Profiles/TelnetLink.swift`), a host's ß, ς, joiners and "_" read as desktop's Qt reads them, not as Android does (`docs/architecture.md`, "Telnet links"); opened from other apps PR #98 |
 | A profile's logs: view, share, delete | `ui/profiles/ProfileLogs.kt`, `data/LogFiles.kt` | names merged (`Core/Game/LogNaming.swift`); files merged (`Core/Input/LogFiles.swift`); screen PR #52 |
 
@@ -35,6 +37,7 @@ logic is merged and the screen is in a pull request, the line says both.
 | Connection banner and state | `ui/game/ConnectionBanner.kt`, `ConnectionState.kt` | state merged (`Core/Game/ConnectionState.swift`); banner merged for a dropped or failed connection (`App/Sources/Game/Connection.swift`); the banner while Mudlet reconnects or retries by itself, with Stop, missing |
 | A refused certificate's facts, and the switches that would let it through | `ui/CertificateFacts.kt` | logic merged (`Core/Game/CertificateFacts.swift`); question merged (`App/Sources/Game/CertificateQuestion.swift`) |
 | The game's offer of a secure port | `ui/game/GameScreen.kt` | merged (`App/Sources/Game/GameView.swift`) |
+| The refused certificate question's Game settings, for a certificate only "Ignore all certificate errors" lets through | `ui/game/GameScreen.kt` | PR #200 |
 | Lag | `ui/game/GameSheet.kt` | merged (`Core/Game/TimeStamps.swift`, `App/Sources/GameExtras/GameControls.swift`) |
 | A notice that a changed game's details apply at the next connection | `ui/settings/SettingsNotices.kt` | PR #81 |
 

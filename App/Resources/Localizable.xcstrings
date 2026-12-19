@@ -955,6 +955,18 @@
         }
       }
     },
+    "certificateOpenSettings" : {
+      "comment" : "In place of Accept and connect, for a certificate only “Ignore all certificate errors” lets through: the button that opens this game's settings at that switch",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Game settings"
+          }
+        }
+      }
+    },
     "certificateRefusedText" : {
       "comment" : "Above the reasons, in English as the engine gives them, why the game's certificate was refused",
       "extractionState" : "manual",
@@ -1933,6 +1945,18 @@
         }
       }
     },
+    "editorPasswordUnencrypted" : {
+      "comment" : "Under the password field while the game's “Secure connection (TLS)” switch, above it, is off: the password, like everything else sent to the game, crosses the network unencrypted, where others on the way could read it. Name the switch in the same words as editorTls",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sent to the game unencrypted, as Secure connection (TLS) is off."
+          }
+        }
+      }
+    },
     "editorPort" : {
       "comment" : "The profile editor's field for the game's port number",
       "extractionState" : "manual",
@@ -2558,7 +2582,7 @@
       }
     },
     "gameClosed" : {
-      "comment" : "What VoiceOver says once a game is closed from the game sheet; the placeholder is the game's (profile's) name",
+      "comment" : "What VoiceOver says once a game is closed from the game switcher or the profile editor; the placeholder is the game's (profile's) name",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
@@ -9193,6 +9217,18 @@
         }
       }
     },
+    "profileCloseGame" : {
+      "comment" : "The profile editor's button, above Delete while the game is open, that closes the game (Mudlet desktop's “Close profile”), asking first while it is connected or connecting",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Close game"
+          }
+        }
+      }
+    },
     "profileDelete" : {
       "comment" : "The action, and the editor's button, that deletes one of the player's games",
       "extractionState" : "manual",
@@ -9230,7 +9266,7 @@
       }
     },
     "profileDeleteWhileOpen" : {
-      "comment" : "Under the editor's Delete button while the game is open, when Delete is off",
+      "comment" : "Under the editor's Delete and Close game buttons while the game is open, when Delete is off",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {

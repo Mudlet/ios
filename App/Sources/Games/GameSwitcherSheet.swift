@@ -32,7 +32,7 @@ struct GameSwitcherSheet: View {
                                 dismiss()
                             },
                             close: {
-                                if ConnectionState(openGame: game).live {
+                                if game.closeAsksFirst {
                                     closing = game.name
                                 } else {
                                     closeNow(game.name)
@@ -67,21 +67,7 @@ struct GameSwitcherSheet: View {
                     .keyboardShortcut(.cancelAction)
                 }
             }
-            .confirmationDialog(
-                Text(.gameCloseTitle(closing ?? "")),
-                isPresented: Binding(get: { closing != nil }, set: { if !$0 { closing = nil } }),
-                titleVisibility: .visible,
-                presenting: closing
-            ) { name in
-                Button(role: .destructive) {
-                    closing = nil
-                    closeNow(name)
-                } label: {
-                    Text(.gameCloseConfirm)
-                }
-            } message: { _ in
-                Text(.gameCloseText)
-            }
+            .closeGameQuestion($closing, close: closeNow)
         }
     }
 
@@ -95,9 +81,7 @@ struct GameSwitcherSheet: View {
         } else {
             focus = .openAnother
         }
-        var announcement = AttributedString(String(localized: .gameClosed(name)))
-        announcement.accessibilitySpeechAnnouncementPriority = .high
-        AccessibilityNotification.Announcement(announcement).post()
+        announceGameClosed(name)
     }
 
     /// The game whose row takes the focus once `name`'s closes: the one after it, else the one before, else none

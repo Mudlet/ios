@@ -81,6 +81,15 @@ import Testing
         #expect(SettingsTyped.announcesNotKept(.unfocused, draft: "c/d", announced: "a/b"))
     }
 
+    @Test func settingsOpenedAtAGamesRowShowItsPageOverTheList() throws {
+        let first = SettingsDestination(section: "app", page: .appearance)
+        let opening = SettingsDestination(game: "Fake", row: try #require(SettingsCatalogue.row("sslIgnoreAll")))
+        #expect(opening == SettingsDestination(section: "game:Fake", page: .security, highlight: "sslIgnoreAll"))
+        let navigation = SettingsNavigation(opening: opening)
+        #expect(navigation.path == [opening], "pushed at compact width, so Back goes to the list")
+        #expect(navigation.selection(default: first) == opening, "beside the list at regular width")
+    }
+
     @Test func thePageChosenOutlivesAChangeOfWidth() {
         let first = SettingsDestination(section: "new", page: .display)
         let found = SettingsDestination(section: "app", page: .appearance, highlight: "textSizeSp")

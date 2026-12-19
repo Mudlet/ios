@@ -26,6 +26,28 @@ struct ConnectionPromptsTests {
         #expect(game.refusedCertificate == certificate)
     }
 
+    @Test func aCertificateAcceptedIsPutAwayAsOnAndroid() throws {
+        let engine = FakeEngine(game: .demo)
+        engine.configValues = ["sslIgnoreSelfSigned": .bool(false)]
+        let game = GameSession(name: "Fake", engine: engine, app: AppSettings(store: MemorySettingsStore()))
+        let certificate = RefusedCertificate(issuedTo: "fake.example", selfSigned: true)
+        game.certificateRefused(certificate)
+        try game.acceptCertificate(certificate, reconnectingTo: nil)
+        game.certificateRefused(certificate)
+        #expect(game.refusedCertificate == nil)
+    }
+
+    // The fake engine knows no setting, so it refuses the accept
+    @Test func aCertificateWhoseAcceptIsRefusedIsAskedAgain() {
+        let game = game()
+        let certificate = RefusedCertificate(issuedTo: "fake.example", selfSigned: true)
+        game.certificateRefused(certificate)
+        #expect(throws: EngineRefusal.self) { try game.acceptCertificate(certificate, reconnectingTo: nil) }
+        #expect(game.refusedCertificate == certificate)
+        game.certificateRefused(certificate)
+        #expect(game.refusedCertificate == certificate)
+    }
+
     // The fake engine refuses every answer
     @Test func answeringOrPostponingTheSecureOfferPutsItAway() {
         let game = game()
@@ -44,7 +66,8 @@ struct ConnectionPromptsTests {
         let second = RefusedCertificate(issuedTo: "other.example", expired: true)
         game.certificateRefused(first)
         game.certificateRefused(second)
-        game.dismissCertificate(first)
+        #expect(!game.dismissCertificate(first))
         #expect(game.refusedCertificate == second)
+        #expect(game.dismissCertificate(second))
     }
 }

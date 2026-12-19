@@ -198,4 +198,34 @@ final class ProfilesUITests: UITestCase {
             app.terminate()
         }
     }
+
+    @MainActor
+    func testTheEditorSaysThePasswordGoesUnencryptedWhileTlsIsOff() throws {
+        let app = launch()
+        app.buttons["Add a game"].tap()
+        XCTAssertTrue(app.textFields["Name"].waitForExistence(timeout: 10))
+        let tls = app.switches["Secure connection (TLS)"]
+        XCTAssertEqual(tls.value as? String, "0", "a new game starts with TLS off")
+        let warning = app.staticTexts["Sent to the game unencrypted, as Secure connection (TLS) is off."]
+        XCTAssertTrue(warning.waitForExistence(timeout: 5))
+        tls.switches.firstMatch.tap()
+        XCTAssertTrue(warning.waitForNonExistence(timeout: 5))
+    }
+
+    @MainActor
+    func testTheEditorClosesTheOpenGameSoItCanBeDeleted() throws {
+        let app = launch(["-uiTestScreen", "profileEditor"])
+        let close = app.buttons["Close game"]
+        XCTAssertTrue(close.waitForExistence(timeout: 30))
+        XCTAssertFalse(app.buttons["Delete"].isEnabled)
+        try audit(app)
+        close.tap()
+        // The fake game is connected, so its close asks first: an action sheet on an iPhone, a popover on an iPad
+        let onSheet = app.sheets.firstMatch.waitForExistence(timeout: 5)
+        let confirm = onSheet ? app.sheets.buttons["Close game"] : app.popovers.buttons["Close game"]
+        XCTAssertTrue(confirm.waitForExistence(timeout: 10))
+        confirm.tap()
+        XCTAssertTrue(close.waitForNonExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["Delete"].isEnabled)
+    }
 }
