@@ -59,8 +59,13 @@ public enum ScriptFiles {
         return file
     }
 
-    // java.io.File's canonicalFile: absolute, its links followed and "." and ".." gone
-    private static func canonical(_ url: URL) -> URL { url.standardizedFileURL.resolvingSymlinksInPath().standardizedFileURL }
+    // java.io.File's canonicalFile, which is realpath: each link followed before the ".." after it, where Darwin's
+    // standardizedFileURL takes ".." off the text first, so that root/link/.. would be root wherever link goes
+    private static func canonical(_ url: URL) -> URL {
+        guard let resolved = realpath(url.path, nil) else { return url.standardizedFileURL }
+        defer { free(resolved) }
+        return URL(fileURLWithPath: String(cString: resolved))
+    }
 
     // Kotlin's trim(): Char.isWhitespace at either end
     private static func kotlinTrim(_ s: String) -> String {

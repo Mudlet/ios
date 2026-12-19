@@ -91,4 +91,16 @@ struct ScriptFilesTests {
         try write("", file)
         #expect(!ScriptFiles.inside(file, root))
     }
+
+    @Test func aLinkIsFollowedBeforeItsParentIsTaken() throws {
+        // As realpath and java.io.File's canonicalFile: root/link/.. is the parent of where the link goes, outside
+        defer { cleanUp() }
+        let root = try newFolder("files")
+        let outside = try newFolder("outside/sub")
+        let link = root.appendingPathComponent("link")
+        try FileManager.default.createSymbolicLink(at: link, withDestinationURL: outside)
+        #expect(ScriptFiles.inside(link, root) == false)
+        #expect(!ScriptFiles.inside(link.appendingPathComponent(".."), root))
+    }
+
 }
