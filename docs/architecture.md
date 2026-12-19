@@ -1042,3 +1042,26 @@ Foundation on Linux has no IDNA, so `IDNA` holds the part a host needs: nameprep
 characters (not its bidi rule), RFC 3492's Punycode, and the letter-digit-hyphen and length rules. An IPv6 link matches
 a profile at the same address however it is written, and names a new one with "-" for its ":". Opening a link, on the
 game screen or the profile list, is not wired yet.
+
+## A script's requests
+
+What a script asks of the device, in `App/Sources/ScriptRequests`, as Android's `ui/game/ScriptRequests.kt`:
+
+- **The clipboard** (`ScriptClipboard`): `getClipboardText()` and `setClipboardText()` use `UIPasteboard` on the main
+  thread. Called there, at once; called from another thread, a read waits for the main thread at most five seconds,
+  as the main thread may be waiting on the engine's (a synchronous engine call) while the script waits here, and then
+  reads an empty clipboard. A write is posted and not waited for. iOS may ask the player whether the app may paste;
+  a read gives empty if they say no, and `hasStrings` is checked first so an empty clipboard asks nothing.
+- **A file** (`ScriptFileRequests`): the engine asks with `IEngineHost.filePick(id:folder:title:location:)` and goes
+  on; the app answers later with `IEngineControl.answerFilePick(id:path:)`. `ask` holds the pick, which the game
+  screen's `.scriptFileRequests(_:)` shows as a prompt with the script's title, then `.fileImporter`. The file is
+  copied inside its security-scoped access with `ScriptFiles` into `location`, which must be within the app's
+  Application Support, the engine's `AppDataLocation`; the answer is its path, or "" for a cancel or a failed copy,
+  which an alert tells the player of. A folder is answered "" at once. A newer pick replaces a pending one, which is
+  answered ""; a copy that ends after its pick was replaced is not answered. `drop()` ends a pick unanswered when the
+  engine stops, as the engine ends its own with "".
+- **A web page** (`ScriptWebPageOpener`): `ScriptWebPages` decides, with `UIApplication.open` as the opener while the
+  scene is active and a game screen has `.opensScriptWebPages()`. Its `scenePhase` coming back to active calls
+  `resumed()`; a screen appearing does not. `UIApplication.open` says only later whether the page opened, so the
+  script gets true once the page is handed over, and a page iOS could not open gives the turn back
+  (`docs/divergences.md`, "A script's file dialog and web pages").

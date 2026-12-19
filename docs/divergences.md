@@ -100,3 +100,20 @@ TestFlight, which tells the tester of a newer build and installs it, with a butt
 neither, as for a copy built from source, with the releases page on GitHub. The app asks no server of its own and has
 no setting for it: on TestFlight an ask of its own would only repeat TestFlight's notice. `PtbUpdateCheck`, ported
 from Android, is kept for a test build shipped another way, which would then look for a newer one as Android's does.
+
+reconnects it once the app runs again. Matching the desktop would take a background mode the app has no right to, and
+that App Review rejects.
+
+## A script's file dialog and web pages
+
+A script's `invokeFileDialog()` gets the path of a copy, in the folder its dialog would have opened at, of the file the
+player chose in the system's picker, and asking for a folder gets an empty string at once, as on Android. The desktop
+gives the chosen file's own path, or a folder's. iOS gives an app no lasting path to another app's file or to a folder
+outside its own container, so a path the script kept would not open later, and the app could not read the folder.
+
+`openUrl()` and `openWebPage()` open only web and mail links, only while a game's screen shows and the app is in front,
+and one page each time the player comes back to the app, as on Android; the rest get false, as a page the desktop
+could not open. The desktop opens every one, in a window beside the game; here each takes the player out of the app, so
+a script in a loop would keep sending them away. A page that is opened gets true once it is handed to iOS, before iOS
+says whether an app took it, as the script waits for its answer and iOS gives it only later: a mail link with no mail
+app gets true. `docs/architecture.md`, "A script's requests".
