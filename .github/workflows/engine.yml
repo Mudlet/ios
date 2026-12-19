@@ -20,6 +20,12 @@ on:
     paths:
       - 'Engine/**'
       - 'scripts/**'
+      # engine-linux builds MudletCore's sources with the engine (Engine/CMakeLists.txt), at the dependencies its
+      # Package.resolved pins, so a pull request that breaks that build fails here. Not on main's pushes, where every
+      # MudletCore change would hold the macOS runners with the engine's jobs too: the nightly builds main's. It builds
+      # against Mudlet's latest development, so a failure inside Mudlet's own build is upstream's, which the nightly
+      # shows too, not the pull request's
+      - 'Packages/MudletCore/**'
       - '.github/workflows/engine.yml'
   schedule:
     # Nightly against Mudlet's latest development, which pull requests build only when their scripts change
@@ -34,11 +40,13 @@ on:
 permissions:
   contents: read
 
-# One run per pull request and one per push to main, a newer one cancelling the older: queued runs for commits main has
-# already moved past hold the organization's few macOS runners for hours. The nightly and runs by hand each run alone
+# One run per pull request, a newer one cancelling the older, and one per push to main, where a newer push waits and
+# replaces any older one still waiting: queued runs for commits main has already moved past hold the organization's few
+# macOS runners for hours, while a main run once started finishes, so the caches pull requests restore get saved. The
+# nightly and runs by hand each run alone
 concurrency:
   group: ${{ github.workflow }}-${{ github.event.pull_request.number || (github.event_name == 'push' && github.ref) || github.run_id }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' || github.event_name == 'push' }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 defaults:
   run:
@@ -146,8 +154,11 @@ jobs:
   engine:
     name: libmudlet and the engine (${{ matrix.platform }})
     # Not on pull requests while the organization's macOS runners queue for hours: pull requests merge on their Linux
-    # checks, and main's run, or one started by hand on a branch, finds what breaks. Set it back to
-    # "|| (github.base_ref == 'main' && !github.event.pull_request.draft)" once the queue clears
+    # checks, and main's run, or one started by hand on a branch, finds what breaks. Once the queue clears, set it back
+    # to "|| (github.base_ref == 'main' && !github.event.pull_request.draft)". A stacked pull request retargeted to main
+    # then needs a push after it ("Stacked pull requests" in CONTRIBUTING.md): retargeting alone starts no run, so the
+    # jobs skipped on the old base read as passed. Not "edited" in the types instead: an edit to the title would cancel
+    # a running macOS job, and its own run would skip it
     if: github.event_name != 'pull_request'
     strategy:
       fail-fast: false
