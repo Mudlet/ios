@@ -177,17 +177,17 @@ struct ProfileListView: View {
             .sheet(isPresented: $showingSelfTest, onDismiss: closeSelfTest) {
                 NavigationStack {
                     SelfTestView(selfTest: engine.selfTest, control: engine.control) { engine.selfTestSession }
-                        .onAppear { engine.selfTestShown = true }
-                        .toolbar {
-                            ToolbarItem(placement: .cancellationAction) {
-                                Button {
-                                    showingSelfTest = false
-                                } label: {
-                                    Text(.close)
-                                }
-                                .keyboardShortcut(.cancelAction)
+                    .onAppear { engine.selfTestShown = true }
+                    .toolbar {
+                        ToolbarItem(placement: .cancellationAction) {
+                            Button {
+                                showingSelfTest = false
+                            } label: {
+                                Text(.close)
                             }
+                            .keyboardShortcut(.cancelAction)
                         }
+                    }
                 }
             }
         #endif
