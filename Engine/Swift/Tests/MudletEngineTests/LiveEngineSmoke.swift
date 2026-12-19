@@ -499,12 +499,16 @@ func runLiveEngineSmoke(host hostName: String, port: Int, configDir: String, rep
     check(wait(seconds: 30) { host.events.filter { if case .opened("Smoke", _, _) = $0 { true } else { false } }.count == 2 },
           "the profile opened again")
     host.sessions["Smoke"]?.runLua("tempTimer(0, function() invokeFileDialog(true, 'Never answered') end)")
-    check(wait(seconds: 30) { picks().last?.title == "Never answered" }, "a pick waits as the engine stops")
+    let neverAnswered = wait(seconds: 30) { picks().last?.title == "Never answered" } ? picks().last?.id : nil
+    check(neverAnswered != nil, "a pick waits as the engine stops")
     _ = try? host.sessions["Smoke"]?.loadMapFile(configDir + "/smoke-map.json") {
         control.stop()
         return true
     }
     check(control.profiles().isEmpty, "a stop asked inside a call stopped the engine once the call returned")
+    _ = wait(seconds: 1) { false }
+    check(!host.events.contains { if case .filePickEnded(neverAnswered) = $0 { true } else { false } },
+          "the host heard nothing of the pick the stop ended")
     control.stop()
     say("engine stopped")
 

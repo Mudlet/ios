@@ -80,7 +80,9 @@ public protocol IEngineHost: AnyObject {
     /// A script's invokeFileDialog() waits for the player to choose a file, or a folder, titled title, which the app
     /// copies into location; IEngineControl.answerFilePick(id:path:) answers it, as late as the player takes, while
     /// the engine runs the game on. A newer request replaces this one, whose script gets an empty path, and
-    /// filePickEnded(id:) says so. Stopping the engine ends every pick too, untold, as the host hears nothing after.
+    /// filePickEnded(id:) says so. Stopping the engine ends every pick too, and the host is told nothing of it: no
+    /// filePickEnded(id:), nor anything else, reaches the host after stop(), though the bridge's own sink is told
+    /// (MudletBridge.h, stop()). The app takes down any picker itself as it stops the engine.
     func filePick(id: Int64, folder: Bool, title: String, location: String)
     /// The file pick id waits no longer, unanswered, as a newer one replaced it: a picker shown for it goes, as its
     /// answer would be ignored. Not told of one answered with answerFilePick(id:path:).
