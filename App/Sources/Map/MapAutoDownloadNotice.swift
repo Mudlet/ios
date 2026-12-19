@@ -2,9 +2,10 @@ import MudletCore
 import SwiftUI
 
 /// Over the game's text while the map is put away: the download of the map the game offers that MapAutoDownloader
-/// began by itself, while it runs with Cancel while Mudlet can stop it, then how it ended, until dismissed; a load goes
-/// by itself 5 s after it shows, as the map's own bar has it. Dismissing it takes how the download ended from the map's
-/// bar too, as on Android, so the map does not show it again when it comes. Android's MapAutoDownloadNotice.
+/// began by itself, while it runs with Cancel while Mudlet can stop it, then how it ended, until dismissed, a load
+/// going by itself 5 s after it shows, as the map's own bar has it. Android's MapAutoDownloadNotice. VoiceOver is
+/// told as it begins and as it ends, once each, as the map's bar's MapTransferAnnouncements tells it while the map is
+/// out: neither is there while the other is.
 struct MapAutoDownloadNotice: View {
     let auto: MapAutoDownloader
     let model: AppMapModel
@@ -12,52 +13,57 @@ struct MapAutoDownloadNotice: View {
     @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
-        if let notice = auto.notice {
-            let failed = notice.ending.map(MapTransfers.failed) ?? false
-            // Side by side the buttons would leave the largest text sizes a word a line
-            let layout = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout()) : AnyLayout(HStackLayout())
-            layout {
-                Text(text(notice))
-                    .foregroundStyle(failed ? Color.red : Color.primary)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                HStack {
-                    if notice.running && model.download.cancelable {
-                        Button {
-                            model.run { () throws(EngineRefusal) in try model.download.cancel() }
-                        } label: {
-                            Text(.mapDownloadCancel)
-                                .frame(minWidth: 44, minHeight: 44)
-                        }
-                    }
-                    Button(action: dismiss) {
-                        Label {
-                            Text(.mapDownloadDismiss)
-                        } icon: {
-                            Image(systemName: "xmark")
-                        }
-                        .labelStyle(.iconOnly)
-                        .frame(minWidth: 44, minHeight: 44)
-                    }
-                }
-            }
-            .padding(.horizontal)
-            .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 12))
-            .padding(8)
-            .accessibilityElement(children: .contain)
-            .task(id: notice) {
-                guard case .loaded = notice.ending else { return }
-                try? await Task.sleep(for: .seconds(5))
-                if !Task.isCancelled { dismiss() }
+        // On a view that stays as the notice comes and goes, so its changes are seen; not on the first look, so the
+        // map put away mid-download does not tell its start again
+        ZStack {
+            if let notice = auto.notice { bar(notice) }
+        }
+        .onChange(of: auto.notice) { old, notice in
+            guard let notice else { return }
+            if notice.running, old?.running != true {
+                AccessibilityNotification.Announcement(String(localized: .mapAutoDownloadRunning(notice.host))).post()
+            } else if let ending = notice.ending, old?.ending != ending {
+                AccessibilityNotification.Announcement(String(localized: MapTransfers.text(ending))).post()
             }
         }
     }
 
-    private func text(_ notice: MapAutoDownloader.Notice) -> LocalizedStringResource {
-        notice.ending.map(MapTransfers.text) ?? .mapAutoDownloadRunning(notice.host)
-    }
-
-    private func dismiss() {
-        auto.dismiss()
-        if let ended = model.download.ended { model.download.dismiss(ended) }
+    private func bar(_ notice: MapAutoDownloader.Notice) -> some View {
+        let failed = notice.ending.map(MapTransfers.failed) ?? false
+        // Side by side the buttons would leave the largest text sizes a word a line
+        let layout = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout()) : AnyLayout(HStackLayout())
+        return layout {
+            Text(notice.ending.map(MapTransfers.text) ?? .mapAutoDownloadRunning(notice.host))
+                .foregroundStyle(failed ? Color.red : Color.primary)
+                .frame(maxWidth: .infinity, alignment: .leading)
+            HStack {
+                if notice.running && model.download.cancelable {
+                    Button {
+                        model.run { () throws(EngineRefusal) in try model.download.cancel() }
+                    } label: {
+                        Text(.mapDownloadCancel)
+                            .frame(minWidth: 44, minHeight: 44)
+                    }
+                }
+                Button(action: auto.dismiss) {
+                    Label {
+                        Text(.mapDownloadDismiss)
+                    } icon: {
+                        Image(systemName: "xmark")
+                    }
+                    .labelStyle(.iconOnly)
+                    .frame(minWidth: 44, minHeight: 44)
+                }
+            }
+        }
+        .padding(.horizontal)
+        .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 12))
+        .padding(8)
+        .accessibilityElement(children: .contain)
+        .task(id: notice) {
+            guard notice.goesByItself else { return }
+            try? await Task.sleep(for: .seconds(5))
+            if !Task.isCancelled { auto.dismiss() }
+        }
     }
 }

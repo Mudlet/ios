@@ -15,7 +15,17 @@ public final class MapAutoDownloader {
         public let host: String
         public fileprivate(set) var ending: MapDownloadState.Ending?
 
+        public init(host: String, ending: MapDownloadState.Ending? = nil) {
+            self.host = host
+            self.ending = ending
+        }
+
         public var running: Bool { ending == nil }
+
+        /// A load is shown a moment and goes by itself, as the map shows it; how else it ended stays till dismissed
+        public var goesByItself: Bool {
+            if case .loaded = ending { true } else { false }
+        }
     }
 
     @ObservationIgnored private let profile: String
@@ -71,8 +81,12 @@ public final class MapAutoDownloader {
         notice = nil
     }
 
-    /// The player dismissed notice; a download still running runs on, which the map's bar still shows
-    public func dismiss() { notice = nil }
+    /// The player dismissed notice, and how the download ended with it, which the map's bar then shows no more, as
+    /// Android's; a download still running runs on, which the map's bar still shows
+    public func dismiss() {
+        notice = nil
+        if let ended = download.ended { download.dismiss(ended) }
+    }
 
     private func answer() {
         let areas: [MapAreaInfo]

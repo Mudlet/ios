@@ -686,8 +686,9 @@ assertive one's at once.
   `downloadMap` as its failure. The profile's `GameSession` holds one and gives it each `mapDownload`; the game screen
   shows its notice over the top of the text while the map is neither in front nor beside (`MapAutoDownloadNotice`),
   where Android's is at the bottom, which the pad over the text and the jump to the newest line keep: Cancel while
-  Mudlet can stop it, then how it ended, a load going by itself after 5 s, and its dismissal takes the end from the
-  map's bar too, as on Android.
+  Mudlet can stop it, then how it ended, a load going by itself after 5 s (`Notice.goesByItself`), and its dismissal
+  takes the end from the map's bar too, as on Android. It tells VoiceOver as the download begins and as it ends, as
+  `MapTransferAnnouncements` does while the map is out, which is never while the notice is.
 - `MudletCoreTesting`'s `FakeMap` is a map of rooms, exits and areas, with the player's room, and `FakeMapSession`
   answers the engine's map calls from it, as Mudlet would closely enough for tests and previews: the shortest walk
   through no locked room or exit, `findRooms`' order, the edits, and the app's map (`setAppMapSize`, `appMap`) drawn
