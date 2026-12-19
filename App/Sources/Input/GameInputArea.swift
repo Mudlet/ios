@@ -3,9 +3,11 @@ import MudletCore
 import SwiftUI
 
 /// The bottom of the game screen: the replay bar while a replay plays, the input line with its suggestions and
-/// history, the row of the Sound button and the pinned commands, and the movement pad.
+/// history, the row of the Sound button and the pinned commands, and the movement pad. ⌘↓ on the input line calls
+/// `onJumpToNewest`, while there is one.
 struct GameInputArea: View {
     let game: GameSession
+    var onJumpToNewest: (() -> Void)?
 
     // Stored names, as Android's settings of the same names
     @AppStorage("movementPad") private var padOn = true
@@ -40,7 +42,8 @@ struct GameInputArea: View {
                 onComplete: { game.engine.complete($0, fromHistory: false) },
                 ghost: { suggestions?.ghost(input: $0, cursor: $1) },
                 onInputChanged: { suggestions?.inputChanged($0, cursor: $1) },
-                onHistory: game.hidesInput || suggestions == nil ? nil : { historyShown = true }
+                onHistory: game.hidesInput || suggestions == nil ? nil : { historyShown = true },
+                onJumpToNewest: onJumpToNewest
             )
             .padding(.horizontal)
             QuickBar(pinned: game.hidesInput ? [] : suggestions?.pinned ?? [], onSend: send) {

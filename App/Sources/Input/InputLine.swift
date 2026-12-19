@@ -9,6 +9,8 @@ import SwiftUI
 /// picked in the history, text a hardware key typed while the console had the focus, Esc) changes the line, which then
 /// calls `onRequestDone`.
 ///
+/// A hardware ⌘↓ calls `onJumpToNewest` while there is one, as the field would take it as the end of its text.
+///
 /// While `hiddenInput` holds, a secure field takes the line's place and sends with `onSendHidden`; its close button
 /// calls `onDismissHidden`, as Esc does once it is empty, Esc on a field holding text emptying it first, as on the
 /// desktop.
@@ -46,6 +48,7 @@ struct InputLine: View {
     var onInputChanged: (_ input: String, _ cursor: Int) -> Void = { _, _ in }
     var clearAfterSend = true
     var onHistory: (() -> Void)?
+    var onJumpToNewest: (() -> Void)?
 
     @State private var text = ""
     @State private var secret = ""
@@ -55,7 +58,6 @@ struct InputLine: View {
     @State private var kept: String?
     @FocusState private var focused: Bool
     @FocusState private var secretFocused: Bool
-    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
         HStack(spacing: 4) {
@@ -87,13 +89,10 @@ struct InputLine: View {
         ghost(text, cursor)
     }
 
-    // At the accessibility sizes the buttons beside the field would leave it no room, so they go on a row of their own
     private var commandField: some View {
-        let layout =
-            typeSize.isAccessibilitySize
-            ? AnyLayout(VStackLayout(alignment: .trailing, spacing: 4)) : AnyLayout(HStackLayout(spacing: 4))
-        return layout {
+        FieldAndButtonsLayout(spacing: 4) {
             field
+                .frame(minHeight: 44)
             HStack(spacing: 4) {
                 if noCompletion {
                     Text(.inputNoCompletion)
@@ -135,13 +134,18 @@ struct InputLine: View {
                 }
             }
         }
-        // A held modifier leaves the key to what it makes: ⌘↓ Jump to newest, ⇧→ a selection, ⇧Tab the focus back
+        // A held modifier leaves the key to what it makes: ⇧→ a selection, ⇧Tab the focus back
         .onKeyPress(.upArrow, phases: [.down, .repeat]) { press in
             guard Self.unmodified(press.modifiers), at.canGoBack(history) else { return .ignored }
             back()
             return .handled
         }
+        // Before the field, which would take ⌘↓ as the end of its text and keep it from Jump to newest's shortcut
         .onKeyPress(.downArrow, phases: [.down, .repeat]) { press in
+            if let onJumpToNewest, Self.commandAlone(press.modifiers) {
+                onJumpToNewest()
+                return .handled
+            }
             guard Self.unmodified(press.modifiers), at.canGoForward else { return .ignored }
             move(at.forward())
             return .handled
@@ -216,8 +220,15 @@ struct InputLine: View {
     /// Whether a key was pressed with no modifier the player holds. UIKit marks the arrow keys as the number pad's, so
     /// an arrow's own press is never without a modifier.
     nonisolated static func unmodified(_ modifiers: EventModifiers) -> Bool {
-        modifiers.isDisjoint(with: [.command, .option, .control, .shift])
+        modifiers.isDisjoint(with: held)
     }
+
+    /// Whether a key was pressed with Command and no other modifier the player holds
+    nonisolated static func commandAlone(_ modifiers: EventModifiers) -> Bool {
+        modifiers.intersection(held) == .command
+    }
+
+    private nonisolated static let held: EventModifiers = [.command, .option, .control, .shift]
 
     private var hiddenField: some View {
         Group {
@@ -343,6 +354,48 @@ struct InputLine: View {
         case .focus:
             if !hiddenInput { focused = true }
         }
+    }
+}
+
+/// The field, and its buttons at the trailing end: beside it while they leave it half the line, else on a row of their
+/// own under it (`InputLineRow`)
+private struct FieldAndButtonsLayout: Layout {
+    let spacing: CGFloat
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        guard let field = subviews.first, let buttons = subviews.last, subviews.count == 2 else { return .zero }
+        let buttonsSize = buttons.sizeThatFits(.unspecified)
+        let width = proposal.width ?? field.sizeThatFits(.unspecified).width + spacing + buttonsSize.width
+        if beside(width, buttonsSize) {
+            let fieldWidth = width - spacing - buttonsSize.width
+            let fieldSize = field.sizeThatFits(ProposedViewSize(width: fieldWidth, height: nil))
+            return CGSize(width: width, height: max(fieldSize.height, buttonsSize.height))
+        }
+        let fieldSize = field.sizeThatFits(ProposedViewSize(width: width, height: nil))
+        let underSize = buttons.sizeThatFits(ProposedViewSize(width: width, height: nil))
+        return CGSize(width: width, height: fieldSize.height + spacing + underSize.height)
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        guard let field = subviews.first, let buttons = subviews.last, subviews.count == 2 else { return }
+        let buttonsSize = buttons.sizeThatFits(.unspecified)
+        if beside(bounds.width, buttonsSize) {
+            field.place(
+                at: CGPoint(x: bounds.minX, y: bounds.midY), anchor: .leading,
+                proposal: ProposedViewSize(width: bounds.width - spacing - buttonsSize.width, height: nil))
+            buttons.place(
+                at: CGPoint(x: bounds.maxX, y: bounds.midY), anchor: .trailing, proposal: ProposedViewSize(buttonsSize))
+        } else {
+            let fieldHeight = field.sizeThatFits(ProposedViewSize(width: bounds.width, height: nil)).height
+            field.place(at: bounds.origin, proposal: ProposedViewSize(width: bounds.width, height: fieldHeight))
+            buttons.place(
+                at: CGPoint(x: bounds.maxX, y: bounds.minY + fieldHeight + spacing), anchor: .topTrailing,
+                proposal: ProposedViewSize(width: bounds.width, height: nil))
+        }
+    }
+
+    private func beside(_ width: CGFloat, _ buttons: CGSize) -> Bool {
+        InputLineRow.beside(width: width, buttons: buttons.width, spacing: spacing)
     }
 }
 

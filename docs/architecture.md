@@ -780,6 +780,8 @@ smaller controls do apart from their screens, ported from Android's `ui/game/` (
 
 - `HistoryPosition` is where the input line's up and down buttons are in the engine's `history()`, newest first, with
   the line being typed kept as the draft. Tab completion is the engine's `complete(_:fromHistory:)`, as on Android.
+- `InputLineRow` is whether the input line's buttons go beside its field, while they leave it at least half the line,
+  or on a row of their own under it.
 - `LogFiles` lists a profile's `log` folder's `.html` and `.txt` logs, newest first, leaving out empty ones, and copies
   one to share, as the game may still be writing it. The folder is the engine's to name.
 - `Sounds.buttonShown`, `allMuted` and `muteAllSettings` are the Sound button's: shown once the game played something
@@ -901,13 +903,14 @@ only as long as the app runs, and every game is the fake one.
   system's colours. Blinking text pulses, or with Reduce Motion stays still in italics. The up and down arrows of a
   hardware keyboard walk the input history (MudletCore's `HistoryPosition`), newest first, and back to what was being
   typed. The console follows the newest line until the player scrolls back; then a button counts the lines that came
-  since and jumps to the newest (⌘↓), its fill see-through over the text at rest and opaque while the player is at it,
-  VoiceOver runs or Reduce Transparency is on (`SeeThroughButtonStyle`, MudletCore's `SeeThrough`, Android's
-  `SeeThrough.kt`). The title holds the game's name with its connection's state under it, read as one
-  heading, kept to the bar's height at the largest text sizes with a long press showing it large, and switches games
-  ("Several games at once"). Its menu has Reconnect, Disconnect and Games…, and so does the app's Game menu
-  (`GameCommands`), with desktop Mudlet's macOS keys ⌘R and ⌘D (MudletCore's `GameShortcuts`) and the switcher's: a key
-  on an item of the toolbar's menu works only while that menu is open.
+  since and jumps to the newest (⌘↓, which the input line passes on, as its field would take it as the end of its
+  text), its fill see-through over the text at rest and opaque while the player is at it, VoiceOver runs or Reduce
+  Transparency is on (`SeeThroughButtonStyle`, MudletCore's `SeeThrough`, Android's `SeeThrough.kt`). The title holds
+  the game's name with its connection's state under it, read as one heading, kept to the bar's height at the largest
+  text sizes with a long press showing it large, and switches games ("Several games at once"). Its menu has Reconnect,
+  Disconnect and Games…, and so does the app's Game menu (`GameCommands`), with desktop Mudlet's macOS keys ⌘R and ⌘D
+  (MudletCore's `GameShortcuts`) and the switcher's: a key on an item of the toolbar's menu works only while that menu
+  is open.
 - The status `connection` (`Connection`) drives the banner under the title (`ConnectionBanner.after`), as on Android:
   a connection that ends without the player's Disconnect shows "Connection to … lost." with Reconnect, a connect that
   ends before it connected says what may be wrong for a player new to these games, and an `error: …` shows the
@@ -926,21 +929,21 @@ only as long as the app runs, and every game is the fake one.
   pauses for 300 ms, and a game that never pauses every 2 s, so one is not cut off by the next; a burst of more than
   five as its count and its last three. Empty lines are skipped, and a line a script gags or rewrites before it is
   said is said as it now reads, if at all. A prompt with no line's end is said once it ends, as on Android.
-- The bottom of the game screen is `GameInputArea` (`App/Sources/Input`): the replay bar while a replay plays, the
-  input line, the row of the Sound button and the pinned commands, and the movement pad. The input line
-  (`InputLine`) steps through the engine's history with its buttons and a hardware keyboard's arrows
-  (`HistoryPosition`), completes with Tab or its button (`complete(_:fromHistory: false)`), a Tab with nothing to
-  complete moving the focus on as Full Keyboard Access needs; with Shift, Control, Option or Command held these keys
-  are left to what they make, such as a selection or Jump to newest, while the number pad's flag UIKit puts on every
-  arrow does not count. It shows the rest of the
-  best suggestion greyed after the cursor, drawn over the field rather than put in its text, so the keyboard and
-  VoiceOver read only what was typed; the right arrow, a tap on it or VoiceOver's action accepts it. The History
-  button or Control-R opens `HistorySheet`: the pinned commands and the history's, searched as typed; a row puts its
-  command on the line, its button sends it, and its swipes, context menu and VoiceOver actions pin, unpin or forget
-  it. `CommandSuggestions` keeps one `SuggestionSession` and `PinnedCommands` per profile, in
-  `Application Support/suggest`, saved as the app goes to the background. The movement pad (`MovementPad`, Swipe or
-  Classic) shows below, as Android's does without "over the text", unless a hardware keyboard is attached, the
-  on-screen keyboard is up, the game hides input or the window is too low.
+- The bottom of the game screen is `GameInputArea` (`App/Sources/Input`): the replay bar while a replay plays, the input
+  line, the row of the Sound button and the pinned commands, and the movement pad. The input line's buttons go beside
+  its field while they leave it half the line, else on a row of their own under it (MudletCore's `InputLineRow`), as on
+  a phone held upright. The input line (`InputLine`) steps through the engine's history with its buttons and a hardware
+  keyboard's arrows (`HistoryPosition`), completes with Tab or its button (`complete(_:fromHistory: false)`), a Tab with
+  nothing to complete moving the focus on as Full Keyboard Access needs; with Shift, Control, Option or Command held
+  these keys are left to what they make, such as a selection, the number pad's flag UIKit puts on every arrow not
+  counting; ⌘↓ is Jump to newest while there is newer text. It shows the rest of the best suggestion greyed after the
+  cursor, drawn over the field rather than put in its text, so the keyboard and VoiceOver read only what was typed; the
+  right arrow, a tap on it or VoiceOver's action accepts it. The History button or Control-R opens `HistorySheet`: the
+  pinned commands and the history's, searched as typed; a row puts its command on the line, its button sends it, and its
+  swipes, context menu and VoiceOver actions pin, unpin or forget it. `CommandSuggestions` keeps one `SuggestionSession`
+  and `PinnedCommands` per profile, in `Application Support/suggest`, saved as the app goes to the background. The
+  movement pad (`MovementPad`, Swipe or Classic) shows below, as Android's does without "over the text", unless a
+  hardware keyboard is attached, the on-screen keyboard is up, the game hides input or the window is too low.
 - The game screen's menu opens the search bar (⌘F, `ConsoleSearchBar`), which finds lines of the main console as
   desktop's search box does (`ConsoleSearch`), scrolls to each and says what it found to VoiceOver, and "Game
   options" (`GameExtrasSheet`): the lag as desktop's latency box shows it, the emergency stop, replay recording,

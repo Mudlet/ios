@@ -17,6 +17,8 @@ struct GameView: View {
     @State private var searchFocusRequests = 0
     @State private var extrasShown = false
     @State private var unseen = 0
+    // ⌘↓ on the input line, which is outside the console's ScrollViewReader: each one scrolls to the newest
+    @State private var jumpRequests = 0
     @State private var refusal: String?
     @AccessibilityFocusState private var bannerFocused: Bool
     @Environment(\.accessibilityVoiceOverEnabled) private var voiceOver
@@ -41,7 +43,7 @@ struct GameView: View {
             }
             console
             Divider()
-            GameInputArea(game: game)
+            GameInputArea(game: game, onJumpToNewest: atBottom ? nil : { jumpRequests += 1 })
         }
         .navigationTitle(Text(verbatim: game.name))
         .navigationBarTitleDisplayMode(.inline)
@@ -222,6 +224,7 @@ struct GameView: View {
                 atBottom = bottom
                 if bottom { unseen = 0 }
             }
+            .onChange(of: jumpRequests) { jumpToNewest(proxy) }
             .onChange(of: searchSteps) {
                 if let searchFound { proxy.scrollTo(searchFound, anchor: .center) }
             }
@@ -235,8 +238,7 @@ struct GameView: View {
             .overlay(alignment: .bottomTrailing) {
                 if !atBottom {
                     Button {
-                        scrollToNewest(proxy)
-                        unseen = 0
+                        jumpToNewest(proxy)
                     } label: {
                         Label {
                             unseen > 0 ? Text(.gameJumpToNewestCount(unseen)) : Text(.gameJumpToNewest)
@@ -263,6 +265,11 @@ struct GameView: View {
         } catch {
             refusal = String(describing: error)
         }
+    }
+
+    private func jumpToNewest(_ proxy: ScrollViewProxy) {
+        scrollToNewest(proxy)
+        unseen = 0
     }
 
     private func scrollToNewest(_ proxy: ScrollViewProxy) {
