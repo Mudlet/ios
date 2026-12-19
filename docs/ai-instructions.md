@@ -107,6 +107,8 @@ release) becomes a skill of its own, added to this list.
   app and the engine keep, notification categories.
   - The engine's files under `QStandardPaths::AppDataLocation`: `mudlet/` (the profiles and `Mudlet.ini`),
     `engine-session.json` and `engine-stopped`, named in `Engine/host/MudletEngine.cpp` as on Android.
+  - `on-this-device` beside them (`BackupScope.markerName`), empty and in no backup: a start that finds it missing
+    forgets this device's state (`BackupScope.forgetIfRestored`). Renamed, every device forgets its state once.
   - The bundle id, `org.mudlet.mudlet` (`project.yml`), as Android's application id.
   - Notification categories `tells` and `newText`, a game's "new game text" notification's identifier
     `newText.<the game's name>`, and the `profile` key of a notification's `userInfo` (`GameNotificationNames`).

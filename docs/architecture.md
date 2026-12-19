@@ -287,7 +287,8 @@ iOS.
 The engine keeps, as on Android, under `QStandardPaths::AppDataLocation` in the app's container:
 `mudlet/` (`MUDLET_CONFIG_DIR`: the profiles and `Mudlet.ini`), `engine-session.json` (`MUDLET_ENGINE_STATE`: what a
 restart brings back) and `engine-stopped` (`MUDLET_ENGINE_STOPPED`), and QtKeychain's passwords in the iOS keychain.
-They are the player's data ("Stored names" in `docs/ai-instructions.md`).
+They are the player's data ("Stored names" in `docs/ai-instructions.md`). The app keeps `on-this-device` beside them ("Backup and
+moving to a new phone").
 
 ## The script library's logic
 
@@ -764,3 +765,56 @@ only as long as the app runs, and every game is the fake one.
   VoiceOver runs): the lines of a burst are said together once the game pauses for 150 ms, so one is not cut off by the
   next, and empty lines are skipped, in the console as in what is said.
 
+
+## Backup and moving to a new phone
+
+iOS's backups (iCloud Backup, and a Mac's or PC's) take all of the app's `Documents` and `Library` but
+`Library/Caches`, and a new phone set up from one, or from the old phone directly, gets what a backup has.
+`UserDefaults` is one file in `Library/Preferences`, and goes whole. A file or folder marked `isExcludedFromBackup` goes in none. Android tells a
+cloud backup from a transfer to a new phone and sends some data to the new phone alone (its `docs/architecture.md`,
+"Backup and transfer to a new phone"); iOS has one list for both, so that data goes nowhere here
+(`docs/divergences.md`, "A backup and a new phone take neither the logs nor the command suggestions").
+
+`BackupScope`, in `Packages/MudletCore/Sources/MudletCore/Profiles`, is what goes, after Android's
+`data/BackupScope.kt`:
+
+| Data | Backup and new phone | Android: cloud / new phone | Why |
+|---|---|---|---|
+| `mudlet/`: profiles, scripts, packages, maps, media, `Mudlet.ini`, fonts | yes | yes / yes | the player's games |
+| a profile's older dated saves in `map/` and `current/` | yes | no / yes | Android's cloud keeps 25 MB an app; an iCloud backup has no quota of its own |
+| `mudlet/profiles/<name>/log/` (logs and replays) | no | no / yes | the game's text, and what the player sent |
+| the suggestions' folder but the `*.pins`: `<profile>.txt` | no | no / yes | learned from what the player typed and the game's lines |
+| `<profile>.pins` (pinned commands) | yes | yes / yes | the player's own choice |
+| `UserDefaults`: each `AppSetting`, `gamesAwaitingDefaults` | yes | yes / yes | the player's settings: Android's `settings` |
+| `UserDefaults`: `startSizes`, `packageUiShown:<profile>` | forgotten | no / no | this device's screen and engine: Android's `engine` |
+| `UserDefaults`: `ptbLastCheck`, `ptbNewestVersion`, `ptbDismissedVersion` | forgotten | no / no | what this device asked: Android's `ui` |
+| Keychain `org.mudlet.mudlet.profiles` (`PasswordStore`) | no | no / no | kept on this device only |
+| QtKeychain's items: Mudlet's sign-in tokens | yes, a gap | no / no | see below |
+| `profiles/<name>/password`, `irc_password`, `encryption_key`, `passwords/`, `reconnect` | no | no / no | desktop's secrets and sign-ins (`ProfileArchive.credential`) |
+| `engine-session.json`, `engine-stopped` | no, and forgotten | no / no | this device's engine runs: restored, a new phone would reopen and reconnect games at its first start, or keep the engine stopped |
+| `on-this-device` | no | (none) | its absence tells a restore |
+
+`BackupScope.excluded` lists what is there to mark, and `markExcluded` marks it. A mark is the file's own, and a file
+saved by replacing it, as the engine's and the suggestions' are, loses it. Unlike Android's list of what goes, this is
+a list of what stays, as iOS takes everything unmarked, so a file added later goes until it is named here.
+
+`UserDefaults` cannot be marked, so what is this device's alone is forgotten as the app starts on data it did not
+write: `forgetIfRestored` finds no `on-this-device` in the engine's data folder, removes the device-only keys
+(`BackupScope.deviceOnly`) and the engine's state, and writes the marker. A first start finds none either, and has
+nothing to forget.
+
+The app, which is to do it from its first release (a release that adds it later forgets each phone's state once):
+
+- At each start, before the engine starts and anything reads those keys:
+  `BackupScope.forgetIfRestored(dataFolder:defaults:)`, then `BackupScope.markExcluded(dataFolder:suggestionsFolder:)`,
+  with Qt's AppDataLocation, `UserDefaults.standard` and the suggestions' own folder, which holds nothing else.
+- As it leaves the screen (`AwayFromScreen`'s background step), after the save: `markExcluded` again.
+
+Mudlet's sign-in tokens are QtKeychain's, in the iOS Keychain. QtKeychain (Mudlet's submodule, `keychain_apple.mm`)
+sets no `kSecAttrAccessible`, so its items have iOS's default, `kSecAttrAccessibleWhenUnlocked`, which an encrypted
+backup, as iCloud's always is, and a new phone take. Android leaves them out. Closing it is a patch carried in
+`scripts/mudlet-patches/` that writes them `kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly`, sent to QtKeychain
+through Mudlet/Mudlet.
+
+After a restore no profile has a stored password, as on Android: the game's own prompt asks, and the player types it
+in.

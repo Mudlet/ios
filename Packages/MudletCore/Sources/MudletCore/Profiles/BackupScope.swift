@@ -1,0 +1,97 @@
+import Foundation
+
+/// What of the app's data iOS's backups and a move to a new phone take, as Android's `BackupScope` decides for its own:
+/// the profiles, Mudlet's settings, the pinned commands and the app's settings go; the logs and command suggestions,
+/// which hold the game's text and what the player typed, the profiles' secrets and sign-ins, and this device's engine
+/// state go nowhere. iOS takes the whole of the app's Library and Documents unless a file is marked, so this names
+/// what is marked (`excluded`), and what of `UserDefaults`, which iOS takes whole, the app forgets after a restore
+/// (`deviceOnly`, `forgetIfRestored`). `docs/architecture.md`, "Backup and moving to a new phone".
+public enum BackupScope {
+    /// The file in the data folder whose absence tells the app it starts on data a backup or a new phone brought, or on
+    /// none: it is itself left out of every backup
+    public static let markerName = "on-this-device"
+
+    /// The engine's state files in its data folder (`Engine/host/MudletEngine.cpp`): what it reopens, and that the
+    /// player stopped it
+    public static let engineStateNames = ["engine-session.json", "engine-stopped"]
+
+    /// The `UserDefaults` keys that are this device's alone: Android keeps them in its SharedPreferences `engine` and
+    /// `ui`, which go nowhere
+    public static let deviceOnlyKeys: Set<String> = [
+        StartSizes.storedKey,
+        PtbUpdateCheck.lastCheckKey, PtbUpdateCheck.newestVersionKey, PtbUpdateCheck.dismissedVersionKey,
+    ]
+
+    /// The beginnings of the device-only keys kept for each profile
+    public static let deviceOnlyKeyPrefixes = [PackageInterfacePreferences.key(profile: "")]
+
+    // profileReplayAndLogFilesPath: the logs and replays
+    private static let logFolder = "log"
+
+    /// Whether the `UserDefaults` key is this device's alone. Any other the app keeps travels, as Android's `settings`.
+    public static func deviceOnly(_ key: String) -> Bool {
+        deviceOnlyKeys.contains(key) || deviceOnlyKeyPrefixes.contains { key.hasPrefix($0) }
+    }
+
+    /// What is there of what no backup takes: in the engine's `dataFolder` (Qt's AppDataLocation), the marker, the
+    /// engine's state and each profile's logs, secrets and sign-ins; in `suggestionsFolder`, the suggestions' own,
+    /// everything but the pinned commands (`*.pins`).
+    public static func excluded(dataFolder: URL, suggestionsFolder: URL, fileManager: FileManager = .default) -> [URL] {
+        var urls = ([markerName] + engineStateNames).map { dataFolder.appendingPathComponent($0) }
+            .filter { fileManager.fileExists(atPath: $0.path) }
+        let profiles = items(in: ProfileArchive.profilesFolder(in: dataFolder), fileManager)
+        for profile in profiles where isDirectory(profile) {
+            urls += items(in: profile, fileManager).filter {
+                $0.lastPathComponent == logFolder
+                    || ProfileArchive.credential($0.lastPathComponent, isDirectory: isDirectory($0))
+            }
+        }
+        urls += items(in: suggestionsFolder, fileManager).filter { isDirectory($0) || $0.pathExtension != "pins" }
+        return urls
+    }
+
+    /// Forgets what is this device's alone when the marker is missing, as after a restore from a backup, on a new
+    /// phone, or at a first start, then writes the marker; true when it was missing. The marker goes in no backup once
+    /// `markExcluded` has run. To run before the engine starts and before anything reads the device-only keys.
+    @discardableResult
+    public static func forgetIfRestored(dataFolder: URL, defaults: UserDefaults, fileManager: FileManager = .default)
+        throws -> Bool
+    {
+        let marker = dataFolder.appendingPathComponent(markerName)
+        if fileManager.fileExists(atPath: marker.path) { return false }
+        for key in defaults.dictionaryRepresentation().keys where deviceOnly(key) {
+            defaults.removeObject(forKey: key)
+        }
+        for name in engineStateNames {
+            let file = dataFolder.appendingPathComponent(name)
+            if fileManager.fileExists(atPath: file.path) { try fileManager.removeItem(at: file) }
+        }
+        try fileManager.createDirectory(at: dataFolder, withIntermediateDirectories: true)
+        try Data().write(to: marker)
+        return true
+    }
+
+    #if canImport(Darwin)
+        /// Marks `excluded`'s files and folders as no backup's. The mark is the file's, and a file replaced by a new
+        /// one, as the engine and the suggestions save theirs, loses it, so the app marks them again at each start and
+        /// each time it leaves the screen. Throws the first failure, once it has marked the rest.
+        public static func markExcluded(dataFolder: URL, suggestionsFolder: URL) throws {
+            var values = URLResourceValues()
+            values.isExcludedFromBackup = true
+            var failure: (any Error)?
+            for var url in excluded(dataFolder: dataFolder, suggestionsFolder: suggestionsFolder) {
+                // The engine may replace or remove one of its files as this runs
+                do { try url.setResourceValues(values) } catch { failure = failure ?? error }
+            }
+            if let failure { throw failure }
+        }
+    #endif
+
+    private static func items(in folder: URL, _ fileManager: FileManager) -> [URL] {
+        (try? fileManager.contentsOfDirectory(at: folder, includingPropertiesForKeys: [.isDirectoryKey])) ?? []
+    }
+
+    private static func isDirectory(_ url: URL) -> Bool {
+        (try? url.resourceValues(forKeys: [.isDirectoryKey]).isDirectory) == true
+    }
+}
