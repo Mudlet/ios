@@ -27,7 +27,7 @@ struct RootView: View {
         } detail: {
             NavigationStack {
                 if let front, let game = engine.game(front) {
-                    GameView(game: game, profile: profile(front))
+                    GameView(game: game, profile: engine.profile(named: front))
                         .id(front)
                 } else {
                     ContentUnavailableView {
@@ -142,11 +142,6 @@ struct RootView: View {
     private func bringIn(_ name: String, switching: Bool) {
         if switching, let front, front != name { engine.game(name)?.switchedTo = true }
         front = name
-    }
-
-    private func profile(_ name: String) -> Profile? {
-        // The engine's names ignore case, as engine.game's lookup does
-        engine.profiles.first { $0.name.caseInsensitiveCompare(name) == .orderedSame }
     }
 }
 

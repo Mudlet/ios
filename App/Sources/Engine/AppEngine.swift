@@ -158,10 +158,15 @@ final class AppEngine: IEngineHost {
         return game(name)
     }
 
+    /// The engine's names ignore case, as `game(_:)`'s lookup does.
+    func profile(named name: String) -> Profile? {
+        profiles.first { $0.name.caseInsensitiveCompare(name) == .orderedSame }
+    }
+
     // A Keychain that cannot be read is not one with no password: a profile that logs in would connect with none,
     // unsaid. One with no character to log in needs none
     private func storedPasswords(_ name: String) throws -> ProfilePasswords {
-        let logsIn = profiles.first { $0.name.caseInsensitiveCompare(name) == .orderedSame }?.login.isEmpty == false
+        let logsIn = profile(named: name)?.login.isEmpty == false
         let gamePassword: String
         do {
             gamePassword = try passwords.password(name) ?? ""
@@ -207,7 +212,8 @@ final class AppEngine: IEngineHost {
         -> any IFrontend
     {
         let game = GameSession(
-            name: name, engine: session, app: settings, openGames: openGames, notifications: notifications)
+            name: name, engine: session, app: settings, openGames: openGames, notifications: notifications,
+            autoReconnect: { [weak self] in self?.profile(named: name)?.autoReconnect == true })
         games.removeAll { $0.name == name }
         games.append(game)
         openGames.opened(name, state: state)

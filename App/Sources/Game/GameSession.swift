@@ -55,9 +55,14 @@ final class GameSession: IFrontend {
     @ObservationIgnored private var playerExits: PlayerExits?
     /// Called with each line of the game's text, for the command suggestions
     var onLine: ((String) -> Void)?
-    private(set) var banner: ConnectionBanner?
     /// Whether the game screen came to this game from another, which its screen says as it shows it
     @ObservationIgnored var switchedTo = false
+    /// What the connection's statuses say beyond the last one: dropped, unreachable, Mudlet retrying
+    private var watch = ConnectionWatch()
+    /// Waits for Mudlet's next attempt after a failed one, as ConnectionWatch.status asks
+    @ObservationIgnored private var retryWait: Task<Void, Never>?
+    /// The profile's "Reconnect automatically", as the engine lists it now
+    private let autoReconnect: () -> Bool
     /// The game offers its secure port, for the player to take or decline
     private(set) var secureOffered = false
     /// The certificate a secure connection was refused for, while the player has not answered for it
@@ -67,8 +72,6 @@ final class GameSession: IFrontend {
 
     /// This game's own settings, as Mudlet keeps them with its profile; the game screen shows a change to them at once
     let settings: ProfileSettings
-    /// Set by the player's Disconnect, so the connection ending then is no drop
-    private var playerDisconnected = false
     /// What VoiceOver is to say of the game's new text and scripts' speech: set while the game screen shows, VoiceOver
     /// runs and the app is not in the background
     var announcer: ((String) -> Void)?
@@ -104,10 +107,11 @@ final class GameSession: IFrontend {
     /// it loads if it was added in the app
     init(
         name: String, engine: any IEngine, app: AppSettings, openGames: OpenGames? = nil,
-        notifications: (any GameNotificationPosting)? = nil
+        notifications: (any GameNotificationPosting)? = nil, autoReconnect: @escaping () -> Bool = { false }
     ) {
         self.name = name
         self.engine = engine
+        self.autoReconnect = autoReconnect
         logFolder = LogFiles.folder(profiles: ReportCollector.profilesFolder, profile: name)
         self.openGames = openGames
         self.notifications = notifications
@@ -182,18 +186,39 @@ final class GameSession: IFrontend {
         return String(localized: .gameState(name, state.words))
     }
 
-    /// The player's Disconnect: the connection ends with no banner
+    /// The connection as the player sees it, through Mudlet's own reconnecting and retrying
+    var connectionState: ConnectionState {
+        watch.state(
+            connection: statuses["connection"].flatMap { $0.isEmpty ? nil : $0 }, autoReconnect: autoReconnect(),
+            certificateRefused: refusedCertificate != nil)
+    }
+
+    /// The banner under the title: the connection ended or is being dealt with without the player's Disconnect
+    var banner: ConnectionState? {
+        let state = connectionState
+        return state.trouble ? state : nil
+    }
+
+    /// The player's Disconnect, or Stop while Mudlet reconnects or retries: the connection ends with no banner, unless
+    /// a later attempt the player did not ask for fails
     func disconnect() {
-        playerDisconnected = true
+        playerActed(disconnecting: true)
         engine.disconnectFromGame()
     }
 
-    /// Reconnect and Try again: connects to the profile's address again
+    /// Reconnect, Reconnect now and Try again: connects to the profile's address again
     func reconnect(to profile: Profile?) {
-        playerDisconnected = false
-        banner = nil
-        guard let profile else { return }
+        guard let profile else {
+            Self.log.error("\(self.name, privacy: .private) not reconnected: the engine lists no profile of its name")
+            return
+        }
+        playerActed(disconnecting: false)
         engine.connectTo(host: profile.host, port: profile.port, tls: profile.tls)
+    }
+
+    private func playerActed(disconnecting: Bool) {
+        retryWait?.cancel()
+        watch.playerActed(disconnecting: disconnecting)
     }
 
     func line(_ text: String, runs: [ColorRun], isPrompt: Bool, time: Int64, lineId: Int64) {
@@ -357,15 +382,24 @@ final class GameSession: IFrontend {
     }
 
     func status(_ key: String, value: String) {
+        let was = statuses[key]
         statuses[key] = value
         if key == "profile" && value.hasSuffix(" loaded") { profileLoaded() }
         if key == "connection" {
             openGames?.connectionChanged(name, connection: value)
             readSettings()
             let new = Connection(status: value)
-            banner = ConnectionBanner.after(
-                connection, new, shown: banner, playerDisconnected: playerDisconnected)
-            if case .connecting = new { playerDisconnected = false }
+            switch watch.status(was: was, now: value, autoReconnect: autoReconnect()) {
+            case .start:
+                retryWait?.cancel()
+                retryWait = Task { [weak self] in
+                    try? await Task.sleep(for: ConnectionWatch.retryWait)
+                    guard !Task.isCancelled else { return }
+                    self?.watch.noRetry()
+                }
+            case .stop: retryWait?.cancel()
+            case .keep: break
+            }
             connection = new
             settings.isConnected = new == .connected
         }

@@ -2533,6 +2533,30 @@
         }
       }
     },
+    "gameBannerReconnecting" : {
+      "comment" : "The banner under the game screen's title after the connection dropped and the profile's Reconnect automatically has Mudlet dial again by itself; %@ is the game's name. Its buttons are Stop (gameStop) and Reconnect now (gameReconnectNow)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Connection to %@ lost. Mudlet is reconnecting."
+          }
+        }
+      }
+    },
+    "gameBannerRetrying" : {
+      "comment" : "The banner under the game screen's title after a connection attempt ended before it connected and Mudlet tries again by itself; %@ is the game's name. Its buttons are Stop (gameStop) and Reconnect now (gameReconnectNow)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Could not connect to %@. The game may be down, its address may be wrong, or this device may be offline. Mudlet is trying again."
+          }
+        }
+      }
+    },
     "gameClose" : {
       "comment" : "The close button of an open game in the game sheet, read by VoiceOver; the placeholder is the game's (profile's) name",
       "extractionState" : "manual",
@@ -2989,8 +3013,32 @@
         }
       }
     },
+    "gameReconnectNow" : {
+      "comment" : "The connection banner's button that connects at once, rather than waiting for Mudlet's next attempt",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reconnect now"
+          }
+        }
+      }
+    },
+    "gameReconnectNowTo" : {
+      "comment" : "What VoiceOver says for the connection banner's Reconnect now; %@ is the game's name",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reconnect to %@ now"
+          }
+        }
+      }
+    },
     "gameReconnectTo" : {
-      "comment" : "The game title's VoiceOver action that connects to the game again; the placeholder is the game's (profile's) name",
+      "comment" : "What VoiceOver says for the game title's action and the connection banner's button that connect to the game again; %@ is the game's (profile's) name",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
@@ -3097,6 +3145,30 @@
         }
       }
     },
+    "gameStop" : {
+      "comment" : "The connection banner's button that stops Mudlet reconnecting or trying again by itself",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stop"
+          }
+        }
+      }
+    },
+    "gameStopTo" : {
+      "comment" : "What VoiceOver says for the connection banner's Stop, and the game menu's item in place of Disconnect while a connection is under way; %@ is the game's name",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stop connecting to %@"
+          }
+        }
+      }
+    },
     "gameTimeStamps" : {
       "comment" : "Desktop Mudlet's timestamp button, a switch on the game sheet that shows the time each line came. Use desktop Mudlet's translation where your language has one",
       "extractionState" : "manual",
@@ -3141,6 +3213,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Try again"
+          }
+        }
+      }
+    },
+    "gameTryAgainTo" : {
+      "comment" : "What VoiceOver says for the connection banner's Try again; %@ is the game's name",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Try connecting to %@ again"
           }
         }
       }

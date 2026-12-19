@@ -48,9 +48,9 @@ struct GameView: View {
     var body: some View {
         VStack(spacing: 0) {
             if let banner = game.banner {
-                ConnectionBannerView(name: game.name, banner: banner, focused: $bannerFocused) {
-                    game.reconnect(to: profile)
-                }
+                ConnectionBannerView(
+                    name: game.name, banner: banner, focused: $bannerFocused,
+                    reconnect: { game.reconnect(to: profile) }, stop: { game.disconnect() })
             }
             if searching {
                 ConsoleSearchBar(
@@ -111,7 +111,7 @@ struct GameView: View {
                     arrivingFromRight: navigation.arrival?.name == game.name ? navigation.arrival?.fromRight : nil,
                     showGames: navigation.showGames, scriptsStopped: game.scriptsStopped,
                     reconnect: { game.reconnect(to: profile) },
-                    disconnect: game.connection == .disconnected ? nil : { game.disconnect() },
+                    disconnect: game.connectionState.canDisconnect ? { game.disconnect() } : nil,
                     switchTo: navigation.show, onArrived: navigation.arrived
                 )
             }
@@ -181,12 +181,18 @@ struct GameView: View {
                         game.disconnect()
                     } label: {
                         Label {
-                            Text(.gameDisconnect)
+                            // As Android's game menu: what it stops while a connect is under way
+                            if case .connecting = game.connectionState {
+                                Text(.gameStopTo(game.name))
+                            } else {
+                                Text(.gameDisconnect)
+                            }
                         } icon: {
                             Image(systemName: "xmark.circle")
                         }
                     }
-                    .disabled(game.connection == .disconnected)
+                    // Mudlet's retries are stopped by it too, between their attempts
+                    .disabled(!game.connectionState.canDisconnect)
                     Section {
                         Button(action: navigation.showGames) {
                             Label {
@@ -219,12 +225,13 @@ struct GameView: View {
         .onAppear {
             game.readSettings()
             announceWhileVoiceOverRuns()
-            heardConnection = connectionState
-            if let text = game.appeared(state: game.statuses["connection"] == nil ? nil : connectionState) {
+            heardConnection = game.connectionState
+            if let text = game.appeared(state: game.statuses["connection"] == nil ? nil : game.connectionState) {
                 GameSession.post(text, assertive: false)
             }
         }
-        .onChange(of: connectionState) { _, now in
+        // The game's own status rather than `OpenGames`', which would draw the screen again for every line of every game
+        .onChange(of: game.connectionState) { _, now in
             if let text = GameSwitcherText.connectionAnnouncement(
                 name: game.name, was: heardConnection, now: now, bannerShown: game.banner != nil)
             {
@@ -417,12 +424,6 @@ struct GameView: View {
         unseen = 0
     }
 
-    /// The game's connection as its title words it, from the game's own status rather than `OpenGames`, which would
-    /// draw the screen again for every line of every game
-    private var connectionState: ConnectionState {
-        .of(engineAttached: true, connection: game.statuses["connection"].flatMap { $0.isEmpty ? nil : $0 })
-    }
-
     private func scrollToNewest(_ proxy: ScrollViewProxy) {
         if let last = game.tailLine?.id ?? game.lines.last?.id {
             proxy.scrollTo(last, anchor: .bottom)
@@ -441,24 +442,27 @@ struct GameView: View {
     }
 }
 
-/// The banner under the title after the connection ended without the player's Disconnect, with Reconnect or Try
-/// again.
+/// The banner under the title while a connection the player did not end is dealt with, as Android's
+/// `ConnectionBanner`: lost while Mudlet dials again by itself, with Stop and Reconnect now; lost with nothing dialling
+/// again, with Reconnect; failed, with the reason and Try again; or ended before it connected, with what may be wrong
+/// and Try again, or Stop and Reconnect now while Mudlet tries again by itself.
 struct ConnectionBannerView: View {
     let name: String
-    let banner: ConnectionBanner
+    let banner: ConnectionState
     let focused: AccessibilityFocusState<Bool>.Binding
-    let retry: () -> Void
+    let reconnect: () -> Void
+    let stop: () -> Void
 
     var body: some View {
         ViewThatFits(in: .horizontal) {
             HStack {
                 message
                 Spacer()
-                button
+                buttons
             }
             VStack(alignment: .leading, spacing: 8) {
                 message
-                button
+                buttons
             }
         }
         .padding()
@@ -469,22 +473,47 @@ struct ConnectionBannerView: View {
     @ViewBuilder private var message: some View {
         Group {
             switch banner {
-            case .dropped:
+            case .reconnecting:
+                Text(.gameBannerReconnecting(name))
+            case .retrying:
+                Text(.gameBannerRetrying(name))
+            case .lost:
                 Text(.gameBannerDropped(name))
-            case .failedToConnect:
-                Text(.gameBannerFailed(name))
-            case .error(let reason):
+            case .failed(let reason):
                 Text(.gameBannerError(name, reason))
+            case .unreachable:
+                Text(.gameBannerFailed(name))
+            // No banner shows for these (`ConnectionState.trouble`)
+            case .noEngine, .disconnected, .connecting, .connected, .other:
+                EmptyView()
             }
         }
         .accessibilityFocused(focused)
     }
 
-    private var button: some View {
-        Button(action: retry) {
-            banner == .dropped ? Text(.gameReconnect) : Text(.gameTryAgain)
+    private var buttons: some View {
+        HStack(spacing: 8) {
+            if banner.mudletRetries {
+                Button(action: stop) {
+                    Text(.gameStop)
+                }
+                .buttonStyle(.bordered)
+                .accessibilityLabel(Text(.gameStopTo(name)))
+                reconnectButton(Text(.gameReconnectNow), label: Text(.gameReconnectNowTo(name)))
+            } else if banner == .lost {
+                reconnectButton(Text(.gameReconnect), label: Text(.gameReconnectTo(name)))
+            } else {
+                reconnectButton(Text(.gameTryAgain), label: Text(.gameTryAgainTo(name)))
+            }
+        }
+    }
+
+    private func reconnectButton(_ title: Text, label: Text) -> some View {
+        Button(action: reconnect) {
+            title
         }
         .buttonStyle(FilledButtonStyle())
+        .accessibilityLabel(label)
     }
 }
 

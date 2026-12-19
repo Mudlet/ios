@@ -32,6 +32,14 @@ struct ConnectionStateTests {
         #expect(of("connected") == .connected)
     }
 
+    @Test func mudletRetriesOnlyWhileItReconnectsOrRetries_soOnlyThenTheBannerOffersStop() {
+        #expect(ConnectionState.reconnecting.mudletRetries)
+        #expect(ConnectionState.retrying.mudletRetries)
+        for state: ConnectionState in [.lost, .unreachable, .failed(reason: "refused"), .connecting(target: nil), .connected] {
+            #expect(!state.mudletRetries, "\(state)")
+        }
+    }
+
     @Test func aDropOrANewAttemptOutweighsIt() {
         #expect(ConnectionState.of(engineAttached: true, connection: "disconnected", dropped: true, unreachable: true) == .lost)
         #expect(ConnectionState.of(engineAttached: true, connection: "connecting", unreachable: true) == .connecting(target: nil))

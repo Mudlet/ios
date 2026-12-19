@@ -61,7 +61,7 @@ struct GameCommands: Commands {
                 Text(.gameDisconnect)
             }
             .keyboardShortcut("d", modifiers: .command)
-            .disabled(shown == nil || shown?.game.connection == .disconnected)
+            .disabled(shown?.game.connectionState.canDisconnect != true)
             Divider()
             // No key: desktop's Option+Command+C is left to the game screen's own keys (`GameShortcuts.desktop`)
             Button {
