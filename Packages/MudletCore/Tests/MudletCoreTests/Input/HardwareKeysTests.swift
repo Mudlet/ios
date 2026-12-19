@@ -30,6 +30,36 @@ import Testing
         #expect(key(Usage.f1, [.command, .shift]) == KeyBinding(key: QtKeys.f1, modifiers: KeyModifier.meta.bit | shift))
     }
 
+    @Test func f13ToF24AreQtsF13ToF24() {
+        // HID usages 0x68 to 0x73, on a Mac's and a PC's extended keyboards; Qt::Key_F13 is 0x0100003c
+        #expect(key(0x68) == KeyBinding(key: 0x0100_003c, modifiers: 0))
+        #expect(key(0x68, [], "\u{F710}") == KeyBinding(key: 0x0100_003c, modifiers: 0), "as a Mac gives its character")
+        #expect(key(0x73, [.shift]) == KeyBinding(key: 0x0100_0047, modifiers: shift), "F24")
+    }
+
+    @Test func scrollLockHelpAndMenuAreQtsKeys() {
+        #expect(key(0x47) == KeyBinding(key: 0x0100_0026, modifiers: 0), "Scroll Lock")
+        #expect(key(0x75) == KeyBinding(key: 0x0100_0058, modifiers: 0), "Help")
+        #expect(key(0x65) == KeyBinding(key: 0x0100_0055, modifiers: 0), "a PC's Application key is Qt's Menu")
+        #expect(key(0x76) == KeyBinding(key: 0x0100_0055, modifiers: 0), "Menu")
+    }
+
+    @Test func theKeypadsDecimalKeyIsWhatItTypes() {
+        // A German or French layout's keypad types a comma there, which Qt names Key_Comma with the keypad bit
+        #expect(key(Usage.keypadPeriod, [], ",") == KeyBinding(key: 0x2C, modifiers: keypad))
+        #expect(key(Usage.keypadPeriod) == KeyBinding(key: 0x2E, modifiers: keypad), "a point where it says nothing")
+        // Brazil's ABNT2 keypad has both, the other way round
+        #expect(key(Usage.keypadComma, [], ".") == KeyBinding(key: 0x2E, modifiers: keypad))
+        #expect(key(Usage.keypadComma) == KeyBinding(key: 0x2C, modifiers: keypad), "a comma where it says nothing")
+    }
+
+    @Test func aFunctionKeysCharacterIsNoCharacterKey() {
+        // AppKit's function-key characters, U+F700 to U+F7FF, which a Mac gives for the keys no character is typed by
+        #expect(key(0x53, [], "\u{F739}") == nil, "Clear, a Mac's Num Lock")
+        #expect(!HardwareKeys.typesFromCaret([], "\u{F710}"))
+        #expect(HardwareKeys.typesFromCaret([.shift], "\u{F8FF}"), "the Apple logo, Shift+Option+K, types")
+    }
+
     @Test func aPrintableKeyIsTheCharacterItTypesUpperCased() {
         #expect(key(Usage.a, [], "a") == KeyBinding(key: 0x41, modifiers: 0))
         #expect(key(Usage.a, [.shift], "A") == KeyBinding(key: 0x41, modifiers: shift))
