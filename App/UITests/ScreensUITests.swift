@@ -69,6 +69,11 @@ final class ScreensUITests: UITestCase {
     }
 
     @MainActor
+    func testTheConsolesOverline() throws {
+        try checkScreen(uiTestScreen: "consoleStyles", ready: "Overlined")
+    }
+
+    @MainActor
     func testTheProfileEditor() throws {
         try checkScreen(uiTestScreen: "profileEditor", ready: "Address")
     }

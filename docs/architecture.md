@@ -572,8 +572,10 @@ which holds here too. The port keeps Android's behaviour where a player could se
   or, with blinking off, italic, as on the desktop. Reverse and overline follow desktop's `TTextEdit` rather than
   Android's: reversed text in its background's colour keeps its colour, on white, or on black where that colour is
   light (`resolveRunColors`), except a run with no background of its own: the lift has already changed its colour, so
-  it is swapped as usual; and an overlined span has `overline`, for a line along the top in its foreground
-  (`drawCustomDecorations`). The app does not draw that line yet, as SwiftUI's text has no overline. The app makes an
+  it is swapped as usual; and an overlined span (SGR 53, until 55) has `overline`, for a line along the top in its
+  foreground as drawn (`overlineColor`, `drawCustomDecorations`). SwiftUI's text has no overline, so the app's
+  `ConsoleOverlineRenderer` draws it as desktop draws a link's by hand: 1 point thick, 1 point below the top of the
+  line of text, across each overlined run; desktop draws other text's with its font's overline. The app makes an
   `AttributedString` of them, and draws its own lines, as a reconnect's, in `ConsoleText.markerColor`. A line pulses
   only while the game's "Blinking text" (`ProfileSettings.value(AppSetting.blinkText)`) is on and Reduce Motion is off
   (`ConsoleText.pulses`).

@@ -29,9 +29,27 @@ enum ConsoleRendering {
         _ text: String, runs: [ColorRun], colors: ConsoleColors, blinkMs: Int64? = nil, stamp: String? = nil,
         increasedContrast: Bool = false
     ) -> AttributedString {
-        build(
+        joined(
+            build(
+                text, runs: runs, colors: colors, blinkMs: blinkMs, stamp: stamp, links: nil,
+                increasedContrast: increasedContrast))
+    }
+
+    /// The line as attributed draws it, as text whose overlined stretches carry their overline's colour
+    /// (`ConsoleOverline`) for `ConsoleOverlineRenderer` to draw, as SwiftUI's text has no overline
+    static func text(
+        _ text: String, runs: [ColorRun], colors: ConsoleColors, blinkMs: Int64? = nil, stamp: String? = nil,
+        increasedContrast: Bool = false
+    ) -> Text {
+        let pieces = build(
             text, runs: runs, colors: colors, blinkMs: blinkMs, stamp: stamp, links: nil,
             increasedContrast: increasedContrast)
+        guard pieces.contains(where: { $0.overline != nil }) else { return Text(joined(pieces)) }
+        // A custom attribute is set on a Text, not in an AttributedString, so the line is the pieces' texts joined
+        return pieces.reduce(Text(verbatim: "")) { line, piece in
+            guard let overline = piece.overline else { return line + Text(piece.text) }
+            return line + Text(piece.text).customAttribute(ConsoleOverline(color: overline))
+        }
     }
 
     /// The line as attributed lays it out, but invisible and with links: each of links taps through linkURL. Drawn
@@ -41,8 +59,10 @@ enum ConsoleRendering {
         _ text: String, runs: [ColorRun], colors: ConsoleColors, blinkMs: Int64? = nil, stamp: String? = nil,
         links: [LinkSpan]
     ) -> AttributedString {
-        build(
-            text, runs: runs, colors: colors, blinkMs: blinkMs, stamp: stamp, links: links, increasedContrast: false)
+        joined(
+            build(
+                text, runs: runs, colors: colors, blinkMs: blinkMs, stamp: stamp, links: links,
+                increasedContrast: false))
     }
 
     private static let linkScheme = "mudlet-link"
@@ -58,10 +78,20 @@ enum ConsoleRendering {
         return Int(url.absoluteString.dropFirst(linkScheme.count + 1))
     }
 
+    /// A stretch of a line in one style, with its overline's colour where it has one
+    private struct Piece {
+        let text: AttributedString
+        let overline: Color?
+    }
+
+    private static func joined(_ pieces: [Piece]) -> AttributedString {
+        pieces.reduce(into: AttributedString()) { $0.append($1.text) }
+    }
+
     private static func build(
         _ text: String, runs: [ColorRun], colors: ConsoleColors, blinkMs: Int64?, stamp: String?, links: [LinkSpan]?,
         increasedContrast: Bool
-    ) -> AttributedString {
+    ) -> [Piece] {
         var spans = ConsoleText.spans(runs, length: text.utf16.count, colors: colors, blinkMs: blinkMs)
         var colors = colors
         var stampColor = timeStampColor
@@ -70,15 +100,17 @@ enum ConsoleRendering {
             stampColor = Color(ConsoleContrast.raised(timeStampConsoleColor, on: colors.background))
             colors = ConsoleContrast.raised(colors)
         }
-        var result = AttributedString()
+        var result: [Piece] = []
         if let stamp {
             var style = AttributeContainer()
             style.foregroundColor = links == nil ? stampColor : Color.clear
-            result.append(AttributedString(stamp, attributes: style))
+            result.append(Piece(text: AttributedString(stamp, attributes: style), overline: nil))
         }
         let cuts = links?.flatMap { [$0.start, $0.end] } ?? []
         for segment in segments(text, spans: spans, cuts: cuts) {
             var style = style(segment.span, colors)
+            // The link layer is invisible, its overlines too
+            let overline = links == nil ? segment.span?.overlineColor.map { Color($0) } : nil
             if let links {
                 style.foregroundColor = Color.clear
                 style[AttributeScopes.SwiftUIAttributes.BackgroundColorAttribute.self] = nil
@@ -87,7 +119,8 @@ enum ConsoleRendering {
                     style.link = linkURL(link.link)
                 }
             }
-            result.append(AttributedString(String(text[segment.range]), attributes: style))
+            result.append(
+                Piece(text: AttributedString(String(text[segment.range]), attributes: style), overline: overline))
         }
         return result
     }
@@ -177,10 +210,40 @@ struct ConsoleLineText: View {
         }
     }
 
-    private func drawn(blinkMs: Int64?) -> Text {
-        Text(
-            ConsoleRendering.attributed(
-                text, runs: runs, colors: colors, blinkMs: blinkMs, stamp: stamp,
-                increasedContrast: contrast == .increased))
+    @ViewBuilder
+    private func drawn(blinkMs: Int64?) -> some View {
+        let line = ConsoleRendering.text(
+            text, runs: runs, colors: colors, blinkMs: blinkMs, stamp: stamp, increasedContrast: contrast == .increased)
+        if runs.contains(where: { $0.attributes.contains(.overline) }) {
+            line.textRenderer(ConsoleOverlineRenderer())
+        } else {
+            line
+        }
+    }
+}
+
+/// The colour of a stretch of text's overline, for `ConsoleOverlineRenderer`
+struct ConsoleOverline: TextAttribute {
+    let color: Color
+}
+
+/// Text with its overlines (`ConsoleOverline`) drawn over it, as desktop's TTextEdit draws a link's or a block
+/// element's by hand (drawCustomDecorations): a line 1 point thick, 1 point below the top of the line of text
+/// (`textRect.top() + 1`, a pen 1 pixel wide, Qt's pixels being points on iOS), across each overlined run. Every
+/// overline is drawn so, where desktop draws text's other overlines with its font's: SwiftUI's text has no overline.
+struct ConsoleOverlineRenderer: TextRenderer {
+    func draw(layout: Text.Layout, in context: inout GraphicsContext) {
+        for line in layout {
+            context.draw(line)
+            // The line's top rather than each run's, so a line's overlines are level, as desktop's cells' tops are
+            let top = line.typographicBounds.rect.minY
+            for run in line {
+                guard let overline = run[ConsoleOverline.self] else { continue }
+                let bounds = run.typographicBounds.rect
+                context.fill(
+                    Path(CGRect(x: bounds.minX, y: top + 1, width: bounds.width, height: 1)),
+                    with: .color(overline.color))
+            }
+        }
     }
 }

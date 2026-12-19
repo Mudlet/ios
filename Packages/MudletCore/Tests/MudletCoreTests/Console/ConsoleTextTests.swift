@@ -112,6 +112,30 @@ struct ConsoleTextTests {
         #expect(ConsoleText.spans([ColorRun(start: 0, length: 2, fg: 1)], length: 2).first?.overline == false)
     }
 
+    @Test func anOverlineIsInTheRunsForegroundAsDrawn() {
+        let colors = ConsoleColors(foreground: ConsoleColor(rgb: 0xC0C0C0), background: ConsoleColor(rgb: 0x000000))
+        func color(_ run: ColorRun, blinkMs: Int64? = nil) -> ConsoleColor? {
+            ConsoleText.spans([run], length: 1, colors: colors, blinkMs: blinkMs).first?.overlineColor
+        }
+        let red = ColorRun.rgb(0xFF0000)
+        let blue = ColorRun.rgb(0x0000FF)
+        #expect(color(ColorRun(start: 0, length: 1, fg: red, attributes: .overline)) == ConsoleColor(rgb: 0xFF0000))
+        #expect(color(ColorRun(start: 0, length: 1)) == nil, "SGR 55 ends it: the run after has none")
+        // After reverse, as desktop's paintGraphemeForeground gives drawCustomDecorations effectiveFgColor
+        #expect(color(ColorRun(start: 0, length: 1, fg: red, bg: blue, attributes: [.overline, .reverse])) == ConsoleColor(rgb: 0x0000FF))
+        #expect(color(ColorRun(start: 0, length: 1, fg: red, bg: red, attributes: [.overline, .reverse])) == ConsoleColor(rgb: 0xFF0000))
+        #expect(color(ColorRun(start: 0, length: 1, fg: red, attributes: [.overline, .reverse])) == ConsoleColor(rgb: 0x000000))
+        // Faded with the text as it pulses, and hidden with it where concealed
+        let faded = color(ColorRun(start: 0, length: 1, fg: red, attributes: [.overline, .blink]), blinkMs: 1000)
+        #expect(abs((faded?.alpha ?? 1) - 0.4) < 1e-6)
+        #expect(color(ColorRun(start: 0, length: 1, fg: red, bg: blue, attributes: [.overline, .concealed])) == ConsoleColor(rgb: 0x0000FF))
+        // Raised with the text where Increase Contrast raises it
+        let dim = ConsoleText.spans([ColorRun(start: 0, length: 1, fg: ColorRun.rgb(0x202020), attributes: .overline)], length: 1, colors: colors)
+        let raised = ConsoleContrast.raised(dim, colors: colors).first
+        #expect(raised?.overlineColor == raised?.foreground)
+        #expect(raised?.overlineColor != ConsoleColor(rgb: 0x202020))
+    }
+
     @Test func reversedTextInItsBackgroundsColourKeepsItAndGetsWhiteOrBlack() {
         let colors = ConsoleColors(foreground: ConsoleColor(rgb: 0xC0C0C0), background: ConsoleColor(rgb: 0x000000))
         // Dark: on white
