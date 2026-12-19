@@ -236,10 +236,7 @@ struct InputLine: View {
                 }
             }
             .labelStyle(.iconTarget)
-            Button {
-                submitHidden()
-                secretFocused = true
-            } label: {
+            Button(action: submitHidden) {
                 Label {
                     Text(.inputSend)
                 } icon: {
@@ -289,7 +286,10 @@ struct InputLine: View {
         focused = true
     }
 
+    // Return ends the field's editing, so the focus is given back for the field that follows, as `submit` does; before
+    // the send, as the engine may end hidden input within it
     private func submitHidden() {
+        secretFocused = true
         onSendHidden(secret)
         secret = ""
     }
