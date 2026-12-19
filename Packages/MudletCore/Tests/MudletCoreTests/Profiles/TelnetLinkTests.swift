@@ -92,6 +92,25 @@ struct TelnetLinkTests {
         refused("telnet://a<b>.example")
     }
 
+    @Test func refusesAnAddressTheResolverWouldReadAsAnotherOne() throws {
+        // inet_aton reads a part with a leading zero as octal and one with "0x" as hex, and takes one to four parts
+        refused("telnet://010.0.0.1")
+        refused("telnet://127.0.0.01")
+        refused("telnet://00.0.0.0")
+        refused("telnet://0x7f.0.0.1")
+        refused("telnet://0X7F.0.0.1")
+        refused("telnet://0x7f000001")
+        refused("telnet://017700000001")
+        refused("telnet://2130706433")
+        refused("telnet://0x7f.1")
+        refused("telnet://0x.0.0.1")
+        refused("telnets://0x7f.0.0.1")
+        refused("telnet://[::ffff:010.0.0.1]")
+        #expect(try link("telnet://0.0.0.0").host == "0.0.0.0")
+        #expect(try link("telnet://10.0.0.1").host == "10.0.0.1")
+        #expect(try link("telnet://0x7f.example").host == "0x7f.example", "a name with a part like a number")
+    }
+
     @Test func refusesAPortThatIsNoNumberOrOutOfRange() {
         refused("telnet://achaea.com:0")
         refused("telnet://achaea.com:65536")

@@ -172,18 +172,29 @@ public struct TelnetLink: Sendable, Hashable, CustomStringConvertible {
     private static func asciiHost(_ host: String) -> String? {
         guard !host.isEmpty, !host.contains("%"), let ascii = IDNA.toASCII(host) else { return nil }
         let labels = ascii.split(separator: ".", omittingEmptySubsequences: false)
-        // All numbers is an address, or nothing: "1.2.3" would be read as one by some resolvers
-        if labels.allSatisfy({ $0.allSatisfy(\.isASCIIDigit) }) && !isIPv4(ascii) {
+        // All numbers is an address, or nothing: inet_aton reads "1.2.3", "0x7f.0.0.1" and "010.0.0.1" as addresses,
+        // and not the one the player reads (8.0.0.1 for the last)
+        if labels.allSatisfy(isInetAtonNumber) && !isIPv4(ascii) {
             return nil
         }
         return ascii
     }
 
+    // As inet_aton reads a part: decimal, octal after a "0", hex after "0x"
+    private static func isInetAtonNumber(_ label: Substring) -> Bool {
+        if label.hasPrefix("0x") || label.hasPrefix("0X") {
+            return label.dropFirst(2).allSatisfy { $0.isASCII && $0.isHexDigit }
+        }
+        return !label.isEmpty && label.allSatisfy(\.isASCIIDigit)
+    }
+
+    // Four decimal parts, none with a leading zero, which inet_aton would read as octal
     private static func isIPv4(_ host: String) -> Bool {
         let parts = host.split(separator: ".", omittingEmptySubsequences: false)
         return parts.count == 4
             && parts.allSatisfy { part in
                 (1...3).contains(part.count) && part.allSatisfy(\.isASCIIDigit) && (Int(part) ?? 256) <= 255
+                    && (part == "0" || !part.hasPrefix("0"))
             }
     }
 

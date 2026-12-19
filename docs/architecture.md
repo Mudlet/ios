@@ -1029,12 +1029,14 @@ does not make one of its own.
 ## Telnet links
 
 `TelnetLink` (`Packages/MudletCore/Sources/MudletCore/Profiles`) reads a `telnet://` or `telnets://` link as desktop's
-parseTelnetUri does, as Android's: the host in its ASCII form, lower case, so a look-alike Unicode name shows as what
-it connects to; port 23, or 992 for `telnets://`, which takes no IP address, as a certificate names a host; the user
-name kept and a password dropped. Anything else is refused. It finds the profile the link is for, the last used at its
-address, a `telnets://` link only one that connects securely; the game of Mudlet's at any of its hosts, through
-`TelnetLinkGame` until the app has a games list; or names a new profile after the host, as desktop does. Android
-reads the host with Java's `IDN.toASCII`; Foundation on Linux has no IDNA, so `IDNA` holds the part a host needs:
-nameprep's case folding, NFKC and prohibited characters (not its bidi rule), RFC 3492's Punycode, and the
-letter-digit-hyphen and length rules. An IPv6 link matches a profile at the same address however it is written, and
-names a new one with "-" for its ":". Opening a link, on the game screen or the profile list, is not wired yet.
+parseTelnetUri does, as Android's: the host in its ASCII form, lower case, so a look-alike Unicode name shows as what it
+connects to; port 23, or 992 for `telnets://`, which takes no IP address, as a certificate names a host; the user name
+kept and a password dropped. Anything else is refused, and so, unlike on Android, is a host inet_aton would read as an
+address written another way ("010.0.0.1" is 8.0.0.1, "0x7f.0.0.1" is 127.0.0.1), which would show one address and
+connect to another. It finds the profile the link is for, the last used at its address, a `telnets://` link only one
+that connects securely; the game of Mudlet's at any of its hosts, through `TelnetLinkGame` until the app has a games
+list; or names a new profile after the host, as desktop does. Android reads the host with Java's `IDN.toASCII`;
+Foundation on Linux has no IDNA, so `IDNA` holds the part a host needs: nameprep's case folding, NFKC and prohibited
+characters (not its bidi rule), RFC 3492's Punycode, and the letter-digit-hyphen and length rules. An IPv6 link matches
+a profile at the same address however it is written, and names a new one with "-" for its ":". Opening a link, on the
+game screen or the profile list, is not wired yet.
