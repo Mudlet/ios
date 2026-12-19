@@ -397,6 +397,19 @@ jobs:
         run: |
           log=$RUNNER_TEMP/package.log
           [ -s "$log" ] || exit 0
-          grep -E -m 25 'error:|FAILED|failed' "$log" > "$RUNNER_TEMP/errors.txt" || true
-          tail -n 40 "$log" >> "$RUNNER_TEMP/errors.txt"
+          # The linker's own messages, which name what it could not link, come before its one "error:" line
+          grep -E -A 40 '^(ld|ld64\.lld): |^Undefined symbols|^duplicate symbol' "$log" | head -n 200 \
+            > "$RUNNER_TEMP/linker.txt" || true
+          cat "$RUNNER_TEMP/linker.txt"
+          { grep -E -m 25 'error:|FAILED|failed' "$log" || true; head -n 60 "$RUNNER_TEMP/linker.txt"
+            tail -n 40 "$log"; } > "$RUNNER_TEMP/errors.txt"
           echo "::error title=package::$(sed 's/%/%25/g; s/\r//g' "$RUNNER_TEMP/errors.txt" | awk '{ printf "%s%%0A", $0 }')"
+
+      # The whole of xcodebuild's output, which the step above keeps only the errors of
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: package-log
+          path: ${{ runner.temp }}/package.log
+          if-no-files-found: ignore
+          retention-days: 14

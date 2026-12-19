@@ -46,7 +46,22 @@ def link_command(build):
     links = [c for c in commands if f"-o {APP_BINARY}" in c]
     if not links:
         fail(f"no link of {APP_BINARY} in {build}: was it built by scripts/build-engine.sh with the tests?")
-    return shlex.split(links[-1])
+    return linker_args(shlex.split(links[-1]))
+
+
+def linker_args(args):
+    """The link's arguments with what the compiler hands the linker unwrapped: libmudlet's export gives its frameworks
+    as -Wl,-framework,<name> (scripts/export-libmudlet.py), which the app's link must take as much as Qt's own"""
+    unwrapped = []
+    rest = iter(args)
+    for arg in rest:
+        if arg.startswith("-Wl,"):
+            unwrapped.extend(arg[len("-Wl,"):].split(","))
+        elif arg == "-Xlinker":
+            unwrapped.append(next(rest, ""))
+        else:
+            unwrapped.append(arg)
+    return unwrapped
 
 
 def libmudlet_dir(build):
