@@ -813,12 +813,10 @@ ported from Android's `data/ProfileArchive.kt` and `data/ProfileFolderCopy.kt`:
 - `UpdatesSection`, under the version in Help and about, is Android's `UpdateCheck`: where this copy's updates come
   from, by where StoreKit's `AppTransaction` says it came from (`UpdateSource`): TestFlight, the App Store, or its
   source code. It asks no server (`docs/divergences.md`, "A test build does not look for a newer one itself, yet").
-- `UpdatesSection` is Android's `UpdateCheck`: where this copy's updates come from, by where StoreKit's
-  `AppTransaction` says it came from (`UpdateSource`): TestFlight, the App Store, or its source code. It asks no server
-  (`docs/divergences.md`, "A test build does not look for a newer one itself, yet").
-- `ReportProblemView` is Android's `ReportProblemScreen`: the whole report, then Share, Copy and Open a GitHub issue;
-  the app sends nothing itself. `ReportCollector` reads, off the main thread, every password in the app's Keychain under
-  any service (`KeychainSecrets.everySecret`, so the engine's QtKeychain entries too) and the engine's profile folders
+- `ReportProblemView`, Help and about's "Report a problem", is Android's `ReportProblemScreen`, given the engine's
+  profiles and the open games' proxies: the whole report, then Share, Copy and Open a GitHub issue; the app sends
+  nothing itself. `ReportCollector` reads, off the main thread, every password in the app's Keychain under any service
+  (`KeychainSecrets.everySecret`, so the engine's QtKeychain entries too) and the engine's profile folders
   (`StoredProfiles`, under Qt's AppDataLocation: Application Support/Mudlet/Mudlet/mudlet/profiles), and takes them out
   of the header and of the last hour of this run's log, which `OSLogStore` gives for the app's own process alone, the
   engine's lines among them. Where a secret could not be read, the log is left out. Mudlet's own credential store

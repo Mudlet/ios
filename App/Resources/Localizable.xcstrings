@@ -193,6 +193,18 @@
         }
       }
     },
+    "aboutReport" : {
+      "comment" : "Help and about: the row that opens Report a problem, which shows what a problem report holds and the ways to send it",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Report a problem"
+          }
+        }
+      }
+    },
     "aboutSourceApp" : {
       "comment" : "Help and about: a button that opens the source code of this iOS app in the browser",
       "extractionState" : "manual",
