@@ -80,8 +80,11 @@ public protocol IEngineHost: AnyObject {
     /// A script's invokeFileDialog() waits for the player to choose a file, or a folder, titled title, which the app
     /// copies into location; IEngineControl.answerFilePick(id:path:) answers it, as late as the player takes, while
     /// the engine runs the game on. A newer request replaces this one, whose script gets an empty path, as it does
-    /// when the engine stops first.
+    /// when the engine stops first; filePickEnded(id:) then says so.
     func filePick(id: Int64, folder: Bool, title: String, location: String)
+    /// The file pick id waits no longer, unanswered, as a newer one replaced it or the engine stopped: a picker shown
+    /// for it goes, as its answer would be ignored. Not told of one answered with answerFilePick(id:path:).
+    func filePickEnded(id: Int64)
     /// A script's openUrl() or openWebPage() for a valid URL: whether the app opened it, during the script's call
     func openWebPage(_ url: URL) -> Bool
     /// A script's ttsSpeak() or queued line, during the script's call: true when the app's screen reader took it,

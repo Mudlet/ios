@@ -9,7 +9,8 @@
 // A script's calls that need the app's answer (IEngineHost's clipboard, web pages and speech) wait on the engine's
 // thread for the HostServer to answer on the thread that started the engine, the app's: at once while that thread
 // waits in a call here, else once it calls serveHost() at the hostRequest event. A script's file dialog waits longer,
-// for as long as the player takes: the filePick event asks for it, and answerFilePick() answers it.
+// for as long as the player takes: the filePick event asks for it, and answerFilePick() answers it, unless
+// filePickEnded says it waits no longer.
 //
 // A refusal is native/api's: a string that is empty once done, or says why not. The IEngineControl calls take what
 // MudletEngine takes; a profile's session calls name the open profile they are for, or none (an empty name) for
@@ -688,6 +689,8 @@ struct Event
         // A script's file dialog waits for answerFilePick(): number (its id), flag (folder), text (the title) and key
         // (the folder to copy the file into)
         filePick,
+        // number (a filePick's id): it waits no longer, unanswered, as a newer one replaced it or the engine stopped
+        filePickEnded,
         packagesChanged,
         // key (the path), state (PackageInstallResult's order) and text (the error)
         packageInstalled,
@@ -787,10 +790,10 @@ struct Engine;
 Engine* start(const std::string& configDir, EventSink sink, HostServer server, void* context);
 // Called, with its context, once the engine has stopped and another may start: on the thread whose call stopped it
 using Stopped = void (*)(void* context);
-// Saves and closes the open profiles, then stops Qt and its thread, then calls stopped, if given. A script's request
-// still waiting gets the answer for none, as a file pick does an empty path. Asked from inside a bridge call or a host
-// answer (the event loop the app runs at awaitFilePick, a map file's cancelAsked), it returns at once and the stop
-// happens as the outermost of them returns; the engine is not to be used after it.
+// Saves and closes the open profiles, then stops Qt and its thread, then calls stopped, if given. A script's request still waiting gets the answer
+// for none, as a file pick does an empty path, with its filePickEnded. Asked from inside a bridge call or a host answer (the event loop the app
+// runs at awaitFilePick, a map file's cancelAsked), it returns at once and the stop happens as the outermost of them
+// returns; the engine is not to be used after it.
 void stop(Engine* engine, Stopped stopped = nullptr, void* context = nullptr);
 // Answers the host requests waiting, through the server; from the thread that started the engine, else does nothing
 void serveHost(Engine* engine);

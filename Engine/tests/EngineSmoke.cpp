@@ -161,6 +161,13 @@ public:
         return found;
     }
 
+    // The ids of the picks the engine said no longer wait, unanswered
+    std::vector<int64_t> endedPicks()
+    {
+        const std::lock_guard lock(mMutex);
+        return mEndedPicks;
+    }
+
     bool hasStatus(const std::string& profile, const std::string& keyValue)
     {
         const std::lock_guard lock(mMutex);
@@ -285,6 +292,8 @@ private:
             ++shown.secureOffers;
         } else if (event.kind == mb::Event::Kind::filePick) {
             mPicks.push_back({event.number, event.flag, event.text, event.key});
+        } else if (event.kind == mb::Event::Kind::filePickEnded) {
+            mEndedPicks.push_back(event.number);
         }
         mChanged.notify_all();
         if (mCallOn && event.kind == mb::Event::Kind::status && event.profile == mCallOn->profile
@@ -322,6 +331,7 @@ private:
     // The statuses and closes, in the order they arrived
     std::vector<std::string> mOrder;
     std::vector<FilePick> mPicks;
+    std::vector<int64_t> mEndedPicks;
 };
 
 } // namespace
@@ -799,6 +809,7 @@ int runEngineSmoke(const std::string& host, int port, int tlsPort, int soundPort
     mb::runLua(engine, "Smoke", "tempTimer(0, function() send('echo second [' .. invokeFileDialog(false, 'Second') .. ']') end)");
     const auto newer = events.waitForPick(3, std::chrono::seconds(30));
     if (check(older && newer && newer->id != older->id && newer->folder, "a second pick was asked for while the first waited")) {
+        check(events.endedPicks() == std::vector<int64_t>{older->id}, "the app was told the older waits no longer");
         mb::answerFilePick(engine, older->id, "/stale");
         mb::answerFilePick(engine, newer->id, "/second");
         const auto second = events.waitForLine("Smoke", "You said: second", std::chrono::seconds(30));
@@ -807,6 +818,7 @@ int runEngineSmoke(const std::string& host, int port, int tlsPort, int soundPort
         const auto first = events.waitForLine("Smoke", "You said: first", std::chrono::seconds(30));
         check(first && first->text == "You said: first []",
               "the older got none, not the stale answer: \"" + (first ? first->text : std::string()) + "\"");
+        check(events.endedPicks() == std::vector<int64_t>{older->id}, "not of the newer, which it answered");
     }
 
     // A close while a script waits for a file is refused, as desktop's modal dialog leaves no way to close the
@@ -959,7 +971,8 @@ int runEngineSmoke(const std::string& host, int port, int tlsPort, int soundPort
     const std::string reopened = mb::openProfile(engine, "Smoke", {}, {}, false, false);
     check(reopened.empty(), "openProfile Smoke again: " + said(reopened, "opened"));
     mb::runLua(engine, "Smoke", "tempTimer(0, function() invokeFileDialog(true, 'Never answered') end)");
-    check(events.waitForPick(5, std::chrono::seconds(30)).has_value(), "a pick waits as the engine stops");
+    const auto stopped = events.waitForPick(5, std::chrono::seconds(30));
+    check(stopped.has_value(), "a pick waits as the engine stops");
 
     mb::stop(engine);
     const auto atStop = events.waitForStatuses("", "save", saves, std::chrono::seconds(0));
@@ -973,6 +986,8 @@ int runEngineSmoke(const std::string& host, int port, int tlsPort, int soundPort
                + ": " + atStop.back());
     }
     report("engine stopped");
+    const auto ended = events.endedPicks();
+    check(stopped && ended.size() == 2 && ended.back() == stopped->id, "the app was told the stop ended its wait");
     report(failures ? "engine smoke test FAILED" : "engine smoke test passed");
     return failures ? 1 : 0;
 }

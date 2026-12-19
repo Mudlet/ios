@@ -190,20 +190,22 @@ thread.
   text to speech); one being answered is waited for as long as it takes.
   Once `stop()` begins, requests get the answer for none at once, and the application's quit ends any wait.
 - **A script's file dialog** (`invokeFileDialog()`) is a request the app answers later, as Android's
-  `EngineClient.filePick` and `answerFilePick`: iOS presents a document picker only once the main thread is free
-  again. The engine's thread tells the sink (a `filePick` event, with an id, which `IEngineHost.filePick` gets) and
-  waits in a `QEventLoop` of its own, with no time limit, so the game runs on while the player chooses, until
-  `answerFilePick()` gives that id's path (empty for a cancel), from any thread. A newer pick replaces the one
-  waiting, whose script gets an empty path once the newer's returns, as its wait is the loop the newer runs in; an
-  answer for an id no longer waiting is ignored; `stop()` ends the wait with an empty path. A close of the profile
-  while its script waits is refused, as while any script of it runs, so the script's Lua state outlives the wait. A pick a script asks for
-  during a call the app's thread waits in (an alias that `send()` runs) holds that call until answered, so while it
-  waits the bridge hands the app's thread `awaitFilePick` requests, at which `LiveEngineControl` delivers the queued
-  `filePick` itself, and runs the main run loop once: the picker shows and answers as from a modal dialog. It runs
-  from inside whatever main-actor code made the call, so the main queue may be the one waiting: the picker's answer
-  must come from its own callback, not a `Task` or a block on the main queue, which would wait for the call. The
-  other events queued stay queued, in order, until the call returns: that code may be the handling of one of them (a
-  `profileOpened` whose frontend is not yet kept), and those after it would find no frontend or run out of order.
+  `EngineClient.filePick` and `answerFilePick`: iOS presents a document picker only once the main thread is free again.
+  The engine's thread tells the sink (a `filePick` event, with an id, which `IEngineHost.filePick` gets) and waits in a
+  `QEventLoop` of its own, with no time limit, so the game runs on while the player chooses, until `answerFilePick()`
+  gives that id's path (empty for a cancel), from any thread. A newer pick replaces the one waiting, whose script gets
+  an empty path once the newer's returns, as its wait is the loop the newer runs in; an answer for an id no longer
+  waiting is ignored; `stop()` ends the wait with an empty path. A pick that ends so, unanswered, is told with a
+  `filePickEnded` event (`IEngineHost.filePickEnded`), for the app to take down a picker shown for it: the replaced
+  one's ahead of the newer's `filePick`. A close of the profile while its script waits is refused, as while any script
+  of it runs, so the script's Lua state outlives the wait. A pick a script asks for during a call the app's thread waits
+  in (an alias that `send()` runs) holds that call until answered, so while it waits the bridge hands the app's thread
+  `awaitFilePick` requests, at which `LiveEngineControl` delivers the queued `filePick` and `filePickEnded` itself, and
+  runs the main run loop once: the picker shows and answers as from a modal dialog. It runs from inside whatever
+  main-actor code made the call, so the main queue may be the one waiting: the picker's answer must come from its own
+  callback, not a `Task` or a block on the main queue, which would wait for the call. The other events queued stay
+  queued, in order, until the call returns: that code may be the handling of one of them (a `profileOpened` whose
+  frontend is not yet kept), and those after it would find no frontend or run out of order.
 - **Stopping from inside a call.** The app may call `stop()` from inside a bridge call of its own: from the run loop
   `awaitFilePick` runs, or from a map file's `cancelAsked`. The engine's thread may then be waiting in that call, and
   the call still reads the engine as it unwinds, so `stop()` only marks the stop, and the outermost call or answer

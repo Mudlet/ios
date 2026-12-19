@@ -718,12 +718,13 @@ public:
     }
 
     // On the engine's thread: the path answerPick() gives, or empty once a newer pick replaces this one or the engine
-    // stops
+    // stops, which filePickEnded tells the app
     QString pick(bool folder, const QString& title, const QString& location)
     {
         QEventLoop loop;
         FilePick pick;
         pick.loop = &loop;
+        int64_t replaced = 0;
         {
             const std::lock_guard lock(mMutex);
             if (mStopping) {
@@ -731,11 +732,17 @@ public:
             }
             pick.id = ++lastPickId;
             if (mPick) {
-                // Its script returns only once this one's has, as its wait is the loop this one runs in
+                // Its script returns only once this one's has, as its wait is the loop this one runs in, so the app is
+                // told now, not as that wait ends
+                replaced = mPick->id;
+                mPick->told = true;
                 end(*mPick, {});
             }
             mPick = &pick;
             mChanged.notify_all();
+        }
+        if (replaced) {
+            tellEnded(replaced);
         }
         Event event;
         event.kind = Event::Kind::filePick;
@@ -746,9 +753,16 @@ public:
         mSink(mContext, &event);
         // Returns at once once the application is quitting, as the engine stops
         loop.exec();
-        const std::lock_guard lock(mMutex);
-        if (mPick == &pick) {
-            mPick = nullptr;
+        bool untold = false;
+        {
+            const std::lock_guard lock(mMutex);
+            if (mPick == &pick) {
+                mPick = nullptr;
+            }
+            untold = !pick.told;
+        }
+        if (untold) {
+            tellEnded(pick.id);
         }
         return qt(pick.path);
     }
@@ -758,6 +772,7 @@ public:
     {
         const std::lock_guard lock(mMutex);
         if (mPick && mPick->id == id) {
+            mPick->told = true;
             end(*mPick, path);
             mPick = nullptr;
             mChanged.notify_all();
@@ -871,7 +886,18 @@ private:
         int64_t id = 0;
         std::string path;
         QEventLoop* loop = nullptr;
+        // The app knows it waits no longer: it answered, or was told of its replacement
+        bool told = false;
     };
+
+    // On the engine's thread, as the sink's events are
+    void tellEnded(int64_t id)
+    {
+        Event event;
+        event.kind = Event::Kind::filePickEnded;
+        event.number = id;
+        mSink(mContext, &event);
+    }
 
     // Under mMutex
     static void end(FilePick& pick, const std::string& path)

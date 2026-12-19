@@ -600,6 +600,8 @@ final class AppEngine: IEngineHost {
     func filePick(id: Int64, folder: Bool, title: String, location: String) {
         control.answerFilePick(id: id, path: "")
     }
+    /// Answered as asked, so none is left showing
+    func filePickEnded(id: Int64) {}
     func openWebPage(_ url: URL) -> Bool { false }
     func speakForScripts(_ text: String) -> Bool {
         for game in games where game.scriptSpeech(text) { return true }

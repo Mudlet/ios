@@ -380,12 +380,29 @@ func runLiveEngineSmoke(host hostName: String, port: Int, configDir: String, rep
     check(wait(seconds: 30) { picks().count == picksBefore + 2 }, "a pick from a timer reached the host")
     session?.runLua("tempTimer(0, function() send('echo second [' .. invokeFileDialog(false, 'Second') .. ']') end)")
     if check(wait(seconds: 30) { picks().count == picksBefore + 3 }, "a second pick reached the host while the first waited") {
-        control.answerFilePick(id: picks()[picksBefore + 1].id, path: "/stale")
+        let older = picks()[picksBefore + 1].id
+        check(wait(seconds: 30) { host.events.contains(.filePickEnded(id: older)) }, "the host was told the older waits no longer")
+        control.answerFilePick(id: older, path: "/stale")
         control.answerFilePick(id: picks()[picksBefore + 2].id, path: "/second")
         check(wait(seconds: 30) { lines().contains { $0.text == "You said: second [/second]" } }, "the newer got its answer")
         check(wait(seconds: 30) { lines().contains { $0.text == "You said: first []" } },
               "the older got none, not the stale answer")
     }
+    // A pick replaced while the app waits in the call that asked for it: the host is told within the call, as the
+    // newer pick is, not once the call has returned
+    answering.pickAnswer = (path: "/nested", delay: 2)
+    let picksBeforeNested = picks().count
+    session?.runLua("""
+        tempTimer(1, function() nestedPick = invokeFileDialog(false, 'Nested') end)
+        outerPick = invokeFileDialog(true, 'Outer')
+        """)
+    answering.pickAnswer = nil
+    let outer = picks().dropFirst(picksBeforeNested).first { $0.title == "Outer" }
+    check(outer.map { host.events.contains(.filePickEnded(id: $0.id)) } ?? false,
+          "the host was told the outer pick waits no longer before the call returned: \(picks().dropFirst(picksBeforeNested))")
+    session?.runLua("send('echo nested [' .. tostring(outerPick) .. '][' .. tostring(nestedPick) .. ']')")
+    check(wait(seconds: 30) { lines().contains { $0.text == "You said: nested [][/nested]" } },
+          "the outer pick got none, the nested one its answer")
     // A pick in a call a timer of the main run loop makes, not a block of the main queue: the run loop turned while
     // the pick waits drains the main queue too, where the line the script echoed first waits for the call to return
     let echoedFirst = "echoed before the pick in a timer call"
@@ -482,7 +499,7 @@ func runLiveEngineSmoke(host hostName: String, port: Int, configDir: String, rep
     check(wait(seconds: 30) { host.events.filter { if case .opened("Smoke", _, _) = $0 { true } else { false } }.count == 2 },
           "the profile opened again")
     host.sessions["Smoke"]?.runLua("tempTimer(0, function() invokeFileDialog(true, 'Never answered') end)")
-    check(wait(seconds: 30) { picks().count == picksBefore + 4 }, "a pick waits as the engine stops")
+    check(wait(seconds: 30) { picks().count == picksBefore + 6 }, "a pick waits as the engine stops")
     _ = try? host.sessions["Smoke"]?.loadMapFile(configDir + "/smoke-map.json") {
         control.stop()
         return true
@@ -641,6 +658,7 @@ private final class ReenteringHost: IEngineHost {
         }
     }
 
+    func filePickEnded(id: Int64) { recording.filePickEnded(id: id) }
     func openWebPage(_ url: URL) -> Bool { recording.openWebPage(url) }
     func speakForScripts(_ text: String) -> Bool { recording.speakForScripts(text) }
 }

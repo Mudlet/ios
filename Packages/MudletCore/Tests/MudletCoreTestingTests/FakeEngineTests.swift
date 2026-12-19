@@ -302,6 +302,7 @@ import Testing
         let newer = control.askForFile()
         #expect(newer != older)
         #expect(control.pickAnswers == [older: ""])
+        #expect(host.events.filter { if case .filePickEnded = $0 { true } else { false } } == [.filePickEnded(id: older)])
         control.answerFilePick(id: older, path: "/late")
         #expect(control.pickAnswers == [older: ""])
         #expect(control.pendingPick == newer)
@@ -309,6 +310,7 @@ import Testing
         #expect(control.pickAnswers == [older: "", newer: ""])
         control.answerFilePick(id: newer, path: "/again")
         #expect(control.pickAnswers[newer] == "")
+        #expect(!host.events.contains(.filePickEnded(id: newer)))
     }
 
     @Test func leavingTheFrontSaves() {

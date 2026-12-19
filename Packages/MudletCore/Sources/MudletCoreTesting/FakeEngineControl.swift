@@ -180,6 +180,7 @@ public final class FakeEngineControl: IEngineControl {
         lastPick += 1
         if let older = pendingPick {
             pickAnswers[older] = ""
+            host?.filePickEnded(id: older)
         }
         pendingPick = lastPick
         host?.filePick(id: lastPick, folder: folder, title: title, location: location)

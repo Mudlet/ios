@@ -131,6 +131,7 @@ public final class RecordingEngineHost: IEngineHost {
         case profilesChanged
         case engineStatus(key: String, value: String)
         case filePick(id: Int64, folder: Bool, title: String, location: String)
+        case filePickEnded(id: Int64)
     }
 
     public private(set) var events: [Event] = []
@@ -170,6 +171,10 @@ public final class RecordingEngineHost: IEngineHost {
 
     public func filePick(id: Int64, folder: Bool, title: String, location: String) {
         events.append(.filePick(id: id, folder: folder, title: title, location: location))
+    }
+
+    public func filePickEnded(id: Int64) {
+        events.append(.filePickEnded(id: id))
     }
 
     public func openWebPage(_ url: URL) -> Bool {

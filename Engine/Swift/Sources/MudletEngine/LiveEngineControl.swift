@@ -218,6 +218,8 @@ public final class LiveEngineControl: IEngineControl {
             mudlet_bridge.serveHost(running)
         case .filePick:
             host.filePick(id: event.number, folder: event.flag, title: event.text, location: event.key)
+        case .filePickEnded:
+            host.filePickEnded(id: event.number)
         case .frontend(let call):
             guard let frontend = event.profile.isEmpty ? host.controlFrontend() : frontends[event.profile] else {
                 return
@@ -235,8 +237,9 @@ public final class LiveEngineControl: IEngineControl {
             return .init()
         case .awaitFilePick:
             // The main queue may be the one waiting, in a block of its own, so the pick is taken here, not from it. Only
-            // the picks: this runs inside the main actor's handling of an event (a profileOpened before its frontend is
-            // kept), where the events after it would come out of order or find no frontend.
+            // the picks, and the ends of those replaced, whose pickers would stay up until the call returned: this runs
+            // inside the main actor's handling of an event (a profileOpened before its frontend is kept), where the
+            // events after it would come out of order or find no frontend.
             // The run loop also drains the main queue when the call came from a control's action or a timer, so the
             // inbox holds back all but the picks until the call returns, whoever asks it to deliver
             inbox.awaitingPick += 1
@@ -287,7 +290,7 @@ private let engineStopped: mudlet_bridge.Stopped = { _ in
 /// the LiveEngineControl, which stops the engine before it goes.
 private final class Inbox: @unchecked Sendable {
     @MainActor weak var control: LiveEngineControl?
-    /// While above 0, a pick is awaited in a call of the main actor's: only picks are delivered
+    /// While above 0, a pick is awaited in a call of the main actor's: only picks and their ends are delivered
     @MainActor var awaitingPick = 0
     private let lock = NSLock()
     // Under lock: the engine's thread adds, the main actor takes from head
@@ -322,7 +325,7 @@ private final class Inbox: @unchecked Sendable {
         }
     }
 
-    /// Hands the file picks waiting to the control, leaving the other events waiting in order
+    /// Hands the file picks waiting, and their ends, to the control, leaving the other events waiting in order
     @MainActor
     func deliverFilePicks() {
         while let event = nextFilePick() {
@@ -332,7 +335,12 @@ private final class Inbox: @unchecked Sendable {
 
     private func nextFilePick() -> BridgedEvent? {
         lock.withLock {
-            guard let at = waiting[head...].firstIndex(where: { if case .filePick = $0.kind { true } else { false } }) else {
+            guard let at = waiting[head...].firstIndex(where: {
+                switch $0.kind {
+                case .filePick, .filePickEnded: true
+                default: false
+                }
+            }) else {
                 return nil
             }
             let event = waiting.remove(at: at)
