@@ -172,6 +172,8 @@ public:
     // Mudlet raises sysMainWindowClassChanged only where a class changed, so the same device again tells scripts nothing
     void applyMainWindowDevice();
     THeadlessSession& session() { return *mSession; }
+    // What its session's unsavedProfiles() listed since the last call; nothing while its start loads
+    QStringList takeUnsavedProfiles();
     // The close waited for the pool's save, which has ended
     void continueClose();
     // As the process ends: its sysExitEvent and save, waited for a few seconds at most
@@ -204,6 +206,8 @@ private:
     bool takesInput();
     void requestShutdown();
     void onShutdownFinished(bool saved, const QString& error);
+    // Says it closed, unsaved if a close of its own or a script's could not write it, then closed()
+    void closedAfterClose(bool shutdownSucceeded, const QString& error);
     bool takesChanges(const std::function<void()>& again);
     void applySaved();
     void applyPasswords();
@@ -215,7 +219,7 @@ private:
     void pushRefusedCertificate();
     // Why the running profile cannot be connected, with this TLS choice if one is given; empty if it can
     QString connectProblem(std::optional<bool> tls) const;
-    // The profile has closed or did not start; unsaved, why its close did not save it, empty if it did or had nothing to
+    // The profile has closed or did not start; unsaved: why its close did not save it, empty if it saved or had nothing to
     void closed(const QString& unsaved = {});
     void restoreStatus(const QString& phase, const QString& detail = {});
     QString restoreTarget() const;
@@ -282,6 +286,8 @@ private:
     // While it runs its profile socket's, else the control socket's
     IFrontend* mFrontend;
     std::unique_ptr<THeadlessSession> mSession;
+    // Of its session's unsavedProfiles(), those takeUnsavedProfiles() has given
+    qsizetype mUnsavedTaken = 0;
     QString mProfile;
     State mState = State::idle;
     // Its start has called THeadlessSession's

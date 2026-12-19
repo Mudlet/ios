@@ -98,6 +98,17 @@ func runLiveEngineSmoke(host hostName: String, port: Int, configDir: String, rep
     check(wait(seconds: 30) { lines().contains { $0.text == "You said: smoke" } }, "the game answered the command")
     check(host.frontends["Smoke"]?.statuses["connection"] == "connected", "the connection reported connected")
 
+    // Each save() is answered by one engineStatus "save"; the short wait after the first answer catches a second
+    func saveAnswers() -> [String] {
+        host.events.compactMap { if case let .engineStatus("save", value) = $0 { value } else { nil } }
+    }
+    let answeredBefore = saveAnswers().count
+    control.save()
+    _ = wait(seconds: 30) { saveAnswers().count > answeredBefore }
+    _ = wait(seconds: 0.5) { saveAnswers().count > answeredBefore + 1 }
+    check(saveAnswers().count == answeredBefore + 1 && saveAnswers().last == "saved",
+          "save() was answered once, saved: \(saveAnswers().dropFirst(answeredBefore))")
+
     let session = host.sessions["Smoke"]
     let frontendEvents = { host.frontends["Smoke"]?.events ?? [] }
 

@@ -87,11 +87,16 @@ private:
     void profileStarting(MudletProfile* profile);
     void loadEnded(bool restoreStart);
     void closeRefused();
-    // unsaved: why its close did not save it, empty if it did
+    // unsaved: why its close did not save it, empty if it saved or had nothing to
     void profileClosed(MudletProfile* profile, const QString& unsaved);
     void saveFinished(MudletProfile* profile, bool saved, const QString& error);
     void startSave();
     void answerSaves(int& calls, const QString& answer);
+    void answerClosing();
+    void answerRunning(const QString& failure);
+    void takeScriptClosesUnsaved();
+    void noteUnsaved(const QString& why);
+    static QString saveAnswer(const QStringList& why);
 
     IEngineHost* mHost;
     // MUDLET_PROFILE, else Android: what a version 13 UI's connect and Lua start when nothing has named another
@@ -133,7 +138,9 @@ private:
     // The save() calls the running save answers, and those asked since it began, for the save after it
     int mSavesRunning = 0;
     int mSavesWaiting = 0;
-    // Why closes that ended while saves waited did not save their profile, which those saves answer
+    // Why closes that ended while the running save ran, and while saves waited, did not save their profile, which
+    // those saves answer; and a script's closes since the last answer, for the next
+    QStringList mRunningUnsaved;
     QStringList mClosesUnsaved;
     // mSaveAfterLoad: a later() retry of startSave() is queued for a load's end; mSaveWaitsForLoad: that wait has been
     // logged, once

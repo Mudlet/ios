@@ -13,6 +13,7 @@
 #include <map>
 #include <mutex>
 #include <optional>
+#include <regex>
 #include <sstream>
 #include <thread>
 #include <vector>
@@ -127,20 +128,36 @@ public:
 
     size_t saveAnswers() { return waitForStatuses("", "save", 0, std::chrono::seconds(0)).size(); }
 
-    // Whether the engine's save answer of index (from 0) arrived after profile's profileClosed
-    bool saveAnswerAfterClose(size_t index, const std::string& profile)
+    // Whether the engine's save answer of index (from 0) arrived after the last of what() lists as entry: "closed " and
+    // a profile for its profileClosed, "profile=" and a profile's status, or a mark()
+    bool saveAnswerAfter(size_t index, const std::string& entry)
     {
         const std::lock_guard lock(mMutex);
-        bool closed = false;
-        size_t answer = 0;
-        for (const auto& entry : mOrder) {
-            if (entry == "closed " + profile) {
-                closed = true;
-            } else if (entry.rfind("save=", 0) == 0 && answer++ == index) {
-                return closed;
+        const long last = lastIndexOf(entry);
+        long answer = -1;
+        size_t answers = 0;
+        for (size_t at = 0; at < mOrder.size(); ++at) {
+            if (mOrder[at].rfind("save=", 0) == 0 && answers++ == index) {
+                answer = static_cast<long>(at);
+                break;
             }
         }
-        return false;
+        return last >= 0 && answer > last;
+    }
+
+    // Whether the last of entry came after the last of earlier
+    bool cameAfter(const std::string& entry, const std::string& earlier)
+    {
+        const std::lock_guard lock(mMutex);
+        const long earlierAt = lastIndexOf(earlier);
+        return earlierAt >= 0 && lastIndexOf(entry) > earlierAt;
+    }
+
+    // What the test did, among the statuses and closes, to order them by
+    void mark(const std::string& what)
+    {
+        const std::lock_guard lock(mMutex);
+        mOrder.push_back(what);
     }
 
     std::string shown(const std::string& profile)
@@ -206,6 +223,12 @@ private:
         mChanged.notify_all();
     }
 
+    long lastIndexOf(const std::string& entry) const
+    {
+        const auto found = std::find(mOrder.crbegin(), mOrder.crend(), entry);
+        return found == mOrder.crend() ? -1 : static_cast<long>(mOrder.crend() - found) - 1;
+    }
+
     std::thread::id mCaller;
     std::mutex mMutex;
     std::condition_variable mChanged;
@@ -229,8 +252,9 @@ int runEngineSmoke(const std::string& host, int port, int tlsPort, int soundPort
     auto said = [](const std::string& refusal, const std::string& done) {
         return refusal.empty() ? done : refusal;
     };
-    // a - b, which may be below 0, for a count that fell short
-    auto less = [](size_t a, size_t b) { return std::to_string(static_cast<long>(a) - static_cast<long>(b)); };
+    auto counted = [](size_t answers, size_t saves) {
+        return std::to_string(answers) + " answers to " + std::to_string(saves) + " saves";
+    };
 
     Events events(std::this_thread::get_id());
     mb::Engine* engine = mb::start(configDir, &Events::sink, &Events::serve, &events);
@@ -257,7 +281,7 @@ int runEngineSmoke(const std::string& host, int port, int tlsPort, int soundPort
     const auto leftSave = events.waitForStatuses("", "save", saves, std::chrono::seconds(10));
     std::this_thread::sleep_for(std::chrono::milliseconds(200));
     check(events.saveAnswers() == saves && leftSave.back() == "saved",
-          "leaving the front and coming back answer one save: " + less(events.saveAnswers(), 1));
+          "leaving the front and coming back answer one save: " + counted(events.saveAnswers(), saves));
 
     mb::Profile profile;
     profile.name = "Smoke";
@@ -297,13 +321,30 @@ int runEngineSmoke(const std::string& host, int port, int tlsPort, int soundPort
     }
     check(events.hasStatus("Smoke", "connection=connected"), "the connection reported connected");
 
+    // A profile's save writes each of its aliases, so with enough of them it outlasts the calls a test makes around it.
+    // A try that lost that race doubles them for the next, up to a cap, so a fast machine catches it too
+    auto addAliases = [&](const std::string& name, int& count, int to) {
+        to = std::min(to, 48000);
+        if (to <= count) {
+            return;
+        }
+        const std::string lua = "for i = " + std::to_string(count + 1) + ", " + std::to_string(to) + " do permAlias('"
+                + name + "Bulk' .. i, '', '^" + name + "Bulk' .. i .. '$', 'echo(\"' .. string.rep('bulk ', 200) .. '\")') end";
+        const std::string ran = mb::runLua(engine, name, lua);
+        check(ran.empty(), "runLua, " + name + "'s aliases to " + std::to_string(to) + ": " + said(ran, "ran"));
+        count = to;
+    };
+    auto inTries = [](int tries, int aliases) {
+        return ", in " + std::to_string(tries) + " tries, with up to " + std::to_string(aliases) + " aliases";
+    };
+
     // A save asked for while one runs is answered too, after it, by a save that keeps what changed since the first
     // began: the first takes the profile as it is when asked, and writes it in the background, for long enough with
-    // this many aliases that it mostly still runs when the second is asked; else it is tried again
-    const std::string bulk = mb::runLua(engine, "Smoke",
-                                        "for i = 1, 3000 do permAlias('smokeBulk' .. i, '', '^smokeBulk' .. i .. '$', "
-                                        "'echo(\"' .. string.rep('bulk ', 200) .. '\")') end");
-    check(bulk.empty(), "runLua, 3000 aliases: " + said(bulk, "ran"));
+    // Smoke's aliases that it mostly still runs when the second is asked; else it is tried again. The engine's thread
+    // answers a save and runs a call, one at a time, so a first not yet answered when the second call has returned
+    // still ran as it was asked
+    int smokeAliases = 0;
+    addAliases("Smoke", smokeAliases, 6000);
     std::string between;
     int tries = 0;
     bool stillRan = false;
@@ -314,65 +355,76 @@ int runEngineSmoke(const std::string& host, int port, int tlsPort, int soundPort
         const std::string alias = mb::runLua(engine, "Smoke",
                                              "permAlias('" + between + "', '', '^" + between + "$', '')");
         check(alias.empty(), "runLua, an alias made between two saves: " + said(alias, "ran"));
-        if (events.saveAnswers() < saves) {
-            mb::save(engine);
-            ++saves;
-            stillRan = true;
-        } else {
-            const auto ended = events.waitForStatuses("", "save", saves, std::chrono::seconds(0));
-            check(ended.size() == saves && ended.back() == "saved",
-                  "a save that ended before the next was asked saved");
+        mb::save(engine);
+        ++saves;
+        stillRan = events.saveAnswers() < saves - 1;
+        if (!stillRan) {
+            const auto ended = events.waitForStatuses("", "save", saves, std::chrono::seconds(30));
+            check(ended.size() == saves && ended[saves - 2] == "saved" && ended[saves - 1] == "saved",
+                  "two saves, the first ended before the second was asked, each saved: " + counted(ended.size(), saves));
+            addAliases("Smoke", smokeAliases, smokeAliases * 2);
         }
     }
-    check(stillRan, "the first save still ran as the second was asked, in " + std::to_string(tries) + " tries");
+    check(stillRan, "the first save still ran as the second was asked" + inTries(tries, smokeAliases));
     const auto bothSaves = events.waitForStatuses("", "save", saves, std::chrono::seconds(30));
     check(bothSaves.size() == saves && bothSaves[saves - 2] == "saved" && bothSaves[saves - 1] == "saved",
-          "two saves asked back to back answer twice, saved: " + less(bothSaves.size() + 2, saves));
+          "two saves asked back to back answer twice, saved: " + counted(bothSaves.size(), saves));
     const auto config = events.waitForStatuses("", "configDir", 1, std::chrono::seconds(1));
-    std::string newest;
-    std::error_code noSaves;
-    if (!config.empty()) {
-        std::filesystem::file_time_type newestTime;
-        for (const auto& file : std::filesystem::directory_iterator(
-                     std::filesystem::path(config[0]) / "profiles" / "Smoke" / "current", noSaves)) {
-            if (file.path().extension() == ".xml" && (newest.empty() || file.last_write_time() >= newestTime)) {
+    const std::filesystem::path profilesFolder =
+            std::filesystem::path(config.empty() ? std::string() : config[0]) / "profiles";
+    // A profile's newest save and its path: Mudlet names each by when it began, yyyy-MM-dd#HH-mm-ss.xml, which sort
+    // as they were made, as two saves in a second, or a file's time, may not
+    auto newestSave = [&](const std::string& name) {
+        static const std::regex saveName(R"(\d{4}-\d{2}-\d{2}#\d{2}-\d{2}-\d{2}\.xml)");
+        std::string newest;
+        std::error_code noSaves;
+        for (const auto& file : std::filesystem::directory_iterator(profilesFolder / name / "current", noSaves)) {
+            const std::string fileName = file.path().filename().string();
+            if (std::regex_match(fileName, saveName)
+                && (newest.empty() || fileName > std::filesystem::path(newest).filename().string())) {
                 newest = file.path().string();
-                newestTime = file.last_write_time();
             }
         }
-    }
-    std::ostringstream newestSave;
-    newestSave << std::ifstream(newest).rdbuf();
-    check(newestSave.str().find(between) != std::string::npos,
-          "the alias made between them is in the newest save: " + (newest.empty() ? std::string("(none)") : newest));
+        std::ostringstream text;
+        text << std::ifstream(newest).rdbuf();
+        return std::make_pair(text.str(), newest.empty() ? std::string("(none)") : newest);
+    };
+    const auto [smokeSave, smokeSavePath] = newestSave("Smoke");
+    check(smokeSave.find(between) != std::string::npos, "the alias made between them is in the newest save: " + smokeSavePath);
 
     // A close asked during a save waits for it, and a save asked then for the close; a script that runs once the first
     // save has ended refuses the close, and the save held for it is answered still, refused for that script too. The
-    // script opens a file dialog, from which the test asks for them; tried again if the save had already ended
+    // script opens a file dialog, from which the test asks for them; tried again if the save had ended before both
+    // calls returned
     bool firstSaveRan = false;
+    bool heldAsked = false;
     std::string hold;
     std::string closingHeld = "(not asked)";
     std::vector<std::string> heldSaves;
     events.onPickFile = [&](const std::string& title) {
-        firstSaveRan = title == "smokeHold" && events.saveAnswers() < saves;
-        if (!firstSaveRan) {
+        if (title != "smokeHold") {
             return;
         }
         closingHeld = mb::closeProfile(engine, "Smoke");
         mb::save(engine);
+        heldAsked = true;
+        firstSaveRan = events.saveAnswers() < saves;
         heldSaves = events.waitForStatuses("", "save", saves + 1, std::chrono::seconds(10));
     };
-    for (tries = 0; !firstSaveRan && tries < 5; ++tries) {
+    for (tries = 0; !firstSaveRan && tries < 10; ++tries) {
+        heldAsked = false;
         mb::save(engine);
         ++saves;
         hold = mb::runLua(engine, "Smoke", "invokeFileDialog(true, 'smokeHold')");
+        saves += heldAsked ? 1 : 0;
         events.waitForStatuses("", "save", saves, std::chrono::seconds(30));
+        if (!firstSaveRan) {
+            addAliases("Smoke", smokeAliases, smokeAliases * 2);
+        }
     }
     events.onPickFile = {};
-    ++saves;
     check(hold.empty() && firstSaveRan,
-          "a script held its file dialog open while a save ran, in " + std::to_string(tries)
-                  + " tries: " + said(hold, "ran"));
+          "a script held its file dialog open while a save ran" + inTries(tries, smokeAliases) + ": " + said(hold, "ran"));
     check(closingHeld.empty(), "closeProfile from the dialog: " + said(closingHeld, "closing"));
     const auto smokeStates = events.waitForStatuses("Smoke", "profile", 0, std::chrono::seconds(0));
     check(!smokeStates.empty() && smokeStates.back().rfind("Smoke not closed: ", 0) == 0,
@@ -386,29 +438,6 @@ int runEngineSmoke(const std::string& host, int port, int tlsPort, int soundPort
     const auto afterScript = events.waitForStatuses("", "save", saves, std::chrono::seconds(30));
     check(afterScript.size() == saves && afterScript.back() == "saved",
           "a save once the script ended saved: " + (afterScript.size() == saves ? afterScript.back() : "(none)"));
-
-    // A game's sound in Ogg Vorbis, looped: Mudlet raises sysMediaStarted as Qt reports the player playing, which
-    // takes only the file's headers, and again for the next pass only once the first reached its end, which takes
-    // FFmpeg demuxing and decoding all of it. The purge makes the engine fetch it from the game every run
-    const std::string handlers = mb::runLua(engine, "Smoke",
-            "purgeMediaCache() "
-            "for _, e in ipairs({'sysMediaStarted', 'sysMediaFinished'}) do "
-            "registerAnonymousEventHandler(e, function(name, file) "
-            "echo('[sound] ' .. name .. ' ' .. tostring(file) .. '\\n') end) "
-            "end");
-    check(handlers.empty(), "runLua, the sound's event handlers: " + said(handlers, "ran"));
-    // fake_telnet.py's gmcp command, as a game sends MCMP's Client.Media.Play
-    const std::string asked = mb::send(engine, "Smoke",
-            "gmcp Client.Media.Play {\"name\": \"tone.ogg\", \"url\": \"http://" + host + ":"
-                + std::to_string(soundPort) + "/\", \"type\": \"sound\", \"key\": \"smoke\", \"loops\": -1}");
-    check(asked.empty(), "send, for the game's sound: " + said(asked, "sent"));
-    const bool passed = events.waitForLines("Smoke", "[sound] sysMediaStarted tone.ogg", 2, std::chrono::seconds(30));
-    check(passed, "the game's tone.ogg played one pass to its end and started the next");
-    if (!passed) {
-        report("the lines shown: " + events.shown("Smoke"));
-    }
-    const std::string stopped = mb::runLua(engine, "Smoke", "stopSounds()");
-    check(stopped.empty(), "runLua, stopSounds(): " + said(stopped, "ran"));
 
     // A profile opened alongside the others, unconnected, once it runs Lua
     auto openAlongside = [&](const std::string& name) {
@@ -455,7 +484,153 @@ int runEngineSmoke(const std::string& host, int port, int tlsPort, int soundPort
         ++saves;
         check(asked, "a save asked from " + name + "'s sysExitEvent, as it closed");
     };
+    // A profile's saves cannot be written while its folder of them is a file; mendSaves puts the folder back
+    auto breakSaves = [&](const std::string& name) {
+        const auto folder = profilesFolder / name / "current";
+        std::error_code moved;
+        if (std::filesystem::exists(folder, moved)) {
+            std::filesystem::rename(folder, folder.string() + ".kept", moved);
+        }
+        check(!moved, "moved " + name + "'s saves aside: " + (moved ? moved.message() : std::string("moved")));
+        std::ofstream(folder) << "not a folder";
+    };
+    auto mendSaves = [&](const std::string& name) {
+        const auto folder = profilesFolder / name / "current";
+        std::error_code mended;
+        std::filesystem::remove(folder, mended);
+        if (!mended && std::filesystem::exists(folder.string() + ".kept", mended)) {
+            std::filesystem::rename(folder.string() + ".kept", folder, mended);
+        }
+        check(!mended, "put " + name + "'s saves back: " + (mended ? mended.message() : std::string("put back")));
+    };
     long closes = 0;
+    // An answer names each close once
+    auto occurrences = [](const std::string& text, const std::string& part) {
+        size_t count = 0;
+        for (size_t at = text.find(part); at != std::string::npos; at = text.find(part, at + part.size())) {
+            ++count;
+        }
+        return count;
+    };
+
+    // A profile a script closes while saves are asked, whose own save cannot be written, makes them answer not saved:
+    // the running save, which leaves a profile whose close has begun to the close, and the one waiting behind it, which
+    // still saves the profiles that run on. Smoke's many aliases make its save mostly outlast the second's call and the
+    // close; else they are tried again
+    bool closedDuringSaves = false;
+    std::vector<std::string> closedAnswers;
+    std::string afterClose;
+    for (tries = 0; !closedDuringSaves && tries < 6; ++tries) {
+        openAlongside("ScriptClosed");
+        breakSaves("ScriptClosed");
+        mb::save(engine);
+        mb::save(engine);
+        saves += 2;
+        const bool queued = events.saveAnswers() < saves - 1;
+        afterClose = "smokeSavedAfterClose" + std::to_string(tries);
+        const std::string closer = mb::runLua(engine, "Smoke", "closeProfile('ScriptClosed') permAlias('" + afterClose
+                                                                       + "', '', '^" + afterClose + "$', '')");
+        check(closer.empty(), "runLua, closeProfile('ScriptClosed') and an alias: " + said(closer, "ran"));
+        check(events.waitFor(mb::Event::Kind::profileClosed, ++closes, std::chrono::seconds(30)), "ScriptClosed closed");
+        const auto answers = events.waitForStatuses("", "save", saves, std::chrono::seconds(30));
+        closedAnswers.assign(answers.size() >= 2 ? answers.cend() - 2 : answers.cbegin(), answers.cend());
+        closedDuringSaves = queued && events.saveAnswerAfter(saves - 2, "closed ScriptClosed");
+        if (!closedDuringSaves) {
+            report(std::string("tried again: ") + (queued ? "ScriptClosed closed after the first save ended" : "the first save ended before the second was asked"));
+            addAliases("Smoke", smokeAliases, smokeAliases * 2);
+        }
+        mendSaves("ScriptClosed");
+    }
+    check(closedDuringSaves, "ScriptClosed closed as one save ran and another waited" + inTries(tries, smokeAliases));
+    const auto forTheClose = [&occurrences](const std::string& answer) {
+        return answer.rfind("not saved: ", 0) == 0 && occurrences(answer, "ScriptClosed closed without its save") == 1;
+    };
+    check(closedAnswers.size() == 2 && std::all_of(closedAnswers.cbegin(), closedAnswers.cend(), forTheClose),
+          "both answered not saved, for the close: "
+                  + (closedAnswers.size() == 2 ? closedAnswers[0] + " | " + closedAnswers[1] : std::string("(none)")));
+    const auto [afterCloseSave, afterCloseSavePath] = newestSave("Smoke");
+    check(afterCloseSave.find(afterClose) != std::string::npos,
+          "the waiting one saved Smoke still, with the alias made after the first began: " + afterCloseSavePath);
+
+    // A profile a script opened with loadProfile(), which the engine runs no MudletProfile for, closing unsaved while
+    // no save runs nor waits, is told by the next save, and only by it
+    mb::Profile loose;
+    loose.name = "Loose";
+    loose.host = host;
+    loose.port = port;
+    const std::string savedLoose = mb::saveProfile(engine, loose);
+    check(savedLoose.empty(), "saveProfile Loose: " + said(savedLoose, "saved"));
+    auto looseClosesUnsaved = [&](const std::string& opener) {
+        const std::string loaded = mb::runLua(engine, opener, "assert(loadProfile('Loose', true))");
+        check(loaded.empty(), "runLua in " + opener + ", loadProfile('Loose'): " + said(loaded, "loaded"));
+        breakSaves("Loose");
+        const std::string looseClosing = mb::runLua(engine, opener, "assert(closeProfile('Loose'))");
+        check(looseClosing.empty(), "runLua in " + opener + ", closeProfile('Loose'): " + said(looseClosing, "closing"));
+        std::string looseOpen = "(not asked)";
+        const auto looseCloseAsked = std::chrono::steady_clock::now();
+        while (!looseOpen.empty() && std::chrono::steady_clock::now() - looseCloseAsked < std::chrono::seconds(30)) {
+            looseOpen = mb::runLua(engine, opener, "assert(not getProfiles().Loose.loaded, 'still loaded')");
+            if (!looseOpen.empty()) {
+                std::this_thread::sleep_for(std::chrono::milliseconds(100));
+            }
+        }
+        check(looseOpen.empty(), "Loose closed: " + said(looseOpen, "closed"));
+        mendSaves("Loose");
+        mb::save(engine);
+        mb::save(engine);
+        saves += 2;
+        const auto looseAnswers = events.waitForStatuses("", "save", saves, std::chrono::seconds(30));
+        check(looseAnswers.size() == saves && looseAnswers[saves - 2].rfind("not saved: Loose closed without its save", 0) == 0
+                      && occurrences(looseAnswers[saves - 2], "Loose closed without its save") == 1
+                      && looseAnswers[saves - 1] == "saved",
+              "the next save answered not saved, for Loose's close, and the one after it saved: "
+                      + (looseAnswers.size() == saves ? looseAnswers[saves - 2] + " | " + looseAnswers[saves - 1]
+                                                      : counted(looseAnswers.size(), saves)));
+    };
+    // Beside another the app opened, whose session lists Loose too
+    openAlongside("Pair");
+    looseClosesUnsaved("Smoke");
+
+    // So does one the app opened, which its own session and Smoke's list too
+    breakSaves("Pair");
+    const std::string closingPair = mb::closeProfile(engine, "Pair");
+    check(closingPair.empty(), "closeProfile Pair: " + said(closingPair, "closing"));
+    check(events.waitFor(mb::Event::Kind::profileClosed, ++closes, std::chrono::seconds(30)), "Pair closed");
+    mendSaves("Pair");
+    mb::save(engine);
+    mb::save(engine);
+    saves += 2;
+    const auto pairAnswers = events.waitForStatuses("", "save", saves, std::chrono::seconds(30));
+    check(pairAnswers.size() == saves && pairAnswers[saves - 2].rfind("not saved: Pair closed without its save", 0) == 0
+                  && occurrences(pairAnswers[saves - 2], "Pair closed without its save") == 1
+                  && pairAnswers[saves - 1] == "saved",
+          "the next save answered not saved, once for Pair's close, and the one after it saved: "
+                  + (pairAnswers.size() == saves ? pairAnswers[saves - 2] + " | " + pairAnswers[saves - 1]
+                                                 : counted(pairAnswers.size(), saves)));
+
+    // A game's sound in Ogg Vorbis, looped: Mudlet raises sysMediaStarted as Qt reports the player playing, which
+    // takes only the file's headers, and again for the next pass only once the first reached its end, which takes
+    // FFmpeg demuxing and decoding all of it. The purge makes the engine fetch it from the game every run
+    const std::string handlers = mb::runLua(engine, "Smoke",
+            "purgeMediaCache() "
+            "for _, e in ipairs({'sysMediaStarted', 'sysMediaFinished'}) do "
+            "registerAnonymousEventHandler(e, function(name, file) "
+            "echo('[sound] ' .. name .. ' ' .. tostring(file) .. '\\n') end) "
+            "end");
+    check(handlers.empty(), "runLua, the sound's event handlers: " + said(handlers, "ran"));
+    // fake_telnet.py's gmcp command, as a game sends MCMP's Client.Media.Play
+    const std::string asked = mb::send(engine, "Smoke",
+            "gmcp Client.Media.Play {\"name\": \"tone.ogg\", \"url\": \"http://" + host + ":"
+                + std::to_string(soundPort) + "/\", \"type\": \"sound\", \"key\": \"smoke\", \"loops\": -1}");
+    check(asked.empty(), "send, for the game's sound: " + said(asked, "sent"));
+    const bool passed = events.waitForLines("Smoke", "[sound] sysMediaStarted tone.ogg", 2, std::chrono::seconds(30));
+    check(passed, "the game's tone.ogg played one pass to its end and started the next");
+    if (!passed) {
+        report("the lines shown: " + events.shown("Smoke"));
+    }
+    const std::string stopped = mb::runLua(engine, "Smoke", "stopSounds()");
+    check(stopped.empty(), "runLua, stopSounds(): " + said(stopped, "ran"));
+
 
     // A close asked during a save goes ahead once that save ends, though saves keep being asked through another
     // profile that runs beside it
@@ -466,18 +641,18 @@ int runEngineSmoke(const std::string& host, int port, int tlsPort, int soundPort
     const std::string closing = mb::closeProfile(engine, "Smoke");
     check(closing.empty(), "closeProfile: " + said(closing, "closing"));
     const auto closeAsked = std::chrono::steady_clock::now();
-    while (!events.waitFor(mb::Event::Kind::profileClosed, std::chrono::seconds(0))
-           && std::chrono::steady_clock::now() - closeAsked < std::chrono::seconds(10)) {
+    while (!events.waitFor(mb::Event::Kind::profileClosed, closes + 1, std::chrono::seconds(0))
+           && std::chrono::steady_clock::now() - closeAsked < std::chrono::seconds(30)) {
         mb::save(engine);
         ++saves;
+        std::this_thread::sleep_for(std::chrono::milliseconds(10));
     }
-    ++closes;
-    check(events.waitFor(mb::Event::Kind::profileClosed, std::chrono::seconds(0)),
+    check(events.waitFor(mb::Event::Kind::profileClosed, ++closes, std::chrono::seconds(0)),
           "the profile closed while saves were asked, " + std::to_string(saves - besideSavesFrom - 1) + " of them");
     const auto closeSaves = events.waitForStatuses("", "save", saves, std::chrono::seconds(30));
     check(closeSaves.size() == saves, "each of the " + std::to_string(saves - besideSavesFrom)
                                           + " saves asked around the close answered once: "
-                                          + less(closeSaves.size(), besideSavesFrom));
+                                          + counted(closeSaves.size(), saves));
     check(std::all_of(closeSaves.cbegin() + std::min(besideSavesFrom, closeSaves.size()), closeSaves.cend(),
                       [](const std::string& answer) { return answer == "saved"; }),
           "and each saved, the close going ahead beside them");
@@ -487,30 +662,42 @@ int runEngineSmoke(const std::string& host, int port, int tlsPort, int soundPort
     check(events.waitFor(mb::Event::Kind::profileClosed, ++closes, std::chrono::seconds(30)), "Beside closed");
     const auto lastSave = events.waitForStatuses("", "save", saves, std::chrono::seconds(30));
     const std::string lastAnswer = lastSave.size() == saves ? lastSave.back() : std::string("(none)");
-    check(lastAnswer == "saved" && events.saveAnswerAfterClose(saves - 1, "Beside"),
+    check(lastAnswer == "saved" && events.saveAnswerAfter(saves - 1, "closed Beside"),
           "a save asked as it closed answered saved, after the close: " + lastAnswer);
     // With none open, at once
     mb::save(engine);
     ++saves;
     const auto noneOpen = events.saveAnswers();
-    check(noneOpen == saves, "a save with every profile closed answered at once: " + less(noneOpen + 1, saves));
+    check(noneOpen == saves, "a save with every profile closed answered at once: " + counted(noneOpen, saves));
 
-    // A save asked while the last profile closes, whose own save cannot be written, as its folder is a file, answers
-    // that it was not saved
+    // A save asked while the last profile closes, whose own save cannot be written, answers that it was not saved
     openAlongside("Unsaved");
-    const auto unsavedFolder =
-            std::filesystem::path(config.empty() ? std::string() : config[0]) / "profiles" / "Unsaved" / "current";
-    std::error_code moved;
-    std::filesystem::rename(unsavedFolder, unsavedFolder.string() + ".kept", moved);
-    std::ofstream(unsavedFolder) << "not a folder";
+    breakSaves("Unsaved");
     closeAskingSave("Unsaved");
     check(events.waitFor(mb::Event::Kind::profileClosed, ++closes, std::chrono::seconds(30)), "Unsaved closed");
     const auto unsavedSave = events.waitForStatuses("", "save", saves, std::chrono::seconds(30));
     const std::string unsavedAnswer = unsavedSave.size() == saves ? unsavedSave.back() : std::string("(none)");
     check(unsavedAnswer.rfind("not saved: Unsaved closed without its save", 0) == 0,
           "a save asked as a profile closed unsaved answered not saved: " + unsavedAnswer);
-    std::filesystem::remove(unsavedFolder, moved);
-    std::filesystem::rename(unsavedFolder.string() + ".kept", unsavedFolder, moved);
+    mendSaves("Unsaved");
+
+    // The session that last close leaves, which lists Unsaved still, is the next to open: a start refused, which leaves
+    // that list as it was, tells no save of Unsaved again, and one that runs lists only its own pool's closes
+    mb::setStartScreenSize(engine, 70000, 25);
+    const std::string openedRefused = mb::openProfile(engine, "Smoke", {}, {}, false, true);
+    check(openedRefused.empty(), "openProfile Smoke, too wide to start: " + said(openedRefused, "opened"));
+    check(events.waitFor(mb::Event::Kind::profileClosed, ++closes, std::chrono::seconds(30)), "its start was refused");
+    mb::setStartScreenSize(engine, 0, 0);
+    mb::save(engine);
+    ++saves;
+    const auto afterRefused = events.waitForStatuses("", "save", saves, std::chrono::seconds(30));
+    check(afterRefused.size() == saves && afterRefused.back() == "saved",
+          "a save after the refused start saved: "
+                  + (afterRefused.size() == saves ? afterRefused.back() : counted(afterRefused.size(), saves)));
+    openAlongside("Unsaved");
+    looseClosesUnsaved("Unsaved");
+    check(mb::closeProfile(engine, "Unsaved").empty(), "closeProfile Unsaved");
+    check(events.waitFor(mb::Event::Kind::profileClosed, ++closes, std::chrono::seconds(30)), "Unsaved closed again");
 
     // Over TLS to a game whose certificate is self-signed, which Mudlet refuses as its GUI does unless the profile
     // accepts it: its reasons can only come from Qt's TLS backend checking the certificate
@@ -523,7 +710,7 @@ int runEngineSmoke(const std::string& host, int port, int tlsPort, int soundPort
     check(savedSecure.empty(), "saveProfile Secure, with TLS: " + said(savedSecure, "saved"));
     const std::string openedSecure = mb::openProfile(engine, "Secure", {}, {}, true, false);
     check(openedSecure.empty(), "openProfile Secure: " + said(openedSecure, "opened"));
-    check(events.waitFor(mb::Event::Kind::profileOpened, 4, std::chrono::seconds(30)), "profileOpened arrived for it");
+    check(!events.waitForStatuses("Secure", "profile", 1, std::chrono::seconds(30)).empty(), "Secure began to open");
     const auto askedAt = std::chrono::steady_clock::now();
     const auto reason = events.waitForLine("Secure", "[ ALERT ] - ", std::chrono::seconds(60));
     const auto waited = std::chrono::duration_cast<std::chrono::seconds>(std::chrono::steady_clock::now() - askedAt);
@@ -544,7 +731,32 @@ int runEngineSmoke(const std::string& host, int port, int tlsPort, int soundPort
     check(closingSecure.empty(), "closeProfile Secure: " + said(closingSecure, "closing"));
     check(events.waitFor(mb::Event::Kind::profileClosed, ++closes, std::chrono::seconds(30)), "it closed");
 
+    // Each save asked as the engine stops is answered once: one still waiting when the engine's thread ends its
+    // event loop answers not saved, else it runs and is answered by its end, which the stop waits for. Which of
+    // them is Qt's to settle; the many aliases make the first mostly outlast the second's call, else they are tried
+    // again
+    openAlongside("Last");
+    int lastAliases = 0;
+    addAliases("Last", lastAliases, 3000);
+    bool waitedAtStop = false;
+    for (tries = 0; !waitedAtStop && tries < 5; ++tries) {
+        mb::save(engine);
+        mb::save(engine);
+        saves += 2;
+        waitedAtStop = events.saveAnswers() < saves - 1;
+        if (!waitedAtStop) {
+            events.waitForStatuses("", "save", saves, std::chrono::seconds(30));
+            addAliases("Last", lastAliases, lastAliases * 2);
+        }
+    }
+    check(waitedAtStop, "a save waited behind another as the engine was stopped" + inTries(tries, lastAliases));
     mb::stop(engine);
+    const auto atStop = events.waitForStatuses("", "save", saves, std::chrono::seconds(0));
+    check(atStop.size() == saves && atStop[saves - 2] == "saved"
+                  && (atStop[saves - 1] == "saved" || atStop[saves - 1] == "not saved: closing"),
+          "the running save answered saved, and the one waiting saved or not saved: closing: "
+                  + counted(atStop.size(), saves)
+                  + (atStop.empty() ? std::string() : ", the last " + atStop.back()));
     report("engine stopped");
     report(failures ? "engine smoke test FAILED" : "engine smoke test passed");
     return failures ? 1 : 0;

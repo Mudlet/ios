@@ -625,6 +625,7 @@ void MudletProfile::renewSession()
     // Not deleted here, as this runs from one of its signals
     mSession.release()->deleteLater();
     mSession = std::make_unique<THeadlessSession>();
+    mUnsavedTaken = 0;
     connectSession();
 }
 
@@ -972,9 +973,8 @@ void MudletProfile::connectSession()
             return;
         }
         mState = State::idle;
-        mFrontend->status(QStringLiteral("profile"), QStringLiteral("%1 closed").arg(mProfile));
         onProfileClosed();
-        closed();
+        closedAfterClose(true, {});
     });
 }
 
@@ -1160,6 +1160,8 @@ void MudletProfile::onStartFinished(int result, const QString& error)
         return;
     }
     mState = State::started;
+    // The start emptied unsavedProfiles(), which a refused one leaves as it was; takeUnsavedProfiles() took nothing since
+    mUnsavedTaken = 0;
     // Again, for a setScreenSize or setMainWindowSize that came between profileLoaded and now; the same size changes nothing
     applyScreenSize();
     if (mRestoring && !mKept.connect) {
@@ -1552,6 +1554,17 @@ void MudletProfile::requestShutdown()
     mSession->shutdownAsync(true);
 }
 
+QStringList MudletProfile::takeUnsavedProfiles()
+{
+    // A start empties unsavedProfiles() at a moment this cannot see, and a refused one leaves it as it was: nothing is
+    // taken until onStartFinished() knows which, as a list emptied and grown back would hide what came since
+    if (mLoadBegun) {
+        return {};
+    }
+    const QStringList unsaved = mSession->unsavedProfiles();
+    return unsaved.mid(std::exchange(mUnsavedTaken, unsaved.size()));
+}
+
 void MudletProfile::continueClose()
 {
     requestShutdown();
@@ -1572,11 +1585,17 @@ void MudletProfile::onShutdownFinished(bool saved, const QString& error)
     }
     mState = State::idle;
     onProfileClosed();
-    // saved tells only that the close went ahead: a save the close could not write is told by unsavedProfiles()
+    closedAfterClose(saved, error);
+}
+
+void MudletProfile::closedAfterClose(bool shutdownSucceeded, const QString& error)
+{
     QString unsaved;
-    if (!saved) {
-        unsaved = QStringLiteral("%1 closed without its save: %2").arg(mProfile, error);
+    if (!shutdownSucceeded) {
+        unsaved = QStringLiteral("%1 closed without its save: %2")
+                          .arg(mProfile, error.isEmpty() ? QStringLiteral("the save failed") : error);
     } else if (mSession->unsavedProfiles().contains(mProfile, Qt::CaseInsensitive)) {
+        // A close a script made succeeds even when it did not write the profile.
         unsaved = QStringLiteral("%1 closed without its save").arg(mProfile);
     }
     if (unsaved.isEmpty()) {
