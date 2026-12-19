@@ -61,7 +61,7 @@ final class SelectLinesUITests: UITestCase {
         try auditOverKeyboard(app)
         UIPasteboard.general.string = ""
         app.buttons["Copy"].tap()
-        XCTAssertTrue(app.navigationBars["Select lines"].waitForNonExistence(timeout: 5))
+        XCTAssertTrue(app.navigationBars["3 lines selected"].waitForNonExistence(timeout: 5))
         XCTAssertEqual(
             UIPasteboard.general.string, ["The Square", Self.fountain, "Exits: north, south"].joined(separator: "\n"))
     }
