@@ -248,6 +248,30 @@ final class GameUITests: UITestCase {
     }
 
     @MainActor
+    func testALinkIsFollowedByATapAndPickedFromItsMenuByALongPress() throws {
+        let app = openGame()
+        send(app, "Ann")
+        send(app, "secret")
+        send(app, "look")
+        let exits = app.staticTexts["Exits: north, south"]
+        XCTAssertTrue(exits.waitForExistence(timeout: 10))
+        screenshot(app, named: "game-screen-links")
+        // "north" is the middle of the line's nineteen characters, in a monospaced font
+        exits.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
+        XCTAssertTrue(app.staticTexts["north"].waitForExistence(timeout: 10))
+
+        // Off the links, whose own long press is the system's
+        exits.coordinate(withNormalizedOffset: CGVector(dx: 0.1, dy: 0.5)).press(forDuration: 1)
+        let look = app.buttons["Look around"]
+        XCTAssertTrue(look.waitForExistence(timeout: 10))
+        screenshot(app, named: "game-screen-link-menu")
+        look.tap()
+        let squares = app.staticTexts.matching(identifier: "The Square")
+        let twice = expectation(for: NSPredicate(format: "count == 2"), evaluatedWith: squares)
+        wait(for: [twice], timeout: 10)
+    }
+
+    @MainActor
     func testTheGameScreenAtTheLargestTextSizeAndRightToLeft() throws {
         for (name, arguments) in [("largest-text", Self.largestText), ("right-to-left", Self.rightToLeft)] {
             let app = openGame(arguments)

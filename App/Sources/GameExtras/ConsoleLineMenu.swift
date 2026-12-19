@@ -21,30 +21,42 @@ struct ConsoleLineMenu: ViewModifier {
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .contentShape(Rectangle())
                 .contextMenu {
-                    Button(action: copy) {
-                        Label {
-                            Text(.consoleCopyLine)
-                        } icon: {
-                            Image(systemName: "doc.on.doc")
-                        }
-                    }
-                    ShareLink(item: text)
-                    Button(action: onSearch) {
-                        Label {
-                            Text(.searchOpen)
-                        } icon: {
-                            Image(systemName: "magnifyingglass")
-                        }
-                    }
+                    Items(text: text, onSearch: onSearch)
                 }
-                .accessibilityAction(named: Text(.consoleCopyLine), copy)
+                .accessibilityAction(named: Text(.consoleCopyLine)) { Self.copy(text) }
         } else {
             content
         }
     }
 
-    private func copy() {
+    static func copy(_ text: String) {
         UIPasteboard.general.string = text
+    }
+
+    /// The line's items, for a menu that holds a line's links' menus too
+    struct Items: View {
+        let text: String
+        let onSearch: () -> Void
+
+        var body: some View {
+            Button {
+                ConsoleLineMenu.copy(text)
+            } label: {
+                Label {
+                    Text(.consoleCopyLine)
+                } icon: {
+                    Image(systemName: "doc.on.doc")
+                }
+            }
+            ShareLink(item: text)
+            Button(action: onSearch) {
+                Label {
+                    Text(.searchOpen)
+                } icon: {
+                    Image(systemName: "magnifyingglass")
+                }
+            }
+        }
     }
 }
 

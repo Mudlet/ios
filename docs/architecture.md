@@ -92,7 +92,8 @@ shipped app:
   starts with its `settings`, which `AppEngine.make()` fills with Mudlet's defaults so the settings take changes.
 - `FakeEngine` plays a `FakeGame` to its frontend, synchronously: a greeting on `connectTo`, a login that hides input
   for the password, an answer to each command (echoed in Mudlet's command colour), lines into script windows, a
-  button bar whose buttons send their names, and a game that closes the connection. `FakeGame.demo` has one of each.
+  button bar whose buttons send their names, links (`FakeLink`) whose tap and menu items send commands, as MXP's
+  `<send>` does, and a game that closes the connection. `FakeGame.demo` has one of each.
   What it does not model throws an `EngineRefusal` naming the call.
 - `FakeText` builds a line and its `ColorRun`s from coloured parts.
 - `RecordingFrontend` and `RecordingEngineHost` keep every call for a test to read back.
@@ -605,8 +606,10 @@ which holds here too. The port keeps Android's behaviour where a player could se
   or, with blinking off, italic, as on the desktop. Reverse and overline follow desktop's `TTextEdit` rather than
   Android's: reversed text in its background's colour keeps its colour, on white, or on black where that colour is
   light (`resolveRunColors`), except a run with no background of its own: the lift has already changed its colour, so
-  it is swapped as usual; and an overlined span has `overline`, for a line along the top in its foreground
-  (`drawCustomDecorations`). The app does not draw that line yet, as SwiftUI's text has no overline. The app makes an
+  it is swapped as usual; and an overlined span (SGR 53, until 55) has `overline`, for a line along the top in its
+  foreground as drawn (`overlineColor`, `drawCustomDecorations`). SwiftUI's text has no overline, so the app's
+  `ConsoleOverlineRenderer` draws it as desktop draws a link's by hand: 1 point thick, 1 point below the top of the
+  line of text, across each overlined run; desktop draws other text's with its font's overline. The app makes an
   `AttributedString` of them, and draws its own lines, as a reconnect's, in `ConsoleText.markerColor`. A line pulses
   only while the game's "Blinking text" (`ProfileSettings.value(AppSetting.blinkText)`) is on and Reduce Motion is off
   (`ConsoleText.pulses`).
@@ -1220,33 +1223,52 @@ its `IFrontend`, and keeps the passwords the engine does not (`PasswordStore`, i
   `openProfile`'s `ProfilePasswords`. Open offline (`AppEngine.openOffline`) saves the editor's changes, opens the game
   beside those open without connecting, as desktop's Offline, and shows it; a game open already only comes to the
   front.
-- The game screen (`App/Sources/Game/GameView.swift`) shows the main console's text and sends the input line, masked
-  while the game hides input (`sendHidden`). The console draws each line's runs in their colours and styles
-  (`ConsoleRendering`, from `ConsoleText.spans`, a span that ends inside a character taking it whole) on the console's
-  background colour (`ConsoleColors.of` status `consoleColors`), as Android's `AnsiText`; the screen around it keeps the
-  system's colours. Blinking text pulses, or with Reduce Motion stays still in italics. The up and down arrows of a
-  hardware keyboard walk the input history (MudletCore's `HistoryPosition`), newest first, and back to what was being
-  typed. The console keeps the game's newest lines, as many as its Scrollback length allows on this device
-  (`ScrollbackTrim`), each with its number since the game opened (`ConsoleLine.id`, under `GameSession.linesAdded`),
-  so a search and a script's edit of a line keep to their lines as the oldest are dropped, or as a script deletes one,
-  which the console removes, where `LineUpdates` keeps it empty, as it finds each line by its `id`. It follows the
-  newest line until the player scrolls back; then a button counts the lines that came since (by `linesAdded`, as the
-  count kept stays the same once lines are dropped) and jumps to the newest (⌘↓, which the input line passes on, as its
-  field would take it as the end of its text), its fill see-through over the text at rest and opaque while the player is
-  at it, VoiceOver runs or Reduce Transparency is on (`SeeThroughButtonStyle`, MudletCore's `SeeThrough`, Android's
-  `SeeThrough.kt`). The title holds the game's name with its connection's state under it, read as one heading, kept to
-  the bar's height at the largest text sizes with a long press showing it large, and switches games ("Several games at
-  once"). Its menu has Reconnect, Disconnect and Games…, and so does the app's Game menu (`GameCommands`), with desktop
-  Mudlet's macOS keys ⌘R and ⌘D (MudletCore's `GameShortcuts`) and the switcher's: a key on an item of the toolbar's
-  menu works only while that menu is open. The Game menu's items do nothing while anything is presented over the game
-  screen, its own sheets or the history's, a pad's, a launch notice's or the transfers' window's (`CoverProbe`, which
-  asks UIKit as the item runs, as UIKit tells no one of a presentation): the keys are then for what is in front.
+- The game screen (`App/Sources/Game/GameView.swift`) shows the main console (`ConsoleView`) and sends the input
+  line, masked while the game hides input (`sendHidden`). The up and down arrows of a hardware keyboard walk the input
+  history (MudletCore's `HistoryPosition`), newest first, and back to what was being typed. The title holds the game's
+  name with its connection's state under it, read as one heading, kept to the bar's height at the largest text sizes
+  with a long press showing it large, and switches games ("Several games at once"). Its menu has Reconnect, Disconnect
+  and Games…, and so does the app's Game menu (`GameCommands`), with desktop Mudlet's macOS keys ⌘R and ⌘D
+  (MudletCore's `GameShortcuts`) and the switcher's: a key on an item of the toolbar's menu works only while that menu
+  is open. The Game menu's items do nothing while anything is presented over the game screen, its own sheets or the
+  history's, a pad's, a launch notice's or the transfers' window's (`CoverProbe`, which asks UIKit as the item runs, as
+  UIKit tells no one of a presentation): the keys are then for what is in front.
 - A hardware key the profile binds goes to the binding (`pressKey`) before the input line, the search bar or the
   input line's arrows and Tab take it, as on Android (`App/Sources/Input/BoundKeys.swift`): each binding is a
   `UIKeyCommand` (`BoundKeyCommand`) on a view controller above the game screen's content, which has a hosting
   controller of its own for that, as a key command is matched before a focused text field types the key only from a
   responder above the field. A key a main window shortcut takes (⌘R, ⌘D) stays the shortcut's, and a binding on
   Control+R takes it from the history, as Android's bindings come before its Control keys.
+- The main console (`App/Sources/Console`, Android's `Console.kt` and `ConsoleLine.kt`) draws each line's runs in
+  their colours and styles (`ConsoleRendering`, from `ConsoleText.spans`, a span that ends inside a character taking it
+  whole) on the console's background colour (`ConsoleColors.of` status `consoleColors`), as Android's `AnsiText`; the
+  screen around it keeps the system's colours. With Increase Contrast on, text under WCAG's 4.5:1 against what is
+  under it is moved toward white or black until it reaches it (`ConsoleContrast`, `docs/divergences.md`). Blinking text
+  pulses while the game's "Blinking text" is on, or with it off or Reduce Motion on stays still in italics. The console
+  keeps the game's newest lines, as many as its Scrollback length allows on this device (`ScrollbackTrim`), each with
+  its number since the game opened (`ConsoleLine.id`, under `GameSession.linesAdded`), so a search and a script's edit
+  of a line keep to their lines as the oldest are dropped, or as a script deletes one, which the console removes, where
+  `LineUpdates` keeps it empty, as it finds each line by its `id`. It follows the newest line until the player scrolls
+  back; then a button counts the lines that came since (by `linesAdded`, as the count kept stays the same once lines
+  are dropped) and jumps to the newest (⌘↓, which the input line passes on, as its field would take it as the end of
+  its text), its fill see-through over the text at rest and opaque while the player is at it, VoiceOver runs or Reduce
+  Transparency is on (`SeeThroughButtonStyle`, MudletCore's `SeeThrough`, Android's `SeeThrough.kt`). While status
+  `timeStamps` is `true` each line starts with the time it came (`timeStamp`), in desktop's colour, and VoiceOver reads
+  it first.
+- Its links (`ConsoleLineView`) are kept by the game's `MainConsoleLinks`: a line asks about its links as it shows and
+  again after `linksChanged`, and draws them as the answer says (`linkRuns`, `concealLinks`). SwiftUI draws a link in
+  `AttributedString` in the tint, not its run's colour, so the line is drawn without links, and over it the same text,
+  laid out alike, invisible and with a `mudlet-link:` URL on each link not concealed or disabled
+  (`ConsoleRendering.linkLayer`): a tap on one comes to the console's `openURL`, which follows it, and VoiceOver reads
+  the links as links, with following each and each item of its menu as actions. A long press, or a right click, opens
+  the menus of the line's links, each under its title, then the line's own Copy line, Share and Search
+  (`ConsoleLineMenu`, which alone is the menu of a line whose links have none), and a pointer over the line shows
+  their tool tips. A SwiftUI `Text` does not say which character a point is on, so the menu and the tool tip are the
+  line's, where desktop's and Android's are the link's under the finger or pointer (`docs/divergences.md`).
+- The text is the "Text size" setting (`AppSetting.textSize`, the app's `AppEngine.settings`), scaled by Dynamic
+  Type; a two-finger pinch changes the setting, as Android's `pinchToZoom` does. `ConsoleMetrics` counts the columns
+  and rows of the monospaced font that fit, which the game is told with `setScreenSize` (NAWS) once they have held for
+  200 ms. Only the game on screen is told; keeping them for the next start (`StartSizes`) is not done yet.
 - The status `connection`, as `ConnectionWatch` follows it with the profile's "Reconnect automatically", gives the
   game's `ConnectionState`, which drives the banner under the title (`ConnectionBannerView`), as Android's
   `ConnectionBanner`: a drop shows "Connection to … lost." with Reconnect, or, with "Reconnect automatically", says

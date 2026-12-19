@@ -81,6 +81,11 @@ public struct ConsoleSpan: Sendable, Hashable {
         self.strikeOut = strikeOut
         self.overline = overline
     }
+
+    /// The colour of the span's overline, nil where it has none: its foreground as drawn, after reverse, a pulse,
+    /// concealing and any `ConsoleContrast.raised`, as desktop's drawCustomDecorations is given
+    /// paintGraphemeForeground's effectiveFgColor
+    public var overlineColor: ConsoleColor? { overline ? foreground : nil }
 }
 
 /// How the console draws a line's runs (Android's ui/AnsiText.kt), for the app to turn into attributed text

@@ -5,7 +5,7 @@ import Testing
 
 struct SelectedLinesTests {
     private func lines(_ texts: [(Int, String)]) -> [Mudlet.ConsoleLine] {
-        texts.map { Mudlet.ConsoleLine(id: $0.0, text: $0.1, runs: [], isPrompt: false, lineId: Int64($0.0)) }
+        texts.map { Mudlet.ConsoleLine(id: $0.0, text: $0.1, runs: [], isPrompt: false, lineId: Int64($0.0), time: 0) }
     }
 
     @Test func aDeletedLineIsLeftOutOfTheCopy() {
@@ -17,7 +17,7 @@ struct SelectedLinesTests {
 
     @Test func thePromptNotEndedIsTheLineAfterTheLastAdded() {
         let all = lines([(4, "one"), (5, "two")])
-        let tail = Mudlet.ConsoleLine(id: -1, text: "HP 10>", runs: [], isPrompt: true, lineId: 0)
+        let tail = Mudlet.ConsoleLine(id: -1, text: "HP 10>", runs: [], isPrompt: true, lineId: 0, time: 0)
         let shown = SelectedLines.shown(all, tail: tail, linesAdded: 7)
         #expect(shown.map(\.id) == [4, 5, 7])
         #expect(SelectedLines(shown, LineSelection(5, 7)).text == "two\nHP 10>")

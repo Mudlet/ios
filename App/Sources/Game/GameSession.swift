@@ -5,13 +5,14 @@ import Observation
 import SwiftUI
 import UIKit
 
-/// One line of the main console as the engine sent it.
+/// One line of the main console as the engine sent it, with the time it came, in milliseconds since the epoch.
 struct ConsoleLine: Identifiable, Hashable, Sendable {
     let id: Int
     var text: String
     var runs: [ColorRun]
     var isPrompt: Bool
     var lineId: Int64
+    var time: Int64
 }
 
 /// What one open profile shows, as the engine tells it through IFrontend; the game screen draws it. What the app
@@ -23,6 +24,8 @@ final class GameSession: IFrontend {
     let engine: any IEngine
     /// Where its unread lines, connection and calls for attention are counted for the switcher
     private weak var openGames: OpenGames?
+    /// What the engine last said of the links the main console shows
+    let links: MainConsoleLinks
     /// The game's newest lines, as many as `settings.screenLines` and up to `ScrollbackTrim.batch` more
     private(set) var lines: [ConsoleLine] = []
     /// How many lines the session has added, each one's `id` its place among them, which it keeps as older ones are
@@ -163,6 +166,7 @@ final class GameSession: IFrontend {
         repository = PackageRepositoryBrowser(
             profileFolder: ReportCollector.profilesFolder.appending(path: name, directoryHint: .isDirectory),
             downloads: downloads, packages: packages, fetch: repositoryFetch, decode: { UIImage(data: $0) })
+        links = MainConsoleLinks(engine: engine)
         playerExits = PlayerExits(
             roomInfo: { [engine] (room: Int) throws(EngineRefusal) -> RoomDetails in try engine.roomInfo(room) },
             onChange: { [weak self] in self?.roomExits = $0 })
@@ -236,6 +240,8 @@ final class GameSession: IFrontend {
         guard switchedTo, let state else { return nil }
         return String(localized: .gameState(name, state.words))
     }
+    /// Whether the main console shows each line's time before it, as the engine's status `timeStamps` says
+    var timeStampsShown: Bool { statuses["timeStamps"] == "true" }
 
     /// The connection as the player sees it, through Mudlet's own reconnecting and retrying
     var connectionState: ConnectionState {
@@ -274,10 +280,15 @@ final class GameSession: IFrontend {
 
     func line(_ text: String, runs: [ColorRun], isPrompt: Bool, time: Int64, lineId: Int64) {
         tailLine = nil
-        lines.append(ConsoleLine(id: linesAdded, text: text, runs: runs, isPrompt: isPrompt, lineId: lineId))
+        lines.append(
+            ConsoleLine(id: linesAdded, text: text, runs: runs, isPrompt: isPrompt, lineId: lineId, time: time))
         linesAdded += 1
         trimLines()
         onLine?(text)
+        // Now and then, as each look at the lines goes through all of them
+        if linesAdded.isMultiple(of: 64) {
+            links.prune(to: lines.map { ($0.text, $0.runs) })
+        }
         openGames?.line(name, text: text, isPrompt: isPrompt, lineId: lineId)
         speak(text, lineId: lineId)
     }
@@ -399,7 +410,9 @@ final class GameSession: IFrontend {
     }
 
     func tail(_ text: String, runs: [ColorRun], isPrompt: Bool, time: Int64) {
-        tailLine = text.isEmpty ? nil : ConsoleLine(id: -1, text: text, runs: runs, isPrompt: isPrompt, lineId: 0)
+        tailLine =
+            text.isEmpty
+            ? nil : ConsoleLine(id: -1, text: text, runs: runs, isPrompt: isPrompt, lineId: 0, time: time)
     }
 
     func cleared() {
@@ -490,7 +503,7 @@ final class GameSession: IFrontend {
         AccessibilityNotification.Announcement(spoken).post()
     }
 
-    func linksChanged(_ ids: [Int]) {}
+    func linksChanged(_ ids: [Int]) { links.linksChanged(ids) }
     func attention(_ ms: Int) {
         let asked = openGames?.game(name)?.attention ?? false
         openGames?.attention(name)

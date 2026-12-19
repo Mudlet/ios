@@ -78,6 +78,12 @@
                     NavigationStack { GameView(game: context.game, profile: context.engine.profiles.first) }
                         .environment(context.engine))
             },
+            "consoleStyles": { context in
+                AnyView(
+                    NavigationStack { GameView(game: context.game, profile: context.engine.profiles.first) }
+                        .environment(context.engine)
+                        .onAppear { playStyledLines(context.game) })
+            },
             "map": { context in
                 AnyView(NavigationStack { MapScreen(model: context.game.mapModel, takesFocus: true) })
             },
@@ -199,6 +205,19 @@
             return AnyView(
                 PackagesView(
                     game: context.game.name, manager: manager, repository: repository, downloads: downloads, tab: tab))
+        }
+
+        /// Overlined text, as SGR 53 starts it and 55 ends it, plain and reversed; once, as the screen can appear again
+        static func playStyledLines(_ game: GameSession) {
+            guard let fake = game.engine as? FakeEngine, !game.lines.contains(where: { $0.text.hasPrefix("Overlined") })
+            else { return }
+            fake.play([
+                .line(FakeText("Overlined", fg: 11, attributes: .overline).plus(", and not", fg: 7)),
+                .line(
+                    FakeText(
+                        "Overlined and reversed", fg: ColorRun.rgb(0xFFFF00), bg: ColorRun.rgb(0x000080),
+                        attributes: [.overline, .reverse])),
+            ])
         }
 
         /// Globals with a table in them, so the Variables screen has rows to audit: the fake engine has none of its own,
