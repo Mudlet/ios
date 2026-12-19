@@ -218,7 +218,8 @@ struct SelectedLines {
     static func shown(_ lines: [ConsoleLine], tail: ConsoleLine?, linesAdded: Int) -> [ConsoleLine] {
         guard let tail else { return lines }
         return lines + [
-            ConsoleLine(id: linesAdded, text: tail.text, runs: tail.runs, isPrompt: tail.isPrompt, lineId: 0)
+            ConsoleLine(
+                id: linesAdded, text: tail.text, runs: tail.runs, isPrompt: tail.isPrompt, lineId: 0, time: tail.time)
         ]
     }
 

@@ -131,6 +131,34 @@ struct GameSessionTests {
         #expect(game.banner == nil)
     }
 
+    @Test func timeStampsShowAsTheEngineSaysAndEachLineKeepsItsTime() throws {
+        let (engine, game) = try connectedGame()
+        let session = try #require((engine.control as? FakeEngineControl)?.session("Fake"))
+        session.now = { 1234 }
+        #expect(!game.timeStampsShown)
+        try session.setTimeStamps(true)
+        #expect(game.timeStampsShown)
+        game.engine.send("Ann")
+        #expect(game.lines.last?.time == 1234)
+        session.play(.tail("> "))
+        #expect(game.tailLine?.time == 1234)
+        try session.setTimeStamps(false)
+        #expect(!game.timeStampsShown)
+    }
+
+    @Test func aLinkIsAskedAboutAgainOnceTheEngineSaysItChangedAndFollowed() throws {
+        let (_, game) = try connectedGame()
+        game.engine.send("Ann")
+        game.engine.sendHidden("secret")
+        game.links.request(1)
+        #expect(game.links.info(1)?.tooltip == "Go north")
+        let changes = game.links.changes
+        game.linksChanged([1])
+        #expect(game.links.changes == changes + 1)
+        game.links.follow(2, item: 1)
+        #expect(game.lines.contains { $0.text == "The Square" })
+    }
+
     @Test func newTextIsAnnouncedOnceItStopsComing() async throws {
         let (_, game) = try connectedGame()
         var said: [String] = []
@@ -379,7 +407,9 @@ struct InputLineKeyTests {
 
 struct SearchedLinesTests {
     private func lines(_ lines: [(id: Int, text: String)]) -> [Mudlet.ConsoleLine] {
-        lines.map { Mudlet.ConsoleLine(id: $0.id, text: $0.text, runs: [], isPrompt: false, lineId: Int64($0.id + 1)) }
+        lines.map {
+            Mudlet.ConsoleLine(id: $0.id, text: $0.text, runs: [], isPrompt: false, lineId: Int64($0.id + 1), time: 0)
+        }
     }
 
     private func step(_ search: inout ConsoleSearch, _ lines: SearchedLines, up: Bool) {

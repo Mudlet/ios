@@ -1,0 +1,192 @@
+import MudletCore
+import SwiftUI
+
+/// The main console: the game's lines, then the line still being written, in their colours on the console's own
+/// background (`ConsoleColors.of` status `consoleColors`), each a `ConsoleLineView`. It follows the newest line until
+/// the player scrolls back; then a button counts the lines that came since and jumps to the newest (⌘↓), as does each
+/// of jumpRequests, which the input line's ⌘↓ makes. Each of searchSteps scrolls to the line searchFound.
+///
+/// The text is the "Text size" setting (`AppSetting.textSize`), scaled by Dynamic Type; a two-finger pinch changes
+/// the setting, as Android's `pinchToZoom` does. The engine is told the columns and rows that fit
+/// (`setScreenSize`, which a game that asks hears as NAWS) once they have held for a moment.
+struct ConsoleView: View {
+    let game: GameSession
+    @Binding var atBottom: Bool
+    var jumpRequests = 0
+    var searchFound: Int?
+    var searchSteps = 0
+    /// Where the movement pad is over the text, which the jump to the newest keeps clear of
+    var padOverText: PxRect?
+    /// Search, from a line's menu
+    var onSearch: () -> Void = {}
+
+    @Environment(AppEngine.self) private var appEngine
+    // A hundred, so the scale keeps its fraction
+    @ScaledMetric(relativeTo: .body) private var dynamicTypePercent: CGFloat = 100
+    @State private var unseen = 0
+    @State private var pinchFrom: Int?
+    @State private var consoleSize = CGSize.zero
+
+    private static let sidePadding: CGFloat = 16
+    // The keyboard and a pinch resize the console in many small steps: only where it comes to rest goes to the game
+    private static let screenSizeSettle = Duration.milliseconds(200)
+
+    var body: some View {
+        ScrollViewReader { proxy in
+            let blinkText = game.blinkText
+            ScrollView {
+                LazyVStack(alignment: .leading, spacing: 0) {
+                    ForEach(game.lines) { line in
+                        lineView(line, blinkText: blinkText)
+                            .id(line.id)
+                    }
+                    if let tail = game.tailLine {
+                        lineView(tail, blinkText: blinkText)
+                            .id(tail.id)
+                    }
+                }
+                .font(.system(size: points, design: .monospaced))
+                .textSelection(.enabled)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.horizontal, Self.sidePadding / 2)
+            }
+            // Behind the console and out to the screen's sides: the ShapeStyle background would run under the bars too,
+            // which keep the system's colours
+            .background { Color(colors.background).ignoresSafeArea(edges: .horizontal) }
+            .defaultScrollAnchor(.bottom)
+            .onScrollGeometryChange(for: Bool.self) { geometry in
+                // Text that fits the view is all at the bottom, wherever the offset puts it: on a short console the
+                // offset read as scrolled back, and Jump to newest showed over text all in view
+                geometry.contentSize.height <= geometry.visibleRect.height
+                    || geometry.visibleRect.maxY >= geometry.contentSize.height - 24
+            } action: { _, bottom in
+                atBottom = bottom
+                if bottom { unseen = 0 }
+            }
+            .onChange(of: jumpRequests) { jumpToNewest(proxy) }
+            .onChange(of: searchSteps) {
+                if let searchFound { proxy.scrollTo(searchFound, anchor: .center) }
+            }
+            .onGeometryChange(for: CGSize.self) {
+                $0.size
+            } action: {
+                consoleSize = $0
+            }
+            .task(id: screen) {
+                try? await Task.sleep(for: Self.screenSizeSettle)
+                guard !Task.isCancelled, let screen else { return }
+                game.engine.setScreenSize(columns: screen.columns, rows: screen.rows)
+            }
+            .simultaneousGesture(pinch)
+            .environment(
+                \.openURL,
+                OpenURLAction { url in
+                    MainActor.assumeIsolated {
+                        guard let link = ConsoleRendering.linkID(url) else { return .systemAction }
+                        game.links.follow(link, item: nil)
+                        return .handled
+                    }
+                }
+            )
+            // By the lines added, not those kept: once the oldest are dropped as new ones come, the count kept stays
+            .onChange(of: game.linesAdded) { old, new in
+                if atBottom {
+                    scrollToNewest(proxy)
+                } else {
+                    unseen += max(new - old, 0)
+                }
+            }
+            .overlay {
+                if !atBottom {
+                    JumpPlace(clearOf: padOverText) {
+                        Button {
+                            jumpToNewest(proxy)
+                        } label: {
+                            Label {
+                                unseen > 0 ? Text(.gameJumpToNewestCount(unseen)) : Text(.gameJumpToNewest)
+                            } icon: {
+                                Image(systemName: "arrow.down")
+                            }
+                        }
+                        .buttonStyle(SeeThroughButtonStyle())
+                        .keyboardShortcut(.downArrow, modifiers: .command)
+                    }
+                }
+            }
+        }
+    }
+
+    private func lineView(_ line: ConsoleLine, blinkText: Bool) -> some View {
+        ConsoleLineView(
+            line: line, colors: colors, links: game.links, timeStamps: game.timeStampsShown, blinkText: blinkText,
+            onSearch: onSearch)
+    }
+
+    /// The console's own colours, where a run sets none; the screen around it keeps the system's, as on Android
+    private var colors: ConsoleColors {
+        ConsoleColors.of(game.statuses["consoleColors"])
+    }
+
+    /// The text's size in points: the setting's, at the default Dynamic Type size, scaled by the player's
+    private var points: CGFloat {
+        CGFloat(appEngine.settings[AppSetting.textSize]) * dynamicTypePercent / 100
+    }
+
+    /// The columns and rows that fit; nil before the console is laid out
+    private var screen: StartSizes.Screen? {
+        ConsoleMetrics.fit(consoleSize, sidePadding: Self.sidePadding, cell: ConsoleMetrics.cell(points: points))
+    }
+
+    private var pinch: some Gesture {
+        MagnifyGesture()
+            .onChanged { value in
+                let from = pinchFrom ?? appEngine.settings[AppSetting.textSize]
+                pinchFrom = from
+                appEngine.settings[AppSetting.textSize] = ConsoleMetrics.pinched(
+                    from: from, magnification: value.magnification)
+            }
+            .onEnded { _ in pinchFrom = nil }
+    }
+
+    private func jumpToNewest(_ proxy: ScrollViewProxy) {
+        scrollToNewest(proxy)
+        unseen = 0
+    }
+
+    private func scrollToNewest(_ proxy: ScrollViewProxy) {
+        if let last = game.tailLine?.id ?? game.lines.last?.id {
+            proxy.scrollTo(last, anchor: .bottom)
+        }
+    }
+}
+
+/// The jump to the newest line, jump, where `JumpSpot` puts it in the console: its bottom end corner, or clear of the
+/// movement pad over the text, clearOf, in the console's space from its left
+private struct JumpPlace<Jump: View>: View {
+    let clearOf: PxRect?
+    @ViewBuilder let jump: Jump
+
+    @Environment(\.layoutDirection) private var direction
+    @State private var size = CGSize.zero
+
+    private let margin = 16
+
+    var body: some View {
+        GeometryReader { geometry in
+            let spot = JumpSpot.jumpSpot(
+                area: Size(width: Int(geometry.size.width), height: Int(geometry.size.height)),
+                jump: Size(width: Int(size.width.rounded(.up)), height: Int(size.height.rounded(.up))), margin: margin,
+                ltr: direction == .leftToRight, clearOf: clearOf)
+            jump
+                .environment(\.layoutDirection, direction)
+                .onGeometryChange(for: CGSize.self) {
+                    $0.size
+                } action: {
+                    size = $0
+                }
+                .offset(x: Double(spot.x), y: Double(spot.y))
+        }
+        // The spot is from the console's left, as the pad's place is, in a language written from the right too
+        .environment(\.layoutDirection, .leftToRight)
+    }
+}

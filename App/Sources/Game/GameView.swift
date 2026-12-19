@@ -1,9 +1,8 @@
 import MudletCore
 import SwiftUI
 
-/// The game screen: the title with the connection's state, which switches games, the banner after a drop, the main
-/// console's text in its colours, which follows the newest line until the player scrolls back, with Jump to newest, and
-/// the input line with its history. VoiceOver says new text as it comes.
+/// The game screen: the title with the connection's state, which switches games, the banner after a drop, the search
+/// bar, the main console (`ConsoleView`), and the input line with its history. VoiceOver says new text as it comes.
 struct GameView: View {
     let game: GameSession
     let profile: Profile?
@@ -22,7 +21,6 @@ struct GameView: View {
     @State private var selectingLines = false
     /// The connection state VoiceOver last heard of, so it hears a change of state and not each status
     @State private var heardConnection: ConnectionState?
-    @State private var unseen = 0
     // ⌘↓ on the input line, which is outside the console's ScrollViewReader: each one scrolls to the newest
     @State private var jumpRequests = 0
     @State private var padFitsOverText = true
@@ -464,74 +462,9 @@ struct GameView: View {
     }
 
     private var console: some View {
-        let blinkText = game.blinkText
-        return ScrollViewReader { proxy in
-            ScrollView {
-                LazyVStack(alignment: .leading, spacing: 0) {
-                    ForEach(game.lines) { line in
-                        ConsoleLineText(
-                            text: line.text.isEmpty ? " " : line.text, runs: line.runs, colors: colors,
-                            blinkText: blinkText
-                        )
-                        .consoleLineMenu(line.text, onSearch: openSearch)
-                        .id(line.id)
-                        .accessibilityIdentifier(AccessibilityIDs.consoleLine)
-                        .accessibilityHidden(line.text.trimmingCharacters(in: .whitespaces).isEmpty)
-                    }
-                    if let tail = game.tailLine {
-                        ConsoleLineText(text: tail.text, runs: tail.runs, colors: colors, blinkText: blinkText)
-                            .consoleLineMenu(tail.text, onSearch: openSearch)
-                            .id(tail.id)
-                            .accessibilityIdentifier(AccessibilityIDs.consoleLine)
-                    }
-                }
-                .font(.system(.body, design: .monospaced))
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(.horizontal)
-            }
-            // Behind the console and out to the screen's sides: the ShapeStyle background would run under the bars too,
-            // which keep the system's colours
-            .background { Color(colors.background).ignoresSafeArea(edges: .horizontal) }
-            .defaultScrollAnchor(.bottom)
-            .onScrollGeometryChange(for: Bool.self) { geometry in
-                // Text that fits the view is all at the bottom, wherever the offset puts it: on a short console the
-                // offset read as scrolled back, and Jump to newest showed over text all in view
-                geometry.contentSize.height <= geometry.visibleRect.height
-                    || geometry.visibleRect.maxY >= geometry.contentSize.height - 24
-            } action: { _, bottom in
-                atBottom = bottom
-                if bottom { unseen = 0 }
-            }
-            .onChange(of: jumpRequests) { jumpToNewest(proxy) }
-            .onChange(of: searchSteps) {
-                if let searchFound { proxy.scrollTo(searchFound, anchor: .center) }
-            }
-            // By the lines added, not those kept: once the oldest are dropped as new ones come, the count kept stays
-            .onChange(of: game.linesAdded) { old, new in
-                if atBottom {
-                    scrollToNewest(proxy)
-                } else {
-                    unseen += max(new - old, 0)
-                }
-            }
-            .overlay {
-                if !atBottom {
-                    JumpPlace(clearOf: padOverText) {
-                        Button {
-                            jumpToNewest(proxy)
-                        } label: {
-                            Label {
-                                unseen > 0 ? Text(.gameJumpToNewestCount(unseen)) : Text(.gameJumpToNewest)
-                            } icon: {
-                                Image(systemName: "arrow.down")
-                            }
-                        }
-                        .buttonStyle(SeeThroughButtonStyle())
-                        .keyboardShortcut(.downArrow, modifiers: .command)
-                    }
-                }
-            }
-        }
+        ConsoleView(
+            game: game, atBottom: $atBottom, jumpRequests: jumpRequests, searchFound: searchFound,
+            searchSteps: searchSteps, padOverText: padOverText, onSearch: openSearch)
     }
 
     /// The console's own colours, where a run sets none; the screen around it keeps the system's, as on Android
@@ -544,17 +477,6 @@ struct GameView: View {
             try game.answerSecureOffer(accept)
         } catch {
             refusal = String(describing: error)
-        }
-    }
-
-    private func jumpToNewest(_ proxy: ScrollViewProxy) {
-        scrollToNewest(proxy)
-        unseen = 0
-    }
-
-    private func scrollToNewest(_ proxy: ScrollViewProxy) {
-        if let last = game.tailLine?.id ?? game.lines.last?.id {
-            proxy.scrollTo(last, anchor: .bottom)
         }
     }
 
@@ -661,36 +583,5 @@ struct FilledButtonStyle: SwiftUI.ButtonStyle {
             .background(Color.accentColor, in: Capsule())
             .opacity(configuration.isPressed ? 0.7 : 1)
             .contentShape(Capsule())
-    }
-}
-
-/// The jump to the newest line, jump, where `JumpSpot` puts it in the console: its bottom end corner, or clear of the
-/// movement pad over the text, clearOf, in the console's space from its left
-private struct JumpPlace<Jump: View>: View {
-    let clearOf: PxRect?
-    @ViewBuilder let jump: Jump
-
-    @Environment(\.layoutDirection) private var direction
-    @State private var size = CGSize.zero
-
-    private let margin = 16
-
-    var body: some View {
-        GeometryReader { geometry in
-            let spot = JumpSpot.jumpSpot(
-                area: Size(width: Int(geometry.size.width), height: Int(geometry.size.height)),
-                jump: Size(width: Int(size.width.rounded(.up)), height: Int(size.height.rounded(.up))), margin: margin,
-                ltr: direction == .leftToRight, clearOf: clearOf)
-            jump
-                .environment(\.layoutDirection, direction)
-                .onGeometryChange(for: CGSize.self) {
-                    $0.size
-                } action: {
-                    size = $0
-                }
-                .offset(x: Double(spot.x), y: Double(spot.y))
-        }
-        // The spot is from the console's left, as the pad's place is, in a language written from the right too
-        .environment(\.layoutDirection, .leftToRight)
     }
 }
