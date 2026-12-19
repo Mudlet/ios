@@ -1354,10 +1354,7 @@ again after `GameTourShown.takeAgain()`. Only the notices gallery wears it so fa
 tour`): the game screen is to take it and mark its controls, and Help and about to have Take a UI tour call
 `takeAgain()`, as Android's does; until then the last step's pointer to that button names one still to come.
 
-Two notices about a game's connection (`App/Sources/Notices/ConnectionNotices.swift`): the game's offer of its secure
-port, which the game screen shows with `.secureOffer(_:answer:)` over the profile's `SecureOffer` (kept from
-`IFrontend.secureOffer`, answered through `IEngine.answerSecureOffer`), as desktop Mudlet asks it, with Not now for
-putting it off; and that a changed setting waits for the next connection, which a settings screen shows with
-`.nextConnectionNotice(_:)` over its games' `ProfileSettings`. Each says what it must in a toast (`.toastNotice`): a
-message at the bottom that VoiceOver reads, with Close, gone after eight seconds. Their UI tests use
-`-noticesGallery connection`.
+That a changed setting waits for the next connection (`App/Sources/Notices/ConnectionNotices.swift`), as Android's
+`SettingsNotices`, is shown by a settings screen with `.nextConnectionNotice(_:)` over its games' `ProfileSettings`, in
+a toast (`.toastNotice`): a message at the bottom that VoiceOver reads, with Close, gone after eight seconds. Its UI
+tests use `-noticesGallery connection`.

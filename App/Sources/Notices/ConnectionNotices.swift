@@ -43,51 +43,6 @@ extension View {
     }
 }
 
-/// The game's offer of its secure port, as desktop Mudlet asks it and Android's game screen does: Connect securely,
-/// No (which stops the offer for good) or Not now. An answer the engine does not take is said in a toast.
-struct SecureOfferAlert: ViewModifier {
-    let offer: SecureOffer
-    let answer: (Bool) throws(EngineRefusal) -> Void
-
-    @State private var refused: String?
-
-    func body(content: Content) -> some View {
-        content
-            .alert(Text(.secureOfferTitle), isPresented: asking) {
-                Button {
-                    offer.answer(true, engine: answer)
-                } label: {
-                    Text(.secureOfferAccept)
-                }
-                Button {
-                    offer.answer(false, engine: answer)
-                } label: {
-                    Text(.secureOfferDecline)
-                }
-                Button(role: .cancel) {
-                    offer.putOffNow()
-                } label: {
-                    Text(.secureOfferNotNow)
-                }
-            } message: {
-                Text(.secureOfferText)
-            }
-            .onChange(of: offer.refusal) { _, reason in
-                guard let reason else { return }
-                refused = String(localized: .secureOfferRefused(reason))
-                offer.refusalShown()
-            }
-            .toastNotice($refused)
-    }
-
-    private var asking: Binding<Bool> {
-        Binding(
-            get: { offer.asking && offer.refusal == nil },
-            // Each button answers for itself; this only follows the alert as it goes
-            set: { _ in })
-    }
-}
-
 /// What waits for a game's next connection: `ProfileSettings`, whose change of a setting Mudlet reads only as the
 /// game connects is said in `nextConnectionNotice`
 @MainActor
@@ -119,11 +74,6 @@ struct NextConnectionNotice: ViewModifier {
 }
 
 extension View {
-    /// The game's offer of its secure port while it makes one, answered through answer (IEngine.answerSecureOffer).
-    func secureOffer(_ offer: SecureOffer, answer: @escaping (Bool) throws(EngineRefusal) -> Void) -> some View {
-        modifier(SecureOfferAlert(offer: offer, answer: answer))
-    }
-
     /// On a settings screen, that a change in one of games, connected, waits for its next connection.
     func nextConnectionNotice(_ games: [any AwaitsConnection]) -> some View {
         modifier(NextConnectionNotice(games: games))

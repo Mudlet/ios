@@ -13099,30 +13099,6 @@
         }
       }
     },
-    "secureOfferNotNow" : {
-      "comment" : "The secure-port question's button that closes it without an answer, to be asked again when the game next offers its secure port",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Not now"
-          }
-        }
-      }
-    },
-    "secureOfferRefused" : {
-      "comment" : "Shown when the answer to the secure-port question was not taken; the value is why, as Mudlet says it, in English",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Not answered: %@"
-          }
-        }
-      }
-    },
     "secureOfferText" : {
       "comment" : "The question asked when the game says it has a secure port, as desktop Mudlet asks it",
       "extractionState" : "manual",
