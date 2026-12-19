@@ -95,7 +95,7 @@ final class LaunchNoticesUITests: XCTestCase {
         screenshot.lifetime = .keepAlways
         add(screenshot)
         // The alert alone: the first screen behind it has tests of its own
-        try app.performAccessibilityAudit { issue in
+        try app.performAccessibilityAuditByType { issue in
             let inAlert = issue.element.map { element in
                 app.alerts.firstMatch.frame.contains(CGPoint(x: element.frame.midX, y: element.frame.midY))
             }

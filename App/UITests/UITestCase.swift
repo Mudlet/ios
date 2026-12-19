@@ -68,8 +68,10 @@ class UITestCase: XCTestCase {
     /// Swipes the list up until the element is on screen, as a long list makes its rows only as they come into view
     @MainActor
     func scrollTo(_ element: XCUIElement, in app: XCUIApplication) {
-        for _ in 0..<20 where !(element.exists && element.isHittable) {
+        var swipes = 0
+        while swipes < 20 && !(element.exists && element.isHittable) {
             app.swipeUp()
+            swipes += 1
         }
     }
 
@@ -111,7 +113,7 @@ class UITestCase: XCTestCase {
         func partlyScrolledOut(_ element: XCUIElement) -> Bool {
             lists.contains { $0.intersects(element.frame) && !$0.contains(element.frame) }
         }
-        try app.performAccessibilityAudit { issue in
+        try app.performAccessibilityAuditByType { issue in
             let ignored: Bool
             if let element = issue.element {
                 switch issue.auditType {
@@ -180,5 +182,23 @@ class UITestCase: XCTestCase {
         XCTAssertTrue(button.waitForExistence(timeout: 30))
         screenshot(app, named: name)
         try audit(app)
+    }
+}
+
+extension XCUIApplication {
+    /// The audit types, each audited on its own
+    static let auditTypes: [XCUIAccessibilityAuditType] = [
+        .contrast, .elementDetection, .hitRegion, .sufficientElementDescription, .dynamicType, .textClipped, .trait,
+    ]
+
+    /// The whole accessibility audit, one type at a time: XCTest gives each audit about 15 seconds, which a whole
+    /// audit of a sheet outruns on CI's Intel simulator ("Audit failed to complete in time"), and each type alone does
+    /// not. Any type XCTest adds to `.all` is audited last, with the others left out.
+    @MainActor
+    func performAccessibilityAuditByType(_ handler: ((XCUIAccessibilityAuditIssue) throws -> Bool)? = nil) throws {
+        let rest = XCUIAccessibilityAuditType.all.subtracting(XCUIAccessibilityAuditType(Self.auditTypes))
+        for type in Self.auditTypes + (rest.isEmpty ? [] : [rest]) {
+            try performAccessibilityAudit(for: type, handler)
+        }
     }
 }

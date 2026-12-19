@@ -63,6 +63,9 @@ final class AppearanceUITests: XCTestCase {
         tap(app, row: "Foreground")
         let field = app.textFields.firstMatch
         XCTAssertTrue(field.waitForExistence(timeout: 10))
+        // Below the sheet's fold on an iPhone, where the tap at its end below would land on nothing: an element's own
+        // tap scrolls it into view first, and a swipe would drag the colour field above it
+        field.tap()
         // A tap at the field's trailing end puts the caret after "#c0c0c0", which seven deletes then clear
         field.coordinate(withNormalizedOffset: CGVector(dx: 0.98, dy: 0.5)).tap()
         field.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: 7) + "#12")
@@ -112,16 +115,27 @@ final class AppearanceUITests: XCTestCase {
     // A page's link is read with its summary, and a row's button with its value, so each is found by how it starts
     @MainActor
     private func open(_ app: XCUIApplication, page: String) {
-        let link = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", page)).firstMatch
-        XCTAssertTrue(link.waitForExistence(timeout: 10))
-        link.tap()
+        tap(app, row: page)
     }
 
+    // A list makes its rows only as they scroll into view, and at the largest text size most are below the fold
     @MainActor
     private func tap(_ app: XCUIApplication, row: String) {
         let button = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", row)).firstMatch
-        XCTAssertTrue(button.waitForExistence(timeout: 10))
+        _ = button.waitForExistence(timeout: 5)
+        scrollTo(button, in: app)
+        XCTAssertTrue(button.exists, "no row \(row)")
         button.tap()
+    }
+
+    /// Swipes up until the element is on screen
+    @MainActor
+    private func scrollTo(_ element: XCUIElement, in app: XCUIApplication) {
+        var swipes = 0
+        while swipes < 10 && !(element.exists && element.isHittable) {
+            app.swipeUp()
+            swipes += 1
+        }
     }
 
     @MainActor
@@ -132,7 +146,7 @@ final class AppearanceUITests: XCTestCase {
         add(screenshot)
         // As the first screen's: a navigation bar's text is UIKit's, which caps its size
         let bars = app.navigationBars.allElementsBoundByIndex.map(\.frame)
-        try app.performAccessibilityAudit { issue in
+        try app.performAccessibilityAuditByType { issue in
             var ignored = false
             if let element = issue.element {
                 let inABar = bars.contains { $0.contains(CGPoint(x: element.frame.midX, y: element.frame.midY)) }

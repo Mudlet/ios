@@ -10,7 +10,7 @@ extension UITestCase {
         let keyboard = app.keyboards.firstMatch
         let keyboardFrame = keyboard.exists ? keyboard.frame.insetBy(dx: 0, dy: -60) : .null
         let searchFields = app.searchFields.allElementsBoundByIndex.map(\.frame)
-        try app.performAccessibilityAudit { issue in
+        try app.performAccessibilityAuditByType { issue in
             let element = issue.element
             let ignored =
                 element == nil
