@@ -111,6 +111,24 @@ final class InputUITests: UITestCase {
         XCTAssertTrue(app.staticTexts["No completion"].waitForExistence(timeout: 5))
     }
 
+    /// Command-E while the history sheet is up cannot show the script library over it; the title bar's button shows it
+    /// once the sheet has gone
+    @MainActor
+    func testTheScriptsButtonWorksAfterCommandEWasPressedOverTheHistory() throws {
+        let app = openGame()
+        logIn(app)
+        send(app, "look")
+        app.buttons["History"].tap()
+        XCTAssertTrue(app.buttons["look"].firstMatch.waitForExistence(timeout: 10))
+        app.typeKey("e", modifierFlags: .command)
+        app.typeKey(.escape, modifierFlags: [])
+        let scripts = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Scripts of")).firstMatch
+        XCTAssertTrue(scripts.waitForExistence(timeout: 10))
+        let triggers = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Triggers")).firstMatch
+        if !triggers.exists { scripts.tap() }
+        XCTAssertTrue(triggers.waitForExistence(timeout: 10), "the library, from the key or the button")
+    }
+
     @MainActor
     func testAPickedCommandGoesOnTheLineAndAPinnedOneIsAButton() throws {
         let app = openGame()

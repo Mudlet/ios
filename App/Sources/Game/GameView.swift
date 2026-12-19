@@ -142,7 +142,7 @@ struct GameView: View {
             // Before the map's button, as Android's title bar has it
             ToolbarItem(placement: .primaryAction) {
                 Button {
-                    scriptsShown = true
+                    openScripts()
                 } label: {
                     Label {
                         Text(.scriptsOpen(game.name))
@@ -314,7 +314,7 @@ struct GameView: View {
                         searchFocusRequests += 1
                     },
                     games: engine.openGames.names, showGames: navigation.showGames, switchTo: { switchTo($0) },
-                    openScripts: { scriptsShown = true })
+                    openScripts: { openScripts() })
         )
         // The whole screen, as Android's: the Lua field wants the room, and the library has a Done of its own
         .fullScreenCover(isPresented: $scriptsShown) {
@@ -322,8 +322,10 @@ struct GameView: View {
         }
         .sheet(isPresented: $extrasShown) { GameExtrasSheet(game: game) }
         .aboutScreen(isPresented: $aboutShown, engine: engine)
-        // Not nil while covered, which would leave the key to the profile list's, whose About cannot show over this
-        .focusedSceneValue(\.openAbout, presenting ? {} : { aboutShown = true })
+        // Not nil while covered, which would leave the key to the profile list's, whose About cannot show over this:
+        // blocked instead, so the menu's item is disabled
+        .focusedSceneValue(\.openAbout, { aboutShown = true })
+        .focusedSceneValue(\.aboutBlocked, presenting)
         .sheet(isPresented: $selectingLines) { SelectLinesSheet(game: game) }
         .onDisappear { game.setAnnouncer(nil, screen: screen) }
         .alert(
@@ -380,6 +382,17 @@ struct GameView: View {
         )
         .onChange(of: settingsShown) { if !settingsShown { settingsOpening = nil } }
         .refusalAlert($refusal)
+    }
+
+    /// Asked for while something this screen cannot see is presented over it (the history sheet, a pad or map
+    /// dialog), the cover is not shown and its flag stays set: set again on a later turn, so the next ask shows it
+    private func openScripts() {
+        guard scriptsShown else {
+            scriptsShown = true
+            return
+        }
+        scriptsShown = false
+        Task { scriptsShown = true }
     }
 
     private var presenting: Bool {
