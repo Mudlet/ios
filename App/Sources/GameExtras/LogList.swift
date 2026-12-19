@@ -1,10 +1,11 @@
 import MudletCore
 import QuickLook
 import SwiftUI
+import os
 
 /// The profile's logs, newest first, with the date each was last written and its size; the ten newest until "Show
 /// all". Each opens in a preview or goes to the share sheet, from a copy made at the tap, as the game may still be
-/// writing the log. VoiceOver reads each button with the log's name.
+/// writing the log; a copy that fails is told in an alert. VoiceOver reads each button with the log's name.
 struct LogList: View {
     let folder: URL
 
@@ -12,9 +13,11 @@ struct LogList: View {
     @State private var showAll = false
     @State private var previewed: URL?
     @State private var shared: URL?
+    @State private var copyFailed = false
     @Environment(\.dynamicTypeSize) private var typeSize
 
     private static let shown = 10
+    private static let log = Logger(subsystem: "org.mudlet.mudlet", category: "LogList")
 
     var body: some View {
         Section {
@@ -61,6 +64,13 @@ struct LogList: View {
         .sheet(isPresented: Binding(get: { shared != nil }, set: { if !$0 { shared = nil } })) {
             if let shared { ShareSheet(url: shared) }
         }
+        .alert(Text(.logsCopyFailed), isPresented: $copyFailed) {
+            Button(role: .cancel) {
+                copyFailed = false
+            } label: {
+                Text(.gameOk)
+            }
+        }
     }
 
     @ViewBuilder private func logButtons(_ log: LogFile) -> some View {
@@ -86,7 +96,13 @@ struct LogList: View {
 
     private func copy(_ log: LogFile) -> URL? {
         let into = URL.cachesDirectory.appending(path: "logs", directoryHint: .isDirectory)
-        return try? LogFiles.copy(from: folder, name: log.name, into: into)
+        do {
+            return try LogFiles.copy(from: folder, name: log.name, into: into)
+        } catch {
+            Self.log.error("Copying a log failed: \(error.localizedDescription, privacy: .private)")
+            copyFailed = true
+            return nil
+        }
     }
 }
 

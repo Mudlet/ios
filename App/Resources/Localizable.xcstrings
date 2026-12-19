@@ -3763,6 +3763,18 @@
         }
       }
     },
+    "logsCopyFailed" : {
+      "comment" : "Alert when a log the player tapped to open or share could not be copied to do it",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The log could not be read"
+          }
+        }
+      }
+    },
     "logsDetails" : {
       "comment" : "Under a log's name in the game's logs: %1$@ is when the game last wrote it, a date and time, %2$@ its size, as 12 KB",
       "extractionState" : "manual",
