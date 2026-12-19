@@ -21,7 +21,7 @@ struct ProfileEditor: View {
         self.engine = engine
         original = profile
         _profile = State(initialValue: profile ?? Profile())
-        _portText = State(initialValue: String((profile ?? Profile()).port))
+        _portText = State(initialValue: (profile ?? Profile()).port.formatted(Self.portFormat))
     }
 
     private var nameProblem: String {
@@ -32,9 +32,16 @@ struct ProfileEditor: View {
     private var saveProblem: String? {
         if !nameProblem.isEmpty { return nameProblem }
         if profile.host.trimmingCharacters(in: .whitespaces).isEmpty { return String(localized: .editorHostNeeded) }
-        if !(1...65535).contains(profile.port) { return String(localized: .editorPortRange) }
+        if !(1...65535).contains(typedPort) { return String(localized: .editorPortRange) }
         return nil
     }
+
+    /// The port as typed, in the digits of the player's region as the field shows them; 0 for no port
+    private var typedPort: Int {
+        (try? Self.portFormat.parseStrategy.parse(portText.trimmingCharacters(in: .whitespaces))) ?? 0
+    }
+
+    private static let portFormat = IntegerFormatStyle<Int>().grouping(.never)
 
     private var canSave: Bool { saveProblem == nil }
 
@@ -71,8 +78,8 @@ struct ProfileEditor: View {
                         Text(.editorHost)
                     }
                     LabeledContent {
-                        // As text, read into the port as it is typed: a number field writes its value back only as
-                        // the edit commits, which a Return in it need not wait for
+                        // As text, read as the port wherever it is needed: a number field writes its value back only
+                        // as the edit commits, which a Return in it need not wait for
                         TextField(text: $portText) { Text(.editorPort) }
                             .keyboardType(.numberPad)
                     } label: {
@@ -166,7 +173,6 @@ struct ProfileEditor: View {
                     save()
                 }
             }
-            .onChange(of: portText) { profile.port = Int(portText.trimmingCharacters(in: .whitespaces)) ?? 0 }
             .refusalAlert($refusal)
             .confirmationDialog(
                 Text(.profileDeleteQuestion(profile.name)), isPresented: $askingDelete, titleVisibility: .visible
@@ -184,6 +190,7 @@ struct ProfileEditor: View {
 
     private func save() {
         var saved = profile
+        saved.port = typedPort
         saved.host = saved.host.trimmingCharacters(in: .whitespaces)
         do {
             try engine.save(saved, password: password, forgetPassword: forgetPassword && password.isEmpty)
