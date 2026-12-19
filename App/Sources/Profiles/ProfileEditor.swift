@@ -150,14 +150,16 @@ struct ProfileEditor: View {
                     .keyboardShortcut("s", modifiers: .command)
                 }
             }
-            // Return in a field saves, as Save would
+            // Return in a field saves, as Save would, or says why it cannot: the footer is read only when swiped to,
+            // and said as the player types it would cut into each letter's echo. A turn later, as the port's field
+            // writes its number back only as the same Return commits it
             .onSubmit {
-                if canSave { save() }
-            }
-            // VoiceOver says a new problem as it comes, as a footer is read only when swiped to
-            .onChange(of: shownProblem) { _, problem in
-                if let problem {
-                    AccessibilityNotification.Announcement(problem).post()
+                Task {
+                    if let saveProblem {
+                        AccessibilityNotification.Announcement(saveProblem).post()
+                    } else {
+                        save()
+                    }
                 }
             }
             .refusalAlert($refusal)
