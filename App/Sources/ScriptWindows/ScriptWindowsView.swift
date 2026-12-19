@@ -91,10 +91,16 @@ struct WindowContentView: View {
     }
 }
 
-/// A docked user window's title row, with its close button
+/// A docked user window's title row, with its close button. The title is cut to one line, as the row's height is the
+/// layout's, so at the largest text sizes a long press shows it whole. VoiceOver moves to the title each time
+/// `focusOn` is a window not focused before, as the pane gives it, and not when a script renames the window
 struct DockHeaderView: View {
     let title: String
+    var focusOn: WindowKey?
     let close: () -> Void
+    /// The window whose title has VoiceOver's focus: a value, not a flag, so each new window moves it, where setting a
+    /// flag already true would not
+    @AccessibilityFocusState private var focusedOn: WindowKey?
 
     var body: some View {
         HStack {
@@ -102,14 +108,34 @@ struct DockHeaderView: View {
                 .font(.subheadline.bold())
                 .lineLimit(1)
                 .accessibilityAddTraits(.isHeader)
+                .accessibilityShowsLargeContentViewer()
+                // A header given nothing to focus matches no window, so a focus of nil never lands on it
+                .accessibilityFocused($focusedOn, equals: focusOn ?? WindowKey("", ""))
             Spacer()
             Button(action: close) {
+                // As wide as a touch, but only as high as the layout's row: taller, it would take the taps of the
+                // window under the header
                 Image(systemName: "xmark")
+                    .frame(minWidth: 44, maxHeight: .infinity)
+                    .contentShape(.rect)
                     .accessibilityLabel(Text(.windowsClose(title)))
+            }
+            .accessibilityShowsLargeContentViewer {
+                Label {
+                    Text(.windowsClose(title))
+                } icon: {
+                    Image(systemName: "xmark")
+                }
             }
         }
         .padding(.horizontal, 8)
         .background(.bar)
+        .task(id: focusOn) {
+            guard focusOn != nil else { return }
+            // Set as the view appears, the focus can come before VoiceOver has the title in its tree, and be lost
+            guard (try? await Task.sleep(for: .milliseconds(150))) != nil else { return }
+            focusedOn = focusOn
+        }
     }
 }
 
@@ -126,10 +152,16 @@ struct FrameTabsView: View {
                     Button {
                         session.selectFrameTab(page)
                     } label: {
+                        let selected = index == strip.tabs.current
+                        // The tab in front is marked by more than its colour: bold, and a bar under it
                         Text(verbatim: title)
+                            .fontWeight(selected ? .bold : .regular)
                             .padding(.horizontal, 12)
                             .frame(maxHeight: .infinity)
-                            .background(index == strip.tabs.current ? Color.accentColor.opacity(0.25) : .clear)
+                            .background(selected ? Color.accentColor.opacity(0.25) : .clear)
+                            .overlay(alignment: .bottom) {
+                                if selected { Rectangle().fill(Color.accentColor).frame(height: 3) }
+                            }
                     }
                     .accessibilityAddTraits(index == strip.tabs.current ? .isSelected : [])
                 }
@@ -139,7 +171,9 @@ struct FrameTabsView: View {
     }
 }
 
-/// The page the window switcher opened, in a pane over the console, under a header with its name and a close button
+/// The page the window switcher opened, in a pane over the console, under a header with its name and a close button.
+/// It is modal to VoiceOver, which moves to its title as it opens. Escape does not close it: a game's key binding on
+/// Escape goes on reaching the engine, as on the desktop, where docked windows take no key
 struct PaneView: View {
     let session: ScriptWindowsSession
     let layout: WindowLayout
@@ -153,7 +187,7 @@ struct PaneView: View {
             } ?? ""
         ZStack(alignment: .topLeading) {
             Rectangle().fill(.background).placed(pane)
-            DockHeaderView(title: title, close: close)
+            DockHeaderView(title: title, focusOn: layout.paneWindows.first?.window.key, close: close)
                 .placed(
                     LayoutRect(pane.x, pane.y, pane.w, max((layout.paneWindows.first?.rect.y ?? pane.y) - pane.y, 0)))
             ForEach(DrawnWindow.of(layout.paneWindows), id: \.placed.window.key) { drawn in
