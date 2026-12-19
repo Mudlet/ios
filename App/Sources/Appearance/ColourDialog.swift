@@ -1,0 +1,417 @@
+import MudletCore
+import SwiftUI
+
+/// Android's colour dialog (`ui/settings/ColourDialog.kt`): the colour beside what it is seen with and the contrast
+/// between them; colours to tap, with Mudlet's default among them; a saturation and brightness square and a hue bar to
+/// pick any other by touch; the colour as "#rrggbb" to type; and, folded, a slider each for red, green and blue.
+/// `onPick` takes it as OK is pressed.
+struct ColourDialog: View {
+    let title: Text
+    let mudlets: Int
+    let preview: ColourPreview
+    /// The colour of `preview.other`.
+    let otherRgb: Int
+    let onPick: (Int) -> Void
+
+    @Environment(\.dismiss) private var dismiss
+    @State private var rgb: Int
+    // Kept apart from rgb, which loses a grey's hue and black's saturation
+    @State private var hsb: Hsb
+    // What is typed, kept apart from rgb while it is not yet a whole colour
+    @State private var typed: String
+    @State private var fineTuning = false
+
+    init(
+        title: Text, initial: Int, mudlets: Int, preview: ColourPreview, otherRgb: Int,
+        onPick: @escaping (Int) -> Void
+    ) {
+        self.title = title
+        self.mudlets = mudlets
+        self.preview = preview
+        self.otherRgb = otherRgb
+        self.onPick = onPick
+        _rgb = State(initialValue: initial)
+        _hsb = State(initialValue: Hsb.of(initial))
+        _typed = State(initialValue: colourName(initial))
+    }
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                Section {
+                    PreviewRow(rgb: rgb, preview: preview, otherRgb: otherRgb)
+                }
+                Section {
+                    QuickPicks(rgb: rgb, mudlets: mudlets, onPick: take)
+                } header: {
+                    Text(.colourDialogQuickPicks).accessibilityAddTraits(.isHeader)
+                }
+                Section {
+                    SaturationBrightness(hsb: hsb, onChange: takeHsb)
+                    HueBar(hsb: hsb) { takeHsb(Hsb(hue: $0, saturation: hsb.saturation, brightness: hsb.brightness)) }
+                    typedName
+                } header: {
+                    Text(.colourDialogCustom).accessibilityAddTraits(.isHeader)
+                } footer: {
+                    Text(.colourDialogNameHint)
+                }
+                Section {
+                    DisclosureGroup(isExpanded: $fineTuning) {
+                        ForEach(Channel.allCases) { channel in
+                            ChannelSlider(channel: channel, rgb: rgb, onChange: take)
+                        }
+                    } label: {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(.colourDialogFineTune)
+                            if !fineTuning {
+                                Text(.colourDialogFineTuneSummary)
+                                    .font(.footnote)
+                                    .foregroundStyle(.secondary)
+                            }
+                        }
+                    }
+                }
+            }
+            .navigationTitle(title)
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button {
+                        dismiss()
+                    } label: {
+                        Text(.colourDialogCancel)
+                    }
+                    .keyboardShortcut(.cancelAction)
+                }
+                ToolbarItem(placement: .confirmationAction) {
+                    // OK takes only a whole colour, never the last one picked while the typed name is not one
+                    Button {
+                        onPick(rgb)
+                        dismiss()
+                    } label: {
+                        Text(.colourDialogOk)
+                    }
+                    .keyboardShortcut(.defaultAction)
+                    .disabled(parseColourName(typed) == nil)
+                }
+            }
+        }
+    }
+
+    private var typedName: some View {
+        SettingsRowLayout {
+            Text(.colourDialogName)
+            TextField(
+                text: Binding(
+                    get: { typed },
+                    set: { text in
+                        typed = text
+                        if let parsed = parseColourName(text) {
+                            rgb = parsed
+                            hsb = Hsb.of(parsed, previous: hsb)
+                        }
+                    })
+            ) {
+                Text(.colourDialogName)
+            }
+            .font(.body.monospaced())
+            .textInputAutocapitalization(.never)
+            .autocorrectionDisabled()
+            .submitLabel(.done)
+            .accessibilityValue(parseColourName(typed) == nil ? Text(.colourDialogNameRefused) : Text(verbatim: ""))
+            if parseColourName(typed) == nil {
+                Label {
+                    Text(.colourDialogNameRefused)
+                } icon: {
+                    Image(systemName: "exclamationmark.triangle")
+                }
+                .font(.footnote)
+                .accessibilityHidden(true)
+            }
+        }
+    }
+
+    private func take(_ colour: Int) {
+        rgb = colour
+        hsb = Hsb.of(colour, previous: hsb)
+        typed = colourName(colour)
+    }
+
+    private func takeHsb(_ colour: Hsb) {
+        hsb = colour
+        rgb = colour.toRgb()
+        typed = colourName(rgb)
+    }
+}
+
+/// The colours the dialog offers to tap, with their names: Mudlet's sixteen ANSI colours, then two greys between its
+/// black, grey, silver and white, after `mudlets` where it is none of them.
+enum ColourDialogPicks {
+    static let palette: [(rgb: Int, name: LocalizedStringResource?)] =
+        AppSetting.ansiColours.map { (rgb: $0.defaultValue, name: SettingsText.label($0.key)) }
+        + [(0x404040, .colourDialogDarkGrey), (0xD3D3D3, .colourDialogLightGrey)]
+
+    static func picks(mudlets: Int) -> [Int] {
+        ColourPicking.quickPicks(palette: palette.map(\.rgb), mudlets: mudlets)
+    }
+
+    /// What VoiceOver reads for `pick`: its name, and that it is Mudlet's default where it is.
+    static func description(of pick: Int, mudlets: Int) -> LocalizedStringResource {
+        let name = palette.first { $0.rgb == pick }?.name
+        guard pick == mudlets else { return name ?? .colourDialogMudlets }
+        return name.map { .colourDialogMudletsNamed(String(localized: $0)) } ?? .colourDialogMudlets
+    }
+}
+
+// Hidden from VoiceOver, which reads the colour from the hex field and the contrast from the line under it, as a colour
+// that can barely be seen against the other is what the preview is there to show
+private struct PreviewRow: View {
+    let rgb: Int
+    let preview: ColourPreview
+    let otherRgb: Int
+
+    var body: some View {
+        let colours = preview.colours(rgb: rgb, otherRgb: otherRgb)
+        let ratio = MapBehindText.contrast(colours.text, colours.background)
+        VStack(alignment: .leading, spacing: 8) {
+            HStack(spacing: 8) {
+                ColourSwatch(rgb: rgb, size: 48)
+                Text(.settingsTextSizeSample)
+                    .font(.body.monospaced())
+                    .foregroundStyle(SettingsBinding.colour(colours.text))
+                    .padding(8)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .background(SettingsBinding.colour(colours.background))
+            }
+            .accessibilityHidden(true)
+            Text(.colourDialogContrast(ratio.formatted(.number.precision(.fractionLength(1)))))
+            if ratio < MapBehindText.minContrast {
+                Label {
+                    Text(.colourDialogContrastLow)
+                } icon: {
+                    Image(systemName: "exclamationmark.triangle")
+                }
+                .font(.footnote)
+            }
+        }
+    }
+}
+
+/// A colour in a rounded square, edged so it shows on a background of its own colour.
+struct ColourSwatch: View {
+    let rgb: Int
+    var size: CGFloat = 32
+    var edge: CGFloat = 1
+
+    var body: some View {
+        RoundedRectangle(cornerRadius: 6)
+            .fill(SettingsBinding.colour(rgb))
+            .overlay(RoundedRectangle(cornerRadius: 6).strokeBorder(.secondary, lineWidth: edge))
+            .frame(width: size, height: size)
+    }
+}
+
+/// A button for each colour, read by its name; the one that is `rgb` is marked, and read as selected.
+private struct QuickPicks: View {
+    let rgb: Int
+    let mudlets: Int
+    let onPick: (Int) -> Void
+
+    var body: some View {
+        LazyVGrid(columns: [GridItem(.adaptive(minimum: 44), spacing: 4)], spacing: 4) {
+            ForEach(ColourDialogPicks.picks(mudlets: mudlets), id: \.self) { pick in
+                let selected = pick == rgb
+                Button {
+                    onPick(pick)
+                } label: {
+                    ZStack {
+                        ColourSwatch(rgb: pick, size: 40, edge: selected ? 3 : 1)
+                        if selected {
+                            Image(systemName: "checkmark")
+                                .fontWeight(.bold)
+                                .foregroundStyle(ColourPicking.darkMarkReads(pick) ? Color.black : Color.white)
+                        }
+                    }
+                    .frame(width: 44, height: 44)
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(Text(ColourDialogPicks.description(of: pick, mudlets: mudlets)))
+                .accessibilityAddTraits(selected ? .isSelected : [])
+            }
+        }
+        .padding(.vertical, 4)
+    }
+}
+
+// From 0 at the start of `length` to 1 at its end, the start being the right in a right-to-left layout
+private func fraction(_ at: CGFloat, _ length: CGFloat, rtl: Bool) -> Float {
+    let share = Float(min(max(at / max(length, 1), 0), 1))
+    return rtl ? 1 - share : share
+}
+
+/// White on a dark ring, so it shows on every colour.
+private struct Thumb: View {
+    var body: some View {
+        ZStack {
+            Circle().strokeBorder(.black, lineWidth: 4)
+            Circle().inset(by: 1).strokeBorder(.white, lineWidth: 2)
+        }
+        .frame(width: 24, height: 24)
+    }
+}
+
+/// Saturation across, brightness down, for the hue `hsb` has. VoiceOver, which cannot follow a finger over a square,
+/// reads both values and has actions to step each; a hardware keyboard's arrows step them too.
+private struct SaturationBrightness: View {
+    let hsb: Hsb
+    let onChange: (Hsb) -> Void
+
+    @Environment(\.layoutDirection) private var direction
+
+    var body: some View {
+        let rtl = direction == .rightToLeft
+        let pure = SettingsBinding.colour(Hsb(hue: hsb.hue, saturation: 1, brightness: 1).toRgb())
+        // Drawn left to right whatever the layout, and mirrored here, so the drag's place and the thumb's agree
+        GeometryReader { geometry in
+            let size = geometry.size
+            ZStack(alignment: .topLeading) {
+                LinearGradient(
+                    colors: rtl ? [pure, .white] : [.white, pure], startPoint: .leading, endPoint: .trailing)
+                LinearGradient(colors: [.clear, .black], startPoint: .top, endPoint: .bottom)
+                let across = CGFloat(rtl ? 1 - hsb.saturation : hsb.saturation)
+                Thumb().position(x: across * size.width, y: CGFloat(1 - hsb.brightness) * size.height)
+            }
+            .contentShape(Rectangle())
+            .gesture(
+                DragGesture(minimumDistance: 0).onChanged { drag in
+                    onChange(
+                        Hsb(
+                            hue: hsb.hue, saturation: fraction(drag.location.x, size.width, rtl: rtl),
+                            brightness: 1 - fraction(drag.location.y, size.height, rtl: false)))
+                })
+        }
+        .environment(\.layoutDirection, .leftToRight)
+        .frame(height: 160)
+        .clipShape(RoundedRectangle(cornerRadius: 8))
+        .padding(.vertical, 4)
+        .accessibilityElement()
+        .accessibilityLabel(Text(.colourDialogSaturationBrightness))
+        .accessibilityValue(
+            Text(
+                .colourDialogSaturationBrightnessValue(
+                    Int((hsb.saturation * 100).rounded()), Int((hsb.brightness * 100).rounded())))
+        )
+        .accessibilityAction(named: Text(.colourDialogMoreSaturated)) { onChange(hsb.stepSaturation(by: 1)) }
+        .accessibilityAction(named: Text(.colourDialogLessSaturated)) { onChange(hsb.stepSaturation(by: -1)) }
+        .accessibilityAction(named: Text(.colourDialogBrighter)) { onChange(hsb.stepBrightness(by: 1)) }
+        .accessibilityAction(named: Text(.colourDialogDarker)) { onChange(hsb.stepBrightness(by: -1)) }
+        .focusable()
+        .onKeyPress(keys: [.leftArrow, .rightArrow, .upArrow, .downArrow]) { press in
+            // Right is more saturated in a left-to-right layout, as the square is drawn
+            let towardEnd = (press.key == .rightArrow) != rtl
+            switch press.key {
+            case .upArrow: onChange(hsb.stepBrightness(by: 1))
+            case .downArrow: onChange(hsb.stepBrightness(by: -1))
+            default: onChange(hsb.stepSaturation(by: towardEnd ? 1 : -1))
+            }
+            return .handled
+        }
+    }
+}
+
+/// A bar of every hue, which VoiceOver reads and adjusts as a slider, as do a hardware keyboard's arrows.
+private struct HueBar: View {
+    let hsb: Hsb
+    let onHue: (Float) -> Void
+
+    @Environment(\.layoutDirection) private var direction
+
+    // A twentieth of the bar, as VoiceOver steps a slider
+    private static let step: Float = 18
+    private static let hues = (0...6).map {
+        SettingsBinding.colour(Hsb(hue: Float($0) * 60, saturation: 1, brightness: 1).toRgb())
+    }
+
+    var body: some View {
+        let rtl = direction == .rightToLeft
+        GeometryReader { geometry in
+            let size = geometry.size
+            ZStack(alignment: .topLeading) {
+                Capsule()
+                    .fill(
+                        LinearGradient(
+                            colors: rtl ? Self.hues.reversed() : Self.hues, startPoint: .leading, endPoint: .trailing)
+                    )
+                    .frame(height: 24)
+                    .position(x: size.width / 2, y: size.height / 2)
+                let across = CGFloat(rtl ? 1 - hsb.hue / 360 : hsb.hue / 360)
+                Thumb().position(x: across * size.width, y: size.height / 2)
+            }
+            .contentShape(Rectangle())
+            .gesture(
+                DragGesture(minimumDistance: 0).onChanged { drag in
+                    onHue(fraction(drag.location.x, size.width, rtl: rtl) * 360)
+                })
+        }
+        .environment(\.layoutDirection, .leftToRight)
+        .frame(height: 44)
+        .accessibilityElement()
+        .accessibilityLabel(Text(.colourDialogHue))
+        .accessibilityValue(Text(.colourDialogHueValue(Int(hsb.hue.rounded()))))
+        .accessibilityAdjustableAction { adjustment in
+            switch adjustment {
+            case .increment: onHue(min(hsb.hue + Self.step, 360))
+            case .decrement: onHue(max(hsb.hue - Self.step, 0))
+            @unknown default: break
+            }
+        }
+        .focusable()
+        .onKeyPress(keys: [.leftArrow, .rightArrow]) { press in
+            let up = (press.key == .rightArrow) != rtl
+            onHue(up ? min(hsb.hue + Self.step, 360) : max(hsb.hue - Self.step, 0))
+            return .handled
+        }
+    }
+}
+
+private enum Channel: Int, CaseIterable, Identifiable {
+    case red = 16
+    case green = 8
+    case blue = 0
+
+    var id: Int { rawValue }
+
+    var name: LocalizedStringResource {
+        switch self {
+        case .red: .colourDialogRed
+        case .green: .colourDialogGreen
+        case .blue: .colourDialogBlue
+        }
+    }
+}
+
+/// One of red, green and blue, from 0 to 255, its amount over it.
+private struct ChannelSlider: View {
+    let channel: Channel
+    let rgb: Int
+    let onChange: (Int) -> Void
+
+    var body: some View {
+        let shift = channel.rawValue
+        let amount = (rgb >> shift) & 0xFF
+        VStack(alignment: .leading, spacing: 4) {
+            Text(.colourDialogAmount(String(localized: channel.name), amount))
+                .accessibilityHidden(true)
+            Slider(
+                value: Binding(
+                    get: { Double(amount) },
+                    set: { onChange(rgb & ~(0xFF << shift) | Int($0.rounded()) << shift) }),
+                in: 0...255, step: 1
+            ) {
+                Text(channel.name)
+            }
+            .accessibilityValue(Text(verbatim: String(amount)))
+        }
+    }
+}

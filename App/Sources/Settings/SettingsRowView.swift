@@ -72,10 +72,13 @@ struct SettingsRowView: View {
         case .typedText(let setting, let rules):
             TypedTextRow(row: row, setting: setting, rules: rules, owner: owner, focus: focus, refused: refused)
         case .colour(let setting):
-            ColourRow(row: row, setting: setting, owner: owner, refused: refused)
+            ColourSettingRow(row: row, setting: setting, owner: owner, refused: refused)
                 .accessibilityFocused(focus, equals: row.id)
         case .pick(let setting, let choices):
             PickRow(row: row, setting: setting, choices: choices, owner: owner, refused: refused)
+                .accessibilityFocused(focus, equals: row.id)
+        case .appLanguage:
+            AppLanguageRow(row: row)
                 .accessibilityFocused(focus, equals: row.id)
         case .action(let action):
             Button {
@@ -508,63 +511,6 @@ private struct TypedTextRow: View {
         guard draft != owner.value(setting) else { return }
         if !SettingsBinding.change(setting, to: draft, of: owner, refused: refused) {
             draft = owner.value(setting)
-        }
-    }
-}
-
-/// A colour, its label beside its "#rrggbb" and a swatch that opens the system's colour picker. The picker gives each
-/// colour it passes through as it is dragged: the one it settles on is kept, once, as a game's is sent to the engine.
-private struct ColourRow: View {
-    let row: SettingsRow
-    let setting: Setting<Int>
-    let owner: any SettingsOwner
-    let refused: @MainActor (EngineRefusal) -> Void
-
-    @State private var picked: Color
-
-    private static let settle = Duration.milliseconds(300)
-
-    init(
-        row: SettingsRow, setting: Setting<Int>, owner: any SettingsOwner,
-        refused: @escaping @MainActor (EngineRefusal) -> Void
-    ) {
-        self.row = row
-        self.setting = setting
-        self.owner = owner
-        self.refused = refused
-        _picked = State(initialValue: SettingsBinding.colour(owner.value(setting)))
-    }
-
-    var body: some View {
-        let stored = owner.value(setting)
-        let rgb = SettingsBinding.rgb(picked)
-        ColorPicker(selection: $picked, supportsOpacity: false) {
-            SettingsRowLayout {
-                SettingsRowLabel(row: row)
-                Text(verbatim: colourName(rgb))
-                    .font(.body.monospaced())
-                    .foregroundStyle(.secondary)
-            }
-        }
-        .task(id: rgb) {
-            try? await Task.sleep(for: Self.settle)
-            if !Task.isCancelled {
-                keep()
-            }
-        }
-        .onDisappear(perform: keep)
-        .onChange(of: stored) { _, new in
-            if SettingsBinding.rgb(picked) != new {
-                picked = SettingsBinding.colour(new)
-            }
-        }
-    }
-
-    private func keep() {
-        let rgb = SettingsBinding.rgb(picked)
-        guard rgb != owner.value(setting) else { return }
-        if !SettingsBinding.change(setting, to: rgb, of: owner, refused: refused) {
-            picked = SettingsBinding.colour(owner.value(setting))
         }
     }
 }

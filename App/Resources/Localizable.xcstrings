@@ -493,6 +493,54 @@
         }
       }
     },
+    "appLanguageDone" : {
+      "comment" : "The button that closes the list of languages Mudlet is translated into",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Done"
+          }
+        }
+      }
+    },
+    "appLanguageHowToChange" : {
+      "comment" : "Under the list of languages Mudlet is translated into, opened from \"Language\" on the Appearance page: where the app's language is changed. Use your language's names for the Settings app and its \"Language\" item",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iOS keeps the language of each app. Choose Mudlet's in the Settings app: Mudlet, then Language."
+          }
+        }
+      }
+    },
+    "appLanguageOnlyOne" : {
+      "comment" : "Under the list of languages Mudlet is in, opened from \"Language\" on the Appearance page, while English is the only one",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mudlet is not translated yet: it is in English, whatever the language of the device."
+          }
+        }
+      }
+    },
+    "appLanguageOpenSettings" : {
+      "comment" : "Under the list of languages Mudlet is translated into: a button that opens Mudlet's page in the Settings app, where its language is chosen",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open Settings"
+          }
+        }
+      }
+    },
     "appMapCorner" : {
       "comment" : "What VoiceOver reads the small map in the console's corner as, before it says where the player is",
       "extractionState" : "manual",
@@ -963,6 +1011,330 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Close"
+          }
+        }
+      }
+    },
+    "colourDialogAmount" : {
+      "comment" : "In the dialog that changes one of the game's colours, such as the colour of its text or of the map's background: over a slider, its name and how much of it the colour has. %1$@ is \"Red\", \"Green\" or \"Blue\"; %2$lld a whole number from 0 to 255",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@: %2$lld"
+          }
+        }
+      }
+    },
+    "colourDialogBlue" : {
+      "comment" : "In the dialog that changes one of the game's colours, such as the colour of its text or of the map's background: the name of the slider for how much blue the colour has, from 0 to 255",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Blue"
+          }
+        }
+      }
+    },
+    "colourDialogBrighter" : {
+      "comment" : "In the dialog that changes one of the game's colours, such as the colour of its text or of the map's background: a VoiceOver action on the saturation and brightness square: makes the colour a step brighter",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Brighter"
+          }
+        }
+      }
+    },
+    "colourDialogCancel" : {
+      "comment" : "In the dialog that changes one of the game's colours, such as the colour of its text or of the map's background: the button that closes the dialog and keeps the colour as it was",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cancel"
+          }
+        }
+      }
+    },
+    "colourDialogContrast" : {
+      "comment" : "In the dialog that changes one of the game's colours, such as the colour of its text or of the map's background: under the preview of the colour beside the text or background it is seen with, how far apart they are, as WCAG measures contrast. %@ is a number from 1.0 to 21.0, such as 4.5",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Contrast: %@ to 1"
+          }
+        }
+      }
+    },
+    "colourDialogContrastLow" : {
+      "comment" : "In the dialog that changes one of the game's colours, such as the colour of its text or of the map's background: under the contrast, when it is lower than what the Web Content Accessibility Guidelines (WCAG) ask of text",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hard to read: text needs at least 4.5 to 1"
+          }
+        }
+      }
+    },
+    "colourDialogCustom" : {
+      "comment" : "In the dialog that changes one of the game's colours, such as the colour of its text or of the map's background: the heading over the square, the bar and the field that pick any colour at all",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Any colour"
+          }
+        }
+      }
+    },
+    "colourDialogDarkGrey" : {
+      "comment" : "In the dialog that changes one of the game's colours, such as the colour of its text or of the map's background: the name of one of the colours to tap, a dark grey (#404040), which VoiceOver reads",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dark grey"
+          }
+        }
+      }
+    },
+    "colourDialogDarker" : {
+      "comment" : "In the dialog that changes one of the game's colours, such as the colour of its text or of the map's background: a VoiceOver action on the saturation and brightness square: makes the colour a step darker",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Darker"
+          }
+        }
+      }
+    },
+    "colourDialogFineTune" : {
+      "comment" : "In the dialog that changes one of the game's colours, such as the colour of its text or of the map's background: a heading that folds away a slider each for the colour's red, green and blue",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fine-tune"
+          }
+        }
+      }
+    },
+    "colourDialogFineTuneSummary" : {
+      "comment" : "In the dialog that changes one of the game's colours, such as the colour of its text or of the map's background: under \"Fine-tune\" while it is folded, what it holds",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Red, green and blue, each from 0 to 255"
+          }
+        }
+      }
+    },
+    "colourDialogGreen" : {
+      "comment" : "In the dialog that changes one of the game's colours, such as the colour of its text or of the map's background: the name of the slider for how much green the colour has, from 0 to 255",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Green"
+          }
+        }
+      }
+    },
+    "colourDialogHue" : {
+      "comment" : "In the dialog that changes one of the game's colours, such as the colour of its text or of the map's background: what VoiceOver reads for the bar of every hue, from red through green and blue back to red",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hue"
+          }
+        }
+      }
+    },
+    "colourDialogHueValue" : {
+      "comment" : "In the dialog that changes one of the game's colours, such as the colour of its text or of the map's background: what VoiceOver reads as the value of the hue bar. %lld is a whole number of degrees from 0 to 360",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld°"
+          }
+        }
+      }
+    },
+    "colourDialogLessSaturated" : {
+      "comment" : "In the dialog that changes one of the game's colours, such as the colour of its text or of the map's background: a VoiceOver action on the saturation and brightness square: makes the colour a step greyer",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Less saturated"
+          }
+        }
+      }
+    },
+    "colourDialogLightGrey" : {
+      "comment" : "In the dialog that changes one of the game's colours, such as the colour of its text or of the map's background: the name of one of the colours to tap, a light grey (#d3d3d3), which VoiceOver reads",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Light grey"
+          }
+        }
+      }
+    },
+    "colourDialogMoreSaturated" : {
+      "comment" : "In the dialog that changes one of the game's colours, such as the colour of its text or of the map's background: a VoiceOver action on the saturation and brightness square: makes the colour a step more vivid",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "More saturated"
+          }
+        }
+      }
+    },
+    "colourDialogMudlets" : {
+      "comment" : "In the dialog that changes one of the game's colours, such as the colour of its text or of the map's background: what VoiceOver reads for the colour to tap that Mudlet starts with, where it has no name of its own",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mudlet's default"
+          }
+        }
+      }
+    },
+    "colourDialogMudletsNamed" : {
+      "comment" : "In the dialog that changes one of the game's colours, such as the colour of its text or of the map's background: what VoiceOver reads for the colour to tap that Mudlet starts with. %@ is the colour's name, such as \"Light grey\"",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@, Mudlet's default"
+          }
+        }
+      }
+    },
+    "colourDialogName" : {
+      "comment" : "In the dialog that changes one of the game's colours, such as the colour of its text or of the map's background: the label of the field the colour is typed in, as #rrggbb",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hex colour"
+          }
+        }
+      }
+    },
+    "colourDialogNameHint" : {
+      "comment" : "In the dialog that changes one of the game's colours, such as the colour of its text or of the map's background: under the field the colour is typed in, how to write one. Keep #rrggbb and #ff8000 as they are",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "As #rrggbb, such as #ff8000"
+          }
+        }
+      }
+    },
+    "colourDialogNameRefused" : {
+      "comment" : "In the dialog that changes one of the game's colours, such as the colour of its text or of the map's background: beside the field the colour is typed in, while what is typed is not a whole colour as #rrggbb; OK waits for one",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Not a colour yet"
+          }
+        }
+      }
+    },
+    "colourDialogOk" : {
+      "comment" : "In the dialog that changes one of the game's colours, such as the colour of its text or of the map's background: the button that keeps the colour picked and closes the dialog",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "OK"
+          }
+        }
+      }
+    },
+    "colourDialogQuickPicks" : {
+      "comment" : "In the dialog that changes one of the game's colours, such as the colour of its text or of the map's background: the heading over a row of colours to tap",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quick picks"
+          }
+        }
+      }
+    },
+    "colourDialogRed" : {
+      "comment" : "In the dialog that changes one of the game's colours, such as the colour of its text or of the map's background: the name of the slider for how much red the colour has, from 0 to 255",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Red"
+          }
+        }
+      }
+    },
+    "colourDialogSaturationBrightness" : {
+      "comment" : "In the dialog that changes one of the game's colours, such as the colour of its text or of the map's background: what VoiceOver reads for the square a finger picks a colour's saturation (across) and brightness (down) on",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Saturation and brightness"
+          }
+        }
+      }
+    },
+    "colourDialogSaturationBrightnessValue" : {
+      "comment" : "In the dialog that changes one of the game's colours, such as the colour of its text or of the map's background: what VoiceOver reads as the value of the saturation and brightness square. %1$lld and %2$lld are whole numbers from 0 to 100",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Saturation %1$lld%%, brightness %2$lld%%"
           }
         }
       }
@@ -9345,6 +9717,42 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "What you send and how it is sent"
+          }
+        }
+      }
+    },
+    "settingsLanguage" : {
+      "comment" : "First on the Appearance page, and the title of its sheet: the language the app's screens and notifications are shown in, as desktop Mudlet's \"Interface language\"",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Language"
+          }
+        }
+      }
+    },
+    "settingsLanguageHint" : {
+      "comment" : "Under \"Language\" on the Appearance page, what it changes. The game's own text is never translated",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The app's screens and notifications. Text not translated yet shows in English; the game's text stays as the game sends it."
+          }
+        }
+      }
+    },
+    "settingsLanguageKeywords" : {
+      "comment" : "Words a player might search the settings for to find \"Language\", besides the words of its name and description, separated by commas. Use the words a player of your language would search for",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "translation, locale, interface language"
           }
         }
       }

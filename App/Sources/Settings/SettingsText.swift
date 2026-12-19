@@ -6,6 +6,7 @@ import MudletCore
 enum SettingsText {
     static func label(_ id: String) -> LocalizedStringResource? {
         switch id {
+        case "appLanguage": .settingsLanguage
         case "consoleBufferSize": .settingsConsoleBuffer
         case "useMaxConsoleBufferSize": .settingsConsoleBufferMax
         case "enableOSC8Hyperlinks": .settingsGameLinks
@@ -131,6 +132,7 @@ enum SettingsText {
 
     static func hint(_ id: String) -> LocalizedStringResource? {
         switch id {
+        case "appLanguage": .settingsLanguageHint
         case "consoleBufferSize": .settingsConsoleBufferHint
         case "useMaxConsoleBufferSize": .settingsConsoleBufferMaxHint
         case "enableOSC8Hyperlinks": .settingsGameLinksHint
@@ -204,6 +206,7 @@ enum SettingsText {
 
     static func keywords(_ id: String) -> LocalizedStringResource? {
         switch id {
+        case "appLanguage": .settingsLanguageKeywords
         case "consoleBufferSize": .settingsConsoleBufferKeywords
         case "useMaxConsoleBufferSize": .settingsConsoleBufferKeywords
         case "enableOSC8Hyperlinks": .settingsGameLinksKeywords
