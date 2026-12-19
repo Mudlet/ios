@@ -131,6 +131,8 @@ private struct TourCard: View {
 
     // VoiceOver moves to each step's title as it comes, and reads on from there
     @AccessibilityFocusState private var titleFocused: Bool
+    // Back is the arrow that points back the way the text reads
+    @Environment(\.layoutDirection) private var layoutDirection
 
     // Desktop's spotlightMargin
     private static let margin: CGFloat = 6
@@ -214,7 +216,7 @@ private struct TourCard: View {
             } label: {
                 Text(.tourBack)
             }
-            .keyboardShortcut(.leftArrow, modifiers: [])
+            .keyboardShortcut(layoutDirection == .rightToLeft ? .rightArrow : .leftArrow, modifiers: [])
         }
         Button {
             if let next = TourStep(rawValue: step.rawValue + 1) { onStep(next) } else { onClose() }
