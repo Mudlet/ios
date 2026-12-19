@@ -4388,7 +4388,7 @@
       }
     },
     "movementExitsAllEight" : {
-      "comment" : "As movementExitsAll, for a game without diagonal directions",
+      "comment" : "As movementExitsAll, for a game whose diagonal directions the player turned off",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {

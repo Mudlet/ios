@@ -10,7 +10,7 @@ enum MovementPadDesign: String, CaseIterable {
     /// One strip that walks the way it is swiped, the pad a player has from the start
     case swipe = "SWIPE"
     /// The Classic keys for the ways out of the player's room alone, each where it always is; every key while the map
-    /// does not know the room
+    /// does not know the room or knows only ways the pad lacks (`PlayerExits.roomKeys`)
     case exits = "EXITS"
 }
 

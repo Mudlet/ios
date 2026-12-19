@@ -120,7 +120,7 @@ final class GameSession: IFrontend {
     /// The game's "Blinking text": off, its blinking text is drawn still, in italics, as desktop Mudlet draws it
     var blinkText: Bool { settings.value(AppSetting.blinkText) }
 
-    /// Whether a Room exits pad, pad, shows and wants `roomExits`
+    /// Whether the Room exits pad that `pad` names shows and wants `roomExits`
     func watchRoomExits(_ on: Bool, by pad: UUID) { playerExits?.watch(on, by: pad) }
 
     /// The player's Disconnect: the connection ends with no banner
