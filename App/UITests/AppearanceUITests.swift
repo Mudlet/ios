@@ -7,11 +7,6 @@ final class AppearanceUITests: XCTestCase {
         continueAfterFailure = false
     }
 
-    override func tearDown() {
-        XCUIDevice.shared.appearance = .light
-        super.tearDown()
-    }
-
     @MainActor
     func testColourDialog() throws {
         try checkColourDialog(named: "colour-dialog")
@@ -19,7 +14,11 @@ final class AppearanceUITests: XCTestCase {
 
     @MainActor
     func testColourDialogInDarkMode() throws {
+        // XCUIDevice is the main actor's, which tearDown is not
         XCUIDevice.shared.appearance = .dark
+        addTeardownBlock { @MainActor in
+            XCUIDevice.shared.appearance = .light
+        }
         try checkColourDialog(named: "colour-dialog-dark")
     }
 
@@ -35,6 +34,42 @@ final class AppearanceUITests: XCTestCase {
         try checkColourDialog(
             named: "colour-dialog-right-to-left",
             arguments: ["-AppleTextDirection", "YES", "-NSForceRightToLeftWritingDirection", "YES"])
+    }
+
+    // Kept as the dialog closes on OK, and nothing kept on Cancel
+    @MainActor
+    func testAQuickPickIsKeptOnOKAndNotOnCancel() throws {
+        let app = launch()
+        open(app, page: "Colours")
+        tap(app, row: "Foreground")
+        app.buttons["Red"].tap()
+        app.buttons["Cancel"].tap()
+        XCTAssertTrue(row(app, "Foreground", showing: "#c0c0c0").waitForExistence(timeout: 5))
+
+        tap(app, row: "Foreground")
+        app.buttons["Red"].tap()
+        app.buttons["OK"].tap()
+        XCTAssertTrue(row(app, "Foreground", showing: "#800000").waitForExistence(timeout: 5))
+    }
+
+    // OK waits for a whole colour; Return in the field keeps one
+    @MainActor
+    func testATypedColourIsKeptOnReturnOnlyWhenWhole() throws {
+        let app = launch()
+        open(app, page: "Colours")
+        tap(app, row: "Foreground")
+        let field = app.textFields.firstMatch
+        XCTAssertTrue(field.waitForExistence(timeout: 10))
+        field.tap()
+        field.press(forDuration: 1.2)
+        if app.menuItems["Select All"].waitForExistence(timeout: 2) {
+            app.menuItems["Select All"].tap()
+        }
+        field.typeText("#12")
+        XCTAssertFalse(app.buttons["OK"].isEnabled)
+        XCTAssertTrue(app.staticTexts["Not a colour yet"].exists)
+        field.typeText("3456\n")
+        XCTAssertTrue(row(app, "Foreground", showing: "#123456").waitForExistence(timeout: 5))
     }
 
     @MainActor
@@ -58,7 +93,8 @@ final class AppearanceUITests: XCTestCase {
     @MainActor
     private func launch(arguments: [String] = []) -> XCUIApplication {
         let app = XCUIApplication()
-        app.launchArguments += arguments
+        // Each test starts from a new install's colours, as a kept one would carry into the next
+        app.launchArguments += arguments + ["-resetForUITests", "YES"]
         app.launch()
         let settings = app.buttons["Settings"]
         XCTAssertTrue(settings.waitForExistence(timeout: 30))
@@ -107,5 +143,11 @@ final class AppearanceUITests: XCTestCase {
                 issue.element.map { "\($0.elementType.rawValue) '\($0.label)' \($0.frame)" } ?? "no element")
             return ignored
         }
+    }
+
+    /// The colour row `label`, read with its "#rrggbb"
+    @MainActor
+    private func row(_ app: XCUIApplication, _ label: String, showing hex: String) -> XCUIElement {
+        app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@ AND label CONTAINS %@", label, hex)).firstMatch
     }
 }
