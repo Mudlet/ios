@@ -1,11 +1,14 @@
 # Parity with Mudlet for Android
 
-Mudlet for Android ([Mudlet/android](https://github.com/Mudlet/android)) came first. Each line is a feature a player
-of Android's app sees, from its `app/` sources, and where iOS is with it: **merged** (the iOS files, on `main`), **PR
-#n** (open), **missing**, or **not on iOS** (with why). The ports were taken from commit 9e9427083c; this list was last
-checked against Android's `main` at 64abf64b52, whose changes since are a Gradle dependency bump alone. Android's later
-changes, to keep this up to date, are `git log 64abf64b52..main -- app/ protocol/ suggest/ engine-service/ native/`
-there.
+Mudlet for Android ([Mudlet/android](https://github.com/Mudlet/android)) came first. Each line is a feature a player of
+Android's app sees, from its `app/` sources, and where iOS is with it: **merged** (the iOS files, on `main`, which a
+release build shows), **built, not reachable** (on `main`, but nothing in a release build opens or calls it, so a player
+cannot see it yet; the debug build's `-uiTestScreen` harness, `App/Sources/Debug/UITestScreens.swift`, shows some of
+these to the tests), **PR #n** (open), **missing**, or **not on iOS** (with why). Until PR #114, the app on `main` runs
+the fake engine, so a merged screen shows the fake game's text. The ports were taken from commit 9e9427083c; this list
+was last checked against Android's `main` at 64abf64b52, whose changes since are a Gradle dependency bump alone.
+Android's later changes, to keep this up to date, are
+`git log 64abf64b52..main -- app/ protocol/ suggest/ engine-service/ native/` there.
 
 Paths: Android's are under `app/src/main/kotlin/org/mudlet/android/` unless they name a module. `Core/` is
 `Packages/MudletCore/Sources/MudletCore/` and `Suggest/` is `Packages/MudletCore/Sources/MudletSuggest/`. Where the
@@ -15,7 +18,7 @@ logic is merged and the screen is in a pull request, the line says both.
 
 | Feature | Android | iOS |
 |---|---|---|
-| Start screen: open games, then profiles, last used first, with Connect and Edit | `ui/profiles/ProfileListScreen.kt` | merged (`App/Sources/Profiles/ProfileListView.swift`, `Core/Profiles/OpenGames.swift`); beside the game on an iPad PR #76 |
+| Start screen: open games, then profiles, last used first, with Connect and Edit | `ui/profiles/ProfileListScreen.kt` | merged (`App/Sources/Profiles/ProfileListView.swift`), beside the game on an iPad (#76), its profiles in the engine's order; last used first, and the open games at the top of the list (on iOS only in the game sheet), missing |
 | More games: Mudlet's listed games, a tap connects, hidden by a swipe and shown again | `ui/profiles/DefaultGames.kt`, `HiddenGames.kt` | merged (`App/Sources/Profiles/ListedGames.swift`, `ListedGameDetail.swift`, `HiddenGames.swift`) |
 | Profile editor: host, port, TLS, encoding, auto-login, proxy | `ui/profiles/ProfileEditor.kt` | merged (`App/Sources/Profiles/ProfileEditor.swift`, `Core/Profiles/PasswordStore.swift`, `Core/Game/ServerEncodings.swift`); a proxy while open, and Open offline, PR #118 |
 | Copy a profile, or its settings only | `ui/profiles/ProfileCopy.kt`, `data/ProfileFolderCopy.kt` | logic merged (`Core/Profiles/ProfileFolderCopy.swift`); screen PR #98 |
@@ -28,45 +31,45 @@ logic is merged and the screen is in a pull request, the line says both.
 
 | Feature | Android | iOS |
 |---|---|---|
-| Connect, reconnect, disconnect, stop connecting | `ui/game/GameMenu.kt`, `GameSheet.kt` | PR #19, #34 |
-| Connection banner and state | `ui/game/ConnectionBanner.kt`, `ConnectionState.kt` | state merged (`Core/Game/ConnectionState.swift`); banner PR #19 |
-| A refused certificate's facts, and the switches that would let it through | `ui/CertificateFacts.kt` | logic merged (`Core/Game/CertificateFacts.swift`); question PR #77 |
-| The game's offer of a secure port | `ui/game/GameScreen.kt` | PR #77 |
-| Lag | `ui/game/GameSheet.kt` | merged (`Core/Game/TimeStamps.swift`); shown PR #36 |
+| Connect, reconnect, disconnect, stop connecting | `ui/game/GameMenu.kt`, `GameSheet.kt` | merged (`App/Sources/Game/Connection.swift`, `GameView.swift`), Disconnect stopping a connection under way; the game menu's Stop, as Android names it then, missing |
+| Connection banner and state | `ui/game/ConnectionBanner.kt`, `ConnectionState.kt` | state merged (`Core/Game/ConnectionState.swift`); banner merged for a dropped or failed connection (`App/Sources/Game/Connection.swift`); the banner while Mudlet reconnects or retries by itself, with Stop, missing |
+| A refused certificate's facts, and the switches that would let it through | `ui/CertificateFacts.kt` | logic merged (`Core/Game/CertificateFacts.swift`); question merged (`App/Sources/Game/CertificateQuestion.swift`) |
+| The game's offer of a secure port | `ui/game/GameScreen.kt` | merged (`App/Sources/Game/GameView.swift`) |
+| Lag | `ui/game/GameSheet.kt` | merged (`Core/Game/TimeStamps.swift`, `App/Sources/GameExtras/GameControls.swift`) |
 | A notice that a changed game's details apply at the next connection | `ui/settings/SettingsNotices.kt` | PR #81 |
 
 ## Several games at once
 
 | Feature | Android | iOS |
 |---|---|---|
-| Game sheet: the open games, switch, close, open another | `ui/game/GameSheet.kt`, `GameTitle.kt` | logic merged (`Core/Profiles/OpenGames.swift`); sheet merged (`App/Sources/Games/GameSwitcherSheet.swift`, #87); shown from the title and Games… PR #134 |
-| Switch games by a swipe of the name, or Ctrl+Tab | `ui/game/GameSwipe.kt`, `KeyboardShortcuts.kt` | logic merged (`Core/Input/GameSwipe`, `GameShortcuts`); a tap and VoiceOver's actions merged (`App/Sources/Games/GameSwitcherTitle.swift`, #87); the swipe, Ctrl+Tab and ⌘1–9 PR #134, the caret key beside them #96 |
+| Game sheet: the open games, switch, close, open another | `ui/game/GameSheet.kt`, `GameTitle.kt` | logic merged (`Core/Profiles/OpenGames.swift`); sheet merged (`App/Sources/Games/GameSwitcherSheet.swift`), shown from the title and Games… (#134) |
+| Switch games by a swipe of the name, or Ctrl+Tab | `ui/game/GameSwipe.kt`, `KeyboardShortcuts.kt` | logic merged (`Core/Input/GameSwipe`, `GameShortcuts`); a tap, the swipe and VoiceOver's actions merged (`App/Sources/Games/GameSwitcherTitle.swift`, #87, #134); Ctrl+Tab and ⌘1–9 merged (`App/Sources/Game/GameCommands.swift`, #134); the caret key beside them PR #96 |
 
 ## The game's text
 
 | Feature | Android | iOS |
 |---|---|---|
-| Main console: ANSI colours, styles, scrollback, scroll thumb | `ui/game/Console.kt`, `ui/AnsiText.kt` | logic merged (`Core/Console/`: `ConsoleText`, `ConsoleCells`, `ConsoleLine`, `LineUpdates`, `ScrollThumb`, `ScrollbackBudget`); the game screen merged (`App/Sources/Game/GameView.swift`); colours PR #82, scrollback PR #19 |
-| Jump to the newest line, with a count of new lines | `ui/game/JumpToNewest.kt` | spot merged (`Core/Console/JumpSpot.swift`); button PR #19 |
+| Main console: ANSI colours, styles, scrollback, scroll thumb | `ui/game/Console.kt`, `ui/AnsiText.kt` | logic merged (`Core/Console/`: `ConsoleText`, `ConsoleCells`, `ConsoleLine`, `LineUpdates`, `ScrollThumb`, `ScrollbackBudget`); the game screen, its colours and scrollback merged (`App/Sources/Game/GameView.swift`, `ConsoleRendering.swift`); the main console's own view PR #135 |
+| Jump to the newest line, with a count of new lines | `ui/game/JumpToNewest.kt` | spot merged (`Core/Console/JumpSpot.swift`); button merged (`App/Sources/Game/GameView.swift`) |
 | Select, copy and share the game's text | `ui/game/ConsoleSelection.kt` | logic merged (`Core/Console/LineSelection.swift`); screen PR #88 |
-| Links in the game's text: tap, menus, hover tips | `ui/game/ConsoleLine.kt`, `ui/ConsoleLinksClient.kt` | logic merged (`Core/Console/ConsoleLinks.swift`, `Core/Input/MainConsoleLinks.swift`); screen PR #19 |
-| Search the game's text | `ui/game/ConsoleSearch.kt` | logic merged (`Core/Console/ScrollbackSearch.swift`, `Core/Input/ConsoleSearch.swift`); bar PR #36 |
-| Pinch to zoom the text | `ui/ConsoleZoomClient.kt` | logic merged (`Core/Console/ConsoleZoom.swift`); sizes kept PR #109; gesture missing, the Input lane's |
-| Timestamps | `ui/game/TimeStamps.kt` | merged (`Core/Game/TimeStamps.swift`); switch PR #36 |
+| Links in the game's text: tap, menus, hover tips | `ui/game/ConsoleLine.kt`, `ui/ConsoleLinksClient.kt` | logic merged (`Core/Console/ConsoleLinks.swift`, `Core/Input/MainConsoleLinks.swift`); screen PR #135 |
+| Search the game's text | `ui/game/ConsoleSearch.kt` | logic merged (`Core/Console/ScrollbackSearch.swift`, `Core/Input/ConsoleSearch.swift`); bar merged (`App/Sources/GameExtras/ConsoleSearchBar.swift`) |
+| Pinch to zoom the text | `ui/ConsoleZoomClient.kt` | logic merged (`Core/Console/ConsoleZoom.swift`), sizes kept (`Core/Console/ConsoleZooms.swift`, #109); gesture PR #135 |
+| Timestamps | `ui/game/TimeStamps.kt` | merged (`Core/Game/TimeStamps.swift`); switch merged (`App/Sources/GameExtras/GameControls.swift`) |
 | Files and links dropped on the text | `ui/game/ConsoleFileDrop.kt` | PR #43 |
-| Blinking text, captions, echo of sent commands | `ui/game/Console.kt` | PR #126 (captions and the echo are the engine's own lines; an open game's own switch waits for the game's settings pages) |
+| Blinking text, captions, echo of sent commands | `ui/game/Console.kt` | merged (`App/Sources/Game/ConsoleRendering.swift`, #126; captions and the echo are the engine's own lines; an open game's own switch waits for the game's settings pages) |
 
 ## Input
 
 | Feature | Android | iOS |
 |---|---|---|
-| Input line: send, auto-clear, separator, password masking | `ui/game/InputLine.kt` | PR #34 |
-| Command history, with its sheet | `ui/game/HistorySheet.kt` | logic merged (`Core/Input/HistoryPosition.swift`); screen PR #34 |
-| Command suggestions with ghost text | `ui/game/CommandSuggestions.kt`, `GhostText.kt`, `:suggest` | logic merged (`Suggest/`); screen PR #34 |
-| Pinned commands on the quick bar | `ui/game/QuickBar.kt` | logic merged (`Suggest/PinnedCommands.swift`); bar PR #34 |
-| Movement pad: designs, diagonals, side, over the text | `ui/game/MovementPad.kt`, `PadPlace.kt`, `ui/PlayerExits.kt` | logic merged (`Core/Input/`: `MovementKeys`, `PadDiagonals`, `PadPlace`, `MapperDirections`); screens PR #34, #39, #48, #49, #53 |
+| Input line: send, auto-clear, separator, password masking | `ui/game/InputLine.kt` | merged (`App/Sources/Input/`), but for auto-clear: the line clears after every send, as `AppSetting.clearInputAfterSend` is read by nothing |
+| Command history, with its sheet | `ui/game/HistorySheet.kt` | logic merged (`Core/Input/HistoryPosition.swift`); sheet merged (`App/Sources/Input/HistorySheet.swift`) |
+| Command suggestions with ghost text | `ui/game/CommandSuggestions.kt`, `GhostText.kt`, `:suggest` | logic merged (`Suggest/`); screen merged (`App/Sources/Input/`) |
+| Pinned commands on the quick bar | `ui/game/QuickBar.kt` | logic merged (`Suggest/PinnedCommands.swift`); bar merged (`App/Sources/Input/QuickBar.swift`) |
+| Movement pad: designs, diagonals, side, over the text | `ui/game/MovementPad.kt`, `PadPlace.kt`, `ui/PlayerExits.kt` | logic merged (`Core/Input/`: `MovementKeys`, `PadDiagonals`, `PadPlace`, `MapperDirections`, `PlayerExits`); pad merged (`App/Sources/Input/MovementPad.swift`, `GameInputArea.swift`), with the Classic, Thumb and Swipe designs, each game's diagonals and the pad over the text (`GameMovementPad.swift`, #39); the Room exits design PR #49, the Thumb pad's fold PR #53 |
 | Hardware keyboard keys to the profile's Mudlet keys, and the caret's keys | `ui/game/HardwareKeys.kt` | logic merged (`Core/Input/HardwareKeys.swift`); key handling PR #96 |
-| Keyboard shortcuts (Alt+E, Alt+P, Alt+M, Alt+C, Alt+R, Alt+W) | `ui/game/KeyboardShortcuts.kt` | logic merged, with desktop's macOS keys (Cmd+E, Cmd+P, Cmd+Opt+C, Cmd+R, Cmd+D), as an iPad's keyboard is a Mac's, less Cmd+M and Cmd+W, which iPadOS keeps; screen PR #96 |
+| Keyboard shortcuts (Alt+E, Alt+P, Alt+M, Alt+C, Alt+R, Alt+W) | `ui/game/KeyboardShortcuts.kt` | logic merged, with desktop's macOS keys (Cmd+E, Cmd+P, Cmd+Opt+C, Cmd+R, Cmd+D), as an iPad's keyboard is a Mac's, less Cmd+M and Cmd+W, which iPadOS keeps; Cmd+R and Cmd+D merged in the Game menu (`App/Sources/Game/GameCommands.swift`); Cmd+E, Cmd+P and Cmd+Opt+C PR #96 |
 | Mouse and trackpad: hover, right click, wheel | `ui/game/MouseConnected.kt` | logic merged (`Core/Input/Mouse.swift`); right click PR #99; hover and the wheel missing, the Input lane's |
 | TV remote | `ui/Television.kt` | not on iOS: no Apple TV app |
 
@@ -74,69 +77,69 @@ logic is merged and the screen is in a pull request, the line says both.
 
 | Feature | Android | iOS |
 |---|---|---|
-| User windows and mini consoles, docked and floating, borders | `ui/game/ScriptWindowsArea.kt` | logic merged (`Core/Scripts/Windows/`, `Core/Game/StartSizes.swift`); screen merged (`App/Sources/ScriptWindows/`); pinched sizes PR #109 |
-| Labels: style sheets, rich text, links, images | `ui/game/ScriptLabel.kt` | logic merged (`Core/Labels/`, `Core/Scripts/Windows/`, `Core/Game/FontFamily.swift`, `Core/Game/MediaCache.swift`); screen merged (`App/Sources/ScriptWindows/LabelView.swift`) |
-| Gauges | `ui/game/ScriptWindowsArea.kt` | logic merged (`Core/Scripts/Windows/`); screen merged (`App/Sources/ScriptWindows/WindowViews.swift`) |
-| A script's text boxes and command lines | `ui/game/ScriptTextBox.kt` | merged (`App/Sources/ScriptWindows/WindowViews.swift`) |
-| Tabbed frames, see-through windows | `ui/game/ScriptFrameTabs.kt`, `SeeThrough.kt` | tabbed frames merged (`App/Sources/ScriptWindows/`), and a window's own background alpha; `SeeThrough.kt`'s see-through jump-to-newest button PR #134 (`Core/Console/SeeThrough.swift`); the movement pad's missing, the Input lane's |
-| Button bars | `ui/game/ScriptButtonBars.kt` | logic merged (`Core/Buttons/ButtonBarLayout.swift`, `Core/Labels/ButtonStyle.swift`); screen merged (`App/Sources/ScriptWindows/ButtonBarsView.swift`) |
-| The commands packages add | `ui/game/ScriptCommands.kt` | merged (`App/Sources/ScriptWindows/CommandsMenu.swift`) |
-| Packages' interfaces for larger screens, hidden on a phone | `:protocol` `PackageUi.kt` | logic merged (`Core/Scripts/Windows/PackageInterfaces.swift`); shown anyway PR #121 |
-| A script's requests: file dialog, web page, clipboard | `ui/game/ScriptRequests.kt` | file copy merged (`Core/Game/ScriptFiles.swift`); web page rules merged (`Core/Game/ScriptWebPages.swift`); the app's clipboard, file prompt and page opener in PR #113 (`App/Sources/ScriptRequests/`), not yet wired to the engine |
-| Sound and the Sound button | `ui/game/SoundButton.kt` | button's logic merged (`Core/Input/SoundButton.swift`); button PR #34; playing PR #62 |
+| User windows and mini consoles, docked and floating, borders | `ui/game/ScriptWindowsArea.kt` | logic merged (`Core/Scripts/Windows/`, `Core/Game/StartSizes.swift`); screen built, not reachable (`App/Sources/ScriptWindows/`: the game screen does not show it, and `GameSession.windows` drops what the engine sends); pinched sizes' logic merged (`Core/Console/ConsoleZooms.swift`, #109) |
+| Labels: style sheets, rich text, links, images | `ui/game/ScriptLabel.kt` | logic merged (`Core/Labels/`, `Core/Scripts/Windows/`, `Core/Game/FontFamily.swift`, `Core/Game/MediaCache.swift`); screen built, not reachable (`App/Sources/ScriptWindows/LabelView.swift`), as the user windows |
+| Gauges | `ui/game/ScriptWindowsArea.kt` | logic merged (`Core/Scripts/Windows/`); screen built, not reachable (`App/Sources/ScriptWindows/WindowViews.swift`), as the user windows |
+| A script's text boxes and command lines | `ui/game/ScriptTextBox.kt` | built, not reachable (`App/Sources/ScriptWindows/WindowViews.swift`), as the user windows |
+| Tabbed frames, see-through windows | `ui/game/ScriptFrameTabs.kt`, `SeeThrough.kt` | tabbed frames built, not reachable (`App/Sources/ScriptWindows/`), as the user windows, and a window's own background alpha; `SeeThrough.kt`'s see-through jump-to-newest button merged (`Core/Console/SeeThrough.swift`, `App/Sources/Game/SeeThroughButtonStyle.swift`, #134); the movement pad's missing, the Input lane's |
+| Button bars | `ui/game/ScriptButtonBars.kt` | logic merged (`Core/Buttons/ButtonBarLayout.swift`, `Core/Labels/ButtonStyle.swift`); screen built, not reachable (`App/Sources/ScriptWindows/ButtonBarsView.swift`: the game screen does not show it, and `GameSession.buttonBars` drops what the engine sends) |
+| The commands packages add | `ui/game/ScriptCommands.kt` | built, not reachable (`App/Sources/ScriptWindows/CommandsMenu.swift`: no menu shows it, and `GameSession.commands` drops what the engine sends) |
+| Packages' interfaces for larger screens, hidden on a phone | `:protocol` `PackageUi.kt` | logic merged (`Core/Scripts/Windows/PackageInterfaces.swift`); shown anyway built, not reachable (`App/Sources/Packages/PackagesView.swift`, #121), as the package manager |
+| A script's requests: file dialog, web page, clipboard | `ui/game/ScriptRequests.kt` | file copy merged (`Core/Game/ScriptFiles.swift`); web page rules merged (`Core/Game/ScriptWebPages.swift`); the app's clipboard, file prompt and page opener built, not reachable (`App/Sources/ScriptRequests/`, #113), not yet wired to the engine; the file dialog's request PR #132 |
+| Sound and the Sound button | `ui/game/SoundButton.kt` | button's logic merged (`Core/Input/SoundButton.swift`); button merged (`App/Sources/GameExtras/SoundButton.swift`); playing merged in the engine (#62), heard once the app runs on it (PR #114) |
 | Tabletop posture of a foldable | `ui/game/TabletopFold.kt` | not on iOS: no foldable iPhone or iPad |
 
 ## Map
 
 | Feature | Android | iOS |
 |---|---|---|
-| The app's map: beside, behind or in a corner of the text, full screen | `ui/game/AppMap.kt` | logic merged (`Core/Map/`); in front merged (`App/Sources/Map/`); beside, behind and in the corner PR #91 |
-| Pan, zoom, levels, areas; a script's mapper window | `ui/game/ScriptMap.kt`, `ui/MapMover.kt` | logic merged (`Core/Map/MapMover.swift`, `MapMoves.swift`, `MapWheel.swift`); screen merged (`App/Sources/Map/MapScreen.swift`, `MapCanvas.swift`); a script's mapper window PR #35 |
-| Room card, find a room, walk to it | `ui/MapRooms.kt` | logic merged (`Core/Map/MapRooms.swift`, `RoomSearch.swift`); screen merged (`App/Sources/Map/RoomCard.swift`) |
-| Map info box | `ui/game/MapInfoBox.kt` | merged (`App/Sources/Map/MapScreen.swift`); in a script's mapper PR #35 |
-| Editing rooms and exits | `ui/game/MapEdit.kt` | PR #21 |
-| Map files: load, save, share, the game's map download | `ui/game/MapFiles.kt`, `data/MapFileStaging.kt` | logic merged (`Core/Map/MapAutoDownload.swift`, `MapFileStaging.swift`); the game's map by itself PR #94; files PR #32 |
+| The app's map: beside, behind or in a corner of the text, full screen | `ui/game/AppMap.kt` | logic merged (`Core/Map/`); in front, behind the text and in the corner built, not reachable (`App/Sources/Map/MapScreen.swift`, `MapBehindTextView.swift`: nothing on the game screen opens or places them); beside, and placing each on the game screen, PR #91 |
+| Pan, zoom, levels, areas; a script's mapper window | `ui/game/ScriptMap.kt`, `ui/MapMover.kt` | logic merged (`Core/Map/MapMover.swift`, `MapMoves.swift`, `MapWheel.swift`); screen built, not reachable (`App/Sources/Map/MapScreen.swift`, `MapCanvas.swift`), as the app's map; a script's mapper window built, not reachable (`App/Sources/Map/ScriptMapView.swift`, #35) |
+| Room card, find a room, walk to it | `ui/MapRooms.kt` | logic merged (`Core/Map/MapRooms.swift`, `RoomSearch.swift`); screen built, not reachable (`App/Sources/Map/RoomCard.swift`), as the app's map |
+| Map info box | `ui/game/MapInfoBox.kt` | built, not reachable (`App/Sources/Map/MapScreen.swift`), as the app's map; in a script's mapper built, not reachable (`App/Sources/Map/ScriptMapView.swift`, #35) |
+| Editing rooms and exits | `ui/game/MapEdit.kt` | built, not reachable (`App/Sources/Map/MapEdit.swift`, #21), as the app's map |
+| Map files: load, save, share, the game's map download | `ui/game/MapFiles.kt`, `data/MapFileStaging.kt` | logic merged (`Core/Map/MapAutoDownload.swift`, `MapFileStaging.swift`); files built, not reachable (`App/Sources/Map/MapTransfers.swift`, #32), as the app's map; the game's map by itself PR #94 |
 
 ## Scripts and packages
 
 | Feature | Android | iOS |
 |---|---|---|
-| Script library: tree, folders, search, enable, add, delete with Undo | `ui/scripts/ScriptLibraryScreen.kt` | logic merged (`Core/Scripts/`); screen PR #15 |
-| An item's page and the Lua field | `ui/scripts/ScriptItemScreen.kt`, `LuaField.kt` | logic merged (`Core/Scripts/LuaEditing.swift`); screen PR #15 |
-| Move an item to another folder | `ui/scripts/ScriptMoveSheet.kt` | PR #15 |
-| A trigger from a line of the game's text | `ui/scripts/TriggerFromLineScreen.kt` | logic merged (`Core/Scripts/TriggerFromLine.swift`); screen PR #79 |
+| Script library: tree, folders, search, enable, add, delete with Undo | `ui/scripts/ScriptLibraryScreen.kt` | logic merged (`Core/Scripts/`); screen built, not reachable (`App/Sources/Scripts/ScriptLibraryView.swift`, #15: nothing opens it) |
+| An item's page and the Lua field | `ui/scripts/ScriptItemScreen.kt`, `LuaField.kt` | logic merged (`Core/Scripts/LuaEditing.swift`); screen built, not reachable (`App/Sources/Scripts/ScriptItemView.swift`, `LuaField.swift`), as the script library |
+| Move an item to another folder | `ui/scripts/ScriptMoveSheet.kt` | built, not reachable (`App/Sources/Scripts/`, #15), as the script library |
+| A trigger from a line of the game's text | `ui/scripts/TriggerFromLineScreen.kt` | logic merged (`Core/Scripts/TriggerFromLine.swift`); screen built, not reachable (`App/Sources/Scripts/TriggerFromLineView.swift`, #79: nothing opens it) |
 | The editor's other designs (Workbench, Recipes, One page) | `ui/scripts/designs/` | not on iOS yet: the current design comes first |
-| Script help menu | `ui/scripts/ScriptHelp.kt` | PR #15 |
-| Variables | `ui/scripts/VariablesScreen.kt` | logic merged (`Core/Scripts/LuaVariables.swift`); screen PR #15 |
-| Error console | `ui/errors/ErrorConsoleScreen.kt` | logic merged (`Core/Scripts/ErrorConsole.swift`); screen PR #15 |
-| Emergency stop | `ui/game/GameSheet.kt` | PR #36 |
-| Package manager: list, install from a file, remove | `ui/packages/PackagesScreen.kt` | logic merged (`Core/Scripts/Packages/`); screen merged (`App/Sources/Packages/PackagesView.swift`) |
-| Mudlet's package repository | `ui/PackageRepositoryClient.kt` | logic merged (`Core/Scripts/Packages/`); screen merged (`App/Sources/Packages/PackagesView.swift`) |
+| Script help menu | `ui/scripts/ScriptHelp.kt` | built, not reachable (`App/Sources/Scripts/ScriptHelpMenu.swift`), as the script library |
+| Variables | `ui/scripts/VariablesScreen.kt` | logic merged (`Core/Scripts/LuaVariables.swift`); screen built, not reachable (`App/Sources/Scripts/VariablesView.swift`), as the script library |
+| Error console | `ui/errors/ErrorConsoleScreen.kt` | logic merged (`Core/Scripts/ErrorConsole.swift`); screen built, not reachable (`App/Sources/Scripts/ErrorConsoleView.swift`), as the script library |
+| Emergency stop | `ui/game/GameSheet.kt` | merged (`App/Sources/GameExtras/GameControls.swift`); its sign in the game's title missing |
+| Package manager: list, install from a file, remove | `ui/packages/PackagesScreen.kt` | logic merged (`Core/Scripts/Packages/`); screen built, not reachable (`App/Sources/Packages/PackagesView.swift`: nothing opens it) |
+| Mudlet's package repository | `ui/PackageRepositoryClient.kt` | logic merged (`Core/Scripts/Packages/`); screen built, not reachable (`App/Sources/Packages/PackagesView.swift`), as the package manager |
 
 ## Logs and replays
 
 | Feature | Android | iOS |
 |---|---|---|
 | Logging: HTML or text, timestamps, file names | `data/LogNaming.kt`, `LogFiles.kt` | names merged (`Core/Game/LogNaming.swift`); files merged (`Core/Input/LogFiles.swift`); screen PR #52 |
-| Record, share and play a replay | `ui/game/ReplayRecording.kt`, `ReplayPlayback.kt` | PR #34, #36 |
+| Record, share and play a replay | `ui/game/ReplayRecording.kt`, `ReplayPlayback.kt` | record and play merged (`App/Sources/GameExtras/ReplayBar.swift`, `GameControls.swift`); share PR #90 |
 
 ## Settings
 
 | Feature | Android | iOS |
 |---|---|---|
-| Settings pages, per game or for the app | `ui/settings/SettingsScreen.kt`, `data/Settings.kt` | model merged (`Core/Settings/`); screens PR #59 |
-| Settings search | `ui/settings/SettingsSearch.kt` | PR #59 |
-| Colour picker with a contrast preview | `ui/settings/ColourDialog.kt`, `ColourPicking.kt` | logic merged (`Core/Appearance/ColourPreview.swift`) and PR #69; dialog PR #97 |
-| Server encoding | `ui/settings/EncodingLabels.kt` | merged (`Core/Game/ServerEncodings.swift`); row PR #59 |
-| App language | `ui/settings/AppLanguages.kt` | logic merged (`Core/Appearance/AppLanguages.swift`); the Language row PR #97, chosen in iOS's Settings (`docs/divergences.md`); the app's text in Android's languages by `App/Scripts/import-android-translations.py` (CONTRIBUTING.md, "Translations") |
-| Theme: light, dark, Mudlet's sandstone | `ui/theme/` | colours merged (`Core/Appearance/MudletColourScheme.swift`); the tint PR #97; wallpaper colours not on iOS, which has none |
+| Settings pages, per game or for the app | `ui/settings/SettingsScreen.kt`, `data/Settings.kt` | model merged (`Core/Settings/`); screens merged (`App/Sources/Settings/`, #59), opened from the profile list; from the game screen missing |
+| Settings search | `ui/settings/SettingsSearch.kt` | merged (`App/Sources/Settings/SettingsView.swift`, `SettingsSearch.swift`) |
+| Colour picker with a contrast preview | `ui/settings/ColourDialog.kt`, `ColourPicking.kt` | logic merged (`Core/Appearance/ColourPreview.swift`, #92; `Core/Settings/ColourPicking.swift`, #69); dialog merged (`App/Sources/Appearance/ColourDialog.swift`, #97) |
+| Server encoding | `ui/settings/EncodingLabels.kt` | merged (`Core/Game/ServerEncodings.swift`, `App/Sources/Settings/`) |
+| App language | `ui/settings/AppLanguages.kt` | logic merged (`Core/Appearance/AppLanguages.swift`); the Language row merged (`App/Sources/Appearance/AppLanguageRow.swift`, #97), chosen in iOS's Settings (`docs/divergences.md`); the app's text in Android's languages by `App/Scripts/import-android-translations.py` (CONTRIBUTING.md, "Translations") |
+| Theme: light, dark, Mudlet's sandstone | `ui/theme/` | colours merged (`Core/Appearance/MudletColourScheme.swift`); the tint merged (`App/Resources/Assets.xcassets/AccentColor.colorset`, #97); wallpaper colours not on iOS, which has none |
 
 ## Notifications and the background
 
 | Feature | Android | iOS |
 |---|---|---|
 | Staying connected away from the screen | `:engine-service` `EngineService.kt` | logic merged (`Core/Profiles/AwayFromScreen.swift`); the app's part PR #85 |
-| "New game text" and tells notifications | `:engine-service` `EngineNotifications.kt` | rules merged (`Core/Profiles/GameNotices.swift`); posting PR #64 |
+| "New game text" and tells notifications | `:engine-service` `EngineNotifications.kt` | rules merged (`Core/Profiles/GameNotices.swift`); posting built, not reachable (`App/Sources/Notifications/GameNotifications.swift`, #64: nothing posts a notification or asks for permission, as `GameSession.notify` drops what the engine sends) |
 | Notice that the system stopped the engine | `ui/EngineStopped.kt` | PR #72, with how the last run ended (`Core/Game/AppRuns.swift`), without Android's Battery settings, which iOS has nothing like |
 | Offer to report a problem after a crash | `ui/EngineCrash.kt` | PR #72 |
 
@@ -144,7 +147,7 @@ logic is merged and the screen is in a pull request, the line says both.
 
 | Feature | Android | iOS |
 |---|---|---|
-| The screen reader reads new text and scripts' speech | `ui/game/Announcer.kt` | logic merged (`Core/Game/SpeechEchoes.swift`); VoiceOver PR #19, #43 |
+| The screen reader reads new text and scripts' speech | `ui/game/Announcer.kt` | logic merged (`Core/Game/SpeechEchoes.swift`); new text merged (`App/Sources/Game/GameView.swift`); scripts' speech PR #43 |
 | First game's tour | `ui/game/GameTour.kt` | PR #74, the game screen to mark its controls and Help and about to take it again |
 | Feature callouts, shown once | `ui/FeatureCallout.kt` | rules merged (`Core/Game/CalloutRules.swift`); callouts PR #73, the game's name to wear one in the game screen |
 
@@ -152,13 +155,13 @@ logic is merged and the screen is in a pull request, the line says both.
 
 | Feature | Android | iOS |
 |---|---|---|
-| About and licences | `ui/about/AboutScreen.kt`, `LicenceScreen.kt` | parser merged (`Core/About/Licences.swift`); screens PR #60 |
-| Help links | `ui/about/Help.kt` | PR #60 |
-| Changelog | `ui/about/ChangelogScreen.kt` | parser merged (`Core/About/ReleaseNotes.swift`); screen PR #83 |
-| Report a problem, its secrets redacted | `ui/report/ReportProblemScreen.kt` | report merged (`Core/About/ProblemReport.swift`); screen PR #115 |
-| Test build updates | `ui/about/UpdateCheck.kt`, `update/PtbUpdates.kt` | check merged (`Core/About/PtbUpdateCheck.swift`); where updates come from PR #84 |
-| Self-test | `ui/selftest/SelfTestScreen.kt` | logic merged (`Core/About/SelfTest.swift`); screen merged (`App/Sources/Support/SelfTestView.swift`) |
-| Backup and moving to a new phone | `data/MudletBackupAgent.kt` | PR #100 |
+| About and licences | `ui/about/AboutScreen.kt`, `LicenceScreen.kt` | parser merged (`Core/About/Licences.swift`); screens built, not reachable (`App/Sources/About/AboutView.swift`, `LicenceView.swift`, #60: nothing in the app opens Help and about) |
+| Help links | `ui/about/Help.kt` | built, not reachable (`App/Sources/About/AboutView.swift`, #60), as Help and about |
+| Changelog | `ui/about/ChangelogScreen.kt` | parser merged (`Core/About/ReleaseNotes.swift`); screen built, not reachable (`App/Sources/Support/ChangelogView.swift`, #83), opened only from Help and about |
+| Report a problem, its secrets redacted | `ui/report/ReportProblemScreen.kt` | report merged (`Core/About/ProblemReport.swift`); screen built, not reachable (`App/Sources/Support/ReportProblemView.swift`, #115), opened only from Help and about |
+| Test build updates | `ui/about/UpdateCheck.kt`, `update/PtbUpdates.kt` | check merged (`Core/About/PtbUpdateCheck.swift`); where updates come from built, not reachable (`App/Sources/Support/UpdatesSection.swift`, #84), in Help and about |
+| Self-test | `ui/selftest/SelfTestScreen.kt` | logic merged (`Core/About/SelfTest.swift`); screen built, debug builds only, not reachable (`App/Sources/Support/SelfTestView.swift`); opened from the profile list PR #152 |
+| Backup and moving to a new phone | `data/MudletBackupAgent.kt` | logic merged (`Core/Profiles/BackupScope.swift`, #100); the app's part PR #101 |
 
 ## Not features
 
