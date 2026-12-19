@@ -1,6 +1,246 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
+    "aboutComponentSource" : {
+      "comment" : "A component's licence page: a button that opens the component's source code in the browser",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Source code"
+          }
+        }
+      }
+    },
+    "aboutComponentVersionLicence" : {
+      "comment" : "Help and about: under a component of the licence list; %1$@ is its version, %2$@ its licence's identifier, such as MIT",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ · %2$@"
+          }
+        }
+      }
+    },
+    "aboutComponentWebsite" : {
+      "comment" : "A component's licence page: a button that opens the component's website in the browser",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Website"
+          }
+        }
+      }
+    },
+    "aboutFreeSoftware" : {
+      "comment" : "Help and about. The GNU General Public License (GPL) is the licence's name: keep it recognisable, and the version numbers as they are",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mudlet is free software under the GNU General Public License, version 2 or later. Built together with Qt, this app as a whole is distributed under version 3 of the GNU GPL: you may share and change it under its terms. It comes with no warranty."
+          }
+        }
+      }
+    },
+    "aboutFreeSoftwareHeading" : {
+      "comment" : "Help and about: the heading above the text on the app's free software licence",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Free software"
+          }
+        }
+      }
+    },
+    "aboutGroupApp" : {
+      "comment" : "Help and about: a heading of the licence list, over this app, Mudlet and Qt",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This app, Mudlet and Qt"
+          }
+        }
+      }
+    },
+    "aboutGroupNative" : {
+      "comment" : "Help and about: a heading of the licence list, over the libraries, fonts and icons the app contains",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Libraries, fonts and icons built in"
+          }
+        }
+      }
+    },
+    "aboutGroupQt" : {
+      "comment" : "Help and about: a heading of the licence list, over third-party code that Qt (a software framework) contains",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Code from others inside Qt"
+          }
+        }
+      }
+    },
+    "aboutHelpHeading" : {
+      "comment" : "Help and about: the heading above the links to Mudlet's help pages, which open in the browser",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Help"
+          }
+        }
+      }
+    },
+    "aboutLicenceTextMissing" : {
+      "comment" : "A component's licence page, where the app lacks a licence's text; %1$@ is the licence's identifier, such as MIT",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The text of %1$@ is missing from this app."
+          }
+        }
+      }
+    },
+    "aboutLicencesHeading" : {
+      "comment" : "Help and about: the heading of the licence list, over why it could not be read",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Licences"
+          }
+        }
+      }
+    },
+    "aboutLicencesMissing" : {
+      "comment" : "Help and about: shown in place of the licence list when the app was built without it",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This copy of the app was built without its licence list."
+          }
+        }
+      }
+    },
+    "aboutLoadFailed" : {
+      "comment" : "Help and about: shown when the licence list could not be read; %1$@ is the error, in English",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The licence list could not be read: %1$@"
+          }
+        }
+      }
+    },
+    "aboutOpenLicence" : {
+      "comment" : "Help and about: what VoiceOver says a component of the licence list does when activated",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Opens its licence."
+          }
+        }
+      }
+    },
+    "aboutQtNotice" : {
+      "comment" : "Help and about. The GNU Lesser General Public License (LGPL) is the licence's name; Qt is a software framework",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Qt is used under the GNU Lesser General Public License, version 3. You can get Qt's source code from the link below."
+          }
+        }
+      }
+    },
+    "aboutQtSource" : {
+      "comment" : "Help and about: a button that opens the download page of Qt's source code; %1$@ is Qt's version, such as 6.12.0",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Source code of Qt %1$@"
+          }
+        }
+      }
+    },
+    "aboutSourceApp" : {
+      "comment" : "Help and about: a button that opens the source code of this iOS app in the browser",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Source code of this app"
+          }
+        }
+      }
+    },
+    "aboutSourceMudlet" : {
+      "comment" : "Help and about: a button that opens Mudlet's source code in the browser",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Source code of Mudlet"
+          }
+        }
+      }
+    },
+    "aboutTitle" : {
+      "comment" : "The title of the screen with the app's version, Mudlet's help pages and the licences, and of the button that opens it. Named for help first, so a player who needs help finds it",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Help and about"
+          }
+        }
+      }
+    },
+    "aboutVersion" : {
+      "comment" : "Help and about: the app's version. %1$@ is its version, such as 0.1, %2$@ its build number",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Version %1$@ (%2$@)"
+          }
+        }
+      }
+    },
     "addressSpoken" : {
       "comment" : "What VoiceOver reads for a game's address, shown as host:port; %1$@ is the host name, %2$@ the port number, in digits as typed (never grouped as 9,000)",
       "extractionState" : "manual",
@@ -1983,6 +2223,78 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Open games"
+          }
+        }
+      }
+    },
+    "helpDiscord" : {
+      "comment" : "Help and about > Help: a link to Mudlet's Discord server; desktop Mudlet's Help menu says the same",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Discord help channel"
+          }
+        }
+      }
+    },
+    "helpForum" : {
+      "comment" : "Help and about > Help: a link to Mudlet's forum; desktop Mudlet's Help menu says the same",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Online forum"
+          }
+        }
+      }
+    },
+    "helpLiveChat" : {
+      "comment" : "Help and about > Help: a link to Mudlet's IRC channel in the browser; desktop Mudlet's Help menu says the same",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Live help chat"
+          }
+        }
+      }
+    },
+    "helpLuaFunctions" : {
+      "comment" : "Help and about > Help: a link that opens the manual's page of every Lua function Mudlet has, in the browser",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lua functions"
+          }
+        }
+      }
+    },
+    "helpManual" : {
+      "comment" : "Help and about > Help: a link that opens the contents of Mudlet's manual, on its wiki, in the browser",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Manual"
+          }
+        }
+      }
+    },
+    "helpVideos" : {
+      "comment" : "Help and about > Help: a link to Mudlet's video tutorials on its website; desktop Mudlet's Help menu says the same",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Video tutorials"
           }
         }
       }

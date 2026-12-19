@@ -1,0 +1,45 @@
+{
+  "_comment": "What the app bundles and under which licence, read by the About screen (docs/architecture.md, \"About and the licences\"), in Mudlet for Android's format. Each licence's text is Licences/texts/<SPDX id>.txt. The engine's libraries and Qt's third-party code join it as the Engine lands.",
+  "components": [
+    {
+      "id": "mudlet-ios",
+      "group": "app",
+      "name": "Mudlet for iOS (this app's own code)",
+      "licence": "GPL-3.0-or-later",
+      "copyright": "Copyright (C) 2026 the Mudlet developers",
+      "url": "https://github.com/Mudlet/ios",
+      "source": "https://github.com/Mudlet/ios"
+    },
+    {
+      "id": "mudlet",
+      "group": "app",
+      "name": "Mudlet",
+      "licence": "GPL-2.0-or-later",
+      "texts": ["GPL-3.0-only"],
+      "copyright": "Copyright (C) 2008-2026 Heiko Köhn and the Mudlet developers",
+      "url": "https://www.mudlet.org/",
+      "source": "https://github.com/Mudlet/Mudlet"
+    },
+    {
+      "id": "qt",
+      "group": "app",
+      "name": "Qt",
+      "version": "6.12.0",
+      "licence": "LGPL-3.0-only",
+      "texts": ["GPL-3.0-only"],
+      "copyright": "Copyright (C) The Qt Company Ltd. and other contributors",
+      "url": "https://www.qt.io/",
+      "source": "https://download.qt.io/archive/qt/6.12/6.12.0/single/"
+    },
+    {
+      "id": "zipfoundation",
+      "group": "native",
+      "name": "ZIPFoundation",
+      "version": "0.9",
+      "licence": "MIT",
+      "copyright": "Copyright (c) 2017-2026 Thomas Zoechling (https://www.peakstep.com)",
+      "url": "https://github.com/weichsel/ZIPFoundation",
+      "source": "https://github.com/weichsel/ZIPFoundation"
+    }
+  ]
+}

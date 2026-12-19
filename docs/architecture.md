@@ -998,3 +998,19 @@ view follows its own width: a stack of its own at compact width, a sidebar besid
 (and Escape) on whatever is on screen. `SettingsNavigation` keeps the page chosen across a change of width, and the
 search is the view's, so resizing a window does not start the settings again. A typed field that is not kept says so
 as the focus leaves it, once, not when its row scrolls off (`SettingsTyped.announcesNotKept`).
+
+## The About screen
+
+`App/Sources/About/AboutView.swift` is "Help and about": the version, desktop's Help menu's pages, the source code,
+Qt's notice and the licence list `Licences.parse` reads, each component opening its licences' full text
+(`LicenceView`). The list is `App/Resources/Licences/notices.json`, written by hand, and each licence's text
+`App/Resources/Licences/texts/<SPDX id>.txt`; Xcode copies them to the top of the app's bundle. `AboutTests` checks
+the list reads and has a text for every licence it names. The engine's libraries and Qt's third-party code join the
+list as the engine lands.
+
+Every row that opens a web page is a `Link`, so VoiceOver says it leaves the app. At regular width a licence's text
+keeps to UIKit's readable width (672 points at the default text size, scaled with Dynamic Type), centred by
+`.contentMargins` where that leaves more than the list's own margin, which any length would replace. Qt's LGPL notice
+and the link to Qt's source are constants of `HelpLink`, so no list the app fails to read takes them away; `AboutTests`
+holds the list's Qt entry to them. `AboutView` pushes `LicenceView` onto whatever navigation stack presents it, and
+does not make one of its own.
