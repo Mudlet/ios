@@ -74,7 +74,7 @@ struct MapCanvas: View {
                 model.run { () throws(EngineRefusal) in try model.rooms.showLevel(level) }
                 return .handled
             }
-            .onKeyPress(.return) { press in
+            .onKeyPress(keys: [.return]) { press in
                 guard let fit, fit.scale > 0 else { return .ignored }
                 let kind: PointerEvent.Kind = press.modifiers.contains(.shift) ? .doubleClick : .press
                 model.touch(kind, at: fit.centre, reach: Self.tapReach / fit.scale)
