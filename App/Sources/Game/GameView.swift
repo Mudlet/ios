@@ -200,14 +200,14 @@ struct GameView: View {
             announceWhileVoiceOverRuns()
             heardConnection = connectionState
             if let text = game.appeared(state: connectionState) {
-                AccessibilityNotification.Announcement(text).post()
+                GameSession.post(text, assertive: false)
             }
         }
         .onChange(of: connectionState) { _, now in
             if let text = GameSwitcherText.connectionAnnouncement(
                 name: game.name, was: heardConnection, now: now, bannerShown: game.banner != nil)
             {
-                AccessibilityNotification.Announcement(text).post()
+                GameSession.post(text, assertive: false)
             }
             heardConnection = now
         }

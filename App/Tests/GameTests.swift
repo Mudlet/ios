@@ -179,6 +179,11 @@ struct GameSessionTests {
         games.setFront("Shown")
         behind.attention(0)
         #expect(said == ["New activity in Behind", "New activity in Behind"], "seen, so said again")
+        games.setFront("Behind")
+        games.setFront("Shown")
+        games.appActive = false
+        behind.attention(0)
+        #expect(said.count == 2, "VoiceOver says nothing in the background")
     }
 
     @Test func theGameInFrontAskingForThePlayerIsNotSaid() {
