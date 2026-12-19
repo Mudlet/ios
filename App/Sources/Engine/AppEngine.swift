@@ -25,6 +25,31 @@ final class AppEngine: IEngineHost {
     /// What posts the notifications: the app's `GameNotifications`, or a test's record
     private let notifications: any GameNotificationPosting
     private let quietFrontend: QuietFrontend
+    #if DEBUG
+        /// The developers' self-test, fed by its profile's frontend and the engine's statuses
+        let selfTest = SelfTest()
+        /// The self-test profile's engine, while it is open
+        private(set) var selfTestSession: (any IEngine)?
+        /// Kept here, as an engine holds its frontend weakly
+        private var selfTestFrontend: SelfTestFrontend?
+        /// Counts the self-test's opens, so a close put off for one leaves a later one be
+        private var selfTestOpens = 0
+
+        /// Set while the self-test's screen shows: its profile opening at any other time (the engine's restore after
+        /// a kill, Open offline, a Connect whose open came after the screen went) is closed at once, as nothing would
+        /// show it
+        var selfTestShown = false
+
+        /// Whether the profile is the self-test's, as SelfTest.connect tells it: spelt as it spells it, with no login
+        /// and no reconnecting; any other is the player's own, a game like the others
+        func isSelfTest(_ name: String) -> Bool {
+            // One open as a game stays a game, whatever its stored profile now says
+            guard name == SelfTest.profile, game(name) == nil else { return false }
+            // The engine's list, not the one kept here, which a restore or the self-test's own save may be ahead of
+            guard let stored = control.profiles().first(where: { $0.name == name }) else { return true }
+            return stored.login.isEmpty && !stored.autoReconnect
+        }
+    #endif
 
     /// The engine the app runs: FakeEngineControl until the Engine lane's LiveEngine is there to take its place.
     static func make(profiles: [Profile] = []) -> AppEngine {
@@ -150,6 +175,10 @@ final class AppEngine: IEngineHost {
     /// settings or map; one open already only comes to the front, connected or not. Returns its game.
     @discardableResult
     func openOffline(_ name: String) throws -> GameSession? {
+        #if DEBUG
+            // Its screen is the self-test's, from the list
+            if isSelfTest(name) { throw EngineRefusal(String(localized: .selfTestOpenOffline)) }
+        #endif
         if game(name) == nil {
             try control.openProfile(name, passwords: storedPasswords(name), connect: false, alongside: true)
         }
@@ -212,6 +241,37 @@ final class AppEngine: IEngineHost {
     func profileOpened(_ name: String, session: any IEngine, state: ProfileState, passwordGiven: Bool)
         -> any IFrontend
     {
+        #if DEBUG
+            // The self-test's profile shows on its own screen, not as a game
+            if isSelfTest(name) {
+                let frontend = SelfTestFrontend(selfTest: selfTest, notifications: notifications)
+                selfTestSession = session
+                selfTestFrontend = frontend
+                selfTestOpens += 1
+                if !selfTestShown {
+                    // After this call returns, as the engine is still opening it; not if the player has opened the
+                    // screen and connected again since
+                    let open = selfTestOpens
+                    Task {
+                        // Tried again a while, as the engine refuses a close while it is still starting or restoring
+                        for _ in 0..<10 {
+                            guard open == self.selfTestOpens, !self.selfTestShown, self.selfTestSession != nil else {
+                                return
+                            }
+                            do {
+                                try self.control.closeProfile(name)
+                                // Its open made it the engine's front; the game shown is again
+                                if let front = self.openGames.front { self.control.setFront(front) }
+                                return
+                            } catch {
+                                try? await Task.sleep(for: .seconds(1))
+                            }
+                        }
+                    }
+                }
+                return frontend
+            }
+        #endif
         let game = GameSession(
             name: name, engine: session, app: settings, openGames: openGames, notifications: notifications,
             autoReconnect: { [weak self] in self?.profile(named: name)?.autoReconnect == true })
@@ -231,6 +291,15 @@ final class AppEngine: IEngineHost {
 
     func profileClosed(_ name: String) {
         games.removeAll { $0.name == name }
+        #if DEBUG
+            // Never among the open games: it opened on its own screen
+            // Told by its session, not by the profile as stored now, which the editor may have changed since it opened
+            if selfTestSession != nil, name == SelfTest.profile, game(name) == nil {
+                selfTestSession = nil
+                selfTestFrontend = nil
+                return
+            }
+        #endif
         states[name.lowercased()] = nil
         alerts.closed(name)
         if let next = openGames.closed(name) {
@@ -239,7 +308,11 @@ final class AppEngine: IEngineHost {
     }
 
     func profilesChanged() { refresh() }
-    func engineStatus(_ key: String, value: String) {}
+    func engineStatus(_ key: String, value: String) {
+        #if DEBUG
+            selfTest.engineStatus(key, value: value)
+        #endif
+    }
     func controlFrontend() -> any IFrontend { quietFrontend }
     func clipboardText() -> String { "" }
     func setClipboardText(_ text: String) {}
@@ -261,7 +334,7 @@ struct GameNotLoaded: Error {}
 
 /// Where what the engine shows with no profile open goes, until the app shows it.
 @MainActor
-private final class QuietFrontend: IFrontend {
+private class QuietFrontend: IFrontend {
     private let notifications: any GameNotificationPosting
 
     init(notifications: any GameNotificationPosting) {
@@ -309,3 +382,35 @@ private final class QuietFrontend: IFrontend {
     func replayRecording(_ recording: Bool, file: String) {}
     func replay(_ replay: Replay) {}
 }
+
+#if DEBUG
+    /// The self-test profile's frontend: its text and statuses for the self-test's screen, the rest dropped
+    @MainActor
+    private final class SelfTestFrontend: QuietFrontend {
+        let selfTest: SelfTest
+
+        init(selfTest: SelfTest, notifications: any GameNotificationPosting) {
+            self.selfTest = selfTest
+            super.init(notifications: notifications)
+        }
+
+        override func line(_ text: String, runs: [ColorRun], isPrompt: Bool, time: Int64, lineId: Int64) {
+            selfTest.line(text)
+        }
+
+        override func tail(_ text: String, runs: [ColorRun], isPrompt: Bool, time: Int64) {
+            selfTest.tail(text)
+        }
+
+        override func cleared() {
+            selfTest.cleared()
+        }
+
+        override func status(_ key: String, value: String) {
+            selfTest.status(key, value: value)
+        }
+
+        // A tell from the self-test's game is the self-test's, not the player's: none is posted
+        override func notify(title: String, text: String, expireMs: Int) {}
+    }
+#endif

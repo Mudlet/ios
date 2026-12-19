@@ -20,6 +20,7 @@ struct ProfileListView: View {
     @State private var openedFromEditor: String?
     @State private var deleting: Profile?
     @State private var refusal: String?
+    @State private var showingSelfTest = false
     @FocusState private var focusedRow: ListRow?
     /// Where the last arrow sent the focus, until it lands, so a key held down goes on from there
     @State private var pendingRow: ListRow?
@@ -83,6 +84,21 @@ struct ProfileListView: View {
                 Text(.moreGamesTitle)
                     .sectionHeading()
             }
+            #if DEBUG
+                // The developers' screen, below the games, as on Android's list in a debug build
+                Section {
+                    Button {
+                        // A game of the player's open under its name stays theirs: Connect would take it over
+                        if engine.game(SelfTest.profile) == nil {
+                            showingSelfTest = true
+                        } else {
+                            refusal = String(localized: .selfTestNameTaken)
+                        }
+                    } label: {
+                        Text(.selfTestTitle)
+                    }
+                }
+            #endif
         }
         // iPadOS moves a hardware keyboard's focus between a list's buttons by Tab alone; the arrows walk the games,
         // and Return or Space opens the one focused, as on a list of Android's with a keyboard. With a modifier held
@@ -155,6 +171,26 @@ struct ProfileListView: View {
             Text(.profileDeleteMessage)
         }
         .refusalAlert($refusal)
+        #if DEBUG
+            // The self-test's profile closes with its screen, as nothing else shows it, and the list takes in the
+            // profile its Connect saved
+            .sheet(isPresented: $showingSelfTest, onDismiss: closeSelfTest) {
+                NavigationStack {
+                    SelfTestView(selfTest: engine.selfTest, control: engine.control) { engine.selfTestSession }
+                    .onAppear { engine.selfTestShown = true }
+                    .toolbar {
+                        ToolbarItem(placement: .cancellationAction) {
+                            Button {
+                                showingSelfTest = false
+                            } label: {
+                                Text(.close)
+                            }
+                            .keyboardShortcut(.cancelAction)
+                        }
+                    }
+                }
+            }
+        #endif
         .onChange(of: addresses, initial: true) {
             hidden.show(ListedGames.hiddenWithProfile(games, profiles: addresses, hidden: hidden.names))
         }
@@ -339,7 +375,26 @@ struct ProfileListView: View {
         if saved { connect(game.name) }
     }
 
+    #if DEBUG
+        private func closeSelfTest() {
+            engine.selfTestShown = false
+            // Only the self-test's own session, never a game of the player's of a like name; one whose open comes
+            // later is closed as it opens. Not being open is the one refusal there is to pass over
+            if engine.selfTestSession != nil { try? engine.close(SelfTest.profile) }
+            // Its Connect made it the engine's front; the game shown is again
+            if let front { engine.control.setFront(front) }
+            engine.refresh()
+        }
+    #endif
+
     private func connect(_ name: String) {
+        #if DEBUG
+            // Its profile shows on the self-test's screen, not as a game
+            if engine.isSelfTest(name) {
+                showingSelfTest = true
+                return
+            }
+        #endif
         attempt {
             if try engine.connect(name) != nil {
                 open(name)
