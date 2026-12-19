@@ -89,3 +89,14 @@ two-finger scroll pans the map instead, and a pinch on it zooms (`MapCanvas`, `M
 and Maps do. A trackpad sends many small scrolls, so one that zoomed would leave the trackpad no way to pan but a
 click and drag, while its pinch already zooms. A mouse's wheel, which only zooms on the desktop, is not taken yet
 (`docs/parity.md`, "Mouse and trackpad").
+
+## A test build does not look for a newer one itself, yet
+
+Desktop Mudlet's public test builds, and Android's from GitHub, ask the project once a day whether a newer test
+build is out, offer to download it, and say in Help and about whether this one is the newest. How the iOS app and its
+test builds ship is not decided yet: TestFlight, an EU alternative marketplace, or another way, given the GPL. Until
+it is, "Help and about" says where this copy's updates come from by what StoreKit knows of it (`UpdatesSection`):
+TestFlight, which tells the tester of a newer build and installs it, with a button that opens it; the App Store; or
+neither, as for a copy built from source, with the releases page on GitHub. The app asks no server of its own and has
+no setting for it: on TestFlight an ask of its own would only repeat TestFlight's notice. `PtbUpdateCheck`, ported
+from Android, is kept for a test build shipped another way, which would then look for a newer one as Android's does.

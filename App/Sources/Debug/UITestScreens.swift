@@ -19,6 +19,7 @@
         }
 
         static let screens: [String: @MainActor (Context) -> AnyView] = [
+            "about": { _ in AnyView(NavigationStack { AboutView() }) },
             "game": { AnyView(NavigationStack { GameView(game: $0.game, profile: $0.engine.profiles.first) }) },
             "profileEditor": { AnyView(ProfileEditor(engine: $0.engine, profile: $0.engine.profiles.first)) },
             "newProfile": { AnyView(ProfileEditor(engine: $0.engine, profile: nil)) },

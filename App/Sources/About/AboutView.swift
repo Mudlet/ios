@@ -11,6 +11,7 @@ struct AboutView: View {
             Section {
                 Text(.aboutVersion(Self.version, Self.build))
             }
+            UpdatesSection()
             Section {
                 ForEach(HelpLink.all) { link in
                     Link(destination: link.url) {

@@ -810,6 +810,9 @@ ported from Android's `data/ProfileArchive.kt` and `data/ProfileFolderCopy.kt`:
 - `ChangelogView` is desktop Mudlet's Help > "Show changelog": each stable release's section of
   `docs/release-notes.md`, which `project.yml` copies into the app, read by `ReleaseNotes.parse`, the newest first, a
   row a line. `ChangelogTests` checks the app carries the file.
+- `UpdatesSection`, under the version in Help and about, is Android's `UpdateCheck`: where this copy's updates come
+  from, by where StoreKit's `AppTransaction` says it came from (`UpdateSource`): TestFlight, the App Store, or its
+  source code. It asks no server (`docs/divergences.md`, "A test build does not look for a newer one itself, yet").
 
 ## The app
 
