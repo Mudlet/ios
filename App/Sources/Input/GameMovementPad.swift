@@ -137,7 +137,6 @@ struct UnfoldPadButton: View {
                 }
             }
             .labelStyle(.iconTarget)
-            .frame(minWidth: 44, minHeight: 44)
         }
     }
 }

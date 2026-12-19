@@ -50,7 +50,6 @@ struct ConsoleSearchBar: View {
                     .keyboardShortcut(.cancelAction)
             }
             .labelStyle(.iconTarget)
-            .frame(minWidth: 44, minHeight: 44)
         }
         .padding(.horizontal)
         .safeAreaInset(edge: .bottom, spacing: 0) {
