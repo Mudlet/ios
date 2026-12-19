@@ -1,0 +1,99 @@
+import MudletCore
+import SwiftUI
+
+/// The bar over the main console that searches its scrollback, as desktop's search box: up for older, down for newer,
+/// from the line last found, which `onFound` scrolls to by its `ConsoleLine.id`. What it says is read by VoiceOver once
+/// typing pauses and after each step. Command-F opens it from the game screen, or with it open goes back to its field
+/// (`focusRequests`); Return steps up, as desktop's Enter.
+struct ConsoleSearchBar: View {
+    let lines: SearchedLines
+    @Binding var search: ConsoleSearch
+    let onFound: (Int) -> Void
+    let onClose: () -> Void
+    /// Each change puts the focus in the field
+    var focusRequests = 0
+
+    @FocusState private var focused: Bool
+    @State private var announced: LocalizedStringResource?
+    // A step since the query last changed: what it found stands, rather than the count of the lines that match
+    @State private var stepped = false
+
+    var body: some View {
+        HStack(spacing: 4) {
+            TextField(
+                text: Binding(
+                    get: { search.query },
+                    set: {
+                        search.queryChanged($0)
+                        stepped = false
+                    })
+            ) {
+                Text(.searchField)
+            }
+            .accessibilityLabel(Text(.searchField))
+            .focused($focused)
+            .textInputAutocapitalization(.never)
+            .autocorrectionDisabled()
+            .submitLabel(.search)
+            .onSubmit {
+                step(up: true)
+                // Return may end editing, and a second Return is to step again
+                focused = true
+            }
+            Group {
+                button("chevron.up", .searchUp) { step(up: true) }
+                button("chevron.down", .searchDown) { step(up: false) }
+                button("xmark", .searchClose, action: onClose)
+            }
+            .labelStyle(.iconOnly)
+            .frame(minWidth: 44, minHeight: 44)
+        }
+        .padding(.horizontal)
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+            if let announced {
+                Text(announced)
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding([.horizontal, .bottom])
+            }
+        }
+        .background(.bar)
+        .onAppear { focused = true }
+        .onChange(of: focusRequests) { focused = true }
+        .task(id: search.query) {
+            // Once typing pauses
+            try? await Task.sleep(for: .milliseconds(500))
+            guard !Task.isCancelled, !stepped, !search.query.isEmpty else { return }
+            say(.searchMatches(search.matchingLines(lines.texts)))
+        }
+        .accessibilityIdentifier("consoleSearch")
+    }
+
+    private func step(up: Bool) {
+        stepped = true
+        search.step(lines.texts, linesAdded: lines.linesAdded, up: up)
+        if let found = search.found, !search.exhausted {
+            onFound(found)
+            say(.searchFound)
+        } else {
+            say(up ? .searchNoneAbove : .searchNoneBelow)
+        }
+    }
+
+    private func say(_ text: LocalizedStringResource) {
+        announced = text
+        AccessibilityNotification.Announcement(String(localized: text)).post()
+    }
+
+    private func button(_ symbol: String, _ label: LocalizedStringResource, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Label {
+                Text(label)
+            } icon: {
+                Image(systemName: symbol)
+            }
+        }
+        .buttonStyle(.borderless)
+    }
+}

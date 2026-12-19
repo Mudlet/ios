@@ -1471,6 +1471,66 @@
         }
       }
     },
+    "gameEmergencyStop" : {
+      "comment" : "Desktop Mudlet's emergency stop button, a switch on the game sheet. Use desktop Mudlet's translation where your language has one",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Emergency stop"
+          }
+        }
+      }
+    },
+    "gameEmergencyStopOff" : {
+      "comment" : "Under the emergency stop while it is off",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stop all triggers, aliases, timers, key bindings and script events of this game"
+          }
+        }
+      }
+    },
+    "gameEmergencyStopOn" : {
+      "comment" : "Under the emergency stop while it holds",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scripts are stopped. What you type goes to the game as it is."
+          }
+        }
+      }
+    },
+    "gameExtrasDone" : {
+      "comment" : "Closes the game options sheet",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Done"
+          }
+        }
+      }
+    },
+    "gameExtrasOpen" : {
+      "comment" : "The game screen's menu item that opens the emergency stop, replays, timestamps and the lag for the game",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Game options"
+          }
+        }
+      }
+    },
     "gameInput" : {
       "comment" : "The game screen's input line while it is empty: what the player types is sent to the game",
       "extractionState" : "manual",
@@ -1519,6 +1579,54 @@
         }
       }
     },
+    "gameLag" : {
+      "comment" : "Desktop Mudlet's latency box: %1$@ is the network's lag in seconds and %2$@ the processing's, as 0.123. Use desktop Mudlet's translation",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "N:%1$@ S:%2$@"
+          }
+        }
+      }
+    },
+    "gameLagDescription" : {
+      "comment" : "What VoiceOver reads for gameLag; both are seconds, as 0.123",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lag: network %1$@ seconds, processing %2$@ seconds"
+          }
+        }
+      }
+    },
+    "gameLagNoGa" : {
+      "comment" : "As gameLag, while the game marks no prompts with GA, so the network's lag cannot be told. Use desktop Mudlet's translation",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "<no GA> S:%@"
+          }
+        }
+      }
+    },
+    "gameLagNoGaDescription" : {
+      "comment" : "What VoiceOver reads for gameLagNoGa; %@ is seconds, as 0.123",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lag: network unknown, as the game marks no prompts, processing %@ seconds"
+          }
+        }
+      }
+    },
     "gameMenu" : {
       "comment" : "VoiceOver's label for the game screen's menu button, which holds Reconnect and Disconnect",
       "extractionState" : "manual",
@@ -1539,6 +1647,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Next game: %@"
+          }
+        }
+      }
+    },
+    "gameOk" : {
+      "comment" : "Closes an alert",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "OK"
           }
         }
       }
@@ -1615,6 +1735,42 @@
         }
       }
     },
+    "gamePlayReplay" : {
+      "comment" : "Desktop Mudlet's replay button: picks a replay file to play in the game's text",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Play a replay"
+          }
+        }
+      }
+    },
+    "gamePlayReplayFailed" : {
+      "comment" : "An alert when a picked replay file cannot be read",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The chosen file could not be read"
+          }
+        }
+      }
+    },
+    "gamePlayReplayRefused" : {
+      "comment" : "An alert when Mudlet does not play a replay; %@ is why, in Mudlet's words",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Not played: %@"
+          }
+        }
+      }
+    },
     "gamePrevious" : {
       "comment" : "The game title's VoiceOver action that brings the previous open game to the front; the placeholder is that game's (profile's) name",
       "extractionState" : "manual",
@@ -1639,6 +1795,42 @@
         }
       }
     },
+    "gameRecordReplay" : {
+      "comment" : "Desktop Mudlet's replay recording button, a switch on the game sheet",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Record a replay"
+          }
+        }
+      }
+    },
+    "gameRecordReplayOff" : {
+      "comment" : "Under the replay recording switch while it is off",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Save what this game sends to a file that Mudlet can play back"
+          }
+        }
+      }
+    },
+    "gameRecordReplayOn" : {
+      "comment" : "Under the replay recording switch while it records",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Recording. Turn it off to save the file."
+          }
+        }
+      }
+    },
     "gameShow" : {
       "comment" : "VoiceOver's hint for an open game in the game sheet: activating it brings that game to the front",
       "extractionState" : "manual",
@@ -1659,6 +1851,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%1$@, %2$@"
+          }
+        }
+      }
+    },
+    "gameTimeStamps" : {
+      "comment" : "Desktop Mudlet's timestamp button, a switch on the game sheet that shows the time each line came. Use desktop Mudlet's translation where your language has one",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Timestamps"
           }
         }
       }
@@ -5397,6 +5601,126 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Variables"
+          }
+        }
+      }
+    },
+    "searchClose" : {
+      "comment" : "The search bar's close button",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Close the search"
+          }
+        }
+      }
+    },
+    "searchDown" : {
+      "comment" : "The search bar's button that finds the next line down",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Find newer"
+          }
+        }
+      }
+    },
+    "searchField" : {
+      "comment" : "The search bar's field over the game's text",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Search the game's text"
+          }
+        }
+      }
+    },
+    "searchFound" : {
+      "comment" : "Said by VoiceOver when the search bar finds a line, which the text scrolls to",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Found"
+          }
+        }
+      }
+    },
+    "searchMatches" : {
+      "comment" : "Said by VoiceOver once typing in the search bar pauses; %lld is how many lines hold what is typed",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld line matches"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld lines match"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "searchNoneAbove" : {
+      "comment" : "Said when the search bar finds nothing further up",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No more above"
+          }
+        }
+      }
+    },
+    "searchNoneBelow" : {
+      "comment" : "Said when the search bar finds nothing further down",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No more below"
+          }
+        }
+      }
+    },
+    "searchOpen" : {
+      "comment" : "The game screen's menu item that opens the search bar over the game's text; Command-F does the same",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Search the text"
+          }
+        }
+      }
+    },
+    "searchUp" : {
+      "comment" : "The search bar's button that finds the next line up",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Find older"
           }
         }
       }

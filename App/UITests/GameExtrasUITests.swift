@@ -1,0 +1,87 @@
+import XCTest
+
+/// The game options sheet (emergency stop, timestamps) and the search over the game's text, against the fake engine
+final class GameExtrasUITests: UITestCase {
+    @MainActor
+    private func openGame(_ arguments: [String] = []) -> XCUIApplication {
+        let app = launch(arguments)
+        let game = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Abandoned Realms'")).firstMatch
+        scrollTo(game, in: app)
+        XCTAssertTrue(game.waitForExistence(timeout: 10))
+        game.tap()
+        XCTAssertTrue(app.staticTexts["Welcome to Fake MUD!"].waitForExistence(timeout: 10))
+        return app
+    }
+
+    @MainActor
+    private func send(_ app: XCUIApplication, _ line: String) {
+        let field = app.textFields["Command"].exists ? app.textFields["Command"] : app.secureTextFields["Password"]
+        field.tap()
+        field.typeText(line + "\n")
+    }
+
+    @MainActor
+    func testTheEmergencyStopAndTimestampsFollowTheEngine() throws {
+        let app = openGame()
+        app.buttons["Game"].tap()
+        app.buttons["Game options"].tap()
+        let stop = app.switches.matching(NSPredicate(format: "label BEGINSWITH 'Emergency stop'")).firstMatch
+        XCTAssertTrue(stop.waitForExistence(timeout: 10))
+        screenshot(app, named: "game-options")
+        try auditOverKeyboard(app)
+        stop.switches.firstMatch.tap()
+        // A Form's Toggle may merge its description into the switch's label, so it is not looked for on its own
+        expectation(for: NSPredicate(format: "value == '1'"), evaluatedWith: stop)
+        waitForExpectations(timeout: 5)
+        let stopped = "Scripts are stopped. What you type goes to the game as it is."
+        XCTAssertTrue(stop.label.contains(stopped) || app.staticTexts[stopped].exists)
+        let stamps = app.switches.matching(NSPredicate(format: "label BEGINSWITH 'Timestamps'")).firstMatch
+        stamps.switches.firstMatch.tap()
+        XCTAssertEqual(stamps.value as? String, "1")
+    }
+
+    @MainActor
+    func testARefusedRecordingSaysWhy() throws {
+        let app = openGame()
+        app.buttons["Game"].tap()
+        app.buttons["Game options"].tap()
+        let record = app.switches.matching(NSPredicate(format: "label BEGINSWITH 'Record a replay'")).firstMatch
+        XCTAssertTrue(record.waitForExistence(timeout: 10))
+        record.switches.firstMatch.tap()
+        let alert = app.alerts["Mudlet could not do that"]
+        XCTAssertTrue(alert.waitForExistence(timeout: 5))
+        XCTAssertTrue(
+            alert.staticTexts.matching(NSPredicate(format: "label CONTAINS 'setReplayRecording'")).firstMatch.exists)
+        alert.buttons["OK"].tap()
+        XCTAssertEqual(record.value as? String, "0")
+    }
+
+    @MainActor
+    func testTheSearchFindsALineOfTheGamesText() throws {
+        let app = openGame()
+        app.buttons["Game"].tap()
+        app.buttons["Search the text"].tap()
+        let field = app.textFields["Search the game's text"]
+        XCTAssertTrue(field.waitForExistence(timeout: 10))
+        field.typeText("welcome\n")
+        XCTAssertTrue(app.staticTexts["Found"].waitForExistence(timeout: 5))
+        app.buttons["Find older"].tap()
+        XCTAssertTrue(app.staticTexts["No more above"].waitForExistence(timeout: 5))
+        screenshot(app, named: "console-search")
+        try auditOverKeyboard(app)
+    }
+
+    @MainActor
+    func testTheOptionsAtTheLargestTextSizeAndRightToLeft() throws {
+        for (name, arguments) in [("largest-text", Self.largestText), ("right-to-left", Self.rightToLeft)] {
+            let app = openGame(arguments)
+            app.buttons["Game"].tap()
+            app.buttons["Game options"].tap()
+            XCTAssertTrue(
+                app.switches.matching(NSPredicate(format: "label BEGINSWITH 'Emergency stop'")).firstMatch
+                    .waitForExistence(timeout: 10))
+            screenshot(app, named: "game-options-" + name)
+            try auditOverKeyboard(app)
+        }
+    }
+}
