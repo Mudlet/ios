@@ -51,7 +51,7 @@ logic is merged and the screen is in a pull request, the line says both.
 | Select, copy and share the game's text | `ui/game/ConsoleSelection.kt` | logic merged (`Core/Console/LineSelection.swift`); screen PR #88 |
 | Links in the game's text: tap, menus, hover tips | `ui/game/ConsoleLine.kt`, `ui/ConsoleLinksClient.kt` | logic merged (`Core/Console/ConsoleLinks.swift`, `Core/Input/MainConsoleLinks.swift`); screen PR #19 |
 | Search the game's text | `ui/game/ConsoleSearch.kt` | logic merged (`Core/Console/ScrollbackSearch.swift`, `Core/Input/ConsoleSearch.swift`); bar PR #36 |
-| Pinch to zoom the text | `ui/ConsoleZoomClient.kt` | logic merged (`Core/Console/ConsoleZoom.swift`); gesture missing, the Input lane's |
+| Pinch to zoom the text | `ui/ConsoleZoomClient.kt` | logic merged (`Core/Console/ConsoleZoom.swift`); sizes kept PR #109; gesture missing, the Input lane's |
 | Timestamps | `ui/game/TimeStamps.kt` | merged (`Core/Game/TimeStamps.swift`); switch PR #36 |
 | Files and links dropped on the text | `ui/game/ConsoleFileDrop.kt` | PR #43 |
 | Blinking text, captions, echo of sent commands | `ui/game/Console.kt` | missing, the Support lane's, over PR #82's console |
