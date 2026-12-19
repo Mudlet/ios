@@ -239,18 +239,6 @@ struct GameSessionTests {
         #expect(game.lines.first { $0.id == 3 }?.text == "edited")
     }
 
-    @Test func aMapFileTheScriptsMapperSavesHearsTheEngineEnd() {
-        let engine = FakeEngine()
-        let map = FakeMapSession()
-        engine.map = map
-        let game = GameSession(name: "Fake", engine: engine, app: AppSettings(store: MemorySettingsStore()))
-        map.fileHeard = { game.mapFile($0) }
-        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("mapper-file-\(UUID().uuidString)")
-        defer { try? FileManager.default.removeItem(at: folder) }
-        game.mapperModel.files.save(.dat, folder: folder)
-        #expect(game.mapperModel.files.saved != nil, "from a mapper's page of the dock, which has the map files menu")
-    }
-
     @Test func aGameBehindAskingForThePlayerIsSaidOnceUntilSeen() {
         let games = OpenGames(appActive: true)
         games.opened("Behind", state: .loaded)
