@@ -371,14 +371,18 @@ import Testing
         #expect(control.saves == 1)
     }
 
-    // As MudletEngine: a save with a game open ends with the status `save`, which AwayFromScreen waits for; with none
-    // open, nothing is saved or said
-    @Test func aSaveEndsWithItsStatus() throws {
+    // As MudletEngine: each save, with a game open or none, is answered by one status `save`, which AwayFromScreen
+    // counts; leaving the front is one
+    @Test func eachSaveIsAnsweredByItsStatus() throws {
         control.save()
-        #expect(host.events.isEmpty)
+        #expect(host.events == [.engineStatus(key: "save", value: "saved")])
         try control.openProfile("Alpha", passwords: ProfilePasswords(), connect: false, alongside: false)
         let before = host.events.count
         control.save()
-        #expect(host.events.dropFirst(before) == [.engineStatus(key: "save", value: "saved")])
+        control.setAppState(active: false, minimized: false)
+        #expect(
+            host.events.dropFirst(before) == [
+                .engineStatus(key: "save", value: "saved"), .engineStatus(key: "save", value: "saved"),
+            ])
     }
 }
