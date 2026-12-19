@@ -55,6 +55,8 @@ SENT = {}
 # ["ok", protocol, bytes the client sent after it] or ["failed", why, 0] for each TLS connection, in the order their
 # handshakes ended
 TLS_HANDSHAKES = []
+# When this module was loaded, which the TLS connections' times count from
+STARTED = time.monotonic()
 # Every line any client sent, in order
 RECEIVED = []
 # (columns, rows) of every NAWS any client sent, in order
@@ -99,14 +101,22 @@ class Session(threading.Thread):
         conn = self.conn
         conn.setsockopt(socket.IPPROTO_TCP, socket.TCP_NODELAY, 1)
         if self.tls is not None:
+            # Said as it happens, with when: the client's report comes only once it ends, and a handshake that
+            # never ends shows only here
+            started = time.monotonic()
+            print(f"fake game over TLS: a connection at {started - STARTED:.1f} s", flush=True)
             try:
                 conn = self.conn = self.tls.wrap_socket(conn, server_side=True)
             except (ssl.SSLError, OSError) as e:
                 TLS_HANDSHAKES.append(["failed", str(e), 0])
+                print(f"fake game over TLS: its handshake failed after {time.monotonic() - started:.1f} s: {e}",
+                      flush=True)
                 conn.close()
                 return
             self.handshake = ["ok", conn.version(), 0]
             TLS_HANDSHAKES.append(self.handshake)
+            print(f"fake game over TLS: its handshake ended after {time.monotonic() - started:.1f} s, "
+                  f"{conn.version()}", flush=True)
         SENT["banner"] = time.perf_counter()
         for n, part in enumerate(self.banner):
             if n:

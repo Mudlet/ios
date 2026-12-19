@@ -218,8 +218,11 @@ int runEngineSmoke(const std::string& host, int port, int tlsPort, const std::st
     const std::string openedSecure = mb::openProfile(engine, "Secure", {}, {}, true, false);
     check(openedSecure.empty(), "openProfile Secure: " + said(openedSecure, "opened"));
     check(events.waitFor(mb::Event::Kind::profileOpened, 2, std::chrono::seconds(30)), "profileOpened arrived for it");
+    const auto askedAt = std::chrono::steady_clock::now();
     const auto reason = events.waitForLine("Secure", "[ ALERT ] - ", std::chrono::seconds(60));
-    check(reason.has_value(), "Mudlet's alert of the refusal: \"" + (reason ? reason->text : std::string()) + "\"");
+    const auto waited = std::chrono::duration_cast<std::chrono::seconds>(std::chrono::steady_clock::now() - askedAt);
+    check(reason.has_value(), "Mudlet's alert of the refusal, after " + std::to_string(waited.count()) + " s: \""
+                                  + (reason ? reason->text : std::string()) + "\"");
     // Each backend words it its own way: OpenSSL's "self-signed", Secure Transport's "root CA ... not trusted"
     const auto refused = events.waitForRefusedCertificate("Secure", std::chrono::seconds(10));
     const bool refusedOurs = refused && !refused->errors.empty();

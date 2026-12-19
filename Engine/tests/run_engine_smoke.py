@@ -106,14 +106,14 @@ def main():
     elif tried_tls:
         print(f"the secure game saw the connection refused: {fake_telnet.TLS_HANDSHAKES[0]!r}", flush=True)
     if not problems:
-        print("run_engine_smoke.py: passed")
+        print("run_engine_smoke.py: passed", flush=True)
         return 0
     for problem in problems:
-        print(f"run_engine_smoke.py: FAILED: {problem}")
+        print(f"run_engine_smoke.py: FAILED: {problem}", flush=True)
     if os.environ.get("GITHUB_ACTIONS"):
         tail = "\n".join(output.splitlines()[-40:] + problems)
         tail = tail.replace("%", "%25").replace("\r", "").replace("\n", "%0A")
-        print(f"::error title=Engine smoke test ({kind})::{tail}")
+        print(f"::error title=Engine smoke test ({kind})::{tail}", flush=True)
     return 1
 
 
