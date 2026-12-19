@@ -668,7 +668,7 @@
       }
     },
     "close" : {
-      "comment" : "The button that closes a sheet, such as a known game's details",
+      "comment" : "The button that closes a sheet, such as a known game's details, or the settings on an iPad",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
@@ -3805,6 +3805,18 @@
         }
       }
     },
+    "profilesSettingsButton" : {
+      "comment" : "The button in the navigation bar of the profile list that opens the settings, as VoiceOver reads it and as it shows when held",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Settings"
+          }
+        }
+      }
+    },
     "profilesTitle" : {
       "comment" : "The title of the first screen, the list of the player's games and Mudlet's listed ones",
       "extractionState" : "manual",
@@ -5601,6 +5613,4254 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "TLS"
+          }
+        }
+      }
+    },
+    "settingsAcceptAnyCertificate" : {
+      "comment" : "A switch on a game's Security page: ignore every certificate error",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ignore all certificate errors"
+          }
+        }
+      }
+    },
+    "settingsAcceptAnyCertificateHint" : {
+      "comment" : "Under \"Ignore all certificate errors\", what the switch does and why it is a risk",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The connection is still encrypted, but nothing checks that it goes to the game. Use only if you must."
+          }
+        }
+      }
+    },
+    "settingsAcceptExpiredCertificate" : {
+      "comment" : "A switch on a game's Security page: accept the game's secure certificate even after it has expired",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Accept an expired certificate"
+          }
+        }
+      }
+    },
+    "settingsAcceptExpiredCertificateHint" : {
+      "comment" : "Under \"Accept an expired certificate\", what the switch does and why it is a risk",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Connects securely to a game whose certificate has run out. Someone could pretend to be the game."
+          }
+        }
+      }
+    },
+    "settingsAcceptSelfSignedCertificate" : {
+      "comment" : "A switch on a game's Security page: accept a certificate the game made itself rather than one a certificate authority issued",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Accept a self-signed certificate"
+          }
+        }
+      }
+    },
+    "settingsAcceptSelfSignedCertificateHint" : {
+      "comment" : "Under \"Accept a self-signed certificate\", what the switch does and why it is a risk",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Connects securely to a game that signed its own certificate. Someone could pretend to be the game."
+          }
+        }
+      }
+    },
+    "settingsAccessibility" : {
+      "comment" : "A page of each game's own settings: for players who use a screen reader such as VoiceOver, or who do not hear the game's sounds",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Accessibility"
+          }
+        }
+      }
+    },
+    "settingsAccessibilitySummary" : {
+      "comment" : "Under \"Accessibility\" in the list of settings pages, what that page holds",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Screen reader, blank lines, captions and blinking text"
+          }
+        }
+      }
+    },
+    "settingsAdvanced" : {
+      "comment" : "A page of each game's own settings: workarounds for games that need them, which most players leave alone",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Advanced"
+          }
+        }
+      }
+    },
+    "settingsAdvancedSummary" : {
+      "comment" : "Under \"Advanced\" in the list of settings pages, what that page holds",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Workarounds for games that need them"
+          }
+        }
+      }
+    },
+    "settingsAdvertiseScreenReader" : {
+      "comment" : "A switch on a game's Accessibility page: tell the game that the player uses a screen reader",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tell games I use a screen reader"
+          }
+        }
+      }
+    },
+    "settingsAdvertiseScreenReaderHint" : {
+      "comment" : "Under \"Tell games I use a screen reader\", what the switch does",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Games that ask are told, and some then send text laid out for screen readers."
+          }
+        }
+      }
+    },
+    "settingsAdvertiseScreenReaderKeywords" : {
+      "comment" : "Words a player might search the settings for to find \"Tell games I use a screen reader\", besides the words of its name and description, separated by commas. Use the words a player of your language would search for.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "blind, accessibility, MTTS, VoiceOver"
+          }
+        }
+      }
+    },
+    "settingsAlertOnNewData" : {
+      "comment" : "A switch on a game's Display & text page, desktop Mudlet's \"Notify on new data\": a notification when the game sends new text while the app is in the background",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Notify on new text in the background"
+          }
+        }
+      }
+    },
+    "settingsAlertOnNewDataHint" : {
+      "comment" : "Under \"Notify on new text in the background\", what the switch does",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "When the game sends new text while you use other apps, a notification says how many lines are unread. It goes when you come back."
+          }
+        }
+      }
+    },
+    "settingsAlertOnNewDataKeywords" : {
+      "comment" : "Words a player might search the settings for to find \"Notify on new text in the background\", besides the words of its name and description, separated by commas. Use the words a player of your language would search for.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "alert, notification, background, unread, new data, away"
+          }
+        }
+      }
+    },
+    "settingsApp" : {
+      "comment" : "Where the settings screen lists its pages: the heading of the app's own settings, which are the same for every game, below those of each game",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "App · all games"
+          }
+        }
+      }
+    },
+    "settingsAppPlace" : {
+      "comment" : "Where a search of the settings finds one of the app's own settings (the same for every game): the first part of \"App › Appearance\"",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "App"
+          }
+        }
+      }
+    },
+    "settingsAppearance" : {
+      "comment" : "A page of the app's own settings, the same for every game: on how the app looks (the size of the game's text, the map behind the text, the movement pad). The game's own colours never change with them.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Appearance"
+          }
+        }
+      }
+    },
+    "settingsAppearanceSummary" : {
+      "comment" : "Under \"Appearance\" in the list of settings pages, what that page holds",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Text size, the movement pad and the map"
+          }
+        }
+      }
+    },
+    "settingsBlankLines" : {
+      "comment" : "A setting on a game's Accessibility page, the heading of three choices: what becomes of the empty lines the game sends, which a screen reader stops at one by one",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Blank lines from the game"
+          }
+        }
+      }
+    },
+    "settingsBlankLinesHide" : {
+      "comment" : "One of the choices for blank lines from the game: leave them out",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hide them"
+          }
+        }
+      }
+    },
+    "settingsBlankLinesKeywords" : {
+      "comment" : "Words a player might search the settings for to find \"Blank lines from the game\", besides the words of its name and choices, separated by commas. Use the words a player of your language would search for.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "empty lines, spacing, gaps, screen reader"
+          }
+        }
+      }
+    },
+    "settingsBlankLinesShow" : {
+      "comment" : "One of the choices for blank lines from the game: show them as they come",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Show them"
+          }
+        }
+      }
+    },
+    "settingsBlankLinesSpace" : {
+      "comment" : "One of the choices for blank lines from the game: show a line with a single space instead",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Replace them with a space"
+          }
+        }
+      }
+    },
+    "settingsBlinkText" : {
+      "comment" : "A switch on a game's Accessibility page: text the game sends as blinking pulses gently from bright to faint; off, it stays still and is shown in italics instead",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Blinking text"
+          }
+        }
+      }
+    },
+    "settingsBlinkTextHint" : {
+      "comment" : "Under \"Blinking text\", what the switch does",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Text the game sends blinking pulses gently. Off, it stays still and is shown in italics."
+          }
+        }
+      }
+    },
+    "settingsBlinkTextKeywords" : {
+      "comment" : "Words a player might search the settings for to find \"Blinking text\", besides the words of its name and description, separated by commas. Use the words a player of your language would search for.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "blink, flash, flashing, animation, motion, pulse"
+          }
+        }
+      }
+    },
+    "settingsBorderBottom" : {
+      "comment" : "A number typed in on a game's Display & text page, desktop Mudlet's \"Bottom border height\" (Preferences, Main display, \"Display Border\"): the space kept free below the game's text",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bottom border height"
+          }
+        }
+      }
+    },
+    "settingsBorderBottomHint" : {
+      "comment" : "Under \"Bottom border height\", what it is (desktop Mudlet's description), in pixels as for \"Top border height\"",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Extra space below the game's text, in pixels. Below 0 moves the text down beyond the screen."
+          }
+        }
+      }
+    },
+    "settingsBorderLeft" : {
+      "comment" : "A number typed in on a game's Display & text page, desktop Mudlet's \"Left border width\" (Preferences, Main display, \"Display Border\"): the space kept free left of the game's text",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Left border width"
+          }
+        }
+      }
+    },
+    "settingsBorderLeftHint" : {
+      "comment" : "Under \"Left border width\", what it is (desktop Mudlet's description), in pixels as for \"Top border height\"",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Extra space left of the game's text, in pixels. Below 0 moves the text left beyond the screen."
+          }
+        }
+      }
+    },
+    "settingsBorderRight" : {
+      "comment" : "A number typed in on a game's Display & text page, desktop Mudlet's \"Right border width\" (Preferences, Main display, \"Display Border\"): the space kept free right of the game's text",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Right border width"
+          }
+        }
+      }
+    },
+    "settingsBorderRightHint" : {
+      "comment" : "Under \"Right border width\", what it is (desktop Mudlet's description), in pixels as for \"Top border height\"",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Extra space right of the game's text, in pixels. Below 0 moves the text right beyond the screen."
+          }
+        }
+      }
+    },
+    "settingsBorderTop" : {
+      "comment" : "A number typed in on a game's Display & text page, desktop Mudlet's \"Top border height\" (Preferences, Main display, \"Display Border\"): the space kept free above the game's text, which the game's scripts can also set",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Top border height"
+          }
+        }
+      }
+    },
+    "settingsBorderTopHint" : {
+      "comment" : "Under \"Top border height\", what it is (desktop Mudlet's description). A pixel here is one of Mudlet's, as the game's scripts count them, which the app scales to the screen.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Extra space above the game's text, in pixels. Below 0 moves the text up beyond the screen."
+          }
+        }
+      }
+    },
+    "settingsBordersClear" : {
+      "comment" : "A row on a game's Display & text page, after the four border sizes: sets all four back to 0 at once",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No borders"
+          }
+        }
+      }
+    },
+    "settingsBordersClearButton" : {
+      "comment" : "At the end of the \"No borders\" row: what tapping the row does. VoiceOver reads it with the row's name.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clear"
+          }
+        }
+      }
+    },
+    "settingsBordersClearHint" : {
+      "comment" : "Under \"No borders\", what it does",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sets the four border sizes back to 0, so the game's text has its whole area again. A script can set them again."
+          }
+        }
+      }
+    },
+    "settingsBordersKeywords" : {
+      "comment" : "Words a player might search the settings for to find the four border sizes, and the row that clears them, besides the words of their names and descriptions, separated by commas. Use the words a player of your language would search for.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "border, display border, margin, space, narrow, column, squeezed"
+          }
+        }
+      }
+    },
+    "settingsBreadcrumb" : {
+      "comment" : "Over a setting a search found, where it lives: %1$@ is the game's name (or \"App\", or \"New games\"), %2$@ the page's title, as in \"Aardwolf › Accessibility\". The arrow points to the end of the line: mirror it in a right-to-left language.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ › %2$@"
+          }
+        }
+      }
+    },
+    "settingsCaretKey" : {
+      "comment" : "A setting on a game's Accessibility page, desktop Mudlet's of that name, the heading of its choices: the key on a hardware keyboard that moves from the input line to the game's text, to read it line by line with the arrow keys, and back",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Switch between input line and main window using"
+          }
+        }
+      }
+    },
+    "settingsCaretKeyCtrlTab" : {
+      "comment" : "One of the choices for the key that switches between the input line and the game's text: Tab held with Ctrl, as the keys are printed on most keyboards",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ctrl+Tab"
+          }
+        }
+      }
+    },
+    "settingsCaretKeyF6" : {
+      "comment" : "One of the choices for the key that switches between the input line and the game's text: the F6 function key",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "F6"
+          }
+        }
+      }
+    },
+    "settingsCaretKeyKeywords" : {
+      "comment" : "Words a player might search the settings for to find \"Switch between input line and main window using\", besides the words of its name and choices, separated by commas. Use the words a player of your language would search for.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "caret, keyboard, read the text, arrow keys, screen reader, focus"
+          }
+        }
+      }
+    },
+    "settingsCaretKeyNone" : {
+      "comment" : "One of the choices for the key that switches between the input line and the game's text: none",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No key"
+          }
+        }
+      }
+    },
+    "settingsCaretKeyTab" : {
+      "comment" : "One of the choices for the key that switches between the input line and the game's text: the Tab key, as printed on most keyboards",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tab"
+          }
+        }
+      }
+    },
+    "settingsCertificateKeywords" : {
+      "comment" : "Words a player might search the settings for to find the three certificate switches on the Security page, besides the words of their names and descriptions, separated by commas. Use the words a player of your language would search for.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "TLS, SSL, secure, encryption, certificate, error"
+          }
+        }
+      }
+    },
+    "settingsCharset" : {
+      "comment" : "A switch on a game's Connection page, named after the protocol: whether Mudlet speaks CHARSET (the telnet option for agreeing on a text encoding) with the game. Keep \"CHARSET\".",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "CHARSET"
+          }
+        }
+      }
+    },
+    "settingsCharsetHint" : {
+      "comment" : "Under \"CHARSET\", what the protocol carries",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lets the game and Mudlet agree on the text encoding, such as UTF-8."
+          }
+        }
+      }
+    },
+    "settingsClearInput" : {
+      "comment" : "A switch on a game's Input page, desktop Mudlet's \"Auto clear the input line after you sent text\": on, the line the player types commands on is emptied after each one is sent",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clear the input line after sending"
+          }
+        }
+      }
+    },
+    "settingsClearInputHint" : {
+      "comment" : "Under \"Clear the input line after sending\", what happens with the switch off. \"Send\" is the input line's button of that name.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Off, the command you sent stays in the input line, selected: typing replaces it, and Send sends it again."
+          }
+        }
+      }
+    },
+    "settingsClearInputKeywords" : {
+      "comment" : "Words a player might search the settings for to find \"Clear the input line after sending\", besides the words of its name and description, separated by commas. Use the words a player of your language would search for.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "auto clear, keep, repeat, command line, select"
+          }
+        }
+      }
+    },
+    "settingsClearMedia" : {
+      "comment" : "A row on a game's Security page, desktop Mudlet's \"Clear stored media\": deletes the sounds and music the game and its scripts downloaded, which Mudlet keeps with the game",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clear stored media"
+          }
+        }
+      }
+    },
+    "settingsClearMediaButton" : {
+      "comment" : "At the end of the \"Clear stored media\" row: what tapping the row does, as desktop Mudlet's button says. VoiceOver reads it with the row's name.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clear"
+          }
+        }
+      }
+    },
+    "settingsClearMediaHint" : {
+      "comment" : "Under \"Clear stored media\", what it does (desktop Mudlet's description of the card)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sounds and music the game sends are kept on this device so they only have to be downloaded once. Many games download them again when needed."
+          }
+        }
+      }
+    },
+    "settingsClearMediaKeywords" : {
+      "comment" : "Words a player might search the settings for to find \"Clear stored media\", besides the words of its name and description, separated by commas (desktop Mudlet's own). Use the words a player of your language would search for.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "cache, sounds, music, downloaded media, purge, space"
+          }
+        }
+      }
+    },
+    "settingsClosedCaptions" : {
+      "comment" : "A switch on a game's Accessibility page: name, in the game's text, each sound, piece of music or video the game plays as it starts and stops, such as \"[a door creaks plays]\"",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Captions for sounds and music"
+          }
+        }
+      }
+    },
+    "settingsClosedCaptionsHint" : {
+      "comment" : "Under \"Captions for sounds and music\", what the switch does",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Names each sound, piece of music or video the game plays in its text, as it starts and stops."
+          }
+        }
+      }
+    },
+    "settingsClosedCaptionsKeywords" : {
+      "comment" : "Words a player might search the settings for to find \"Captions for sounds and music\", besides the words of its name and description, separated by commas. Use the words a player of your language would search for.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "closed captions, subtitles, deaf, hearing, audio, media"
+          }
+        }
+      }
+    },
+    "settingsColourBackground" : {
+      "comment" : "A colour on the Colours page: the background of the game's text",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Background"
+          }
+        }
+      }
+    },
+    "settingsColourBlack" : {
+      "comment" : "One of the sixteen ANSI colours games use, on the Colours page and the Map page, as desktop Mudlet names it",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Black"
+          }
+        }
+      }
+    },
+    "settingsColourBlue" : {
+      "comment" : "One of the sixteen ANSI colours games use, on the Colours page and the Map page, as desktop Mudlet names it",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Blue"
+          }
+        }
+      }
+    },
+    "settingsColourCommandBackground" : {
+      "comment" : "A colour on the Colours page: the background the commands the player sends show on, in the game's text",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Command background"
+          }
+        }
+      }
+    },
+    "settingsColourCommandForeground" : {
+      "comment" : "A colour on the Colours page: the colour the commands the player sends show in, in the game's text",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Command foreground"
+          }
+        }
+      }
+    },
+    "settingsColourCyan" : {
+      "comment" : "One of the sixteen ANSI colours games use, on the Colours page and the Map page, as desktop Mudlet names it",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cyan"
+          }
+        }
+      }
+    },
+    "settingsColourForeground" : {
+      "comment" : "A colour on the Colours page: the colour of the game's text where it gives none",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Foreground"
+          }
+        }
+      }
+    },
+    "settingsColourGreen" : {
+      "comment" : "One of the sixteen ANSI colours games use, on the Colours page and the Map page, as desktop Mudlet names it",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Green"
+          }
+        }
+      }
+    },
+    "settingsColourLightBlack" : {
+      "comment" : "One of the sixteen ANSI colours games use, on the Colours page and the Map page, as desktop Mudlet names it",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Light black"
+          }
+        }
+      }
+    },
+    "settingsColourLightBlue" : {
+      "comment" : "One of the sixteen ANSI colours games use, on the Colours page and the Map page, as desktop Mudlet names it",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Light blue"
+          }
+        }
+      }
+    },
+    "settingsColourLightCyan" : {
+      "comment" : "One of the sixteen ANSI colours games use, on the Colours page and the Map page, as desktop Mudlet names it",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Light cyan"
+          }
+        }
+      }
+    },
+    "settingsColourLightGreen" : {
+      "comment" : "One of the sixteen ANSI colours games use, on the Colours page and the Map page, as desktop Mudlet names it",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Light green"
+          }
+        }
+      }
+    },
+    "settingsColourLightMagenta" : {
+      "comment" : "One of the sixteen ANSI colours games use, on the Colours page and the Map page, as desktop Mudlet names it",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Light magenta"
+          }
+        }
+      }
+    },
+    "settingsColourLightRed" : {
+      "comment" : "One of the sixteen ANSI colours games use, on the Colours page and the Map page, as desktop Mudlet names it",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Light red"
+          }
+        }
+      }
+    },
+    "settingsColourLightWhite" : {
+      "comment" : "One of the sixteen ANSI colours games use, on the Colours page and the Map page, as desktop Mudlet names it",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Light white"
+          }
+        }
+      }
+    },
+    "settingsColourLightYellow" : {
+      "comment" : "One of the sixteen ANSI colours games use, on the Colours page and the Map page, as desktop Mudlet names it",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Light yellow"
+          }
+        }
+      }
+    },
+    "settingsColourMagenta" : {
+      "comment" : "One of the sixteen ANSI colours games use, on the Colours page and the Map page, as desktop Mudlet names it",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Magenta"
+          }
+        }
+      }
+    },
+    "settingsColourRed" : {
+      "comment" : "One of the sixteen ANSI colours games use, on the Colours page and the Map page, as desktop Mudlet names it",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Red"
+          }
+        }
+      }
+    },
+    "settingsColourWhite" : {
+      "comment" : "One of the sixteen ANSI colours games use, on the Colours page and the Map page, as desktop Mudlet names it",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "White"
+          }
+        }
+      }
+    },
+    "settingsColourYellow" : {
+      "comment" : "One of the sixteen ANSI colours games use, on the Colours page and the Map page, as desktop Mudlet names it",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yellow"
+          }
+        }
+      }
+    },
+    "settingsColours" : {
+      "comment" : "A page of each game's own settings: the colours the game's text is shown in, as desktop Mudlet's \"Color view\"",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Colours"
+          }
+        }
+      }
+    },
+    "settingsColoursKeywords" : {
+      "comment" : "Words a player might search the settings for to find the colour settings, separated by spaces",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "color colour palette ANSI theme foreground background"
+          }
+        }
+      }
+    },
+    "settingsColoursReset" : {
+      "comment" : "The button at the foot of the Colours page that puts every colour back to Mudlet's own",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reset to Mudlet's colours"
+          }
+        }
+      }
+    },
+    "settingsColoursSummary" : {
+      "comment" : "Under \"Colours\" in the list of settings pages, what that page holds",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The game's text colours and the sixteen ANSI colours"
+          }
+        }
+      }
+    },
+    "settingsCommandSeparator" : {
+      "comment" : "A text field on a game's Input page, as desktop Mudlet's preferences have it: the text that splits a line the player sends into several commands, \";;\" unless changed",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Command separator"
+          }
+        }
+      }
+    },
+    "settingsCommandSeparatorHint" : {
+      "comment" : "Under \"Command separator\". Keep \";;\" and the example as they are: the player types them exactly.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A line you send is split into commands here: with ;; between them, \"north;;look\" sends north, then look. Leave it empty to send each line as it is."
+          }
+        }
+      }
+    },
+    "settingsCommandSeparatorKeywords" : {
+      "comment" : "Words a player might search the settings for to find \"Command separator\", besides the words of its name and description, separated by commas. Use the words a player of your language would search for.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "split, several commands, semicolon, delimiter, stack"
+          }
+        }
+      }
+    },
+    "settingsConnection" : {
+      "comment" : "A page of each game's own settings: on the connection to the game, and the game protocols Mudlet speaks with it",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Connection"
+          }
+        }
+      }
+    },
+    "settingsConnectionSummary" : {
+      "comment" : "Under \"Connection\" in the list of settings pages, what that page holds",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Game protocols and secure connections"
+          }
+        }
+      }
+    },
+    "settingsConsoleBuffer" : {
+      "comment" : "A setting on a game's Display & text page, desktop Mudlet's \"Main display size\": how many lines of the game's text the game keeps",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scrollback length"
+          }
+        }
+      }
+    },
+    "settingsConsoleBufferHint" : {
+      "comment" : "Under \"Scrollback length\", what the setting is for. 2,000 is the most lines the screen keeps (write it as your language writes that number)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "How many lines of the game's text the game keeps for its scripts to read back. The screen keeps the last 2,000 of them. More lines take more memory."
+          }
+        }
+      }
+    },
+    "settingsConsoleBufferKeywords" : {
+      "comment" : "Words a player might search the settings for to find \"Scrollback length\", besides the words of its name and description, separated by commas. Use the words a player of your language would search for.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "scrollback, buffer, history, lines, memory"
+          }
+        }
+      }
+    },
+    "settingsConsoleBufferMax" : {
+      "comment" : "A switch under \"Scrollback length\", desktop Mudlet's \"Use maximum lines possible\": on, the game keeps as many lines of its text as this iPhone or iPad has memory for",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keep as many lines as this device can"
+          }
+        }
+      }
+    },
+    "settingsConsoleBufferMaxHint" : {
+      "comment" : "Under \"Keep as many lines as this device can\", what the switch does",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The scrollback length goes to the most this device has memory for, and back to the length chosen when this is off."
+          }
+        }
+      }
+    },
+    "settingsConsoleBufferValue" : {
+      "comment" : "%lld is how many lines of the game's text the game keeps, a whole number such as 10,000",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld line"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld lines"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "settingsDisplay" : {
+      "comment" : "A page of each game's own settings: how the game's text is shown",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Display & text"
+          }
+        }
+      }
+    },
+    "settingsDisplaySummary" : {
+      "comment" : "Under \"Display & text\" in the list of settings pages, what that page holds, in its order: how many lines the game's text keeps to scroll back through, the links a game puts in its text, a notification of the game's new text while the app is in the background, and undoing the wrapping a game does itself",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scrollback, the game's links, new text notifications and its own wrapping"
+          }
+        }
+      }
+    },
+    "settingsEncodingAscii" : {
+      "comment" : "One of the server data encodings, as desktop Mudlet names it. Keep the English intact, so a player who has picked a language they cannot read can change back, e.g. ISO 8859-2 (Центральная Европа/Central European)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ASCII (Basic)"
+          }
+        }
+      }
+    },
+    "settingsEncodingBig5" : {
+      "comment" : "One of the server data encodings, as desktop Mudlet names it. Keep the English intact, so a player who has picked a language they cannot read can change back, e.g. ISO 8859-2 (Центральная Европа/Central European)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Big5-ETen (Taiwan)"
+          }
+        }
+      }
+    },
+    "settingsEncodingBig5Hkscs" : {
+      "comment" : "One of the server data encodings, as desktop Mudlet names it. Keep the English intact, so a player who has picked a language they cannot read can change back, e.g. ISO 8859-2 (Центральная Европа/Central European)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Big5-HKSCS (Hong Kong)"
+          }
+        }
+      }
+    },
+    "settingsEncodingCp1162" : {
+      "comment" : "One of the server data encodings, as desktop Mudlet names it. Keep the English intact, so a player who has picked a language they cannot read can change back, e.g. ISO 8859-2 (Центральная Европа/Central European)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "CP1162 (Latin/Thai)"
+          }
+        }
+      }
+    },
+    "settingsEncodingCp437" : {
+      "comment" : "One of the server data encodings, as desktop Mudlet names it. Keep the English intact, so a player who has picked a language they cannot read can change back, e.g. ISO 8859-2 (Центральная Европа/Central European)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "CP437 (OEM Font)"
+          }
+        }
+      }
+    },
+    "settingsEncodingCp667" : {
+      "comment" : "One of the server data encodings, as desktop Mudlet names it. Keep the English intact, so a player who has picked a language they cannot read can change back, e.g. ISO 8859-2 (Центральная Европа/Central European)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "CP667 (Mazovia)"
+          }
+        }
+      }
+    },
+    "settingsEncodingCp737" : {
+      "comment" : "One of the server data encodings, as desktop Mudlet names it. Keep the English intact, so a player who has picked a language they cannot read can change back, e.g. ISO 8859-2 (Центральная Европа/Central European)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "CP737 (DOS Greek)"
+          }
+        }
+      }
+    },
+    "settingsEncodingCp850" : {
+      "comment" : "One of the server data encodings, as desktop Mudlet names it. Keep the English intact, so a player who has picked a language they cannot read can change back, e.g. ISO 8859-2 (Центральная Европа/Central European)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "CP850 (Western Europe)"
+          }
+        }
+      }
+    },
+    "settingsEncodingCp866" : {
+      "comment" : "One of the server data encodings, as desktop Mudlet names it. Keep the English intact, so a player who has picked a language they cannot read can change back, e.g. ISO 8859-2 (Центральная Европа/Central European)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "CP866 (Cyrillic/Russian)"
+          }
+        }
+      }
+    },
+    "settingsEncodingCp869" : {
+      "comment" : "One of the server data encodings, as desktop Mudlet names it. Keep the English intact, so a player who has picked a language they cannot read can change back, e.g. ISO 8859-2 (Центральная Европа/Central European)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "CP869 (DOS Greek 2)"
+          }
+        }
+      }
+    },
+    "settingsEncodingEucJp" : {
+      "comment" : "One of the server data encodings, as desktop Mudlet names it. Keep the English intact, so a player who has picked a language they cannot read can change back, e.g. ISO 8859-2 (Центральная Европа/Central European)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "EUC-JP (Japanese)"
+          }
+        }
+      }
+    },
+    "settingsEncodingEucKr" : {
+      "comment" : "One of the server data encodings, as desktop Mudlet names it. Keep the English intact, so a player who has picked a language they cannot read can change back, e.g. ISO 8859-2 (Центральная Европа/Central European)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "EUC-KR (Korean)"
+          }
+        }
+      }
+    },
+    "settingsEncodingGb18030" : {
+      "comment" : "One of the server data encodings, as desktop Mudlet names it. Keep the English intact, so a player who has picked a language they cannot read can change back, e.g. ISO 8859-2 (Центральная Европа/Central European)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "GB18030 (Chinese)"
+          }
+        }
+      }
+    },
+    "settingsEncodingGbk" : {
+      "comment" : "One of the server data encodings, as desktop Mudlet names it. Keep the English intact, so a player who has picked a language they cannot read can change back, e.g. ISO 8859-2 (Центральная Европа/Central European)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "GBK (Chinese)"
+          }
+        }
+      }
+    },
+    "settingsEncodingIso88591" : {
+      "comment" : "One of the server data encodings, as desktop Mudlet names it. Keep the English intact, so a player who has picked a language they cannot read can change back, e.g. ISO 8859-2 (Центральная Европа/Central European)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ISO 8859-1 (Western European)"
+          }
+        }
+      }
+    },
+    "settingsEncodingIso885910" : {
+      "comment" : "One of the server data encodings, as desktop Mudlet names it. Keep the English intact, so a player who has picked a language they cannot read can change back, e.g. ISO 8859-2 (Центральная Европа/Central European)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ISO 8859-10 (Nordic)"
+          }
+        }
+      }
+    },
+    "settingsEncodingIso885911" : {
+      "comment" : "One of the server data encodings, as desktop Mudlet names it. Keep the English intact, so a player who has picked a language they cannot read can change back, e.g. ISO 8859-2 (Центральная Европа/Central European)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ISO 8859-11 (Latin/Thai)"
+          }
+        }
+      }
+    },
+    "settingsEncodingIso885913" : {
+      "comment" : "One of the server data encodings, as desktop Mudlet names it. Keep the English intact, so a player who has picked a language they cannot read can change back, e.g. ISO 8859-2 (Центральная Европа/Central European)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ISO 8859-13 (Baltic)"
+          }
+        }
+      }
+    },
+    "settingsEncodingIso885914" : {
+      "comment" : "One of the server data encodings, as desktop Mudlet names it. Keep the English intact, so a player who has picked a language they cannot read can change back, e.g. ISO 8859-2 (Центральная Европа/Central European)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ISO 8859-14 (Celtic)"
+          }
+        }
+      }
+    },
+    "settingsEncodingIso885915" : {
+      "comment" : "One of the server data encodings, as desktop Mudlet names it. Keep the English intact, so a player who has picked a language they cannot read can change back, e.g. ISO 8859-2 (Центральная Европа/Central European)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ISO 8859-15 (Western)"
+          }
+        }
+      }
+    },
+    "settingsEncodingIso885916" : {
+      "comment" : "One of the server data encodings, as desktop Mudlet names it. Keep the English intact, so a player who has picked a language they cannot read can change back, e.g. ISO 8859-2 (Центральная Европа/Central European)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ISO 8859-16 (Romanian)"
+          }
+        }
+      }
+    },
+    "settingsEncodingIso88592" : {
+      "comment" : "One of the server data encodings, as desktop Mudlet names it. Keep the English intact, so a player who has picked a language they cannot read can change back, e.g. ISO 8859-2 (Центральная Европа/Central European)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ISO 8859-2 (Central European)"
+          }
+        }
+      }
+    },
+    "settingsEncodingIso88593" : {
+      "comment" : "One of the server data encodings, as desktop Mudlet names it. Keep the English intact, so a player who has picked a language they cannot read can change back, e.g. ISO 8859-2 (Центральная Европа/Central European)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ISO 8859-3 (South European)"
+          }
+        }
+      }
+    },
+    "settingsEncodingIso88594" : {
+      "comment" : "One of the server data encodings, as desktop Mudlet names it. Keep the English intact, so a player who has picked a language they cannot read can change back, e.g. ISO 8859-2 (Центральная Европа/Central European)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ISO 8859-4 (Baltic)"
+          }
+        }
+      }
+    },
+    "settingsEncodingIso88595" : {
+      "comment" : "One of the server data encodings, as desktop Mudlet names it. Keep the English intact, so a player who has picked a language they cannot read can change back, e.g. ISO 8859-2 (Центральная Европа/Central European)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ISO 8859-5 (Cyrillic)"
+          }
+        }
+      }
+    },
+    "settingsEncodingIso88596" : {
+      "comment" : "One of the server data encodings, as desktop Mudlet names it. Keep the English intact, so a player who has picked a language they cannot read can change back, e.g. ISO 8859-2 (Центральная Европа/Central European)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ISO 8859-6 (Arabic)"
+          }
+        }
+      }
+    },
+    "settingsEncodingIso88597" : {
+      "comment" : "One of the server data encodings, as desktop Mudlet names it. Keep the English intact, so a player who has picked a language they cannot read can change back, e.g. ISO 8859-2 (Центральная Европа/Central European)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ISO 8859-7 (Greek)"
+          }
+        }
+      }
+    },
+    "settingsEncodingIso88598" : {
+      "comment" : "One of the server data encodings, as desktop Mudlet names it. Keep the English intact, so a player who has picked a language they cannot read can change back, e.g. ISO 8859-2 (Центральная Европа/Central European)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ISO 8859-8 (Hebrew Visual)"
+          }
+        }
+      }
+    },
+    "settingsEncodingIso88599" : {
+      "comment" : "One of the server data encodings, as desktop Mudlet names it. Keep the English intact, so a player who has picked a language they cannot read can change back, e.g. ISO 8859-2 (Центральная Европа/Central European)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ISO 8859-9 (Turkish)"
+          }
+        }
+      }
+    },
+    "settingsEncodingKoi8R" : {
+      "comment" : "One of the server data encodings, as desktop Mudlet names it. Keep the English intact, so a player who has picked a language they cannot read can change back, e.g. ISO 8859-2 (Центральная Европа/Central European)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "KOI8-R (Cyrillic)"
+          }
+        }
+      }
+    },
+    "settingsEncodingKoi8U" : {
+      "comment" : "One of the server data encodings, as desktop Mudlet names it. Keep the English intact, so a player who has picked a language they cannot read can change back, e.g. ISO 8859-2 (Центральная Европа/Central European)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "KOI8-U (Cyrillic/Ukrainian)"
+          }
+        }
+      }
+    },
+    "settingsEncodingMacintosh" : {
+      "comment" : "One of the server data encodings, as desktop Mudlet names it. Keep the English intact, so a player who has picked a language they cannot read can change back, e.g. ISO 8859-2 (Центральная Европа/Central European)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "MACINTOSH"
+          }
+        }
+      }
+    },
+    "settingsEncodingMedievia" : {
+      "comment" : "One of the server data encodings, as desktop Mudlet names it. Keep the English intact, so a player who has picked a language they cannot read can change back, e.g. ISO 8859-2 (Центральная Европа/Central European)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Medievia {Custom codec for that MUD}"
+          }
+        }
+      }
+    },
+    "settingsEncodingShiftJis" : {
+      "comment" : "One of the server data encodings, as desktop Mudlet names it. Keep the English intact, so a player who has picked a language they cannot read can change back, e.g. ISO 8859-2 (Центральная Европа/Central European)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Shift JIS (Japanese)"
+          }
+        }
+      }
+    },
+    "settingsEncodingUtf8" : {
+      "comment" : "One of the server data encodings, as desktop Mudlet names it. Keep the English intact, so a player who has picked a language they cannot read can change back, e.g. ISO 8859-2 (Центральная Европа/Central European)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "UTF-8 (Recommended)"
+          }
+        }
+      }
+    },
+    "settingsEncodingWindows1250" : {
+      "comment" : "One of the server data encodings, as desktop Mudlet names it. Keep the English intact, so a player who has picked a language they cannot read can change back, e.g. ISO 8859-2 (Центральная Европа/Central European)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "WINDOWS-1250 (Central European)"
+          }
+        }
+      }
+    },
+    "settingsEncodingWindows1251" : {
+      "comment" : "One of the server data encodings, as desktop Mudlet names it. Keep the English intact, so a player who has picked a language they cannot read can change back, e.g. ISO 8859-2 (Центральная Европа/Central European)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "WINDOWS-1251 (Cyrillic)"
+          }
+        }
+      }
+    },
+    "settingsEncodingWindows1252" : {
+      "comment" : "One of the server data encodings, as desktop Mudlet names it. Keep the English intact, so a player who has picked a language they cannot read can change back, e.g. ISO 8859-2 (Центральная Европа/Central European)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "WINDOWS-1252 (Western)"
+          }
+        }
+      }
+    },
+    "settingsEncodingWindows1253" : {
+      "comment" : "One of the server data encodings, as desktop Mudlet names it. Keep the English intact, so a player who has picked a language they cannot read can change back, e.g. ISO 8859-2 (Центральная Европа/Central European)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "WINDOWS-1253 (Greek)"
+          }
+        }
+      }
+    },
+    "settingsEncodingWindows1254" : {
+      "comment" : "One of the server data encodings, as desktop Mudlet names it. Keep the English intact, so a player who has picked a language they cannot read can change back, e.g. ISO 8859-2 (Центральная Европа/Central European)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "WINDOWS-1254 (Turkish)"
+          }
+        }
+      }
+    },
+    "settingsEncodingWindows1255" : {
+      "comment" : "One of the server data encodings, as desktop Mudlet names it. Keep the English intact, so a player who has picked a language they cannot read can change back, e.g. ISO 8859-2 (Центральная Европа/Central European)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "WINDOWS-1255 (Hebrew)"
+          }
+        }
+      }
+    },
+    "settingsEncodingWindows1256" : {
+      "comment" : "One of the server data encodings, as desktop Mudlet names it. Keep the English intact, so a player who has picked a language they cannot read can change back, e.g. ISO 8859-2 (Центральная Европа/Central European)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "WINDOWS-1256 (Arabic)"
+          }
+        }
+      }
+    },
+    "settingsEncodingWindows1257" : {
+      "comment" : "One of the server data encodings, as desktop Mudlet names it. Keep the English intact, so a player who has picked a language they cannot read can change back, e.g. ISO 8859-2 (Центральная Европа/Central European)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "WINDOWS-1257 (Baltic)"
+          }
+        }
+      }
+    },
+    "settingsEncodingWindows1258" : {
+      "comment" : "One of the server data encodings, as desktop Mudlet names it. Keep the English intact, so a player who has picked a language they cannot read can change back, e.g. ISO 8859-2 (Центральная Европа/Central European)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "WINDOWS-1258 (Vietnamese)"
+          }
+        }
+      }
+    },
+    "settingsExperimental" : {
+      "comment" : "A short label under the name of a setting still being tried out, such as \"Undo the game's own wrapping\": it may join or leave split the odd line it should not, and may change. Also under the script editor's own row for \"Script editor design\", and under the title of the movement pad's list of designs",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Experimental"
+          }
+        }
+      }
+    },
+    "settingsExperimentalSpoken" : {
+      "comment" : "What VoiceOver reads for the name of a setting still being tried out: %@ is the setting's name, such as \"Undo the game's own wrapping\". \"Experimental\" says the same under the name on screen",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@, experimental"
+          }
+        }
+      }
+    },
+    "settingsFixLinebreaks" : {
+      "comment" : "A switch on a game's Advanced page, named as desktop Mudlet names it: take out the line break some games send where none belongs, before the text that follows a prompt. GA is telnet's \"go ahead\" signal, which those games end each prompt with; keep \"GA\".",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fix unnecessary linebreaks on GA servers"
+          }
+        }
+      }
+    },
+    "settingsFixLinebreaksHint" : {
+      "comment" : "Under \"Fix unnecessary linebreaks on GA servers\", what the switch does. Achaea is a game's name.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Some games, such as Achaea, send a line break too many after each prompt. Mudlet turns this on for the games it knows need it."
+          }
+        }
+      }
+    },
+    "settingsFixLinebreaksKeywords" : {
+      "comment" : "Words a player might search the settings for to find \"Fix unnecessary linebreaks on GA servers\", besides the words of its name and description, separated by commas. Use the words a player of your language would search for. IRE (Iron Realms Entertainment) makes Achaea and the games like it.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "line breaks, newline, prompt, go ahead, IRE, Iron Realms"
+          }
+        }
+      }
+    },
+    "settingsForApp" : {
+      "comment" : "Under a page's title, opened from \"App · all games\": its settings are the app's, the same for every game",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "For the app and every game."
+          }
+        }
+      }
+    },
+    "settingsForEveryGame" : {
+      "comment" : "Under a page's title, opened from a game, for a page whose settings Mudlet keeps once for every game, such as Sound: a change there applies to all of them",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "For every game. A change here applies to all of them."
+          }
+        }
+      }
+    },
+    "settingsForGame" : {
+      "comment" : "Under a page's title, whose settings it changes: %@ is the game's name. Other games keep their own.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Only for %@. Each game keeps its own."
+          }
+        }
+      }
+    },
+    "settingsForNewGames" : {
+      "comment" : "Under a page's title, opened from \"New games\": the settings it changes are what each game the player adds from now on starts with",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "What each game you add from now on starts with. Each game then keeps its own."
+          }
+        }
+      }
+    },
+    "settingsForceCompressionOff" : {
+      "comment" : "A switch on a game's Advanced page: never compress the data the game sends (MCCP), for games whose compression is broken",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Turn compression off"
+          }
+        }
+      }
+    },
+    "settingsForceCompressionOffHint" : {
+      "comment" : "Under \"Turn compression off\", what the switch does",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Declines the game's offer to compress what it sends, for games where that garbles the text."
+          }
+        }
+      }
+    },
+    "settingsForceCompressionOffKeywords" : {
+      "comment" : "Words a player might search the settings for to find \"Turn compression off\", besides the words of its name and description, separated by commas. Use the words a player of your language would search for.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "MCCP, zlib, garbled, corrupt"
+          }
+        }
+      }
+    },
+    "settingsForceGaOff" : {
+      "comment" : "A switch on a game's Advanced page: ignore the telnet \"go ahead\" signal (GA) some games send after a prompt",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ignore the go-ahead signal"
+          }
+        }
+      }
+    },
+    "settingsForceGaOffHint" : {
+      "comment" : "Under \"Ignore the go-ahead signal\", what the switch does",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "For games that send it where it does not belong, which breaks lines or prompts apart."
+          }
+        }
+      }
+    },
+    "settingsForceGaOffKeywords" : {
+      "comment" : "Words a player might search the settings for to find \"Ignore the go-ahead signal\", besides the words of its name and description, separated by commas. Use the words a player of your language would search for.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "GA, telnet, prompt, broken lines"
+          }
+        }
+      }
+    },
+    "settingsForceMxpOn" : {
+      "comment" : "A switch on a game's Advanced page: read MXP (MUD eXtension Protocol) markup even though the game never offered MXP. Keep \"MXP\".",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Read MXP the game does not offer"
+          }
+        }
+      }
+    },
+    "settingsForceMxpOnHint" : {
+      "comment" : "Under \"Read MXP the game does not offer\", what the switch does. Mudlet turns the switch on itself, once for each game, when the game sends MXP that was never agreed. \"MXP off on the Connection page\" is the switch \"MXP\" on the game's \"Connection\" page, which only stops Mudlet agreeing to MXP with the game. Turned off after Mudlet turned it on, MXP is read until the game is next connected. Keep \"MXP\".",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "For games that send MXP links and menus without MXP being agreed first; Mudlet turns it on itself the first time a game does. While it is on, MXP is read even with MXP off on the Connection page: to have no MXP at all, turn both off. Turning it off may only take effect when you reconnect."
+          }
+        }
+      }
+    },
+    "settingsForceMxpOnKeywords" : {
+      "comment" : "Words a player might search the settings for to find \"Read MXP the game does not offer\", besides the words of its name and description, separated by commas. Use the words a player of your language would search for. \"Special Options\" is the desktop's tab for this switch, which Mudlet's message on turning it on itself names: use the name Mudlet's own translation gives that tab.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "MXP, links, menus, markup, Special Options"
+          }
+        }
+      }
+    },
+    "settingsGameChangesColours" : {
+      "comment" : "A switch on the Colours page, desktop Mudlet's \"Allow server to redefine these colors\"",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Let the game change colours"
+          }
+        }
+      }
+    },
+    "settingsGameChangesColoursHint" : {
+      "comment" : "Under \"Let the game change colours\", what the switch does",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The game may redefine the sixteen ANSI colours below for itself"
+          }
+        }
+      }
+    },
+    "settingsGameInstallsPackages" : {
+      "comment" : "A switch on a game's Security page: let the game install its own script packages, such as its own interface",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Let the game install its packages"
+          }
+        }
+      }
+    },
+    "settingsGameInstallsPackagesHint" : {
+      "comment" : "Under \"Let the game install its packages\", what the switch does. GMCP is a game protocol and stays as it is.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Some games send their own interface or scripts over GMCP, which Mudlet installs."
+          }
+        }
+      }
+    },
+    "settingsGameInstallsPackagesKeywords" : {
+      "comment" : "Words a player might search the settings for to find \"Let the game install its packages\", besides the words of its name and description, separated by commas. Use the words a player of your language would search for.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "interface, GUI, scripts, download, server"
+          }
+        }
+      }
+    },
+    "settingsGameLinks" : {
+      "comment" : "A switch on a game's Display page: show the OSC 8 links a game puts in its text (OSC 8 is the name of the terminal code games use for them; keep it as it is), and tell the game they are shown",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Links from the game (OSC 8)"
+          }
+        }
+      }
+    },
+    "settingsGameLinksHint" : {
+      "comment" : "Under \"Links from the game (OSC 8)\", what the switch does. A link can send a command, fill in the input line or open a web page. The switch covers OSC 8 links only: links a game sends with MXP (MUD eXtension Protocol) follow the switch \"MXP\" on the game's \"Connection\" page and \"Read MXP the game does not offer\" on its \"Advanced\" page, and can show while either is on. Keep \"OSC 8\" and \"MXP\" as they are.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Shows the OSC 8 links a game puts in its text, which can send a command, fill in the input line or open a web page, and tells the game they work. Off, they are plain text. MXP links have their own switches, on the Connection and Advanced pages."
+          }
+        }
+      }
+    },
+    "settingsGameLinksKeywords" : {
+      "comment" : "Words a player might search the settings for to find \"Links from the game (OSC 8)\", besides the words of its name and description, separated by commas. Use the words a player of your language would search for.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "hyperlinks, links, URL, web, click, tap"
+          }
+        }
+      }
+    },
+    "settingsGamePlaysMedia" : {
+      "comment" : "A switch on a game's Security page: let the game play its own sounds and music",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Let the game play sounds and music"
+          }
+        }
+      }
+    },
+    "settingsGamePlaysMediaHint" : {
+      "comment" : "Under \"Let the game play sounds and music\", what the switch does. GMCP is a game protocol and stays as it is.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The sounds and music a game sends over GMCP, which Mudlet downloads. Needs GMCP on the Connection page."
+          }
+        }
+      }
+    },
+    "settingsGamePlaysMediaKeywords" : {
+      "comment" : "Words a player might search the settings for to find \"Let the game play sounds and music\", besides the words of its name and description, separated by commas. Use the words a player of your language would search for.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "audio, sound, music, media, download"
+          }
+        }
+      }
+    },
+    "settingsGameTextInNotifications" : {
+      "comment" : "A switch on the Notifications page: on, the notification that a game has new text shows the game's newest line, not only how many lines are unread",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Show game text in notifications"
+          }
+        }
+      }
+    },
+    "settingsGameTextInNotificationsHint" : {
+      "comment" : "Under \"Show game text in notifications\", what the switch does",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The notification that a game has new text shows its newest line, not only how many lines are unread. A locked screen still shows only the count unless your device's notification settings show previews there."
+          }
+        }
+      }
+    },
+    "settingsGameTextInNotificationsKeywords" : {
+      "comment" : "Words a player might search the settings for to find \"Show game text in notifications\", besides the words of its name and description, separated by commas. Use the words a player of your language would search for.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "privacy, lock screen, preview, latest line, alert"
+          }
+        }
+      }
+    },
+    "settingsGmcp" : {
+      "comment" : "A switch on a game's Connection page, named after the protocol: whether Mudlet speaks GMCP (Generic MUD Communication Protocol) with the game. Keep \"GMCP\".",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "GMCP"
+          }
+        }
+      }
+    },
+    "settingsGmcpHint" : {
+      "comment" : "Under \"GMCP\", what the protocol carries",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Game data for scripts, such as your health and the room you are in."
+          }
+        }
+      }
+    },
+    "settingsHighlightHistory" : {
+      "comment" : "A switch on a game's Input page, as desktop Mudlet's preferences have it: a command brought back from the history with the up and down buttons is selected",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Highlight history"
+          }
+        }
+      }
+    },
+    "settingsHighlightHistoryHint" : {
+      "comment" : "Under \"Highlight history\"",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A command you bring back from the history is selected, so typing replaces it."
+          }
+        }
+      }
+    },
+    "settingsHighlightHistoryKeywords" : {
+      "comment" : "Words a player might search the settings for to find \"Highlight history\", besides the words of its name and description, separated by commas. Use the words a player of your language would search for.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "select, previous commands, up arrow, recall"
+          }
+        }
+      }
+    },
+    "settingsInput" : {
+      "comment" : "A page of each game's own settings: on the commands the player sends, and how they are sent",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Input"
+          }
+        }
+      }
+    },
+    "settingsInputSummary" : {
+      "comment" : "Under \"Input\" in the list of settings pages, what that page holds",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "What you send and how it is sent"
+          }
+        }
+      }
+    },
+    "settingsLazyTriggerVariables" : {
+      "comment" : "A switch on a game's Advanced page: let Mudlet prepare the variables a trigger's script reads (matches, multimatches, line) only when the script reads them, which makes triggers faster",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Prepare trigger variables as scripts read them"
+          }
+        }
+      }
+    },
+    "settingsLazyTriggerVariablesHint" : {
+      "comment" : "Under \"Prepare trigger variables as scripts read them\", what the switch does. \"pairs\" and \"_G\" are Lua and stay as they are.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Makes triggers faster; scripts see the same values. Turn it off only if a script or package goes through Lua's globals with pairs on _G and misbehaves."
+          }
+        }
+      }
+    },
+    "settingsLazyTriggerVariablesKeywords" : {
+      "comment" : "Words a player might search the settings for to find \"Prepare trigger variables as scripts read them\", besides the words of its name and description, separated by commas. Use the words a player of your language would search for.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "performance, speed, faster, matches, multimatches, Lua"
+          }
+        }
+      }
+    },
+    "settingsLogFileName" : {
+      "comment" : "A text field on a game's Logging page, desktop Mudlet's \"Log name:\", shown for \"Named file\": the name of the file every log goes in, without its ending (.txt or .html, shown after the field)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Log name"
+          }
+        }
+      }
+    },
+    "settingsLogFileNameDefault" : {
+      "comment" : "Shown in the empty \"Log name\" field: the name Mudlet gives the file when the player gives none. As desktop Mudlet's: it must be a name a file can have, and translated the same as there.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "logfile"
+          }
+        }
+      }
+    },
+    "settingsLogFileNameHint" : {
+      "comment" : "Under \"Log name\"",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "New logs are added to the end of this file."
+          }
+        }
+      }
+    },
+    "settingsLogFileNameKeywords" : {
+      "comment" : "Words a player might search the settings for to find \"Log name\", besides the words of its name and description, separated by commas. Use the words a player of your language would search for.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "file name, named file, transcript"
+          }
+        }
+      }
+    },
+    "settingsLogFileNameNotKept" : {
+      "comment" : "Read out by VoiceOver when \"Log name\" is left while the name typed has a / or \\, which would put the log in another folder: the name is not kept",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Not kept: a log name cannot have / or \\ in it."
+          }
+        }
+      }
+    },
+    "settingsLogFileNameRefused" : {
+      "comment" : "Under \"Log name\" in place of its description, when the name typed has a / or \\, which would put the log in another folder; the name is not taken",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A log name cannot have / or \\ in it."
+          }
+        }
+      }
+    },
+    "settingsLogHtml" : {
+      "comment" : "A switch on a game's Logging page, as desktop Mudlet's preferences have it: a new log of the game's text is a web page (HTML) rather than plain text",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Save log files in HTML format"
+          }
+        }
+      }
+    },
+    "settingsLogHtmlHint" : {
+      "comment" : "Under \"Save log files in HTML format\", what the switch does, as desktop Mudlet's description says",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A log keeps the game's colours and styles. Off, it is plain text. A log already being written keeps its format until logging starts again."
+          }
+        }
+      }
+    },
+    "settingsLogHtmlKeywords" : {
+      "comment" : "Words a player might search the settings for to find \"Save log files in HTML format\", besides the words of its name and description, separated by commas. Use the words a player of your language would search for.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "transcript, record, plain text, web page, colours, colors"
+          }
+        }
+      }
+    },
+    "settingsLogNameDateAndTime" : {
+      "comment" : "A choice under \"Log format\": a log file for each time logging starts, named by its date and time. Keep the example as it is: it is the name's pattern, a year, month, day, # and the time.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A file each time, by date and time (1970-01-01#00-00-00)"
+          }
+        }
+      }
+    },
+    "settingsLogNameDateTTime" : {
+      "comment" : "A choice under \"Log format\", as the one before it with a T between the date and the time, as some programs read dates. Keep the example as it is.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A file each time, by date and time (1970-01-01T00-00-00)"
+          }
+        }
+      }
+    },
+    "settingsLogNameDay" : {
+      "comment" : "A choice under \"Log format\": a day's logs gathered in one file, named by the day. Keep the example as it is.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A file a day (1970-01-01)"
+          }
+        }
+      }
+    },
+    "settingsLogNameFormat" : {
+      "comment" : "A choice on a game's Logging page, desktop Mudlet's \"Log format\": how a new log's file is named, which also decides whether logs are gathered in one file",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Log format"
+          }
+        }
+      }
+    },
+    "settingsLogNameFormatKeywords" : {
+      "comment" : "Words a player might search the settings for to find \"Log format\", besides the words of its name and choices, separated by commas. Use the words a player of your language would search for.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "file name, log name, daily, monthly, one file, append"
+          }
+        }
+      }
+    },
+    "settingsLogNameMonth" : {
+      "comment" : "A choice under \"Log format\": a month's logs gathered in one file, named by the month. Keep the example as it is.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A file a month (1970-01)"
+          }
+        }
+      }
+    },
+    "settingsLogNameNamed" : {
+      "comment" : "A choice under \"Log format\", desktop Mudlet's \"Named file\": every log gathered in one file of the name the player gives under \"Log name\"",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Named file, every log in one"
+          }
+        }
+      }
+    },
+    "settingsLogTimestamps" : {
+      "comment" : "A switch on a game's Logging page, as desktop Mudlet's preferences have it: each line of a log starts with the time it came",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add timestamps at the beginning of log lines"
+          }
+        }
+      }
+    },
+    "settingsLogTimestampsHint" : {
+      "comment" : "Under \"Add timestamps at the beginning of log lines\"",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Each line logged starts with the time it came, to the thousandth of a second."
+          }
+        }
+      }
+    },
+    "settingsLogTimestampsKeywords" : {
+      "comment" : "Words a player might search the settings for to find \"Add timestamps at the beginning of log lines\", besides the words of its name and description, separated by commas. Use the words a player of your language would search for.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "time, date, clock, transcript"
+          }
+        }
+      }
+    },
+    "settingsLogging" : {
+      "comment" : "A page of each game's own settings, desktop Mudlet's \"Log options\": how the logs of the game's text are written and named",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Logging"
+          }
+        }
+      }
+    },
+    "settingsLoggingSummary" : {
+      "comment" : "Under \"Logging\" in the list of settings pages, what that page holds",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "How the game's logs are written and named"
+          }
+        }
+      }
+    },
+    "settingsMap" : {
+      "comment" : "A page of each game's own settings: how the game's map is drawn, as desktop Mudlet's Mapper and Mapper colors tabs have it",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Map"
+          }
+        }
+      }
+    },
+    "settingsMapBehindText" : {
+      "comment" : "A switch on the Appearance page: whichever of the game's map and the game's text is in front, the other shows faintly behind it. The map button above the game's text swaps which is in front, with the switch on or off.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "See-through map and text"
+          }
+        }
+      }
+    },
+    "settingsMapBehindTextHint" : {
+      "comment" : "Under \"See-through map and text\", what the switch does",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The game's map shows faintly behind the game's text, following you. The map button swaps them: the map in front, the text faintly behind it."
+          }
+        }
+      }
+    },
+    "settingsMapBehindTextKeywords" : {
+      "comment" : "Words a player might search the settings for to find \"See-through map and text\", besides the words of its name and description, separated by commas. Use the words a player of your language would search for.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "mapper, background, rooms, faint, behind, swap, transparent"
+          }
+        }
+      }
+    },
+    "settingsMapBesideText" : {
+      "comment" : "A switch on the Appearance page: on a wide screen, such as an iPad's, the game's map stands beside the game's text, as desktop Mudlet's map is docked beside the main window's text",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Map beside the text"
+          }
+        }
+      }
+    },
+    "settingsMapBesideTextHint" : {
+      "comment" : "Under \"Map beside the text\", what the switch does. \"The map button\" is the map button above the game's text",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "On a wide screen, such as an iPad's, the game's map stands beside the game's text. The map button puts it away and brings it back."
+          }
+        }
+      }
+    },
+    "settingsMapBesideTextKeywords" : {
+      "comment" : "Words a player might search the settings for to find \"Map beside the text\", besides the words of its name and description, separated by commas. Use the words a player of your language would search for.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "mapper, dock, side by side, iPad, landscape, wide screen"
+          }
+        }
+      }
+    },
+    "settingsMapBorderSize" : {
+      "comment" : "A setting on a game's Map page, desktop Mudlet's \"Border size\": how thick the line around each room is",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Border size"
+          }
+        }
+      }
+    },
+    "settingsMapBorderSizeHint" : {
+      "comment" : "Under \"Border size\", what the setting changes",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "How thick the line around each room is"
+          }
+        }
+      }
+    },
+    "settingsMapColourBackground" : {
+      "comment" : "A colour on a game's Map page, desktop Mudlet's \"Background color\": behind the rooms",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Map background"
+          }
+        }
+      }
+    },
+    "settingsMapColourCollisionBorder" : {
+      "comment" : "A colour on a game's Map page, desktop Mudlet's \"Overlapping rooms border\": the line around rooms drawn on the same spot",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Overlapping rooms' borders"
+          }
+        }
+      }
+    },
+    "settingsMapColourGrid" : {
+      "comment" : "A colour on a game's Map page, desktop Mudlet's \"Grid color\"",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Grid"
+          }
+        }
+      }
+    },
+    "settingsMapColourLink" : {
+      "comment" : "A colour on a game's Map page, desktop Mudlet's \"Link color\": the lines between rooms",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Exits"
+          }
+        }
+      }
+    },
+    "settingsMapColourLowerLevel" : {
+      "comment" : "A colour on a game's Map page, desktop Mudlet's \"Lower level color\": rooms on the level below",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Level below"
+          }
+        }
+      }
+    },
+    "settingsMapColourRoomBorder" : {
+      "comment" : "A colour on a game's Map page, desktop Mudlet's \"Room border color\": the line around each room",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Room borders"
+          }
+        }
+      }
+    },
+    "settingsMapColourUpperLevel" : {
+      "comment" : "A colour on a game's Map page, desktop Mudlet's \"Upper level color\": rooms on the level above",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Level above"
+          }
+        }
+      }
+    },
+    "settingsMapColoursKeywords" : {
+      "comment" : "Words a player might search the settings for to find the map's colours, separated by commas. Use the words a player of your language would search for.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "mapper, color, colour, palette, environment, rooms, background, grid"
+          }
+        }
+      }
+    },
+    "settingsMapColoursReset" : {
+      "comment" : "The button at the foot of a game's Map page that puts the map's colours back to Mudlet's own, as desktop Mudlet's \"Reset all colors to default\" on its Mapper colors tab",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reset to Mudlet's map colours"
+          }
+        }
+      }
+    },
+    "settingsMapExitSize" : {
+      "comment" : "A setting on a game's Map page, desktop Mudlet's \"Exit size\": how thick the map draws the lines between rooms",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Exit size"
+          }
+        }
+      }
+    },
+    "settingsMapExitSizeHint" : {
+      "comment" : "Under \"Exit size\", what the setting changes",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "How thick the lines between rooms are"
+          }
+        }
+      }
+    },
+    "settingsMapInCorner" : {
+      "comment" : "A switch on the Appearance page, under \"See-through map and text\": while that is off, the game's map shows small in a corner over the game's text, as long as the game has a map and its scripts show none of their own",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Map in the corner"
+          }
+        }
+      }
+    },
+    "settingsMapInCornerHint" : {
+      "comment" : "Under \"Map in the corner\", what the switch does",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "While the see-through map is off, the game's map shows small in a corner of the game's text, following you. Tap it to bring the map to the front."
+          }
+        }
+      }
+    },
+    "settingsMapInCornerKeywords" : {
+      "comment" : "Words a player might search the settings for to find \"Map in the corner\", besides the words of its name and description, separated by commas. Use the words a player of your language would search for.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "mapper, minimap, small map, rooms, overlay, hide"
+          }
+        }
+      }
+    },
+    "settingsMapLargeAreaExitArrows" : {
+      "comment" : "A switch on a game's Map page, desktop Mudlet's \"Use large area exit arrows in 2D view\"",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Large area exit arrows"
+          }
+        }
+      }
+    },
+    "settingsMapLargeAreaExitArrowsHint" : {
+      "comment" : "Under \"Large area exit arrows\", what the switch does",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Exits that lead to another area are drawn as large arrows"
+          }
+        }
+      }
+    },
+    "settingsMapLargeAreaExitArrowsKeywords" : {
+      "comment" : "Words a player might search the settings for to find \"Large area exit arrows\", separated by commas. Use the words a player of your language would search for.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "mapper, exits, areas, zones, arrows, big"
+          }
+        }
+      }
+    },
+    "settingsMapPercentValue" : {
+      "comment" : "%lld is a size on the game's Map page in percent, a whole number such as 120",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld%%"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld%%"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "settingsMapPlayerRoom" : {
+      "comment" : "A setting on a game's Map page, the heading of four choices: how the map marks the room the player is in, as desktop Mudlet's \"2D map player room marker style\"",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Player room marker"
+          }
+        }
+      }
+    },
+    "settingsMapPlayerRoomBlueYellowRing" : {
+      "comment" : "One of the choices under \"Player room marker\", desktop Mudlet's \"Blue/Yellow ring\"",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Blue and yellow ring"
+          }
+        }
+      }
+    },
+    "settingsMapPlayerRoomCustomRing" : {
+      "comment" : "One of the choices under \"Player room marker\", desktop Mudlet's \"Custom ring\": a ring in the two colours below",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Custom ring"
+          }
+        }
+      }
+    },
+    "settingsMapPlayerRoomInnerColour" : {
+      "comment" : "A colour on a game's Map page, desktop Mudlet's \"Inner ring color\": the inside of the custom ring marker",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Marker's inner colour"
+          }
+        }
+      }
+    },
+    "settingsMapPlayerRoomInnerDiameter" : {
+      "comment" : "A setting on a game's Map page, desktop Mudlet's \"Inner diameter\": the marker's hole against its outside",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Marker's inner diameter"
+          }
+        }
+      }
+    },
+    "settingsMapPlayerRoomInnerDiameterHint" : {
+      "comment" : "Under \"Marker's inner diameter\", what the setting changes",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The ring's hole, against its outer diameter"
+          }
+        }
+      }
+    },
+    "settingsMapPlayerRoomKeywords" : {
+      "comment" : "Words a player might search the settings for to find the player room marker's settings, separated by commas. Use the words a player of your language would search for.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "mapper, you, position, location, current room, ring, circle"
+          }
+        }
+      }
+    },
+    "settingsMapPlayerRoomOriginal" : {
+      "comment" : "One of the choices under \"Player room marker\", desktop Mudlet's \"Original\"",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Original"
+          }
+        }
+      }
+    },
+    "settingsMapPlayerRoomOuterColour" : {
+      "comment" : "A colour on a game's Map page, desktop Mudlet's \"Outer ring color\": the outside of the custom ring marker",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Marker's outer colour"
+          }
+        }
+      }
+    },
+    "settingsMapPlayerRoomOuterDiameter" : {
+      "comment" : "A setting on a game's Map page, desktop Mudlet's \"Outer diameter\": the marker's size against its room",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Marker's outer diameter"
+          }
+        }
+      }
+    },
+    "settingsMapPlayerRoomOuterDiameterHint" : {
+      "comment" : "Under \"Marker's outer diameter\", what the setting changes",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The ring's size, against the space the room has"
+          }
+        }
+      }
+    },
+    "settingsMapPlayerRoomRedRing" : {
+      "comment" : "One of the choices under \"Player room marker\", desktop Mudlet's \"Red ring\"",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Red ring"
+          }
+        }
+      }
+    },
+    "settingsMapRoomBorders" : {
+      "comment" : "A switch on a game's Map page, desktop Mudlet's \"Show room borders\"",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Show room borders"
+          }
+        }
+      }
+    },
+    "settingsMapRoomBordersHint" : {
+      "comment" : "Under \"Show room borders\", what the switch does",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Each room has a line around it, in the room border colour below"
+          }
+        }
+      }
+    },
+    "settingsMapRoomSize" : {
+      "comment" : "A setting on a game's Map page, desktop Mudlet's \"Room size\": how big the map draws each room",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Room size"
+          }
+        }
+      }
+    },
+    "settingsMapRoomSizeHint" : {
+      "comment" : "Under \"Room size\", what the setting changes",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "How much of its square on the map each room fills"
+          }
+        }
+      }
+    },
+    "settingsMapSizeKeywords" : {
+      "comment" : "Words a player might search the settings for to find the sizes of what the map draws, separated by commas. Use the words a player of your language would search for.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "mapper, rooms, exits, lines, borders, thickness, width, size"
+          }
+        }
+      }
+    },
+    "settingsMapSizeValue" : {
+      "comment" : "%lld is a size on the game's Map page, a whole number from 1 to 11, as desktop Mudlet shows it",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Size %lld of 11"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Size %lld of 11"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "settingsMapSummary" : {
+      "comment" : "Under \"Map\" in the list of settings pages, what that page holds",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Room and line sizes, the player's marker and the map's colours"
+          }
+        }
+      }
+    },
+    "settingsMnes" : {
+      "comment" : "A switch on a game's Connection page, named after the protocol: whether Mudlet speaks MNES (MUD New-Environ Standard) with the game. Keep \"MNES\".",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "MNES"
+          }
+        }
+      }
+    },
+    "settingsMnesHint" : {
+      "comment" : "Under \"MNES\", what the protocol carries",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tells the game about Mudlet in more detail than MTTS, for games that ask."
+          }
+        }
+      }
+    },
+    "settingsMovementPad" : {
+      "comment" : "A switch on the Appearance page: on, the game screen shows the movement pad, buttons over the game's text or below the input line for walking with one thumb",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Movement pad"
+          }
+        }
+      }
+    },
+    "settingsMovementPadCurrent" : {
+      "comment" : "The first choice of \"Movement pad design\": the pad as it was before Swipe became the default",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Classic"
+          }
+        }
+      }
+    },
+    "settingsMovementPadCurrentHint" : {
+      "comment" : "Under \"Classic\" of \"Movement pad design\": what that design is like",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Twelve buttons in three rows"
+          }
+        }
+      }
+    },
+    "settingsMovementPadDesign" : {
+      "comment" : "A setting on the Appearance page: which of four designs the movement pad (the buttons below the game's input line for walking north, east, up, in and so on) has. Each sends the same commands, so a player can switch at any time.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Movement pad design"
+          }
+        }
+      }
+    },
+    "settingsMovementPadDesignKeywords" : {
+      "comment" : "Words a player might search the settings for to find \"Movement pad design\", besides the words of its name and its choices, separated by commas. Use the words a player of your language would search for.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "walk, directions, compass, arrows, swipe, gestures, exits, one hand, layout"
+          }
+        }
+      }
+    },
+    "settingsMovementPadExits" : {
+      "comment" : "The fourth choice of \"Movement pad design\": only the ways out of the room the player is in, as the game's map has them",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Room exits"
+          }
+        }
+      }
+    },
+    "settingsMovementPadExitsHint" : {
+      "comment" : "Under \"Room exits\": what that design is like",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Only the ways out of your room the map knows, or all twelve where it does not know the room"
+          }
+        }
+      }
+    },
+    "settingsMovementPadHint" : {
+      "comment" : "Under \"Movement pad\", what the switch does",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Buttons for walking with one thumb: the eight compass directions, up, down, in and out. They make way for a keyboard, and need a screen tall enough for them."
+          }
+        }
+      }
+    },
+    "settingsMovementPadKeywords" : {
+      "comment" : "Words a player might search the settings for to find \"Movement pad\", besides the words of its name and description, separated by commas. Use the words a player of your language would search for.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "walk, walking, directions, arrows, d-pad, dpad, numpad, joystick, north, exits"
+          }
+        }
+      }
+    },
+    "settingsMovementPadLeft" : {
+      "comment" : "A choice of \"Movement pad side\": the left edge of the screen, whatever the language's direction",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Left"
+          }
+        }
+      }
+    },
+    "settingsMovementPadOverText" : {
+      "comment" : "A switch on the Appearance page, under \"Movement pad\": with it on, as it is unless the player turns it off, the movement pad is drawn over the game's text, where the player drags it, and lets the text show through it, rather than taking a band of the screen of its own under the input line",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Movement pad over the text"
+          }
+        }
+      }
+    },
+    "settingsMovementPadOverTextHint" : {
+      "comment" : "The line under \"Movement pad over the text\". \"Move the movement pad\" is the name of the pad's button that drags it: use its translation",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The game's text keeps the whole height and shows through the pad, which turns solid as you touch it. Drag its \"Move the movement pad\" button to put it anywhere over the text."
+          }
+        }
+      }
+    },
+    "settingsMovementPadOverTextKeywords" : {
+      "comment" : "Words a player might search the settings for to find \"Movement pad over the text\", besides the words of its name, separated by commas. Use the words a player of your language would search for.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "float, floating, overlay, see-through, transparent, walk, space, drag, move"
+          }
+        }
+      }
+    },
+    "settingsMovementPadRight" : {
+      "comment" : "A choice of \"Movement pad side\": the right edge of the screen, whatever the language's direction",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Right"
+          }
+        }
+      }
+    },
+    "settingsMovementPadSide" : {
+      "comment" : "A setting on the Appearance page: which edge of the screen the movement pad keeps to, for a player who holds the device in the left or the right hand. The \"Thumb pad\", \"Swipe\" and \"Room exits\" designs follow it, and every design while \"Movement pad over the text\" is on",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Movement pad side"
+          }
+        }
+      }
+    },
+    "settingsMovementPadSideKeywords" : {
+      "comment" : "Words a player might search the settings for to find \"Movement pad side\", besides the words of its name and its choices, separated by commas. Use the words a player of your language would search for.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "left-handed, right-handed, hand, thumb, edge, walk"
+          }
+        }
+      }
+    },
+    "settingsMovementPadSwipe" : {
+      "comment" : "The third choice of \"Movement pad design\": one strip a player swipes across in the direction to walk",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Swipe"
+          }
+        }
+      }
+    },
+    "settingsMovementPadSwipeHint" : {
+      "comment" : "Under \"Swipe\": what that design is like",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Swipe a direction across one strip to walk that way; tap it for up, down, in and out"
+          }
+        }
+      }
+    },
+    "settingsMovementPadThumb" : {
+      "comment" : "The second choice of \"Movement pad design\": a pad for the thumb of the hand that holds the device",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Thumb pad"
+          }
+        }
+      }
+    },
+    "settingsMovementPadThumbHint" : {
+      "comment" : "Under \"Thumb pad\": what that design is like. \"Fold\" puts it away into one button until tapped again",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keeps to the side you choose, folds into one button, and its middle button walks the last way again"
+          }
+        }
+      }
+    },
+    "settingsMsdp" : {
+      "comment" : "A switch on a game's Connection page, named after the protocol: whether Mudlet speaks MSDP (MUD Server Data Protocol) with the game. Keep \"MSDP\".",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "MSDP"
+          }
+        }
+      }
+    },
+    "settingsMsdpHint" : {
+      "comment" : "Under \"MSDP\", what the protocol carries",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Game data for scripts, as some games send it instead of GMCP."
+          }
+        }
+      }
+    },
+    "settingsMsp" : {
+      "comment" : "A switch on a game's Connection page, named after the protocol: whether Mudlet speaks MSP (MUD Sound Protocol) with the game. Keep \"MSP\".",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "MSP"
+          }
+        }
+      }
+    },
+    "settingsMspHint" : {
+      "comment" : "Under \"MSP\", what the protocol carries",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sounds and music the game asks to play."
+          }
+        }
+      }
+    },
+    "settingsMssp" : {
+      "comment" : "A switch on a game's Connection page, named after the protocol: whether Mudlet speaks MSSP (MUD Server Status Protocol) with the game. Keep \"MSSP\".",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "MSSP"
+          }
+        }
+      }
+    },
+    "settingsMsspHint" : {
+      "comment" : "Under \"MSSP\", what the protocol carries",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The game's description of itself, such as its name and how many are playing."
+          }
+        }
+      }
+    },
+    "settingsMtts" : {
+      "comment" : "A switch on a game's Connection page, named after the protocol: whether Mudlet speaks MTTS (MUD Terminal Type Standard) with the game. Keep \"MTTS\".",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "MTTS"
+          }
+        }
+      }
+    },
+    "settingsMttsHint" : {
+      "comment" : "Under \"MTTS\", what the protocol carries",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tells the game what Mudlet can show, such as colours, and whether you use a screen reader."
+          }
+        }
+      }
+    },
+    "settingsMuteGame" : {
+      "comment" : "A switch on the Sound page, desktop Mudlet's menu item of the same name: silence the sounds and music the game sends. MCMP and MSP are game protocols and stay as they are. Use desktop Mudlet's translation where your language has one.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mute sounds from the game (MCMP, MSP)"
+          }
+        }
+      }
+    },
+    "settingsMuteGameHint" : {
+      "comment" : "Under \"Mute sounds from the game (MCMP, MSP)\", what the switch does",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sounds keep playing, silently. Every game shares this, as in desktop Mudlet."
+          }
+        }
+      }
+    },
+    "settingsMuteKeywords" : {
+      "comment" : "Words a player might search the settings for to find the switches on the Sound page, besides the words of their names and descriptions, separated by commas. Use the words a player of your language would search for.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "audio, music, quiet, silence, volume"
+          }
+        }
+      }
+    },
+    "settingsMuteScripts" : {
+      "comment" : "A switch on the Sound page, desktop Mudlet's menu item of the same name: silence the sounds and music that the game's scripts and triggers play. Use desktop Mudlet's translation where your language has one.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mute sounds from Mudlet (triggers, scripts, etc.)"
+          }
+        }
+      }
+    },
+    "settingsMuteScriptsHint" : {
+      "comment" : "Under \"Mute sounds from Mudlet (triggers, scripts, etc.)\", what the switch does",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sounds keep playing, silently. Every game shares this, as in desktop Mudlet."
+          }
+        }
+      }
+    },
+    "settingsMxp" : {
+      "comment" : "A switch on a game's Connection page, named after the protocol: whether Mudlet speaks MXP (MUD eXtension Protocol) with the game. Keep \"MXP\".",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "MXP"
+          }
+        }
+      }
+    },
+    "settingsMxpHint" : {
+      "comment" : "Under \"MXP\", what the protocol carries",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Links, menus and frames in the game's text."
+          }
+        }
+      }
+    },
+    "settingsNaws" : {
+      "comment" : "A switch on a game's Connection page, named after the protocol: whether Mudlet speaks NAWS (Negotiate About Window Size) with the game. Keep \"NAWS\".",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "NAWS"
+          }
+        }
+      }
+    },
+    "settingsNawsHint" : {
+      "comment" : "Under \"NAWS\", what the protocol carries",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tells the game how many columns and rows of text fit, so it can lay out its text to fit."
+          }
+        }
+      }
+    },
+    "settingsNewEnviron" : {
+      "comment" : "A switch on a game's Connection page, named after the protocol: whether Mudlet speaks NEW-ENVIRON (the telnet option for telling the game about the client) with the game. Keep \"NEW-ENVIRON\".",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "NEW-ENVIRON"
+          }
+        }
+      }
+    },
+    "settingsNewEnvironHint" : {
+      "comment" : "Under \"NEW-ENVIRON\", what the protocol carries",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tells the game about Mudlet, for games that ask, as MNES does."
+          }
+        }
+      }
+    },
+    "settingsNewGames" : {
+      "comment" : "Where the settings screen lists its pages: the heading of the game settings that each game the player adds from now on starts with, below those of the games open now. A game keeps its own settings once it has them.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "New games"
+          }
+        }
+      }
+    },
+    "settingsNotifications" : {
+      "comment" : "A page of the app's own settings, the same for every game: on the notifications the app shows",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Notifications"
+          }
+        }
+      }
+    },
+    "settingsNotificationsSummary" : {
+      "comment" : "Under \"Notifications\" in the list of settings pages, what that page holds",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Game text on notifications"
+          }
+        }
+      }
+    },
+    "settingsOfferSecure" : {
+      "comment" : "A switch on a game's Connection page: ask the player whether to switch to a secure (encrypted) connection when the game says it has one",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Offer a secure connection"
+          }
+        }
+      }
+    },
+    "settingsOfferSecureHint" : {
+      "comment" : "Under \"Offer a secure connection\", what the switch does",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "When the game says it has a secure connection, ask whether to use it instead."
+          }
+        }
+      }
+    },
+    "settingsOfferSecureKeywords" : {
+      "comment" : "Words a player might search the settings for to find \"Offer a secure connection\", besides the words of its name and description, separated by commas. Use the words a player of your language would search for.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "TLS, SSL, encryption, encrypted, privacy"
+          }
+        }
+      }
+    },
+    "settingsProtocolKeywords" : {
+      "comment" : "Words a player might search the settings for to find any of the game protocol switches on a game's Connection page (GMCP, MSDP and the like), besides the words of their names and descriptions, separated by commas. Use the words a player of your language would search for.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "protocol, telnet, negotiation"
+          }
+        }
+      }
+    },
+    "settingsReadNewText" : {
+      "comment" : "A switch on a game's Accessibility page: have the screen reader read new game text as it arrives",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Read new text aloud"
+          }
+        }
+      }
+    },
+    "settingsReadNewTextHint" : {
+      "comment" : "Under \"Read new text aloud\", what the switch does",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "While VoiceOver is on, the game's new text is read out as it arrives."
+          }
+        }
+      }
+    },
+    "settingsReadNewTextKeywords" : {
+      "comment" : "Words a player might search the settings for to find \"Read new text aloud\", besides the words of its name and description, separated by commas. Use the words a player of your language would search for.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "speech, speak, announce, voice, blind, screen reader"
+          }
+        }
+      }
+    },
+    "settingsRunAllKeyBindings" : {
+      "comment" : "A switch on a game's Input page, desktop Mudlet's preference of that name: a key on a hardware keyboard that the game's scripts bind to more than one key binding runs every one of them, not only the first",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "React to all keybindings on the same key"
+          }
+        }
+      }
+    },
+    "settingsRunAllKeyBindingsHint" : {
+      "comment" : "Under \"React to all keybindings on the same key\". Off, as in desktop Mudlet, so older scripts behave as they were written.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A key with more than one key binding runs them all, not only the first. Off unless a game's scripts need it."
+          }
+        }
+      }
+    },
+    "settingsRunAllKeyBindingsKeywords" : {
+      "comment" : "Words a player might search the settings for to find \"React to all keybindings on the same key\", besides the words of its name and description, separated by commas. Use the words a player of your language would search for.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "hardware keyboard, shortcut, hotkey, macro, duplicate"
+          }
+        }
+      }
+    },
+    "settingsScreenReader" : {
+      "comment" : "A page of the app's own settings, the same for every game: how the app works with the screen reader",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Screen reader"
+          }
+        }
+      }
+    },
+    "settingsScreenReaderSummary" : {
+      "comment" : "Under \"Screen reader\" in the list of settings pages, what that page holds. \"VoiceOver\" is the name of Apple's screen reader: keep it as your language's iOS shows it",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scripts' speech while VoiceOver is on"
+          }
+        }
+      }
+    },
+    "settingsScriptSpeechVoiceOver" : {
+      "comment" : "A switch on the app's Screen reader page, for every game: what the game's scripts say aloud (Mudlet's text to speech) is said by the screen reader instead. \"VoiceOver\" is the name of Apple's screen reader: keep it as your language's iOS shows it",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scripts speak through VoiceOver"
+          }
+        }
+      }
+    },
+    "settingsScriptSpeechVoiceOverHint" : {
+      "comment" : "Under \"Scripts speak through VoiceOver\", what the switch does",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "While VoiceOver is on, what scripts say aloud is read by VoiceOver after what it is reading, once even when it repeats the game's text. Off, scripts speak in the device's text-to-speech voice, over VoiceOver."
+          }
+        }
+      }
+    },
+    "settingsScriptSpeechVoiceOverKeywords" : {
+      "comment" : "Words a player might search the settings for to find \"Scripts speak through VoiceOver\", besides the words of its name and description, separated by commas. Use the words a player of your language would search for.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "speech, speak, voice, text to speech, TTS, screen reader, packages"
+          }
+        }
+      }
+    },
+    "settingsSearch" : {
+      "comment" : "The search field at the top of the settings screen, before anything is typed in it. Also the name of the keyboard shortcut, Command-F, that goes to the search field",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Search settings"
+          }
+        }
+      }
+    },
+    "settingsSearchNone" : {
+      "comment" : "%@ is what the player searched the settings for",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No setting matches “%@”."
+          }
+        }
+      }
+    },
+    "settingsSecurity" : {
+      "comment" : "A page of each game's own settings: the certificate errors a secure connection lets past, and what the game may install or play on the device",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Security"
+          }
+        }
+      }
+    },
+    "settingsSecuritySummary" : {
+      "comment" : "Under \"Security\" in the list of settings pages, what that page holds",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Certificates, and what the game may install or play"
+          }
+        }
+      }
+    },
+    "settingsSentText" : {
+      "comment" : "A setting on a game's Input page, the heading of three choices: which of the commands sent to the game also show in the game's text",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Show the commands sent"
+          }
+        }
+      }
+    },
+    "settingsSentTextAlways" : {
+      "comment" : "One of the choices for showing the commands sent: every one, even those scripts hide",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "All of them"
+          }
+        }
+      }
+    },
+    "settingsSentTextKeywords" : {
+      "comment" : "Words a player might search the settings for to find \"Show the commands sent\", besides the words of its name and choices, separated by commas. Use the words a player of your language would search for.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "echo, typed, input, commands"
+          }
+        }
+      }
+    },
+    "settingsSentTextNever" : {
+      "comment" : "One of the choices for showing the commands sent: none of them",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "None"
+          }
+        }
+      }
+    },
+    "settingsSentTextScript" : {
+      "comment" : "One of the choices for showing the commands sent: those the player types, and those scripts send without hiding them",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Unless a script hides them"
+          }
+        }
+      }
+    },
+    "settingsServerEncoding" : {
+      "comment" : "A choice on a game's Connection page, desktop Mudlet's \"Server data encoding\": the character encoding the game sends its text in, which the app must read it in",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Server data encoding"
+          }
+        }
+      }
+    },
+    "settingsServerEncodingHint" : {
+      "comment" : "Under \"Server data encoding\", when to change it, as desktop Mudlet's tooltip says. The character after \"seeing\" is the Unicode replacement character, which a wrongly read letter shows as: keep it.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "If the game is not in English and you see � instead of text, or letters like ñ do not show right, try UTF-8 or the encoding your game suggests."
+          }
+        }
+      }
+    },
+    "settingsServerEncodingKeywords" : {
+      "comment" : "Words a player might search the settings for to find \"Server data encoding\", besides the words of its name and description, separated by commas. Use the words a player of your language would search for.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "charset, character set, code page, codepage, accents, garbled, question marks, language"
+          }
+        }
+      }
+    },
+    "settingsShowPasswords" : {
+      "comment" : "A switch on a game's Input page, as desktop Mudlet's preferences have it: when the game hides what the player types, as for a password, it is typed into the ordinary input line instead of a hidden password field",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Show passwords as you type them"
+          }
+        }
+      }
+    },
+    "settingsShowPasswordsHint" : {
+      "comment" : "Under \"Show passwords as you type them\"",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Passwords are typed into the input line, where they are shown and kept in the history. Turn this on for a game that hides everything you type, not only passwords."
+          }
+        }
+      }
+    },
+    "settingsShowPasswordsKeywords" : {
+      "comment" : "Words a player might search the settings for to find \"Show passwords as you type them\", besides the words of its name and description, separated by commas. Use the words a player of your language would search for.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "password, masking, hidden characters, echo"
+          }
+        }
+      }
+    },
+    "settingsShowScriptErrors" : {
+      "comment" : "A switch on a game's Advanced page: a script's errors also appear in the game's text",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Show script errors in the game's text"
+          }
+        }
+      }
+    },
+    "settingsShowScriptErrorsHint" : {
+      "comment" : "Under \"Show script errors in the game's text\", what the switch does",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "So you can see why a script or package is not working."
+          }
+        }
+      }
+    },
+    "settingsShowScriptErrorsKeywords" : {
+      "comment" : "Words a player might search the settings for to find \"Show script errors in the game's text\", besides the words of its name and description, separated by commas. Use the words a player of your language would search for.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lua, error, debug, bug, broken, package"
+          }
+        }
+      }
+    },
+    "settingsSound" : {
+      "comment" : "A page of each game's own settings: muting sounds and music, named after desktop Mudlet's toolbar button \"Sound\"",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sound"
+          }
+        }
+      }
+    },
+    "settingsSoundSummary" : {
+      "comment" : "Under \"Sound\" in the list of settings pages, what that page holds",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mute sounds and music"
+          }
+        }
+      }
+    },
+    "settingsTextSize" : {
+      "comment" : "A setting on the Appearance page: the size of the game's text",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Text size"
+          }
+        }
+      }
+    },
+    "settingsTextSizeHint" : {
+      "comment" : "Under the text size setting, what it does",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The size of the game's text. The text size you choose for the system scales it too."
+          }
+        }
+      }
+    },
+    "settingsTextSizeKeywords" : {
+      "comment" : "Words a player might search the settings for to find the text size setting, besides the words of its name and description, separated by commas. Use the words a player of your language would search for, not a translation word for word.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "font, zoom, bigger, smaller, scale, larger"
+          }
+        }
+      }
+    },
+    "settingsTextSizeSample" : {
+      "comment" : "A line of the kind a game sends, shown under \"Text size\" at the size chosen",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You see a brass lantern here."
+          }
+        }
+      }
+    },
+    "settingsTextSizeValue" : {
+      "comment" : "%lld is the text size, a whole number (in points, which players need not know)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Size %lld"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Size %lld"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "settingsTitle" : {
+      "comment" : "The settings screen, reached from the navigation bar of the profile list and of the game screen",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Settings"
+          }
+        }
+      }
+    },
+    "settingsUndoWrap" : {
+      "comment" : "A switch on a game's Display & text page: join back together the lines a game wraps itself at a fixed width, so the player's triggers see each line whole",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Undo the game's own wrapping"
+          }
+        }
+      }
+    },
+    "settingsUndoWrapHint" : {
+      "comment" : "Under \"Undo the game's own wrapping\", what the switch does",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "For games that wrap their lines and cannot be told not to: the lines are joined again, so triggers see them whole and the text fits your screen."
+          }
+        }
+      }
+    },
+    "settingsUndoWrapKeywords" : {
+      "comment" : "Words a player might search the settings for to find \"Undo the game's own wrapping\" and the width it is undone at, besides the words of their names and descriptions, separated by commas. Use the words a player of your language would search for.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "wrap, word wrap, line length, columns, width, triggers"
+          }
+        }
+      }
+    },
+    "settingsUndoWrapWidth" : {
+      "comment" : "A setting on a game's Display & text page, under \"Undo the game's own wrapping\": the column the game wraps its lines at",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The game wraps at"
+          }
+        }
+      }
+    },
+    "settingsUndoWrapWidthHint" : {
+      "comment" : "Under \"The game wraps at\", what the setting is for",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The longest line the game sends, in characters. Lines that would have fitted are joined."
+          }
+        }
+      }
+    },
+    "settingsUndoWrapWidthValue" : {
+      "comment" : "%lld is the column a game wraps its lines at, a whole number of characters such as 80",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld character"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld characters"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "settingsUnixLineEndings" : {
+      "comment" : "A switch on a game's Input page: end each line sent with a line feed alone (Unix style), not a carriage return and a line feed",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Send lines with a plain line feed"
+          }
+        }
+      }
+    },
+    "settingsUnixLineEndingsHint" : {
+      "comment" : "Under \"Send lines with a plain line feed\", what the switch does. LF and CR are the characters' usual names.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ends each line sent with LF alone rather than CR and LF, as a few games need."
+          }
+        }
+      }
+    },
+    "settingsUnixLineEndingsKeywords" : {
+      "comment" : "Words a player might search the settings for to find \"Send lines with a plain line feed\", besides the words of its name and description, separated by commas. Use the words a player of your language would search for.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "newline, line endings, Unix, enter, return"
+          }
+        }
+      }
+    },
+    "settingsVersionInTtype" : {
+      "comment" : "A switch on a game's Advanced page: send Mudlet's version along with its name when the game asks what client this is (telnet TTYPE)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Send Mudlet's version with its name"
+          }
+        }
+      }
+    },
+    "settingsVersionInTtypeHint" : {
+      "comment" : "Under \"Send Mudlet's version with its name\", what the switch does",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Some games expect a version number when they ask which client you use, though the telnet standard does not allow one there."
+          }
+        }
+      }
+    },
+    "settingsVersionInTtypeKeywords" : {
+      "comment" : "Words a player might search the settings for to find \"Send Mudlet's version with its name\", besides the words of its name and description, separated by commas. Use the words a player of your language would search for.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "TTYPE, terminal type, MTTS, client, version"
+          }
+        }
+      }
+    },
+    "settingsWholeNumberKept" : {
+      "comment" : "Read out by VoiceOver when a number typed in on a settings page, such as \"Top border height\", is left while it is not a whole number from %1$lld to %2$lld, the least and the most it can be: the number goes back to %3$lld, the one kept",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Not kept: a whole number from %1$lld to %2$lld. It stays %3$lld."
+          }
+        }
+      }
+    },
+    "settingsWholeNumberRefused" : {
+      "comment" : "Under a number typed in on a settings page, such as \"Top border height\", in place of what it is, while what is typed is not a whole number from %1$lld to %2$lld, the least and the most it can be. Such a number is not kept.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A whole number from %1$lld to %2$lld"
           }
         }
       }

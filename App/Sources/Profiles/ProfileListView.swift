@@ -21,6 +21,8 @@ struct ProfileListView: View {
     @FocusState private var focusedRow: ListRow?
     /// Where the last arrow sent the focus, until it lands, so a key held down goes on from there
     @State private var pendingRow: ListRow?
+    @State private var settings = AppSettings(store: UserDefaults.standard)
+    @State private var showingSettings = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     private var addresses: [ProfileAddress] {
@@ -103,7 +105,18 @@ struct ProfileListView: View {
                 }
                 .keyboardShortcut("n", modifiers: .command)
             }
+            ToolbarItem(placement: .primaryAction) {
+                Button {
+                    showingSettings = true
+                } label: {
+                    Image(systemName: "gearshape")
+                }
+                .keyboardShortcut(",", modifiers: .command)
+                .accessibilityLabel(Text(.profilesSettingsButton))
+                .help(Text(.profilesSettingsButton))
+            }
         }
+        .settingsScreen(isPresented: $showingSettings, settings: settings)
         .sheet(item: $details) { game in
             ListedGameDetail(game: game)
         }

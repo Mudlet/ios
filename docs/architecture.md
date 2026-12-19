@@ -917,3 +917,14 @@ same question while it is connected. Once it closes, VoiceOver hears "Achaea clo
 row, else the one before, else "Open another game" (`GameSwitcherSheet.focusAfterClosing`). The badges and the chip
 are bold numbers in white on the accent in light mode and black on it in dark mode, where the accent is light gold;
 the chip's mark that another game waits is an asterisk in a red disc, a shape as well as a colour.
+
+`SettingsCatalogue`, beside them, is the settings screens' pages and rows as data, Android's `settingsCatalogue` in its
+order and without strings: each `SettingsPage` (`forGame`, or the app's own; `sharedByGames` ones are not among "New
+games"), and each `SettingsRow` with its kind (a switch, one of a few options, a number on a slider or typed, some
+text, a colour, one of many, an action), its setting, whether only a game's page has it and when it shows. A row's
+`id` is its setting's key, or Android's key for an action. Its tests hold each of Mudlet's settings to exactly one game
+page. `App/Sources/Settings` renders it: `SettingsView`, the pages in sections (each open game's, "New games", the
+app's) with a search over each row's label, hint, keywords and options; `SettingsPageView`, one page's rows in a
+`Form`; and `SettingsText`, the app's strings for each row by its `id`. A `SettingsOwner` is whose values a page
+changes: `AppSettings` for "New games" and the app's own pages, `ProfileSettings` for an open game's. The profile
+list's navigation bar opens `SettingsView` with the app's values; nothing opens a game's pages yet.
