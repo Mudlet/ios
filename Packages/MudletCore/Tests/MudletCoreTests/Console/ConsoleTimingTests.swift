@@ -63,25 +63,18 @@ struct ConsoleTimingTests {
         #expect(ratio < 24, "8 times the lines took \(ratio) times as long")
     }
 
-    // Against reading each line's UTF-16 units by a loop of the test's own, so both sides run in the test's build: the
-    // standard library's code runs optimized whatever the build, and against Array(text.utf16) the ratio measured the
-    // build rather than the search (150 to 200 on the Simulator's unoptimized tests with coverage). About 5 unoptimized
-    // and 1 optimized
-    @Test func aSearchTakesLittleLongerThanReadingTheText() {
+    // Against folding each line's UTF-16 units with the search's own `KotlinText.folded`, so that both sides are the
+    // library's code in the same build, and what is left is the scan for the query. Against a loop of the test's own,
+    // the ratio measured how much less a build without optimisation slows the standard library than the library
+    // (from 5 to 30 on the Simulator's unoptimized tests with coverage), not the search
+    @Test func aSearchTakesLittleLongerThanFoldingTheText() {
         let texts = Self.scrollback(10_000).map(\.text)
-        var read = 0
+        var folded = 0
         let ratio = growth(
-            {
-                for text in texts {
-                    var units: [UInt16] = []
-                    units.reserveCapacity(text.utf16.count)
-                    for unit in text.utf16 { units.append(unit) }
-                    read += units.count
-                }
-            },
+            { for text in texts { folded += KotlinText.folded(text.utf16).count } },
             { #expect(ScrollbackSearch.nextMatchingLine(texts, query: "Dragon", from: texts.count, up: true) == nil) }
         )
-        #expect(read > 0)
-        #expect(ratio < 15, "searching took \(ratio) times as long as reading the lines")
+        #expect(folded > 0)
+        #expect(ratio < 8, "searching took \(ratio) times as long as folding the lines")
     }
 }
