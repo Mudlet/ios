@@ -14,6 +14,8 @@ public final class MapMover {
     @ObservationIgnored private let now: () -> TimeInterval
     @ObservationIgnored private var moves = MapMoves()
     @ObservationIgnored private var lastSent = -Double.infinity
+    /// Counts the moves the engine took, so a caller can tell whether a move reached it or waits to be sent
+    @ObservationIgnored public private(set) var sent = 0
 
     /// How the last frame is drawn, moved by what the engine has not drawn yet
     public private(set) var shift = MapShift.none
@@ -67,6 +69,7 @@ public final class MapMover {
             moves.clear()
             throw error
         }
+        sent += 1
         return true
     }
 

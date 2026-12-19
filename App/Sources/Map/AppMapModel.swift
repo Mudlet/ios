@@ -43,6 +43,10 @@ final class AppMapModel {
     /// requests that repeat (a drag's moves, the size as the view's changes) only one that gives a new reason
     private(set) var refusals = 0
     @ObservationIgnored private var toldRepeating: String?
+    /// The size last wanted, asked again once a request goes through while the engine refused it
+    @ObservationIgnored private var wanted: (size: Size, scale: Double)?
+    // While the size is asked, so that its going through asks nothing again
+    @ObservationIgnored private var resending = false
     /// Counts the walks the engine took, for the confirming tick
     private(set) var walks = 0
 
@@ -90,11 +94,15 @@ final class AppMapModel {
     func ask(size: CGSize, scale: CGFloat) {
         let wanted = Size(width: Int(size.width.rounded(.down)), height: Int(size.height.rounded(.down)))
         let within = min(max(Double(scale), 1), EngineLimits.maxAppMapScale)
+        self.wanted = (wanted, within)
         if let asked, asked.size == wanted, asked.scale == within { return }
-        // A refused size is asked for again the next time, as the engine took none
+        // A refused size is asked for again the next time, as the engine took none; this one going through is no
+        // other request to ask it again after
+        resending = true
         let sent = run(repeating: true) { () throws(EngineRefusal) in
             try engine.setAppMapSize(wanted.isEmpty ? .zero : wanted, scale: within)
         }
+        resending = false
         asked = sent ? (wanted, within) : nil
         // The engine took the size, so the map works again
         if sent { refusal = nil }
@@ -111,9 +119,12 @@ final class AppMapModel {
     /// nothing. The caller clears it once one reaches the engine (ask, flushed).
     @discardableResult
     func run(repeating: Bool = false, _ request: () throws(EngineRefusal) -> Void) -> Bool {
+        let sentBefore = mover.sent
         do {
             try request()
-            if !repeating { refusal = nil }
+            // A repeating request clears it too once it reached the engine: a move sent, not one held back
+            if !repeating || mover.sent != sentBefore { refusal = nil }
+            resendRefusedSize()
             return true
         } catch {
             if !repeating || toldRepeating != error.reason { refusals += 1 }
@@ -159,11 +170,18 @@ final class AppMapModel {
         if let pointerRefusal, refusal == nil { refusal = pointerRefusal }
     }
 
-    /// Sends a drag's, a pinch's or a scroll's moves not yet sent, as it ends; one that reaches the engine clears the
-    /// refusal a move before it met
+    /// Sends a drag's, a pinch's or a scroll's moves not yet sent, as it ends
     func flushMoves() {
-        var sent = false
-        if run(repeating: true, { () throws(EngineRefusal) in sent = try mover.flush() }), sent { refusal = nil }
+        run(repeating: true) { () throws(EngineRefusal) in try mover.flush() }
+    }
+
+    // A size refused while the engine could not draw is asked again once it takes a request, as the view's size may
+    // not change again to ask it
+    private func resendRefusedSize() {
+        guard asked == nil, let wanted, !resending else { return }
+        resending = true
+        defer { resending = false }
+        ask(size: CGSize(width: wanted.size.width, height: wanted.size.height), scale: wanted.scale)
     }
 
     /// Centres the map on a room the search found and shows it: its details come though the centring is refused, and

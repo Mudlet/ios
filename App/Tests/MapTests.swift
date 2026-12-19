@@ -59,6 +59,17 @@ struct MapTests {
         #expect(drawn.count == 1)
     }
 
+    @MainActor @Test func aRefusedSizeIsAskedAgainOnceARequestGoesThrough() {
+        let frontend = RecordingFrontend()
+        let engine = FakeEngine(frontend: frontend)
+        let model = AppMapModel(engine: engine)
+        model.ask(size: CGSize(width: 300, height: 200), scale: 2)
+        engine.map = FakeMapSession()
+        // The view's size stays as it was; a request the engine takes asks for it again
+        model.run { () throws(EngineRefusal) in try model.mover.followPlayer() }
+        #expect(frontend.events.contains { if case .appMap = $0 { true } else { false } })
+    }
+
     @MainActor @Test func eachRefusalIsCountedSoTheSameReasonIsToldAgain() {
         let model = AppMapModel(engine: FakeEngine())
         model.run { () throws(EngineRefusal) in throw EngineRefusal("no") }
