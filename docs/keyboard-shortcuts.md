@@ -18,7 +18,7 @@ not taken; the game sheet and the map are reached from the game menu instead.
 
 | Keys | What they do | Where |
 |---|---|---|
-| A key the profile binds | The binding (`pressKey`), before any key below but ⌘R and ⌘D, as on desktop: binding ↑ gives up the history's step | `BoundKeys` |
+| A key the profile binds | The binding (`pressKey`), before any key below but ⌘R and ⌘D, as on desktop, where its main window's keys (also ⌘E, ⌘P and ⌥⌘C) beat a binding: binding ↑ gives up the history's step | `BoundKeys` |
 | ⌘F | Search the game's text, or back to the search field | the app's Game menu (`GameCommands`) |
 | ⌘G, ⇧⌘G | The next and previous match, while the search bar is open | search bar |
 | Esc | Close the search bar, a sheet or the history | search bar, sheets |
