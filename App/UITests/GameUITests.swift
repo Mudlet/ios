@@ -39,6 +39,26 @@ final class GameUITests: UITestCase {
     }
 
     @MainActor
+    func testTheTitleBarsMapButtonBringsTheMapAndPutsItAway() throws {
+        let app = openGame()
+        let map = app.navigationBars.buttons["Map"]
+        XCTAssertTrue(map.waitForExistence(timeout: 10))
+        let search = app.textFields["Find a room"]
+        // A wide iPad shows the map beside the text from the start; a phone shows none until asked
+        let shownFirst = search.waitForExistence(timeout: 3)
+        map.tap()
+        if shownFirst {
+            XCTAssertTrue(search.waitForNonExistence(timeout: 5))
+        } else {
+            XCTAssertTrue(search.waitForExistence(timeout: 5))
+            screenshot(app, named: "game-map")
+            try audit(app)
+        }
+        map.tap()
+        XCTAssertTrue(shownFirst ? search.waitForExistence(timeout: 5) : search.waitForNonExistence(timeout: 5))
+    }
+
+    @MainActor
     func testADropShowsTheBannerAndReconnectTakesItAway() throws {
         let app = openGame()
         send(app, "Ann")
