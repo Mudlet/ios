@@ -3,7 +3,8 @@ import SwiftUI
 
 /// The bar over the main console that searches its scrollback, as desktop's search box: up for older, down for newer,
 /// from the line last found, which `onFound` scrolls to. What it says is read by VoiceOver once typing pauses and
-/// after each step. Command-F opens it from the game screen; Return steps up, as desktop's Enter.
+/// after each step. Command-F opens it from the game screen, or with it open goes back to its field (`focusRequests`);
+/// Return steps up, as desktop's Enter.
 struct ConsoleSearchBar: View {
     /// The scrollback's texts, oldest first, and how many lines the console has had in all
     let texts: [String]
@@ -11,6 +12,8 @@ struct ConsoleSearchBar: View {
     @Binding var search: ConsoleSearch
     let onFound: (Int) -> Void
     let onClose: () -> Void
+    /// Each change puts the focus in the field
+    var focusRequests = 0
 
     @FocusState private var focused: Bool
     @State private var announced: LocalizedStringResource?
@@ -55,6 +58,7 @@ struct ConsoleSearchBar: View {
         }
         .background(.bar)
         .onAppear { focused = true }
+        .onChange(of: focusRequests) { focused = true }
         .task(id: search.query) {
             // Once typing pauses
             try? await Task.sleep(for: .milliseconds(500))

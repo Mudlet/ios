@@ -14,6 +14,7 @@ struct GameView: View {
     @State private var searchFound: Int?
     // Counts the finds, so finding the same line again scrolls to it again
     @State private var searchSteps = 0
+    @State private var searchFocusRequests = 0
     @State private var extrasShown = false
     @State private var unseen = 0
     @State private var refusal: String?
@@ -34,7 +35,7 @@ struct GameView: View {
                         guard game.lines.indices.contains(found) else { return }
                         searchFound = game.lines[found].id
                         searchSteps += 1
-                    }, onClose: { searching = false })
+                    }, onClose: { searching = false }, focusRequests: searchFocusRequests)
             }
             console
             Divider()
@@ -50,6 +51,7 @@ struct GameView: View {
                 Menu {
                     Button {
                         searching = true
+                        searchFocusRequests += 1
                     } label: {
                         Label {
                             Text(.searchOpen)
@@ -57,7 +59,6 @@ struct GameView: View {
                             Image(systemName: "magnifyingglass")
                         }
                     }
-                    .keyboardShortcut("f", modifiers: .command)
                     Button {
                         extrasShown = true
                     } label: {
@@ -104,7 +105,13 @@ struct GameView: View {
         .onChange(of: game.banner) { _, banner in
             if banner != nil { bannerFocused = true }
         }
-        .focusedSceneValue(\.gameScreen, GameScreenActions(game: game, profile: profile))
+        .focusedSceneValue(
+            \.gameScreen,
+            GameScreenActions(game: game, profile: profile) {
+                searching = true
+                searchFocusRequests += 1
+            }
+        )
         .sheet(isPresented: $extrasShown) { GameExtrasSheet(game: game) }
         .onDisappear { game.announcer = nil }
         .alert(
