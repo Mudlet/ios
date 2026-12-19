@@ -40,4 +40,7 @@ and previous game), ⌘1 to ⌘9 (a game by its place), and the caret key (Tab, 
 |---|---|---|
 | ⌘N | Add a game | profile list |
 | ⌘S | Save | profile editor |
+| ⌘−, ⌘= | Zoom the map out and in | map (map lane) |
+| ⌘F | Find a room | map (map lane) |
+| ⌘L | Follow the player again, once the map was moved away | map (map lane) |
 | Return, Esc | A sheet's default and cancel buttons, where it has them | sheets |
