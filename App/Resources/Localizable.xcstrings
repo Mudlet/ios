@@ -8485,6 +8485,18 @@
         }
       }
     },
+    "searchFoundLine" : {
+      "comment" : "Said by VoiceOver when the search bar finds a line, which the text scrolls to; %@ is the line's text, as the game sent it",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Found: %@"
+          }
+        }
+      }
+    },
     "searchMatches" : {
       "comment" : "Said by VoiceOver once typing in the search bar pauses; %lld is how many lines hold what is typed",
       "extractionState" : "manual",

@@ -161,6 +161,8 @@ struct SearchedLinesTests {
         step(&search, after, up: true)
         #expect(search.found == 0)
         #expect(search.matchingLines(after.texts) == 2)
+        #expect(after.text(ofLine: 2) == "a troll waves")
+        #expect(after.text(ofLine: 3) == nil)
     }
 
     @Test func noLinesAreNoTexts() {
