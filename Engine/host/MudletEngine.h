@@ -87,7 +87,8 @@ private:
     void profileStarting(MudletProfile* profile);
     void loadEnded(bool restoreStart);
     void closeRefused();
-    void profileClosed(MudletProfile* profile);
+    // unsaved: why its close did not save it, empty if it did
+    void profileClosed(MudletProfile* profile, const QString& unsaved);
     void saveFinished(MudletProfile* profile, bool saved, const QString& error);
     void startSave();
     void answerSaves(int& calls, const QString& answer);
@@ -132,6 +133,8 @@ private:
     // The save() calls the running save answers, and those asked since it began, for the save after it
     int mSavesRunning = 0;
     int mSavesWaiting = 0;
+    // Why closes that ended while saves waited did not save their profile, which those saves answer
+    QStringList mClosesUnsaved;
 
     QTimer mHeartbeat;
     qint64 mLastHeartbeatMs = 0;

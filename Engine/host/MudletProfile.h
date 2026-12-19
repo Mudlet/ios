@@ -215,8 +215,8 @@ private:
     void pushRefusedCertificate();
     // Why the running profile cannot be connected, with this TLS choice if one is given; empty if it can
     QString connectProblem(std::optional<bool> tls) const;
-    // The profile has closed or did not start
-    void closed();
+    // The profile has closed or did not start; unsaved, why its close did not save it, empty if it did or had nothing to
+    void closed(const QString& unsaved = {});
     void restoreStatus(const QString& phase, const QString& detail = {});
     QString restoreTarget() const;
     bool profileReconnects() const;

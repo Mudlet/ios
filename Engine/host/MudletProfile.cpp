@@ -1572,24 +1572,31 @@ void MudletProfile::onShutdownFinished(bool saved, const QString& error)
     }
     mState = State::idle;
     onProfileClosed();
-    if (saved) {
+    // saved tells only that the close went ahead: a save the close could not write is told by unsavedProfiles()
+    QString unsaved;
+    if (!saved) {
+        unsaved = QStringLiteral("%1 closed without its save: %2").arg(mProfile, error);
+    } else if (mSession->unsavedProfiles().contains(mProfile, Qt::CaseInsensitive)) {
+        unsaved = QStringLiteral("%1 closed without its save").arg(mProfile);
+    }
+    if (unsaved.isEmpty()) {
         mFrontend->status(QStringLiteral("profile"), QStringLiteral("%1 closed").arg(mProfile));
     } else {
-        qWarning("MudletEngine: %s closed without its save: %s", qPrintable(mProfile), qPrintable(error));
-        mFrontend->status(QStringLiteral("profile"), QStringLiteral("%1 closed without its save: %2").arg(mProfile, error));
+        qWarning("MudletEngine: %s", qPrintable(unsaved));
+        mFrontend->status(QStringLiteral("profile"), unsaved);
     }
-    closed();
+    closed(unsaved);
 }
 
 // What it showed goes to the control socket again, as the profile socket goes
-void MudletProfile::closed()
+void MudletProfile::closed(const QString& unsaved)
 {
     mKept = {};
     mRestoring = false;
     mForSwitch = false;
     mCloseWhenStarted = false;
     mFrontend = mEngine.mHost->controlFrontend();
-    mEngine.profileClosed(this);
+    mEngine.profileClosed(this, unsaved);
 }
 
 void MudletProfile::setWindowMinimized(bool minimized)

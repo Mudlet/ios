@@ -508,9 +508,12 @@ void MudletEngine::closeRefused()
     startSave();
 }
 
-void MudletEngine::profileClosed(MudletProfile* profile)
+void MudletEngine::profileClosed(MudletProfile* profile, const QString& unsaved)
 {
     mOpen.removeOne(profile);
+    if (!unsaved.isEmpty() && mSavesWaiting > 0) {
+        mClosesUnsaved.append(unsaved);
+    }
     // A session deleted under its save tells nothing of it
     if (mSaver == profile) {
         mSaver = nullptr;
@@ -599,6 +602,12 @@ void MudletEngine::save()
 void MudletEngine::startSave()
 {
     if (mClosing || mSaver || mSavesWaiting == 0) {
+        return;
+    }
+    if (!mClosesUnsaved.isEmpty()) {
+        const QString unsaved = mClosesUnsaved.join(QStringLiteral("; "));
+        mClosesUnsaved.clear();
+        answerSaves(mSavesWaiting, QStringLiteral("not saved: %1").arg(unsaved));
         return;
     }
     if (anyLoading()) {
