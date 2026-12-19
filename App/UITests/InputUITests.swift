@@ -91,6 +91,17 @@ final class InputUITests: UITestCase {
         XCTAssertEqual(XCTWaiter().wait(for: [focused], timeout: 5), .completed, "the command line has the focus")
     }
 
+    // Return ends a field's editing: the line keeps the focus to take the next command
+    @MainActor
+    func testReturnLeavesTheCommandLineFocused() throws {
+        let app = openGame()
+        logIn(app)
+        send(app, "look")
+        let focused = XCTNSPredicateExpectation(
+            predicate: NSPredicate(format: "hasKeyboardFocus == true"), object: app.textFields["Command"])
+        XCTAssertEqual(XCTWaiter().wait(for: [focused], timeout: 5), .completed, "the command line has the focus")
+    }
+
     @MainActor
     func testTabCompletionSaysWhenNothingCompletes() throws {
         let app = openGame()
