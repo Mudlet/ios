@@ -1,0 +1,51 @@
+import MudletCore
+import SwiftUI
+
+/// What each stable release up to this build said is new, from docs/release-notes.md, as desktop Mudlet's Help >
+/// "Show changelog" shows its own: a heading for each version, the newest first, and its lines under it, a row each for
+/// VoiceOver to read and move through. As Android's `ChangelogScreen`.
+struct ChangelogView: View {
+    /// nil while it is read
+    @State private var releases: [ReleaseNotes]?
+
+    var body: some View {
+        List {
+            switch releases {
+            case nil:
+                Text(.changelogLoading)
+            case let shown? where shown.isEmpty:
+                Text(.changelogNone)
+            case let shown?:
+                ForEach(shown, id: \.version) { release in
+                    Section {
+                        ForEach(Array(release.lines.enumerated()), id: \.offset) { _, line in
+                            // The notes are written in English alone, as the App Store's are
+                            Text(verbatim: line)
+                        }
+                    } header: {
+                        Text(.changelogVersion(release.version))
+                            .accessibilityAddTraits(.isHeader)
+                    }
+                }
+            }
+        }
+        .textSelection(.enabled)
+        .navigationTitle(Text(.changelogTitle))
+        .task {
+            releases = await Self.load(Bundle.main.url(forResource: ReleaseNotes.asset, withExtension: nil))
+        }
+    }
+
+    /// The releases in the file at url, read off the main thread; none where the bundle lacks it, which
+    /// `ChangelogTests` keeps from happening.
+    nonisolated static func load(_ url: URL?) async -> [ReleaseNotes] {
+        guard let url, let text = try? String(contentsOf: url, encoding: .utf8) else { return [] }
+        return ReleaseNotes.parse(text)
+    }
+}
+
+#Preview {
+    NavigationStack {
+        ChangelogView()
+    }
+}
