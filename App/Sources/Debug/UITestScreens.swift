@@ -72,28 +72,9 @@
                             recent: ["You see a brass lantern here.", "The lantern flickers."], made: { _ in })
                     })
             },
-            "packages": {
-                // Two installed, one with a newer version in the repository; once, as the closure runs again
-                if let fake = $0.game.engine as? FakeEngine, fake.packageStore.installed.isEmpty {
-                    fake.packageStore.put(PackageInfo(name: "generic_mapper", title: "Generic Mapper", version: "1.0"))
-                    fake.packageStore.put(PackageInfo(name: "deleteOldProfiles", title: "Delete old profiles"))
-                }
-                let manager = PackageManager(engine: $0.game.engine)
-                let downloads = FileManager.default.temporaryDirectory.appendingPathComponent(
-                    "uiTestDownloads", isDirectory: true)
-                let index = #"""
-                    {"packages": [
-                    {"mpackage": "generic_mapper", "title": "Generic Mapper", "author": "Mudlet", "version": "2.0",
-                     "description": "A mapper for most games", "filename": "generic_mapper.mpackage", "icon": ""},
-                    {"mpackage": "enable-accessibility", "title": "Enable accessibility", "author": "Mudlet",
-                     "version": "1.0", "description": "Reads the game aloud", "filename": "enable-accessibility.mpackage",
-                     "icon": ""}]}
-                    """#
-                let repository = PackageRepositoryBrowser<UIImage>(
-                    profileFolder: nil, downloads: downloads, packages: manager, fetch: { _ in Data(index.utf8) },
-                    decode: { UIImage(data: $0) })
-                return AnyView(PackagesView(manager: manager, repository: repository, downloads: downloads))
-            },
+            "packages": { packages($0, tab: .installed) },
+            "packagesExplore": { packages($0, tab: .explore) },
+            "packagesUpdates": { packages($0, tab: .updates) },
             "history": {
                 AnyView(
                     HistorySheet(state: CommandSuggestions.state(for: $0.game.name), onPick: { _ in }, onSend: { _ in })
@@ -122,6 +103,40 @@
                     })
             },
         ]
+
+        // Made once, as the host runs a screen's closure again, and the view keeps what it was first given
+        private static var packageScreen: (PackageManager, PackageRepositoryBrowser<UIImage>, URL)?
+
+        /// The package manager over the fake engine: two packages installed, one of them with a newer version in a
+        /// repository index the screen gives, so nothing reaches GitHub
+        static func packages(_ context: Context, tab: PackagesView.PackagesTab) -> AnyView {
+            if packageScreen == nil {
+                if let fake = context.game.engine as? FakeEngine, fake.packageStore.installed.isEmpty {
+                    fake.packageStore.put(
+                        PackageInfo(name: "generic_mapper", title: "Generic Mapper", author: "Mudlet", version: "1.0"))
+                    fake.packageStore.put(PackageInfo(name: "deleteOldProfiles", title: "Delete old profiles"))
+                }
+                let manager = PackageManager(engine: context.game.engine)
+                let folder = FileManager.default.temporaryDirectory.appendingPathComponent("uiTest", isDirectory: true)
+                let profile = folder.appendingPathComponent("profile", isDirectory: true)
+                let downloads = folder.appendingPathComponent("downloads", isDirectory: true)
+                try? FileManager.default.createDirectory(at: profile, withIntermediateDirectories: true)
+                let index = #"""
+                    {"packages": [
+                    {"mpackage": "generic_mapper", "title": "Generic Mapper", "author": "Mudlet", "version": "2.0",
+                     "description": "A mapper for most games", "filename": "generic_mapper.mpackage", "icon": ""},
+                    {"mpackage": "enable-accessibility", "title": "Enable accessibility", "author": "Mudlet",
+                     "version": "1.0", "description": "Reads the game aloud", "filename": "enable-accessibility.mpackage",
+                     "icon": ""}]}
+                    """#
+                let repository = PackageRepositoryBrowser<UIImage>(
+                    profileFolder: profile, downloads: downloads, packages: manager, fetch: { _ in Data(index.utf8) },
+                    decode: { UIImage(data: $0) })
+                packageScreen = (manager, repository, downloads)
+            }
+            guard let (manager, repository, downloads) = packageScreen else { return AnyView(EmptyView()) }
+            return AnyView(PackagesView(manager: manager, repository: repository, downloads: downloads, tab: tab))
+        }
 
         /// Globals with a table in them, so the Variables screen has rows to audit: the fake engine has none of its own,
         /// and refuses a read of a path it has no table at
