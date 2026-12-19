@@ -45,7 +45,7 @@ private final class Client {
 
     func send(_ line: String) { send(Array((line + "\r\n").utf8)) }
 
-    /// Reads until end comes, and gives what came since the last read, through end; what came after it waits for the
+    /// Gives what came after the last read's end, through the first end that comes; what came after that waits for the
     /// next read, as one read from the socket can take several replies. nil if the game closed or went quiet first
     func read(until end: [UInt8]) -> [UInt8]? {
         var buffer = [UInt8](repeating: 0, count: 4096)
@@ -66,7 +66,7 @@ private final class Client {
 }
 
 extension Array where Element == UInt8 {
-    /// Where the first part like end, ends
+    /// The index just past the first place end is, or nil
     fileprivate func firstEnd(of end: [UInt8]) -> Int? {
         guard end.count <= count else { return nil }
         return (0...(count - end.count)).first { Array(self[$0..<($0 + end.count)]) == end }.map { $0 + end.count }
@@ -142,7 +142,8 @@ struct FakeGameServerTests {
 
     @Test func repliesThatComeTogetherAreReadOneAtATime() throws {
         // Two lines in one write, whose replies a single read can take together: the client finds the first one's end
-        // inside what it read, not only at its end
+        // inside what it read, not only at its end. The pause lets both replies arrive before the first read, which
+        // is what makes this fail with a client that looks only at the end
         let server = try FakeGameServer()
         defer { server.stop() }
         let client = try Client(port: server.port)
