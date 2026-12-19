@@ -194,6 +194,12 @@ public enum HardwareKeys {
         held.isDisjoint(with: [.control, .alt, .command]) && printable(typed) != nil
     }
 
+    /// Whether a key held with `held` that types `typed` opens the menu of the console caret's line: Return or the
+    /// keypad's Enter, as Android's Enter or a remote's centre, but not with Command, which iPadOS's shortcuts take
+    public static func opensCaretLineMenu(_ held: Held, _ typed: String) -> Bool {
+        !held.contains(.command) && (typed == "\r" || typed == "\u{3}")
+    }
+
     // The one character a key types, if it is not a control character, as Java's Character.isISOControl, nor one of
     // AppKit's function-key characters (NSUpArrowFunctionKey and on), which a Mac gives for a key that types nothing;
     // U+F8FF past them is the Apple logo, which Option types

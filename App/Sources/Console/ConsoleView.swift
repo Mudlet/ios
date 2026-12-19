@@ -12,7 +12,8 @@ import SwiftUI
 ///
 /// With `caret`, desktop Mudlet's caret mode, a hardware keyboard's focus is on one line, the last until it moves,
 /// which VoiceOver reads and a frame marks: Up and Down move it a line, Page Up and Page Down a screen less a line,
-/// Control with Home or End, or Command with Up or Down, to the first or the last (`HardwareKeys.caretTarget`).
+/// Control with Home or End, or Command with Up or Down, to the first or the last (`HardwareKeys.caretTarget`); Return
+/// opens the line's menu.
 /// `onCaretLeft` gets a key that types, which goes to the input line; an empty string for Esc, as Android's Back, or
 /// for a device that gives the text no keyboard focus; and nil when there is no line or the focus went elsewhere, where
 /// it stays.
@@ -41,6 +42,9 @@ struct ConsoleView: View {
     // The caret's line by its id once it moves; nil for the last, which new lines carry it to
     @State private var caretAt: Int?
     @FocusState private var caretFocused: Bool
+    // The caret's line's menu, which Enter opens; leaving, once one of its items takes the player elsewhere
+    @State private var caretMenu = false
+    @State private var caretMenuLeaves = false
     @AccessibilityFocusState private var readLine: Int?
 
     private static let sidePadding: CGFloat = 16
@@ -81,7 +85,7 @@ struct ConsoleView: View {
             .gesture(ConsoleWheelScroll { notches, shift, control in turned(notches, shift: shift, control: control) })
             .focusable(caret)
             .focused($caretFocused)
-            .onKeyPress(phases: [.down, .repeat]) { press in caretKey(press, proxy) }
+            .onKeyPress(phases: [.down, .repeat, .up]) { press in caretKey(press, proxy) }
             .onChange(of: caret, initial: true) { startCaret(proxy) }
             // The focus asked for once the console is focusable, after the update that made it so. Without Full
             // Keyboard Access an iPhone gives keyboard focus to a text field only, never to a view: the keys, which
@@ -94,10 +98,19 @@ struct ConsoleView: View {
                 onCaretLeft("")
             }
             .onChange(of: caretLine) {
+                caretMenu = false
                 if caret, let caretLine { follow(caretLine, proxy) }
             }
             .onChange(of: caretFocused) { wasFocused, focused in
-                if caret && wasFocused && !focused { onCaretLeft(nil) }
+                // The line's menu takes the focus while it shows
+                if caret && wasFocused && !focused && !caretMenu { onCaretLeft(nil) }
+            }
+            .task(id: caretMenu) {
+                guard !caretMenu, caret, !caretMenuLeaves else { return }
+                caretFocused = true
+                // A popover still going away may keep the focus from the console: asked again once it has gone
+                guard (try? await Task.sleep(for: .milliseconds(400))) != nil, !caretFocused else { return }
+                caretFocused = true
             }
             .onScrollGeometryChange(for: Bool.self) { geometry in
                 // Text that fits the view is all at the bottom, wherever the offset puts it: on a short console the
@@ -170,9 +183,27 @@ struct ConsoleView: View {
         .overlay {
             if caret && line.id == caretLine {
                 Rectangle().stroke(Color(colors.foreground), lineWidth: 2)
+                    .popover(isPresented: $caretMenu) {
+                        VStack(alignment: .leading, spacing: 12) {
+                            ConsoleLineMenu.Items(text: line.text, actions: lineActions) { leaving in
+                                caretMenuLeaves = leaving
+                                caretMenu = false
+                                if leaving { onCaretLeft(nil) }
+                            }
+                        }
+                        .padding()
+                        .presentationCompactAdaptation(.popover)
+                    }
             }
         }
         .accessibilityFocused($readLine, equals: line.id)
+    }
+
+    /// The caret's line's text
+    private var caretLineText: String? {
+        guard let id = caretLine else { return nil }
+        if let tail = game.tailLine, tail.id == id { return tail.text }
+        return game.lines.last { $0.id == id }?.text
     }
 
     /// The lines the caret moves over, by id, the line still being written last
@@ -189,6 +220,7 @@ struct ConsoleView: View {
 
     private func startCaret(_ proxy: ScrollViewProxy) {
         caretAt = nil
+        caretMenu = false
         guard caret else {
             readLine = nil
             return
@@ -209,6 +241,15 @@ struct ConsoleView: View {
     private func caretKey(_ press: KeyPress, _ proxy: ScrollViewProxy) -> KeyPress.Result {
         guard caret else { return .ignored }
         let held = HardwareKeys.Held(press.modifiers)
+        if HardwareKeys.opensCaretLineMenu(held, press.characters) {
+            // On the key's release, as on Android: a menu opened on its press would take the release as a choice
+            if press.phase == .up, let line = caretLineText, ConsoleLineMenu.offered(for: line) {
+                caretMenuLeaves = false
+                caretMenu = true
+            }
+            return .handled
+        }
+        guard press.phase != .up else { return .ignored }
         let step: HardwareKeys.CaretStep? =
             switch press.key {
             case .upArrow: .up

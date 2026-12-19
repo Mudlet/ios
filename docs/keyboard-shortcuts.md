@@ -39,6 +39,7 @@ not taken; the game sheet and the map are reached from the game menu instead.
 | The caret key: Tab, ⌃Tab or F6, the game's choice, else none | From the input line to the game's text, a line at a time, and back; before a binding on it, as on desktop; on an iPhone, only with Full Keyboard Access | `BoundKeys` |
 | ↑, ↓ | The caret a line up or down | console, with the caret |
 | Esc | Back to the input line, as Android's Back | console, with the caret |
+| Return, the keypad's Enter | The menu of the caret's line, as Android's Enter; Esc closes it, the caret staying | console, with the caret |
 | Page Up, Page Down | The caret a screen less a line up or down | console, with the caret |
 | ⌃Home, ⌃End, ⌘↑, ⌘↓ | The caret to the first or the last line | console, with the caret |
 | A key that types | Back to the input line, typed there; a binding on it runs instead, then back | console, with the caret |

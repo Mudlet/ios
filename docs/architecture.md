@@ -1294,7 +1294,9 @@ its `IFrontend`, and keeps the passwords the engine does not (`PasswordStore`, i
   or Down move it (`HardwareKeys.caretTarget`); a key that types goes back to the input line and is typed there
   (`InputLine.Request.typed`), as Android's `Console.kt` does, and Esc goes back, as Android's Back; a binding on such a
   key runs instead. An iPhone gives the console no keyboard focus without Full Keyboard Access: the caret then goes back
-  to the input line at once.
+  to the input line at once. Return or the keypad's Enter opens the caret's line's menu (`ConsoleLineMenu.Items`) in a
+  popover, on the key's release as on Android, the caret keeping the keys once it closes, unless Make a trigger or
+  Search takes the player elsewhere.
 - The main console (`App/Sources/Console`, Android's `Console.kt` and `ConsoleLine.kt`) draws each line's runs in
   their colours and styles (`ConsoleRendering`, from `ConsoleText.spans`, a span that ends inside a character taking it
   whole) on the console's background colour (`ConsoleColors.of` status `consoleColors`), as Android's `AnsiText`; the

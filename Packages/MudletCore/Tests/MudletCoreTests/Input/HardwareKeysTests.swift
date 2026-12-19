@@ -147,4 +147,13 @@ import Testing
         #expect(!HardwareKeys.typesFromCaret([], "\t"), "Tab")
         #expect(!HardwareKeys.typesFromCaret([], ""), "an arrow key")
     }
+
+    @Test func enterOrTheKeypadsEnterOpensTheCaretsLineMenuAsAndroidsCentreOrEnter() {
+        #expect(HardwareKeys.opensCaretLineMenu([], "\r"))
+        #expect(HardwareKeys.opensCaretLineMenu([], "\u{3}"), "the keypad's Enter")
+        #expect(HardwareKeys.opensCaretLineMenu([.shift], "\r"))
+        #expect(!HardwareKeys.opensCaretLineMenu([.command], "\r"), "Command+Return is the system's")
+        #expect(!HardwareKeys.opensCaretLineMenu([], "\t"))
+        #expect(!HardwareKeys.opensCaretLineMenu([], "n"))
+    }
 }
