@@ -306,14 +306,19 @@ import ZIPFoundation
         let newYork = try #require(TimeZone(identifier: "America/New_York"))
         var utc = Calendar(identifier: .gregorian)
         utc.timeZone = try #require(TimeZone(identifier: "UTC"))
-        func wall(_ hour: Int, _ minute: Int) throws -> Date {
-            try #require(utc.date(from: DateComponents(year: 2026, month: 3, day: 8, hour: hour, minute: minute)))
+        func wall(_ hour: Int, _ minute: Int, _ second: Int = 0) throws -> Date {
+            try #require(
+                utc.date(from: DateComponents(year: 2026, month: 3, day: 8, hour: hour, minute: minute, second: second))
+            )
         }
-        let early = ProfileArchive.moment(try wall(2, 10), newYork)
-        let skipped = ProfileArchive.moment(try wall(2, 30), newYork)
-        let after = ProfileArchive.moment(try wall(3, 10), newYork)
-        #expect(early < skipped)
-        #expect(skipped < after)
+        // A DOS time counts in twos of seconds
+        let times = try [
+            wall(1, 50), wall(1, 59, 58), wall(2, 0), wall(2, 10), wall(2, 30), wall(2, 59, 58), wall(3, 0),
+        ]
+        .map { ProfileArchive.moment($0, newYork) }
+        #expect(times == times.sorted() && Set(times).count == times.count, "\(times)")
+        #expect(times[1] == (try wall(6, 59, 58)), "before the change, as it was")
+        #expect(times[6] == (try wall(7, 0)), "the change, as it was")
     }
 
     // Just after the clocks go forward, the offset at the wall clock read as UTC is still the old one

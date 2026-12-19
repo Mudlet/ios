@@ -428,7 +428,7 @@ public enum ProfileArchive {
     /// The moment a zip's wall clock, as ZIPFoundation reads it, was in timeZone: by the zone's own calendar, as the
     /// offset at the wall clock read as UTC is another moment's, an hour out by a change of the clocks. The hour the
     /// clocks go back holds each wall clock twice, and the first is taken, as a DOS time cannot say which it was for
-    /// desktop's unzip and Android's either; one in the hour they skip is read with the offset from before.
+    /// desktop's unzip and Android's either; one in the hour they skip is put in order in the second before the change.
     static func moment(_ wallClock: Date, _ timeZone: TimeZone) -> Date {
         var utc = Calendar(identifier: .gregorian)
         utc.timeZone = TimeZone(identifier: "UTC") ?? .gmt
@@ -439,13 +439,18 @@ public enum ProfileArchive {
         guard let moment = local.date(from: parts) else {
             return wallClock - TimeInterval(timeZone.secondsFromGMT(for: wallClock))
         }
-        // A wall clock in the hour the clocks skip, from a zip made where they did not, is read with the offset from
-        // before the change: the calendar's, from after it, would pass the times just after the change
+        // A wall clock in the hour the clocks skip, from a zip made where they did not, has no moment of its own:
+        // any offset puts it among times on one side of the change. It is squeezed into the last second before the
+        // change, in order, so it stays after every DOS time before the change (two seconds apart) and before it.
         if local.dateComponents(fields, from: moment) != parts,
-            let change = timeZone.nextDaylightSavingTimeTransition(after: moment - 2 * 3600), change <= moment
+            let change = timeZone.nextDaylightSavingTimeTransition(after: moment - 3 * 3600), change <= moment + 3600
         {
-            let skip = timeZone.secondsFromGMT(for: change) - timeZone.secondsFromGMT(for: change - 1)
-            return moment - TimeInterval(skip)
+            let skip = TimeInterval(timeZone.secondsFromGMT(for: change) - timeZone.secondsFromGMT(for: change - 1))
+            var before = local
+            before.timeZone = TimeZone(secondsFromGMT: timeZone.secondsFromGMT(for: change - 1)) ?? timeZone
+            let start = before.dateComponents(fields, from: change)
+            let into = (utc.date(from: parts) ?? wallClock).timeIntervalSince(utc.date(from: start) ?? wallClock)
+            return change - 1 + max(0, min(into, skip - 1)) / skip
         }
         return moment
     }
