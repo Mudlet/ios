@@ -10,6 +10,8 @@ public final class FakeEngineControl: IEngineControl {
     /// The open profiles' sessions, by name, in the order opened
     public private(set) var open: [(name: String, engine: FakeEngine)] = []
     public private(set) var front = ""
+    /// What the last profile opened was given, as only openProfile gives a profile its passwords
+    public private(set) var passwordsGiven = ProfilePasswords()
     public private(set) var appState = (active: true, minimized: false)
     public private(set) var saves = 0
     public private(set) var startScreenSize = Size.zero
@@ -80,6 +82,7 @@ public final class FakeEngineControl: IEngineControl {
 
         let engine = FakeEngine(game: game)
         open.append((profile.name, engine))
+        passwordsGiven = passwords
         front = profile.name
         let frontend = host?.profileOpened(profile.name, session: engine, state: .starting, passwordGiven: !passwords.game.isEmpty)
         engine.frontend = frontend

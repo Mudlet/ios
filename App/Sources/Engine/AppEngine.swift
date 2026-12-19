@@ -17,6 +17,9 @@ final class AppEngine: IEngineHost {
     let passwords: PasswordStore
     /// The app's settings, the one copy every game's own settings fall back on until Mudlet gives them
     let settings: AppSettings
+    /// The open games' states, by name in lower case: `openGames.games` changes with each line, which the editor
+    /// reading it would be drawn again for
+    private var states: [String: ProfileState] = [:]
     private let quietFrontend = QuietFrontend()
 
     /// The engine the app runs: FakeEngineControl until the Engine lane's LiveEngine is there to take its place.
@@ -68,8 +71,8 @@ final class AppEngine: IEngineHost {
         if !kept { throw PasswordNotKept() }
     }
 
-    func hasPassword(_ name: String) -> Bool {
-        (try? passwords.has(name)) == true
+    func hasPassword(_ name: String, _ kind: PasswordStore.Kind = .game) -> Bool {
+        (try? passwords.has(name, kind)) == true
     }
 
     /// Deletes the profile and forgets its passwords, command suggestions and pinned commands.
@@ -113,18 +116,7 @@ final class AppEngine: IEngineHost {
             control.setFront(name)
             return game(name)
         }
-        // A Keychain that cannot be read is not one with no password: a profile that logs in would connect with none,
-        // unsaid. One with no character to log in needs none
-        let logsIn = profiles.first { $0.name.caseInsensitiveCompare(name) == .orderedSame }?.login.isEmpty == false
-        let gamePassword: String
-        do {
-            gamePassword = try passwords.password(name) ?? ""
-        } catch {
-            if logsIn { throw PasswordNotKept() }
-            gamePassword = ""
-        }
-        let stored = ProfilePasswords(game: gamePassword, proxy: (try? passwords.password(name, .proxy)) ?? "")
-        try control.openProfile(name, passwords: stored, connect: true, alongside: true)
+        try control.openProfile(name, passwords: storedPasswords(name), connect: true, alongside: true)
         // The engine may tell of the game only later, from its queue, and the open makes it the front all the same
         control.setFront(name)
         openGames.setFront(name)
@@ -140,6 +132,58 @@ final class AppEngine: IEngineHost {
         return true
     }
 
+    /// Opens the profile beside the games open without connecting, as desktop's Offline, to work on its scripts,
+    /// settings or map; one open already only comes to the front, connected or not. Returns its game.
+    @discardableResult
+    func openOffline(_ name: String) throws -> GameSession? {
+        if game(name) == nil {
+            try control.openProfile(name, passwords: storedPasswords(name), connect: false, alongside: true)
+        }
+        control.setFront(name)
+        openGames.setFront(name)
+        refresh()
+        return game(name)
+    }
+
+    // A Keychain that cannot be read is not one with no password: a profile that logs in would connect with none,
+    // unsaid. One with no character to log in needs none
+    private func storedPasswords(_ name: String) throws -> ProfilePasswords {
+        let logsIn = profiles.first { $0.name.caseInsensitiveCompare(name) == .orderedSame }?.login.isEmpty == false
+        let gamePassword: String
+        do {
+            gamePassword = try passwords.password(name) ?? ""
+        } catch {
+            if logsIn { throw PasswordNotKept() }
+            gamePassword = ""
+        }
+        return ProfilePasswords(game: gamePassword, proxy: (try? passwords.password(name, .proxy)) ?? "")
+    }
+
+    /// Whether the game is open and done loading, when Mudlet answers for its settings
+    func isLoaded(_ name: String) -> Bool {
+        game(name) != nil && states[name.lowercased()] == .loaded
+    }
+
+    /// The game's proxy, or nil while the game is not loaded: Mudlet reads it only then, as desktop's profile
+    /// preferences do.
+    func proxy(for name: String) throws -> Proxy? {
+        guard isLoaded(name), let game = game(name) else { return nil }
+        return try game.engine.proxy()
+    }
+
+    /// Gives the loaded game the proxy, unless it is nil, and stores the proxy's password: a new one replaces the
+    /// stored one, an empty one removes it, and nil leaves it as it is. The engine is given the password only as the
+    /// game opens.
+    func setProxy(_ proxy: Proxy?, for name: String, password: String?) throws {
+        if let proxy {
+            guard isLoaded(name), let game = game(name) else { throw GameNotLoaded() }
+            try game.engine.setProxy(proxy)
+        }
+        if let password, !passwords.set(name, password, .proxy) {
+            throw PasswordNotKept()
+        }
+    }
+
     func close(_ name: String) throws {
         try control.closeProfile(name)
     }
@@ -153,17 +197,20 @@ final class AppEngine: IEngineHost {
         games.removeAll { $0.name == name }
         games.append(game)
         openGames.opened(name, state: state)
+        states[name.lowercased()] = state
         return game
     }
 
     func profileState(_ name: String, state: ProfileState) {
         openGames.stateChanged(name, state: state)
+        states[name.lowercased()] = state
     }
 
     func profilePasswordGiven(_ name: String, given: Bool) {}
 
     func profileClosed(_ name: String) {
         games.removeAll { $0.name == name }
+        states[name.lowercased()] = nil
         if let next = openGames.closed(name) {
             control.setFront(next)
         }
@@ -183,6 +230,9 @@ final class AppEngine: IEngineHost {
 struct PasswordNotKept: Error, CustomStringConvertible {
     var description: String { String(localized: .passwordNotKept) }
 }
+
+/// The game closed, or has yet to load, so Mudlet cannot change its settings
+struct GameNotLoaded: Error {}
 
 /// Where what the engine shows with no profile open goes, until the app shows it.
 @MainActor

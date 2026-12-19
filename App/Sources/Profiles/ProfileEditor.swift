@@ -2,12 +2,15 @@ import MudletCore
 import SwiftUI
 
 /// A profile's editor, as a sheet: a new game's name, its address, port and TLS, the character and password it logs
-/// in with, Reconnect automatically, and for a saved game, Delete. The password is never shown: a new one replaces
-/// the stored one, and Forget password removes it.
+/// in with, Reconnect automatically, the proxy, and for a saved game, Open offline and Delete. A password, the game's
+/// or the proxy's, is never shown: a new one replaces the stored one, and its Forget button removes it. The proxy is
+/// Mudlet's setting, read and changed only while the game is loaded, as desktop's profile preferences are.
 struct ProfileEditor: View {
     let engine: AppEngine
     /// nil for a new game
     let original: Profile?
+    /// Shows the game Open offline opened, by its name
+    let onOpenGame: (String) -> Void
 
     @State private var profile: Profile
     @State private var portText: String
@@ -15,11 +18,17 @@ struct ProfileEditor: View {
     @State private var forgetPassword = false
     @State private var refusal: String?
     @State private var askingDelete = false
+    @State private var proxyForm = ProxyForm()
+    /// What Mudlet holds, so that saving changes the proxy only when the player did
+    @State private var proxyHeld: Proxy?
+    @State private var proxyPassword = ""
+    @State private var forgetProxyPassword = false
     @Environment(\.dismiss) private var dismiss
 
-    init(engine: AppEngine, profile: Profile?) {
+    init(engine: AppEngine, profile: Profile?, onOpenGame: @escaping (String) -> Void = { _ in }) {
         self.engine = engine
         original = profile
+        self.onOpenGame = onOpenGame
         _profile = State(initialValue: profile ?? Profile())
         _portText = State(initialValue: String((profile ?? Profile()).port))
     }
@@ -51,7 +60,15 @@ struct ProfileEditor: View {
         return port
     }
 
-    private var canSave: Bool { saveProblem == nil }
+    /// Why an edited proxy cannot be saved: Mudlet would refuse it
+    private var proxyProblem: String? {
+        guard proxyEdited else { return nil }
+        if proxyForm.hostMissing { return String(localized: .editorProxyHostNeeded) }
+        if proxyForm.portWrong { return String(localized: .editorProxyPortWrong) }
+        return nil
+    }
+
+    private var canSave: Bool { saveProblem == nil && proxyProblem == nil }
 
     /// The problem shown under the address, once the player has typed something, not on an empty new game's form
     private var shownProblem: String? {
@@ -61,6 +78,38 @@ struct ProfileEditor: View {
     private var hasStoredPassword: Bool {
         guard let original else { return false }
         return !forgetPassword && engine.hasPassword(original.name)
+    }
+
+    private var hasStoredProxyPassword: Bool {
+        guard let original else { return false }
+        return !forgetProxyPassword && engine.hasPassword(original.name, .proxy)
+    }
+
+    private var proxyAvailable: Bool {
+        original.map { engine.isLoaded($0.name) } ?? false
+    }
+
+    private var proxyShown: Bool { proxyAvailable && proxyHeld != nil }
+
+    private var proxyEdited: Bool {
+        proxyHeld.map { proxyForm.differs(from: $0) } ?? false
+    }
+
+    private var changedProxy: Proxy? {
+        guard proxyEdited, let typed = proxyForm.proxy, typed != proxyHeld else { return nil }
+        return typed
+    }
+
+    private var edited: Profile {
+        var edited = profile
+        edited.port = typedPort
+        edited.host = edited.host.trimmingCharacters(in: .whitespaces)
+        return edited
+    }
+
+    private var unsaved: Bool {
+        edited != original || !password.isEmpty || forgetPassword || !proxyPassword.isEmpty || forgetProxyPassword
+            || proxyEdited
     }
 
     var body: some View {
@@ -134,6 +183,19 @@ struct ProfileEditor: View {
                 Section {
                     Toggle(isOn: $profile.autoReconnect) { Text(.editorAutoReconnect) }
                 }
+                proxySection
+                if let original {
+                    Section {
+                        Button {
+                            openOffline(original.name)
+                        } label: {
+                            Text(.editorOpenOffline)
+                        }
+                        .disabled(unsaved && !canSave)
+                    } footer: {
+                        Text(.editorOpenOfflineFooter)
+                    }
+                }
                 if let original {
                     Section {
                         Button(role: .destructive) {
@@ -167,7 +229,7 @@ struct ProfileEditor: View {
                         Text(.save)
                     }
                     .disabled(!canSave)
-                    .accessibilityHint(Text(verbatim: saveProblem ?? ""))
+                    .accessibilityHint(Text(verbatim: saveProblem ?? proxyProblem ?? ""))
                     .keyboardShortcut("s", modifiers: .command)
                 }
             }
@@ -175,8 +237,8 @@ struct ProfileEditor: View {
             // and said as the player types it would cut into each letter's echo. Said over what VoiceOver reads as
             // the keyboard goes
             .onSubmit {
-                if let saveProblem {
-                    var spoken = AttributedString(saveProblem)
+                if let problem = saveProblem ?? proxyProblem {
+                    var spoken = AttributedString(problem)
                     spoken.accessibilitySpeechAnnouncementPriority = .high
                     AccessibilityNotification.Announcement(spoken).post()
                 } else {
@@ -184,6 +246,15 @@ struct ProfileEditor: View {
                 }
             }
             .refusalAlert($refusal)
+            .onChange(of: proxyAvailable, initial: true) {
+                if proxyAvailable && proxyHeld == nil {
+                    readProxy()
+                } else if !proxyAvailable {
+                    // Mudlet can no longer take an edit, which would otherwise hold back saving the rest
+                    proxyHeld = nil
+                    proxyForm = ProxyForm()
+                }
+            }
             .confirmationDialog(
                 Text(.profileDeleteQuestion(profile.name)), isPresented: $askingDelete, titleVisibility: .visible
             ) {
@@ -198,15 +269,113 @@ struct ProfileEditor: View {
         }
     }
 
-    private func save() {
-        var saved = profile
-        saved.port = typedPort
-        saved.host = saved.host.trimmingCharacters(in: .whitespaces)
+    @ViewBuilder private var proxySection: some View {
+        Section {
+            if proxyShown {
+                Toggle(isOn: $proxyForm.use) { Text(.editorProxyUse) }
+                LabeledContent {
+                    TextField(text: $proxyForm.host) { Text(.editorProxyHost) }
+                        .keyboardType(.URL)
+                        .textInputAutocapitalization(.never)
+                        .autocorrectionDisabled()
+                } label: {
+                    Text(.editorProxyHost)
+                }
+                LabeledContent {
+                    TextField(text: $proxyForm.port) { Text(.editorProxyPort) }
+                        .keyboardType(.numberPad)
+                } label: {
+                    Text(.editorProxyPort)
+                }
+                LabeledContent {
+                    TextField(text: $proxyForm.user) { Text(.editorProxyUser) }
+                        .textInputAutocapitalization(.never)
+                        .autocorrectionDisabled()
+                } label: {
+                    Text(.editorProxyUser)
+                }
+            } else {
+                Text(.editorProxyWhileOpen)
+            }
+            // Kept by the app and given as the game opens, so it can be set while the game is closed
+            LabeledContent {
+                SecureField(text: $proxyPassword) { Text(.editorProxyPassword) }
+            } label: {
+                Text(.editorProxyPassword)
+            }
+            if hasStoredProxyPassword {
+                Button(role: .destructive) {
+                    forgetProxyPassword = true
+                } label: {
+                    Text(.editorForgetProxyPassword)
+                }
+            }
+        } header: {
+            Text(.editorProxySection)
+                .sectionHeading()
+        } footer: {
+            VStack(alignment: .leading, spacing: 4) {
+                if proxyEdited && proxyForm.hostMissing {
+                    Text(.editorProxyHostNeeded)
+                }
+                if proxyEdited && proxyForm.portWrong {
+                    Text(.editorProxyPortWrong)
+                }
+                if hasStoredProxyPassword {
+                    Text(.editorProxyPasswordStored)
+                }
+                Text(.editorProxyNextConnection)
+            }
+        }
+    }
+
+    private func readProxy() {
+        guard let original else { return }
         do {
-            try engine.save(saved, password: password, forgetPassword: forgetPassword && password.isEmpty)
-            dismiss()
+            if let held = try engine.proxy(for: original.name) {
+                proxyHeld = held
+                proxyForm = ProxyForm(held)
+            }
         } catch {
             refusal = String(describing: error)
+        }
+    }
+
+    /// Saves the profile, its passwords and, for a saved game, its proxy
+    private func persist() throws {
+        try engine.save(edited, password: password, forgetPassword: forgetPassword && password.isEmpty)
+        let proxyPasswordChange = proxyPassword.isEmpty ? (forgetProxyPassword ? "" : nil) : proxyPassword
+        let changed = changedProxy
+        try engine.setProxy(changed, for: original?.name ?? edited.name, password: proxyPasswordChange)
+        if let changed {
+            proxyHeld = changed
+        }
+    }
+
+    private func save() {
+        do {
+            try persist()
+            dismiss()
+        } catch {
+            refuse(error)
+        }
+    }
+
+    private func refuse(_ error: any Error) {
+        refusal = error is GameNotLoaded ? String(localized: .editorProxyGameClosed) : String(describing: error)
+    }
+
+    /// What is typed is saved first, as desktop's dialog keeps each change, or leaving would lose it
+    private func openOffline(_ name: String) {
+        do {
+            if unsaved {
+                try persist()
+            }
+            try engine.openOffline(name)
+            onOpenGame(name)
+            dismiss()
+        } catch {
+            refuse(error)
         }
     }
 
