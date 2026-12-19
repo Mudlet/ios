@@ -294,7 +294,10 @@ public final class FakeEngine: IEngine {
 
     public func mapPointer(_ event: PointerEvent) throws(EngineRefusal) { throw refuse() }
     public func setMapViewOnly(_ viewOnly: Bool) throws(EngineRefusal) { guard let map else { throw refuse() }; map.setMapViewOnly(viewOnly) }
-    public func setMapScale(_ scale: Double, density: Double) throws(EngineRefusal) { throw refuse() }
+    public func setMapScale(_ scale: Double, density: Double) throws(EngineRefusal) {
+        guard map != nil else { throw refuse() }
+        calls.append("setMapScale(\(scale), \(density))")
+    }
     public func setAppMapSize(_ size: Size, scale: Double) throws(EngineRefusal) { guard let map else { throw refuse() }; try map.setAppMapSize(size, scale: scale) }
     public func appMapPointer(_ event: PointerEvent) throws(EngineRefusal) { throw refuse() }
     public func findRooms(_ text: String) throws(EngineRefusal) -> RoomList { guard let map else { throw refuse() }; return map.findRooms(text) }

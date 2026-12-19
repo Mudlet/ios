@@ -603,6 +603,9 @@ assertive one's at once.
   and while the text shows behind the map in front its background cut out, from a `CGContext`'s red-first bytes),
   `MapScreen` is the map in front, `MapBehindTextView` the map behind the text and `TextBehindMapStyle` the text
   behind the map, and `MapCornerView` the map in the console's corner, in points as `MapCorner.ofAppMap` places it.
+  `AppMapModel` with target `.mapper` is the mapper window's map, which `ScriptMapView` draws wherever it is placed
+  (in a corner with its panel on request, as a page of the dock, or under its panel), asking the engine to draw it at
+  the scale shown (`setMapScale`), its rooms laid out in points.
 - `MapDownloadState` and `MapFileRun` are the map's download and its map files for SwiftUI, as `AppMapClient`'s
   download and `MapFileClient` are on Android
   ([architecture.md, "Downloading the map" and "Map files"](https://github.com/Mudlet/android/blob/main/docs/architecture.md#downloading-the-map)):
