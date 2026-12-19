@@ -74,7 +74,11 @@ import Testing
         #expect(!actions(.tab).contains(.complete))
         #expect(shortcut(.caret, .tab) == .init(action: .caret, usage: Usage.tab, held: []))
         #expect(!actions(.ctrlTab).contains(.nextGame))
-        #expect(!actions(.ctrlTab).contains(.previousGame), "Control+Shift+Tab goes back through the caret's stops")
+        // Control+Shift+Tab is Qt's Backtab, which the caret key does not take: it still goes to the game before
+        let ctrlShiftTab = HardwareKeys.of(usage: Usage.tab, held: [.control, .shift], shifted: "\t")
+        #expect(!HardwareKeys.caretKeyMatches(.ctrlTab, ctrlShiftTab))
+        let previous = GameShortcuts.Shortcut(action: .previousGame, usage: Usage.tab, held: [.control, .shift])
+        #expect(shortcut(.previousGame, .ctrlTab) == previous)
         #expect(shortcut(.caret, .ctrlTab) == .init(action: .caret, usage: Usage.tab, held: [.control]))
         #expect(actions(.f6).contains(.complete) && actions(.f6).contains(.nextGame))
         #expect(shortcut(.caret, .f6) == .init(action: .caret, usage: Usage.f1 + 5, held: []))

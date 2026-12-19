@@ -13,17 +13,22 @@ public struct GameSwipe: Sendable {
 
     // The drag so far, before the rubber band
     private var dragged = 0.0
+    // Whether offset is the rubber band's give for dragged, as it stays through the spring back that follows
+    private var banded = false
 
     public init() {}
 
     /// A drag begins, taking over from a slide still running.
-    public mutating func startDrag() { dragged = offset }
+    public mutating func startDrag() {
+        // The band's give undone, so the drag goes on from where the finger had got
+        dragged = banded ? offset * Self.band / (Self.band - abs(offset)) : offset
+    }
 
     /// The finger moved `share` of the title's width; `canLeft` and `canRight` say whether a game is that way.
     public mutating func drag(_ share: Double, canLeft: Bool, canRight: Bool) {
         dragged += share
-        let toNoGame = (dragged < 0 && !canLeft) || (dragged > 0 && !canRight)
-        offset = toNoGame ? dragged * Self.band / (Self.band + abs(dragged)) : min(max(dragged, -1), 1)
+        banded = (dragged < 0 && !canLeft) || (dragged > 0 && !canRight)
+        offset = banded ? dragged * Self.band / (Self.band + abs(dragged)) : min(max(dragged, -1), 1)
     }
 
     /// The finger lifted, flinging left (-1), right (1) or not (0): the way the game slides out, -1 left, 1 right, or 0
@@ -39,5 +44,9 @@ public struct GameSwipe: Sendable {
     }
 
     /// Where a slide's animation has got.
-    public mutating func slid(to offset: Double) { self.offset = offset }
+    public mutating func slid(to offset: Double) {
+        // The spring back from the band stays on its side and within its give; a game sliding in starts past it
+        banded = banded && offset * self.offset > 0 && abs(offset) < Self.band
+        self.offset = offset
+    }
 }
