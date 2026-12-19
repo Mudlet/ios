@@ -47,6 +47,20 @@ final class MemoryZoomStore: ConsoleZoomStore {
         #expect(zooms.chosen("other") == nil)
     }
 
+    // Each part of the key is decoded as Java's URLDecoder does, and what Android could not have written is skipped
+    @Test func keptNamesAreDecodedAndUnreadableOnesSkipped() {
+        store.values = [
+            "consoleZoom:my+game:chat+window": "14,10", "consoleZoom:my+game:%zz": "12,10",
+            "consoleZoom:my+game:one": "14", "consoleZoom:my+game:two": "14,x", "consoleZoom:my+game:three": "a,10",
+        ]
+        let zooms = zooms("My Game")
+        #expect(zooms.chosen("chat window") == 14)
+        #expect(zooms.chosen("chat+window") == nil)
+        for name in ["%zz", "one", "two", "three"] {
+            #expect(zooms.chosen(name) == nil, "\(name)")
+        }
+    }
+
     @Test func aScriptsLaterSizeIsSetBackToThePlayers() {
         var lua: [String] = []
         let zooms = zooms { lua.append($0) }
