@@ -535,6 +535,18 @@
         }
       }
     },
+    "editorHostNeeded" : {
+      "comment" : "Under the profile editor's fields, and what VoiceOver says of its disabled Save, while the address is empty: what to type there, for a player who has not set up a game before",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The game's address, like game.example.com"
+          }
+        }
+      }
+    },
     "editorHostPrompt" : {
       "comment" : "The hint in the empty address field: the form of a host name",
       "extractionState" : "manual",
@@ -615,6 +627,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Port"
+          }
+        }
+      }
+    },
+    "editorPortRange" : {
+      "comment" : "Under the profile editor's fields, and what VoiceOver says of its disabled Save, while the port is not a valid port number",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A port from 1 to 65535"
           }
         }
       }

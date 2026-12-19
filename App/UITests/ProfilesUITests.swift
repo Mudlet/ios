@@ -80,6 +80,24 @@ final class ProfilesUITests: UITestCase {
     }
 
     @MainActor
+    func testTheEditorSaysWhySaveIsOffAndReturnSaves() throws {
+        let app = launch()
+        app.buttons["Add a game"].tap()
+        let name = app.textFields["Name"]
+        XCTAssertTrue(name.waitForExistence(timeout: 10))
+        name.tap()
+        name.typeText("Test Game")
+        XCTAssertTrue(app.staticTexts["The game's address, like game.example.com"].waitForExistence(timeout: 5))
+        XCTAssertFalse(app.buttons["Save"].isEnabled)
+        try audit(app)
+
+        app.textFields["Address"].tap()
+        app.textFields["Address"].typeText("fake.example\n")
+        let row = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Test Game'")).firstMatch
+        XCTAssertTrue(row.waitForExistence(timeout: 10))
+    }
+
+    @MainActor
     func testTheEditorAtTheLargestTextSizeAndRightToLeft() throws {
         for (name, arguments) in [("largest-text", Self.largestText), ("right-to-left", Self.rightToLeft)] {
             let app = launch(arguments)
