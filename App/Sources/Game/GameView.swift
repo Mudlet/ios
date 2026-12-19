@@ -168,6 +168,7 @@ struct GameView: View {
         )
         .sheet(isPresented: $extrasShown) { GameExtrasSheet(game: game) }
         .aboutScreen(isPresented: $aboutShown, engine: engine)
+        .focusedSceneValue(\.openAbout, { aboutShown = true })
         .onDisappear { game.announcer = nil }
         .alert(
             Text(.secureOfferTitle),

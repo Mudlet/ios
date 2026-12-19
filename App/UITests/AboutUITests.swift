@@ -38,4 +38,27 @@ final class AboutUITests: UITestCase {
         XCTAssertTrue(about.waitForNonExistence(timeout: 5))
         XCTAssertTrue(welcome.exists)
     }
+
+    /// Command-?, the Help menu's key, as a keyboard reaches neither the bar's button nor the menu's
+    @MainActor
+    func testCommandQuestionMarkOpensHelpAndAboutFromTheListAndFromAGame() throws {
+        let app = launch()
+        XCTAssertTrue(app.buttons["Help and about"].waitForExistence(timeout: 10))
+        let about = app.navigationBars["Help and about"]
+        app.typeKey("?", modifierFlags: .command)
+        XCTAssertTrue(about.waitForExistence(timeout: 5))
+        app.typeKey(XCUIKeyboardKey.escape, modifierFlags: [])
+        XCTAssertTrue(about.waitForNonExistence(timeout: 5))
+
+        let game = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Abandoned Realms'")).firstMatch
+        scrollTo(game, in: app)
+        game.tap()
+        let welcome = app.staticTexts["Welcome to Fake MUD!"]
+        XCTAssertTrue(welcome.waitForExistence(timeout: 10))
+        app.typeKey("?", modifierFlags: .command)
+        XCTAssertTrue(about.waitForExistence(timeout: 5))
+        app.typeKey(XCUIKeyboardKey.escape, modifierFlags: [])
+        XCTAssertTrue(about.waitForNonExistence(timeout: 5))
+        XCTAssertTrue(welcome.exists)
+    }
 }

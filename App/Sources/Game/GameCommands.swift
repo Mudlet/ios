@@ -16,6 +16,8 @@ struct GameScreenActions {
 
 extension FocusedValues {
     @Entry var gameScreen: GameScreenActions?
+    /// Opens Help and about over the profile list or the game screen, whichever has the focus: each presents its own
+    @Entry var openAbout: (() -> Void)?
 }
 
 /// Search and the game screen's keys, desktop Mudlet's on macOS (`GameShortcuts`), in the app's menu: a shortcut on a
@@ -23,8 +25,20 @@ extension FocusedValues {
 /// may not be taken at all.
 struct GameCommands: Commands {
     @FocusedValue(\.gameScreen) private var shown
+    @FocusedValue(\.openAbout) private var openAbout
 
     var body: some Commands {
+        // The app's Help menu and Command-?, iPadOS's key for help: one item for the profile list and the game screen,
+        // where a key on the game menu's item would work only while that menu is open
+        CommandGroup(replacing: .help) {
+            Button {
+                openAbout?()
+            } label: {
+                Text(.aboutTitle)
+            }
+            .keyboardShortcut("?", modifiers: .command)
+            .disabled(openAbout == nil)
+        }
         // SwiftUI's: MudletCore has a CommandMenu of its own, the packages' commands
         SwiftUI.CommandMenu(Text(.gameMenu)) {
             Button {
