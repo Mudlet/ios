@@ -6,6 +6,7 @@ struct GameExtrasSheet: View {
     let game: GameSession
 
     @Environment(\.dismiss) private var dismiss
+    @State private var refusal: String?
 
     var body: some View {
         NavigationStack {
@@ -20,9 +21,9 @@ struct GameExtrasSheet: View {
                     recording: game.recording,
                     replayPlaying: game.replay.playing,
                     timeStamps: game.statuses["timeStamps"] == "true",
-                    onScriptsStopped: { try? game.engine.setScriptsStopped($0) },
-                    onRecording: { try? game.engine.setReplayRecording($0) },
-                    onTimeStamps: { try? game.engine.setTimeStamps($0) },
+                    onScriptsStopped: refusing(game.engine.setScriptsStopped),
+                    onRecording: refusing(game.engine.setReplayRecording),
+                    onTimeStamps: refusing(game.engine.setTimeStamps),
                     onPlayReplay: { copy in
                         do throws(EngineRefusal) {
                             try game.engine.playReplay(copy.path)
@@ -33,6 +34,7 @@ struct GameExtrasSheet: View {
                         }
                     })
             }
+            .refusalAlert($refusal)
             .navigationTitle(Text(verbatim: game.name))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -43,6 +45,17 @@ struct GameExtrasSheet: View {
                         Text(.gameExtrasDone)
                     }
                 }
+            }
+        }
+    }
+
+    /// The engine's change, with why it refused it shown
+    private func refusing(_ change: @escaping (Bool) throws(EngineRefusal) -> Void) -> (Bool) -> Void {
+        { value in
+            do throws(EngineRefusal) {
+                try change(value)
+            } catch {
+                refusal = error.reason
             }
         }
     }

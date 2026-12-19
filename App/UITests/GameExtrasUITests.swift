@@ -39,6 +39,22 @@ final class GameExtrasUITests: UITestCase {
     }
 
     @MainActor
+    func testARefusedRecordingSaysWhy() throws {
+        let app = openGame()
+        app.buttons["Game"].tap()
+        app.buttons["Game options"].tap()
+        let record = app.switches.matching(NSPredicate(format: "label BEGINSWITH 'Record a replay'")).firstMatch
+        XCTAssertTrue(record.waitForExistence(timeout: 10))
+        record.switches.firstMatch.tap()
+        let alert = app.alerts["Mudlet could not do that"]
+        XCTAssertTrue(alert.waitForExistence(timeout: 5))
+        XCTAssertTrue(
+            alert.staticTexts.matching(NSPredicate(format: "label CONTAINS 'setReplayRecording'")).firstMatch.exists)
+        alert.buttons["OK"].tap()
+        XCTAssertEqual(record.value as? String, "0")
+    }
+
+    @MainActor
     func testTheSearchFindsALineOfTheGamesText() throws {
         let app = openGame()
         app.buttons["Game"].tap()

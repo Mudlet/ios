@@ -821,7 +821,7 @@ only as long as the app runs, and every game is the fake one.
   desktop's search box does (`ConsoleSearch`), scrolls to each and says what it found to VoiceOver, and "Game
   options" (`GameExtrasSheet`): the lag as desktop's latency box shows it, the emergency stop, replay recording,
   "Play a replay" (a picked file copied where the engine reads it, `GameFiles`) and timestamps, each switch following
-  what the engine says.
+  what the engine says, and an alert with why it refused a change.
 
 
 ## Backup and moving to a new phone
