@@ -1445,7 +1445,7 @@ its `IFrontend`, and keeps the passwords the engine does not (`PasswordStore`, i
   `TelnetLink.target`): to the player's profile at its address, else to one of Mudlet's games they have not added, each
   after a question that names the address; else to a new game's editor filled in from the link, which says so; one
   Mudlet cannot read as an address opens nothing and says so. The questions, alerts and sheets these raise, and the
-  list's Import's sheet, show in a window of their own over the scene's (`TransferWindow`), shown only while it has one
+  list's Import's sheet, show in a window of their own over the scene's (`OverlayWindow`), shown only while it has one
   up: a sheet, cover or alert already up in the scene's window, from any screen, would cover what the app's screens
   presented. In that window the root, the import's sheet and a link's editor each present while in front
   (`transferHost`). A game a link shows closes the profile list's sheets and covers (`linkShown`), which would hide it,
@@ -1597,18 +1597,25 @@ What a script asks of the device, in `App/Sources/ScriptRequests`, as Android's 
   `clipboardText()` and `setClipboardText(_:)`, use `UIPasteboard` on the main actor, where `IEngineHost` is
   called. iOS may ask the player whether the app may paste, and the script waits while it asks; a read gives empty if
   they say no, and `hasStrings` is checked first so an empty clipboard asks nothing.
-- **A file** (`ScriptFileRequests`): the engine asks with `IEngineHost.filePick(id:folder:title:location:)` and goes
-  on; the app answers later with `IEngineControl.answerFilePick(id:path:)`. `ask` holds the pick, which the game
-  screen's `.scriptFileRequests(_:)` shows as a prompt with the script's title, then `.fileImporter`; once wired,
-  `ask` replaces `AppEngine`'s `filePick`, which answers "" at once. The file is copied inside its security-scoped
-  access with `ScriptFiles` into `location`, which must be within the app's Application Support, the engine's
-  `AppDataLocation`; the answer is its path, or "" for a cancel or a failed copy, which an alert tells the player of.
-  Each answer is given synchronously from the prompt's button or the picker's own callback, the copy included, never
-  after an `await` or from a `Task`: a pick asked during a main-thread call into the engine holds that call, which
-  runs the main run loop nested, where a job queued for the main actor may never run ("Host requests"). A folder is
-  answered "" at once. A newer pick replaces a pending one, which is answered "". The prompt waits while the alert
-  that a file could not be copied shows, as a view shows one alert at a time. `drop()` ends a pick unanswered when
-  the engine stops, as the engine ends its own with "".
+- **A file** (`ScriptFileRequests`): the engine asks with `IEngineHost.filePick(id:folder:title:location:)` and goes on;
+  the app answers later with `IEngineControl.answerFilePick(id:path:)`. `AppEngine.filePick` gives it to `ask`, and
+  `filePickEnded` to `drop(id:)`. `ask` holds the pick, shown as a prompt with the script's title, then `.fileImporter`,
+  from whatever screen is up, as Android's shows from its activity: in a window over the scene's (`OverlayWindow`, which
+  the transfers' window uses too), as a sheet or cover up in the scene's window, the script library's included, would
+  leave a screen under it unable to present. Each scene has one (`RootView`'s `.scriptFileRequests(_:)`); the pick shows
+  in the scene in front last made active as it began, else the last made active (`shownIn`), and moves to another only
+  if that one is disconnected, or is in the background once another is in front (not while the whole app is), and is
+  answered "" if its picker went with it, or if nothing could be shown there, after one try more (`held`, then
+  `dropUnshown`). The file is copied inside its security-scoped access with `ScriptFiles` into `location`, which must be
+  within the app's Application Support, the engine's `AppDataLocation`; the answer is its path, or "" for a cancel or a
+  failed copy, which an alert tells the player of. Each answer is given synchronously from the prompt's button or the
+  picker's own callback, the copy included, or from the main run loop's timers and its scenes' notifications as they are
+  posted, never after an `await` or from a `Task`: a pick asked during a main-thread call into the engine holds that
+  call, which runs the main run loop nested, where a job queued for the main actor may never run ("Host requests"). The
+  window over the scene's follows and checks what it shows from the run loop too, in its common modes. A folder is
+  answered "" at once. A newer pick replaces a pending one, which is answered "". The prompt waits while the alert that
+  a file could not be copied shows, as a view shows one alert at a time. `drop()` ends a pick unanswered, as the engine
+  ends its own with "" when it stops; nothing else calls it yet, as the app never stops its engine while it runs.
 - **A web page** (`ScriptWebPageOpener`, `AppEngine.webPages`, which `openWebPage(_:)` asks): `ScriptWebPages`
   decides, with `UIApplication.open` as the opener while a game screen with `.opensScriptWebPages(_:)` shows in an
   active scene: each screen's own, as each of an iPad's windows has a phase of its own. A screen's `scenePhase`

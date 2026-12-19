@@ -46,7 +46,7 @@ final class ProfileTransfers {
     private var holds: [Held: Int] = [:]
     private var holdCount = 0
 
-    /// Whether the transfers' window has anything to show (`TransferWindow`)
+    /// Whether the transfers' window has anything to show (`OverlayWindow`)
     var presenting: Bool { importState != nil || alert != nil || linkDraft != nil }
 
     private nonisolated static let log = Logger(subsystem: "org.mudlet.mudlet", category: "Transfers")

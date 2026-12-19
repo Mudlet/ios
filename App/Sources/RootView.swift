@@ -116,6 +116,7 @@ struct RootView: View {
         .profileTransfers(transfers, games: games) { name in
             _ = show(name, fromRight: nil)
         }
+        .scriptFileRequests(engine.fileRequests)
     }
 
     private func show(_ name: String, fromRight: Bool?) -> Bool {

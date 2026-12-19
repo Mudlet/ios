@@ -49,6 +49,8 @@ final class AppEngine: IEngineHost {
     /// Opens a game script's web pages while the app is in front and a game screen with
     /// opensScriptWebPages(_:) shows
     let webPages: ScriptWebPageOpener
+    /// A script's file pick, which the window over one scene's shows (`shownIn`, `scriptFileRequests`)
+    let fileRequests = ScriptFileRequests()
     #if DEBUG
         /// The developers' self-test, fed by its profile's frontend and the engine's statuses
         let selfTest = SelfTest()
@@ -161,6 +163,7 @@ final class AppEngine: IEngineHost {
         started = startEngine == nil
         running = startEngine == nil
         profiles = control.profiles()
+        fileRequests.answer = { [control] id, path in control.answerFilePick(id: id, path: path) }
     }
 
     /// Starts the real engine, which waits for Qt to start on its thread: the app calls it once its first frame is up,
@@ -624,15 +627,10 @@ final class AppEngine: IEngineHost {
     func controlFrontend() -> any IFrontend { quietFrontend }
     func clipboardText() -> String { ScriptClipboard.text() }
     func setClipboardText(_ text: String) { ScriptClipboard.setText(text) }
-    /// Cancels the pick at once, as the app shows no picker: the script's invokeFileDialog() returns "", and the
-    /// log says why its dialog never showed
     func filePick(id: Int64, folder: Bool, title: String, location: String) {
-        Self.log.notice(
-            "A script's file pick \(id) titled \(title, privacy: .private) was cancelled: no picker to show")
-        control.answerFilePick(id: id, path: "")
+        fileRequests.ask(id: id, folder: folder, title: title, location: location)
     }
-    /// Nothing to take down: filePick answers each pick as it is asked, so no picker is ever showing
-    func filePickEnded(id: Int64) {}
+    func filePickEnded(id: Int64) { fileRequests.drop(id: id) }
     func openWebPage(_ url: URL) -> Bool { webPages.open(url) }
     func speakForScripts(_ text: String) -> Bool {
         for game in games where game.scriptSpeech(text) { return true }

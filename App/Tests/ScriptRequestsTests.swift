@@ -175,6 +175,207 @@ struct ScriptFileRequestsTests {
         #expect(answers.given.isEmpty)
     }
 
+    // Of an iPad's windows, the prompt shows in the one last made active as it began, and stays there
+    @Test func thePromptShowsInTheSceneLastMadeActiveAsItBegan() {
+        defer { cleanUp() }
+        let answers = Answers()
+        let requests = requests(answers)
+        let first = UUID()
+        let second = UUID()
+        requests.ask(id: 1, folder: false, title: "", location: game.path)
+        #expect(requests.shownIn == nil, "no scene yet")
+        requests.sceneActive(first)
+        #expect(requests.shownIn == first, "the first scene to come")
+        requests.cancel()
+        #expect(requests.shownIn == nil, "nothing to show")
+
+        requests.sceneActive(second)
+        requests.ask(id: 2, folder: false, title: "", location: game.path)
+        #expect(requests.shownIn == second)
+        requests.sceneActive(first)
+        #expect(requests.shownIn == second, "it stays where it began")
+        requests.ask(id: 3, folder: false, title: "", location: game.path)
+        #expect(requests.shownIn == second, "a newer pick replaces it there")
+        requests.cancel()
+
+        requests.ask(id: 4, folder: false, title: "", location: game.path)
+        #expect(requests.shownIn == first)
+        requests.sceneGone(first)
+        #expect(requests.shownIn == second, "its scene went")
+        #expect(requests.prompting)
+        #expect(answers.given.map(\.0) == [1, 2, 3])
+    }
+
+    // The system's picker goes with its scene, telling nothing
+    @Test func aPickersSceneGoingIsACancel() {
+        defer { cleanUp() }
+        let answers = Answers()
+        let requests = requests(answers)
+        let scene = UUID()
+        requests.sceneActive(scene)
+        requests.sceneActive(UUID())
+        requests.sceneActive(scene)
+        requests.ask(id: 5, folder: false, title: "", location: game.path)
+        requests.choose()
+        requests.sceneGone(scene)
+        #expect(answers.given.map(\.0) == [5])
+        #expect(answers.given.map(\.1) == [""])
+        #expect(!requests.presenting)
+        #expect(!requests.importing, "no other scene presents a picker for a pick no longer there")
+    }
+
+    // An iPad's window the player left for another: its prompt follows them, its picker is a cancel
+    @Test func aPromptMovesFromASceneThatGoesToTheBackgroundToOneInFront() {
+        defer { cleanUp() }
+        let answers = Answers()
+        let requests = requests(answers)
+        let first = UUID()
+        let second = UUID()
+        requests.sceneActive(second)
+        requests.sceneActive(first)
+        requests.ask(id: 7, folder: false, title: "", location: game.path)
+        requests.sceneInBackground(second)
+        requests.settle()
+        #expect(requests.shownIn == first, "another scene's leaving moves nothing")
+        requests.sceneInBackground(first)
+        requests.settle()
+        #expect(requests.shownIn == first, "none is in front to move to")
+        requests.sceneActive(second)
+        requests.settle()
+        #expect(requests.shownIn == second, "the one that came to the front")
+        #expect(requests.prompting)
+        #expect(answers.given.isEmpty)
+
+        requests.sceneActive(first)
+        requests.choose()
+        requests.sceneInBackground(second)
+        #expect(answers.given.isEmpty, "not until the scenes settle")
+        requests.settle()
+        #expect(answers.given.map(\.0) == [7])
+        #expect(answers.given.map(\.1) == [""])
+        #expect(!requests.importing)
+    }
+
+    // The whole app going to the background, the Home screen, say, moves nothing and cancels no picker
+    @Test func aPickerStaysAsTheWholeAppGoesToTheBackground() {
+        defer { cleanUp() }
+        let answers = Answers()
+        let requests = requests(answers)
+        let first = UUID()
+        let second = UUID()
+        requests.sceneActive(second)
+        requests.sceneActive(first)
+        requests.ask(id: 9, folder: false, title: "", location: game.path)
+        requests.choose()
+        requests.sceneInBackground(first)
+        requests.sceneInBackground(second)
+        requests.settle()
+        requests.sceneActive(second)
+        requests.sceneActive(first)
+        requests.settle()
+        #expect(requests.shownIn == first)
+        #expect(requests.importing)
+        #expect(answers.given.isEmpty)
+    }
+
+    // What follows a pick runs in the main run loop's nested runs, where a call into the engine waits for its answer,
+    // and where this test's own main-actor job keeps any other from running
+    @Test func overlayWorkRunsInANestedRunOfTheMainRunLoop() {
+        final class Ran { var yes = false }
+        let ran = Ran()
+        OverlayWindow.later(0) { ran.yes = true }
+        let until = Date(timeIntervalSinceNow: 2)
+        while !ran.yes && Date() < until {
+            _ = RunLoop.main.run(mode: .default, before: Date(timeIntervalSinceNow: 0.05))
+        }
+        #expect(ran.yes)
+    }
+
+    // Moved once its scene went, a pick stays in the scene it moved to as others come to the front
+    @Test func aPickMovedFromASceneThatWentStaysWhereItMoved() {
+        defer { cleanUp() }
+        let answers = Answers()
+        let requests = requests(answers)
+        let first = UUID()
+        let second = UUID()
+        requests.sceneActive(second)
+        requests.sceneActive(first)
+        requests.ask(id: 10, folder: false, title: "", location: game.path)
+        requests.sceneGone(first)
+        #expect(requests.shownIn == second)
+        requests.choose()
+        requests.sceneActive(UUID())
+        requests.settle()
+        #expect(requests.shownIn == second)
+        #expect(requests.importing)
+        #expect(answers.given.isEmpty)
+    }
+
+    // Another window closing leaves the pick, and its picker, as they are
+    @Test func anotherScenesGoingLeavesThePickAlone() {
+        defer { cleanUp() }
+        let answers = Answers()
+        let requests = requests(answers)
+        let first = UUID()
+        let second = UUID()
+        requests.sceneActive(second)
+        requests.sceneActive(first)
+        requests.ask(id: 13, folder: false, title: "", location: game.path)
+        requests.choose()
+        requests.sceneGone(second)
+        requests.settle()
+        #expect(requests.shownIn == first)
+        #expect(requests.importing)
+        #expect(answers.given.isEmpty)
+    }
+
+    // Two windows side by side, the one last made active put away: a pick begins in the one left in front
+    @Test func aPickBeginsInASceneInFront() {
+        defer { cleanUp() }
+        let answers = Answers()
+        let requests = requests(answers)
+        let first = UUID()
+        let second = UUID()
+        requests.sceneActive(second)
+        requests.sceneActive(first)
+        requests.sceneInBackground(first)
+        requests.ask(id: 11, folder: false, title: "", location: game.path)
+        #expect(requests.shownIn == second)
+    }
+
+    // The alert that a file could not be copied moves as a prompt does
+    @Test func theAlertThatAFileCouldNotBeCopiedMovesToASceneInFront() {
+        defer { cleanUp() }
+        let answers = Answers()
+        let requests = requests(answers)
+        let first = UUID()
+        let second = UUID()
+        requests.sceneActive(second)
+        requests.sceneActive(first)
+        requests.ask(id: 12, folder: false, title: "", location: game.path)
+        requests.choose()
+        requests.pickerFailed()
+        #expect(requests.notCopied)
+        #expect(requests.shownIn == first)
+        requests.sceneInBackground(first)
+        requests.settle()
+        #expect(requests.shownIn == second)
+        #expect(answers.given.map(\.0) == [12])
+    }
+
+    @Test func aPromptThatCouldNotBeShownGivesTheScriptNoFile() {
+        defer { cleanUp() }
+        let answers = Answers()
+        let requests = requests(answers)
+        requests.sceneActive(UUID())
+        requests.notCopied = true
+        requests.ask(id: 6, folder: false, title: "", location: game.path)
+        requests.dropUnshown()
+        #expect(answers.given.map(\.0) == [6])
+        #expect(answers.given.map(\.1) == [""])
+        #expect(!requests.presenting)
+    }
+
     @Test func thePromptShowsTheScriptsTitleAboveWhy() {
         let why = String(localized: .scriptFileText)
         #expect(ScriptFileRequests.message(title: "") == why)

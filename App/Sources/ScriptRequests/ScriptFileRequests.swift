@@ -2,14 +2,17 @@ import Foundation
 import MudletCore
 import Observation
 import SwiftUI
+import UIKit
 import UniformTypeIdentifiers
+import os
 
 /// A game script's invokeFileDialog(): the app asks the player, with the script's title, whether to choose a file, as
 /// the system's picker shows no title of its own; the file chosen there is copied into the folder the script's dialog
 /// would have opened at, and its path is the script's answer. Cancel, or the picker's own, gives the script none. The
 /// file's name and content are the player's: they are never logged.
 ///
-/// Every answer is given synchronously, from the alert's button or the picker's own callback, never after an await or
+/// Every answer is given synchronously, from the alert's button, the picker's own callback, or the main run loop's
+/// timers and its scenes' notifications as they are posted (OverlayWindow, ScriptFileWindow), never after an await or
 /// from a Task: a pick asked during a main-thread call into the engine holds that call until it is answered, while the
 /// engine runs the main run loop nested, where a job queued for the main actor may never run.
 @MainActor
@@ -35,8 +38,29 @@ final class ScriptFileRequests {
     /// be copied has gone, as a view shows one alert at a time
     var prompting: Bool { pending != nil && choosing != pending?.id && !notCopied }
 
+    /// Whether anything is to show: the prompt, the picker, or the alert that a file could not be copied
+    var presenting: Bool { pending != nil || notCopied }
+
+    /// Whether what shows is held back a moment, to be presented afresh once it is not: SwiftUI drops a presentation
+    /// made while another is dismissed, and presents it again only once its flag has been false
+    var held = false
+
+    /// The scene these show in, of an iPad's windows: the one in front last made active as they began, else the last
+    /// made active, or, with none yet, the first made active after; another only as that one goes or `settle` moves
+    /// them. None while nothing is to show, or no scene has been made active.
+    var shownIn: UUID? { presenting ? anchor : nil }
+
+    // The scenes made active and not since disconnected, the one last made active last
+    private var scenes: [UUID] = []
+    // Those of them in front, made active and not since gone to the background
+    private var front: Set<UUID> = []
+    // The scene chosen for what shows
+    private var anchor: UUID?
+    // The scene to show in now: the one in front last made active, else the last made active
+    private var sceneNow: UUID? { scenes.last(where: { front.contains($0) }) ?? scenes.last }
+
     /// Where each answer goes (IEngineControl.answerFilePick), the pick's id with the path of the file now in its folder,
-    /// or empty for none. AppEngine's filePick, which answers none at once, calls ask instead once this is wired.
+    /// or empty for none
     @ObservationIgnored var answer: (Int64, String) -> Void = { _, _ in }
 
     // The app's own files, the only place a script's file is copied to
@@ -54,6 +78,7 @@ final class ScriptFileRequests {
             answer(id, "")
             return
         }
+        if !presenting || anchor == nil { anchor = sceneNow }
         let replaced = pending
         drop()
         pending = Pick(id: id, title: title, location: location)
@@ -72,6 +97,46 @@ final class ScriptFileRequests {
         pending = nil
         choosing = nil
         importing = false
+    }
+
+    /// A scene became active, so what begins next shows in it
+    func sceneActive(_ scene: UUID) {
+        scenes.removeAll { $0 == scene }
+        scenes.append(scene)
+        front.insert(scene)
+        if presenting && anchor == nil { anchor = scene }
+    }
+
+    /// A scene was disconnected: what showed in it moves to another, the one in front last made active if any, and its
+    /// picker, which went with it, is a cancel
+    func sceneGone(_ scene: UUID) {
+        scenes.removeAll { $0 == scene }
+        front.remove(scene)
+        guard anchor == scene else { return }
+        pickerCancelled()
+        anchor = sceneNow
+    }
+
+    /// A scene went to the background
+    func sceneInBackground(_ scene: UUID) {
+        front.remove(scene)
+    }
+
+    /// Once the scenes have settled after one went to the background or came to the front: what shows in a scene in the
+    /// background moves to one in front, an iPad's window the player left it for, and its picker is a cancel. With
+    /// none in front, as the whole app went to the background, whose scenes go one by one, it stays for the player's
+    /// return.
+    func settle() {
+        guard let shown = shownIn, !front.contains(shown), let moved = sceneNow, front.contains(moved) else { return }
+        pickerCancelled()
+        anchor = moved
+    }
+
+    /// Nothing could be shown (OverlayWindow): the script's pick is answered with none
+    func dropUnshown() {
+        notCopied = false
+        guard let pick = pending else { return }
+        finish(pick.id, "")
     }
 
     /// The player chose to pick a file, from the prompt
@@ -119,6 +184,7 @@ final class ScriptFileRequests {
     private func finish(_ id: Int64, _ path: String) {
         pending = nil
         choosing = nil
+        importing = false
         answer(id, path)
     }
 
@@ -147,21 +213,90 @@ final class ScriptFileRequests {
 }
 
 extension View {
-    /// Asks the player for the file a game's script waits for, while this screen shows.
+    /// Asks the player for the file a game's script waits for, in a window over this scene's (`OverlayWindow`), as a
+    /// screen under a sheet or cover could present nothing: in the one scene `shownIn` names.
     func scriptFileRequests(_ requests: ScriptFileRequests) -> some View {
-        modifier(ScriptFileRequestPrompt(requests: requests))
+        overlayWindow { [requests] in ScriptFileWindow(requests: requests, over: $0) }
+    }
+}
+
+/// A scene's window for a script's file prompt, which tells the requests as its scene becomes active, leaves for the
+/// background and goes. Its scene's notifications are taken as they are posted, not through the main queue, which a
+/// pick can hold (OverlayWindow).
+@MainActor
+private final class ScriptFileWindow {
+    private static let log = Logger(subsystem: "org.mudlet.mudlet", category: "ScriptFiles")
+
+    private let overlay: OverlayWindow
+    private var observers: [any NSObjectProtocol] = []
+
+    init?(requests: ScriptFileRequests, over sceneWindow: UIWindow) {
+        let id = UUID()
+        guard
+            let overlay = OverlayWindow(
+                over: sceneWindow, log: Self.log,
+                root: Color.clear.ignoresSafeArea().modifier(ScriptFileRequestPrompt(requests: requests, scene: id)),
+                // Each step, the prompt, the picker and the alert, so that each is checked as it is presented
+                presenting: {
+                    requests.shownIn == id && (requests.prompting || requests.importing || requests.notCopied)
+                },
+                unshown: { last in
+                    if last {
+                        requests.dropUnshown()
+                    } else {
+                        requests.held = true
+                        OverlayWindow.later(0.5) { requests.held = false }
+                    }
+                }),
+            let scene = sceneWindow.windowScene
+        else { return nil }
+        self.overlay = overlay
+        // Once the scenes have settled, as each of the app's goes to the background in turn
+        func settleSoon() { OverlayWindow.later(1) { requests.settle() } }
+        if scene.activationState == .foregroundActive {
+            requests.sceneActive(id)
+            settleSoon()
+        }
+        let center = NotificationCenter.default
+        func observe(_ name: Notification.Name, _ told: @escaping @MainActor () -> Void) {
+            observers.append(
+                center.addObserver(forName: name, object: scene, queue: nil) { _ in
+                    MainActor.assumeIsolated { told() }
+                })
+        }
+        observe(UIScene.didActivateNotification) {
+            requests.sceneActive(id)
+            settleSoon()
+        }
+        observe(UIScene.didEnterBackgroundNotification) {
+            requests.sceneInBackground(id)
+            settleSoon()
+        }
+        observe(UIScene.didDisconnectNotification) { [weak self] in
+            requests.sceneGone(id)
+            self?.observers.forEach { center.removeObserver($0) }
+            self?.observers = []
+        }
     }
 }
 
 private struct ScriptFileRequestPrompt: ViewModifier {
-    @Bindable var requests: ScriptFileRequests
+    let requests: ScriptFileRequests
+    let scene: UUID
+
+    private var here: Bool { requests.shownIn == scene && !requests.held }
 
     private var asking: Binding<Bool> {
         Binding(
-            get: { requests.prompting },
+            get: { here && requests.prompting },
             // Each of the prompt's buttons answers for itself
             set: { _ in }
         )
+    }
+
+    /// One of the requests' flags while it shows here; set by SwiftUI only from here, not as a hold hides it
+    private func shownHere(_ flag: ReferenceWritableKeyPath<ScriptFileRequests, Bool>) -> Binding<Bool> {
+        Binding(get: { here && requests[keyPath: flag] }, set: { if here { requests[keyPath: flag] = $0 } })
     }
 
     func body(content: Content) -> some View {
@@ -181,7 +316,7 @@ private struct ScriptFileRequestPrompt: ViewModifier {
                 Text(verbatim: ScriptFileRequests.message(title: pick.title))
             }
             .fileImporter(
-                isPresented: $requests.importing, allowedContentTypes: [.item], allowsMultipleSelection: false,
+                isPresented: shownHere(\.importing), allowedContentTypes: [.item], allowsMultipleSelection: false,
                 onCompletion: { result in
                     switch result {
                     case .success(let files):
@@ -196,6 +331,6 @@ private struct ScriptFileRequestPrompt: ViewModifier {
                 },
                 onCancellation: { requests.pickerCancelled() }
             )
-            .alert(Text(.scriptFileNotCopied), isPresented: $requests.notCopied) {}
+            .alert(Text(.scriptFileNotCopied), isPresented: shownHere(\.notCopied)) {}
     }
 }
