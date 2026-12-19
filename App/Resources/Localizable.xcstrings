@@ -2287,6 +2287,198 @@
         }
       }
     },
+    "lineTriggerCapture" : {
+      "comment" : "What a trigger made from a line does with a word: takes whatever is in its place, for the trigger's Lua",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Captured"
+          }
+        }
+      }
+    },
+    "lineTriggerFixed" : {
+      "comment" : "What a trigger made from a line does with a word: matches it as it is",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "As it is"
+          }
+        }
+      }
+    },
+    "lineTriggerMake" : {
+      "comment" : "Makes the trigger from the line and opens its page",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Make Trigger"
+          }
+        }
+      }
+    },
+    "lineTriggerMatchesRecent" : {
+      "comment" : "How many of the game's recent lines the pattern made from a line matches",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Matches %1$lld of the last %2$lld lines"
+          }
+        }
+      }
+    },
+    "lineTriggerOptional" : {
+      "comment" : "What a trigger made from a line does with a word: matches with it there or not",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Optional"
+          }
+        }
+      }
+    },
+    "lineTriggerPatternType" : {
+      "comment" : "The type of the pattern made from a line, such as Perl regex",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Type"
+          }
+        }
+      }
+    },
+    "lineTriggerTitle" : {
+      "comment" : "The title of the page that makes a trigger from a line of the game's text",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Make a Trigger"
+          }
+        }
+      }
+    },
+    "lineTriggerTry" : {
+      "comment" : "The heading of what the pattern made from a line takes from it and how many lines it matches",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "What it matches"
+          }
+        }
+      }
+    },
+    "lineTriggerUnusable" : {
+      "comment" : "Shown when the words of a line the player makes a trigger from are all optional",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A trigger of only optional words would match every line: make one word as it is or captured."
+          }
+        }
+      }
+    },
+    "lineTriggerWhole" : {
+      "comment" : "A switch of the page that makes a trigger from a line",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Only a whole line"
+          }
+        }
+      }
+    },
+    "lineTriggerWholeHint" : {
+      "comment" : "Under the switch Only a whole line",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Match a line that is only this, not one with this in it"
+          }
+        }
+      }
+    },
+    "lineTriggerWide" : {
+      "comment" : "A switch of the page that makes a trigger from a line",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Capture several words"
+          }
+        }
+      }
+    },
+    "lineTriggerWideHint" : {
+      "comment" : "Under the switch Capture several words",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A captured word's place may hold several words"
+          }
+        }
+      }
+    },
+    "lineTriggerWordHint" : {
+      "comment" : "VoiceOver's hint of a word's button on the page that makes a trigger from a line",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Changes what the trigger does with this word"
+          }
+        }
+      }
+    },
+    "lineTriggerWords" : {
+      "comment" : "The heading of a line's words, each a button that changes what the trigger does with it",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Words"
+          }
+        }
+      }
+    },
+    "lineTriggerWordsFooter" : {
+      "comment" : "Under the words of a line the player makes a trigger from",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tap a word to capture it, tap again to make it optional, and once more to keep it as it is."
+          }
+        }
+      }
+    },
     "listedGameAddress" : {
       "comment" : "The heading of a known game's address (host name and port) in its details",
       "extractionState" : "manual",
