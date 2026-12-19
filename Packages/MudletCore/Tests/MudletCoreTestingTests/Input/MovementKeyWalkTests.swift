@@ -25,8 +25,17 @@ import Testing
 
     @Test func aKeyWithABindingOnItsNumberPadKeyPressesIt() throws {
         let eight = KeyBinding(key: 0x38, modifiers: KeyModifier.keypad.bit)
+        engine.keyBindings = [eight]
         try MovementKey.north.walk(engine, bindings: [eight])
         #expect(engine.calls.contains("pressKey(56, \(KeyModifier.keypad.bit), 8)"))
         #expect(engine.sent.isEmpty)
+    }
+
+    @Test func aBindingGoneSinceTheAppWasToldSendsTheWordInstead() throws {
+        // The profile's keyBindings had keypad 8 when the pad read them; a script has since disabled it
+        let eight = KeyBinding(key: 0x38, modifiers: KeyModifier.keypad.bit)
+        try MovementKey.north.walk(engine, bindings: [eight])
+        #expect(engine.calls.contains("pressKey(56, \(KeyModifier.keypad.bit), 8)"))
+        #expect(engine.sent == ["n"])
     }
 }

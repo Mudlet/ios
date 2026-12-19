@@ -5,34 +5,34 @@ import Foundation
 public enum GameFiles {
     /// The replay the player picked, copied into `into` in place of earlier copies, which no replay plays from then
     public static func copyPickedReplay(_ picked: URL, into: URL) throws -> URL {
-        try replaceContents(of: into)
-        let copy = into.appending(path: "replay.dat")
-        try FileManager.default.copyItem(at: picked, to: copy)
-        return copy
+        try replace(into) { try FileManager.default.copyItem(at: picked, to: $0.appending(path: "replay.dat")) }
+        return into.appending(path: "replay.dat")
     }
 
     /// The saved replay `file` of a profile's log folder, copied into `into` in place of earlier copies, to share
     public static func copySavedReplay(from folder: URL, file: String, into: URL) throws -> URL {
         guard !file.isEmpty, !file.contains("/"), file != ".", file != ".." else { throw CocoaError(.fileReadNoSuchFile) }
-        let source = folder.appending(path: file)
-        try replaceContents(of: into)
-        let copy = into.appending(path: file)
-        try FileManager.default.copyItem(at: source, to: copy)
-        return copy
+        try replace(into) {
+            try FileManager.default.copyItem(at: folder.appending(path: file), to: $0.appending(path: file))
+        }
+        return into.appending(path: file)
     }
 
     /// Each dropped file, with the name it was dropped under, copied into a folder of its own in `into`, in place of
     /// the copies of earlier drops, whose events have run. `suffixes` name, by its type, a file with no usable name.
     public static func copyDropped(_ files: [(url: URL, name: String)], into: URL, suffixes: [String?] = []) throws -> [URL] {
-        try? FileManager.default.removeItem(at: into)
-        return try files.enumerated().map { n, file in
-            let folder = into.appending(path: String(n), directoryHint: .isDirectory)
-            try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-            let suffix = n < suffixes.count ? suffixes[n] : nil
-            let copy = folder.appending(path: droppedName(file.name, suffix: suffix))
-            try FileManager.default.copyItem(at: file.url, to: copy)
-            return copy
+        let names = files.enumerated().map { n, file in
+            "\(n)/" + droppedName(file.name, suffix: n < suffixes.count ? suffixes[n] : nil)
         }
+        try replace(into) { staging in
+            let manager = FileManager.default
+            for (n, file) in files.enumerated() {
+                let copy = staging.appending(path: names[n])
+                try manager.createDirectory(at: copy.deletingLastPathComponent(), withIntermediateDirectories: true)
+                try manager.copyItem(at: file.url, to: copy)
+            }
+        }
+        return names.map { into.appending(path: $0) }
     }
 
     // packageDrop and the packages that take a drop know a file by its suffix
@@ -42,9 +42,22 @@ public enum GameFiles {
         return suffix.map { "dropped.\($0)" } ?? "dropped"
     }
 
-    private static func replaceContents(of folder: URL) throws {
+    // The copies are made in a folder beside `folder` before the earlier ones go: what is copied may be one of them,
+    // picked or dropped again, and a copy that fails keeps them
+    private static func replace(_ folder: URL, fill: (URL) throws -> Void) throws {
         let manager = FileManager.default
-        try manager.createDirectory(at: folder, withIntermediateDirectories: true)
-        for old in try manager.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil) { try manager.removeItem(at: old) }
+        let parent = folder.deletingLastPathComponent()
+        try manager.createDirectory(at: parent, withIntermediateDirectories: true)
+        let staging = parent.appending(
+            path: ".\(folder.lastPathComponent)-\(UUID().uuidString)", directoryHint: .isDirectory)
+        try manager.createDirectory(at: staging, withIntermediateDirectories: false)
+        do {
+            try fill(staging)
+            if manager.fileExists(atPath: folder.path) { try manager.removeItem(at: folder) }
+            try manager.moveItem(at: staging, to: folder)
+        } catch {
+            try? manager.removeItem(at: staging)
+            throw error
+        }
     }
 }

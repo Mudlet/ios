@@ -75,13 +75,16 @@ public enum MovementPress: Sendable, Hashable {
 
 extension MovementKey {
     /// Walks this way in the engine's profile, whose key bindings are bindings: presses the binding press gives, or
-    /// sends the mapper's word for the way (MapperDirections), read now, as if typed
+    /// sends the mapper's word for the way (MapperDirections), read now, as if typed. A binding the profile no longer
+    /// has, as bindings is the last IFrontend.keyBindings and a script may have changed them since, sends the word.
     @MainActor
     public func walk(_ engine: any IEngine, bindings: Set<KeyBinding>) throws(EngineRefusal) {
-        switch press(bindings) {
-        case let .command(line): engine.send(MapperDirections.word(line, engine: engine))
-        case let .binding(key, text): _ = try engine.pressKey(key.key, modifiers: key.modifiers, text: text)
+        if case let .binding(key, text) = press(bindings),
+            try engine.pressKey(key.key, modifiers: key.modifiers, text: text) != .noBinding
+        {
+            return
         }
+        engine.send(MapperDirections.word(command, engine: engine))
     }
 }
 
