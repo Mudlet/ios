@@ -84,7 +84,7 @@ final class GameTourUITests: XCTestCase {
         screenshot.lifetime = .keepAlways
         add(screenshot)
         // The card alone: the gallery's stand-ins under it are no screen of the app's, and VoiceOver skips them
-        let card = app.otherElements["Mudlet interface tour"].frame
+        let card = app.descendants(matching: .any)["tourCard"].firstMatch.frame
         try app.performAccessibilityAudit { issue in
             let onCard = issue.element.map { card.contains(CGPoint(x: $0.frame.midX, y: $0.frame.midY)) }
             let ignored = onCard != true

@@ -154,8 +154,8 @@ private struct TourCard: View {
                     .accessibilityHidden(true)
             }
             card
+                .frame(maxWidth: 560, maxHeight: room(around))
                 .padding()
-                .frame(maxWidth: 560)
         }
         .task(id: step) {
             AccessibilityNotification.Announcement(
@@ -169,11 +169,15 @@ private struct TourCard: View {
             content
             ScrollView { content }
         }
-        // Opaque, so its text keeps its contrast over the dimmed screen
-        .background(Color(.systemBackground), in: RoundedRectangle(cornerRadius: 16))
-        .shadow(radius: 6)
+        // Opaque, so its text keeps its contrast over the dimmed screen; the shadow is the card's, not its text's
+        .background {
+            RoundedRectangle(cornerRadius: 16)
+                .fill(Color(.systemBackground))
+                .shadow(radius: 6)
+        }
         .accessibilityElement(children: .contain)
         .accessibilityLabel(Text(.tourName))
+        .accessibilityIdentifier("tourCard")
         .accessibilityAddTraits(.isModal)
     }
 
@@ -215,6 +219,14 @@ private struct TourCard: View {
         }
         .buttonStyle(.borderedProminent)
         .keyboardShortcut(.defaultAction)
+    }
+
+    /// How tall the card may be: the room on its side of the spotlight, or, where the spotlight leaves little, as a
+    /// console does, at least two fifths of the screen, over the spotlight's edge; the card scrolls past that
+    private func room(_ around: CGRect?) -> CGFloat {
+        guard let around else { return height * 0.8 }
+        let side = around.midY > height / 2 ? around.minY : height - around.maxY
+        return max(side - 32, height * 0.4)
     }
 
     /// Where the card goes: the other half of the screen from the spotlight, or the middle without one
