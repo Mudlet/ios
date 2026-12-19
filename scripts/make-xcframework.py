@@ -26,9 +26,9 @@ def has_files(folder):
 
 
 def checked(xcframework):
-    """Fails unless each slice's library is there, and leaves out the debug symbols a slice names but does not have:
-    Qt for iOS's FFmpeg names a dSYMs folder in each, empty, which an Actions artifact does not keep, and Xcode refuses
-    an XCFramework whose DebugSymbolsPath is missing"""
+    """Fails unless each slice's library is there, makes its binary executable again, and leaves out the debug symbols
+    a slice names but does not have: an Actions artifact keeps neither file modes nor empty folders, Qt for iOS's FFmpeg
+    names an empty dSYMs folder in each slice, and Xcode refuses an XCFramework whose DebugSymbolsPath is missing"""
     path = os.path.join(xcframework, "Info.plist")
     with open(path, "rb") as f:
         info = plistlib.load(f)
@@ -38,6 +38,9 @@ def checked(xcframework):
             if key in entry and not os.path.exists(os.path.join(slice_folder, entry[key])):
                 sys.exit(f"make-xcframework.py: {xcframework} has no {entry[key]} in {entry['LibraryIdentifier']}, "
                          f"which its {key} names")
+        if "BinaryPath" in entry:
+            binary = os.path.join(slice_folder, entry["BinaryPath"])
+            os.chmod(binary, os.stat(binary).st_mode | 0o111)
         if "DebugSymbolsPath" in entry:
             symbols = os.path.join(slice_folder, entry["DebugSymbolsPath"])
             if not has_files(symbols):

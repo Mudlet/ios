@@ -141,7 +141,8 @@ class MakeXCFramework(unittest.TestCase):
         for entry in self.read(os.path.join(copy, "Info.plist"))["AvailableLibraries"]:
             self.assertNotIn("DebugSymbolsPath", entry)
             self.assertFalse(os.path.exists(os.path.join(copy, entry["LibraryIdentifier"], "dSYMs")))
-            self.assertTrue(os.path.exists(os.path.join(copy, entry["LibraryIdentifier"], entry["BinaryPath"])))
+            binary = os.path.join(copy, entry["LibraryIdentifier"], entry["BinaryPath"])
+            self.assertTrue(os.access(binary, os.X_OK), binary)
 
     def test_debug_symbols_a_framework_has_are_kept(self):
         self.ffmpeg(symbols="Contents/Info.plist")
