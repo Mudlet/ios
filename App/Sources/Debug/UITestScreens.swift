@@ -170,7 +170,8 @@
                         PackageInfo(name: "generic_mapper", title: "Generic Mapper", author: "Mudlet", version: "1.0"))
                     fake.packageStore.put(PackageInfo(name: "deleteOldProfiles", title: "Delete old profiles"))
                 }
-                let manager = PackageManager(engine: context.game.engine)
+                // The game's own, which the engine's answers reach
+                let manager = context.game.packages
                 let folder = FileManager.default.temporaryDirectory.appendingPathComponent("uiTest", isDirectory: true)
                 let profile = folder.appendingPathComponent("profile", isDirectory: true)
                 let downloads = folder.appendingPathComponent("downloads", isDirectory: true)
