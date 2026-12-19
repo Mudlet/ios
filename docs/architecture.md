@@ -1186,8 +1186,10 @@ For UTS #46's deviation characters it follows desktop's Qt, whose `QUrl::toAce` 
 rather than Android's IDNA2003: ß and final sigma are kept (`straße.de` is `xn--strae-oqa.de`, where Android gives
 `strasse.de`), capital sharp s is ß, and a zero width joiner or non-joiner is kept where RFC 5892's CONTEXTJ rules allow
 it (after a virama, or a non-joiner between Arabic-type letters that join across it) and refuses the host elsewhere,
-where Android drops it. An IPv6 link matches a profile at the same address however it is written, and names a new one
-with "-" for its ":". Opening a link, on the game screen or the profile list, is not wired yet.
+where Android drops it. Qt's looser reading of those rules takes a few such hosts the app refuses
+(`docs/divergences.md`, "A telnet link's host with a joiner Qt takes but RFC 5892 does not"). An IPv6 link matches a
+profile at the same address however it is written, and names a new one with "-" for its ":". Opening a link, on the game
+screen or the profile list, is not wired yet.
 
 ## A script's requests
 
