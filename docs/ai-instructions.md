@@ -15,7 +15,8 @@ From the repository's top; `CONTRIBUTING.md` says what to install first. CI runs
 `.github/workflows/app.yml`, MudletCore's in `.github/workflows/core.yml`.
 
 - `cd Packages/MudletCore && swift build --jobs 2 --build-tests && swift test --skip-build`: builds and tests
-  MudletCore on Linux or macOS. Needs Swift 6.0 or later (on Linux, a toolchain from swift.org). CI runs it on both
+  MudletCore on Linux or macOS. Needs Swift 6.0 or later (on Linux, a toolchain from swift.org), and github.com the
+  first time, to fetch ZIPFoundation at the version `Package.resolved` pins. CI runs it on both
   (`.github/workflows/core.yml`).
 - `cd Packages/MudletCore && xcodebuild test -scheme MudletCore-Package -destination 'id=<an iPhone simulator's UDID>'
   -jobs 2`: the same tests on the iOS Simulator, as they ship. Needs Xcode on macOS; CI's macOS job runs it on the
@@ -128,6 +129,12 @@ release) becomes a skill of its own, added to this list.
     keys), kept on this device only (`kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly`).
   - `UserDefaults` `hiddenGames`: the names of the games the player hid from "More games", an array of strings
     (`HiddenGames`), as Android's preference of that name.
+  - A profile's backup and copies (`Packages/MudletCore/Sources/MudletCore/Profiles`), desktop's and Android's
+    names: profiles in `mudlet/profiles/<name>/` under the engine's data folder, its saves in `current/*.xml` and
+    its maps in `map/`; an export is `<name>-<yyyy-MM-dd>.zip` holding one folder `<name>/`; a settings-only copy's
+    save is `current/Copied profile (settings only).xml`, beside the items `url`, `port`, `ssl_tsl`, `login` and
+    `description`. The secrets and sign-ins no export, import or copy takes, at the top of the folder: `password`,
+    `irc_password`, `encryption_key`, `reconnect` and the folder `passwords/`.
 - Comment only a why the code cannot show: a Qt or iOS quirk, a workaround, an ordering or threading constraint, a
   file or wire format constraint, or why the obvious alternative is wrong. Never narrate the change ("previously",
   "now", "fixes #12"): that is the commit message's. Keep translators' comments and tool directives, and update them
