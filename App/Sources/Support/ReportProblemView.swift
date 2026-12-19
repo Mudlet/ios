@@ -8,8 +8,9 @@ import UIKit
 /// known and proxies are what the engine lists now, of its profiles and the open ones' proxies, which may hold one
 /// changed since the engine's files were written.
 struct ReportProblemView: View {
-    var known: [Profile] = []
-    var proxies: [Proxy] = []
+    // Required, so no caller leaves out what the engine knows of names and proxies changed since its files
+    let known: [Profile]
+    let proxies: [Proxy]
 
     @State private var report: CollectedReport?
     @State private var copied = false
@@ -102,7 +103,8 @@ enum ReportCollector {
     /// The newest of the log's entries read
     static let logEntries = 3000
 
-    // Nonisolated and async, so it runs off the main thread, as do the reads below
+    // The reads and the redaction are detached, as a nonisolated async function runs on its caller's actor where
+    // approachable concurrency is on
     static func collect(known: [Profile], proxies: [Proxy]) async -> CollectedReport {
         let now = Date()
         // StoreKit may wait on the App Store's servers, so the secrets and the log are read meanwhile
@@ -116,8 +118,10 @@ enum ReportCollector {
         }
         let (redactor, log) = await read.value
         let top = header(now: now, info: Bundle.main.infoDictionary ?? [:], source: await source, device: device)
-        return CollectedReport(
-            header: top.map(redactor.redact), text: composeReport(header: top, log: log, redactor: redactor))
+        return await Task.detached(priority: .userInitiated) {
+            CollectedReport(
+                header: top.map(redactor.redact), text: composeReport(header: top, log: log, redactor: redactor))
+        }.value
     }
 
     /// The engine's `profiles` folder: Qt's AppDataLocation on iOS is Application Support with the organization and
@@ -158,13 +162,17 @@ enum ReportCollector {
         }
     }
 
-    /// The newest of this run's log entries, the engine's among them, or one line saying why it could not be read.
-    /// iOS gives an app only its own process's entries, since it started.
+    /// How far back the log is read: an engine logging busily for hours would otherwise take long to go through
+    static let logWindow: TimeInterval = 60 * 60
+
+    /// The newest of this run's log entries of the last hour, the engine's among them, or one line saying why it could
+    /// not be read. iOS gives an app only its own process's entries, since it started.
     static func readLog() -> [String] {
         do {
             let store = try OSLogStore(scope: .currentProcessIdentifier)
+            let since = store.position(date: Date().addingTimeInterval(-logWindow))
             var lines: [String] = []
-            for case let entry as OSLogEntryLog in try store.getEntries() {
+            for case let entry as OSLogEntryLog in try store.getEntries(at: since) {
                 lines.append(
                     "\(entry.date.ISO8601Format(Date.ISO8601FormatStyle(includingFractionalSeconds: true))) "
                         + "\(entry.subsystem) \(entry.category): \(entry.composedMessage)")
@@ -179,6 +187,6 @@ enum ReportCollector {
 
 #Preview {
     NavigationStack {
-        ReportProblemView()
+        ReportProblemView(known: [], proxies: [])
     }
 }
