@@ -57,6 +57,20 @@ import Testing
         #expect(exits.exits == nil, "not kept for a pad that comes back later")
     }
 
+    @Test func aPadThatGoesAfterAnotherCameLeavesItWatching() {
+        let engine = Engine()
+        engine.rooms[7] = room(7, "n")
+        let exits = exits(engine)
+        exits.onFrame(.app, view: view(player: 7))
+        exits.watch(true, by: "under the input line")
+        exits.watch(true, by: "over the text")
+        #expect(engine.asked == [7], "a second pad asks nothing more")
+        exits.watch(false, by: "under the input line")
+        #expect(exits.exits == [.north], "the pad over the text still shows")
+        exits.watch(false, by: "over the text")
+        #expect(exits.exits == nil)
+    }
+
     @Test func theSameRoomAgainAsksNothingAndAnotherRoomAsksAgain() {
         let engine = Engine()
         engine.rooms[7] = room(7, "n")
@@ -189,6 +203,10 @@ import Testing
         exits.onFrame(.app, view: view(player: 7))
         #expect(engine.asked == [7])
         #expect(exits.exits == nil, "a room the map does not have")
+        engine.rooms[8] = room(8, "n")
+        exits.onFrame(.app, view: view(player: 8))
+        exits.onFrame(.app, view: view(player: 7))
+        #expect(exits.exits == nil, "not the last room's ways, which would walk the player wrong")
     }
 }
 

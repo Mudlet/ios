@@ -9,6 +9,9 @@ enum MovementPadDesign: String, CaseIterable {
     case thumb = "THUMB"
     /// One strip that walks the way it is swiped, the pad a player has from the start
     case swipe = "SWIPE"
+    /// The Classic keys for the ways out of the player's room alone, each where it always is; every key while the map
+    /// does not know the room or knows only ways the pad lacks (`PlayerExits.roomKeys`)
+    case exits = "EXITS"
 }
 
 /// The movement pad, for walking with one thumb: a key for each way, or a strip to swipe across, which `onWalk` walks
@@ -24,9 +27,19 @@ struct MovementPad<Move: View>: View {
     let onDesign: (MovementPadDesign) -> Void
     let onDiagonals: (Bool) -> Void
     let onSide: (MovementPadSide) -> Void
+    /// The ways out of the player's room, for the Room exits pad; nil while the map does not know it or no pad watches
+    var exits: Set<MovementKey>? = nil
     @ViewBuilder var move: Move
 
+    private var roomKeys: Set<MovementKey>? { PlayerExits.roomKeys(exits, diagonals: diagonals) }
+
+    private var allWaysLabel: LocalizedStringResource {
+        if allWays { return .movementExitsRoom }
+        return diagonals.on ? .movementExitsAll : .movementExitsAllEight
+    }
+
     @State private var lastWay: MovementKey?
+    @State private var allWays = false
     @AppStorage(PadSettings.overText) private var overText = true
 
     @ScaledMetric(relativeTo: .body) private var scaledSide = Double(MovementPadLayout.keySide)
@@ -64,6 +77,17 @@ struct MovementPad<Move: View>: View {
         case .classic: ClassicKeys(side: keySide, diagonals: diagonals, again: nil, onWalk: walk)
         case .thumb: ClassicKeys(side: keySide, diagonals: diagonals, again: diagonals.kept(lastWay), onWalk: walk)
         case .swipe: SwipeStrip(side: keySide, diagonals: diagonals, onWalk: walk)
+        case .exits:
+            let room = allWays ? nil : roomKeys
+            if room?.isEmpty == true {
+                Text(.movementExitsNone)
+                    .font(.footnote)
+                    .multilineTextAlignment(.center)
+                    // The keys' width, which grows with Dynamic Type as the text does
+                    .frame(maxWidth: keySide * 3)
+            } else {
+                ClassicKeys(side: keySide, diagonals: diagonals, again: nil, only: room, onWalk: walk)
+            }
         }
     }
 
@@ -81,6 +105,7 @@ struct MovementPad<Move: View>: View {
                     Text(.movementPadDesignSwipe).tag(MovementPadDesign.swipe)
                     Text(.movementPadDesignThumb).tag(MovementPadDesign.thumb)
                     Text(.movementPadDesignClassic).tag(MovementPadDesign.classic)
+                    Text(.movementPadDesignExits).tag(MovementPadDesign.exits)
                 } label: {
                     Text(.movementPadDesign)
                 }
@@ -97,6 +122,17 @@ struct MovementPad<Move: View>: View {
                     Text(.movementPadDesign)
                 } icon: {
                     Image(systemName: "square.grid.3x3")
+                }
+            }
+            if design == .exits, roomKeys != nil {
+                Button {
+                    allWays.toggle()
+                } label: {
+                    Label {
+                        Text(allWaysLabel)
+                    } icon: {
+                        Image(systemName: allWays ? "chevron.up" : "chevron.down.circle")
+                    }
                 }
             }
             if design == .thumb {
@@ -122,11 +158,12 @@ extension MovementPad where Move == EmptyView {
         design: MovementPadDesign, diagonals: PadDiagonals, side: MovementPadSide,
         onWalk: @escaping (MovementKey) -> Void,
         onHide: @escaping () -> Void, onDesign: @escaping (MovementPadDesign) -> Void,
-        onDiagonals: @escaping (Bool) -> Void, onSide: @escaping (MovementPadSide) -> Void
+        onDiagonals: @escaping (Bool) -> Void, onSide: @escaping (MovementPadSide) -> Void,
+        exits: Set<MovementKey>? = nil
     ) {
         self.init(
             design: design, diagonals: diagonals, side: side, onWalk: onWalk, onHide: onHide, onDesign: onDesign,
-            onDiagonals: onDiagonals, onSide: onSide
+            onDiagonals: onDiagonals, onSide: onSide, exits: exits
         ) { EmptyView() }
     }
 }
@@ -185,11 +222,12 @@ private func symbol(_ key: MovementKey) -> String {
 }
 
 /// The Classic pad: in and out before the compass, up and down after, three rows of keys; with `again`, the Thumb
-/// pad's key in the middle gap that walks that way again
+/// pad's key in the middle gap that walks that way again; with `only`, the Room exits pad's, those keys alone
 private struct ClassicKeys: View {
     let side: Double
     let diagonals: PadDiagonals
     let again: MovementKey?
+    var only: Set<MovementKey>? = nil
     let onWalk: (MovementKey) -> Void
 
     var body: some View {
@@ -197,7 +235,7 @@ private struct ClassicKeys: View {
             ForEach(MovementPadLayout.rows.indices, id: \.self) { row in
                 GridRow {
                     ForEach(MovementPadLayout.rows[row].indices, id: \.self) { column in
-                        if let key = diagonals.kept(MovementPadLayout.rows[row][column]) {
+                        if let key = diagonals.kept(MovementPadLayout.rows[row][column]), only?.contains(key) ?? true {
                             Button {
                                 onWalk(key)
                             } label: {

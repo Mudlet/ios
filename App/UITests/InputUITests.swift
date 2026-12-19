@@ -183,6 +183,24 @@ final class InputUITests: UITestCase {
     }
 
     @MainActor
+    func testTheRoomExitsPadHasEveryKeyWhileTheMapDoesNotKnowTheRoom() throws {
+        let app = openGame()
+        logIn(app)
+        app.swipeDown()
+        guard app.otherElements["movementPad"].waitForExistence(timeout: 5) else {
+            throw XCTSkip("The pad does not show with a hardware keyboard, which this simulator has attached")
+        }
+        app.buttons["Movement pad design"].tap()
+        app.buttons["Room exits"].tap()
+        XCTAssertTrue(app.buttons["Go north-east"].waitForExistence(timeout: 5), "the fake game has no map")
+        for label in ["Show all twelve directions", "Show all eight directions", "Show only this room's exits"] {
+            XCTAssertFalse(app.buttons[label].exists, "no switch while the room is not known")
+        }
+        screenshot(app, named: "movement-pad-room-exits")
+        try app.performAccessibilityAudit()
+    }
+
+    @MainActor
     func testTheInputAreaAtTheLargestTextSizeAndRightToLeft() throws {
         for (name, arguments) in [("largest-text", Self.largestText), ("right-to-left", Self.rightToLeft)] {
             let app = openGame(arguments)

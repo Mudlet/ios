@@ -13,7 +13,8 @@ public final class PlayerExits {
     private let later: (@escaping @MainActor () -> Void) -> Void
     private var players: [MapTarget: Int] = [:]
     private var room = 0
-    private var watching = false
+    private var watchers: Set<AnyHashable> = []
+    private var watching: Bool { !watchers.isEmpty }
     private var asking = false
 
     /// later runs a block on the main thread after the engine has returned to it, where roomInfo is asked: onFrame
@@ -39,11 +40,13 @@ public final class PlayerExits {
         if room > 0 { askLater() } else { change(nil) }
     }
 
-    /// Whether the Room exits pad is on the screen and wants the exits
-    public func watch(_ on: Bool) {
-        if on == watching { return }
-        watching = on
-        if on && room > 0 { askLater() } else { change(nil) }
+    /// Whether the Room exits pad that `watcher` names is on the screen and wants the exits. Each pad says so for
+    /// itself, as a pad that goes can say so after the one that replaces it has come.
+    public func watch(_ on: Bool, by watcher: AnyHashable = 0) {
+        let was = watching
+        if on { watchers.insert(watcher) } else { watchers.remove(watcher) }
+        if watching == was { return }
+        if watching && room > 0 { askLater() } else { change(nil) }
     }
 
     /// A map's edit of a room, as IEngine.editRoom and the exits' calls answer it: the player's room's changes the
@@ -64,6 +67,7 @@ public final class PlayerExits {
         }
     }
 
+    // A refusal (no such room, no map) leaves the pad its every key, as for a room the map does not know
     private func ask() {
         do {
             change(Self.ways(try roomInfo(room)))

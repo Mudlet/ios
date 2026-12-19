@@ -1040,7 +1040,9 @@ only as long as the app runs, and every game is the fake one.
   pinned commands and the history's, searched as typed; a row puts its command on the line, its button sends it, and its
   swipes, context menu and VoiceOver actions pin, unpin or forget it. `CommandSuggestions` keeps one `SuggestionSession`
   and `PinnedCommands` per profile, in `Application Support/suggest`, saved as the app goes to the background. The
-  movement pad (`MovementPad`: Swipe, Thumb or Classic) is over the console's text by default (`MovementPadOverText`),
+  movement pad (`MovementPad`: Swipe, Thumb, Classic, or Room exits, whose keys are the ways out of the player's room,
+  `GameSession.roomExits`, every key while the map does not know the room, knows only ways the pad lacks or the player
+  shows them all, and "no way out" for a room with none) is over the console's text by default (`MovementPadOverText`),
   where the player drags it or puts it with its move button's list or VoiceOver actions, kept as a share of the room the
   console leaves it (`PadPlace`), see-through at rest, with the jump to the newest line kept clear of it (`JumpSpot`);
   or under the quick bar with "Movement pad over the text" off, or while the console is too small to hold it whole. It

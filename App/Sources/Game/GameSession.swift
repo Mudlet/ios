@@ -41,6 +41,10 @@ final class GameSession: IFrontend {
     private(set) var keyBindings: Set<KeyBinding> = []
     /// A script's sendCmdLine or a link's prompt: the line it puts on the input line, until shown
     var commandLineRequest: String?
+    /// The ways out of the player's room, for the Room exits pad while it shows (`watchRoomExits`); nil while not known
+    /// or not watched
+    private(set) var roomExits: Set<MovementKey>?
+    @ObservationIgnored private var playerExits: PlayerExits?
     /// Called with each line of the game's text, for the command suggestions
     var onLine: ((String) -> Void)?
     private(set) var banner: ConnectionBanner?
@@ -83,6 +87,9 @@ final class GameSession: IFrontend {
         self.openGames = openGames
         settings = ProfileSettings(name: name, engine: engine, app: app)
         mapModel = AppMapModel(engine: engine, profile: name)
+        playerExits = PlayerExits(
+            roomInfo: { [engine] (room: Int) throws(EngineRefusal) -> RoomDetails in try engine.roomInfo(room) },
+            onChange: { [weak self] in self?.roomExits = $0 })
     }
 
     /// The player's answer to the secure port's offer: yes moves the game there and connects securely, no connects
@@ -112,6 +119,9 @@ final class GameSession: IFrontend {
 
     /// The game's "Blinking text": off, its blinking text is drawn still, in italics, as desktop Mudlet draws it
     var blinkText: Bool { settings.value(AppSetting.blinkText) }
+
+    /// Whether the Room exits pad that `pad` names shows and wants `roomExits`
+    func watchRoomExits(_ on: Bool, by pad: UUID) { playerExits?.watch(on, by: pad) }
 
     /// The player's Disconnect: the connection ends with no banner
     func disconnect() {
@@ -310,8 +320,11 @@ final class GameSession: IFrontend {
     func buttonBars(_ bars: [ButtonBar]) {}
     func commands(_ commands: [AddonCommandInfo]) {}
     func keyBindings(_ bindings: [KeyBinding]) { keyBindings = Set(bindings) }
-    func map(_ frame: MapFrame?) {}
-    func appMap(_ frame: MapFrame?) { mapModel.onFrame(frame) }
+    func map(_ frame: MapFrame?) { playerExits?.onFrame(.mapper, view: frame?.view) }
+    func appMap(_ frame: MapFrame?) {
+        mapModel.onFrame(frame)
+        playerExits?.onFrame(.app, view: frame?.view)
+    }
     func mapDownload(_ download: MapDownload) { mapModel.download.onMapDownload(download) }
     func mapFile(_ file: MapFile) { mapModel.files.onMapFile(file) }
     func sounds(_ sounds: Sounds) { self.sounds = sounds }
