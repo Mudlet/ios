@@ -27,7 +27,7 @@ struct ProfileExportSection: View {
             Text(isOpen ? .backupExportCloseFirst : .backupExportText)
         }
         .fileMover(
-            isPresented: Binding(get: { written != nil }, set: { if !$0 { finishMove(nil) } }),
+            isPresented: Binding(get: { written != nil }, set: { if !$0 { discardWritten() } }),
             file: written
         ) { result in
             switch result {
@@ -71,13 +71,18 @@ struct ProfileExportSection: View {
         }
     }
 
-    /// The mover ended: with the file moved, refused, or closed, which leaves `state` as it was cleared to
+    /// The mover ended: with the file moved, refused, or cancelled. Only this sets the outcome: SwiftUI may also close
+    /// the mover's binding before or after it, which only cleans up.
     private func finishMove(_ outcome: ExportState?) {
+        discardWritten()
+        state = outcome
+    }
+
+    private func discardWritten() {
         if let written {
             try? FileManager.default.removeItem(at: written.deletingLastPathComponent())
         }
         written = nil
-        state = outcome
     }
 }
 

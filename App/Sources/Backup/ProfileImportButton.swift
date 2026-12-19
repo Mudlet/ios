@@ -85,6 +85,7 @@ struct ProfileImportButton: View {
     // into the app's temporary files at once, and named afterwards
     private func read(_ url: URL) {
         state = .reading
+        let picked = ContinuousClock.now
         Task {
             let outcome = await Task.detached { () -> Result<ProfileArchive.Unpacked, Error> in
                 let scoped = url.startAccessingSecurityScopedResource()
@@ -95,6 +96,9 @@ struct ProfileImportButton: View {
             }.value
             switch outcome {
             case .success(.folder(let folder)):
+                // A sheet asked for while the importer is still leaving is never shown, so a small file read at once
+                // waits out its dismissal
+                try? await Task.sleep(until: picked + .milliseconds(700), clock: .continuous)
                 state = nil
                 name =
                     ProfileArchive.taken(names, folder.lastPathComponent) == nil
