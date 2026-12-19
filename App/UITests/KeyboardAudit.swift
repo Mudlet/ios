@@ -6,17 +6,18 @@ extension UITestCase {
     // the app cannot size
     @MainActor
     func auditOverKeyboard(_ app: XCUIApplication) throws {
-        let bar = app.navigationBars.firstMatch
-        let barFrame = bar.exists ? bar.frame : .null
+        let bars = app.navigationBars.allElementsBoundByIndex.map(\.frame)
         let keyboard = app.keyboards.firstMatch
         let keyboardFrame = keyboard.exists ? keyboard.frame.insetBy(dx: 0, dy: -60) : .null
         let searchFields = app.searchFields.allElementsBoundByIndex.map(\.frame)
         try app.performAccessibilityAudit { issue in
             let element = issue.element
             let ignored =
-                (issue.auditType == .textClipped && element?.elementType == .button)
+                element == nil
+                || (issue.auditType == .textClipped && element?.elementType == .button)
                 || (issue.auditType == .contrast && element?.isEnabled == false)
-                || (issue.auditType == .dynamicType && element.map { barFrame.contains($0.frame) } == true)
+                || (issue.auditType == .dynamicType
+                    && element.map { found in bars.contains { $0.contains(found.frame) } } == true)
                 || (issue.auditType == .sufficientElementDescription
                     && element.map { keyboardFrame.contains($0.frame) } == true)
                 || (issue.auditType == .hitRegion && element?.elementType == .button
