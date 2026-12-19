@@ -130,6 +130,17 @@ struct LabelStyleTests {
         #expect(parse("border: 3px solid red; border-style: none").drawnBorderWidth == 0)
     }
 
+    @Test func aBorderStyleOfSeveralValuesTakesTheTopEdges() {
+        // Qt reads the top edge's style off the first value (`docs/divergences.md`, "Labels")
+        #expect(parse("border-width: 3px; border-style: solid dashed; border-color: red").drawnBorderWidth == 3)
+        #expect(parse("border-width: 3px; border-style: dotted solid solid solid").drawnBorderWidth == 3)
+        #expect(parse("border: 3px solid red; border-style: none solid").drawnBorderWidth == 0)
+        #expect(parse("border-width: 3px; border-style: SOLID dashed").drawnBorderWidth == 3)
+        let solidNative = parse("border-width: 3px; border-style: solid native")
+        #expect(!solidNative.nativeBorder)
+        #expect(solidNative.drawnBorderWidth == 3)
+    }
+
     @Test func aNativeTopEdgeLeavesNoRoomForTheBorder() {
         // As Qt 6.4.2 places a label's text: where the top edge is native it leaves the others' width no room, and
         // where a radius or a border image takes the native frame away it does

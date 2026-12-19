@@ -1147,9 +1147,10 @@ extension LabelStyle {
             if let width = Self.boxLength(Self.splitTopLevel(value, u(" ")).first ?? []) { s.borderWidth = width }
         // Qt reads the top edge's style off the first, which is native only by that name
         case "border-style":
-            let style = String(units: LabelText.lowercase(value))
+            let first = Self.splitTopLevel(value, u(" ")).first
+            let style = String(units: LabelText.lowercase(first ?? []))
             if Self.borderStyles.contains(style) { s.borderStyled = style != "none" }
-            s.nativeBorder = Self.isNative(Self.splitTopLevel(value, u(" ")).first)
+            s.nativeBorder = Self.isNative(first)
         // Not drawn, but each takes the native border away as `border` and `border-style` do
         case "border-top":
             s.nativeBorder = Self.isNative(Self.borderParts(value).style)
