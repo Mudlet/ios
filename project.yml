@@ -42,6 +42,26 @@ targets:
       # The engine until the Engine lane's LiveEngine takes its place (AppEngine.make)
       - package: MudletCore
         product: MudletCoreTesting
+    # XcodeGen writes App/Info.plist from these, and the build adds the INFOPLIST_KEY_ settings to it
+    info:
+      path: App/Info.plist
+      properties:
+        # XcodeGen writes its own 1.0 and 1 otherwise, which the build would keep over the settings
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        # Links to games from other apps, as desktop Mudlet registers them (ProfileTransfersModifier)
+        CFBundleURLTypes:
+          - CFBundleURLName: org.mudlet.mudlet.telnet
+            CFBundleTypeRole: Viewer
+            CFBundleURLSchemes: [telnet, telnets]
+        # A profile's .zip opened or shared from another app, offered for import; Alternate, as Mudlet is no zip tool
+        CFBundleDocumentTypes:
+          - CFBundleTypeName: Mudlet profile
+            CFBundleTypeRole: Viewer
+            LSHandlerRank: Alternate
+            LSItemContentTypes: [public.zip-archive]
+        # Copied into the app's inbox, which AppFiles.adopt moves out, rather than read where the other app keeps it
+        LSSupportsOpeningDocumentsInPlace: false
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: org.mudlet.mudlet

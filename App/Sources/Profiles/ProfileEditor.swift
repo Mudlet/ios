@@ -19,6 +19,12 @@ struct ProfileEditor: View {
     @State private var forgetPassword = false
     @State private var refusal: String?
     @State private var askingDelete = false
+    @State private var askingCopy: CopyRequest?
+    /// The new game this editor saved, though what came after failed
+    @State private var savedAs: String?
+    @State private var savingExport = false
+    @State private var exportSaved: LocalizedStringResource?
+    @Environment(ProfileTransfers.self) private var transfers
     @State private var proxyForm = ProxyForm()
     /// What Mudlet holds, so that saving changes the proxy only when the player did
     @State private var proxyHeld: Proxy?
@@ -29,13 +35,19 @@ struct ProfileEditor: View {
     @AccessibilityFocusState private var deleteFocused: Bool
     @Environment(\.dismiss) private var dismiss
 
-    init(engine: AppEngine, profile: Profile?, onOpenGame: @escaping (String) -> Void = { _ in }) {
+    /// draft: what a new game starts with, as a link from another app fills it in
+    init(
+        engine: AppEngine, profile: Profile?, draft: Profile? = nil, onOpenGame: @escaping (String) -> Void = { _ in }
+    ) {
         self.engine = engine
         original = profile
         self.onOpenGame = onOpenGame
-        _profile = State(initialValue: profile ?? Profile())
-        _portText = State(initialValue: String((profile ?? Profile()).port))
+        fromLink = profile == nil && draft != nil
+        _profile = State(initialValue: profile ?? draft ?? Profile())
+        _portText = State(initialValue: String((profile ?? draft ?? Profile()).port))
     }
+
+    private let fromLink: Bool
 
     private var nameProblem: String {
         original == nil ? Profile.newNameProblem(profile.name) : ""
@@ -113,6 +125,8 @@ struct ProfileEditor: View {
                             TextField(text: $profile.name) { Text(.editorName) }
                                 .textInputAutocapitalization(.words)
                                 .autocorrectionDisabled()
+                                // Saved under it already, so renamed it would be a second game
+                                .disabled(savedAs != nil)
                         } label: {
                             Text(.editorName)
                         }
@@ -140,6 +154,8 @@ struct ProfileEditor: View {
                         // A footer's grey falls short of the audit's contrast, and this is why Save is off
                         Text(verbatim: shownProblem)
                             .foregroundStyle(.primary)
+                    } else if fromLink {
+                        Text(.gameLinkCheck)
                     }
                 }
                 Section {
@@ -202,6 +218,11 @@ struct ProfileEditor: View {
                 }
                 if let original {
                     let open = engine.game(original.name)
+                    ProfileCopySection(name: original.name, asking: $askingCopy)
+                    ProfileExportSection(name: original.name, saving: $savingExport, saved: exportSaved) {
+                        exportSaved = nil
+                        transfers.export(original.name)
+                    }
                     Section {
                         if let open {
                             Button {
@@ -265,6 +286,10 @@ struct ProfileEditor: View {
                 }
             }
             .refusalAlert($refusal)
+            .transferPresentations(
+                name: profile.name, passwordStored: hasStoredPassword, asking: $askingCopy, saving: $savingExport,
+                saved: $exportSaved
+            )
             .onChange(of: proxyAvailable, initial: true) {
                 if proxyAvailable && proxyHeld == nil {
                     readProxy()
@@ -286,6 +311,10 @@ struct ProfileEditor: View {
                 Text(.profileDeleteMessage)
             }
             .closeGameQuestion($closing, close: close)
+            .onChange(of: transfers.linkShown) {
+                // A game a link opened from another app would be behind it
+                if !unsaved { dismiss() }
+            }
         }
     }
 
@@ -386,10 +415,36 @@ struct ProfileEditor: View {
     }
 
     private func save() {
+        let saved = edited
+        // A new game never takes the place of a profile or a folder of its name, which the engine would save over;
+        // the one an earlier Save of it made before failing is its own
+        if original == nil {
+            do {
+                if ProfileArchive.taken([savedAs].compactMap { $0 }, saved.name) == nil,
+                    let taken = try transfers.taken(saved.name)
+                {
+                    refusal = String(localized: .profileNameTaken(taken))
+                    return
+                }
+                // A new game's passwords are only those typed here, never one an earlier profile of its name left
+                // behind
+                guard try transfers.forgetLeftPasswords(saved.name) else {
+                    refusal = String(localized: .profileNewPasswordNotCleared(saved.name))
+                    return
+                }
+            } catch {
+                refusal = ProfileTransfers.why(error)
+                return
+            }
+        }
         do {
             try persist()
             dismiss()
         } catch {
+            // The engine may have saved the profile before its password failed: Save again is then a retry of it
+            if original == nil, ProfileArchive.taken(engine.profiles.map(\.name), saved.name) != nil {
+                savedAs = saved.name
+            }
             refuse(error)
         }
     }

@@ -19,6 +19,7 @@ struct MudletApp: App {
                 try? FileManager.default.removeItem(at: CommandSuggestions.folder)
             }
         #endif
+        AppFiles.clearStaging()
         // Last: whatever changes the engine's files as the app starts must run before the engine reads them here
         let engine = AppEngine.make()
         _engine = State(initialValue: engine)
