@@ -68,6 +68,14 @@ the status keys `IFrontend.status` carries are its "Status keys".
 `MudletCoreTesting` is a product of its own, for the app's previews and UI tests and the package's tests, never the
 shipped app:
 
+- `FakeGameServer` is a game for the real engine to connect to: a telnet server on 127.0.0.1 in the test's own
+  process, on Linux and on the iOS Simulator, which shares the Mac's 127.0.0.1. It is `Engine/tests/fake_telnet.py`
+  (Mudlet/android's `native/tests/fake_telnet.py`) in Swift, with its banner (telnet offers, ANSI and 256-colour text,
+  a GA prompt) and its commands (`echo`, `flood`, `password` with ECHO, `naws` and `size`, `gmcp`, `mssp`, `identify`,
+  `mxp`, `map`, ...), and `truecolour`, `room` (GMCP `Room.Info`) and `msdp` besides. It keeps what clients sent
+  (`received`, `subnegotiations`, `nawsSizes`). It has no TLS: the engine's tests of a refused certificate use
+  `fake_telnet.py`'s.
+
 - `FakeEngineControl` keeps profiles in memory and opens each as a `FakeEngine`, telling its `IEngineHost` as the
   engine would: `profileOpened` with `starting`, then `loaded`, then a connect if asked.
 - `FakeEngine` plays a `FakeGame` to its frontend, synchronously: a greeting on `connectTo`, a login that hides input
