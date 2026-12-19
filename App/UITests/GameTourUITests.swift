@@ -76,6 +76,16 @@ final class GameTourUITests: XCTestCase {
     }
 
     @MainActor
+    func testAHeldTourWaitsAndIsNotMarkedShown() throws {
+        let app = launch(["-resetForUITests", "YES", "-tourHeld", "YES"])
+        XCTAssertTrue(app.staticTexts["look"].waitForExistence(timeout: 30))
+        XCTAssertFalse(app.staticTexts[titles[0]].waitForExistence(timeout: 5))
+        app.terminate()
+        let again = launch(["-appRun", "ended"])
+        XCTAssertTrue(again.staticTexts[titles[0]].waitForExistence(timeout: 30))
+    }
+
+    @MainActor
     func testAStepAtTheLargestTextSize() throws {
         let app = launch([
             "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL", "-resetForUITests",

@@ -2,7 +2,8 @@
     import SwiftUI
 
     /// The notices that need a control of the game screen's to point at, over stand-ins for them, for the UI tests
-    /// while the game screen is in another branch: `-noticesGallery callout` or `-noticesGallery tour`
+    /// while the game screen is in another branch: `-noticesGallery callout` or `-noticesGallery tour`, the tour held
+    /// with `-tourHeld YES`
     struct NoticesGallery: View {
         let kind: String
 
@@ -10,7 +11,7 @@
             switch kind {
             case "tour":
                 // Over the stack, not inside it, so that the tour dims and holds the navigation bar too
-                NavigationStack { tour }.gameTour(held: false)
+                NavigationStack { tour }.gameTour(held: UserDefaults.standard.bool(forKey: "tourHeld"))
             default:
                 NavigationStack { callout }
             }
