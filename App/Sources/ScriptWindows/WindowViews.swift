@@ -179,18 +179,21 @@ struct TextBoxView: View {
     var body: some View {
         let box = session.state.textBoxes[window.name]
         let name = Text(verbatim: box.flatMap { $0.placeholder.isEmpty ? nil : $0.placeholder } ?? window.name)
+        let readOnly = box?.readOnly ?? true
+        // What a read-only box shows is the script's alone: text may still hold what the player typed before
+        let shown = readOnly ? box?.text ?? "" : text
         Group {
-            if box?.readOnly ?? true {
-                // Text, not a disabled editor, which VoiceOver reads as dimmed and which cannot be selected from
+            if readOnly {
+                // Text, not a disabled editor, which VoiceOver reads as dimmed and which cannot be selected from. The
+                // text is the element, so VoiceOver can move through it and select from it, and the view scrolls
                 ScrollView {
-                    Text(verbatim: text)
+                    Text(verbatim: shown)
                         .textSelection(.enabled)
                         .frame(maxWidth: .infinity, alignment: .topLeading)
                         .padding(8)
+                        .accessibilityLabel(name)
+                        .accessibilityValue(Text(verbatim: shown))
                 }
-                .accessibilityElement(children: .ignore)
-                .accessibilityLabel(name)
-                .accessibilityValue(Text(verbatim: text))
             } else {
                 TextEditor(text: $text)
                     .focused($focused)
@@ -199,7 +202,7 @@ struct TextBoxView: View {
         }
         .font(.body)
         .overlay(alignment: .topLeading) {
-            if text.isEmpty, let placeholder = box?.placeholder, !placeholder.isEmpty {
+            if shown.isEmpty, let placeholder = box?.placeholder, !placeholder.isEmpty {
                 Text(verbatim: placeholder).foregroundStyle(.secondary).padding(8).allowsHitTesting(false)
             }
         }
@@ -228,13 +231,14 @@ struct GaugeAccessibility: ViewModifier {
             let percent = label?.accessibleValue?.percent ?? gauge.percent
             content
                 .accessibilityRepresentation {
+                    // The value on the progress bar itself: outside, the bar's own percentage may be the one read
                     ProgressView(value: Double(min(max(percent, 0), 100)), total: 100) {
                         Text(
                             verbatim: label.flatMap { $0.accessibleName.isEmpty ? nil : $0.accessibleName }
                                 ?? gauge.name)
                     }
+                    .accessibilityValue(Text(.windowsGaugePercent(percent)))
                 }
-                .accessibilityValue(Text(.windowsGaugePercent(percent)))
         } else if gauge != nil {
             content.accessibilityHidden(true)
         } else {

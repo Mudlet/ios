@@ -92,11 +92,11 @@ struct WindowContentView: View {
 }
 
 /// A docked user window's title row, with its close button. The title is cut to one line, as the row's height is the
-/// layout's, so at the largest text sizes a long press shows it whole. VoiceOver moves to the title where `focusTitle`
-/// is set, as it is for the pane
+/// layout's, so at the largest text sizes a long press shows it whole. VoiceOver moves to the title each time
+/// `focusOn` is a window not focused before, as the pane gives it, and not when a script renames the window
 struct DockHeaderView: View {
     let title: String
-    var focusTitle = false
+    var focusOn: WindowKey?
     let close: () -> Void
     @AccessibilityFocusState private var titleFocused: Bool
 
@@ -110,8 +110,10 @@ struct DockHeaderView: View {
                 .accessibilityFocused($titleFocused)
             Spacer()
             Button(action: close) {
+                // As wide as a touch, but only as high as the layout's row: taller, it would take the taps of the
+                // window under the header
                 Image(systemName: "xmark")
-                    .frame(minWidth: 44, minHeight: 44)
+                    .frame(minWidth: 44, maxHeight: .infinity)
                     .contentShape(.rect)
                     .accessibilityLabel(Text(.windowsClose(title)))
             }
@@ -125,11 +127,11 @@ struct DockHeaderView: View {
         }
         .padding(.horizontal, 8)
         .background(.bar)
-        .onAppear {
-            if focusTitle { titleFocused = true }
-        }
-        .onChange(of: title) {
-            if focusTitle { titleFocused = true }
+        .task(id: focusOn) {
+            guard focusOn != nil else { return }
+            // Set as the view appears, the focus can come before VoiceOver has the title in its tree, and be lost
+            try? await Task.sleep(for: .milliseconds(150))
+            titleFocused = true
         }
     }
 }
@@ -167,7 +169,8 @@ struct FrameTabsView: View {
 }
 
 /// The page the window switcher opened, in a pane over the console, under a header with its name and a close button.
-/// It is modal to VoiceOver, which moves to its title as it opens, and Escape closes it
+/// It is modal to VoiceOver, which moves to its title as it opens. Escape does not close it: a game's key binding on
+/// Escape goes on reaching the engine, as on the desktop, where docked windows take no key
 struct PaneView: View {
     let session: ScriptWindowsSession
     let layout: WindowLayout
@@ -180,16 +183,8 @@ struct PaneView: View {
                 session.state.tabTitle(of: $0.window) ?? $0.window.dock?.title ?? $0.window.name
             } ?? ""
         ZStack(alignment: .topLeading) {
-            // For Escape alone: `.hidden()` would take the shortcut away with the button
-            Button(action: close) {
-                Text(.windowsClose(title))
-            }
-            .keyboardShortcut(.cancelAction)
-            .opacity(0)
-            .allowsHitTesting(false)
-            .accessibilityHidden(true)
             Rectangle().fill(.background).placed(pane)
-            DockHeaderView(title: title, focusTitle: true, close: close)
+            DockHeaderView(title: title, focusOn: layout.paneWindows.first?.window.key, close: close)
                 .placed(
                     LayoutRect(pane.x, pane.y, pane.w, max((layout.paneWindows.first?.rect.y ?? pane.y) - pane.y, 0)))
             ForEach(DrawnWindow.of(layout.paneWindows), id: \.placed.window.key) { drawn in
