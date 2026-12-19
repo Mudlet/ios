@@ -908,6 +908,31 @@ struct AppEngineTests {
         #expect(told == [[], ["Fake"], [], ["Fake"], []])
     }
 
+    @Test func theEnginesAnswersToSavesAreTold() throws {
+        let engine = try makeEngine()
+        var answers = 0
+        engine.onSaveAnswered = { answers += 1 }
+        engine.engineStatus("save", value: "saved")
+        engine.engineStatus("save", value: "not saved: Fake did not close")
+        engine.engineStatus("fontFamily", value: "Menlo")
+        #expect(answers == 2)
+    }
+
+    @Test func whetherTheEngineRunsIsToldAtOnceAndAsItStarts() throws {
+        let fresh = try freshDefaults()
+        defer { forget(fresh) }
+        let engine = AppEngine(
+            passwords: PasswordStore(items: MemorySecrets()), control: FakeEngineControl(host: nil),
+            settings: AppSettings(store: MemorySettingsStore()), defaults: fresh.defaults,
+            startEngine: { _ in false })
+        var told: [Bool] = []
+        engine.onRunning = { told.append($0) }
+        engine.start()
+        #expect(told == [false])
+        engine.profilesChanged()
+        #expect(told == [false, true])
+    }
+
     @Test func theGamesAlreadyOnlineAreToldAtOnce() throws {
         let engine = try makeEngine()
         try engine.save(Profile(name: "Fake", host: "fake.example"), password: nil)

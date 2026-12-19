@@ -15,8 +15,13 @@ public final class FakeEngineControl: IEngineControl {
     public private(set) var passwordsGiven = ProfilePasswords()
     /// What each openProfile throws while set, as the engine's refusal of a profile it cannot open
     public var openRefusal: EngineRefusal?
+    /// Whether the engine runs. While it does not, as `LiveEngineControl` before its engine runs, `setAppState` and
+    /// `save` are dropped, and no save answered.
+    public var running = true
     public private(set) var appState = (active: true, minimized: false)
     public private(set) var saves = 0
+    /// The answer to the last save asked for
+    private var answering: Task<Void, Never>?
     /// The profiles, by name in any case, that hold more than their connection details, which a delete with
     /// onlyUnused leaves
     public var usedProfiles: Set<String> = []
@@ -47,6 +52,7 @@ public final class FakeEngineControl: IEngineControl {
     }
 
     public func setAppState(active: Bool, minimized: Bool) {
+        guard running else { return }
         let leftFront = appState.active && !active
         appState = (active, minimized)
         if leftFront {
@@ -55,7 +61,21 @@ public final class FakeEngineControl: IEngineControl {
     }
 
     public func save() {
+        guard running else { return }
         saves += 1
+        // As MudletEngine: each call is answered once, in order, with no game open too, and later, as LiveEngineControl
+        // hops to the main actor to tell it; but always saved. Each answer waits for the one before, as tasks need not
+        // run in the order made.
+        let before = answering
+        answering = Task { [weak self] in
+            await before?.value
+            self?.host?.engineStatus("save", value: "saved")
+        }
+    }
+
+    /// Returns once every save asked for so far has been answered
+    public func savesAnswered() async {
+        await answering?.value
     }
 
     public func profiles() -> [Profile] { profileList }

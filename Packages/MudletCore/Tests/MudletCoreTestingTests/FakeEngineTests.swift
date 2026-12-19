@@ -370,4 +370,66 @@ import Testing
         control.setAppState(active: false, minimized: false)
         #expect(control.saves == 1)
     }
+
+    // As MudletEngine: one status `save` for each save, with a game open or none, leaving the front included; later,
+    // as LiveEngineControl tells it on the main actor, so not from within the call that asked
+    @Test func eachSaveIsAnsweredByItsStatus() async throws {
+        control.save()
+        #expect(host.events.isEmpty)
+        await control.savesAnswered()
+        #expect(host.events == [.engineStatus(key: "save", value: "saved")])
+        try control.openProfile("Alpha", passwords: ProfilePasswords(), connect: false, alongside: false)
+        let before = host.events.count
+        control.save()
+        control.setAppState(active: false, minimized: false)
+        #expect(host.events.count == before)
+        await control.savesAnswered()
+        #expect(
+            host.events.dropFirst(before) == [
+                .engineStatus(key: "save", value: "saved"), .engineStatus(key: "save", value: "saved"),
+            ])
+    }
+
+    // As LiveEngineControl before its engine runs: what it is told is dropped, and no save answered
+    @Test func anEngineNotRunningDropsWhatItIsTold() async {
+        control.running = false
+        control.setAppState(active: false, minimized: true)
+        control.save()
+        await control.savesAnswered()
+        #expect(control.saves == 0)
+        #expect(control.appState == (active: true, minimized: false))
+        #expect(host.events.isEmpty)
+        control.running = true
+        control.setAppState(active: false, minimized: true)
+        await control.savesAnswered()
+        #expect(control.saves == 1)
+        #expect(host.events == [.engineStatus(key: "save", value: "saved")])
+    }
+
+    // AwayFromScreen counts the engine's saves by MudletEngine's rule, which the fake keeps: the time is given back
+    // with the last answer, not before. The test passes the answers on after the steps, as they arrive.
+    nonisolated static let leavings: [(phases: [AwayFromScreen.Phase], saves: Int)] = [
+        ([.inactive, .background], 2), ([.background], 2), ([.inactive, .background, .inactive, .background], 3),
+        ([.inactive, .active, .background], 3),
+    ]
+
+    @Test(arguments: leavings)
+    func awayFromScreenWaitsForTheEnginesLastAnswer(phases: [AwayFromScreen.Phase], saves: Int) async throws {
+        let away = AwayFromScreen()
+        for phase in phases {
+            for step in away.phaseChanged(to: phase, connected: []) {
+                switch step {
+                case .appState(let active, let minimized): control.setAppState(active: active, minimized: minimized)
+                case .save: control.save()
+                case .askForTime, .giveBackTime, .warnOfSuspension: break
+                }
+            }
+        }
+        await control.savesAnswered()
+        let answers = host.events.filter { $0 == .engineStatus(key: "save", value: "saved") }.count
+        try #require(answers == saves)
+        for answer in 1...answers {
+            #expect(away.saveFinished(connected: []) == (answer == answers ? [.giveBackTime] : []))
+        }
+    }
 }

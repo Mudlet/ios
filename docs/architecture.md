@@ -1090,8 +1090,18 @@ for the app to take:
 - Inactive (the app switcher, a call over the app): `setAppState(active: false, minimized: false)`, as desktop's
   window behind another; the games' lines still count as seen.
 - Background: `setAppState(active: false, minimized: true)`, which Mudlet's "Notify on new data" goes by, and a save
-  under background time, which is kept while a game is connected, asked for again when one connects while away, and
-  given back once none is.
+  under background time, which is kept while a game is connected or the save runs, asked for again when a game connects
+  while away, and given back once neither is. `IEngineControl.save` only starts the save. Each `save`, and each leaving
+  of the front, gets one status `save` from the engine, in the order asked, with no game open too, each for the app to
+  pass to `saveFinished`. `AwayFromScreen` counts the saves it asked for, so the time is kept until the answer to the
+  last of them, not to an earlier one such as the engine's own save on leaving the front. The count outlives a return
+  to the front: as the answers come in order, a later leaving's save is answered only after the ones still owed, and
+  one never answered (a load that never ends, a profile stuck stopping) holds back every answer after it, so the time
+  is then kept until it runs out. With no engine, or one stopped or not yet running, the app is to call
+  `engineStopped`, and no save is waited for until `engineStarted`. A new engine starts as if in front: started away,
+  it is told the app's state, which saves, as leaving the front does. A refusal of the time as the app leaves, or as
+  an engine starts away, asks for no save of its own, the leaving's own following (`timeRefused` with `saveFollows`,
+  which `AwayFromScreen.saveFollows` gives from the steps after the ask).
 - The time running out: a save, a warning (`warnOfSuspension`) once a leaving naming the games that may lose their
   connection, and the time given back. Back to active: `setAppState(active: true, minimized: false)`, and the time
   given back.
@@ -1099,17 +1109,25 @@ for the app to take:
 iOS may end a suspended app without a word. The engine keeps what it had open and reopens it as it next starts
 (`IEngineControl.restorePending`, then `IEngineHost.profileOpened` with `restoring`), as on Android.
 
-`App/Sources/Background/BackgroundSession.swift` takes those steps: `MudletApp` hands it the app's `scenePhase`
-through `.onChange` (every window's together, read in the `App`, so an iPad's second window leaving is not the app
-leaving), and `AppEngine.gamesOnline`, the games connected or connecting, through `AppEngine.onGamesOnline`, straight
-from the engine's calls, as SwiftUI need not update a scene in the background. An `error: …` leaves a game online: the
-engine sends one for a connect or disconnect it could not do, and changes nothing. `BackgroundSession` tells the
-engine and saves, holds one `beginBackgroundTask` at a time and ends it once, takes a refusal as the time running out
-and asks again as the games change, and gives the warning to its `warn`: `GameNotifications.warnOfSuspension`, a
-notification in a category of its own (`away`), with a sound, which expires as it is posted, so it goes as the app is
-next in front, as an expired tell does, also after iOS ended the app. The UIKit calls go through `BackgroundTime`, which
-the tests fake. It logs the time begun, given back, refused and run out, and `AppEngine` a save the engine reports it
-could not do (`engineStatus` "save"), under the subsystem `org.mudlet.mudlet`.
+`App/Sources/Background/BackgroundSession.swift` takes those steps: `MudletApp` hands it the app's `scenePhase` through
+`.onChange` (every window's together, read in the `App`, so an iPad's second window leaving is not the app leaving), and
+follows the `AppEngine` (`BackgroundSession.follow`): `AppEngine.gamesOnline`, the games connected or connecting,
+through `AppEngine.onGamesOnline`, straight from the engine's calls, as SwiftUI need not update a scene in the
+background; each status `save` through `AppEngine.onSaveAnswered`, to `saveFinished`; and whether the engine runs
+through `AppEngine.onRunning`, to `engineStopped` and `engineStarted`: an engine not yet running, as nothing in the app
+stops one (`LiveEngineControl.stop()`), so none is reported stopping. `LiveEngineControl` drops what it is told before
+`AppEngine.start()` and while it waits for another engine to stop, so an engine not running answers no save, and none is
+waited for: leaving with no game connected then asks for no time, and the time held for the games is theirs alone. A
+`BackgroundSession` takes its engine as not running until an `AppEngine` it follows says it runs, as the answers reach
+it only through one. An `error: …` leaves a game online: the engine sends one for a connect or disconnect it could not
+do, and changes nothing. `BackgroundSession` tells the engine and saves, holds one `beginBackgroundTask` at a time and
+ends it once, keeps it until the engine answers the last save asked for, or until it runs out, takes a refusal as the
+time running out and asks again as the games change, and gives the warning to its `warn`:
+`GameNotifications.warnOfSuspension`, a notification in a category of its own (`away`), with a sound, which expires as
+it is posted, so it goes as the app is next in front, as an expired tell does, also after iOS ended the app. The UIKit
+calls go through `BackgroundTime`, which the tests fake. It logs the time begun, given back, refused and run out, with
+the saves still owed then, and `AppEngine` a save the engine reports it could not do (`engineStatus` "save"), under the
+subsystem `org.mudlet.mudlet`.
 
 ## Profiles' backup and transfer
 
@@ -1439,7 +1457,7 @@ its `IFrontend`, and keeps the passwords the engine does not (`PasswordStore`, i
   the app leaves active, inactive under the app switcher included, once for all its windows. The suggestions
   (`CommandSuggestions.folder`) mark their own files as they save them, and the log and credential folders keep their
   marks. A file the engine replaces as it saves away from the screen, its session or a new sign-in file, is marked
-  again as that save ends (`BackgroundSession.saved`), the save as the time runs out included.
+  again as that save ends, at its status `save` (`BackgroundSession.saved`), the save as the time runs out included.
 
 
 ## Backup and moving to a new phone
@@ -1487,8 +1505,8 @@ The app, which is to do it from its first release (a release that adds it later 
   `BackupScope.forgetIfRestored(dataFolder:defaults:)`, then `BackupScope.markExcluded(dataFolder:suggestionsFolder:)`,
   with Qt's AppDataLocation, `UserDefaults.standard` and the suggestions' own folder, which holds nothing else.
 - As it leaves the screen: `markExcluded` again, as a save replaces files. `AppBackup` marks as the app leaves active,
-  and again after each `.save` of `AwayFromScreen`'s, the one as it goes to the background and the one as the time
-  runs out, through `BackgroundSession.saved`.
+  and again as each of the engine's saves is answered (its status `save`), leaving the front's, the one as it goes to
+  the background and the one as the time runs out, through `BackgroundSession.saved`.
 
 Mudlet's credential store, the sign-in tokens and passwords it keeps itself with the key that encrypts them, is in
 `mudlet/credentials/` (`MudletApp::credentialFilesRoot()`), not in QtKeychain: the engine chooses Mudlet's folder, and
