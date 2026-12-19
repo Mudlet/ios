@@ -3,8 +3,8 @@ import Testing
 @testable import MudletCore
 
 // A host's ASCII form as Java's IDN.toASCII with STD3 rules gives it, but for UTS #46's deviation characters, which
-// are kept as Qt's QUrl::toAce keeps them by default; and RFC 3492's Punycode under it. The deviation characters'
-// expected forms are Python's idna package's, with uts46=True and transitional=False.
+// are kept as Qt's QUrl::toAce keeps them by default; and RFC 3492's Punycode under it. The deviation characters' and
+// joiners' expected forms are Python's idna package's, with uts46=True and transitional=False.
 struct IDNATests {
     private func scalars(_ values: [UInt32]) -> String {
         var view = String.UnicodeScalarView()
@@ -86,6 +86,10 @@ struct IDNATests {
             "ZWNJ between a dual-joining and a right-joining letter"
         )
         #expect(IDNA.toASCII("\u{628}\u{200C}\u{628}.example") == "xn--ngba799q.example")
+        #expect(IDNA.toASCII("\u{628}\u{200C}\u{64B}\u{627}.example") == "xn--mgbb9hn06i.example")
+        #expect(
+            IDNA.toASCII("\u{628}\u{200C}\u{20DD}\u{628}.example") == "xn--ngba799q5xa.example", "an enclosing mark")
+        #expect(IDNA.toASCII("\u{628}\u{20DD}\u{200C}\u{628}.example") == "xn--ngba799q4xa.example")
         #expect(IDNA.toASCII("\u{B95}\u{BCD}\u{200C}\u{BB7}.example") == "xn--clc2ezc646i.example", "a Tamil virama")
         #expect(IDNA.toASCII("\u{D15}\u{D4D}\u{200D}.example") == "xn--bwc6iy31d.example", "a Malayalam virama")
         #expect(IDNA.toASCII("\u{1E922}\u{200C}\u{1E923}.example") == "xn--0ug1411pea.example", "Adlam joins too")
@@ -102,6 +106,7 @@ struct IDNATests {
         #expect(IDNA.toASCII("a\u{200D}b.example") == nil)
         #expect(IDNA.toASCII("\u{627}\u{200C}\u{628}.example") == nil, "ZWNJ after a right-joining letter")
         #expect(IDNA.toASCII("\u{628}\u{200C}.example") == nil, "ZWNJ before nothing")
+        #expect(IDNA.toASCII("\u{628}\u{200C}\u{200C}\u{628}.example") == nil, "ZWNJ before a ZWNJ")
         #expect(IDNA.toASCII("\u{1820}\u{200C}a.example") == nil, "ZWNJ before a letter that joins neither way")
         #expect(IDNA.toASCII("\u{628}\u{200C}\u{621}.example") == nil, "nor a hamza, which Qt takes")
         #expect(
