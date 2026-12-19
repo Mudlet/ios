@@ -254,6 +254,22 @@ struct AppEngineTests {
         #expect(control.front == "Alpha")
     }
 
+    // Connect on a game open already brings it to the switcher's front as well as the engine's, by the name it
+    // opened under, whatever case the player's list gives it
+    @Test func connectingAnOpenGameBringsItToTheSwitchersFront() throws {
+        let (engine, control) = try makeEngineAndControl()
+        try engine.save(Profile(name: "One", host: "one.example"), password: nil)
+        try engine.save(Profile(name: "Two", host: "two.example"), password: nil)
+        let one = try #require(try engine.connect("One"))
+        try engine.connect("Two")
+        #expect(engine.openGames.front == "Two")
+
+        #expect(try engine.connect("one") === one)
+        #expect(engine.openGames.front == "One")
+        #expect(control.front == "One")
+        #expect(control.open.count == 2)
+    }
+
     @Test func openOfflineOpensWithTheStoredPasswordsAndDoesNotConnect() throws {
         let (engine, control) = try makeEngineAndControl()
         try engine.save(Profile(name: "Fake", host: "fake.example"), password: "secret")
@@ -274,7 +290,7 @@ struct AppEngineTests {
         try engine.connect("Two")
         #expect(control.front == "Two")
 
-        #expect(try engine.openOffline("One") === one)
+        #expect(try engine.openOffline("one") === one)
         #expect(control.front == "One")
         #expect(engine.openGames.front == "One")
         #expect(control.open.count == 2)
