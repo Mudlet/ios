@@ -164,6 +164,13 @@ int runEngineSmoke(const std::string& host, int port, int tlsPort, const std::st
     mb::Engine* engine = mb::start(configDir, &Events::sink, nullptr, &events);
     report("engine started on its own thread");
 
+    // The default session, named by no profile, before any profile opens
+    mb::LuaProblem problem;
+    check(mb::checkLua(engine, "", "if then", problem), "checkLua through the default session finds bad Lua");
+    mb::VariantMap values;
+    const std::string idleSettings = mb::settings(engine, "", {"autoClearInputLine"}, values);
+    check(idleSettings == "no profile running", "the default session answers for itself: " + idleSettings);
+
     mb::Profile profile;
     profile.name = "Smoke";
     profile.host = host;

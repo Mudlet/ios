@@ -34,6 +34,20 @@ func runLiveEngineSmoke(host hostName: String, port: Int, configDir: String, rep
     answering.control = control
     say("engine started on its own thread")
 
+    // What takes a profile's requests before any profile opens
+    if let idle = control.defaultSession() {
+        check(idle === control.defaultSession(), "defaultSession() is the same session each time")
+        check(idle.checkLua("if then") != nil, "checkLua through the default session finds bad Lua")
+        do {
+            _ = try idle.settings(["autoClearInputLine"])
+            check(false, "settings through the default session refuses while no profile runs")
+        } catch {
+            check(error.reason == "no profile running", "the default session answers for itself: \(error)")
+        }
+    } else {
+        check(false, "defaultSession() gives a session")
+    }
+
     do {
         try control.saveProfile(Profile(name: "Smoke", host: hostName, port: port))
         check(true, "saveProfile")

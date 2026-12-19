@@ -19,6 +19,7 @@ public final class LiveEngineControl: IEngineControl {
     private var engine: OpaquePointer?
     private var sessions: [String: LiveEngine] = [:]
     private var frontends: [String: any IFrontend] = [:]
+    private var idle: LiveEngine?
 
     /// Starts the engine. configDir empty keeps its files where the app's are (QStandardPaths::AppDataLocation);
     /// tests give one of their own.
@@ -39,6 +40,7 @@ public final class LiveEngineControl: IEngineControl {
         self.engine = nil
         sessions.removeAll()
         frontends.removeAll()
+        idle = nil
     }
 
     isolated deinit {
@@ -96,9 +98,13 @@ public final class LiveEngineControl: IEngineControl {
         try refuse(running.map { mudlet_bridge.closeProfile($0, std.string(name)) })
     }
 
-    /// Not carried by the bridge yet: a request reaches a profile only once it is open
+    /// The bridge's session named by no profile: the engine finds at each call which of its profiles has the role
     public func defaultSession() -> (any IEngine)? {
-        nil
+        guard running != nil else { return nil }
+        if idle == nil {
+            idle = LiveEngine(control: self, profile: "")
+        }
+        return idle
     }
 
     public func restorePending() -> Bool {

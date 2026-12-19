@@ -184,10 +184,11 @@ thread.
   answer, whose file dialog runs the app's event loop, or from a map file's `cancelAsked`. The engine's thread may then
   be waiting in that call, and the call still reads the engine as it unwinds, so `stop()` only marks the stop, and the
   outermost call or answer still under way stops the engine as it returns (`Busy` in `MudletBridge.cpp`).
-- **What it carries:** all of `IEngine`, `IFrontend` and `IEngineHost`, and every `IEngineControl` call but
-  `defaultSession()`, which a profile's requests need only before it opens. A `QVariantMap` (settings, a script item's
-  fields) crosses as a flat list of nodes, each naming its parent's index as a bar's buttons do, and becomes
-  `[String: Variant]`; a PNG (a map's frame, an image) as bytes, becoming `Data`.
+- **What it carries:** all of `IEngine`, `IFrontend`, `IEngineHost` and `IEngineControl`. A session call names its
+  open profile, or none for `defaultSession()`, which the bridge asks the engine for at each call, as the role passes
+  from profile to profile as they open and close. A `QVariantMap` (settings, a script item's fields) crosses as a flat
+  list of nodes, each naming its parent's index as a bar's buttons do, and becomes `[String: Variant]`; a PNG (a map's
+  frame, an image) as bytes, becoming `Data`.
 - **Map files** load and save within `loadMapFile()` and `saveMapFile()`, as `IEngine` says, and their `cancelAsked`
   is asked on the main actor, which waits in the call: the bridge posts the load or save to the engine's thread rather
   than calling it, and answers each question that thread asks between its steps, so the closure never leaves the main
