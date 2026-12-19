@@ -1189,6 +1189,150 @@
         }
       }
     },
+    "selfTestCommand" : {
+      "comment" : "Self-test: the field for a command to send, or Lua after \"lua \"",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Command, or lua and code"
+          }
+        }
+      }
+    },
+    "selfTestConnect" : {
+      "comment" : "Self-test: the button that connects its profile to the game typed",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Connect"
+          }
+        }
+      }
+    },
+    "selfTestCrash" : {
+      "comment" : "Self-test: the button that crashes the app, to try the offer to report it as the app starts again",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Crash the app"
+          }
+        }
+      }
+    },
+    "selfTestDebugHeading" : {
+      "comment" : "Self-test: the heading over the engine's statuses",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Debug"
+          }
+        }
+      }
+    },
+    "selfTestDisconnect" : {
+      "comment" : "Self-test: the button that ends the connection to the game",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Disconnect"
+          }
+        }
+      }
+    },
+    "selfTestHost" : {
+      "comment" : "Self-test: the field for the game's address",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Host"
+          }
+        }
+      }
+    },
+    "selfTestPort" : {
+      "comment" : "Self-test: the field for the game's port",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Port"
+          }
+        }
+      }
+    },
+    "selfTestProcess" : {
+      "comment" : "Self-test: the app's process id, which is the engine's too. %lld is the number",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Process %lld"
+          }
+        }
+      }
+    },
+    "selfTestSend" : {
+      "comment" : "Self-test: the button that sends the command",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Send"
+          }
+        }
+      }
+    },
+    "selfTestShowDebug" : {
+      "comment" : "Self-test: the switch that shows the engine's statuses",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Show debug"
+          }
+        }
+      }
+    },
+    "selfTestTitle" : {
+      "comment" : "The title of the developers' self-test, in test builds made with Xcode only",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Self-test"
+          }
+        }
+      }
+    },
+    "selfTestTls" : {
+      "comment" : "Self-test: the switch that encrypts the connection to the game (TLS)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "TLS"
+          }
+        }
+      }
+    },
     "showFewerGames" : {
       "comment" : "The button at the end of the More games list while the hidden games are listed below it: a tap folds them away again",
       "extractionState" : "manual",
