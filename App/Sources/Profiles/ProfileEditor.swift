@@ -26,9 +26,19 @@ struct ProfileEditor: View {
         original == nil ? Profile.newNameProblem(profile.name) : ""
     }
 
-    private var canSave: Bool {
-        nameProblem.isEmpty && !profile.host.trimmingCharacters(in: .whitespaces).isEmpty
-            && (1...65535).contains(profile.port)
+    /// Why Save is off: the engine's word on the name, in its English as on Android, or the app's on the address
+    private var saveProblem: String? {
+        if !nameProblem.isEmpty { return nameProblem }
+        if profile.host.trimmingCharacters(in: .whitespaces).isEmpty { return String(localized: .editorHostNeeded) }
+        if !(1...65535).contains(profile.port) { return String(localized: .editorPortRange) }
+        return nil
+    }
+
+    private var canSave: Bool { saveProblem == nil }
+
+    /// The problem shown under the address, once the player has typed something, not on an empty new game's form
+    private var shownProblem: String? {
+        original != nil || !profile.name.isEmpty || !profile.host.isEmpty ? saveProblem : nil
     }
 
     private var hasStoredPassword: Bool {
@@ -66,8 +76,8 @@ struct ProfileEditor: View {
                     }
                     Toggle(isOn: $profile.tls) { Text(.editorTls) }
                 } footer: {
-                    if !profile.name.isEmpty && !nameProblem.isEmpty {
-                        Text(verbatim: nameProblem)
+                    if let shownProblem {
+                        Text(verbatim: shownProblem)
                     }
                 }
                 Section {
@@ -136,7 +146,18 @@ struct ProfileEditor: View {
                         Text(.save)
                     }
                     .disabled(!canSave)
+                    .accessibilityHint(Text(verbatim: saveProblem ?? ""))
                     .keyboardShortcut("s", modifiers: .command)
+                }
+            }
+            // Return in a field saves, as Save would
+            .onSubmit {
+                if canSave { save() }
+            }
+            // VoiceOver says a new problem as it comes, as a footer is read only when swiped to
+            .onChange(of: shownProblem) { _, problem in
+                if let problem {
+                    AccessibilityNotification.Announcement(problem).post()
                 }
             }
             .refusalAlert($refusal)

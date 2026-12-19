@@ -732,7 +732,8 @@ only as long as the app runs, and every game is the fake one.
 - The editor (`ProfileEditor.swift`, a sheet) asks for what connecting needs: a new game's name, which cannot change
   later as the engine keeps the name a profile was created with, the address, port and TLS, then the character and
   password it logs in with and Reconnect automatically. The name is checked as the engine checks it
-  (`Profile.newNameProblem`) and a refusal shows the engine's reason, in its English, as on Android. A stored
+  (`Profile.newNameProblem`) and a refusal shows the engine's reason, in its English, as on Android. While Save is
+  off, why is under the address and in Save's VoiceOver hint, and said as it changes; Return in a field saves. A stored
   password is never shown: a new one replaces it, Forget password removes it, and deleting the profile forgets it and
   its proxy's. Delete is off while the game is open, as the engine would refuse it.
 - The game screen (`App/Sources/Game/GameView.swift`) shows the main console's text and sends the input line, masked
