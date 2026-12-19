@@ -424,7 +424,7 @@ of errors not seen are kept while the library is closed. The game screen present
 Android's, from its title bar's Scripts button, before the map's, and from the Game menu's Scripts item with Command-E,
 desktop Mudlet's key on macOS. A line's Make a trigger from this line opens the library with the trigger page over it
 (`ScriptRoute.triggerFromLine`, holding the game's lines as they were then), and Make puts the trigger's page in its
-place, as Android's does; Back from that page is the library, where Android's is the game, as the library is one
+place, as Android's does; Back from either page is the library, where Android's is the game, as the library is one
 cover here.
 
 `Scripts/Windows` is the script windows' logic the game screen draws them by, from Android's `:protocol`
