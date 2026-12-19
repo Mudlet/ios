@@ -110,7 +110,9 @@ struct AppEngineTests {
     @Test func aKeychainThatFailsIsSaidOnDeleteAndConnect() throws {
         let secrets = MemorySecrets()
         let control = FakeEngineControl(host: nil)
-        let engine = AppEngine(passwords: PasswordStore(items: secrets), control: control)
+        let engine = AppEngine(
+            passwords: PasswordStore(items: secrets), control: control,
+            settings: AppSettings(store: MemorySettingsStore()))
         control.host = engine
         try engine.save(Profile(name: "Fake", host: "fake.example", login: "Ann"), password: "secret")
         try engine.save(Profile(name: "Open", host: "fake.example"), password: nil)
