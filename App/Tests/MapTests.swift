@@ -226,18 +226,28 @@ struct MapAutoDownloadSessionTests {
 /// The profile's session gives a script's mapper window's frames to the mapper's own map, apart from the app's
 @MainActor
 struct ScriptMapperSessionTests {
-    @Test func theMapperWindowsFramesReachTheMappersMapNotTheAppsMap() async throws {
+    @Test func theMapperWindowsFramesReachTheMappersMapAndTheAppsMapItsOwn() async throws {
         let engine = FakeEngine()
         let game = GameSession(name: "Fake", engine: engine, app: AppSettings(store: MemorySettingsStore()))
         engine.frontend = game
         engine.map = FakeMapSession(map: .demo)
+        game.mapModel.ask(size: CGSize(width: 400, height: 100), scale: 1)
         engine.map?.showMapper(Size(width: 300, height: 200))
-        let clock = ContinuousClock()
-        let until = clock.now + .seconds(5)
-        while game.mapperModel.image == nil && clock.now < until { try await Task.sleep(for: .milliseconds(20)) }
+        try await waitUntil { game.mapperModel.image != nil && game.mapModel.image != nil }
         #expect(game.mapperModel.frame?.size == Size(width: 300, height: 200))
+        #expect(game.mapModel.frame?.size == Size(width: 400, height: 100))
         game.mapperModel.windowSize = Size(width: 300, height: 200)
         #expect(game.mapperModel.shownImage != nil)
-        #expect(game.mapModel.frame == nil, "the app's map is not the mapper window's")
+
+        engine.map?.showMapper(nil)
+        try await waitUntil { game.mapperModel.frame == nil }
+        #expect(game.mapperModel.shownImage == nil, "a hidden mapper's map goes with it")
+        #expect(game.mapModel.frame?.size == Size(width: 400, height: 100))
+    }
+
+    private func waitUntil(_ done: @MainActor () -> Bool) async throws {
+        let clock = ContinuousClock()
+        let until = clock.now + .seconds(5)
+        while !done() && clock.now < until { try await Task.sleep(for: .milliseconds(20)) }
     }
 }
