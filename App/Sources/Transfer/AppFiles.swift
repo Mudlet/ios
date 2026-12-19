@@ -75,7 +75,15 @@ enum AppFiles {
     }
 
     private static func isDropped(_ url: URL) -> Bool {
-        url.resolvingSymlinksInPath().path.hasPrefix(dropped.resolvingSymlinksInPath().path + "/")
+        dropFolder(url) != nil
+    }
+
+    /// The folder of the drop the file is a copy of: one directly in `dropped`, resolved, so it is the one checked that
+    /// goes
+    private static func dropFolder(_ url: URL) -> URL? {
+        let folder = url.resolvingSymlinksInPath().deletingLastPathComponent()
+        let inDropped = folder.deletingLastPathComponent().path == dropped.resolvingSymlinksInPath().path
+        return inDropped ? folder : nil
     }
 
     /// Removes a copy the app holds of another app's file (`isCopy`), a drop's with its folder; any other file is not
@@ -83,8 +91,8 @@ enum AppFiles {
     static func removeCopy(_ url: URL) {
         if inInbox(url) {
             try? FileManager.default.removeItem(at: url)
-        } else if isDropped(url) {
-            try? FileManager.default.removeItem(at: url.deletingLastPathComponent())
+        } else if let folder = dropFolder(url) {
+            try? FileManager.default.removeItem(at: folder)
         }
     }
 }

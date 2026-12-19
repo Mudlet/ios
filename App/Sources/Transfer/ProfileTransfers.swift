@@ -315,7 +315,8 @@ final class ProfileTransfers {
 
     /// Profiles' .zips dropped on the profile list, each a copy (`AppFiles.copyDropped`), taken as one another app
     /// opened with Mudlet is, as Android's ProfileFileDrop does: false, and the copies removed, for a drop of more than
-    /// one file, which takes none, or while another import is being read or written, which the player is told of
+    /// one .zip, which takes none, or while another import is being read or written, which the player is told of. Only
+    /// a drop's .zips come here, so one .zip dropped with other files is taken, where Android takes none.
     @discardableResult
     func dropped(_ files: [URL]) -> Bool {
         if files.count == 1 {
@@ -355,7 +356,7 @@ final class ProfileTransfers {
                 return false
             }
         }
-        // Nothing is reading an earlier opened file now, so it and the inbox copy may go
+        // Nothing is reading an earlier opened file now, so the copy of it the app holds may go
         releaseOpened()
         let url = AppFiles.adopt(opened, into: files.scratch)
         if AppFiles.isCopy(url) { leftCopy = url }
@@ -446,7 +447,7 @@ final class ProfileTransfers {
         }
     }
 
-    /// Removes the file another app opened if it had to be read from the inbox, once nothing will read it again
+    /// Removes the copy of another app's file the import read (`leftCopy`), once nothing will read it again
     private func releaseOpened() {
         if let left = leftCopy { AppFiles.removeCopy(left) }
         leftCopy = nil
@@ -538,6 +539,7 @@ enum TransferAlert {
     case notAnAddress
     /// A file opened while another import is read or written
     case fileWhileImporting
+    /// A file dropped on the profile list while another import is read or written
     case dropWhileImporting
     case refused(String)
 }
