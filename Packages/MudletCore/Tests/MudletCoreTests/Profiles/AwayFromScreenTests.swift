@@ -66,4 +66,12 @@ import Testing
         #expect(away.connectionsChanged(connected: []) == [.giveBackTime])
         #expect(away.phaseChanged(to: .active, connected: []) == [.appState(active: true, minimized: false)])
     }
+
+    @Test func aRefusedTimeWarnsOnceAndIsAskedForAgainAsTheGamesChange() {
+        _ = away.phaseChanged(to: .background, connected: ["Achaea"])
+        #expect(away.timeRefused(connected: ["Achaea"]) == [.save, .warnOfSuspension(games: ["Achaea"])])
+        #expect(away.connectionsChanged(connected: ["Achaea", "Aardwolf"]) == [.askForTime])
+        #expect(away.timeRefused(connected: ["Achaea", "Aardwolf"]) == [.save])
+        #expect(away.phaseChanged(to: .active, connected: ["Achaea"]) == [.appState(active: true, minimized: false)])
+    }
 }

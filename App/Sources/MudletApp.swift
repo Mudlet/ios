@@ -4,6 +4,9 @@ import SwiftUI
 @main
 struct MudletApp: App {
     @Environment(\.scenePhase) private var scenePhase
+    // One engine for every window, as the engine is the app's: Qt runs once in a process
+    @State private var engine: AppEngine
+    @State private var background: BackgroundSession
 
     init() {
         #if DEBUG
@@ -16,6 +19,14 @@ struct MudletApp: App {
                 try? FileManager.default.removeItem(at: CommandSuggestions.folder)
             }
         #endif
+        // Last: whatever changes the engine's files as the app starts must run before the engine reads them here
+        let engine = AppEngine.make()
+        _engine = State(initialValue: engine)
+        let background = BackgroundSession(engine: engine.control)
+        background.alerts = engine.alerts
+        background.notifications = GameNotifications.shared
+        engine.onGamesOnline = { background.connectionsChanged($0) }
+        _background = State(initialValue: background)
     }
 
     @UIApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
@@ -29,10 +40,10 @@ struct MudletApp: App {
                     } else if let gallery = UserDefaults.standard.string(forKey: "noticesGallery") {
                         NoticesGallery(kind: gallery)
                     } else {
-                        RootView()
+                        RootView(engine: engine)
                     }
                 #else
-                    RootView()
+                    RootView(engine: engine)
                 #endif
             }
             // A notice asks something more urgent of the player, and a callout under it could not show
@@ -42,9 +53,10 @@ struct MudletApp: App {
                 LaunchNotices.shared.ending()
             }
         }
+        .commands { GameCommands() }
         .onChange(of: scenePhase) { _, phase in
             LaunchNotices.shared.moved(to: phase)
+            background.phaseChanged(to: phase)
         }
-        .commands { GameCommands() }
     }
 }

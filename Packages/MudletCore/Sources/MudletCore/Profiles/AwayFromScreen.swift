@@ -75,6 +75,14 @@ public final class AwayFromScreen {
         return [.askForTime]
     }
 
+    /// iOS refused the time `askForTime` asked for, as when the app has used up its background time, with `connected`
+    /// the games connected now: iOS suspends the app soon, so it is taken as the time running out, and asked for again
+    /// as the games connected change while away.
+    public func timeRefused(connected: [String]) -> [Step] {
+        hasTime = false
+        return timeRunningOut(connected: connected)
+    }
+
     private func giveBack() -> [Step] {
         guard hasTime else { return [] }
         hasTime = false

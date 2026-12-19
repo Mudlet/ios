@@ -7,7 +7,7 @@ import SwiftUI
 /// (`OpenGames.front`), so the title above it, which is that game's, and the console under it are one game's. A switch
 /// between the open games shows the game in place of the one shown, the way the list opens one.
 struct RootView: View {
-    @State private var engine = AppEngine.make()
+    let engine: AppEngine
     @State private var games = ListedGames.load()
     @State private var front: String?
     @State private var compactColumn = NavigationSplitViewColumn.sidebar
@@ -19,7 +19,6 @@ struct RootView: View {
     /// The game shown that the player is closing, until the engine moves its front off it: the game it moves to is a
     /// switch. The live engine closes after `close` returns, so `follow` sees the move, not `close`.
     @State private var closingShown: String?
-    @Environment(\.scenePhase) private var scenePhase
 
     var body: some View {
         NavigationSplitView(columnVisibility: $columns, preferredCompactColumn: $compactColumn) {
@@ -58,13 +57,6 @@ struct RootView: View {
         )
         .onChange(of: engine.openGames.front) { _, next in
             follow(next)
-        }
-        .onChange(of: scenePhase, initial: true) {
-            // Inactive, as under the app switcher, still shows the game, so its lines count as seen
-            engine.alerts.appState(active: scenePhase != .background)
-            // A tell is silent only while the app is active, as Android's is in front
-            GameNotifications.shared.appActive = scenePhase == .active
-            if scenePhase == .background { GameNotifications.shared.leftForTheBackground() }
         }
         .onAppear {
             GameNotifications.shared.opened = { show($0, fromRight: nil) }
@@ -147,5 +139,5 @@ struct RootView: View {
 }
 
 #Preview {
-    RootView()
+    RootView(engine: .make())
 }

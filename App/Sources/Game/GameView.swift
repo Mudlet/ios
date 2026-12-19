@@ -28,6 +28,7 @@ struct GameView: View {
     @State private var padOverText: PxRect?
     @State private var padUnderLine: CGFloat = 0
     @State private var refusal: String?
+    @State private var screen = UUID()
     /// Where the player put the profile's map: in front of the console, or put away beside it (MapPlacement)
     @State private var mapPlacement = MapPlacement()
     /// Whether the map fits beside the text, as the map's layers measure it (MapFitsBeside)
@@ -281,7 +282,7 @@ struct GameView: View {
         .aboutScreen(isPresented: $aboutShown, engine: engine)
         .focusedSceneValue(\.openAbout, { aboutShown = true })
         .sheet(isPresented: $selectingLines) { SelectLinesSheet(game: game) }
-        .onDisappear { game.announcer = nil }
+        .onDisappear { game.setAnnouncer(nil, screen: screen) }
         .alert(
             Text(.secureOfferTitle),
             // The alert's own closing changes nothing: each button says what it does, "Not now" (Escape too)
@@ -445,12 +446,13 @@ struct GameView: View {
     // In the background or behind the lock screen VoiceOver says no announcement, so the engine's text to speech says
     // scripts' speech then; over Control Center or a call's banner (inactive) VoiceOver still says them.
     private func announceWhileVoiceOverRuns() {
-        game.announcer =
+        game.setAnnouncer(
             voiceOver && scenePhase != .background
-            // Not queued: in a flood the newest is said over the last, so what is heard keeps up with the game, as
-            // Android's polite live region replaces what it has not read
-            ? { text in AccessibilityNotification.Announcement(text).post() }
-            : nil
+                // Not queued: in a flood the newest is said over the last, so what is heard keeps up with the game, as
+                // Android's polite live region replaces what it has not read
+                ? { text in AccessibilityNotification.Announcement(text).post() }
+                : nil,
+            screen: screen)
     }
 }
 

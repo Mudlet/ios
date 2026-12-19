@@ -1,3 +1,4 @@
+import Foundation
 import MudletCore
 import MudletCoreTesting
 import SwiftUI
@@ -113,6 +114,22 @@ struct GameSessionTests {
         game.lineUpdated(huh.lineId, text: "", runs: [], isPrompt: false, deleted: true)
         try await Task.sleep(for: .milliseconds(600))
         #expect(!said.joined().contains("Huh?"))
+    }
+
+    @Test func aScreenLeavingKeepsAnotherScreensAnnouncer() async throws {
+        let (_, game) = try connectedGame()
+        var said: [String] = []
+        let first = UUID()
+        let second = UUID()
+        game.setAnnouncer({ said.append("first: " + $0) }, screen: first)
+        game.setAnnouncer({ said.append("second: " + $0) }, screen: second)
+        game.setAnnouncer(nil, screen: second)
+        game.engine.send("look")
+        try await Task.sleep(for: .milliseconds(600))
+        #expect(said.count == 1)
+        #expect(said.allSatisfy { $0.hasPrefix("first: ") })
+        game.setAnnouncer(nil, screen: first)
+        #expect(game.announcer == nil)
     }
 
     @Test func theConsoleKeepsTheGamesScrollbackLengthAndEachLineItsNumber() {
