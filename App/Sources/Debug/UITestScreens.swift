@@ -32,7 +32,8 @@
                         errors: ErrorConsole(engine: engine)))
             },
             "variables": {
-                AnyView(NavigationStack { VariablesView(variables: LuaVariables(engine: $0.game.engine)) })
+                seedVariables($0.game.engine)
+                return AnyView(NavigationStack { VariablesView(variables: LuaVariables(engine: $0.game.engine)) })
             },
             "errorConsole": {
                 let engine = $0.game.engine
@@ -79,6 +80,24 @@
                     })
             },
         ]
+
+        /// Globals with a table in them, so the Variables screen has rows to audit: the fake engine has none of its own,
+        /// and refuses a read of a path it has no table at
+        static func seedVariables(_ engine: any IEngine) {
+            guard let fake = engine as? FakeEngine else { return }
+            let gmcp = VariableKey(name: "gmcp")
+            let char = VariableKey(name: "Char")
+            fake.scripts.variables = [
+                []: Variables(variables: [
+                    Variable(key: gmcp, type: .table, members: 1),
+                    Variable(key: VariableKey(name: "target"), type: .string, value: "rat"),
+                ]),
+                [gmcp]: Variables(variables: [Variable(key: char, type: .table, members: 1)]),
+                [gmcp, char]: Variables(variables: [
+                    Variable(key: VariableKey(name: "hp"), type: .number, value: "300")
+                ]),
+            ]
+        }
 
         static func context() throws -> Context? {
             let control = FakeEngineControl(host: nil, profiles: [Profile(name: "Fake", host: "fake.example")])
