@@ -6,6 +6,11 @@ struct ListedGameDetail: View {
 
     @Environment(\.dismiss) private var dismiss
 
+    /// The address as VoiceOver reads it: "host:port" is no word
+    private var spokenAddress: Text {
+        game.tls ? Text(.addressSpokenSecure(game.host, game.port)) : Text(.addressSpoken(game.host, game.port))
+    }
+
     var body: some View {
         NavigationStack {
             List {
@@ -15,11 +20,14 @@ struct ListedGameDetail: View {
                         .frame(maxWidth: .infinity)
                 }
                 Section {
-                    if game.tls {
-                        Text(.listedGameAddressSecure(game.host, game.port))
-                    } else {
-                        Text(verbatim: "\(game.host):\(game.port)")
+                    Group {
+                        if game.tls {
+                            Text(.listedGameAddressSecure(game.host, game.port))
+                        } else {
+                            Text(verbatim: "\(game.host):\(game.port)")
+                        }
                     }
+                    .accessibilityLabel(spokenAddress)
                 } header: {
                     Text(.listedGameAddress)
                         .sectionHeading()

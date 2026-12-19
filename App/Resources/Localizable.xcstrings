@@ -1,6 +1,30 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
+    "addressSpoken" : {
+      "comment" : "What VoiceOver reads for a game's address, shown as host:port; %1$@ is the host name, %2$lld the port number",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@, port %2$lld"
+          }
+        }
+      }
+    },
+    "addressSpokenSecure" : {
+      "comment" : "What VoiceOver reads for a game's address connected to securely (TLS); %1$@ is the host name, %2$lld the port number",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@, port %2$lld, secure connection"
+          }
+        }
+      }
+    },
     "close" : {
       "comment" : "The button that closes a sheet, such as a known game's details",
       "extractionState" : "manual",
