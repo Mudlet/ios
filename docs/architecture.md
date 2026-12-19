@@ -762,8 +762,9 @@ only as long as the app runs, and every game is the fake one.
   "More games" ([`listed-games.md`](listed-games.md)). A tap on a profile opens it beside the games open (`openProfile`
   with `alongside`) with its stored passwords, connects it and shows its game; a tap on a listed game saves a profile of
   its name and connects it the same way. A swipe or the context menu edits or deletes a profile. With a hardware
-  keyboard the arrows walk the games once Tab is in the list, and Return opens the one focused; when the focused
-  game's row goes (hidden, deleted, or a listed game saved as the player's), Tab puts the focus back in the list.
+  keyboard the arrows walk the games and Show hidden games once Tab is in the list, and Return opens the one focused;
+  when the focused game's row goes (hidden, deleted, or a listed game saved as the player's), Tab puts the focus back in
+  the list.
 - The editor (`ProfileEditor.swift`, a sheet) asks for what connecting needs: a new game's name, which cannot change
   later as the engine keeps the name a profile was created with, the address, port and TLS, then the character and
   password it logs in with and Reconnect automatically. The name is checked as the engine checks it

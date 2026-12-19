@@ -31,10 +31,11 @@ struct ProfileListView: View {
 
     private var hiddenOffered: [ListedGame] { offered.filter { hidden.names.contains($0.name) } }
 
-    /// The rows a hardware keyboard's arrows move between, top to bottom
+    /// The rows a hardware keyboard's arrows move between, top to bottom; a game's ⓘ is reached by Tab
     private var keyRows: [ListRow] {
         engine.profiles.map { .profile($0.name) }
             + offered.filter { !hidden.names.contains($0.name) }.map { .listed($0.name) }
+            + (hiddenOffered.isEmpty ? [] : [.hiddenToggle])
             + (listingHidden ? hiddenOffered.map { .listed($0.name) } : [])
     }
 
@@ -245,6 +246,8 @@ struct ProfileListView: View {
                     Text(.showHiddenGames(hiddenOffered.count))
                 }
             }
+            .focused($focusedRow, equals: .hiddenToggle)
+            .id(ListRow.hiddenToggle)
             if listingHidden {
                 ForEach(hiddenOffered) { game in
                     listedRow(game)
@@ -320,6 +323,8 @@ struct ProfileListView: View {
 enum ListRow: Hashable {
     case profile(String)
     case listed(String)
+    /// Show hidden games, or Show fewer games
+    case hiddenToggle
 }
 
 /// Which profile the editor sheet edits: nil for a new one.
