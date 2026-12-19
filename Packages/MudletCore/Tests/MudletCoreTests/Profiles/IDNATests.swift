@@ -210,7 +210,7 @@ struct IDNATests {
         #expect(IDNA.toASCII("-ü.example") == nil, "a Unicode label too")
         #expect(IDNA.toASCII("ü-.example") == nil)
         for c in " !\"#$%&'()*+,/:;<=>?@[\\]^`{|}~" {
-            #expect(IDNA.toASCII("a\(c)b.example") == nil, "\(c)")
+            #expect(IDNA.toASCII("a\(c)b.example") == nil, "\(c) in an ASCII label")
             #expect(IDNA.toASCII("ü\(c)b.example") == nil, "\(c) in a Unicode label")
         }
         #expect(IDNA.toASCII("my\u{FF01}game.example") == nil, "a fullwidth \"!\" is still \"!\"")

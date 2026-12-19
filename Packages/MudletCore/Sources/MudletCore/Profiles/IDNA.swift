@@ -28,7 +28,7 @@ enum IDNA {
     }
 
     // RFC 3454's tables C.1.2 to C.9, which nameprep prohibits, but for the joiners, which `satisfiesContextJ` judges;
-    // the ASCII ones are `isLabelCharacter`'s
+    // the ASCII ones are left to `isLabelCharacter`
     private static func isProhibited(_ scalar: Unicode.Scalar) -> Bool {
         switch scalar.value {
         case 0x00A0, 0x1680, 0x2000...0x200B, 0x202F, 0x205F, 0x3000: true  // C.1.2 spaces
@@ -184,8 +184,8 @@ enum IDNA {
 
     // Whether a label is ASCII is decided per label, before nameprep; Qt's toAce decides it for the whole name. Either
     // way an ASCII label is only lower-cased, so an "xn--" one that does not decode is taken as it is, as Qt takes it.
-    // Qt's toAce refuses a Unicode label with "--" third and fourth, which this takes, as Java does, unless it starts
-    // "xn--" (`docs/divergences.md`).
+    // Qt's toAce refuses a Unicode label with "--" third and fourth, which this takes unless it starts "xn--", as
+    // Java's IDN.toASCII does (`docs/divergences.md`).
     private static func labelToASCII(_ label: String) -> String? {
         var text = label
         if !text.unicodeScalars.allSatisfy(\.isASCII) {
@@ -204,8 +204,8 @@ enum IDNA {
         return lower.utf8.count <= maxLabel ? lower : nil
     }
 
-    // STD3's letters, digits and hyphen, and "_", which Qt's toAce takes in ASCII and Unicode labels alike: qurlidna.cpp's
-    // isValidInNormalizedAsciiLabel, and util/unicode/main.cpp's resolveIdnaStatus (QTBUG-7434).
+    // STD3's letters, digits and hyphen, and "_", which Qt's toAce takes in ASCII and Unicode labels alike:
+    // qurlidna.cpp's isValidInNormalizedAsciiLabel, and util/unicode/main.cpp's resolveIdnaStatus (QTBUG-7434).
     private static func isLabelCharacter(_ scalar: Unicode.Scalar) -> Bool {
         switch scalar {
         case "a"..."z", "A"..."Z", "0"..."9", "-", "_": true
