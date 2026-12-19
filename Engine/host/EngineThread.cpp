@@ -1,0 +1,68 @@
+#include "EngineThread.h"
+
+#include <QCoreApplication>
+#include <QGuiApplication>
+#include <QMetaObject>
+#include <QtPlugin>
+
+#include <future>
+
+#ifdef QT_STATIC
+// Qt for iOS is static: the platform -platform names must be linked in, and Q_IMPORT_PLUGIN's reference is what keeps
+// the linker from dropping it. Not Qt's own CMake plugin import, which an Xcode app linking the engine never runs.
+Q_IMPORT_PLUGIN(QOffscreenIntegrationPlugin)
+#endif
+
+struct EngineThread::Private
+{
+    QGuiApplication* app = nullptr;
+};
+
+EngineThread::EngineThread(const std::function<Owned()>& setUp)
+: d(std::make_unique<Private>())
+{
+    std::promise<void> ready;
+    auto started = ready.get_future();
+    mThread = std::thread([this, &setUp, &ready] {
+        // QGuiApplication keeps references to both for its whole life
+        static int argc = 3;
+        static char arg0[] = "Mudlet";
+        static char arg1[] = "-platform";
+        static char arg2[] = "offscreen";
+        static char* argv[] = {arg0, arg1, arg2, nullptr};
+        mId = std::this_thread::get_id();
+        QGuiApplication app(argc, argv);
+        d->app = &app;
+        Owned owned = setUp();
+        ready.set_value();
+        app.exec();
+        // Before the application, as the engine saves its profiles as it goes, running an event loop of its own
+        owned.reset();
+        d->app = nullptr;
+    });
+    // Also what makes mId and d->app, written on Qt's thread, safe to read here and on any thread this one hands to
+    started.wait();
+}
+
+EngineThread::~EngineThread()
+{
+    // quit() ends every event loop running then, and the engine's own on the way out still run after it
+    post([] {
+        QCoreApplication::quit();
+    });
+    mThread.join();
+}
+
+void EngineThread::post(std::function<void()> work)
+{
+    QMetaObject::invokeMethod(d->app, std::move(work), Qt::QueuedConnection);
+}
+
+void EngineThread::call(const std::function<void()>& work)
+{
+    if (onEngineThread()) {
+        work();
+        return;
+    }
+    QMetaObject::invokeMethod(d->app, work, Qt::BlockingQueuedConnection);
+}

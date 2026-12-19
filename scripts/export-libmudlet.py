@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Stages libmudlet from a Mudlet build tree for iOS into a folder an app's CMake can link, with nothing of the build
+"""Stages libmudlet from a Mudlet build tree for iOS, or the host's for tests on Linux, into a folder an app's CMake can link, with nothing of the build
 tree, the Mudlet checkout or the dependency prefix needed afterwards:
 
   <out>/lib/*.a              mudlet_headless, mudlet_core and every static library they need that is not Qt's
@@ -28,6 +28,8 @@ import sys
 CLIENT = "client-mudlet-ios"
 RUNNER = "mudlet_headless_executable"
 QT_FRAMEWORK = re.compile(r"/Qt([A-Za-z0-9]+)\.framework/Qt\1$")
+# A shared Qt's, as a Linux host build links
+QT_SHARED = re.compile(r"/libQt6([A-Za-z0-9]+)\.so(?:\.[0-9.]+)?$")
 LOCAL_INCLUDE = re.compile(r'^\s*#\s*include\s+"([^"]+)"', re.M)
 
 
@@ -128,15 +130,19 @@ def export(build, qt, out):
             continue
         path = os.path.realpath(item if os.path.isabs(item) else os.path.join(build, item))
         if path.startswith(qt + os.sep):
-            framework = QT_FRAMEWORK.search(path)
-            if framework and framework.group(1) not in qt_modules:
-                qt_modules.append(framework.group(1))
+            module = QT_FRAMEWORK.search(path) or QT_SHARED.search(path)
+            if module and module.group(1) not in qt_modules:
+                qt_modules.append(module.group(1))
             # Qt's bundled libraries, plugins and plugin initialisers come with the Qt6:: targets of the app's link
             continue
         if path.endswith(".tbd"):
             # A library of the SDK, which the app's link finds in its own SDK
             name = os.path.basename(path)[: -len(".tbd")]
             items.append("-l" + (name[3:] if name.startswith("lib") else name))
+            continue
+        if re.search(r"\.so(\.[0-9.]+)?$", path) and not path.startswith(build + os.sep):
+            # A library of the host's system, as a Linux build takes QtKeychain from its distribution
+            items.append(path)
             continue
         if not path.endswith(".a"):
             fail(f"{RUNNER}'s link line has {item}, which is neither a static library, a Qt one nor a linker flag")

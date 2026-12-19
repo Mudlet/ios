@@ -2,7 +2,9 @@ name: Engine
 
 # libmudlet for iOS: Mudlet's dependencies (scripts/build-mudlet-deps.sh) and Mudlet's core (scripts/build-libmudlet.sh)
 # cross-compiled for the device (arm64) and the simulator (x86_64, the only simulator Qt for iOS is built for), each
-# staged as the artifact libmudlet-ios-<platform>: static libraries, THeadlessSession.h and libmudlet.cmake.
+# staged as the artifact libmudlet-ios-<platform>: static libraries, THeadlessSession.h and libmudlet.cmake. Then the
+# engine host (Engine/, scripts/build-engine.sh) for each, and on the simulator its smoke test against the fake game
+# (Engine/tests/run_engine_smoke.py).
 # The dependencies are cached under the script's hash and Xcode's version, and the staged libmudlet under the Mudlet
 # commit and every script and patch that went into it, so a change elsewhere does not build Mudlet again.
 # A failure is also an annotation with the end of its log, readable through the check run's annotations.
@@ -49,12 +51,13 @@ jobs:
           pip install -q shellcheck-py==0.11.0.1 pyflakes==3.4.0
           shellcheck -x scripts/*.sh
           # The macOS jobs run them directly, after an hour in the runners' queue
-          for f in scripts/*.sh scripts/*.py; do
+          for f in scripts/*.sh scripts/*.py Engine/tests/run_engine_smoke.py; do
             [ -x "$f" ] || { echo "::error file=$f::$f is not executable (git update-index --chmod=+x $f)"; exit 1; }
           done
-          python3 -m pyflakes scripts/*.py
+          python3 -m pyflakes scripts/*.py Engine/tests/run_engine_smoke.py
 
-  libmudlet:
+  engine:
+    name: libmudlet and the engine (${{ matrix.platform }})
     strategy:
       fail-fast: false
       matrix:
@@ -109,7 +112,7 @@ jobs:
         uses: actions/cache/restore@v6
         with:
           path: out
-          key: libmudlet-ios-${{ matrix.platform }}-${{ steps.tools.outputs.mudlet }}-${{ steps.tools.outputs.xcode }}-${{ hashFiles('scripts/*.sh', 'scripts/*.py', 'scripts/mudlet-patches/**') }}
+          key: libmudlet-ios-${{ matrix.platform }}-${{ steps.tools.outputs.mudlet }}-${{ steps.tools.outputs.xcode }}-${{ hashFiles('scripts/install-qt.sh', 'scripts/ios-platform.sh', 'scripts/build-mudlet-deps.sh', 'scripts/build-libmudlet.sh', 'scripts/export-libmudlet.py', 'scripts/apply-mudlet-patches.sh', 'scripts/mudlet-patches/**') }}
 
       # restore and save are separate steps so the prefix is kept even when Mudlet then fails to build
       - name: Restore dependencies
@@ -150,6 +153,16 @@ jobs:
           if-no-files-found: error
           retention-days: 14
 
+      - name: Build the engine
+        run: scripts/build-engine.sh out build-engine 2>&1 | tee "$RUNNER_TEMP/engine.log"
+
+      # The app is x86_64, as Qt for iOS's simulator libraries are, and the runner is Intel
+      - name: Engine smoke test on the simulator
+        if: matrix.platform == 'simulator'
+        timeout-minutes: 20
+        run: |
+          python3 Engine/tests/run_engine_smoke.py simulator build-engine/tests/EngineSmoke.app
+
       # The check run's annotations carry what failed, for readers who cannot open the job's log
       - name: Annotate the failure
         if: failure()
@@ -158,7 +171,7 @@ jobs:
             [ -s "$2" ] || return 0
             echo "::error title=$1::$(sed 's/%/%25/g; s/\r//g' "$2" | awk '{ printf "%s%%0A", $0 }')"
           }
-          for what in qt deps libmudlet; do
+          for what in qt deps libmudlet engine; do
             log=$RUNNER_TEMP/$what.log
             [ -f "$log" ] || continue
             grep -E -m 25 '(error|fatal error):|CMake Error|FAILED:' "$log" > "$RUNNER_TEMP/errors.txt" || true

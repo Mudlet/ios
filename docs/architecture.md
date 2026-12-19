@@ -1,7 +1,7 @@
 # Architecture
 
-Mudlet for iOS runs in one process. The engine, libmudlet with Qt as on Android, runs in the app itself, on the main
-thread, and the Swift app talks to it through direct calls: there is no socket and no JSON between them, as there is
+Mudlet for iOS runs in one process. The engine, libmudlet with Qt as on Android, runs in the app itself, on a
+thread of its own, and the Swift app talks to it through direct calls: there is no socket and no JSON between them, as there is
 on Android, where the system can freeze the UI's process but not the engine's.
 
 | Where | What |
@@ -36,8 +36,10 @@ the boundary between a host and libmudlet:
 The structs of `IFrontend.h`, `IEngine.h`, `Link.h` and `Profile.h` are Swift value types of the same names and
 fields, `Sendable` and `Hashable`. A port of Android's code that reads them stays mechanical. Where Swift differs:
 
-- **Threads.** The four protocols are `@MainActor`. Qt's event loop runs on the main thread on iOS, so the engine
-  calls the frontend there and is called there; nothing crosses threads.
+- **Threads.** The four protocols are `@MainActor`: the app calls the engine and is called back on the main thread.
+  Qt's event loop runs on the engine's own thread ("The engine's thread" below), so the bridge carries each call
+  across: to the engine's thread for `IEngineControl` and `IEngine`, and to the main actor for `IEngineHost` and
+  `IFrontend`.
 - **Refusals.** The C++ returns why it did not do something, as a `QString` that is empty once done or the `QString`
   side of a `std::variant`. Swift throws it as `EngineRefusal` (typed throws), and returns the other side.
   `EngineRefusal.check(_:)` turns the C++ form into a throw for the bridge.
@@ -74,6 +76,70 @@ shipped app:
   What it does not model throws an `EngineRefusal` naming the call.
 - `FakeText` builds a line and its `ColorRun`s from coloured parts.
 - `RecordingFrontend` and `RecordingEngineHost` keep every call for a test to read back.
+
+## The engine
+
+`Engine/` is Mudlet's own core, libmudlet, behind the same boundary as on Android: `Engine/api/` (`IEngine`,
+`IFrontend`, `IEngineControl`, `IEngineHost`) and the engine host in `Engine/host/`, which runs libmudlet's
+`THeadlessSession`s for the profiles. `api/` and the host's `MudletEngine`, `MudletProfile`, `ProfileStore`,
+`SessionStore` and `MapPng` are Mudlet/android's `native/api/` and `native/enginehost/`, copied at the commit in
+`Engine/SOURCE`, with what iOS changes behind `#ifdef Q_OS_IOS`. Android's `SocketBridge`, `ControlBridge`, `LineJson`
+and the engine's `main()` are left out: there is no second process to talk to, so no socket and no JSON. libmudlet
+itself is built by `scripts/build-libmudlet.sh` ("Building the engine" in `CONTRIBUTING.md`).
+
+### The engine's thread
+
+iOS gives an app one process, and UIKit (SwiftUI with it) its main thread, whose run loop UIKit runs. The engine runs
+in that process on a thread of its own, `EngineThread`:
+
+- The thread makes a `QGuiApplication` with the `offscreen` platform (`-platform offscreen`) and runs its event loop
+  with `exec()`. The engine's sockets, timers, Lua and saves all run there. UIKit's main thread never runs Qt, so a
+  script busy for a second stalls the game's text, not the app's scrolling or typing, as the engine's process does
+  on Android.
+- Work goes to the engine with `EngineThread::post()` (queued, in order) or `call()` (waits for it to return). Every
+  `IEngineControl` and `IEngine` call is made on Qt's thread, and every `IEngineHost` and `IFrontend` call arrives on
+  it.
+- Destroying the `EngineThread` quits the event loop, then destroys what it set up, the `MudletEngine`, on Qt's thread,
+  which saves the open profiles, running an event loop of its own, before the `QGuiApplication` goes.
+
+`Engine/tests/` proves it: `EngineSmoke.app` is a UIKit app whose main thread runs UIKit's run loop while the engine,
+on its own thread, opens a profile against Mudlet/android's fake game (`fake_telnet.py`), shows its coloured banner,
+sends a command and closes; a timer on the main run loop must tick throughout. CI runs it on the simulator
+(`engine.yml`); the same test runs as a plain program on Linux. Both fail when the engine is broken: with
+`MudletProfile::send()` sending nothing, the game's answer never comes and the run fails.
+
+Why not Qt on the main thread: Qt's iOS platform takes over the program's `main()` for its own `UIApplicationMain`
+(`qt_main_wrapper`), which a SwiftUI app cannot give it, and serving UIKit's run loop from Qt without that platform
+takes Qt's private `QEventDispatcherCoreFoundation`. And Lua on the main thread would stall the app with the game.
+
+### Qt internals relied on
+
+- **Qt's main thread is the first thread that makes Qt's thread data**, a `QObject` or anything that has one
+  (`QThreadData::current()`), not the process's main thread. `EngineThread` must be the first: nothing in the app may
+  make a `QObject` before it starts, or Qt takes UIKit's thread for its own and the application made on the engine's
+  thread belongs to neither. Plain values (`QString`, `QList`) carry no thread data and are safe on any thread.
+- **`QGuiApplication` off the process's main thread** works with a platform that needs no UIKit. Qt prints
+  "WARNING: QApplication was not created in the main() thread." as it starts, and goes on: the warning is expected,
+  not a fault. The `offscreen` platform brings
+  Qt's generic Unix event dispatcher, whose `exec()` polls the engine's sockets and timers on whichever thread runs it.
+- **Static plugins.** Qt for iOS is static, so `EngineThread.cpp` imports the platform with
+  `Q_IMPORT_PLUGIN(QOffscreenIntegrationPlugin)`, as an Xcode app links the engine without Qt's CMake to import it.
+  A program CMake links (`mudlet_engine_target()` in `Engine/CMakeLists.txt`) sets `qt_no_entrypoint` and
+  `QT_DEFAULT_PLUGINS 0`: otherwise Qt's CMake links its iOS platform and `Qt6::EntryPointPrivate`, whose
+  `-Wl,-e,_qt_main_wrapper` takes the program's `main()` for Qt's own `UIApplicationMain`. `scripts/build-engine.sh`
+  fails if `EngineSmoke.app` carries Qt's iOS platform.
+  The offscreen platform is the only plugin linked so far. Each other one the engine uses must be imported the same
+  way, or that part of Qt finds no backend: TLS (`QSecureTransportBackend`), image formats, Qt Multimedia's for sound
+  and Qt TextToSpeech's.
+- **TLS** is Qt for iOS's Secure Transport backend (`plugins/tls`), built into Qt; Android needs OpenSSL as Qt for
+  Android has none.
+
+### The engine's files
+
+The engine keeps, as on Android, under `QStandardPaths::AppDataLocation` in the app's container:
+`mudlet/` (`MUDLET_CONFIG_DIR`: the profiles and `Mudlet.ini`), `engine-session.json` (`MUDLET_ENGINE_STATE`: what a
+restart brings back) and `engine-stopped` (`MUDLET_ENGINE_STOPPED`), and QtKeychain's passwords in the iOS keychain.
+They are the player's data ("Stored names" in `docs/ai-instructions.md`).
 
 ## The script library's logic
 
