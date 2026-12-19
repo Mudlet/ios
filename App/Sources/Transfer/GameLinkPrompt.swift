@@ -205,6 +205,7 @@ private struct TransferHost: ViewModifier {
                     }
                 case .notAnAddress: Text(.gameLinkRefusedText)
                 case .fileWhileImporting: Text(.profileFileBusy)
+                case .dropWhileImporting: Text(.profileDropBusy)
                 case .refused(let why): Text(verbatim: why)
                 }
             }
@@ -234,7 +235,7 @@ private struct TransferHost: ViewModifier {
         switch alert {
         case .question, nil: Text(.gameLinkTitle)
         case .notAnAddress: Text(.gameLinkRefusedTitle)
-        case .fileWhileImporting: Text(.profileFileTitle)
+        case .fileWhileImporting, .dropWhileImporting: Text(.profileFileTitle)
         case .refused: Text(.refusalTitle)
         }
     }

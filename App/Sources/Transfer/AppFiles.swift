@@ -56,9 +56,43 @@ enum AppFiles {
         return url.resolvingSymlinksInPath().path.hasPrefix(inbox + "/")
     }
 
-    /// Removes a file iOS copied into Documents/Inbox, which the player's backups would keep; any other is not the
-    /// app's to remove
-    static func removeFromInbox(_ url: URL) {
-        if inInbox(url) { try? FileManager.default.removeItem(at: url) }
+    /// Where a profile's .zip dropped on the profile list is copied, a folder for each drop: the drop's own file is
+    /// gone once the drop has read it, and the import reads it again once the player confirms
+    static var dropped: URL { staging.appending(path: "dropped", directoryHint: .isDirectory) }
+
+    /// Copies a dropped file into a folder of its own under `dropped`
+    static func copyDropped(_ file: URL) throws -> URL {
+        let folder = dropped.appending(path: UUID().uuidString, directoryHint: .isDirectory)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        let copy = folder.appending(path: file.lastPathComponent)
+        try FileManager.default.copyItem(at: file, to: copy)
+        return copy
+    }
+
+    /// Whether the file is a copy the app holds of another app's: iOS's in Documents/Inbox, or a drop's
+    static func isCopy(_ url: URL) -> Bool {
+        inInbox(url) || isDropped(url)
+    }
+
+    private static func isDropped(_ url: URL) -> Bool {
+        dropFolder(url) != nil
+    }
+
+    /// The folder of the drop the file is a copy of: one directly in `dropped`, resolved, so it is the one checked that
+    /// goes
+    private static func dropFolder(_ url: URL) -> URL? {
+        let folder = url.resolvingSymlinksInPath().deletingLastPathComponent()
+        let inDropped = folder.deletingLastPathComponent().path == dropped.resolvingSymlinksInPath().path
+        return inDropped ? folder : nil
+    }
+
+    /// Removes a copy the app holds of another app's file (`isCopy`), a drop's with its folder; any other file is not
+    /// the app's to remove
+    static func removeCopy(_ url: URL) {
+        if inInbox(url) {
+            try? FileManager.default.removeItem(at: url)
+        } else if let folder = dropFolder(url) {
+            try? FileManager.default.removeItem(at: folder)
+        }
     }
 }

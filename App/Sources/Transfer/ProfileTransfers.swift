@@ -18,9 +18,10 @@ final class ProfileTransfers {
     private(set) var exports: [String: ExportState] = [:]
     private(set) var importState: ImportState?
     @ObservationIgnored private var checking: UUID?
-    /// A file another app opened that is still in Documents/Inbox, as it could not be moved out: removed once the
-    /// import is done with it, as the inbox goes into the player's backups
-    @ObservationIgnored private var leftInInbox: URL?
+    /// A copy of another app's file the import reads (`AppFiles.isCopy`): one still in Documents/Inbox, as it could
+    /// not be moved out, or a drop's; removed once the import is done with it, as the inbox goes into the player's
+    /// backups and a drop's would take room until the next launch
+    @ObservationIgnored private var leftCopy: URL?
 
     /// The screens of the transfers' own window that can present, the one in front last: a screen a sheet covers
     /// presents nothing while it does, so what it raised then would be lost (`transferHost`)
@@ -312,6 +313,20 @@ final class ProfileTransfers {
     /// Whether an import is being read or written, or waits for its name
     var importBusy: Bool { importState.map { !$0.ended } ?? false }
 
+    /// Profiles' .zips dropped on the profile list, each a copy (`AppFiles.copyDropped`), taken as one another app
+    /// opened with Mudlet is, as Android's ProfileFileDrop does: false, and the copies removed, for a drop of more than
+    /// one .zip, which takes none, or while another import is being read or written, which the player is told of. Only
+    /// a drop's .zips come here, so one .zip dropped with other files is taken, where Android takes none.
+    @discardableResult
+    func dropped(_ files: [URL]) -> Bool {
+        if files.count == 1 {
+            if importOpened(files[0]) { return true }
+            alert = .dropWhileImporting
+        }
+        files.forEach(AppFiles.removeCopy)
+        return false
+    }
+
     /// Unpacks a file the player picked, for them to name
     func importPicked(_ url: URL) {
         guard !importBusy else { return }
@@ -337,14 +352,14 @@ final class ProfileTransfers {
         case let state?:
             if !state.ended {
                 // Not read now, and not to be: the player opens it again once the import under way has ended
-                AppFiles.removeFromInbox(opened)
+                AppFiles.removeCopy(opened)
                 return false
             }
         }
-        // Nothing is reading an earlier opened file now, so it and the inbox copy may go
+        // Nothing is reading an earlier opened file now, so the copy of it the app holds may go
         releaseOpened()
         let url = AppFiles.adopt(opened, into: files.scratch)
-        if AppFiles.inInbox(url) { leftInInbox = url }
+        if AppFiles.isCopy(url) { leftCopy = url }
         raiseImport(.checking)
         let check = UUID()
         checking = check
@@ -432,10 +447,10 @@ final class ProfileTransfers {
         }
     }
 
-    /// Removes the file another app opened if it had to be read from the inbox, once nothing will read it again
+    /// Removes the copy of another app's file the import read (`leftCopy`), once nothing will read it again
     private func releaseOpened() {
-        if let left = leftInInbox { AppFiles.removeFromInbox(left) }
-        leftInInbox = nil
+        if let left = leftCopy { AppFiles.removeCopy(left) }
+        leftCopy = nil
     }
 
     /// Starts an import's sheet, over the screen in front, which keeps it while other sheets cover that
@@ -524,6 +539,8 @@ enum TransferAlert {
     case notAnAddress
     /// A file opened while another import is read or written
     case fileWhileImporting
+    /// A file dropped on the profile list while another import is read or written
+    case dropWhileImporting
     case refused(String)
 }
 

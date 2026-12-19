@@ -4,7 +4,8 @@ import SwiftUI
 /// The first screen: the games open, a tap showing one; the player's games, a tap connecting one; and below them the
 /// games Mudlet's connection dialog offers that the player has no profile for ("More games"), a tap adding and
 /// connecting one, each hidden by a swipe, which Undo takes back, with the hidden ones listed again on demand. Once a
-/// profile named after a listed game is deleted, it says the game stays in the list.
+/// profile named after a listed game is deleted, it says the game stays in the list. A profile's .zip dropped on it is
+/// offered for import (`profileFileDrop`).
 struct ProfileListView: View {
     let engine: AppEngine
     let games: [ListedGame]
@@ -197,6 +198,7 @@ struct ProfileListView: View {
         .aboutScreen(isPresented: $showingAbout, engine: engine)
         .focusedSceneValue(\.openAbout, { showingAbout = true })
         .screenReaderOffer(engine: engine)
+        .profileFileDrop(transfers)
         .sheet(item: $details, onDismiss: connectFromDetails) { game in
             ListedGameDetail(game: game) { connectingFromDetails = game }
         }
