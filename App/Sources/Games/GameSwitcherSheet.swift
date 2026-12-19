@@ -5,11 +5,13 @@ import SwiftUI
 /// with its state, its unread lines and whether it asks for the player, which brings it to the front
 /// (`bringToFront`) or closes it (`close`), after asking while it is connected; then "Open another game"
 /// (`openAnother`), which says why not once `OpenGames.most` are open. Choosing a game or another closes the sheet.
-/// The game screen presents it with `gameSwitcher(isPresented:games:bringToFront:close:openAnother:)` on its title.
+/// RootView presents it with `gameSwitcher(isPresented:games:bringToFront:close:openAnother:refusal:attachmentAnchor:)`
+/// over the game screen, pointing at its title.
 struct GameSwitcherSheet: View {
     let games: OpenGames
     var bringToFront: (String) -> Void
-    var close: (String) -> Void
+    /// Closes the game; false when the engine refused, which the presenter says why
+    var close: (String) -> Bool
     var openAnother: () -> Void
 
     @Environment(\.dismiss) private var dismiss
@@ -87,7 +89,7 @@ struct GameSwitcherSheet: View {
     /// it, and says the game closed over what the new focus reads
     private func closeNow(_ name: String) {
         let names = games.games.map(\.name)
-        close(name)
+        guard close(name) else { return }
         if let after = Self.focusAfterClosing(name, in: names) {
             focus = .game(after)
         } else {
@@ -113,17 +115,21 @@ private enum SwitcherFocus: Hashable {
 }
 
 extension View {
-    /// Shows the game switcher from this view, which is the game screen's title: a popover pointing at it where
-    /// there is room, as on an iPad, and a sheet at compact width, as on a phone
+    /// Shows the game switcher from this view: a popover pointing at `attachmentAnchor` where there is room, as on an
+    /// iPad, and a sheet at compact width, as on a phone. A close the engine refuses says why over the switcher, as
+    /// an alert from this view would wait for it to go.
     func gameSwitcher(
         isPresented: Binding<Bool>,
         games: OpenGames,
         bringToFront: @escaping (String) -> Void,
-        close: @escaping (String) -> Void,
-        openAnother: @escaping () -> Void
+        close: @escaping (String) -> Bool,
+        openAnother: @escaping () -> Void,
+        refusal: Binding<String?>,
+        attachmentAnchor: PopoverAttachmentAnchor = .rect(.bounds)
     ) -> some View {
-        popover(isPresented: isPresented) {
+        popover(isPresented: isPresented, attachmentAnchor: attachmentAnchor) {
             GameSwitcherSheet(games: games, bringToFront: bringToFront, close: close, openAnother: openAnother)
+                .refusalAlert(refusal)
                 // A popover takes its content's ideal size, which a List has none of
                 .frame(idealWidth: 400, idealHeight: 540)
                 .presentationCompactAdaptation(.sheet)

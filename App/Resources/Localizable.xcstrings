@@ -1687,42 +1687,6 @@
         }
       }
     },
-    "gameConnected" : {
-      "comment" : "Under the game's name in the game screen's title while connected",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Connected"
-          }
-        }
-      }
-    },
-    "gameConnecting" : {
-      "comment" : "Under the game's name in the game screen's title while Mudlet connects",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Connecting…"
-          }
-        }
-      }
-    },
-    "gameConnectionError" : {
-      "comment" : "Under the game's name in the game screen's title after connecting failed",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Connection error"
-          }
-        }
-      }
-    },
     "gameDescriptionMore" : {
       "comment" : "Joins what VoiceOver reads for an open game, the first placeholder, and more about it, the second, such as \"12 new lines\"",
       "extractionState" : "manual",
@@ -1743,18 +1707,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Disconnect"
-          }
-        }
-      }
-    },
-    "gameDisconnected" : {
-      "comment" : "Under the game's name in the game screen's title while not connected",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Disconnected"
           }
         }
       }
@@ -2247,6 +2199,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Close the game sheet"
+          }
+        }
+      }
+    },
+    "gamesMenu" : {
+      "comment" : "The menu item, in the game screen's menu and the app's Game menu, that shows the open games, to switch to another, close one or open another",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Games…"
           }
         }
       }

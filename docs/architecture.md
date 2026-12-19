@@ -726,6 +726,48 @@ text is the newest line left as a script deletes lines (`lineUpdated`) or the co
 Android's engine takes it, so a notification posted after a gag does not show the gagged line; one already posted
 keeps its text until its count changes, as on Android.
 
+`AppEngine` keeps one `OpenGames` (`openGames`) from what the engine tells it, and `GameSession` counts each game's
+lines, connection and calls for attention into it. `AppEngine.setFront` brings a game to the front there and in the
+engine (`IEngineControl.setFront`), and a closed front game's successor is given to the engine the same way. The app
+is active for it unless in the background, as `AwayFromScreen` counts an inactive app's lines as seen.
+
+The switcher (`App/Sources/Games`, Android's `docs/multi-profile.md`, "The switcher") switches through RootView's
+`GameNavigation`, in the environment: the way the profile list opens a game, so a switch shows the game beside the list
+in a regular width and in place of the game pushed over it, with no push, in a compact one. The game shown follows
+`OpenGames.front`, whose title the game screen shows: when the game shown closes, RootView shows the engine's new front
+game in the same column, or the list once none is open.
+
+`App/Sources/Games` shows them, as Android's `GameSheet` and `GameTitle` do.
+
+- `GameSwitcherTitle`, the game screen's title, is the front game's name and state, with a chip counting the games and
+  a mark while another waits. VoiceOver reads "Aardwolf, Connected, game 2 of 3, 5 new lines in other games" as a
+  heading, and offers the next and previous games as actions, with no wrap-around. It keeps to the bar's height at
+  the largest text sizes, a long press showing the name whole. A tap shows the switcher. A sideways drag is
+  `GameSwipe`'s: the name follows the finger, the next game's name comes in from the right, or from the left right to
+  left (`GameSides`), and a switch ticks. A key's switch slides the new game's name in from the side a swipe would
+  have, unless Reduce Motion is on.
+- `GameSwitcherSheet`, from the title or Games… in the game screen's menu and the app's Game menu, lists the open
+  games, each with its state in words (MudletCore's `ConnectionState` from its `connection` status, a status it does
+  not know as the engine sent it), its unread lines ("99+" past 99) and a bell for `attention`, which VoiceOver hears
+  in the row's label rather than from the badges; a row brings its game to the front, its close button closes it,
+  asking first while it is connected, and "Open another game" shows the profile list, or says why not at the cap.
+  RootView presents it with `.gameSwitcher` on the game's column, not on the game screen, which a close of the game in
+  front replaces with the next: a popover pointing at the title at regular width and a sheet at compact width
+  (`presentationCompactAdaptation(.sheet)`), saying over itself why the engine refused a close. From the status
+  alone, a game that Mudlet reconnects on its own reads as disconnected between attempts and closes without the
+  question; Android's sheet reads the session's dropped and retrying flags as well, which `OpenGame` does not carry
+  yet.
+- A row closes its game from its close button or its context menu (a right click or a long press), both through the
+  same question while it is connected. Once it closes, VoiceOver hears "Achaea closed" and its focus moves to the next
+  row, else the one before, else "Open another game" (`GameSwitcherSheet.focusAfterClosing`). The badges and the chip
+  are bold numbers in white on the accent in light mode and black on it in dark mode, where the accent is light gold;
+  the chip's mark that another game waits is an asterisk in a red disc, a shape as well as a colour.
+- A hardware keyboard, from the app's Game menu (`GameCommands`, through `GameScreenActions`): Control+Tab the next
+  game and Control+Shift+Tab the previous, none past either end, and Command and a digit the game of that number, as
+  `GameShortcuts` has them. They are in the menu rather than on hidden buttons in the title, which UIKit may not take
+  keys from, and the menu lists each only while it has a game to go to. Games… there has no key: desktop's ⌥⌘C for it
+  is left to the game screen's own keys (`GameShortcuts.desktop`).
+
 ## The input line and the game screen's extras
 
 `Packages/MudletCore/Sources/MudletCore/Input` is what the input line, the movement pad and the game screen's
@@ -855,10 +897,13 @@ only as long as the app runs, and every game is the fake one.
   system's colours. Blinking text pulses, or with Reduce Motion stays still in italics. The up and down arrows of a
   hardware keyboard walk the input history (MudletCore's `HistoryPosition`), newest first, and back to what was being
   typed. The console follows the newest line until the player scrolls back; then a button counts the lines that came
-  since and jumps to the newest (⌘↓). The title holds the game's name with its connection's state under it, read as one
-  heading, kept to the bar's height at the largest text sizes with a long press showing it large. Its menu has Reconnect
-  and Disconnect, and so does the app's Game menu (`GameCommands`), with desktop Mudlet's macOS keys ⌘R and ⌘D
-  (MudletCore's `GameShortcuts`): a key on an item of the toolbar's menu works only while that menu is open.
+  since and jumps to the newest (⌘↓), its fill see-through over the text at rest and opaque while the player is at it,
+  VoiceOver runs or Reduce Transparency is on (`SeeThroughButtonStyle`, MudletCore's `SeeThrough`, Android's
+  `SeeThrough.kt`). The title holds the game's name with its connection's state under it, read as one
+  heading, kept to the bar's height at the largest text sizes with a long press showing it large, and switches games
+  ("Several games at once"). Its menu has Reconnect, Disconnect and Games…, and so does the app's Game menu
+  (`GameCommands`), with desktop Mudlet's macOS keys ⌘R and ⌘D (MudletCore's `GameShortcuts`) and the switcher's: a key
+  on an item of the toolbar's menu works only while that menu is open.
 - The status `connection` (`Connection`) drives the banner under the title (`ConnectionBanner.after`), as on Android:
   a connection that ends without the player's Disconnect shows "Connection to … lost." with Reconnect, a connect that
   ends before it connected says what may be wrong for a player new to these games, and an `error: …` shows the
@@ -956,41 +1001,6 @@ used it here would need a patch writing them `kSecAttrAccessibleAfterFirstUnlock
 
 After a restore no profile has a stored password, as on Android: the game's own prompt asks, and the player types it
 in.
-
-`App/Sources/Games` shows them, as Android's `GameSheet` and `GameTitle` do. `GameSwitcherSheet` lists the open
-games, each with its state in words from its `connection` status, its unread lines ("99+" past 99) and a bell for
-`attention`, which VoiceOver hears in the row's label rather than from the badges; a row brings its game to the front,
-its close button closes it, asking first while it is connected, and "Open another game" says why not at the cap.
-`GameSwitcherTitle` is the front game's name and state, with a chip counting the games and a mark while another waits;
-VoiceOver reads "Aardwolf, Connected, game 2 of 3, 5 new lines in other games" and offers the next and previous games
-as actions, which Ctrl+Tab and Ctrl+Shift+Tab are too, with no wrap-around; those two shortcuts exist only while
-there is a game to go to, so the list a held Command shows never names an empty one. Neither is wired yet: the game
-screen is to show the title and to give the engine `setFront`, `closeProfile` and the profile list that each calls
-for. It presents the switcher with `.gameSwitcher(isPresented:games:bringToFront:close:openAnother:)` on the title
-itself, which makes it a popover pointing at the title at regular width and a sheet at compact width
-(`presentationCompactAdaptation(.sheet)`); the title's `showGames` sets `isPresented`.
-
-`App/Sources/Games` shows them, as Android's `GameSheet` and `GameTitle` do. `GameSwitcherSheet` lists the open games,
-each with its state in words (MudletCore's `ConnectionState` from its `connection` status, a status it does not know as
-the engine sent it), its unread lines ("99+" past 99) and a bell for `attention`, which VoiceOver hears in the row's
-label rather than from the badges; a row brings its game to the front, its close button closes it, asking first while it
-is connected, and "Open another game" says why not at the cap. `GameSwitcherTitle` is the front game's name and state,
-with a chip counting the games and a mark while another waits; VoiceOver reads "Aardwolf, Connected, game 2 of 3, 5 new
-lines in other games" and offers the next and previous games as actions, which Ctrl+Tab and Ctrl+Shift+Tab are too, with
-no wrap-around; those two shortcuts exist only while there is a game to go to, so the list a held Command shows never
-names an empty one. Neither is wired yet: the game screen is to show the title and to give the engine `setFront`,
-`closeProfile` and the profile list that each calls for. It presents the switcher with
-`.gameSwitcher(isPresented:games:bringToFront:close:openAnother:)` on the title itself, which makes it a popover
-pointing at the title at regular width and a sheet at compact width (`presentationCompactAdaptation(.sheet)`); the
-title's `showGames` sets `isPresented`. From the status alone, a game that Mudlet reconnects on its own reads as
-disconnected between attempts and closes without the question; Android's sheet reads the session's dropped and retrying
-flags as well, which `OpenGame` does not carry yet.
-
-A row closes its game from its close button or its context menu (a right click or a long press), both through the
-same question while it is connected. Once it closes, VoiceOver hears "Achaea closed" and its focus moves to the next
-row, else the one before, else "Open another game" (`GameSwitcherSheet.focusAfterClosing`). The badges and the chip
-are bold numbers in white on the accent in light mode and black on it in dark mode, where the accent is light gold;
-the chip's mark that another game waits is an asterisk in a red disc, a shape as well as a colour.
 
 `SettingsCatalogue`, beside them, is the settings screens' pages and rows as data, Android's `settingsCatalogue` in its
 order and without strings: each `SettingsPage` (`forGame`, or the app's own; `sharedByGames` ones are not among "New

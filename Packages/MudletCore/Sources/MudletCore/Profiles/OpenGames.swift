@@ -44,6 +44,9 @@ public final class OpenGames {
     static let textLinesKept = 100
 
     public private(set) var games: [OpenGame] = []
+    /// The games' names in the order opened, which change only as one opens or closes, where `games` changes with each
+    /// line: a view that needs no more than the names reads these, and is not drawn again for every line
+    public private(set) var names: [String] = []
     /// The game the player looks at, the last opened unless they moved since
     public private(set) var front: String?
     /// Whether the app is in front; while it is not, every game's lines are unread, the front one's too
@@ -100,6 +103,7 @@ public final class OpenGames {
             for j in games[i].textLines.indices { games[i].textLines[j].lineId = 0 }
         } else {
             games.append(OpenGame(name: name, state: state))
+            names.append(name)
         }
         if state != .restoring || front == nil {
             moveFront(to: name)
@@ -117,6 +121,7 @@ public final class OpenGames {
     public func closed(_ name: String) -> String? {
         guard let i = index(of: name) else { return nil }
         games.remove(at: i)
+        names.remove(at: i)
         guard front == name else { return nil }
         front = nil
         guard !games.isEmpty else { return nil }

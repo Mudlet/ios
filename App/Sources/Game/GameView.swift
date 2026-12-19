@@ -1,9 +1,9 @@
 import MudletCore
 import SwiftUI
 
-/// The game screen: the title with the connection's state, the banner after a drop, the main console's text in its
-/// colours, which follows the newest line until the player scrolls back, with Jump to newest, and the input line with
-/// its history. VoiceOver says new text as it comes.
+/// The game screen: the title with the connection's state, which switches games, the banner after a drop, the main
+/// console's text in its colours, which follows the newest line until the player scrolls back, with Jump to newest, and
+/// the input line with its history. VoiceOver says new text as it comes.
 struct GameView: View {
     let game: GameSession
     let profile: Profile?
@@ -20,6 +20,9 @@ struct GameView: View {
     @State private var refusal: String?
     @AccessibilityFocusState private var bannerFocused: Bool
     @Environment(\.accessibilityVoiceOverEnabled) private var voiceOver
+    @Environment(AppEngine.self) private var engine
+    @Environment(\.gameNavigation) private var navigation
+    @Environment(\.layoutDirection) private var layoutDirection
 
     var body: some View {
         VStack(spacing: 0) {
@@ -44,7 +47,11 @@ struct GameView: View {
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .principal) {
-                GameTitle(name: game.name, connection: game.connection)
+                GameSwitcherTitle(
+                    games: engine.openGames,
+                    arrivingFromRight: navigation.arrival?.name == game.name ? navigation.arrival?.fromRight : nil,
+                    showGames: navigation.showGames, switchTo: navigation.show, onArrived: navigation.arrived
+                )
             }
             ToolbarItem(placement: .primaryAction) {
                 Menu {
@@ -86,6 +93,15 @@ struct GameView: View {
                         }
                     }
                     .disabled(game.connection == .disconnected)
+                    Section {
+                        Button(action: navigation.showGames) {
+                            Label {
+                                Text(.gamesMenu)
+                            } icon: {
+                                Image(systemName: "square.stack")
+                            }
+                        }
+                    }
                 } label: {
                     Label {
                         Text(.gameMenu)
@@ -115,10 +131,13 @@ struct GameView: View {
         }
         .focusedSceneValue(
             \.gameScreen,
-            GameScreenActions(game: game, profile: profile) {
-                searching = true
-                searchFocusRequests += 1
-            }
+            GameScreenActions(
+                game: game, profile: profile,
+                search: {
+                    searching = true
+                    searchFocusRequests += 1
+                },
+                games: engine.openGames.names, showGames: navigation.showGames, switchTo: { switchTo($0) })
         )
         .sheet(isPresented: $extrasShown) { GameExtrasSheet(game: game) }
         .onDisappear { game.announcer = nil }
@@ -159,6 +178,16 @@ struct GameView: View {
                 cancel: { game.dismissCertificate() })
         }
         .refusalAlert($refusal)
+    }
+
+    /// Brings an open game to the front from the keyboard, its title coming in from the side the swipe would bring it
+    private func switchTo(_ name: String) {
+        let games = engine.openGames.names
+        guard name != game.name, let at = games.firstIndex(of: name), let from = games.firstIndex(of: game.name) else {
+            return
+        }
+        _ = navigation.show(
+            name, GameSides.arrivesFromRight(forward: at > from, rightToLeft: layoutDirection == .rightToLeft))
     }
 
     private var console: some View {
@@ -215,7 +244,7 @@ struct GameView: View {
                             Image(systemName: "arrow.down")
                         }
                     }
-                    .buttonStyle(FilledButtonStyle())
+                    .buttonStyle(SeeThroughButtonStyle())
                     .padding()
                     .keyboardShortcut(.downArrow, modifiers: .command)
                 }
@@ -249,36 +278,6 @@ struct GameView: View {
             // Android's polite live region replaces what it has not read
             ? { text in AccessibilityNotification.Announcement(text).post() }
             : nil
-    }
-}
-
-/// The game screen's title: the game's name, and the connection's state in a few words under it, read as one.
-struct GameTitle: View {
-    let name: String
-    let connection: Connection
-
-    var body: some View {
-        VStack(spacing: 0) {
-            Text(verbatim: name)
-                .font(.headline)
-            state
-                .font(.caption)
-        }
-        // A bar's height is fixed: past this size the two lines would be cut off, so the title stays at it, as
-        // UIKit's bar titles do, and a long press shows it large
-        .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
-        .accessibilityElement(children: .combine)
-        .accessibilityAddTraits(.isHeader)
-        .accessibilityShowsLargeContentViewer()
-    }
-
-    private var state: Text {
-        switch connection {
-        case .connecting: Text(.gameConnecting)
-        case .connected: Text(.gameConnected)
-        case .disconnected: Text(.gameDisconnected)
-        case .error: Text(.gameConnectionError)
-        }
     }
 }
 
