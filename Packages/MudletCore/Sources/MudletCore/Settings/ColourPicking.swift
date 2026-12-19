@@ -22,7 +22,7 @@ public struct Hsb: Sendable, Hashable {
         let sector = Self.floorMod(hue, 360) / 60
         let x = chroma * (1 - abs(sector.truncatingRemainder(dividingBy: 2) - 1))
         let (r, g, b): (Float, Float, Float) =
-            switch Int(sector) {
+            switch Self.int(sector) {
             case 0: (chroma, x, 0)
             case 1: (x, chroma, 0)
             case 2: (0, chroma, x)
@@ -31,7 +31,7 @@ public struct Hsb: Sendable, Hashable {
             default: (chroma, 0, x)
             }
         let m = brightness - chroma
-        func channel(_ c: Float) -> Int { min(max(Int(((c + m) * 255).rounded()), 0), 255) }
+        func channel(_ c: Float) -> Int { min(max(Self.int(((c + m) * 255).rounded()), 0), 255) }
         return channel(r) << 16 | channel(g) << 8 | channel(b)
     }
 
@@ -48,7 +48,16 @@ public struct Hsb: Sendable, Hashable {
     private static func stepped(_ fraction: Float, by: Int) -> Float {
         let scaled = fraction * Float(steps)
         let from = by > 0 ? (scaled + 0.25).rounded(.down) : (scaled - 0.25).rounded(.up)
-        return Float(min(max(Int(from) + by, 0), steps)) / Float(steps)
+        return Float(min(max(int(from + Float(by)), 0), steps)) / Float(steps)
+    }
+
+    // As Kotlin's toInt, 0 for NaN and the nearest Int past either end, where Swift's Int(_:) traps: a drag across a
+    // bar laid out with no width gives NaN or infinity
+    private static func int(_ value: Float) -> Int {
+        if value.isNaN { return 0 }
+        if value >= Float(Int.max) { return .max }
+        if value <= Float(Int.min) { return .min }
+        return Int(value)
     }
 
     private static func floorMod(_ value: Float, _ modulus: Float) -> Float {

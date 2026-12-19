@@ -65,6 +65,17 @@ struct ColourPickingTests {
         #expect(colour.stepBrightness(by: 1).hue == 10, "the hue stays")
     }
 
+    @Test func aValueThatIsNoNumberGivesAColourRatherThanACrash() {
+        // A drag across a bar laid out with no width divides by zero
+        for hue in [Float.infinity, -.infinity, .nan] {
+            #expect((0...0xFFFFFF).contains(Hsb(hue: hue, saturation: 1, brightness: 1).toRgb()), "\(hue)")
+        }
+        #expect((0...0xFFFFFF).contains(Hsb(hue: 10, saturation: .nan, brightness: .nan).toRgb()))
+        #expect((0...0xFFFFFF).contains(Hsb(hue: 10, saturation: 1, brightness: .infinity).toRgb()))
+        #expect(Hsb(hue: 10, saturation: .nan, brightness: 0.5).stepSaturation(by: 1).saturation.isFinite)
+        #expect(Hsb(hue: 10, saturation: 0.5, brightness: .infinity).stepBrightness(by: -1).brightness == 1)
+    }
+
     @Test func mudletsColourIsOfferedFirstUnlessItIsOneOfThePalettes() {
         let palette = [0x000000, 0x800000, 0xFFFFFF]
         #expect(ColourPicking.quickPicks(palette: palette, mudlets: 0x800000) == palette)
