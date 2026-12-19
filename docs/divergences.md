@@ -128,3 +128,12 @@ undocumented `AppleLanguages` default) shows it only after it is quit and opened
 connection, and fights the system's setting, which would then show a choice that is not in effect. Desktop Mudlet
 chooses its language in its preferences, as Android does. The list the row shows is the bundle's localizations, the same
 that the Settings app offers, so the two never disagree.
+
+## A telnet link's host with a joiner Qt takes but RFC 5892 does not
+
+A link's host is read as desktop's `QUrl::toAce` reads it, but for one case of a zero width non-joiner (U+200C): RFC
+5892's CONTEXTJ rule wants a letter that joins to its right after it, with only transparent marks between, and Qt's
+checkContextJRules (qurlidna.cpp) also takes a letter that joins neither way, or a joiner after a virama, there (an
+Arabic beh, a ZWNJ and a hamza). The app refuses such a host, as the RFC and Python's IDNA2008 package do. A joiner is
+invisible, so a host Qt takes and the rule does not reads like another name, which is what the rule is there to stop;
+a registry following IDNA2008 gives out no such name, so no game is at one (`docs/architecture.md`, "Telnet links").

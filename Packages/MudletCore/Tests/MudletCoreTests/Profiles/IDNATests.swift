@@ -58,6 +58,7 @@ struct IDNATests {
 
     @Test func aLabelIsCaseFoldedAsNameprepDoesNotOnlyLowerCased() {
         #expect(IDNA.toASCII("ﬀ.example") == "ff.example")
+        #expect(IDNA.toASCII("a\u{345}.example") == "xn--a-gmb.example", "a ypogegrammeni folds to an iota")
         #expect(IDNA.toASCII("ı.example") == "xn--cfa.example", "a dotless i has no other case to fold to")
     }
 
@@ -85,6 +86,9 @@ struct IDNATests {
         )
         #expect(IDNA.toASCII("\u{628}\u{200C}\u{628}.example") == "xn--ngba799q.example")
         #expect(
+            IDNA.toASCII("\u{A872}\u{200C}\u{A840}.example") == "xn--0ug4674ciea.example",
+            "ZWNJ after a left-joining letter")
+        #expect(
             IDNA.toASCII("\u{628}\u{64B}\u{200C}\u{64B}\u{628}.example") == "xn--ngba8ha8704a.example",
             "transparent marks either side of a ZWNJ"
         )
@@ -95,6 +99,12 @@ struct IDNATests {
         #expect(IDNA.toASCII("\u{627}\u{200C}\u{628}.example") == nil, "ZWNJ after a right-joining letter")
         #expect(IDNA.toASCII("\u{628}\u{200C}.example") == nil, "ZWNJ before nothing")
         #expect(IDNA.toASCII("\u{1820}\u{200C}a.example") == nil, "ZWNJ before a letter that joins neither way")
+        #expect(IDNA.toASCII("\u{628}\u{200C}\u{621}.example") == nil, "nor a hamza, which Qt takes")
+        #expect(IDNA.toASCII("\u{A840}\u{200C}\u{A872}.example") == nil, "ZWNJ before a left-joining letter")
+        #expect(IDNA.toASCII("\u{628}\u{200C}\u{94D}\u{200D}.example") == nil, "a joiner after a ZWNJ, though a virama")
+        #expect(IDNA.toASCII("\u{628}\u{200C}\u{94D}\u{200C}\u{628}.example") == nil)
+        #expect(
+            IDNA.toASCII("\u{915}\u{94D}\u{200D}\u{200D}.example") == nil, "only the first joiner follows the virama")
         #expect(IDNA.toASCII("\u{915}\u{200D}.example") == nil)
         #expect(IDNA.toASCII("\u{200D}\u{915}.example") == nil)
     }

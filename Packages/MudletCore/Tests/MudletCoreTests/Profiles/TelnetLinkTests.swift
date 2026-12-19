@@ -59,6 +59,7 @@ struct TelnetLinkTests {
         #expect(
             try link("telnet://straße.de").host == "xn--strae-oqa.de",
             "as desktop's Qt reads it, not Android's strasse.de")
+        #expect(TelnetLink.parse("telnet://bü\u{200D}cher.example") == nil, "a joiner CONTEXTJ refuses, not dropped")
     }
 
     @Test func anAddressIsTakenForTelnetButNotForTls() throws {

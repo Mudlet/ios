@@ -5,8 +5,8 @@ import Foundation
 /// `QUrl::toAce` does by default (UTS #46 nontransitional): ß and ς are kept, not folded to "ss" and σ, and a zero
 /// width joiner or non-joiner is kept where RFC 5892's CONTEXTJ rules allow it and refused elsewhere, not dropped.
 /// Hand-written because Foundation on Linux, where these tests also run, has no IDNA, and the link's host is all it is
-/// for. Its nameprep (`nameprep`) is RFC 3491's mapping, folding, NFKC and prohibited characters, but not its bidi rule
-/// nor Unicode 3.2's unassigned code points.
+/// for. Its nameprep (`nameprep`) is RFC 3491's mapping, folding, NFKC and prohibited characters, but for those
+/// characters, and not its bidi rule nor Unicode 3.2's unassigned code points.
 enum IDNA {
     static let maxLabel = 63
     static let maxHost = 253
@@ -14,6 +14,7 @@ enum IDNA {
     // RFC 3490 3.1: what separates labels besides the full stop
     private static let dots: Set<Unicode.Scalar> = [".", "\u{3002}", "\u{FF0E}", "\u{FF61}"]
 
+    private static let keptDeviations: Set<Unicode.Scalar> = ["ß", "ς"]
     private static let zwnj: Unicode.Scalar = "\u{200C}"
     private static let zwj: Unicode.Scalar = "\u{200D}"
 
@@ -46,13 +47,13 @@ enum IDNA {
 
     // RFC 3454 table B.2's full case folding, but for ß and final sigma, which UTS #46 nontransitional keeps (and so
     // maps capital sharp s to ß, as it lower-cases). Swift has no case folding mapping, so another character that does
-    // not change when lower-cased but does when folded (long s) folds as its upper case lower-cased does. Unicode 3.2's
-    // unassigned code points, which Java also refuses, are not known here and pass.
+    // not change when lower-cased but does when folded (a combining ypogegrammeni) folds as its upper case lower-cased
+    // does. Unicode 3.2's unassigned code points, which Java also refuses, are not known here and pass.
     private static func caseFolded(_ text: String) -> String {
         var folded = ""
         for scalar in text.unicodeScalars {
             let lower = scalar.properties.lowercaseMapping
-            if scalar == "ß" || scalar == "ς" {
+            if keptDeviations.contains(scalar) {
                 folded.unicodeScalars.append(scalar)
             } else if scalar.properties.changesWhenCaseFolded && lower == String(scalar) {
                 folded += scalar.properties.uppercaseMapping.lowercased()
@@ -76,32 +77,30 @@ enum IDNA {
     }
 
     // RFC 5892 appendix A.1 and A.2: a joiner directly after a virama, or a ZWNJ with a letter that joins to its
-    // left (Joining_Type L or D) before it and one that joins to its right (R or D) after it, transparent ones (T)
-    // between. Qt's checkContextJRules also takes a ZWNJ followed by a letter that joins neither way, which the RFC
-    // does not.
+    // left (Joining_Type L or D) before it and one that joins to its right (R or D) after it, only transparent ones (T)
+    // between. Qt's checkContextJRules also lets a letter that joins neither way, or a joiner after a virama, end a
+    // ZWNJ's wait for its right-hand letter, which the RFC does not (`docs/divergences.md`).
     private static func satisfiesContextJ(_ label: String) -> Bool {
         enum State { case none, afterLeftJoining, afterZWNJ }
         var state = State.none
         var afterVirama = false
         for scalar in label.unicodeScalars {
-            switch scalar {
-            case zwj:
-                guard afterVirama else { return false }
-                state = .none
-            case zwnj:
-                guard afterVirama || state == .afterLeftJoining else { return false }
-                state = afterVirama ? .none : .afterZWNJ
-            default:
-                switch joiningType(scalar) {
-                case .transparent: break
-                case .dual: state = .afterLeftJoining
-                case .left:
-                    guard state != .afterZWNJ else { return false }
-                    state = .afterLeftJoining
-                case .right: state = .none
-                case .nonJoining:
-                    guard state != .afterZWNJ else { return false }
+            if scalar == zwj || scalar == zwnj {
+                guard state != .afterZWNJ else { return false }
+                if afterVirama {
                     state = .none
+                } else if scalar == zwnj && state == .afterLeftJoining {
+                    state = .afterZWNJ
+                } else {
+                    return false
+                }
+            } else {
+                let type = joiningType(scalar)
+                if state == .afterZWNJ && (type == .left || type == .nonJoining) { return false }
+                switch type {
+                case .transparent: break
+                case .dual, .left: state = .afterLeftJoining
+                case .right, .nonJoining: state = .none
                 }
             }
             afterVirama = scalar.properties.canonicalCombiningClass == .virama
@@ -111,8 +110,9 @@ enum IDNA {
 
     private enum JoiningType { case dual, left, right, transparent, nonJoining }
 
-    // Unicode's DerivedJoiningType.txt (Unicode 18): its D, L and R characters listed, T those of general category
-    // Mn, Me or Cf it does not list as another type. Swift has no Joining_Type property.
+    // Unicode's DerivedJoiningType.txt (Unicode 18): its D, L and R characters listed, and its U characters of general
+    // category Mn, Me or Cf; T the rest of those categories, by the Swift runtime's Unicode version, so a mark newer
+    // than it refuses a ZWNJ next to it. Swift has no Joining_Type property.
     private static func joiningType(_ scalar: Unicode.Scalar) -> JoiningType {
         switch scalar.value {
         case 0x0620, 0x0626, 0x0628, 0x062A...0x062E, 0x0633...0x063F, 0x0641...0x0647, 0x0649...0x064A,
