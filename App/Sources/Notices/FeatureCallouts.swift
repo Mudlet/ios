@@ -69,7 +69,7 @@ final class FeatureCallouts {
 }
 
 extension EnvironmentValues {
-    /// Whether callouts wait: while something more urgent shows over the screen, as a launch notice
+    /// Whether callouts wait: while something more urgent shows over the screen, as a launch notice or the tour
     @Entry var calloutsHeld = false
 }
 

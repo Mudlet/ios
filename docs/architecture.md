@@ -1331,10 +1331,22 @@ not one made from the uptime, which stops while the device sleeps.
 Feature callouts (`App/Sources/Notices/FeatureCallouts.swift`) point out a control once the player could use it, under
 desktop Mudlet's rules (`CalloutRules`), kept in `UserDefaults` (`StoredCallouts`): a popover at the control, with
 Got it, that VoiceOver moves to as it appears. A screen marks the control with `.featureCallout(_:wanted:)`;
-callouts wait while `calloutsHeld` is set in the environment, as it is while a launch notice shows. Their UI tests
-show them over a stand-in for the game screen (`NoticesGallery`, `-noticesGallery YES`, in debug builds).
+callouts wait while `calloutsHeld` is set in the environment, as it is while a launch notice or the tour shows. Their
+UI tests show them over a stand-in for the game screen (`NoticesGallery`, `-noticesGallery callout`, in debug builds).
 
 Unlike Android's, whose callout leaves the input line the keyboard and Back, the popover is modal, as SwiftUI's
 popovers are: it takes the keyboard's focus, a tap elsewhere only hides it, and Return is its Got it. That is fine over
 a control the player is not typing at; before a callout points at a control on the game screen, where the input line
 has the keyboard, it becomes an overlay anchored to the control that takes neither focus nor Return.
+
+The game screen's tour (`App/Sources/Notices/GameTour.swift`) is desktop Mudlet's, as Android's `GameTourHost`: a screen
+takes `.gameTour(held:)`, held while something more urgent shows, and marks the controls its steps point at with
+`.tourTarget(_:)`: the console, the input line, the scripts button and the menu with Settings. A screen takes the tour
+over its `NavigationStack`, not inside it, so that it dims and holds the navigation bar too. The marks give their frames
+through the environment (`TourTargets`), not an anchor preference, as no preference reaches past a toolbar item to the
+tour. A card per step sits at
+the other end of the screen from the control, which is lit through the dimmed screen; the screen under it takes neither
+touches nor keys, and VoiceOver reads the card alone, moving to each step's title. It shows once (`GameTourShown`), and
+again after `GameTourShown.takeAgain()`. Only the notices gallery wears it so far, for its UI tests (`-noticesGallery
+tour`): the game screen is to take it and mark its controls, and Help and about to have Take a UI tour call
+`takeAgain()`, as Android's does; until then the last step's pointer to that button names one still to come.

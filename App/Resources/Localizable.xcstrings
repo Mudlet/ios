@@ -20059,6 +20059,222 @@
         }
       }
     },
+    "tourBack" : {
+      "comment" : "A button on the tour that goes back to the previous step",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Back"
+          }
+        }
+      }
+    },
+    "tourConsole" : {
+      "comment" : "The text of the tour's step at the console",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Text from the game appears here. Scroll up to read earlier text."
+          }
+        }
+      }
+    },
+    "tourConsoleTitle" : {
+      "comment" : "The title of the tour's step at the console, where the game's text shows",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The game window"
+          }
+        }
+      }
+    },
+    "tourDone" : {
+      "comment" : "The text of the tour's last step. \"Help and about\" and \"Take a UI tour\" name the screen and its button that show the tour again, as on Android, where the button is (on iOS it is still to come): keep them the same as theirs",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "If you ever want to see this tour again, open Help and about and tap Take a UI tour."
+          }
+        }
+      }
+    },
+    "tourDoneTitle" : {
+      "comment" : "The title of the tour's last step",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "That's it - have fun!"
+          }
+        }
+      }
+    },
+    "tourFinish" : {
+      "comment" : "The button on the tour's last step that closes it, in place of tourNext",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Finish"
+          }
+        }
+      }
+    },
+    "tourInput" : {
+      "comment" : "The text of the tour's step at the input line. \"History\" is the button beside the input line that brings back earlier commands. \"look\" and \"help\" are commands most games understand in English: keep them as they are",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Type game commands here and send them. Not sure what to type? Once you are playing, try “look” to see where you are, or “help” to learn what the game understands. History, beside it, brings back commands you typed before."
+          }
+        }
+      }
+    },
+    "tourInputTitle" : {
+      "comment" : "The title of the tour's step at the input line, where commands are typed",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The input line"
+          }
+        }
+      }
+    },
+    "tourName" : {
+      "comment" : "The game screen's tour, as VoiceOver names it while it shows; desktop Mudlet's tour has the same name",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mudlet interface tour"
+          }
+        }
+      }
+    },
+    "tourNext" : {
+      "comment" : "A button on the tour that goes on to the next step. tourWelcome names it: keep the two the same",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Next"
+          }
+        }
+      }
+    },
+    "tourProgress" : {
+      "comment" : "How far through the tour the player is: the first number is the step shown, the second the number of steps",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Step %1$lld of %2$lld"
+          }
+        }
+      }
+    },
+    "tourScripts" : {
+      "comment" : "The text of the tour's step at the scripts button",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Triggers, aliases, timers and scripts let Mudlet react to the game for you and shorten what you type. You will find them here - start simple, no programming needed."
+          }
+        }
+      }
+    },
+    "tourScriptsTitle" : {
+      "comment" : "The title of the tour's step at the button that opens the scripts (triggers, aliases and the rest)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Automate your game"
+          }
+        }
+      }
+    },
+    "tourSettings" : {
+      "comment" : "The text of the tour's step at the menu button: Settings is an item of that menu",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Text size, colours, the map, accessibility options and much more can be changed in Settings, in this menu."
+          }
+        }
+      }
+    },
+    "tourSettingsTitle" : {
+      "comment" : "The title of the tour's step at the menu button whose menu has Settings",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Make Mudlet yours"
+          }
+        }
+      }
+    },
+    "tourSkip" : {
+      "comment" : "A button on the tour that closes it for good; desktop Mudlet's tour says the same",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Skip tour"
+          }
+        }
+      }
+    },
+    "tourWelcome" : {
+      "comment" : "The text of the tour's first step. \"Next\" is tourNext: keep the two the same",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "New here? This quick tour points out the most important parts of Mudlet - it takes less than a minute. Use Next to move through it."
+          }
+        }
+      }
+    },
+    "tourWelcomeTitle" : {
+      "comment" : "The title of the tour's first step",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Welcome to Mudlet!"
+          }
+        }
+      }
+    },
     "updatesAppStore" : {
       "comment" : "Help and about, in a copy installed from the App Store",
       "extractionState" : "manual",

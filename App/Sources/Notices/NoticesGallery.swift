@@ -2,17 +2,58 @@
     import SwiftUI
 
     /// The notices that need a control of the game screen's to point at, over stand-ins for them, for the UI tests
-    /// (`-noticesGallery YES`) while the game screen is in another branch
+    /// while the game screen is in another branch: `-noticesGallery callout` or `-noticesGallery tour`, the tour held
+    /// with `-tourHeld YES`
     struct NoticesGallery: View {
+        let kind: String
+
         var body: some View {
-            NavigationStack {
-                VStack {
-                    Text(verbatim: "Achaea")
-                        .font(.title2)
-                        .featureCallout(.gameSwitching, wanted: true)
-                    Spacer()
+            switch kind {
+            case "tour":
+                // Over the stack, not inside it, so that the tour dims and holds the navigation bar too
+                NavigationStack { tour }
+                    .gameTour(held: UserDefaults.standard.bool(forKey: "tourHeld"))
+                    .environment(\.tourSpotlightForTests, true)
+            default:
+                NavigationStack { callout }
+            }
+        }
+
+        private var callout: some View {
+            VStack {
+                Text(verbatim: "Achaea")
+                    .font(.title2)
+                    .featureCallout(.gameSwitching, wanted: true)
+                Spacer()
+            }
+            .padding()
+        }
+
+        private var tour: some View {
+            VStack(spacing: 0) {
+                ScrollView {
+                    Text(verbatim: "You stand in a forest clearing.")
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .padding()
                 }
-                .padding()
+                .tourTarget(.console)
+                Text(verbatim: "look")
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding()
+                    .background(.quaternary)
+                    .tourTarget(.inputLine)
+            }
+            .toolbar {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Image(systemName: "curlybraces")
+                        .accessibilityLabel(Text(verbatim: "Scripts"))
+                        .tourTarget(.scripts)
+                }
+                ToolbarItem(placement: .topBarTrailing) {
+                    Image(systemName: "ellipsis.circle")
+                        .accessibilityLabel(Text(verbatim: "More"))
+                        .tourTarget(.settings)
+                }
             }
         }
     }
