@@ -158,7 +158,7 @@ logic is merged and the screen is in a pull request, the line says both.
 | Report a problem, its secrets redacted | `ui/report/ReportProblemScreen.kt` | report merged (`Core/About/ProblemReport.swift`); screen PR #115 |
 | Test build updates | `ui/about/UpdateCheck.kt`, `update/PtbUpdates.kt` | check merged (`Core/About/PtbUpdateCheck.swift`); where updates come from PR #84 |
 | Self-test | `ui/selftest/SelfTestScreen.kt` | logic merged (`Core/About/SelfTest.swift`); screen merged (`App/Sources/Support/SelfTestView.swift`) |
-| Backup and moving to a new phone | `data/MudletBackupAgent.kt` | logic PR #100; the app's part PR #101 |
+| Backup and moving to a new phone | `data/MudletBackupAgent.kt` | PR #100 |
 
 ## Not features
 
