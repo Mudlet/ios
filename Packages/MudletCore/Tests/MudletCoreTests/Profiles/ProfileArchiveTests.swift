@@ -279,18 +279,91 @@ import ZIPFoundation
         try expectRefused(.severalFolders, zip(("A/current/a.xml", "x"), ("B/", "")))
     }
 
+    // A zip's times are the wall clock where it was made, as desktop's unzip and Android's ZipEntry read and write
+    // them, where ZIPFoundation would take them as UTC: off by the time zone, a save from a zip could pass newer ones
+    @Test func aFilesTimeIsTheWallClockWhereTheZipWasMadeEachWay() throws {
+        let newYork = try #require(TimeZone(identifier: "America/New_York"))
+        let saved = Date(timeIntervalSince1970: 1_795_000_000)
+        let offset = TimeInterval(newYork.secondsFromGMT(for: saved))
+        let folder = try profile("Clock")
+        try write(folder, "current/a.xml", "<MudletPackage/>")
+        try FileManager.default.setAttributes(
+            [.modificationDate: saved], ofItemAtPath: folder.appendingPathComponent("current/a.xml").path)
+        let url = root.appendingPathComponent("clock.zip")
+        try ProfileArchive.export(folder, to: url, timeZone: newYork)
+        let entry = try #require(try Archive(url: url, accessMode: .read)["Clock/current/a.xml"])
+        // ZIPFoundation reads the zip's wall clock as UTC
+        #expect(entry.fileAttributes[.modificationDate] as? Date == saved + offset)
+
+        let unpacked = try unpacked(
+            ProfileArchive.unpack(url, into: staging, timeZone: newYork))
+        #expect(try modified(unpacked.appendingPathComponent("current"), "a.xml") == saved)
+    }
+
+    // A zip from a zone whose clocks did not change can hold wall clocks in the hour this zone's skip: they keep their
+    // order, among themselves and with a time after the change
+    @Test func aWallClockInTheHourTheClocksSkipKeepsItsOrder() throws {
+        let newYork = try #require(TimeZone(identifier: "America/New_York"))
+        var utc = Calendar(identifier: .gregorian)
+        utc.timeZone = try #require(TimeZone(identifier: "UTC"))
+        func wall(_ hour: Int, _ minute: Int, _ second: Int = 0) throws -> Date {
+            try #require(
+                utc.date(from: DateComponents(year: 2026, month: 3, day: 8, hour: hour, minute: minute, second: second))
+            )
+        }
+        // A DOS time counts in twos of seconds
+        let times = try [
+            wall(1, 50), wall(1, 59, 58), wall(2, 0), wall(2, 10), wall(2, 30), wall(2, 59, 58), wall(3, 0),
+        ]
+        .map { ProfileArchive.moment($0, newYork) }
+        #expect(times == times.sorted() && Set(times).count == times.count, "\(times)")
+        #expect(times[1] == (try wall(6, 59, 58)), "before the change, as it was")
+        #expect(times[6] == (try wall(7, 0)), "the change, as it was")
+        // Qt's file times and QDir::Time sort by the millisecond, so each DOS time in the gap keeps one of its own
+        let saves = try [wall(2, 0), wall(2, 0, 2)].map { ProfileArchive.moment($0, newYork) }
+        let milliseconds = saves.map { ($0.timeIntervalSince1970 * 1000).rounded(.down) }
+        #expect(milliseconds[0] < milliseconds[1], "\(saves)")
+    }
+
+    @Test func aWallClockInADayAZoneSkippedIsBeforeTheDayAfter() throws {
+        let apia = try #require(TimeZone(identifier: "Pacific/Apia"))
+        var utc = Calendar(identifier: .gregorian)
+        utc.timeZone = try #require(TimeZone(identifier: "UTC"))
+        let skipped = try #require(utc.date(from: DateComponents(year: 2011, month: 12, day: 30, hour: 12)))
+        let next = try #require(utc.date(from: DateComponents(year: 2011, month: 12, day: 31, hour: 1)))
+        #expect(ProfileArchive.moment(skipped, apia) < ProfileArchive.moment(next, apia))
+    }
+
+    // Just after the clocks go forward, the offset at the wall clock read as UTC is still the old one
+    @Test func aTimeJustAfterTheClocksChangeComesBackAsItWas() throws {
+        let newYork = try #require(TimeZone(identifier: "America/New_York"))
+        let saved = Date(timeIntervalSince1970: 1_772_955_000)  // 2026-03-08 07:30 UTC, 03:30 EDT
+        let folder = try profile("Spring")
+        try write(folder, "current/a.xml", "<MudletPackage/>")
+        try FileManager.default.setAttributes(
+            [.modificationDate: saved], ofItemAtPath: folder.appendingPathComponent("current/a.xml").path)
+        let url = root.appendingPathComponent("spring.zip")
+        try ProfileArchive.export(folder, to: url, timeZone: newYork)
+
+        let unpacked = try unpacked(ProfileArchive.unpack(url, into: staging, timeZone: newYork))
+        #expect(try modified(unpacked.appendingPathComponent("current"), "a.xml") == saved)
+    }
+
     // Mudlet loads the newest save and map by their files' times, and a folder zipped by hand lists autosave.xml and
     // autosave.dat after every dated save, so a file's time has to be the zip's, not the order it was written in
     @Test func keepsEachFilesTimeSoTheNewestSaveAndMapStayTheNewest() throws {
         let saved = Date(timeIntervalSince1970: 1_795_000_000)
+        // ZIPFoundation writes these times as UTC's wall clock, so the zip is read as made where that is the time
+        let utc = try #require(TimeZone(identifier: "UTC"))
         let unpacked = try unpacked(
-            unpack(
-                zipDated(
-                    ("Desk/current/2026-11-27#22-00-00.xml", saved),
-                    ("Desk/current/autosave.xml", saved - 7_200),
-                    ("Desk/map/2026-11-27#22-00-00map.dat", saved),
-                    ("Desk/map/autosave.dat", saved - 300),
-                )))
+            ProfileArchive.unpack(
+                file(
+                    zipDated(
+                        ("Desk/current/2026-11-27#22-00-00.xml", saved),
+                        ("Desk/current/autosave.xml", saved - 7_200),
+                        ("Desk/map/2026-11-27#22-00-00map.dat", saved),
+                        ("Desk/map/autosave.dat", saved - 300),
+                    )), into: staging, timeZone: utc))
         func newest(_ folder: String) throws -> String? {
             let url = unpacked.appendingPathComponent(folder)
             return try FileManager.default.contentsOfDirectory(atPath: url.path)
@@ -301,9 +374,9 @@ import ZIPFoundation
         #expect(try modified(unpacked, "current/2026-11-27#22-00-00.xml") == saved)
 
         let again = root.appendingPathComponent("again.zip")
-        try ProfileArchive.export(unpacked, to: again)
+        try ProfileArchive.export(unpacked, to: again, timeZone: utc)
         try FileManager.default.removeItem(at: staging)
-        let roundTrip = try self.unpacked(ProfileArchive.unpack(again, into: staging))
+        let roundTrip = try self.unpacked(ProfileArchive.unpack(again, into: staging, timeZone: utc))
         #expect(try modified(roundTrip, "current/autosave.xml") == saved - 7_200)
     }
 
@@ -363,9 +436,36 @@ import ZIPFoundation
             try FileManager.default.contentsOfDirectory(atPath: profiles.appendingPathComponent("Kept/current").path)
                 == ["old.xml"])
 
+        // A name with a path in it would put the profile outside the profiles folder
+        let outside = #expect(throws: CocoaError.self) {
+            try ProfileArchive.install(first, into: profiles, as: "../Outside")
+        }
+        #expect(outside?.code == .fileWriteInvalidFileName)
+        #expect(!FileManager.default.fileExists(atPath: root.appendingPathComponent("Outside").path))
+
         try ProfileArchive.install(first, into: profiles, as: "Kept Too")
         let installed = profiles.appendingPathComponent("Kept Too/current/new.xml")
         #expect(try String(contentsOf: installed, encoding: .utf8) == "new")
+    }
+
+    @Test func aSlashIsASeparatorWhateverCharacterItIsWrittenBesideAsTheFileSystemSplitsThere() throws {
+        // U+0600 joins the slash after it into one Character, and U+0301 the slash before it: a path read by
+        // Character would see no separator where the file system sees one
+        let prepend = "\u{0600}"
+        let combining = "\u{0301}"
+        try expectRefused(
+            .unsafePath,
+            zip(("P/current/a.xml", "1"), ("P/x\(prepend)/../../\(combining)y\(prepend)/../../\(combining)evil", "bad"))
+        )
+        let checked = try ProfileArchive.check(
+            file(zip(("Q\(prepend)/", ""), ("Q\(prepend)/current/a.xml", "<MudletPackage/>"))))
+        guard case .profile(let contents) = checked else {
+            Issue.record("refused: \(checked)")
+            return
+        }
+        #expect(contents.name == "Q\(prepend)")
+        // What check takes, unpack takes too: a folder whose name starts with a combining mark
+        _ = try unpacked(unpack(zip(("\(combining)P/", ""), ("\(combining)P/current/a.xml", "<MudletPackage/>"))))
     }
 
     private func unpacked(_ result: ProfileArchive.Unpacked) throws -> URL {
