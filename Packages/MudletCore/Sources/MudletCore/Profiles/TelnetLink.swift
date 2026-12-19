@@ -99,38 +99,42 @@ public struct TelnetLink: Sendable, Hashable, CustomStringConvertible {
         case telnets: tls = true
         default: return nil
         }
+        // Scalars, not Characters: "/" or ":" with a combining mark after it is one Character, and would not end its
+        // part, where desktop's QUrl ends it
+        let rest = link.unicodeScalars[schemeEnd.upperBound...]
         // The path, query and fragment mean nothing to a telnet link, and desktop ignores them too
-        let authority = String(link[schemeEnd.upperBound...].prefix { $0 != "/" && $0 != "?" && $0 != "#" })
+        let authority = rest.prefix { $0 != "/" && $0 != "?" && $0 != "#" }
         let at = authority.lastIndex(of: "@")
         var login = ""
         if let at {
-            let userInfo = authority[..<at]
-            guard let decoded = percentDecode(String(userInfo.prefix { $0 != ":" })) else { return nil }
+            guard let decoded = percentDecode(String(Substring(authority[..<at].prefix { $0 != ":" }))) else {
+                return nil
+            }
             login = decoded
         }
         guard login.utf16.count <= maxLogin, !login.unicodeScalars.contains(where: isUnseenInALogin) else { return nil }
-        let hostPort = at.map { String(authority[authority.index(after: $0)...]) } ?? authority
+        let hostPort = at.map { authority[authority.index(after: $0)...] } ?? authority
 
-        let ipv6 = hostPort.hasPrefix("[")
+        let ipv6 = hostPort.first == "["
         let hostText: String
         let portText: String?
         if ipv6 {
             guard let close = hostPort.firstIndex(of: "]") else { return nil }
-            hostText = String(hostPort[hostPort.index(after: hostPort.startIndex)..<close])
+            hostText = String(Substring(hostPort[hostPort.index(after: hostPort.startIndex)..<close]))
             let after = hostPort[hostPort.index(after: close)...]
             if after.isEmpty {
                 portText = nil
-            } else if after.hasPrefix(":") {
-                portText = String(after.dropFirst())
+            } else if after.first == ":" {
+                portText = String(Substring(after.dropFirst()))
             } else {
                 return nil
             }
             guard isIPv6(hostText) else { return nil }
         } else if let colon = hostPort.firstIndex(of: ":") {
-            hostText = String(hostPort[..<colon])
-            portText = String(hostPort[hostPort.index(after: colon)...])
+            hostText = String(Substring(hostPort[..<colon]))
+            portText = String(Substring(hostPort[hostPort.index(after: colon)...]))
         } else {
-            hostText = hostPort
+            hostText = String(Substring(hostPort))
             portText = nil
         }
 
@@ -149,7 +153,10 @@ public struct TelnetLink: Sendable, Hashable, CustomStringConvertible {
         if tls && (ipv6 || isIPv4(host)) {
             return nil
         }
-        return TelnetLink(host: host, port: port, tls: tls, login: login)
+        let parsed = TelnetLink(host: host, port: port, tls: tls, login: login)
+        // A login's escapes take up to nine characters for one: one too long to read back would be lost from the saved
+        // state and the route
+        return parsed.encode().utf16.count <= maxLink ? parsed : nil
     }
 
     // A format character (U+202E, U+200B) shows as nothing, or turns the text round it: the login would differ from

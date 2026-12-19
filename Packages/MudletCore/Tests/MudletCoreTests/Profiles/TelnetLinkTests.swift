@@ -111,6 +111,17 @@ struct TelnetLinkTests {
         #expect(try link("telnet://0x7f.example").host == "0x7f.example", "a name with a part like a number")
     }
 
+    @Test func aDelimiterWithACombiningMarkStillEndsItsPart() throws {
+        // Swift reads "/" or ":" and the mark after it as one Character; desktop's QUrl ends the part at the "/"
+        let past = try link("telnet://good.example/\u{301}@evil.example")
+        #expect(past.host == "good.example")
+        #expect(past.login == "")
+        let password = try link("telnet://hero:\u{301}pw@achaea.com")
+        #expect(password.login == "hero", "the password is dropped")
+        #expect(try link("telnet://achaea.com:23?\u{301}").host == "achaea.com")
+        refused("telnet://achaea.com:\u{301}23")
+    }
+
     @Test func refusesAPortThatIsNoNumberOrOutOfRange() {
         refused("telnet://achaea.com:0")
         refused("telnet://achaea.com:65536")
@@ -169,6 +180,17 @@ struct TelnetLinkTests {
             let l = try link(text)
             #expect(try link(l.encode()) == l, "\(text)")
         }
+    }
+
+    @Test func aLinkTakenEncodesToOneTakenAgain() throws {
+        // Each "€" is three bytes, nine characters escaped
+        for count in [200, 256] {
+            let text = "telnet://" + String(repeating: "€", count: count) + "@achaea.com"
+            if let taken = TelnetLink.parse(text) {
+                #expect(TelnetLink.parse(taken.encode()) == taken, "\(count)")
+            }
+        }
+        #expect(try link("telnet://" + String(repeating: "€", count: 200) + "@achaea.com").login.count == 200)
     }
 
     @Test func findsTheLastUsedProfileAtTheAddressInAnyCaseOrScript() throws {
