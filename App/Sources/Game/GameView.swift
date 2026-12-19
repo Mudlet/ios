@@ -29,6 +29,7 @@ struct GameView: View {
     @State private var mapPlacement = MapPlacement()
     /// Whether the map fits beside the text, as the map's layers measure it (MapFitsBeside)
     @State private var mapFits = false
+    private var mapInFront: Bool { mapPlacement.place(fits: mapFits) == .inFront }
     @AccessibilityFocusState private var bannerFocused: Bool
     @Environment(\.accessibilityVoiceOverEnabled) private var voiceOver
     @Environment(AppEngine.self) private var engine
@@ -60,8 +61,12 @@ struct GameView: View {
             ) {
                 console
                     .overlay {
-                        MovementPadOverText(
-                            game: game, spare: padUnderLine, fits: $padFitsOverText, placed: $padOverText)
+                        // The map in front hides the text and what is over it, so the pad goes under the input
+                        // line, as on Android
+                        if !mapInFront {
+                            MovementPadOverText(
+                                game: game, spare: padUnderLine, fits: $padFitsOverText, placed: $padOverText)
+                        }
                     }
                     .modifier(ConsoleFileDrop(game: game, picking: $filesPicking))
             }
@@ -69,7 +74,8 @@ struct GameView: View {
             .onPreferenceChange(MapFitsBeside.self) { fits in MainActor.assumeIsolated { mapFits = fits } }
             Divider()
             GameInputArea(
-                game: game, onJumpToNewest: atBottom ? nil : { jumpRequests += 1 }, padFitsOverText: padFitsOverText,
+                game: game, onJumpToNewest: atBottom ? nil : { jumpRequests += 1 },
+                padFitsOverText: padFitsOverText && !mapInFront,
                 padHeight: $padUnderLine)
         }
         .navigationTitle(Text(verbatim: game.name))

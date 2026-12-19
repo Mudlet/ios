@@ -187,6 +187,24 @@ final class InputUITests: UITestCase {
     }
 
     @MainActor
+    func testThePadOverTheTextGoesUnderTheLineWhileTheMapIsInFront() throws {
+        try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .phone, "a phone's map in front")
+        let app = openGame()
+        logIn(app)
+        app.swipeDown()
+        let pad = app.otherElements["movementPad"]
+        guard pad.waitForExistence(timeout: 5) else {
+            throw XCTSkip("The pad does not show with a hardware keyboard, which this simulator has attached")
+        }
+        let overText = pad.frame
+        app.navigationBars.buttons["Map"].tap()
+        XCTAssertTrue(app.textFields["Find a room"].waitForExistence(timeout: 5))
+        XCTAssertTrue(pad.isHittable, "the map in front leaves the pad usable")
+        XCTAssertNotEqual(pad.frame, overText, "the pad moved from over the text to under the input line")
+        screenshot(app, named: "movement-pad-under-map")
+    }
+
+    @MainActor
     func testTheRoomExitsPadHasEveryKeyWhileTheMapDoesNotKnowTheRoom() throws {
         let app = openGame()
         logIn(app)
