@@ -76,6 +76,22 @@ final class GameUITests: UITestCase {
         XCTAssertTrue(app.staticTexts["Welcome to Fake MUD!"].exists)
     }
 
+    // A setting Mudlet reads as the game connects, changed while it is connected, waits for the next connection
+    @MainActor
+    func testAGamesSettingChangedWhileConnectedSaysItWaitsForTheNextConnection() throws {
+        let app = openGame()
+        app.navigationBars.buttons["Game"].tap()
+        app.buttons["gameMenuSettings"].tap()
+        let search = app.searchFields["Search settings"]
+        XCTAssertTrue(search.waitForExistence(timeout: 10))
+        search.tap()
+        search.typeText("GMCP")
+        let gmcp = app.switches.matching(NSPredicate(format: "label BEGINSWITH 'GMCP'")).firstMatch
+        XCTAssertTrue(gmcp.waitForExistence(timeout: 5))
+        gmcp.switches.firstMatch.tap()
+        XCTAssertTrue(app.staticTexts["This takes effect the next time you connect."].waitForExistence(timeout: 5))
+    }
+
     @MainActor
     func testOnAnIPadInLandscapeTheMapIsBesideTheTextAndTheButtonPutsItAway() throws {
         try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .pad, "an iPad's map beside the text")

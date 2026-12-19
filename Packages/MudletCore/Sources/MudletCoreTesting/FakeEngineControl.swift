@@ -20,6 +20,8 @@ public final class FakeEngineControl: IEngineControl {
     /// The profiles, by name in any case, that hold more than their connection details, which a delete with
     /// onlyUnused leaves
     public var usedProfiles: Set<String> = []
+    /// The settings each game's engine starts with (its `configValues`), which it takes changes to; none by default
+    public var settings: [String: Variant] = [:]
     public private(set) var startScreenSize = Size.zero
     public private(set) var startMainWindowSize = Size.zero
     public private(set) var startMainWindowDevice = MainWindowDevice()
@@ -98,6 +100,7 @@ public final class FakeEngineControl: IEngineControl {
         }
 
         let engine = FakeEngine(game: game)
+        engine.configValues = settings
         open.append((profile.name, engine))
         passwordsGiven = passwords
         front = profile.name
