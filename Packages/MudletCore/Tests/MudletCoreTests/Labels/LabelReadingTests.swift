@@ -59,6 +59,7 @@ import Testing
         #expect(read(LabelInfo(image: "compass.png"), toolTip: "Compass") == LabelReading(name: "Compass"))
         #expect(read(LabelInfo(movie: "fire.gif"), toolTip: "Fire") == LabelReading(name: "Fire"))
         #expect(read(LabelInfo(image: "bg.png")) == .decoration, "without one, a picture is decoration")
+        #expect(read(LabelInfo(image: "bg.png"), toolTip: "\u{a0}") == .decoration, "nor with one of white space")
         #expect(read(LabelInfo(text: "N", image: "n.png"), toolTip: "North") == LabelReading(name: "N"), "text first")
     }
 
