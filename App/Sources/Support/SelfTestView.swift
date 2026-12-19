@@ -93,11 +93,9 @@
             ScrollViewReader { reader in
                 ScrollView {
                     LazyVStack(alignment: .leading, spacing: 0) {
-                        // The game's text, as it sends it
-                        // Each line by its number, so the rows stay put as the oldest are dropped
-                        let first = selfTest.firstLine
-                        ForEach(first..<(first + selfTest.lines.count), id: \.self) { number in
-                            let line = selfTest.lines[number - first]
+                        // The game's text, each line by its number, so the rows stay put as the oldest are dropped,
+                        // and with its own text, as a lazy row built later must not index lines changed since
+                        ForEach(Array(zip(selfTest.firstLine..., selfTest.lines)), id: \.0) { _, line in
                             // An empty Text takes no height, and the game's blank line is a row
                             Text(verbatim: line.isEmpty ? " " : line)
                         }
