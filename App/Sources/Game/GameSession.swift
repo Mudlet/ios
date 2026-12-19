@@ -308,7 +308,8 @@ final class GameSession: IFrontend {
         guard openGames?.appActive != false,
             let said = ScriptAnnouncement(text, assertive: assertive, game: name, front: openGames?.front)
         else { return }
-        scriptAnnouncer(said.game.map { String(localized: .gameAnnounce($0, said.text)) } ?? said.text, said.assertive)
+        let spoken = said.game.map { String(localized: .gameAnnounce($0, said.text)) } ?? said.text
+        scriptAnnouncer(spoken, said.assertive)
     }
 
     private static func post(_ text: String, assertive: Bool) {
