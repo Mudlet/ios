@@ -4393,6 +4393,18 @@
         }
       }
     },
+    "passwordNotKept" : {
+      "comment" : "In an alert when the device's Keychain, where the app keeps games' passwords, would not save, remove or give back a game's password",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The game's password could not be saved, removed or read in this device's Keychain. Try again, or restart the device if it keeps happening."
+          }
+        }
+      }
+    },
     "pinnedCommand" : {
       "comment" : "What VoiceOver reads for a pinned command's button under the input line; %@ is the command",
       "extractionState" : "manual",
@@ -7334,7 +7346,7 @@
       }
     },
     "settingsAlertOnNewData" : {
-      "comment" : "A switch on a game's Display & text page, desktop Mudlet's \"Notify on new data\": a notification when the game sends new text while the app is in the background",
+      "comment" : "A switch on a game's Display & text page, desktop Mudlet's \"Notify on new data\" : a notification when the game sends new text while the app is in the background",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
@@ -7778,7 +7790,7 @@
       }
     },
     "settingsClearInput" : {
-      "comment" : "A switch on a game's Input page, desktop Mudlet's \"Auto clear the input line after you sent text\": on, the line the player types commands on is emptied after each one is sent",
+      "comment" : "A switch on a game's Input page, desktop Mudlet's \"Auto clear the input line after you sent text\" : on, the line the player types commands on is emptied after each one is sent",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
@@ -7814,7 +7826,7 @@
       }
     },
     "settingsClearMedia" : {
-      "comment" : "A row on a game's Security page, desktop Mudlet's \"Clear stored media\": deletes the sounds and music the game and its scripts downloaded, which Mudlet keeps with the game",
+      "comment" : "A row on a game's Security page, desktop Mudlet's \"Clear stored media\" : deletes the sounds and music the game and its scripts downloaded, which Mudlet keeps with the game",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
@@ -8246,7 +8258,7 @@
       }
     },
     "settingsConsoleBuffer" : {
-      "comment" : "A setting on a game's Display & text page, desktop Mudlet's \"Main display size\": how many lines of the game's text the game keeps",
+      "comment" : "A setting on a game's Display & text page, desktop Mudlet's \"Main display size\" : how many lines of the game's text the game keeps",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
@@ -8282,7 +8294,7 @@
       }
     },
     "settingsConsoleBufferMax" : {
-      "comment" : "A switch under \"Scrollback length\", desktop Mudlet's \"Use maximum lines possible\": on, the game keeps as many lines of its text as this iPhone or iPad has memory for",
+      "comment" : "A switch under \"Scrollback length\", desktop Mudlet's \"Use maximum lines possible\" : on, the game keeps as many lines of its text as this iPhone or iPad has memory for",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
@@ -8882,7 +8894,7 @@
       }
     },
     "settingsExperimental" : {
-      "comment" : "A short label under the name of a setting still being tried out, such as \"Undo the game's own wrapping\": it may join or leave split the odd line it should not, and may change. Also under the script editor's own row for \"Script editor design\", and under the title of the movement pad's list of designs",
+      "comment" : "A short label under the name of a setting still being tried out, such as \"Undo the game's own wrapping\" : it may join or leave split the odd line it should not, and may change. Also under the script editor's own row for \"Script editor design\", and under the title of the movement pad's list of designs",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
@@ -8942,7 +8954,7 @@
       }
     },
     "settingsForApp" : {
-      "comment" : "Under a page's title, opened from \"App · all games\": its settings are the app's, the same for every game",
+      "comment" : "Under a page's title, opened from \"App · all games\" : its settings are the app's, the same for every game",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
@@ -8978,7 +8990,7 @@
       }
     },
     "settingsForNewGames" : {
-      "comment" : "Under a page's title, opened from \"New games\": the settings it changes are what each game the player adds from now on starts with",
+      "comment" : "Under a page's title, opened from \"New games\" : the settings it changes are what each game the player adds from now on starts with",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
@@ -9386,7 +9398,7 @@
       }
     },
     "settingsLogFileName" : {
-      "comment" : "A text field on a game's Logging page, desktop Mudlet's \"Log name:\", shown for \"Named file\": the name of the file every log goes in, without its ending (.txt or .html, shown after the field)",
+      "comment" : "A text field on a game's Logging page, desktop Mudlet's \"Log name:\", shown for \"Named file\" : the name of the file every log goes in, without its ending (.txt or .html, shown after the field)",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
@@ -9494,7 +9506,7 @@
       }
     },
     "settingsLogNameDateAndTime" : {
-      "comment" : "A choice under \"Log format\": a log file for each time logging starts, named by its date and time. Keep the example as it is: it is the name's pattern, a year, month, day, # and the time.",
+      "comment" : "A choice under \"Log format\" : a log file for each time logging starts, named by its date and time. Keep the example as it is: it is the name's pattern, a year, month, day, # and the time.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
@@ -9518,7 +9530,7 @@
       }
     },
     "settingsLogNameDay" : {
-      "comment" : "A choice under \"Log format\": a day's logs gathered in one file, named by the day. Keep the example as it is.",
+      "comment" : "A choice under \"Log format\" : a day's logs gathered in one file, named by the day. Keep the example as it is.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
@@ -9530,7 +9542,7 @@
       }
     },
     "settingsLogNameFormat" : {
-      "comment" : "A choice on a game's Logging page, desktop Mudlet's \"Log format\": how a new log's file is named, which also decides whether logs are gathered in one file",
+      "comment" : "A choice on a game's Logging page, desktop Mudlet's \"Log format\" : how a new log's file is named, which also decides whether logs are gathered in one file",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
@@ -9554,7 +9566,7 @@
       }
     },
     "settingsLogNameMonth" : {
-      "comment" : "A choice under \"Log format\": a month's logs gathered in one file, named by the month. Keep the example as it is.",
+      "comment" : "A choice under \"Log format\" : a month's logs gathered in one file, named by the month. Keep the example as it is.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
@@ -9566,7 +9578,7 @@
       }
     },
     "settingsLogNameNamed" : {
-      "comment" : "A choice under \"Log format\", desktop Mudlet's \"Named file\": every log gathered in one file of the name the player gives under \"Log name\"",
+      "comment" : "A choice under \"Log format\", desktop Mudlet's \"Named file\" : every log gathered in one file of the name the player gives under \"Log name\"",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
@@ -9614,7 +9626,7 @@
       }
     },
     "settingsLogging" : {
-      "comment" : "A page of each game's own settings, desktop Mudlet's \"Log options\": how the logs of the game's text are written and named",
+      "comment" : "A page of each game's own settings, desktop Mudlet's \"Log options\" : how the logs of the game's text are written and named",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
@@ -9722,7 +9734,7 @@
       }
     },
     "settingsMapBorderSize" : {
-      "comment" : "A setting on a game's Map page, desktop Mudlet's \"Border size\": how thick the line around each room is",
+      "comment" : "A setting on a game's Map page, desktop Mudlet's \"Border size\" : how thick the line around each room is",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
@@ -9746,7 +9758,7 @@
       }
     },
     "settingsMapColourBackground" : {
-      "comment" : "A colour on a game's Map page, desktop Mudlet's \"Background color\": behind the rooms",
+      "comment" : "A colour on a game's Map page, desktop Mudlet's \"Background color\" : behind the rooms",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
@@ -9758,7 +9770,7 @@
       }
     },
     "settingsMapColourCollisionBorder" : {
-      "comment" : "A colour on a game's Map page, desktop Mudlet's \"Overlapping rooms border\": the line around rooms drawn on the same spot",
+      "comment" : "A colour on a game's Map page, desktop Mudlet's \"Overlapping rooms border\" : the line around rooms drawn on the same spot",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
@@ -9782,7 +9794,7 @@
       }
     },
     "settingsMapColourLink" : {
-      "comment" : "A colour on a game's Map page, desktop Mudlet's \"Link color\": the lines between rooms",
+      "comment" : "A colour on a game's Map page, desktop Mudlet's \"Link color\" : the lines between rooms",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
@@ -9794,7 +9806,7 @@
       }
     },
     "settingsMapColourLowerLevel" : {
-      "comment" : "A colour on a game's Map page, desktop Mudlet's \"Lower level color\": rooms on the level below",
+      "comment" : "A colour on a game's Map page, desktop Mudlet's \"Lower level color\" : rooms on the level below",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
@@ -9806,7 +9818,7 @@
       }
     },
     "settingsMapColourRoomBorder" : {
-      "comment" : "A colour on a game's Map page, desktop Mudlet's \"Room border color\": the line around each room",
+      "comment" : "A colour on a game's Map page, desktop Mudlet's \"Room border color\" : the line around each room",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
@@ -9818,7 +9830,7 @@
       }
     },
     "settingsMapColourUpperLevel" : {
-      "comment" : "A colour on a game's Map page, desktop Mudlet's \"Upper level color\": rooms on the level above",
+      "comment" : "A colour on a game's Map page, desktop Mudlet's \"Upper level color\" : rooms on the level above",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
@@ -9854,7 +9866,7 @@
       }
     },
     "settingsMapExitSize" : {
-      "comment" : "A setting on a game's Map page, desktop Mudlet's \"Exit size\": how thick the map draws the lines between rooms",
+      "comment" : "A setting on a game's Map page, desktop Mudlet's \"Exit size\" : how thick the map draws the lines between rooms",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
@@ -9878,7 +9890,7 @@
       }
     },
     "settingsMapInCorner" : {
-      "comment" : "A switch on the Appearance page, under \"See-through map and text\": while that is off, the game's map shows small in a corner over the game's text, as long as the game has a map and its scripts show none of their own",
+      "comment" : "A switch on the Appearance page, under \"See-through map and text\" : while that is off, the game's map shows small in a corner over the game's text, as long as the game has a map and its scripts show none of their own",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
@@ -9998,7 +10010,7 @@
       }
     },
     "settingsMapPlayerRoomCustomRing" : {
-      "comment" : "One of the choices under \"Player room marker\", desktop Mudlet's \"Custom ring\": a ring in the two colours below",
+      "comment" : "One of the choices under \"Player room marker\", desktop Mudlet's \"Custom ring\" : a ring in the two colours below",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
@@ -10010,7 +10022,7 @@
       }
     },
     "settingsMapPlayerRoomInnerColour" : {
-      "comment" : "A colour on a game's Map page, desktop Mudlet's \"Inner ring color\": the inside of the custom ring marker",
+      "comment" : "A colour on a game's Map page, desktop Mudlet's \"Inner ring color\" : the inside of the custom ring marker",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
@@ -10022,7 +10034,7 @@
       }
     },
     "settingsMapPlayerRoomInnerDiameter" : {
-      "comment" : "A setting on a game's Map page, desktop Mudlet's \"Inner diameter\": the marker's hole against its outside",
+      "comment" : "A setting on a game's Map page, desktop Mudlet's \"Inner diameter\" : the marker's hole against its outside",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
@@ -10070,7 +10082,7 @@
       }
     },
     "settingsMapPlayerRoomOuterColour" : {
-      "comment" : "A colour on a game's Map page, desktop Mudlet's \"Outer ring color\": the outside of the custom ring marker",
+      "comment" : "A colour on a game's Map page, desktop Mudlet's \"Outer ring color\" : the outside of the custom ring marker",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
@@ -10082,7 +10094,7 @@
       }
     },
     "settingsMapPlayerRoomOuterDiameter" : {
-      "comment" : "A setting on a game's Map page, desktop Mudlet's \"Outer diameter\": the marker's size against its room",
+      "comment" : "A setting on a game's Map page, desktop Mudlet's \"Outer diameter\" : the marker's size against its room",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
@@ -10142,7 +10154,7 @@
       }
     },
     "settingsMapRoomSize" : {
-      "comment" : "A setting on a game's Map page, desktop Mudlet's \"Room size\": how big the map draws each room",
+      "comment" : "A setting on a game's Map page, desktop Mudlet's \"Room size\" : how big the map draws each room",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
@@ -10250,7 +10262,7 @@
       }
     },
     "settingsMovementPadCurrent" : {
-      "comment" : "The first choice of \"Movement pad design\": the pad as it was before Swipe became the default",
+      "comment" : "The first choice of \"Movement pad design\" : the pad as it was before Swipe became the default",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
@@ -10262,7 +10274,7 @@
       }
     },
     "settingsMovementPadCurrentHint" : {
-      "comment" : "Under \"Classic\" of \"Movement pad design\": what that design is like",
+      "comment" : "Under \"Classic\" of \"Movement pad design\" : what that design is like",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
@@ -10298,7 +10310,7 @@
       }
     },
     "settingsMovementPadExits" : {
-      "comment" : "The fourth choice of \"Movement pad design\": only the ways out of the room the player is in, as the game's map has them",
+      "comment" : "The fourth choice of \"Movement pad design\" : only the ways out of the room the player is in, as the game's map has them",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
@@ -10310,7 +10322,7 @@
       }
     },
     "settingsMovementPadExitsHint" : {
-      "comment" : "Under \"Room exits\": what that design is like",
+      "comment" : "Under \"Room exits\" : what that design is like",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
@@ -10346,7 +10358,7 @@
       }
     },
     "settingsMovementPadLeft" : {
-      "comment" : "A choice of \"Movement pad side\": the left edge of the screen, whatever the language's direction",
+      "comment" : "A choice of \"Movement pad side\" : the left edge of the screen, whatever the language's direction",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
@@ -10358,7 +10370,7 @@
       }
     },
     "settingsMovementPadOverText" : {
-      "comment" : "A switch on the Appearance page, under \"Movement pad\": with it on, as it is unless the player turns it off, the movement pad is drawn over the game's text, where the player drags it, and lets the text show through it, rather than taking a band of the screen of its own under the input line",
+      "comment" : "A switch on the Appearance page, under \"Movement pad\" : with it on, as it is unless the player turns it off, the movement pad is drawn over the game's text, where the player drags it, and lets the text show through it, rather than taking a band of the screen of its own under the input line",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
@@ -10394,7 +10406,7 @@
       }
     },
     "settingsMovementPadRight" : {
-      "comment" : "A choice of \"Movement pad side\": the right edge of the screen, whatever the language's direction",
+      "comment" : "A choice of \"Movement pad side\" : the right edge of the screen, whatever the language's direction",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
@@ -10430,7 +10442,7 @@
       }
     },
     "settingsMovementPadSwipe" : {
-      "comment" : "The third choice of \"Movement pad design\": one strip a player swipes across in the direction to walk",
+      "comment" : "The third choice of \"Movement pad design\" : one strip a player swipes across in the direction to walk",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
@@ -10442,7 +10454,7 @@
       }
     },
     "settingsMovementPadSwipeHint" : {
-      "comment" : "Under \"Swipe\": what that design is like",
+      "comment" : "Under \"Swipe\" : what that design is like",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
@@ -10454,7 +10466,7 @@
       }
     },
     "settingsMovementPadThumb" : {
-      "comment" : "The second choice of \"Movement pad design\": a pad for the thumb of the hand that holds the device",
+      "comment" : "The second choice of \"Movement pad design\" : a pad for the thumb of the hand that holds the device",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
@@ -10466,7 +10478,7 @@
       }
     },
     "settingsMovementPadThumbHint" : {
-      "comment" : "Under \"Thumb pad\": what that design is like. \"Fold\" puts it away into one button until tapped again",
+      "comment" : "Under \"Thumb pad\" : what that design is like. \"Fold\" puts it away into one button until tapped again",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
@@ -11030,7 +11042,7 @@
       }
     },
     "settingsServerEncoding" : {
-      "comment" : "A choice on a game's Connection page, desktop Mudlet's \"Server data encoding\": the character encoding the game sends its text in, which the app must read it in",
+      "comment" : "A choice on a game's Connection page, desktop Mudlet's \"Server data encoding\" : the character encoding the game sends its text in, which the app must read it in",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
@@ -11282,7 +11294,7 @@
       }
     },
     "settingsUndoWrapWidth" : {
-      "comment" : "A setting on a game's Display & text page, under \"Undo the game's own wrapping\": the column the game wraps its lines at",
+      "comment" : "A setting on a game's Display & text page, under \"Undo the game's own wrapping\" : the column the game wraps its lines at",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {

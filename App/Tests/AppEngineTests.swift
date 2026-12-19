@@ -28,6 +28,20 @@ struct AppEngineTests {
         #expect(game.hidesInput)
     }
 
+    @Test func aKeychainThatFailsIsSaidOnDeleteAndConnect() throws {
+        let secrets = MemorySecrets()
+        let control = FakeEngineControl(host: nil)
+        let engine = AppEngine(passwords: PasswordStore(items: secrets), control: control)
+        control.host = engine
+        try engine.save(Profile(name: "Fake", host: "fake.example"), password: "secret")
+        secrets.failing = SecretItemsError(status: -25308)
+        #expect(throws: PasswordNotKept.self) { try engine.connect("Fake") }
+        #expect(engine.game("Fake") == nil)
+        #expect(throws: PasswordNotKept.self) { try engine.delete("Fake") }
+        #expect(engine.profiles.isEmpty)
+        #expect(String(describing: PasswordNotKept()) == String(localized: .passwordNotKept))
+    }
+
     @Test func deletingAProfileForgetsItsPasswords() throws {
         let engine = try makeEngine()
         try engine.save(Profile(name: "Fake", host: "fake.example"), password: "secret")

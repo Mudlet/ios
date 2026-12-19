@@ -64,17 +64,24 @@ final class AppEngine: IEngineHost {
     func delete(_ name: String) throws {
         try control.deleteProfile(name, onlyUnused: false)
         CommandSuggestions.forget(name)
-        passwords.forget(name)
-        passwords.forget(name, .proxy)
+        // Both tried, whatever the first gives: a password left behind would be given to the next profile of the name
+        let game = passwords.forget(name)
+        let proxy = passwords.forget(name, .proxy)
         refresh()
+        if !game || !proxy { throw PasswordNotKept() }
     }
 
     /// Opens the profile beside the games open, with its stored passwords, and connects it; returns its game.
     @discardableResult
     func connect(_ name: String) throws -> GameSession? {
-        let stored = ProfilePasswords(
-            game: (try? passwords.password(name)) ?? "",
-            proxy: (try? passwords.password(name, .proxy)) ?? "")
+        // A Keychain that cannot be read is not one with no password: connecting would log in with none, unsaid
+        let stored: ProfilePasswords
+        do {
+            stored = ProfilePasswords(
+                game: try passwords.password(name) ?? "", proxy: try passwords.password(name, .proxy) ?? "")
+        } catch {
+            throw PasswordNotKept()
+        }
         try control.openProfile(name, passwords: stored, connect: true, alongside: true)
         // The engine may tell of the game only later, from its queue, and the open makes it the front all the same
         control.setFront(name)
@@ -130,8 +137,10 @@ final class AppEngine: IEngineHost {
     func speakForScripts(_ text: String) -> Bool { false }
 }
 
-/// The Keychain did not take the password, or let it be removed
-struct PasswordNotKept: Error {}
+/// The Keychain did not take the password, let it be removed, or be read; the alerts show its description
+struct PasswordNotKept: Error, CustomStringConvertible {
+    var description: String { String(localized: .passwordNotKept) }
+}
 
 /// Where what the engine shows with no profile open goes, until the app shows it.
 @MainActor

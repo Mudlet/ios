@@ -308,10 +308,13 @@ struct ProfileListView: View {
     /// Saves a profile of the game's name, so Mudlet treats it as that game, as one made from its dialog, and
     /// connects it.
     private func add(_ game: ListedGame) {
+        var saved = false
         attempt {
             try engine.save(Profile(name: game.name, host: game.host, port: game.port, tls: game.tls), password: nil)
+            saved = true
         }
-        connect(game.name)
+        // A save refused keeps its reason in the alert, not a connect's to a profile that is not there
+        if saved { connect(game.name) }
     }
 
     private func connect(_ name: String) {
