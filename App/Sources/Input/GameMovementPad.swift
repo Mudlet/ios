@@ -125,10 +125,13 @@ struct MovementPadOverText: View {
     @AppStorage(PadSettings.side) private var side = "RIGHT"
     @AppStorage(PadSettings.overTextX) private var storedX = -1.0
     @AppStorage(PadSettings.overTextY) private var storedY = -1.0
+    @AppStorage(PadSettings.design) private var design = MovementPadDesign.swipe.rawValue
     @Environment(\.verticalSizeClass) private var verticalSizeClass
     @Environment(\.accessibilityVoiceOverEnabled) private var voiceOver
     @Environment(\.layoutDirection) private var direction
-    // The size it had when last drawn, kept while it is not, to tell when it fits again
+    @Environment(\.dynamicTypeSize) private var typeSize
+    // The size it had when last drawn, kept while it is not, to tell when it fits again: until its design, the text
+    // size or the console's width changes it
     @State private var padSize = CGSize.zero
     @GestureState private var dragged: PadPlace? = nil
     @GestureState private var touched = false
@@ -174,10 +177,16 @@ struct MovementPadOverText: View {
                         .simultaneousGesture(
                             DragGesture(minimumDistance: 0).updating($touched) { _, held, _ in held = true }
                         )
+                        // Its keys' size is picked for the room inside the margin, where it is to fit
+                        .frame(maxWidth: max(geometry.size.width - 2 * margin, 0), alignment: .topLeading)
                         .offset(x: margin + at.x, y: margin + at.y)
                 }
             }
             .onChange(of: fitting, initial: true) { fits = fitting }
+            // Drawn again to be measured: not on a change of the console's height, which its move under the line makes
+            .onChange(of: design) { if !fitting { padSize = .zero } }
+            .onChange(of: typeSize) { if !fitting { padSize = .zero } }
+            .onChange(of: geometry.size.width) { if !fitting { padSize = .zero } }
             .onChange(
                 of: shown ? PxRect(margin + at.x, margin + at.y, padSize.width, padSize.height) : nil, initial: true
             ) { _, rect in placed = rect }

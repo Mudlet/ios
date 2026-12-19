@@ -56,6 +56,14 @@ struct AppEngineTests {
         #expect(try engine.passwords.password("Fake", .proxy) == nil)
     }
 
+    @Test func deletingAProfileForgetsItsDiagonalDirections() throws {
+        let engine = try makeEngine()
+        try engine.save(Profile(name: "Fake", host: "fake.example"), password: nil)
+        PadSettings.setDiagonals(false, game: "Fake")
+        try engine.delete("Fake")
+        #expect(PadSettings.diagonals("Fake"), "a profile added again by that name starts with them, as a new one does")
+    }
+
     @Test func forgettingAPasswordOnSaveRemovesIt() throws {
         let engine = try makeEngine()
         try engine.save(Profile(name: "Fake", host: "fake.example"), password: "secret")
