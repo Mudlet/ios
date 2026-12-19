@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Runs the tests that `xcodebuild build-for-testing` built into build/DerivedData on one simulator, as CI does:
-#   App/Scripts/ci-test.sh <name> <xcodebuild destination>
+#   App/Scripts/ci-test.sh <name> <xcodebuild destination> [<test identifier>...]
+# With identifiers (MudletUITests/AboutUITests), runs only those tests, as xcodebuild's -only-testing.
 # Writes build/<name>.xcresult and build/<name>.log, the fake game's log to build/<name>-fake-game.log, the screenshots
 # the tests attach to build/screenshots/<name> under the names the tests give them, and, on CI, the counts and failures
 # to the job summary. Needs xcbeautify.
@@ -8,6 +9,12 @@ set -euo pipefail
 
 name=$1
 destination=$2
+shift 2
+# macOS's bash 3.2 takes an empty array for unset under set -u, hence the ${only[@]+...} below
+only=()
+for test in "$@"; do
+  only+=("-only-testing:$test")
+done
 result=build/$name.xcresult
 rm -rf "$result" "build/screenshots/$name"
 mkdir -p "build/screenshots/$name"
@@ -21,7 +28,8 @@ trap 'kill "$(cat "build/$name-fake-game.log.pid")" 2> /dev/null || true' EXIT
 status=0
 # The architecture build-for-testing was given: the engine's simulator slice is x86_64 alone
 xcodebuild test-without-building -project Mudlet.xcodeproj -scheme Mudlet -destination "$destination" \
-  -derivedDataPath build/DerivedData -resultBundlePath "$result" ARCHS=x86_64 ONLY_ACTIVE_ARCH=NO 2>&1 \
+  -derivedDataPath build/DerivedData -resultBundlePath "$result" ${only[@]+"${only[@]}"} \
+  ARCHS=x86_64 ONLY_ACTIVE_ARCH=NO 2>&1 \
   | tee "build/$name.log" | xcbeautify --renderer github-actions || status=$?
 
 if [ -d "$result" ]; then
