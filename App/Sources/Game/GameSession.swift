@@ -303,7 +303,7 @@ final class GameSession: IFrontend {
     func notify(title: String, text: String, expireMs: Int) {}
     func commandLine(_ text: String) { if !hidesInput { commandLineRequest = text } }
     /// A script's announce(), in any game, the one in front or not, while the app is not in the background: Android's
-    /// screen reader is told it wherever the player is in the app
+    /// screen reader is told it wherever the player is in the app. `ScriptAnnouncement` decides its name and priority.
     func announce(_ text: String, assertive: Bool) {
         guard openGames?.appActive != false,
             let said = ScriptAnnouncement(text, assertive: assertive, game: name, front: openGames?.front)
@@ -312,8 +312,9 @@ final class GameSession: IFrontend {
     }
 
     private static func post(_ text: String, assertive: Bool) {
+        // .low waits for what VoiceOver is saying, as Android's polite live region does; .default would cut it off
         var spoken = AttributedString(text)
-        if assertive { spoken.accessibilitySpeechAnnouncementPriority = .high }
+        spoken.accessibilitySpeechAnnouncementPriority = assertive ? .high : .low
         AccessibilityNotification.Announcement(spoken).post()
     }
 

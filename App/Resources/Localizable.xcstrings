@@ -2180,7 +2180,7 @@
       }
     },
     "gameAnnounce" : {
-      "comment" : "What VoiceOver says when a script of a game in the background asks it to say something; %1$@ is the game's (profile's) name, %2$@ what the script asked to be said",
+      "comment" : "What VoiceOver says when a script of a game other than the one on screen asks it to say something; %1$@ is the game's (profile's) name, %2$@ what the script asked to be said",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {

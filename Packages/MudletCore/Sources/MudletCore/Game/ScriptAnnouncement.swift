@@ -1,7 +1,7 @@
 /// What the screen reader is to say of a script's `announce()` (IFrontend.announce), as Android's ProfileSession has
 /// it: one from a game other than the one in front is said with that game's name, so the player knows whose it is,
 /// and never interrupts what the front game is saying.
-public struct ScriptAnnouncement: Sendable, Hashable {
+public struct ScriptAnnouncement: Sendable, Equatable {
     public let text: String
     /// The game to name before the text: set only for one not in front
     public let game: String?

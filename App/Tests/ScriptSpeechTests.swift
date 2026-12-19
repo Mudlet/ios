@@ -151,12 +151,21 @@ struct ScriptSpeechTests {
         #expect(said() == [Said(text: "First: Run!", assertive: false)])
     }
 
-    @Test func nothingIsAnnouncedInTheBackgroundOrForBlankText() throws {
-        let (engine, game) = try connectedGame()
+    @Test func blankTextIsNotAnnounced() throws {
+        let (_, game) = try connectedGame()
         let said = announced(by: game)
         game.announce(" ", assertive: true)
+        #expect(said().isEmpty)
+    }
+
+    @Test func nothingIsAnnouncedInTheBackground() throws {
+        let (engine, game) = try connectedGame()
+        let said = announced(by: game)
         engine.openGames.appActive = false
         game.announce("Run!", assertive: true)
         #expect(said().isEmpty)
+        engine.openGames.appActive = true
+        game.announce("Run!", assertive: true)
+        #expect(said() == [Said(text: "Run!", assertive: true)])
     }
 }
