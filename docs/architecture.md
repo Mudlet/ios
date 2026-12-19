@@ -1023,7 +1023,9 @@ only as long as the app runs, and every game is the fake one.
   "Accept and connect" turns on the game's setting for each error, `sslIgnoreExpired` and `sslIgnoreSelfSigned`
   (`RefusedCertificate.switches`, MudletCore's, Android's keys), and connects again; a certificate with any other error
   gets no such button, only where "Ignore all certificate errors" is, so ignoring every error is never one tap away. A
-  certificate put away unanswered is not asked about again until a later connection is refused, as on Android.
+  certificate put away unanswered is not asked about again until a later connection is refused, as on Android. An answer
+  to the offer the engine refuses puts the offer away, as asked again at once a refusal that does not clear would loop;
+  an "Accept and connect" it refuses leaves its question to be answered again.
 - VoiceOver says the game's new text as it comes (`GameSession.announcer`, set while the game screen shows, VoiceOver
   runs and the app is not in the background), as Android's `Announcer` has TalkBack say it: the lines of a burst are
   said together once the game pauses for 300 ms, and a game that never pauses every 2 s, so one is not cut off by the

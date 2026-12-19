@@ -103,26 +103,45 @@ final class GameSession: IFrontend {
 
     /// The player's answer to the secure port's offer: yes moves the game there and connects securely, no connects
     /// again where it was and asks no more, both as desktop Mudlet does. Throws why the engine did not take it.
+    /// The offer goes whatever the engine says: asked again at once, a refusal that does not clear would loop.
     func answerSecureOffer(_ accept: Bool) throws {
         secureOffered = false
         try engine.answerSecureOffer(accept)
     }
 
-    /// The certificate question put away unanswered: nothing is accepted
-    func dismissCertificate() {
-        dismissedCertificate = refusedCertificate
+    /// "Not now": the question goes, unanswered, till the game's next offer
+    func postponeSecureOffer() {
+        secureOffered = false
+    }
+
+    /// The certificate question put away unanswered: nothing is accepted. Only the certificate shown: one refused since
+    /// is asked about in its turn
+    func dismissCertificate(_ shown: RefusedCertificate) {
+        guard refusedCertificate == shown else { return }
+        dismissedCertificate = shown
         refusedCertificate = nil
     }
 
     /// "Accept and connect": turns on the game's setting for each of the certificate's errors, as its Security settings
     /// would, and connects again. Only for a certificate those settings let through (`RefusedCertificate.switches`).
-    func acceptCertificate(reconnectingTo profile: Profile?) throws {
-        guard let certificate = refusedCertificate else { return }
+    func acceptCertificate(_ shown: RefusedCertificate, reconnectingTo profile: Profile?) throws {
+        // The certificate the player saw: one refused since is asked about in its turn
+        guard let certificate = refusedCertificate, certificate == shown else { return }
         let keys = certificate.switches.map(\.key)
         let values = Dictionary(uniqueKeysWithValues: keys.map { ($0, Variant.bool(true)) })
+        // All or none: a setting taken while another was refused would stay on, unseen, after a Cancel. So the old
+        // values are read first and written back on any refusal; the question stays, to be answered again
+        let old = try engine.settings(keys)
+        do throws(EngineRefusal) {
+            let refused = try engine.setSettings(values)
+            if let reason = refused.values.first { throw EngineRefusal(reason) }
+        } catch {
+            let restored = (try? engine.setSettings(old))?.isEmpty == true
+            // The player is told what may be left on, where it could not be put back
+            guard restored else { throw EngineRefusal(String(localized: .certificateSettingsLeft(error.reason))) }
+            throw error
+        }
         refusedCertificate = nil
-        let refused = try engine.setSettings(values)
-        if let reason = refused.values.first { throw EngineRefusal(reason) }
         reconnect(to: profile)
     }
 

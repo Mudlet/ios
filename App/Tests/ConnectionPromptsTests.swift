@@ -15,8 +15,10 @@ struct ConnectionPromptsTests {
         let certificate = RefusedCertificate(issuedTo: "fake.example", selfSigned: true)
         game.certificateRefused(certificate)
         #expect(game.refusedCertificate == certificate)
-        game.dismissCertificate()
+        game.dismissCertificate(certificate)
         #expect(game.refusedCertificate == nil)
+        // A second put-away, as the sheet's going after Cancel, keeps what the first put away
+        game.dismissCertificate(certificate)
         game.certificateRefused(certificate)
         #expect(game.refusedCertificate == nil)
         game.certificateRefused(nil)
@@ -24,11 +26,25 @@ struct ConnectionPromptsTests {
         #expect(game.refusedCertificate == certificate)
     }
 
-    @Test func answeringTheSecureOfferPutsItAway() {
+    // The fake engine refuses every answer
+    @Test func answeringOrPostponingTheSecureOfferPutsItAway() {
         let game = game()
         game.secureOffer(true)
         #expect(game.secureOffered)
         #expect(throws: EngineRefusal.self) { try game.answerSecureOffer(true) }
         #expect(!game.secureOffered)
+        game.secureOffer(true)
+        game.postponeSecureOffer()
+        #expect(!game.secureOffered)
+    }
+
+    @Test func onlyTheCertificateShownIsPutAway() {
+        let game = game()
+        let first = RefusedCertificate(issuedTo: "fake.example", selfSigned: true)
+        let second = RefusedCertificate(issuedTo: "other.example", expired: true)
+        game.certificateRefused(first)
+        game.certificateRefused(second)
+        game.dismissCertificate(first)
+        #expect(game.refusedCertificate == second)
     }
 }

@@ -79,7 +79,7 @@
                         certificate: RefusedCertificate(
                             issuedTo: "fake.example", issuer: "Fake CA", serial: "01", expired: true,
                             selfSigned: true),
-                        accept: {}, cancel: {}))
+                        accept: { nil }, cancel: {}))
             },
             "selfTest": { context in
                 AnyView(

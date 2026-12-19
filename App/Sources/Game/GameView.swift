@@ -172,6 +172,8 @@ struct GameView: View {
         .onDisappear { game.announcer = nil }
         .alert(
             Text(.secureOfferTitle),
+            // The alert's own closing changes nothing: each button says what it does, "Not now" (Escape too)
+            // putting it away
             isPresented: Binding(get: { game.secureOffered }, set: { _ in })
         ) {
             Button {
@@ -186,6 +188,7 @@ struct GameView: View {
             }
             Button(role: .cancel) {
                 // Answers neither: the game asks again with its next offer
+                game.postponeSecureOffer()
             } label: {
                 Text(.secureOfferLater)
             }
@@ -199,12 +202,13 @@ struct GameView: View {
                 certificate: item.certificate,
                 accept: {
                     do {
-                        try game.acceptCertificate(reconnectingTo: profile)
+                        try game.acceptCertificate(item.certificate, reconnectingTo: profile)
+                        return nil
                     } catch {
-                        refusal = String(describing: error)
+                        return String(describing: error)
                     }
                 },
-                cancel: { game.dismissCertificate() })
+                cancel: { game.dismissCertificate(item.certificate) })
         }
         .refusalAlert($refusal)
     }
@@ -244,7 +248,9 @@ struct GameView: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(.horizontal)
             }
-            .background(Color(colors.background))
+            // Behind the console and out to the screen's sides: the ShapeStyle background would run under the bars too,
+            // which keep the system's colours
+            .background { Color(colors.background).ignoresSafeArea(edges: .horizontal) }
             .defaultScrollAnchor(.bottom)
             .onScrollGeometryChange(for: Bool.self) { geometry in
                 // Text that fits the view is all at the bottom, wherever the offset puts it: on a short console the

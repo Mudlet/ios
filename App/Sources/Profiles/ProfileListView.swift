@@ -244,8 +244,13 @@ struct ProfileListView: View {
                 }
             }
         }
-        .accessibilityAddTraits(profile.name == front ? .isSelected : [])
-        .listRowBackground(profile.name == front ? Color(.systemFill) : nil)
+        .accessibilityAddTraits(isFront(profile.name) ? .isSelected : [])
+        .listRowBackground(isFront(profile.name) ? Color(.systemFill) : nil)
+    }
+
+    /// The engine's names ignore case, as engine.game's lookup does
+    private func isFront(_ name: String) -> Bool {
+        front.map { $0.caseInsensitiveCompare(name) == .orderedSame } ?? false
     }
 
     private func listedRow(_ game: ListedGame) -> some View {

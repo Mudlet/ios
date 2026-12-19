@@ -12,10 +12,15 @@ struct IdentifiedCertificate: Identifiable {
 /// "Ignore all certificate errors" lets through gets no such button, so ignoring every error is never one tap away.
 struct CertificateQuestion: View {
     let certificate: RefusedCertificate
-    let accept: () -> Void
+    /// Accepts it; the engine's refusal, or nil once done
+    let accept: () -> String?
     let cancel: () -> Void
 
     @Environment(\.dismiss) private var dismiss
+    /// Accepted or put away: the sheet's going then is no answer of its own
+    @State private var answered = false
+    /// Shown on the sheet, which stays to be answered again
+    @State private var refusal: String?
 
     private var acceptable: Bool { !certificate.switches.isEmpty }
 
@@ -45,8 +50,11 @@ struct CertificateQuestion: View {
                         if certificate.selfSigned { Text(.certificateTurnsOnSelfSigned) }
                         Text(.certificateRisk)
                         Button {
-                            accept()
-                            dismiss()
+                            refusal = accept()
+                            if refusal == nil {
+                                answered = true
+                                dismiss()
+                            }
                         } label: {
                             Text(.certificateAccept)
                         }
@@ -60,6 +68,7 @@ struct CertificateQuestion: View {
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button {
+                        answered = true
                         cancel()
                         dismiss()
                     } label: {
@@ -68,6 +77,10 @@ struct CertificateQuestion: View {
                 }
             }
         }
-        .onDisappear(perform: cancel)
+        .refusalAlert($refusal)
+        // A swipe down puts it away, as Cancel does
+        .onDisappear {
+            if !answered { cancel() }
+        }
     }
 }
