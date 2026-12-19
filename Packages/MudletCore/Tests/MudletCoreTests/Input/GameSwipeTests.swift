@@ -28,19 +28,21 @@ import Testing
         var swipe = GameSwipe()
         swipe.startDrag()
         swipe.drag(-0.39, canLeft: true, canRight: true)
-        #expect(swipe.direction(fling: 0) == 0)
+        #expect(swipe.direction(fling: 0, canLeft: true, canRight: true) == 0)
         swipe.drag(-0.02, canLeft: true, canRight: true)
-        #expect(swipe.direction(fling: 0) == -1)
+        #expect(swipe.direction(fling: 0, canLeft: true, canRight: true) == -1)
         swipe.drag(0.9, canLeft: true, canRight: true)
-        #expect(swipe.direction(fling: 0) == 1)
+        #expect(swipe.direction(fling: 0, canLeft: true, canRight: true) == 1)
     }
 
     @Test func aFlingSwitchesHoweverShortOnlyTheWayTheGameWasDragged() {
         var swipe = GameSwipe()
         swipe.startDrag()
         swipe.drag(0.05, canLeft: true, canRight: true)
-        #expect(swipe.direction(fling: 1) == 1)
-        #expect(swipe.direction(fling: -1) == 0, "a fling back against the drag springs back")
+        #expect(swipe.direction(fling: 1, canLeft: true, canRight: true) == 1)
+        #expect(
+            swipe.direction(fling: -1, canLeft: true, canRight: true) == 0, "a fling back against the drag springs back"
+        )
     }
 
     @Test func aDragTakesOverFromWhereASlideHadGot() {
@@ -49,5 +51,15 @@ import Testing
         swipe.startDrag()
         swipe.drag(0.2, canLeft: true, canRight: true)
         #expect(abs(swipe.offset - 0.5) < 1e-9)
+    }
+
+    @Test func noFlingOrReleaseSwitchesTowardASideWithNoGame() {
+        var swipe = GameSwipe()
+        swipe.startDrag()
+        swipe.drag(0.5, canLeft: true, canRight: false)
+        #expect(swipe.direction(fling: 1, canLeft: true, canRight: false) == 0)
+        swipe.slid(to: -0.5)
+        #expect(swipe.direction(fling: 0, canLeft: false, canRight: true) == 0)
+        #expect(swipe.direction(fling: 0, canLeft: true, canRight: true) == -1)
     }
 }

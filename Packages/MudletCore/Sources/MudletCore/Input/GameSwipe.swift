@@ -27,12 +27,15 @@ public struct GameSwipe: Sendable {
     }
 
     /// The finger lifted, flinging left (-1), right (1) or not (0): the way the game slides out, -1 left, 1 right, or 0
-    /// to spring back. A fling against the way the game was dragged springs back.
-    public func direction(fling: Int) -> Int {
-        if fling != 0 { return fling == (offset < 0 ? -1 : offset > 0 ? 1 : 0) ? fling : 0 }
-        if offset <= -Self.commit { return -1 }
-        if offset >= Self.commit { return 1 }
-        return 0
+    /// to spring back. A fling against the way the game was dragged springs back, as does one toward no game.
+    public func direction(fling: Int, canLeft: Bool, canRight: Bool) -> Int {
+        var way = 0
+        if fling != 0 {
+            way = fling == (offset < 0 ? -1 : offset > 0 ? 1 : 0) ? fling : 0
+        } else if abs(offset) >= Self.commit {
+            way = offset < 0 ? -1 : 1
+        }
+        return (way < 0 && !canLeft) || (way > 0 && !canRight) ? 0 : way
     }
 
     /// Where a slide's animation has got.
