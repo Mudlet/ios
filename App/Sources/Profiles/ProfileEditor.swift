@@ -4,8 +4,8 @@ import SwiftUI
 /// A profile's editor, as a sheet: a new game's name, its address, port and TLS, the character and password it logs
 /// in with, Reconnect automatically, the proxy, and for a saved game, Open offline and Delete, with Close game while it
 /// is open. A password, the game's or the proxy's, is never shown: a new one replaces the stored one, and its Forget
-/// button removes it; while TLS is off, the game's says it goes unencrypted. The proxy is Mudlet's setting, read and
-/// changed only while the game is loaded, as desktop's profile preferences are.
+/// button removes it; while TLS is off, a line under the game's password says it is sent unencrypted. The proxy is
+/// Mudlet's setting, read and changed only while the game is loaded, as desktop's profile preferences are.
 struct ProfileEditor: View {
     let engine: AppEngine
     /// nil for a new game

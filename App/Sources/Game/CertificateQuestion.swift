@@ -9,8 +9,9 @@ struct IdentifiedCertificate: Identifiable {
 
 /// Why a secure connection was refused: the certificate's names, expiry, serial number and Qt's reasons, in its
 /// English. "Accept and connect" turns on the game's setting for each error and connects again; a certificate only
-/// "Ignore all certificate errors" lets through gets no such button, only "Game settings", which opens the game's
-/// settings at that switch (`RefusedCertificate.settingsRow`), so ignoring every error is never one tap away.
+/// "Ignore all certificate errors" lets through gets no such button, so ignoring every error is never one tap away; one
+/// with an error no narrower switch names gets "Game settings", which opens the game's settings at that switch
+/// (`RefusedCertificate.settingsRow`).
 struct CertificateQuestion: View {
     let certificate: RefusedCertificate
     /// Accepts it; the engine's refusal, or nil once done

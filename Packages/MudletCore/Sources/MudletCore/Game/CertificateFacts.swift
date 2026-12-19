@@ -2,7 +2,8 @@
 
 extension RefusedCertificate {
     /// The game's switches that would let this certificate through, which desktop Mudlet highlights beside its facts:
-    /// none where it has others, as desktop never points at "Ignore all certificate errors".
+    /// none where it has others, as desktop never highlights "Ignore all certificate errors" (`settingsRow` leads
+    /// there).
     public var switches: [Setting<Bool>] {
         if others { return [] }
         return (expired ? [AppSetting.acceptExpiredCertificate] : [])
