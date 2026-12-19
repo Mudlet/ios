@@ -524,6 +524,32 @@ which holds here too. The port keeps Android's behaviour where a player could se
 - They measure text in UTF-16 units, as `ColorRun` does, and compare case as Kotlin does, a unit at a time
   (`KotlinText`), so a search finds and a copy cuts what it does on Android.
 
+### What a line costs
+
+MudletCore parses no ANSI: the engine does, and sends runs (`ColorRun`), which `ConsoleText.spans` turns into what is
+drawn. Measured on Linux (x86_64, Swift 6.1.2, a release build) with `ConsoleTimingTests.fightLine`, 89 UTF-16 units
+in four runs, at 100,000 lines:
+
+- Taking a line in: its `ConsoleLine` 0.35 µs, `ConsoleText.spans` 0.2-0.6 µs, `ConsoleLinks.linkSpans` 0.1 µs, and
+  `ConsoleCells.end` of a row, by graphemes, 2.9 µs. None grows with the scrollback.
+- Memory: about 460 bytes a line on the heap (`/proc/self/statm` over 100,000 lines): the 56-byte `ConsoleLine`, its
+  text's storage and its runs', 48 bytes a `ColorRun`. `ScrollbackBudget.bytesPerLine`, Mudlet's estimate of the
+  engine's line, is 1600; Android's UI keeps 2000 lines in about 0.5-1 MB, 250-500 bytes a line.
+- `LineUpdates.applyLineUpdates` reads back from the newest line and stops once each update's line is found, as a
+  script edits the lines it was just given: 2-4 µs an edit, where reading every line took 16 ms. An update for a line
+  no longer held still reads back to `from`.
+- A search compares units case-folded through a table of all 65,536 (`KotlinText.folded`, 128 KB, made in 4 ms on the
+  first search), so 100,000 lines that do not match take 37-41 ms, about what reading their UTF-16 units takes, where
+  asking Unicode each unit's case took 1.4 s; `matchingLines` 65-80 ms.
+- Dropping the oldest of 100,000 `ConsoleLine`s from the front of a Swift array moves the rest: 0.24 ms a line. A
+  console that keeps its lines in one array drops them in batches, or keeps them in a ring.
+
+`ConsoleTimingTests` time the thread's own CPU, the fastest of five runs taken in turns, and hold the growth: 8 times
+the lines in under 24 times the time; an edit of a new line in under 3 times the time with 8 times the scrollback (13
+before); a search under 60 times reading the lines (170 before the table, 16-21 after, in the debug build the tests
+run in; 2 in a release build). Android's figures, from its `docs/architecture.md`: the engine's CPU 2.65-4.05 µs a
+line, and the UI's read of a line's frame 0.3-0.7 µs and 565 bytes.
+
 ## The game screen's rules
 
 `MudletCore/Game` holds rules of the game's screen that need no engine:

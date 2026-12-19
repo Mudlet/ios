@@ -11,12 +11,12 @@ func threadSeconds() -> Double {
     return Double(now.tv_sec) + Double(now.tv_nsec) / 1e9
 }
 
-/// How many times as long run takes over long as over short: the least of five runs of each, taken in turns, of the
-/// time the thread itself ran, as LabelStyleTests' growth gives it
-func timesAsLong<Input>(_ short: Input, _ long: Input, _ run: (Input) -> Void) -> Double {
-    func seconds(_ input: Input) -> Double {
+/// How many times the thread's own time long takes is short's: the fastest of five runs of each, taken in turns, so
+/// that a busy runner slows neither more than the other
+func growth(_ short: () -> Void, _ long: () -> Void) -> Double {
+    func seconds(_ run: () -> Void) -> Double {
         let start = threadSeconds()
-        run(input)
+        run()
         return threadSeconds() - start
     }
     var fastestShort = Double.infinity
@@ -26,4 +26,9 @@ func timesAsLong<Input>(_ short: Input, _ long: Input, _ run: (Input) -> Void) -
         fastestLong = min(fastestLong, seconds(long))
     }
     return fastestLong / fastestShort
+}
+
+/// How many times as long run takes over long as over short, as growth measures it
+func timesAsLong<Input>(_ short: Input, _ long: Input, _ run: (Input) -> Void) -> Double {
+    growth({ run(short) }, { run(long) })
 }

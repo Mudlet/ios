@@ -5,13 +5,13 @@ public enum ScrollbackSearch {
     /// overlap, and with case ignored.
     public static func matchStarts(_ text: String, query: String) -> [Int] {
         if query.isEmpty { return [] }
-        let units = Array(text.utf16)
-        let wanted = Array(query.utf16)
+        let units = KotlinText.folded(text.utf16)
+        let wanted = KotlinText.folded(query.utf16)
         var starts: [Int] = []
-        var at = KotlinText.indexIgnoringCase(units, of: wanted, from: 0)
+        var at = KotlinText.index(units, of: wanted, from: 0)
         while at >= 0 {
             starts.append(at)
-            at = KotlinText.indexIgnoringCase(units, of: wanted, from: at + 1)
+            at = KotlinText.index(units, of: wanted, from: at + 1)
         }
         return starts
     }
@@ -21,8 +21,8 @@ public enum ScrollbackSearch {
     /// starts at the bottom.
     public static func nextMatchingLine(_ texts: [String], query: String, from: Int, up: Bool) -> Int? {
         if query.isEmpty { return nil }
-        let wanted = Array(query.utf16)
-        func holds(_ i: Int) -> Bool { KotlinText.indexIgnoringCase(Array(texts[i].utf16), of: wanted, from: 0) >= 0 }
+        let wanted = KotlinText.folded(query.utf16)
+        func holds(_ i: Int) -> Bool { KotlinText.index(KotlinText.folded(texts[i].utf16), of: wanted, from: 0) >= 0 }
         if up {
             return stride(from: min(from, texts.count) - 1, through: 0, by: -1).first(where: holds)
         }
