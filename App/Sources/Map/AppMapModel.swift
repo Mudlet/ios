@@ -36,7 +36,12 @@ final class AppMapModel {
         }
     }
     /// Why the engine refused the last request that it refused, until dismissed or another goes through
-    var refusal: String?
+    var refusal: String? {
+        didSet { refusalIsSize = false }
+    }
+    /// Whether the refusal shown is the size's, which a size the engine takes clears, and no other request's
+    @ObservationIgnored private var refusalIsSize = false
+
     /// Counts the walks the engine took, for the confirming tick
     private(set) var walks = 0
 
@@ -85,21 +90,32 @@ final class AppMapModel {
         let wanted = Size(width: Int(size.width.rounded(.down)), height: Int(size.height.rounded(.down)))
         let within = min(max(Double(scale), 1), EngineLimits.maxAppMapScale)
         if let asked, asked.size == wanted, asked.scale == within { return }
-        asked = (wanted, within)
-        run { () throws(EngineRefusal) in try engine.setAppMapSize(wanted.isEmpty ? .zero : wanted, scale: within) }
+        // A refused size is asked for again the next time the view asks, as the engine took none
+        let sent = run(repeating: true) { () throws(EngineRefusal) in
+            try engine.setAppMapSize(wanted.isEmpty ? .zero : wanted, scale: within)
+        }
+        asked = sent ? (wanted, within) : nil
+        if sent, refusalIsSize { refusal = nil }
+        if !sent { refusalIsSize = true }
     }
 
-    /// The map's last size forgotten, as the engine forgets it when its UI goes, so the next ask asks again
+    /// The map's last size forgotten, as the engine forgets it when its UI goes, so the next ask asks again: for the
+    /// game screen to call as the profile's engine comes back, which nothing does yet. A refused size is asked again as
+    /// the view next asks, as it appears or its size changes.
     func forgetSize() {
         asked = nil
     }
 
-    /// Runs a request of the map, keeping why the engine refused it to show. False when refused.
+    /// Runs a request of the map, keeping why the engine refused it to show. False when refused. One that repeats, as a
+    /// drag's moves and the size as the view's changes do, leaves the refusal shown when it goes through having sent
+    /// nothing, as a move held back to send with the next does, so it does not come and go as the moves do; a move
+    /// the engine took clears it.
     @discardableResult
-    func run(_ request: () throws(EngineRefusal) -> Void) -> Bool {
+    func run(repeating: Bool = false, _ request: () throws(EngineRefusal) -> Void) -> Bool {
+        let sentBefore = mover.sent
         do {
             try request()
-            refusal = nil
+            if !repeating || mover.sent != sentBefore { refusal = nil }
             return true
         } catch {
             refusal = error.reason
@@ -119,6 +135,8 @@ final class AppMapModel {
             return
         }
         let point = room.map { MapPoint($0.position.x, $0.position.y) } ?? mover.shift.invert(at)
+        // Why the pointer was refused outlives the room's details coming, which would otherwise clear it unseen
+        var pointerRefusal: String?
         let onFrame =
             room != nil
             || (point.x >= 0 && point.y >= 0 && point.x < Double(frame.size.width)
@@ -128,6 +146,7 @@ final class AppMapModel {
             let event = PointerEvent(kind: kind, position: Point(x: point.x, y: point.y), button: 1, buttons: 1)
             let sent = run { () throws(EngineRefusal) in try engine.appMapPointer(event) }
             if sent && kind == .doubleClick, let room { walked(to: room.name, id: room.id) }
+            if !sent { pointerRefusal = refusal }
         }
         if kind == .press {
             if let room {
@@ -136,6 +155,21 @@ final class AppMapModel {
                 rooms.close()
             }
         }
+        if let pointerRefusal, refusal == nil { refusal = pointerRefusal }
+    }
+
+    /// Sends a drag's, a pinch's or a scroll's moves not yet sent, as it ends
+    func flushMoves() {
+        run(repeating: true) { () throws(EngineRefusal) in try mover.flush() }
+    }
+
+    /// Centres the map on a room the search found and shows it: its details come though the centring is refused, and
+    /// why it was is kept
+    func showFound(_ room: Int) {
+        let centred = run { () throws(EngineRefusal) in try rooms.showRoom(room) }
+        let kept = centred ? nil : refusal
+        run { () throws(EngineRefusal) in try rooms.ask(room) }
+        if let kept, refusal == nil { refusal = kept }
     }
 
     /// Zooms in (in) or out about the map's middle, centre, by a quarter, as the zoom buttons do

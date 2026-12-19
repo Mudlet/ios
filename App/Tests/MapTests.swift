@@ -1,4 +1,5 @@
 import MudletCore
+import MudletCoreTesting
 import SwiftUI
 import Testing
 import UIKit
@@ -42,5 +43,58 @@ struct MapTests {
         let cut = try #require(decoded.cutOut?.cgImage)
         #expect(cut.width == 100 && cut.height == 80)
         #expect(MapPixels.decode(png, cutOut: false).cutOut == nil)
+    }
+
+    @MainActor @Test func aRefusedSizeIsAskedForAgainAndTheSameSizeNot() {
+        let frontend = RecordingFrontend()
+        let engine = FakeEngine(frontend: frontend)
+        let model = AppMapModel(engine: engine)
+        // A fake with no map refuses the size
+        model.ask(size: CGSize(width: 300, height: 200), scale: 2)
+        #expect(model.refusal != nil)
+        engine.map = FakeMapSession()
+        model.ask(size: CGSize(width: 300, height: 200), scale: 2)
+        model.ask(size: CGSize(width: 300, height: 200), scale: 2)
+        let drawn = frontend.events.filter { if case .appMap = $0 { true } else { false } }
+        #expect(drawn.count == 1)
+    }
+
+    @MainActor @Test func aSizeTakenClearsOnlyTheSizesRefusal() {
+        let engine = FakeEngine()
+        let model = AppMapModel(engine: engine)
+        model.ask(size: CGSize(width: 300, height: 200), scale: 2)
+        #expect(model.refusal != nil)
+        engine.map = FakeMapSession()
+        model.ask(size: CGSize(width: 320, height: 200), scale: 2)
+        #expect(model.refusal == nil)
+        model.run { () throws(EngineRefusal) in throw EngineRefusal("busy") }
+        model.ask(size: CGSize(width: 300, height: 200), scale: 2)
+        #expect(model.refusal == "busy")
+        // Nor one of the same words as the size's, once the size's was dismissed
+        engine.map = nil
+        model.ask(size: CGSize(width: 310, height: 200), scale: 2)
+        let reason = model.refusal
+        model.refusal = nil
+        model.run { () throws(EngineRefusal) in throw EngineRefusal(reason ?? "") }
+        engine.map = FakeMapSession()
+        model.ask(size: CGSize(width: 330, height: 200), scale: 2)
+        #expect(model.refusal == reason)
+    }
+
+    @MainActor @Test func aFoundRoomRefusedIsTold() {
+        let engine = FakeEngine()
+        engine.map = FakeMapSession()
+        let model = AppMapModel(engine: engine)
+        model.showFound(999_999)
+        #expect(model.refusal != nil)
+    }
+
+    @MainActor @Test func aMoveHeldBackLeavesTheRefusalShownAndATapGoingThroughClearsIt() {
+        let model = AppMapModel(engine: FakeEngine())
+        model.run(repeating: true) { () throws(EngineRefusal) in throw EngineRefusal("gone") }
+        model.run(repeating: true) {}
+        #expect(model.refusal == "gone")
+        model.run {}
+        #expect(model.refusal == nil)
     }
 }

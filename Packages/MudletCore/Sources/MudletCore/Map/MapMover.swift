@@ -14,6 +14,8 @@ public final class MapMover {
     @ObservationIgnored private let now: () -> TimeInterval
     @ObservationIgnored private var moves = MapMoves()
     @ObservationIgnored private var lastSent = -Double.infinity
+    /// Counts the moves the engine took, so a caller can tell whether a move reached it or waits to be sent
+    @ObservationIgnored public private(set) var sent = 0
 
     /// How the last frame is drawn, moved by what the engine has not drawn yet
     public private(set) var shift = MapShift.none
@@ -54,10 +56,12 @@ public final class MapMover {
         return true
     }
 
-    /// Sends what was moved and not yet sent, as one moveMap; a refusal of it leaves the map as the engine last drew it
-    public func flush() throws(EngineRefusal) {
+    /// Sends what was moved and not yet sent, as one moveMap; a refusal of it leaves the map as the engine last drew it.
+    /// False when there was nothing to send.
+    @discardableResult
+    public func flush() throws(EngineRefusal) -> Bool {
         defer { sync() }
-        guard let move = moves.flush() else { return }
+        guard let move = moves.flush() else { return false }
         lastSent = now()
         do {
             try engine.moveMap(target, pan: Point(x: move.dx, y: move.dy), zoom: move.zoom, about: Point(x: move.about.x, y: move.about.y), seq: move.seq)
@@ -65,6 +69,8 @@ public final class MapMover {
             moves.clear()
             throw error
         }
+        sent += 1
+        return true
     }
 
     /// The map centred on the player, following them again

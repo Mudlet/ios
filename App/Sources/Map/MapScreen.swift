@@ -47,6 +47,7 @@ struct MapScreen: View {
             guard let search else { return }
             AccessibilityNotification.Announcement(String(localized: RoomResults.heading(for: search))).post()
         }
+        // As its reason changes, not at each request refused for it, which held keys and drags send many of
         .onChange(of: model.refusal) { _, refusal in
             guard let refusal else { return }
             var spoken = AttributedString(String(localized: .mapRefused(refusal)))
@@ -145,8 +146,7 @@ private struct RoomResults: View {
             Section {
                 ForEach(search.rooms, id: \.id) { room in
                     Button {
-                        model.run { () throws(EngineRefusal) in try model.rooms.showRoom(room.id) }
-                        model.run { () throws(EngineRefusal) in try model.rooms.ask(room.id) }
+                        model.showFound(room.id)
                     } label: {
                         VStack(alignment: .leading) {
                             Text(marked(room))

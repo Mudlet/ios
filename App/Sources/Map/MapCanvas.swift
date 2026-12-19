@@ -20,6 +20,8 @@ struct MapCanvas: View {
 
     @State private var lastPan = CGSize.zero
     @State private var lastMagnification = 1.0
+    // True while a drag or pinch goes on: it resets on the gesture's end and on its cancelling, which calls no onEnded
+    @GestureState private var moving = false
     // A hardware keyboard's keys reach the map only while it has the focus, which it takes as it shows
     @FocusState private var focused: Bool
 
@@ -52,7 +54,13 @@ struct MapCanvas: View {
             .gesture(moves(fit))
             .simultaneousGesture(taps(fit))
             .modifier(MapAccessibility(model: model, fit: fit))
-            .gesture(MapScroll { dx, dy in pan(dx: dx, dy: dy, fit) })
+            .gesture(
+                MapScroll { dx, dy in
+                    pan(dx: dx, dy: dy, fit)
+                } onEnd: {
+                    model.flushMoves()
+                }
+            )
             .gesture(MapRightClick { location in rightClick(location, fit) })
             .focusable()
             .focused($focused)
@@ -89,6 +97,12 @@ struct MapCanvas: View {
             }
         }
         .sensoryFeedback(.success, trigger: model.walks)
+        .onChange(of: moving) { _, now in
+            guard !now else { return }
+            lastPan = .zero
+            lastMagnification = 1
+            model.flushMoves()
+        }
     }
 
     private func moves(_ fit: MapFit?) -> some Gesture {
@@ -98,29 +112,23 @@ struct MapCanvas: View {
                 let dx = value.translation.width - lastPan.width
                 let dy = value.translation.height - lastPan.height
                 lastPan = value.translation
-                model.run { () throws(EngineRefusal) in
+                model.run(repeating: true) { () throws(EngineRefusal) in
                     try model.mover.move(
                         dx: dx / fit.scale, dy: dy / fit.scale, zoom: 1, about: fit.centre, middle: fit.centre)
                 }
             }
-            .onEnded { _ in
-                lastPan = .zero
-                model.run { () throws(EngineRefusal) in try model.mover.flush() }
-            }
+            .onEnded { _ in lastPan = .zero }
         let pinch = MagnifyGesture()
             .onChanged { value in
                 guard let fit, let about = fit.toMap(value.startLocation.x, value.startLocation.y) else { return }
                 let zoom = value.magnification / lastMagnification
                 lastMagnification = value.magnification
-                model.run { () throws(EngineRefusal) in
+                model.run(repeating: true) { () throws(EngineRefusal) in
                     try model.mover.move(dx: 0, dy: 0, zoom: zoom, about: about, middle: fit.centre)
                 }
             }
-            .onEnded { _ in
-                lastMagnification = 1
-                model.run { () throws(EngineRefusal) in try model.mover.flush() }
-            }
-        return pan.simultaneously(with: pinch)
+            .onEnded { _ in lastMagnification = 1 }
+        return pan.simultaneously(with: pinch).updating($moving) { _, moving, _ in moving = true }
     }
 
     private func taps(_ fit: MapFit?) -> some Gesture {
@@ -131,7 +139,7 @@ struct MapCanvas: View {
 
     private func pan(dx: CGFloat, dy: CGFloat, _ fit: MapFit?) {
         guard let fit, fit.scale > 0 else { return }
-        model.run { () throws(EngineRefusal) in
+        model.run(repeating: true) { () throws(EngineRefusal) in
             try model.mover.move(dx: dx / fit.scale, dy: dy / fit.scale, zoom: 1, about: fit.centre, middle: fit.centre)
         }
     }
@@ -151,11 +159,15 @@ struct MapCanvas: View {
 }
 
 /// A trackpad's two-finger scroll, which SwiftUI's DragGesture never sees, as a pan by the points it moved since the last
-/// call; touches are left to the map's own gestures
+/// call, and its end (onEnd), which sends what the moves have not yet; touches are left to the map's own gestures
 private struct MapScroll: UIGestureRecognizerRepresentable {
     let onPan: (CGFloat, CGFloat) -> Void
+    let onEnd: () -> Void
 
-    init(_ onPan: @escaping (CGFloat, CGFloat) -> Void) { self.onPan = onPan }
+    init(_ onPan: @escaping (CGFloat, CGFloat) -> Void, onEnd: @escaping () -> Void) {
+        self.onPan = onPan
+        self.onEnd = onEnd
+    }
 
     func makeUIGestureRecognizer(context: Context) -> UIPanGestureRecognizer {
         let recognizer = UIPanGestureRecognizer()
@@ -165,10 +177,17 @@ private struct MapScroll: UIGestureRecognizerRepresentable {
     }
 
     func handleUIGestureRecognizerAction(_ recognizer: UIPanGestureRecognizer, context: Context) {
-        guard recognizer.state == .changed || recognizer.state == .ended else { return }
-        let moved = recognizer.translation(in: recognizer.view)
-        recognizer.setTranslation(.zero, in: recognizer.view)
-        onPan(moved.x, moved.y)
+        switch recognizer.state {
+        case .changed, .ended:
+            let moved = recognizer.translation(in: recognizer.view)
+            recognizer.setTranslation(.zero, in: recognizer.view)
+            onPan(moved.x, moved.y)
+            if recognizer.state == .ended { onEnd() }
+        case .cancelled, .failed:
+            onEnd()
+        default:
+            break
+        }
     }
 }
 

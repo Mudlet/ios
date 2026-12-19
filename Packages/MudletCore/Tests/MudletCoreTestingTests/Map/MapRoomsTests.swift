@@ -149,7 +149,11 @@ import Testing
         // Shown moved by all three, the engine having drawn the first
         frame()
         #expect(mover.shift.x == 10)
-        try mover.flush()
+        #expect(mover.sent == 1)
+        #expect(try mover.flush())
+        // Nothing left to send
+        #expect(try !mover.flush())
+        #expect(mover.sent == 2)
         frame()
         #expect(mover.view?.moved == 2)
         #expect(mover.shift == .none)
