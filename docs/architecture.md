@@ -618,8 +618,8 @@ the settings parts of its `ProfileSession` (Android's `docs/architecture.md`, "S
   added in the app (`AppSettings.awaitsDefaults`) is given the app's values that are not Mudlet's own defaults, once,
   then every one is read with `IEngine.settings`. A change goes to the engine and shows what it then holds, or throws
   why not; one Mudlet reads only as the game connects (`AppSetting.readAsItConnects`) sets
-  `settingAwaitsConnection` while connected. `AppSettings.setForEveryGame` changes one for the games to come and each
-  open one.
+  `settingAwaitsConnection` while connected, until the screen has said so or the connection ends.
+  `AppSettings.setForEveryGame` changes one for the games to come and each open one.
 
 ## Appearance
 
