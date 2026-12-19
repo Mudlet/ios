@@ -39,13 +39,17 @@ struct InputLine: View {
         /// The request after a script's line and the focus a label's prompt: link asks for, which can come together:
         /// handled in one place, the line first, so that neither replaces the other's request
         static func taking(line: String?, focus: Bool, current: Request?) -> Request? {
-            if let line { return focus ? .picked(line) : .commandLine(line) }
+            let focused = focus || current?.givesFocus == true
+            if let line { return focused ? .picked(line) : .commandLine(line) }
             guard focus else { return current }
-            switch current {
-            case .commandLine(let line): return .picked(line)
-            // These give the focus already
-            case .picked, .typed: return current
-            case .escape, .focus, nil: return .focus
+            if case .commandLine(let line) = current { return .picked(line) }
+            return current?.givesFocus == true ? current : .focus
+        }
+
+        private var givesFocus: Bool {
+            switch self {
+            case .picked, .typed, .focus: true
+            case .commandLine, .escape: false
             }
         }
     }

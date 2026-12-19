@@ -30,6 +30,12 @@ struct InputRequestTests {
         #expect(
             Request.taking(line: nil, focus: true, current: .typed("n")) == .typed("n"),
             "a request that gives the focus already is kept")
+        #expect(
+            Request.taking(line: nil, focus: true, current: .picked("north")) == .picked("north"),
+            "a request that gives the focus already is kept")
+        #expect(
+            Request.taking(line: "look", focus: false, current: .focus) == .picked("look"),
+            "the line after the focus keeps the focus")
     }
 }
 
