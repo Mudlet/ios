@@ -55,6 +55,8 @@ final class AppMapModel {
     }
     /// Whether the refusal shown is the size's, which a size the engine takes clears, and no other request's
     @ObservationIgnored private var refusalIsSize = false
+    /// Counts the player's own requests (a tap's, a key's, a button's), each of which stops a glide on (MapCanvas)
+    @ObservationIgnored private(set) var requests = 0
 
     /// Counts the walks the engine took, for the confirming tick
     private(set) var walks = 0
@@ -155,6 +157,7 @@ final class AppMapModel {
     /// the engine took clears it.
     @discardableResult
     func run(repeating: Bool = false, _ request: () throws(EngineRefusal) -> Void) -> Bool {
+        if !repeating { requests += 1 }
         let sentBefore = mover.sent
         do {
             try request()

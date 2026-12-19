@@ -127,6 +127,7 @@ struct MapCanvas: View {
             Task { roomDrag = nil }
         }
         .modifier(MapAnnouncements(model: model))
+        .onDisappear { stopGlide() }
     }
 
     private func moves(_ fit: MapFit?) -> some Gesture {
@@ -228,22 +229,31 @@ struct MapCanvas: View {
     }
 
     // The map moved on at velocity, in points a second, slowing as a scroll view's normal deceleration does, until it
-    // is slow enough to stop or is stopped; what it moved is sent as it ends
+    // is slow enough to stop, is stopped, a move is refused or the player asks anything else of the map, a key's or
+    // VoiceOver's move among them; what it moved is sent as it ends
     private func glideOn(_ velocity: CGSize, _ fit: MapFit) async {
         var speed = velocity
         var last = ContinuousClock.now
-        while hypot(speed.width, speed.height) >= Self.stopSpeed, !Task.isCancelled {
-            try? await Task.sleep(for: .milliseconds(16))
+        let requests = model.requests
+        while hypot(speed.width, speed.height) >= Self.stopSpeed {
+            do {
+                try await Task.sleep(for: .milliseconds(16))
+            } catch {
+                // Stopped by a touch, whose own moves send what this one moved
+                return
+            }
+            guard model.requests == requests else { break }
             let now = ContinuousClock.now
             let elapsed = now - last
             last = now
             let ms = Double(elapsed.components.seconds) * 1000 + Double(elapsed.components.attoseconds) / 1e15
             let dx = speed.width * ms / 1000
             let dy = speed.height * ms / 1000
-            model.run(repeating: true) { () throws(EngineRefusal) in
+            let moved = model.run(repeating: true) { () throws(EngineRefusal) in
                 try model.mover.move(
                     dx: dx / fit.scale, dy: dy / fit.scale, zoom: 1, about: fit.centre, middle: fit.centre)
             }
+            guard moved else { return }
             let kept = pow(UIScrollView.DecelerationRate.normal.rawValue, ms)
             speed = CGSize(width: speed.width * kept, height: speed.height * kept)
         }
