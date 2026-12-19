@@ -93,6 +93,9 @@ final class GameSession: IFrontend {
     /// The profile's own map, which this frontend gives its frames, its offered map's download and its map files
     let mapModel: AppMapModel
 
+    /// The map the game offers, downloaded by itself once in the profile's life, with the game screen's notice of it
+    let mapAutoDownload: MapAutoDownloader
+
     /// app is the app's settings, which this game's own fall back on until Mudlet gives them, and which it is given as
     /// it loads if it was added in the app
     init(
@@ -106,6 +109,7 @@ final class GameSession: IFrontend {
         self.notifications = notifications
         settings = ProfileSettings(name: name, engine: engine, app: app)
         mapModel = AppMapModel(engine: engine, profile: name)
+        mapAutoDownload = MapAutoDownloader(profile: name, engine: engine, download: mapModel.download)
         playerExits = PlayerExits(
             roomInfo: { [engine] (room: Int) throws(EngineRefusal) -> RoomDetails in try engine.roomInfo(room) },
             onChange: { [weak self] in self?.roomExits = $0 })
@@ -390,7 +394,10 @@ final class GameSession: IFrontend {
         mapModel.onFrame(frame)
         playerExits?.onFrame(.app, view: frame?.view)
     }
-    func mapDownload(_ download: MapDownload) { mapModel.download.onMapDownload(download) }
+    func mapDownload(_ download: MapDownload) {
+        mapModel.download.onMapDownload(download)
+        mapAutoDownload.onMapDownload(download)
+    }
     func mapFile(_ file: MapFile) { mapModel.files.onMapFile(file) }
     func sounds(_ sounds: Sounds) { self.sounds = sounds }
     func packagesChanged() {}

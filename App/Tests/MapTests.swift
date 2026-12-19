@@ -199,3 +199,26 @@ struct MapTests {
         #expect(session.walks == [2])
     }
 }
+
+/// The profile's session gives the map the game offers to its downloader, which downloads it through the map's own bar
+@MainActor
+struct MapAutoDownloadSessionTests {
+    @Test func aProfileWithNoMapDownloadsTheOfferedOneThroughTheMapsBar() async throws {
+        let profile = "MapAutoDownloadSessionTests-\(UUID().uuidString)"
+        let store = MapAutoDownloadStore()
+        defer { store.forget(profile: profile) }
+        let engine = FakeEngine()
+        let game = GameSession(name: profile, engine: engine, app: AppSettings(store: MemorySettingsStore()))
+        engine.frontend = game
+        engine.map = FakeMapSession(map: FakeMap())
+        engine.map?.offer(host: "maps.example.org")
+        // Asked after the engine's call has returned, on the main actor
+        for _ in 0..<100 where game.mapAutoDownload.notice == nil { await Task.yield() }
+        #expect(game.mapAutoDownload.notice?.host == "maps.example.org")
+        #expect(game.mapModel.download.running, "the player's own button waits on it: one bar for both")
+        #expect(!game.mapModel.download.canDownload)
+        #expect(store.decided(profile: profile))
+        engine.map?.endDownload(loaded: nil, error: "no route to host")
+        #expect(game.mapAutoDownload.notice?.ending == .failed(reason: "no route to host"))
+    }
+}

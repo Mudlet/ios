@@ -70,6 +70,13 @@ struct GameView: View {
                         }
                     }
                     .modifier(ConsoleFileDrop(game: game, picking: $filesPicking))
+                    // The map in front and the map beside show the download in their own bar. At the top, where
+                    // Android's is at the bottom: the pad over the text and the jump to the newest line are there
+                    .overlay(alignment: .top) {
+                        if mapPlacement.place(fits: mapFits) == .none {
+                            MapAutoDownloadNotice(auto: game.mapAutoDownload, model: game.mapModel)
+                        }
+                    }
             }
             // The action is not isolated to the main actor in the SDK, though SwiftUI calls it there
             .onPreferenceChange(MapFitsBeside.self) { fits in MainActor.assumeIsolated { mapFits = fits } }

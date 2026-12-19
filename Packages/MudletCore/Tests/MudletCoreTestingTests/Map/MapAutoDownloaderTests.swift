@@ -54,6 +54,41 @@ import Testing
         #expect(frontend.events.contains { if case .mapDownload(let d) = $0 { d.state == .loaded } else { false } })
     }
 
+    @Test func dismissingTheNoticeTakesHowItEndedFromTheMapsBarToo() {
+        let auto = downloader()
+        session.offer(host: "maps.example.org")
+        laterBlocks.run()
+        session.endDownload(loaded: nil, error: "no route to host")
+        #expect(state.ended != nil)
+        auto.dismiss()
+        #expect(auto.notice == nil)
+        #expect(state.ended == nil, "the map does not show again what the player dismissed")
+    }
+
+    @Test func dismissingTheNoticeWhileItRunsLeavesTheDownloadRunning() {
+        let auto = downloader()
+        session.offer(host: "maps.example.org")
+        laterBlocks.run()
+        auto.dismiss()
+        #expect(auto.notice == nil)
+        #expect(state.running)
+        session.endDownload(loaded: .demo)
+        #expect(auto.notice == nil, "a dismissed notice does not come back as the download ends")
+        #expect(state.ended?.ending == .loaded(host: "maps.example.org"), "the map's bar still tells how it ended")
+    }
+
+    @Test func onlyALoadGoesByItself() {
+        let auto = downloader()
+        session.offer(host: "maps.example.org")
+        laterBlocks.run()
+        #expect(auto.notice?.goesByItself == false)
+        session.endDownload(loaded: .demo)
+        #expect(auto.notice?.goesByItself == true)
+        for ending in [MapDownloadState.Ending.cancelled, .failed(reason: "no route to host")] {
+            #expect(!MapAutoDownloader.Notice(host: "maps.example.org", ending: ending).goesByItself)
+        }
+    }
+
     @Test func aMapWithRoomsIsKeptAndDecides() {
         session.map = .demo
         let auto = downloader()

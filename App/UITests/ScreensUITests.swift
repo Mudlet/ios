@@ -44,6 +44,11 @@ final class ScreensUITests: UITestCase {
     }
 
     @MainActor
+    func testTheMapDownloadedByItself() throws {
+        try checkScreen(uiTestScreen: "mapAutoDownload", ready: "No map yet")
+    }
+
+    @MainActor
     func testTheScriptLibrary() throws {
         try checkScreen(uiTestScreen: "scripts", ready: "Scripts")
     }

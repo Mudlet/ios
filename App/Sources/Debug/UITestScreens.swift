@@ -30,6 +30,17 @@
             "newProfile": { AnyView(ProfileEditor(engine: $0.engine, profile: nil)) },
             "changelog": { _ in AnyView(NavigationStack { ChangelogView() }) },
             "listedGame": { _ in AnyView(ListedGameDetail(game: ListedGames.load()[0])) },
+            "mapAutoDownload": {
+                // A profile with no map, whose game offers one: it downloads it by itself, the notice over the text.
+                // Once: the closure runs again as the host's view does
+                if let fake = $0.game.engine as? FakeEngine, fake.map == nil {
+                    fake.map = FakeMapSession(map: FakeMap())
+                    fake.map?.offer(host: "maps.example.org")
+                }
+                return AnyView(
+                    NavigationStack { GameView(game: $0.game, profile: $0.engine.profiles.first) }.environment(
+                        $0.engine))
+            },
             "map": {
                 AnyView(NavigationStack { MapScreen(model: $0.game.mapModel, takesFocus: true) })
             },

@@ -4129,6 +4129,18 @@
         }
       }
     },
+    "mapAutoDownloadRunning" : {
+      "comment" : "Over the game's text while the map is put away: the map the game offers, which the profile has not decided on, being downloaded by itself; the argument is the host",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No map yet: downloading the map the game offers from %@…"
+          }
+        }
+      }
+    },
     "mapControlsHide" : {
       "comment" : "The small button over a small map's corner, once its controls show, that hides them again",
       "extractionState" : "manual",

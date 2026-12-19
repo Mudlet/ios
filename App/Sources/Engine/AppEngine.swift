@@ -84,8 +84,9 @@ final class AppEngine: IEngineHost {
         (try? passwords.has(name, kind)) == true
     }
 
-    /// Deletes the profile and forgets its passwords, command suggestions, pinned commands and the pad's diagonal
-    /// directions, so a profile added again by that name starts as a new one does.
+    /// Deletes the profile and forgets its passwords, command suggestions, pinned commands, the pad's diagonal
+    /// directions and whether its offered map was decided, so a profile added again by that name starts as a new one
+    /// does.
     func delete(_ name: String) throws {
         // The passwords first: one left behind would be given to the next profile of the name, so the profile stays
         // till they go. Read first, to be put back if a forget or the engine's delete fails
@@ -116,6 +117,7 @@ final class AppEngine: IEngineHost {
         settings.setAwaitsDefaults(name, false)
         CommandSuggestions.forget(name)
         PadSettings.setDiagonals(true, game: name)
+        MapAutoDownloadStore().forget(profile: name)
         refresh()
     }
 
