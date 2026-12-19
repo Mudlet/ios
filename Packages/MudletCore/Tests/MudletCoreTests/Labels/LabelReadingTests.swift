@@ -51,7 +51,7 @@ import Testing
         #expect(read(LabelInfo(text: " ", liveRegion: "polite")) != .decoration, "its next text is heard")
         #expect(
             read(LabelInfo(text: #"<a href="send:look">&nbsp;</a>"#))
-                == LabelReading(name: "send:look", links: [RichText.Link("\u{a0}", "send:look")]),
+                == LabelReading(name: "send:look", links: [RichText.Link("", "send:look")]),
             "a link stays, to be followed")
     }
 
