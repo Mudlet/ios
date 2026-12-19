@@ -58,8 +58,7 @@ struct RootView: View {
             // switcher with it; the top's middle is where the title is
             .gameSwitcher(
                 isPresented: $showingGames, games: engine.openGames, stateOf: engine.connectionState(of:),
-                bringToFront: { if show($0, fromRight: nil) { FeatureCallouts.shared.dismiss(.gameSwitching) } },
-                close: { close($0) }, openAnother: { showProfiles() },
+                bringToFront: { _ = show($0, fromRight: nil) }, close: { close($0) }, openAnother: { showProfiles() },
                 refusal: $closeRefusal, attachmentAnchor: .point(.top))
         }
         .navigationSplitViewStyle(.prominentDetail)
@@ -68,12 +67,7 @@ struct RootView: View {
         .environment(
             \.gameNavigation,
             GameNavigation(
-                show: { show($0, fromRight: $1) }, showProfiles: { showProfiles() },
-                // From the title, the game menu or the menu bar alike: the switcher is what the callout points out
-                showGames: {
-                    FeatureCallouts.shared.dismiss(.gameSwitching)
-                    showingGames = true
-                },
+                show: { show($0, fromRight: $1) }, showProfiles: { showProfiles() }, showGames: { showingGames = true },
                 arrival: arrival,
                 arrived: { arrival = nil })
         )
