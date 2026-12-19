@@ -162,6 +162,53 @@ Qt for iOS 6.12.0 decides four things:
 - FFmpeg, which the sound plays through as on Android, is Qt's own build of it, as five dynamic frameworks the app
   embeds: everything else the engine links is static.
 
+### Relinking with your own Qt
+
+Qt is under the LGPL-3.0, and the engine links it statically: `scripts/merge-engine-lib.py` merges Qt's static
+libraries for iOS and its plugins into `libMudletEngine.a`, with libmudlet, its dependencies and the bridge, and that is
+the library inside `MudletEngineCore.xcframework` the app links. Only Qt's FFmpeg is linked dynamically, as the five
+FFmpeg XCFrameworks beside it.
+
+To run the app with another Qt, a modified one among them, rebuild the engine against it and build the app again. Every
+source that goes into it is public:
+
+- This repository (the app, `Engine/` and the scripts) at the commit the app you have was built from: a release's
+  tag, once releases are tagged (`docs/release.md`, "TestFlight"), or for an IPA from CI ("Sideload") the commit of
+  the run that built it. Its patches in `scripts/mudlet-patches/` are applied to Mudlet as it builds.
+- Mudlet's, at the commit `MudletCommit` in the engine's `MudletEngineInfo.plist`, which the app carries in its
+  bundle (`Payload/Mudlet.app/MudletEngineInfo.plist` in the IPA, which is a zip). The clone of "Building the
+  engine" has `development` alone; take that commit into it, and its submodules to theirs, dropping the patches a
+  build applied there, which the next build applies again:
+
+  ```sh
+  git -C ../mudlet fetch --depth 1 origin <MudletCommit> && git -C ../mudlet checkout --force --detach FETCH_HEAD \
+    && git -C ../mudlet submodule update --force
+  ```
+
+- The dependencies `scripts/build-mudlet-deps.sh` fetches, each checked against its sha256 (`FETCH_ONLY=1
+  scripts/build-mudlet-deps.sh /tmp/deps` fetches them alone). None is built with Qt, so a prefix it already made for
+  this repository's commit serves any Qt; it is built again only for a Qt that bundles another PCRE2 (below).
+
+The scripts take Qt from two variables, not from where `scripts/install-qt.sh` puts it:
+
+- `QT_IOS`: a Qt for iOS, static as Qt's own iOS builds are, with the modules `scripts/install-qt.sh` installs
+  (qtbase, qtsvg, qt5compat, qtmultimedia and qtspeech), and FFmpeg's XCFrameworks in its `lib/ffmpeg`, where
+  `Engine/CMakeLists.txt` links them from.
+- `QT_HOST_PATH`: the macOS Qt of the same version it cross-builds with (moc, rcc, and lrelease for Mudlet's
+  translations).
+
+With them set instead of from `scripts/install-qt.sh`, the commands of "Building the engine" build it all again, for
+the device and the simulator each: `scripts/build-libmudlet.sh` (libmudlet is compiled against Qt's headers, so it is
+built again too), `scripts/build-engine.sh`, `scripts/merge-engine-lib.py` and `scripts/make-xcframework.py`, which
+leave `Engine/Swift/MudletEngineCore.xcframework` holding your Qt, and `Engine/Info` its `MudletEngineInfo.plist`.
+Then `xcodegen generate` and the app's `xcodebuild` ("Build"), or `App/Scripts/build-ipa.sh` for a device, link the
+app against it. That unsigned IPA installs on an iPhone or iPad as CI's does, signed with your own Apple ID by the tool
+that installs it ("Sideload").
+
+A Qt of another version than the one pinned (Pinned versions) may need the scripts changed too: the deployment target,
+PCRE2's version and FFmpeg's are Qt's, and `scripts/build-libmudlet.sh` and `scripts/build-engine.sh` check what they
+link.
+
 ## Pinned versions
 
 These are pinned to the exact version, and some must move together; each is bumped by hand.
