@@ -6,10 +6,10 @@ import Testing
 // Where the app says its updates come from, by where StoreKit says the copy came from
 struct UpdatesTests {
     @Test func eachSourceIsWhereStoreKitSaysTheCopyCameFrom() {
-        #expect(UpdateSource(.production) == .appStore)
-        #expect(UpdateSource(.sandbox) == .testFlight)
-        #expect(UpdateSource(.xcode) == .fromSource)
-        #expect(UpdateSource(nil) == .fromSource)
+        #expect(UpdateSource(.production, hasProvisioningProfile: false) == .appStore)
+        #expect(UpdateSource(.sandbox, hasProvisioningProfile: false) == .testFlight)
+        #expect(UpdateSource(.sandbox, hasProvisioningProfile: true) == .fromSource, "a build Xcode installed")
+        #expect(UpdateSource(.xcode, hasProvisioningProfile: true) == .fromSource)
     }
 
     @Test func itsLinksOpenTestFlightAndTheReleases() {

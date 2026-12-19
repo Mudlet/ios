@@ -37,20 +37,24 @@ struct UpdatesSection: View {
 enum UpdateSource: Equatable {
     case testFlight, appStore, fromSource
 
-    /// StoreKit's word for where the app came from: TestFlight's builds are its sandbox. Nil, as for a copy StoreKit
-    /// knows nothing of, is one built from source.
-    init(_ environment: AppStore.Environment?) {
+    /// StoreKit's word for where the app came from. TestFlight's builds are its sandbox, but so is a copy built from
+    /// source and installed from Xcode, which, unlike TestFlight's and the App Store's, carries a provisioning profile.
+    /// `.xcode`, StoreKit's own testing, is a copy built from source.
+    init(_ environment: AppStore.Environment, hasProvisioningProfile: Bool) {
         switch environment {
-        case .production?: self = .appStore
-        case .sandbox?: self = .testFlight
+        case .production: self = .appStore
+        case .sandbox: self = hasProvisioningProfile ? .fromSource : .testFlight
         default: self = .fromSource
         }
     }
 
-    static func current() async -> UpdateSource {
+    /// Where this copy came from; nil when StoreKit cannot say now, as offline with nothing cached, so that nothing
+    /// wrong is shown
+    static func current() async -> UpdateSource? {
         // An unverified answer still says where the copy came from, which is all this needs
-        let environment = try? await AppTransaction.shared.unsafePayloadValue.environment
-        return UpdateSource(environment)
+        guard let environment = try? await AppTransaction.shared.unsafePayloadValue.environment else { return nil }
+        let profile = Bundle.main.url(forResource: "embedded", withExtension: "mobileprovision") != nil
+        return UpdateSource(environment, hasProvisioningProfile: profile)
     }
 
     // Constants written here, which a typo would break at once in UpdatesTests
