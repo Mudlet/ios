@@ -11,6 +11,12 @@ public struct ScriptMapperCorner: Sendable, Hashable {
 }
 
 extension WindowLayout {
+    /// The game area a script's mapper window's corner is in (mapperCorner(in:)), for one width by height points: all
+    /// of it but the window switcher's row, switcher points high along its bottom, while there are pages for it
+    public func mapperArea(width: Double, height: Double, switcher: Double) -> LayoutRect {
+        LayoutRect(0, 0, width, pages.isEmpty ? height : max(height - switcher, 0))
+    }
+
     /// Where the script's mapper window drawn outside the pane goes in area, the game area less the window switcher's
     /// row while it shows, in points, or nil for none: none drawn, one in a scroll box, which scrolls with it, or one
     /// with no corner (MapCorner.of). The map stops short of the other windows outside scroll boxes, the docks' title

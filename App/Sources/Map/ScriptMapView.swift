@@ -4,9 +4,10 @@ import SwiftUI
 /// The mapper window a script made (a Geyser.Mapper, or openMapWidget()'s dock), at rect in the game area's points, its
 /// map model's target .mapper: the engine's last map frame of the window's size, drawn and touched as the app's map is
 /// (MapCanvas), which the engine is asked to draw at the scale it is shown at. Where corner gives room beside a window
-/// small for the game area, the map is drawn larger there and its panel shows on request; as a page of the dock, the
-/// map fills the page under the app's map's search and buttons (MapScreen); otherwise its panel is a strip at the
-/// window's top and the map fills the rest. VoiceOver reads the map before its panel, as one group.
+/// small for the game area, the map is drawn larger there, with why the engine refused a request, the exit waiting for
+/// its room and the room picked over its bottom, as the app's map shows them, and its panel shows on request; as a page
+/// of the dock, the map fills the page under the app's map's search and buttons (MapScreen); otherwise its panel is a
+/// strip at the window's top and the map fills the rest. VoiceOver reads the map before its panel, as one group.
 struct ScriptMapView: View {
     let model: AppMapModel
     let rect: CGRect
@@ -48,17 +49,23 @@ struct ScriptMapView: View {
     private func cornered(_ corner: MapCorner) -> some View {
         let map = corner.map
         return ZStack(alignment: .topLeading) {
-            // A tap anywhere else in the game area hides the controls, and goes no further, as one outside a menu does
+            // A touch anywhere else in the game area hides the controls as it comes down, and that touch goes no
+            // further, as one outside a menu does and as on Android: a drag, too, so that the next one scrolls the text
             if controls {
                 Color.clear
                     .contentShape(Rectangle())
-                    .onTapGesture { controls = false }
+                    .gesture(DragGesture(minimumDistance: 0).onChanged { _ in controls = false })
                     .accessibilityHidden(true)
             }
             MapCanvas(model: model)
                 .modifier(AskForMap(model: model))
                 .frame(width: map.w, height: map.h)
                 .background(Color.black)
+                // Over the map rather than in the panel, which is closed until asked for: a room tapped, a request
+                // refused and the exit link's Cancel are seen without it
+                .overlay(alignment: .bottom) {
+                    MapNotices(model: model, maxCardHeight: map.h / 2)
+                }
                 .offset(x: map.x, y: map.y)
                 .accessibilitySortPriority(3)
             // Over the map's top corner on the side it is drawn against
@@ -96,7 +103,7 @@ struct ScriptMapView: View {
     // where the corner's room for it is less
     private func cornerPanel(_ corner: MapCorner) -> some View {
         let panel = corner.panel
-        let content = MapPanel(model: model, maxInfoHeight: corner.map.h * 0.4)
+        let content = MapPanel(model: model, maxInfoHeight: corner.map.h * 0.4, notices: false)
         return ViewThatFits(in: .vertical) {
             content
             ScrollView { content }
@@ -126,6 +133,30 @@ struct ScriptMapView: View {
     }
 }
 
+/// What a map in a corner shows over its bottom, as the app's map does (MapScreen): why the engine refused a request,
+/// the exit waiting for its room and the room picked, at most maxCardHeight high
+private struct MapNotices: View {
+    let model: AppMapModel
+    let maxCardHeight: CGFloat
+
+    var body: some View {
+        VStack(spacing: 4) {
+            if let refusal = model.refusal {
+                MapRefusal(refusal: refusal, model: model)
+            }
+            if let exit = model.rooms.linking, model.frame?.viewOnly == false {
+                ExitLinkBanner(exit: exit, model: model)
+            }
+            if let room = model.rooms.room {
+                RoomCard(room: room, model: model)
+                    .frame(maxHeight: maxCardHeight)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+        .padding(4)
+    }
+}
+
 /// Asks the engine for the map at the size it is shown at, as that changes
 struct AskForMap: ViewModifier {
     let model: AppMapModel
@@ -146,10 +177,12 @@ struct AskForMap: ViewModifier {
 
 /// What works a map that is not the app's map in front, beside it so none of it covers the map: the zoom buttons, the
 /// switch to editing it, the button that centres it on the player while it does not follow them, the area and level
-/// shown, and the frame's map info at most maxInfoHeight high
+/// shown, and the frame's map info at most maxInfoHeight high; with notices, then why the engine refused a request,
+/// the exit waiting for its room and the room picked, which a map in a corner shows over itself instead (MapNotices)
 struct MapPanel: View {
     let model: AppMapModel
     let maxInfoHeight: CGFloat
+    var notices = true
 
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
@@ -179,15 +212,17 @@ struct MapPanel: View {
                 .frame(maxHeight: maxInfoHeight)
                 .fixedSize(horizontal: false, vertical: true)
             }
-            if let refusal = model.refusal {
-                Text(.mapRefused(refusal))
-                    .font(.footnote)
-            }
-            if let exit = model.rooms.linking, model.frame?.viewOnly == false {
-                ExitLinkBanner(exit: exit, model: model)
-            }
-            if let room = model.rooms.room {
-                RoomCard(room: room, model: model)
+            if notices {
+                if let refusal = model.refusal {
+                    Text(.mapRefused(refusal))
+                        .font(.footnote)
+                }
+                if let exit = model.rooms.linking, model.frame?.viewOnly == false {
+                    ExitLinkBanner(exit: exit, model: model)
+                }
+                if let room = model.rooms.room {
+                    RoomCard(room: room, model: model)
+                }
             }
         }
         .padding(4)

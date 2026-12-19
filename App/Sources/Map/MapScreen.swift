@@ -311,23 +311,7 @@ private struct MapBottom: View {
     var body: some View {
         VStack(spacing: 8) {
             if let refusal = model.refusal {
-                HStack {
-                    Text(.mapRefused(refusal))
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                    Button {
-                        model.refusal = nil
-                    } label: {
-                        Label {
-                            Text(.mapRefusalDismiss)
-                        } icon: {
-                            Image(systemName: "xmark")
-                        }
-                        .labelStyle(.iconOnly)
-                        .frame(minWidth: 44, minHeight: 44)
-                    }
-                }
-                .padding(.horizontal)
-                .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 12))
+                MapRefusal(refusal: refusal, model: model)
             }
             if let exit = model.rooms.linking, model.frame?.viewOnly == false {
                 ExitLinkBanner(exit: exit, model: model)
@@ -363,6 +347,32 @@ private struct MapBottom: View {
             }
         }
         .padding(8)
+    }
+}
+
+/// Why the engine refused the last request about the map, with a button that puts it away
+struct MapRefusal: View {
+    let refusal: String
+    let model: AppMapModel
+
+    var body: some View {
+        HStack {
+            Text(.mapRefused(refusal))
+                .frame(maxWidth: .infinity, alignment: .leading)
+            Button {
+                model.refusal = nil
+            } label: {
+                Label {
+                    Text(.mapRefusalDismiss)
+                } icon: {
+                    Image(systemName: "xmark")
+                }
+                .labelStyle(.iconOnly)
+                .frame(minWidth: 44, minHeight: 44)
+            }
+        }
+        .padding(.horizontal)
+        .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 12))
     }
 }
 

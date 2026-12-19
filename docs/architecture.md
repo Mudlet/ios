@@ -749,9 +749,10 @@ copy draws once more after a change at which one missed what another found.
   `ScriptMapperWindow` draws it for the windows' host, telling the model the window's size in pixels. A mapper with
   room beside it for its panel, outside the pane and any scroll box, goes in its corner of the game area, less the
   window switcher's row, grown when small and stopping short of the other windows, docks' title rows and frames' tab
-  headers, and is drawn after them (`WindowLayout.mapperCorner` and `drawn(mapperCorner:)`, `ScriptMapperCorner`,
-  as Android's `ScriptWindowsArea`); its panel shows from the button over the map's top corner, against the map, and
-  Escape, VoiceOver's escape or a tap elsewhere puts it away (docs/divergences.md, "A script's small mapper"). A
+  headers, and is drawn after them (`WindowLayout.mapperArea`, `mapperCorner` and `drawn(mapperCorner:)`,
+  `ScriptMapperCorner`, as Android's `ScriptWindowsArea`); its panel shows from the button over the map's top corner,
+  against the map, and Escape, VoiceOver's escape or a touch elsewhere puts it away, while a refusal, the exit waiting
+  for its room and the room card stay over the map's bottom (docs/divergences.md, "A script's small mapper"). A
   mapper that is a page of the dock fills the pane under the map's own search and buttons; any other is drawn where it
   is, under its panel.
 - `MapDownloadState` and `MapFileRun` are the map's download and its map files for SwiftUI, as `AppMapClient`'s

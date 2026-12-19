@@ -92,9 +92,10 @@ private struct WindowsArea<Console: View, OverConsole: View>: View {
                     .accessibilityHidden(layout.consoleCovered)
                     // Read first, as on Android, the windows after it
                     .accessibilitySortPriority(1)
-                let areaHeight = layout.pages.isEmpty ? size.height : max(size.height - switcher, 0)
                 ScriptWindowsView(
-                    session: session, layout: layout, area: LayoutRect(0, 0, Double(size.width), Double(areaHeight)),
+                    session: session, layout: layout,
+                    area: layout.mapperArea(
+                        width: Double(size.width), height: Double(size.height), switcher: Double(switcher)),
                     closePage: { selected = nil })
                 overConsole.placed(layout.console)
                 if !layout.pages.isEmpty {

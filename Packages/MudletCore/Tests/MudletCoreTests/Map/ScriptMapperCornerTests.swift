@@ -65,4 +65,29 @@ struct ScriptMapperCornerTests {
         // As high as the area: no row is left under or over it for the panel
         #expect(layout(w("mapper", WindowKind.mapper, x: 100, w: 100, h: 300)).mapperCorner(in: area) == nil)
     }
+
+    @Test func whileThereArePagesTheCornerIsAboveTheSwitchersRow() {
+        let docked = w("docked", WindowKind.userWindow, inDock: true)
+        // 560 points high at the top: a row for its panel is left under it in 652 points, not in 600
+        let tall = w("mapper", WindowKind.mapper, x: 100, w: 100, h: 280)
+        let paged = layout(tall, docked)
+        #expect(paged.pages.map(\.name) == ["docked"])
+        let above = paged.mapperArea(width: 400, height: 652, switcher: 52)
+        #expect(above == LayoutRect(0, 0, 400, 600))
+        #expect(paged.mapperCorner(in: above) == nil, "its panel would be under the switcher")
+        #expect(layout(tall).mapperArea(width: 400, height: 652, switcher: 52) == LayoutRect(0, 0, 400, 652), "no row")
+    }
+
+    @Test func theMapStopsShortOfAFramesTabHeader() throws {
+        let mapper = w("mapper", WindowKind.mapper, x: 175, w: 25, h: 25)
+        // An MXP frame from 120 points down under the mapper, its tabs over it from 60
+        var frame = w("frame", WindowKind.mxpFrame, x: 100, y: 60, w: 100, h: 100)
+        frame.frameTabs = ScriptWindowInfo.FrameTabs(pages: ["frame"], titles: ["Frame"], current: 0)
+        let windows = layout(mapper, frame)
+        let tabs = try #require(windows.frameTabs.first?.rect)
+        #expect(tabs == LayoutRect(200, 60, 200, 60))
+        let placed = try #require(windows.mapperCorner(in: area))
+        #expect(placed.corner.map.bottom <= tabs.y, "short of the tabs, not only the frame: \(placed.corner.map)")
+        #expect(placed.corner.map.h > 50, "grown all the same: \(placed.corner.map)")
+    }
 }
