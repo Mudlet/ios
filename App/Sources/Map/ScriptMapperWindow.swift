@@ -6,7 +6,8 @@ extension EnvironmentValues {
     /// windows it shows, so a window of kind mapper draws it
     @Entry var scriptMapper: AppMapModel?
     /// Whether something the game screen shows over or beside the script windows has Escape for its own key command
-    /// (the search bar's close, the app's map in front sending it back), which a mapper's panel then leaves to it
+    /// (the search bar's close, the app's map in front sending it back), which a mapper's panel and its exit's Cancel
+    /// (ExitLinkBanner) then leave to it
     @Entry var escapeTaken = false
 }
 

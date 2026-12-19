@@ -90,6 +90,7 @@ enum MapWords {
 struct ExitLinkBanner: View {
     let exit: MapRooms.ExitLink
     let model: AppMapModel
+    @Environment(\.escapeTaken) private var escapeTaken
 
     var body: some View {
         HStack {
@@ -102,7 +103,7 @@ struct ExitLinkBanner: View {
                 Text(.roomEditCancel)
                     .frame(minHeight: 44)
             }
-            .keyboardShortcut(.cancelAction)
+            .keyboardShortcut(escapeTaken ? nil : KeyboardShortcut.cancelAction)
         }
         .padding(.horizontal)
         .background(.thinMaterial, in: RoundedRectangle(cornerRadius: 12))

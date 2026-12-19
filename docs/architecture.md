@@ -752,9 +752,10 @@ copy draws once more after a change at which one missed what another found.
   headers, and is drawn after them (`WindowLayout.mapperArea`, `mapperCorner` and `drawn(mapperCorner:)`,
   `ScriptMapperCorner`, as Android's `ScriptWindowsArea`); its panel shows from the button over the map's top corner,
   against the map, and Escape, VoiceOver's escape or a touch elsewhere puts it away, while a refusal, the exit waiting
-  for its room and the room card stay over the map's bottom (docs/divergences.md, "A script's small mapper"). A
-  mapper that is a page of the dock fills the pane under the map's own search and buttons; any other is drawn where it
-  is, under its panel.
+  for its room and the room card stay over the map's bottom (docs/divergences.md, "A script's small mapper"). While
+  the console's search or the app's map in front is up, Escape is theirs, and neither the panel nor the exit's Cancel
+  takes it (`escapeTaken`). A mapper that is a page of the dock fills the pane under the map's own search and buttons;
+  any other is drawn where it is, under its panel.
 - `MapDownloadState` and `MapFileRun` are the map's download and its map files for SwiftUI, as `AppMapClient`'s
   download and `MapFileClient` are on Android
   ([architecture.md, "Downloading the map" and "Map files"](https://github.com/Mudlet/android/blob/main/docs/architecture.md#downloading-the-map)):
