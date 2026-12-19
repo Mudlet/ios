@@ -80,9 +80,6 @@ targets:
       - App/UITests
     dependencies:
       - target: Mudlet
-      # FakeGameServer, a scripted game on 127.0.0.1 in the test's own process, for a screen that needs a live game
-      - package: MudletCore
-        product: MudletCoreTesting
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: org.mudlet.mudlet.uitests
