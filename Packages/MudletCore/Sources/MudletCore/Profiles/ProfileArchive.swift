@@ -426,7 +426,9 @@ public enum ProfileArchive {
     }
 
     /// The moment a zip's wall clock, as ZIPFoundation reads it, was in timeZone: by the zone's own calendar, as the
-    /// offset at the wall clock read as UTC is another moment's, an hour out by a change of the clocks
+    /// offset at the wall clock read as UTC is another moment's, an hour out by a change of the clocks. The hour the
+    /// clocks go back holds each wall clock twice, and the first is taken, as a DOS time cannot say which it was for
+    /// desktop's unzip and Android's either.
     static func moment(_ wallClock: Date, _ timeZone: TimeZone) -> Date {
         var utc = Calendar(identifier: .gregorian)
         utc.timeZone = TimeZone(identifier: "UTC") ?? .gmt
