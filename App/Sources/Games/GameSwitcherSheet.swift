@@ -124,7 +124,7 @@ extension View {
         bringToFront: @escaping (String) -> Void,
         close: @escaping (String) -> Bool,
         openAnother: @escaping () -> Void,
-        refusal: Binding<String?> = .constant(nil),
+        refusal: Binding<String?>,
         attachmentAnchor: PopoverAttachmentAnchor = .rect(.bounds)
     ) -> some View {
         popover(isPresented: isPresented, attachmentAnchor: attachmentAnchor) {

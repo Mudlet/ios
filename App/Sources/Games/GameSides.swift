@@ -20,7 +20,9 @@ struct GameSides: Equatable, Sendable {
 
     /// The game a slide `way` brings: -1 to the left, 1 to the right, none for 0
     func game(sliding way: Int, rightToLeft: Bool) -> String? {
-        way < 0 ? leftward(rightToLeft: rightToLeft) : way > 0 ? rightward(rightToLeft: rightToLeft) : nil
+        if way < 0 { return leftward(rightToLeft: rightToLeft) }
+        if way > 0 { return rightward(rightToLeft: rightToLeft) }
+        return nil
     }
 
     /// Whether a game brought `forward` (a later one) comes in from the right, as the swipe that would have brought it

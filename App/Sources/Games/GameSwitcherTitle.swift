@@ -134,9 +134,7 @@ struct GameSwitcherTitle: View {
     /// The name, and the name of the game the slide brings beside it, laid out left to right whatever the language,
     /// as the slide and the finger go by the screen's left and right
     private func names(_ name: String, sides: GameSides) -> some View {
-        let beside =
-            slide < 0
-            ? sides.leftward(rightToLeft: rightToLeft) : slide > 0 ? sides.rightward(rightToLeft: rightToLeft) : nil
+        let beside = slide == 0 ? nil : sides.game(sliding: slide < 0 ? -1 : 1, rightToLeft: rightToLeft)
         return Text(verbatim: name)
             .font(.headline)
             .lineLimit(1)
