@@ -152,9 +152,13 @@ public final class PasswordStore {
             self.service = service
         }
 
+        // Each query asks for the data protection keychain, the only one iOS has: on a Mac, where MudletCore also
+        // builds, the login keychain refuses everySecret's query or holds every other app's, and all of them must read
+        // the one that the passwords are kept in
         private func query(_ account: String? = nil) -> [String: Any] {
             var query: [String: Any] = [
                 kSecClass as String: kSecClassGenericPassword, kSecAttrService as String: service,
+                kSecUseDataProtectionKeychain as String: true,
             ]
             if let account { query[kSecAttrAccount as String] = account }
             return query
@@ -198,6 +202,7 @@ public final class PasswordStore {
                 kSecClass as String: kSecClassGenericPassword, kSecReturnData as String: true,
                 kSecMatchLimit as String: kSecMatchLimitAll,
                 kSecAttrSynchronizable as String: kSecAttrSynchronizableAny,
+                kSecUseDataProtectionKeychain as String: true,
             ]
             let status = SecItemCopyMatching(search as CFDictionary, &found)
             if status == errSecItemNotFound { return [] }

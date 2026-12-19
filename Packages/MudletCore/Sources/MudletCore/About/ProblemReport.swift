@@ -141,6 +141,7 @@ public struct StoredProfiles: Sendable, Hashable {
             guard let saved = savedProxies(folder) else { return nil }
             read.proxyHosts += saved.compactMap { $0.host.isEmpty ? nil : $0.host }
             read.proxyLogins += saved.compactMap { $0.user.isEmpty ? nil : $0.user }
+            read.passwords += saved.compactMap { $0.password.isEmpty ? nil : $0.password }
         }
         return read
     }
@@ -152,26 +153,64 @@ public struct StoredProfiles: Sendable, Hashable {
         return readQString(bytes)
     }
 
-    // The proxy of each of the profile's saved files; nil if a file cannot be opened. A file with no Host element, as a
-    // broken one, has none: the engine cannot load it, so cannot log what it holds.
-    private static func savedProxies(_ folder: URL) -> [Proxy]? {
+    // The proxy of each of the profile's saved files, its password too, which a Mudlet before 4.20 wrote there as it is;
+    // nil if a file cannot be read. A file with no Host element, as a broken one, has none: the engine cannot load
+    // it, so cannot log what it holds.
+    private static func savedProxies(_ folder: URL) -> [(host: String, user: String, password: String)]? {
         let current = folder.appendingPathComponent("current")
         guard FileManager.default.fileExists(atPath: current.path) else { return [] }
         guard let saved = try? FileManager.default.contentsOfDirectory(at: current, includingPropertiesForKeys: nil) else {
             return nil
         }
-        var proxies: [Proxy] = []
+        var proxies: [(host: String, user: String, password: String)] = []
         for file in saved where file.pathExtension.lowercased() == "xml" {
-            guard let stream = InputStream(url: file) else { return nil }
+            guard let head = hostHead(file) else { return nil }
             let reader = HostAttributes()
-            let parser = XMLParser(stream: stream)
+            let parser = XMLParser(data: head)
             parser.delegate = reader
             _ = parser.parse()
             if let host = reader.attributes {
-                proxies.append(Proxy(host: host["mProxyAddress"] ?? "", user: host["mProxyUsername"] ?? ""))
+                proxies.append(
+                    (host["mProxyAddress"] ?? "", host["mProxyUsername"] ?? "", host["mProxyPassword"] ?? ""))
             }
         }
         return proxies
+    }
+}
+
+extension StoredProfiles {
+    /// The start of a save, read through its Host element's start tag, or to its end if it has none; nil if it cannot
+    /// be read, where a parse's failure would not tell a read's from a broken file's. A raw "<" cannot be in an
+    /// attribute's value, so the first after "<Host" ends the tag, and the megabytes of scripts after it are not read.
+    static func hostHead(_ file: URL, chunk: Int = 64 * 1024) -> Data? {
+        var head = Data()
+        do {
+            let handle = try FileHandle(forReadingFrom: file)
+            defer { try? handle.close() }
+            while let more = try handle.read(upToCount: chunk), !more.isEmpty {
+                head.append(more)
+                if let end = hostTagEnd(head), end < head.endIndex { break }
+            }
+        } catch {
+            return nil
+        }
+                return head
+    }
+
+    // Where the first "<" after the Host start tag's name is, the tag's end being before it; nil until it has been
+    // read. "<HostPackage", which comes first, is not it.
+    private static func hostTagEnd(_ head: Data) -> Data.Index? {
+        let name = Data("<Host".utf8)
+        var from = head.startIndex
+        while let at = head.range(of: name, in: from..<head.endIndex) {
+            guard at.upperBound < head.endIndex else { return nil }
+            let next = head[at.upperBound]
+            if next == UInt8(ascii: ">") || next == 0x20 || next == 0x09 || next == 0x0A || next == 0x0D {
+                return head[at.upperBound...].firstIndex(of: UInt8(ascii: "<"))
+            }
+            from = at.upperBound
+        }
+        return nil
     }
 }
 

@@ -113,6 +113,35 @@ struct ProblemReportTests {
         #expect(StoredProfiles.read(profiles) == nil, "an unreadable password withholds the log")
     }
 
+    @Test func takesTheProxyPasswordAnOlderMudletSavedInTheFile_andWithholdsTheLogWhereAFileCannotBeRead() throws {
+        let files = FileManager.default
+        let profiles = files.temporaryDirectory.appendingPathComponent("profiles-\(UUID().uuidString)")
+        let current = profiles.appendingPathComponent("Dark Realm/current")
+        try files.createDirectory(at: current, withIntermediateDirectories: true)
+        defer { try? files.removeItem(at: profiles) }
+        try hostFile(proxyUser: "user", proxyHost: "proxy.example.net", proxyPassword: "pr&amp;xy-pw")
+            .write(to: current.appendingPathComponent("1.xml"))
+        #expect(try #require(StoredProfiles.read(profiles)).passwords == ["pr&xy-pw"])
+        try Data().write(to: current.appendingPathComponent("empty.xml"))
+        #expect(StoredProfiles.read(profiles) != nil, "an empty save is a broken one, which holds nothing to take out")
+        // A save that cannot be read, which a folder of a save's name stands for wherever a file's permissions do not
+        try files.createDirectory(at: current.appendingPathComponent("2.xml"), withIntermediateDirectories: false)
+        #expect(StoredProfiles.read(profiles) == nil, "its proxy could not be taken out of the log")
+    }
+
+    @Test func aSavesHostTagIsReadWholeHoweverTheFileComesInChunks() throws {
+        let file = FileManager.default.temporaryDirectory.appendingPathComponent("save-\(UUID().uuidString).xml")
+        let save = hostFile(proxyUser: "user", proxyHost: "proxy.example.net", proxyPassword: "pw")
+        try save.write(to: file)
+        defer { try? FileManager.default.removeItem(at: file) }
+        for chunk in [1, 7, 64, 1 << 16] where chunk < save.count || chunk == 1 << 16 {
+            let head = try #require(StoredProfiles.hostHead(file, chunk: chunk))
+            let text = String(decoding: head, as: UTF8.self)
+            #expect(text.contains(#"mProxyPassword="pw">"#), "chunk \(chunk)")
+            if chunk < 64 { #expect(head.count < save.count, "stops after the Host tag, chunk \(chunk)") }
+        }
+    }
+
     @Test func aReportTakesOutEverySecretTheAppAndTheEngineHold() {
         let stored = StoredProfiles(
             names: ["Dark Realm"], hosts: ["realm.example.org"], logins: ["Heroine"],
@@ -175,14 +204,14 @@ struct ProblemReportTests {
     }
 
     // The start of a profile's file as Mudlet writes it, its Host element's proxy attributes escaped as XML escapes them
-    private func hostFile(proxyUser: String, proxyHost: String) -> Data {
+    private func hostFile(proxyUser: String, proxyHost: String, proxyPassword: String = "") -> Data {
         Data(
             """
             <?xml version="1.0" encoding="UTF-8"?>
             <!DOCTYPE MudletPackage>
             <MudletPackage version="1.001">
                 <HostPackage>
-                    <Host autoClearCommandLineAfterSend="no" mUseProxy="yes" mProxyAddress="\(proxyHost)" mProxyPort="1080" mProxyUsername="\(proxyUser)" mProxyPassword="">
+                    <Host autoClearCommandLineAfterSend="no" mUseProxy="yes" mProxyAddress="\(proxyHost)" mProxyPort="1080" mProxyUsername="\(proxyUser)" mProxyPassword="\(proxyPassword)">
                         <name>Dark Realm</name>
                     </Host>
                 </HostPackage>
