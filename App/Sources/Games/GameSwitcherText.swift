@@ -1,42 +1,27 @@
 import Foundation
+import MudletCore
 
-/// An open game's connection in words, from its last `connection` status as Android's `ConnectionState` reads it:
-/// "connected", "connecting" or "connecting <host:port>", "error: <reason>", and anything else as not connected
-enum GameConnection: Equatable {
-    case connected
-    case connecting(to: String?)
-    case disconnected
-    case error(String)
-
-    init(status: String) {
-        if status == "connected" {
-            self = .connected
-        } else if status == "connecting" {
-            self = .connecting(to: nil)
-        } else if status.hasPrefix("connecting ") {
-            self = .connecting(to: String(status.dropFirst("connecting ".count)))
-        } else if status.hasPrefix("error: ") {
-            self = .error(String(status.dropFirst("error: ".count)))
-        } else {
-            self = .disconnected
-        }
+extension ConnectionState {
+    /// An open game's connection from its last `connection` status, empty until the first, as Android's
+    /// `ConnectionState.of` reads a status
+    init(openGame game: OpenGame) {
+        self = .of(engineAttached: true, connection: game.connection.isEmpty ? nil : game.connection)
     }
 
-    /// Connected, or on the way to it: closing the game would end a connection, so the player is asked first
-    var live: Bool {
-        switch self {
-        case .connected, .connecting: true
-        case .disconnected, .error: false
-        }
-    }
-
+    /// The state in words, as the switcher shows it and VoiceOver reads it (Android's `ConnectionState.text()`)
     var words: String {
         switch self {
-        case .connected: String(localized: .connectionConnected)
-        case .connecting(to: nil): String(localized: .connectionConnecting)
-        case .connecting(to: let target?): String(localized: .connectionConnectingTo(target))
+        case .noEngine: String(localized: .connectionNoEngine)
         case .disconnected: String(localized: .connectionDisconnected)
-        case .error(let reason): String(localized: .connectionError(reason))
+        case .connecting(target: nil): String(localized: .connectionConnecting)
+        case .connecting(target: let target?): String(localized: .connectionConnectingTo(target))
+        case .connected: String(localized: .connectionConnected)
+        case .reconnecting: String(localized: .connectionReconnecting)
+        case .retrying: String(localized: .connectionRetrying)
+        case .lost: String(localized: .connectionLost)
+        case .unreachable: String(localized: .connectionUnreachable)
+        case .failed(let reason): String(localized: .connectionError(reason))
+        case .other(let value): value
         }
     }
 }

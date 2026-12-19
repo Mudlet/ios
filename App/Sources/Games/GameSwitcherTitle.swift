@@ -13,7 +13,7 @@ struct GameSwitcherTitle: View {
 
     var body: some View {
         if let front = games.frontGame {
-            let state = GameConnection(status: front.connection).words
+            let state = ConnectionState(openGame: front).words
             let next = games.next?.name
             let previous = games.previous?.name
             Button(action: showGames) {

@@ -30,7 +30,7 @@ struct GameSwitcherSheet: View {
                                 dismiss()
                             },
                             close: {
-                                if GameConnection(status: game.connection).live {
+                                if ConnectionState(openGame: game).live {
                                     closing = game.name
                                 } else {
                                     closeNow(game.name)
@@ -142,7 +142,7 @@ private struct GameSwitcherRow: View {
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     var body: some View {
-        let state = GameConnection(status: game.connection).words
+        let state = ConnectionState(openGame: game).words
         HStack(spacing: 12) {
             Button(action: bringToFront) {
                 HStack(spacing: 12) {

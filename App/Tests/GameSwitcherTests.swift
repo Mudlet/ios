@@ -1,18 +1,25 @@
+import MudletCore
 import Testing
 
 @testable import Mudlet
 
 @MainActor
 struct GameSwitcherTests {
-    @Test func theConnectionReadsAsAndroidsDoes() {
-        #expect(GameConnection(status: "connected") == .connected)
-        #expect(GameConnection(status: "connecting") == .connecting(to: nil))
-        #expect(GameConnection(status: "connecting aardmud.org:4000") == .connecting(to: "aardmud.org:4000"))
-        #expect(GameConnection(status: "error: Connection refused") == .error("Connection refused"))
-        #expect(GameConnection(status: "disconnected") == .disconnected)
-        #expect(GameConnection(status: "") == .disconnected)
-        #expect(GameConnection(status: "connecting aardmud.org:4000").words == "Connecting to aardmud.org:4000…")
-        #expect(GameConnection(status: "error: Connection refused").words == "Connection error: Connection refused")
+    @Test func anOpenGamesStateReadsAsAndroidsSheetSaysIt() {
+        func words(_ status: String) -> String {
+            var game = OpenGame(name: "Aardwolf", state: .loaded)
+            game.connection = status
+            return ConnectionState(openGame: game).words
+        }
+        #expect(words("") == "Disconnected")
+        #expect(words("disconnected") == "Disconnected")
+        #expect(words("connected") == "Connected")
+        #expect(words("connecting") == "Connecting…")
+        #expect(words("connecting aardmud.org:4000") == "Connecting to aardmud.org:4000…")
+        #expect(words("error: Connection refused") == "Connection error: Connection refused")
+        // A status the app does not know yet, shown as the engine sent it
+        #expect(words("proxying") == "proxying")
+        #expect(ConnectionState.reconnecting.words == "Connection lost, reconnecting automatically")
     }
 
     @Test func aBadgeCountsTo99() {
@@ -24,7 +31,7 @@ struct GameSwitcherTests {
     }
 
     @Test func aRowSaysWhatItsBadgesShow() {
-        let connected = GameConnection.connected.words
+        let connected = ConnectionState.connected.words
         #expect(
             GameSwitcherText.description(name: "Achaea", state: connected, unread: 0, attention: false)
                 == "Achaea, Connected")
@@ -40,7 +47,7 @@ struct GameSwitcherTests {
     }
 
     @Test func theTitleSaysWhereTheGameIsAndWhatTheOthersShowed() {
-        let connected = GameConnection.connected.words
+        let connected = ConnectionState.connected.words
         #expect(
             GameSwitcherText.titleDescription(
                 name: "Aardwolf", state: connected, position: (2, 3), othersUnread: 5, othersAttention: false)
