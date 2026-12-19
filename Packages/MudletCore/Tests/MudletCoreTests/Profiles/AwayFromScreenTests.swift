@@ -26,7 +26,6 @@ import Testing
         #expect(away.phaseChanged(to: .active, connected: []) == [.appState(active: true, minimized: false)])
     }
 
-    // IEngineControl.save only starts the save: the time is kept until the engine says it ended
     @Test func theTimeIsKeptUntilTheSaveEnds() {
         _ = away.phaseChanged(to: .inactive, connected: ["Achaea"])
         _ = away.saveFinished(connected: ["Achaea"])
@@ -64,6 +63,18 @@ import Testing
             away.timeRunningOut(connected: ["Achaea"]) == [.save, .warnOfSuspension(games: ["Achaea"]), .giveBackTime])
         #expect(away.connectionsChanged(connected: ["Achaea"]) == [.askForTime])
         #expect(away.connectionsChanged(connected: []).isEmpty)
+        #expect(away.saveFinished(connected: []) == [.giveBackTime])
+    }
+
+    // Back from the app switcher without coming to the front: the engine left the front once, and saves once more
+    @Test func backFromTheAppSwitcherOnlyTheNewSaveIsWaitedFor() {
+        _ = away.phaseChanged(to: .inactive, connected: [])
+        _ = away.phaseChanged(to: .background, connected: [])
+        _ = away.phaseChanged(to: .inactive, connected: [])
+        #expect(
+            away.phaseChanged(to: .background, connected: []) == [.appState(active: false, minimized: true), .save])
+        #expect(away.saveFinished(connected: []).isEmpty)
+        #expect(away.saveFinished(connected: []).isEmpty)
         #expect(away.saveFinished(connected: []) == [.giveBackTime])
     }
 

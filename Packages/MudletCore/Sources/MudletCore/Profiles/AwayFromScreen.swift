@@ -29,7 +29,8 @@ public final class AwayFromScreen {
     private var hasTime = false
     private var warned = false
     /// The engine's saves asked for, by `save` or by leaving the front, not yet answered. The engine answers each with
-    /// one status `save`, in the order asked, so the last of them answers the last asked.
+    /// one status `save`, in the order asked, so at zero the last save asked for has ended. It counts on these steps
+    /// being the only ones to save or set the app's state.
     private var unanswered = 0
 
     public init() {}
@@ -74,7 +75,7 @@ public final class AwayFromScreen {
     }
 
     /// The games connected changed while away: one connecting, by "Reconnect automatically" or a script, asks for
-    /// time again; none left gives it back.
+    /// time again; none left gives it back, once the saves asked for have ended.
     public func connectionsChanged(connected: [String]) -> [Step] {
         guard phase == .background else { return [] }
         if connected.isEmpty { return unanswered > 0 ? [] : giveBack() }

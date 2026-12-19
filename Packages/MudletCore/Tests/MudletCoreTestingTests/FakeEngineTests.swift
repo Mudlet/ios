@@ -371,8 +371,7 @@ import Testing
         #expect(control.saves == 1)
     }
 
-    // As MudletEngine: each save, with a game open or none, is answered by one status `save`, which AwayFromScreen
-    // counts; leaving the front is one
+    // As MudletEngine: one status `save` for each save, with a game open or none, leaving the front included
     @Test func eachSaveIsAnsweredByItsStatus() throws {
         control.save()
         #expect(host.events == [.engineStatus(key: "save", value: "saved")])
@@ -384,5 +383,30 @@ import Testing
             host.events.dropFirst(before) == [
                 .engineStatus(key: "save", value: "saved"), .engineStatus(key: "save", value: "saved"),
             ])
+    }
+
+    // AwayFromScreen counts the engine's saves by MudletEngine's rule, which the fake keeps: the time is given back with
+    // the last answer, not before. The answers come after the steps, as the engine's come from its own thread.
+    nonisolated static let leavings: [[AwayFromScreen.Phase]] = [
+        [.inactive, .background], [.background], [.inactive, .background, .inactive, .background],
+    ]
+
+    @Test(arguments: leavings)
+    func awayFromScreenWaitsForTheEnginesLastAnswer(phases: [AwayFromScreen.Phase]) {
+        let away = AwayFromScreen()
+        for phase in phases {
+            for step in away.phaseChanged(to: phase, connected: []) {
+                switch step {
+                case .appState(let active, let minimized): control.setAppState(active: active, minimized: minimized)
+                case .save: control.save()
+                case .askForTime, .giveBackTime, .warnOfSuspension: break
+                }
+            }
+        }
+        let answers = host.events.filter { $0 == .engineStatus(key: "save", value: "saved") }.count
+        #expect(answers > 1)
+        for answer in 1...answers {
+            #expect(away.saveFinished(connected: []) == (answer == answers ? [.giveBackTime] : []))
+        }
     }
 }
