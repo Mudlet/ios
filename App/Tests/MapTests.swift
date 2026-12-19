@@ -70,6 +70,15 @@ struct MapTests {
         model.run { () throws(EngineRefusal) in throw EngineRefusal("busy") }
         model.ask(size: CGSize(width: 300, height: 200), scale: 2)
         #expect(model.refusal == "busy")
+        // Nor one of the same words as the size's, once the size's was dismissed
+        engine.map = nil
+        model.ask(size: CGSize(width: 310, height: 200), scale: 2)
+        let reason = model.refusal
+        model.refusal = nil
+        model.run { () throws(EngineRefusal) in throw EngineRefusal(reason ?? "") }
+        engine.map = FakeMapSession()
+        model.ask(size: CGSize(width: 330, height: 200), scale: 2)
+        #expect(model.refusal == reason)
     }
 
     @MainActor @Test func aFoundRoomRefusedIsTold() {

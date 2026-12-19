@@ -36,9 +36,11 @@ final class AppMapModel {
         }
     }
     /// Why the engine refused the last request that it refused, until dismissed or another goes through
-    var refusal: String?
-    /// Why the engine refused the size, which a size it takes clears, and no other request's refusal
-    @ObservationIgnored private var sizeRefusal: String?
+    var refusal: String? {
+        didSet { refusalIsSize = false }
+    }
+    /// Whether the refusal shown is the size's, which a size the engine takes clears, and no other request's
+    @ObservationIgnored private var refusalIsSize = false
 
     /// Counts the walks the engine took, for the confirming tick
     private(set) var walks = 0
@@ -93,8 +95,8 @@ final class AppMapModel {
             try engine.setAppMapSize(wanted.isEmpty ? .zero : wanted, scale: within)
         }
         asked = sent ? (wanted, within) : nil
-        if sent, sizeRefusal != nil, refusal == sizeRefusal { refusal = nil }
-        sizeRefusal = sent ? nil : refusal
+        if sent, refusalIsSize { refusal = nil }
+        if !sent { refusalIsSize = true }
     }
 
     /// The map's last size forgotten, as the engine forgets it when its UI goes, so the next ask asks again. The game
