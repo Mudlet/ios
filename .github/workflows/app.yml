@@ -1,0 +1,116 @@
+name: App
+
+# The app in App/, built from project.yml: the lint (swift-format and the strings check) on Linux, then the build, the
+# unit tests and the UI tests on an iPhone and an iPad simulator on macOS. Failures are annotations, readable through
+# the check runs API, and each job writes a summary; the UI tests' screenshots are an artifact.
+on:
+  push:
+    branches: [main]
+    paths:
+      - App/**
+      - Packages/**
+      - project.yml
+      - .swift-format
+      - .github/workflows/app.yml
+  pull_request:
+    paths:
+      - App/**
+      - Packages/**
+      - project.yml
+      - .swift-format
+      - .github/workflows/app.yml
+  workflow_dispatch:
+
+concurrency:
+  group: app-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+env:
+  # The Xcode whose newest simulator runtime the runner image has: an Xcode newer than its runtimes waits for a
+  # download instead of finding a simulator
+  XCODE: /Applications/Xcode_26.5.app
+  SIMULATOR_OS: "26.5"
+  XCODEGEN_VERSION: 2.49.0
+  XCODEGEN_SHA256: ae5598b33a19ad1e23e775d6648f97375c3529c970905f489358a21055b65e53
+  SWIFT_IMAGE: swift:6.4.3-noble
+
+jobs:
+  lint:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Lint
+        run: |
+          python3 -m venv "$RUNNER_TEMP/lint"
+          "$RUNNER_TEMP/lint/bin/pip" install --quiet -r App/Scripts/lint-requirements.txt
+          export PATH="$RUNNER_TEMP/lint/bin:$PATH"
+          set +e
+          App/Scripts/lint.sh 2>&1 | tee lint.log
+          status=${PIPESTATUS[0]}
+          {
+            echo "### Lint (swift-format from $SWIFT_IMAGE, the strings check, ShellCheck, actionlint)"
+            if [ "$status" = 0 ]; then echo "No findings."; else echo '```'; cat lint.log; echo '```'; fi
+          } >> "$GITHUB_STEP_SUMMARY"
+          exit "$status"
+
+  test:
+    runs-on: macos-26
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Xcode and XcodeGen
+        run: |
+          sudo xcode-select -s "$XCODE"
+          xcodebuild -version
+          curl -fsSL -o "$RUNNER_TEMP/xcodegen.zip" \
+            "https://github.com/yonaskolb/XcodeGen/releases/download/$XCODEGEN_VERSION/xcodegen.zip"
+          echo "$XCODEGEN_SHA256  $RUNNER_TEMP/xcodegen.zip" | shasum -a 256 -c -
+          unzip -q "$RUNNER_TEMP/xcodegen.zip" -d "$RUNNER_TEMP"
+          echo "$RUNNER_TEMP/xcodegen/bin" >> "$GITHUB_PATH"
+
+      - name: Generate the project
+        run: xcodegen generate
+
+      - name: Build for testing
+        id: build
+        run: |
+          set -o pipefail
+          xcodebuild build-for-testing -project Mudlet.xcodeproj -scheme Mudlet \
+            -destination "generic/platform=iOS Simulator" -derivedDataPath build/DerivedData -jobs 2 \
+            2>&1 | tee build.log | xcbeautify --renderer github-actions
+
+      - name: Tests on an iPhone
+        run: App/Scripts/ci-test.sh iphone "platform=iOS Simulator,name=iPhone 17,OS=$SIMULATOR_OS"
+
+      - name: Tests on an iPad
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        run: App/Scripts/ci-test.sh ipad "platform=iOS Simulator,name=iPad (A16),OS=$SIMULATOR_OS"
+
+      - name: Upload the screenshots
+        if: success() || failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: app-screenshots
+          path: build/screenshots
+          if-no-files-found: ignore
+
+      - name: Upload the logs and results
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: app-test-results
+          path: |
+            build.log
+            build/*.log
+            build/*.xcresult
+          if-no-files-found: ignore
