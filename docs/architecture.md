@@ -973,11 +973,12 @@ only as long as the app runs, and every game is the fake one.
   (`RefusedCertificate.switches`, MudletCore's, Android's keys), and connects again; a certificate with any other error
   gets no such button, only where "Ignore all certificate errors" is, so ignoring every error is never one tap away. A
   certificate put away unanswered is not asked about again until a later connection is refused, as on Android.
-- VoiceOver says the game's new text as it comes (`GameSession.announcer`, set while the game screen shows and
-  VoiceOver runs), as Android's `Announcer` has TalkBack say it: the lines of a burst are said together once the game
-  pauses for 300 ms, and a game that never pauses every 2 s, so one is not cut off by the next; a burst of more than
-  five as its count and its last three. Empty lines are skipped, and a line a script gags or rewrites before it is
-  said is said as it now reads, if at all. A prompt with no line's end is said once it ends, as on Android.
+- VoiceOver says the game's new text as it comes (`GameSession.announcer`, set while the game screen shows, VoiceOver
+  runs and the app is not in the background), as Android's `Announcer` has TalkBack say it: the lines of a burst are
+  said together once the game pauses for 300 ms, and a game that never pauses every 2 s, so one is not cut off by the
+  next; a burst of more than five as its count and its last three. Empty lines are skipped, and a line a script gags or
+  rewrites before it is said is said as it now reads, if at all. A prompt with no line's end is said once it ends, as
+  on Android.
 - The bottom of the game screen is `GameInputArea` (`App/Sources/Input`): the replay bar while a replay plays, the input
   line, the row of the Sound button and the pinned commands, and the movement pad. The input line's buttons go beside
   its field while they leave it half the line, else on a row of their own under it (MudletCore's `InputLineRow`), as on
@@ -1003,6 +1004,14 @@ only as long as the app runs, and every game is the fake one.
   options" (`GameExtrasSheet`): the lag as desktop's latency box shows it, the emergency stop, replay recording,
   "Play a replay" (a picked file copied where the engine reads it, `GameFiles`) and timestamps, each switch following
   what the engine says, and an alert with why it refused a change.
+- A script's speech (`ttsSpeak()`, `IEngineHost.speakForScripts`) is said by VoiceOver while the game screen shows
+  and VoiceOver runs (`GameSession.scriptSpeech`), so it does not talk over VoiceOver in a second voice; a game line
+  and speech of the same words are read once (`SpeechEchoes`), and lines waiting before the one it says go first.
+  Otherwise, and in the background, the engine's own text to speech says it.
+- Files, links and text dragged onto the main console from another app (`ConsoleFileDrop`, `ConsoleDrop`) are given to
+  `dropOnMainConsole`, the files copied where the engine reads them and the first link or text as the drop's text, for
+  `sysDropEvent` and `sysDropUrlEvent`, as desktop's console does; an alert says a drop was not read, or why the
+  engine refused it.
 
 
 ## Backup and moving to a new phone

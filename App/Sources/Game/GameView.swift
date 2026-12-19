@@ -28,6 +28,7 @@ struct GameView: View {
     @Environment(AppEngine.self) private var engine
     @Environment(\.gameNavigation) private var navigation
     @Environment(\.layoutDirection) private var layoutDirection
+    @Environment(\.scenePhase) private var scenePhase
 
     var body: some View {
         VStack(spacing: 0) {
@@ -49,6 +50,7 @@ struct GameView: View {
                     MovementPadOverText(
                         game: game, spare: padUnderLine, fits: $padFitsOverText, placed: $padOverText)
                 }
+                .modifier(ConsoleFileDrop(game: game))
             Divider()
             GameInputArea(
                 game: game, onJumpToNewest: atBottom ? nil : { jumpRequests += 1 }, padFitsOverText: padFitsOverText,
@@ -127,6 +129,7 @@ struct GameView: View {
             announceWhileVoiceOverRuns()
         }
         .onChange(of: voiceOver) { announceWhileVoiceOverRuns() }
+        .onChange(of: scenePhase) { announceWhileVoiceOverRuns() }
         // VoiceOver goes to the banner's words, so a player listening to the game hears the connection end, and
         // Reconnect is the next swipe: an announcement alone would be cut off by the game's text that follows. A turn
         // after the banner changes, as focus set in the update that adds an element can find it not there yet
@@ -293,9 +296,11 @@ struct GameView: View {
         }
     }
 
+    // In the background or behind the lock screen VoiceOver says no announcement, so the engine's text to speech says
+    // scripts' speech then; over Control Center or a call's banner (inactive) VoiceOver still says them.
     private func announceWhileVoiceOverRuns() {
         game.announcer =
-            voiceOver
+            voiceOver && scenePhase != .background
             // Not queued: in a flood the newest is said over the last, so what is heard keeps up with the game, as
             // Android's polite live region replaces what it has not read
             ? { text in AccessibilityNotification.Announcement(text).post() }

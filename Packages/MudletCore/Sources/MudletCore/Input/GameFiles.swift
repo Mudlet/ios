@@ -19,10 +19,11 @@ public enum GameFiles {
     }
 
     /// Each dropped file, with the name it was dropped under, copied into a folder of its own in `into`, in place of
-    /// the copies of earlier drops, whose events have run. `suffixes` name, by its type, a file with no usable name.
-    public static func copyDropped(_ files: [(url: URL, name: String)], into: URL, suffixes: [String?] = []) throws -> [URL] {
+    /// the copies of earlier drops, whose events have run. A file's `suffix`, of its type, names one with no usable
+    /// name (`dropped.<suffix>`), and is added to a name with no suffix, a dotfile's included.
+    public static func copyDropped(_ files: [(url: URL, name: String, suffix: String?)], into: URL) throws -> [URL] {
         let names = files.enumerated().map { n, file in
-            "\(n)/" + droppedName(file.name, suffix: n < suffixes.count ? suffixes[n] : nil)
+            "\(n)/" + droppedName(file.name, suffix: file.suffix)
         }
         try replace(into) { staging in
             let manager = FileManager.default
@@ -38,8 +39,11 @@ public enum GameFiles {
     // packageDrop and the packages that take a drop know a file by its suffix
     static func droppedName(_ name: String, suffix: String?) -> String {
         let last = name.split(separator: "/", omittingEmptySubsequences: false).last.map(String.init) ?? ""
-        if !last.trimmingCharacters(in: .whitespaces).isEmpty, last != ".", last != ".." { return last }
-        return suffix.map { "dropped.\($0)" } ?? "dropped"
+        guard !last.trimmingCharacters(in: .whitespaces).isEmpty, last != ".", last != ".." else {
+            return suffix.map { "dropped.\($0)" } ?? "dropped"
+        }
+        guard let suffix, !last.dropFirst().contains(".") else { return last }
+        return "\(last).\(suffix)"
     }
 
     // The copies are made in a folder beside `folder` before the earlier ones go: what is copied may be one of them,
