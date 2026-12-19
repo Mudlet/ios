@@ -800,10 +800,11 @@ ported from Android's `data/ProfileArchive.kt` and `data/ProfileFolderCopy.kt`:
 `App/Sources/Support` holds the screens "Help and about" opens, as Android's `ui/about`, `ui/report` and
 `ui/selftest`:
 
-- `SelfTestView`, in debug builds only, is Android's `SelfTestScreen` over MudletCore's `SelfTest`: host, port and
-  TLS, Connect and Disconnect, the game's text, a command line where `lua ` runs Lua, and behind "Show debug" the
-  engine's and the profile's statuses and a button that crashes the app, to try the crash notice. It is given the
-  engine's `IEngineControl` and the `Self-test` profile's session.
+- `SelfTestView`, in debug builds only, is Android's `SelfTestScreen` over MudletCore's `SelfTest`: host, port and TLS,
+  Connect and Disconnect, the game's text, a command line where `lua ` runs Lua, and behind "Show debug" the engine's
+  and the profile's statuses and a button that crashes the app, to try the crash notice. It is given the engine's
+  `IEngineControl` and the `Self-test` profile's session. Nothing opens it until the app's engine host feeds a
+  `SelfTest` the profile's lines and statuses and offers it in debug builds.
 - `ChangelogView` is desktop Mudlet's Help > "Show changelog": each stable release's section of
   `docs/release-notes.md`, which `project.yml` copies into the app, read by `ReleaseNotes.parse`, the newest first, a
   row a line. `ChangelogTests` checks the app carries the file.

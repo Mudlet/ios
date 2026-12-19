@@ -22,18 +22,29 @@ public final class SelfTest {
     public private(set) var tail: String?
     /// How many lines have come, which keeps growing once lines is full, for the console to follow the newest
     public private(set) var received = 0
+    /// The number of the oldest line kept, counting every line that came, so the console tells lines apart as the
+    /// oldest are dropped
+    public var firstLine: Int { received - lines.count }
     private var engineStatuses: [String: String] = [:]
     private var profileStatuses: [String: String] = [:]
 
     public init() {}
 
     /// Saves the self-test's profile with host, port and TLS, closing it first if it is open, and opens it beside the
-    /// player's profiles, connected. A port that is no number is telnet's. False, doing nothing, for a host of only
-    /// spaces.
+    /// player's profiles, connected. A port that is no number, or none TCP has, is telnet's. False, doing nothing, for a
+    /// host of only spaces. Refuses, doing nothing, where the player has a profile of its name, which names match
+    /// ignoring case: one spelt otherwise, or with a login or reconnecting, which the self-test never sets, is the
+    /// player's own. One spelt `Self-test` with neither is taken for the self-test's, the name it keeps for itself, as
+    /// Android's.
     public func connect(_ control: any IEngineControl, host: String, port: String, tls: Bool) throws(EngineRefusal) -> Bool {
         let address = host.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !address.isEmpty else { return false }
-        let number = Int(port.trimmingCharacters(in: .whitespacesAndNewlines)) ?? Self.telnetPort
+        let typed = Int(port.trimmingCharacters(in: .whitespacesAndNewlines)) ?? Self.telnetPort
+        let number = (1...65_535).contains(typed) ? typed : Self.telnetPort
+        let named = control.profiles().filter { $0.name.caseInsensitiveCompare(Self.profile) == .orderedSame }
+        if let players = named.first(where: { $0.name != Self.profile || !$0.login.isEmpty || $0.autoReconnect }) {
+            throw EngineRefusal("the player's own profile \(players.name) has the self-test's name")
+        }
         // Opening one already open leaves it as it is, unconnected to the game now typed
         try? control.closeProfile(Self.profile)
         lines = []

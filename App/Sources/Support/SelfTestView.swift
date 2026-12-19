@@ -20,13 +20,23 @@
         @State private var showDebug = false
         @State private var refusal: String?
         @State private var consoleSize = CGSize.zero
+        /// The size last told, and the session told it, so each game is told a size once, not on every status
+        @State private var told = Told()
         @ScaledMetric(relativeTo: .footnote) private var cellWidth = Self.cell.width
         @ScaledMetric(relativeTo: .footnote) private var cellHeight = Self.cell.height
 
         var body: some View {
+            GeometryReader { screen in
+                content(screenHeight: screen.size.height)
+            }
+            .navigationTitle(Text(.selfTestTitle))
+        }
+
+        // The settings scroll within a share of the screen, so the console keeps the rest at any text size
+        private func content(screenHeight: CGFloat) -> some View {
             VStack(spacing: 8) {
-                Form {
-                    Section {
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 12) {
                         TextField(text: $host) { Text(.selfTestHost) }
                             .textContentType(.URL)
                             .keyboardType(.URL)
@@ -44,11 +54,13 @@
                             Text(verbatim: refusal)
                                 .foregroundStyle(.red)
                         }
-                    }
-                    if showDebug {
-                        Section {
+                        if showDebug {
+                            Text(.selfTestDebugHeading)
+                                .font(.headline)
+                                .accessibilityAddTraits(.isHeader)
                             Text(.selfTestProcess(Int(ProcessInfo.processInfo.processIdentifier)))
-                            ForEach(selfTest.statusLines, id: \.self) { line in
+                            // The engine's and the profile's lists may share a line, so each is told apart by its place
+                            ForEach(Array(selfTest.statusLines.enumerated()), id: \.offset) { _, line in
                                 // The engine's keys and values, as it gives them
                                 Text(verbatim: line)
                                     .font(.footnote.monospaced())
@@ -58,12 +70,12 @@
                             } label: {
                                 Text(.selfTestCrash)
                             }
-                        } header: {
-                            Text(.selfTestDebugHeading)
                         }
                     }
+                    .textFieldStyle(.roundedBorder)
+                    .padding(.horizontal)
                 }
-                .frame(maxHeight: showDebug ? .infinity : nil)
+                .frame(maxHeight: screenHeight * (showDebug ? 0.6 : 0.35))
                 console
                 HStack {
                     TextField(text: $command) { Text(.selfTestCommand) }
@@ -75,15 +87,15 @@
                 }
                 .padding(.horizontal)
             }
-            .navigationTitle(Text(.selfTestTitle))
         }
 
         private var console: some View {
             ScrollViewReader { reader in
                 ScrollView {
                     LazyVStack(alignment: .leading, spacing: 0) {
-                        // The game's text, as it sends it
-                        ForEach(Array(selfTest.lines.enumerated()), id: \.offset) { _, line in
+                        // The game's text, each line by its number, so the rows stay put as the oldest are dropped,
+                        // and with its own text, as a lazy row built later must not index lines changed since
+                        ForEach(Array(zip(selfTest.firstLine..., selfTest.lines)), id: \.0) { _, line in
                             // An empty Text takes no height, and the game's blank line is a row
                             Text(verbatim: line.isEmpty ? " " : line)
                         }
@@ -103,24 +115,33 @@
                 .onChange(of: selfTest.tail) { reader.scrollTo(Self.end, anchor: .bottom) }
             }
             .onChange(of: consoleSize) { tellScreenSize() }
+            // The profile's session comes as it opens, which its statuses say, after connect() has returned
+            .onChange(of: selfTest.statusLines) { tellScreenSize() }
+
             .onChange(of: cellWidth) { tellScreenSize() }
             .onChange(of: cellHeight) { tellScreenSize() }
         }
 
         // The columns and rows of the console's font that fit, which a game that asks is told; again as the profile
-        // opens, as the console or the text size changes
+        // opens, as the console or the text size changes, the on-screen keyboard too, as Android's self-test does; once
+        // for each size and session
         private func tellScreenSize() {
-            if let screen = SelfTest.screenSize(
-                width: consoleSize.width, height: consoleSize.height, cellWidth: cellWidth, cellHeight: cellHeight)
-            {
-                session()?.setScreenSize(columns: screen.width, rows: screen.height)
-            }
+            guard let engine = session(),
+                let screen = SelfTest.screenSize(
+                    width: consoleSize.width, height: consoleSize.height, cellWidth: cellWidth, cellHeight: cellHeight)
+            else { return }
+            if told.session === engine && told.size == screen { return }
+            told = Told(session: engine, size: screen)
+            engine.setScreenSize(columns: screen.width, rows: screen.height)
         }
 
         private func connect() {
             do {
                 refusal = nil
-                if try selfTest.connect(control, host: host, port: port, tls: tls) { tellScreenSize() }
+                if try selfTest.connect(control, host: host, port: port, tls: tls) {
+                    told = Told()
+                    tellScreenSize()
+                }
             } catch {
                 refusal = error.reason
             }
@@ -133,6 +154,12 @@
         }
 
         private static let end = "end"
+
+        // Weak, so a closed session's place, which a new one may take, is no match for it
+        struct Told {
+            weak var session: AnyObject?
+            var size: Size?
+        }
 
         // A character of the console's font at the footnote size of Dynamic Type's default, which @ScaledMetric takes
         // for its base and scales with the player's text size
