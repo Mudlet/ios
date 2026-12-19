@@ -78,8 +78,8 @@ enum IDNA {
 
     // RFC 5892 appendix A.1 and A.2: a joiner directly after a virama, or a ZWNJ with a letter that joins to its
     // left (Joining_Type L or D) before it and one that joins to its right (R or D) after it, only transparent ones (T)
-    // between. Qt's checkContextJRules also lets a letter that joins neither way, or a joiner after a virama, end a
-    // ZWNJ's wait for its right-hand letter, which the RFC does not (`docs/divergences.md`).
+    // between. Qt's checkContextJRules also lets a letter that joins neither way or is join causing, or a joiner after
+    // a virama, end a ZWNJ's wait for its right-hand letter, which the RFC does not (`docs/divergences.md`).
     private static func satisfiesContextJ(_ label: String) -> Bool {
         enum State { case none, afterLeftJoining, afterZWNJ }
         var state = State.none
