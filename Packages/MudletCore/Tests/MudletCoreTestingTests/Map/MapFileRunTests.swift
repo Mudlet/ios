@@ -41,6 +41,24 @@ import Testing
         #expect(try FileManager.default.contentsOfDirectory(atPath: folder.path).isEmpty)
     }
 
+    @Test func anEndThatComesAfterTheCallReturnsEndsItAsTheEngineSays() throws {
+        defer { try? FileManager.default.removeItem(at: root) }
+        // The live engine's frames reach the main thread after its call returns, as the bridge posts them there
+        var later: [MapFile] = []
+        session.fileHeard = { later.append($0) }
+        load(try picked("Achaea.dat", "binary map"))
+        #expect(run.busy)
+        #expect(run.ended == nil)
+        later.forEach { run.onMapFile($0) }
+        #expect(run.ended?.outcome == .done)
+        #expect(!run.busy)
+        later = []
+        run.save(.json, folder: folder)
+        #expect(run.saved == nil)
+        later.forEach { run.onMapFile($0) }
+        #expect(run.saved == MapFileStaging.file(folder: folder, format: .json))
+    }
+
     @Test func aSecondAsksNothingWhileOneRuns() throws {
         defer { try? FileManager.default.removeItem(at: root) }
         #expect(run.beginLoad())

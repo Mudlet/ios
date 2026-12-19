@@ -4,8 +4,9 @@ import Observation
 /// Loading the map from a file the player picked, or saving it to one, as the map's file menu does: the engine reads
 /// and writes only a whole path in the app's own folders, so a picked file is staged in first (MapFileStaging) and a
 /// saved map is written there, then moved out where the player chooses. One runs at a time, and the menu waits while it
-/// does (busy). Its progress shows as IFrontend.mapFile says it, from inside the engine's call, and how it ended stays
-/// until dismissed or the next, read out once as it comes. The profile's session holds one, on the main thread.
+/// does (busy). Its progress shows as IFrontend.mapFile says it, and how it ended stays until dismissed or the next,
+/// read out once as it comes. The fake engine says them from inside its call; the live one's reach the main thread
+/// after its call returns, so one whose end has not come yet as the call returns waits for it (awaiting). The profile's session holds one, on the main thread.
 @MainActor
 @Observable
 public final class MapFileRun {
@@ -47,6 +48,13 @@ public final class MapFileRun {
     @ObservationIgnored private let engine: any IEngine
     @ObservationIgnored private var seq = 0
     @ObservationIgnored private var end: MapFile?
+    /// The call returned before its end came: what to do with the file once it does
+    @ObservationIgnored private var awaiting: Awaiting?
+
+    private enum Awaiting {
+        case load(URL)
+        case save(URL)
+    }
 
     /// What runs, from the player's choice until it ends; nil while none does
     public private(set) var job: Job?
@@ -92,8 +100,7 @@ public final class MapFileRun {
             let outcome = runEngine { () throws(EngineRefusal) in
                 try engine.loadMapFile(file.path) { self.cancelAsked }
             }
-            try? FileManager.default.removeItem(at: file)
-            finish(outcome)
+            if let outcome { complete(.load(file), outcome) } else { awaiting = .load(file) }
         }
     }
 
@@ -115,11 +122,22 @@ public final class MapFileRun {
         let outcome = runEngine { () throws(EngineRefusal) in
             try engine.saveMapFile(file.path) { self.cancelAsked }
         }
-        if outcome == .done, FileManager.default.fileExists(atPath: file.path) {
-            saved = file
-        } else {
+        if let outcome { complete(.save(file), outcome) } else { awaiting = .save(file) }
+    }
+
+    // The load's or save's end: a loaded file is deleted, a saved one waits for the player to choose where it goes
+    private func complete(_ done: Awaiting, _ outcome: Outcome) {
+        switch done {
+        case .load(let file):
             try? FileManager.default.removeItem(at: file)
-            finish(outcome == .done ? .failed(.unanswered) : outcome)
+            finish(outcome)
+        case .save(let file):
+            if outcome == .done, FileManager.default.fileExists(atPath: file.path) {
+                saved = file
+            } else {
+                try? FileManager.default.removeItem(at: file)
+                finish(outcome == .done ? .failed(.unanswered) : outcome)
+            }
         }
     }
 
@@ -156,11 +174,14 @@ public final class MapFileRun {
         if ended?.seq == shown.seq { ended = nil }
     }
 
-    /// A new IFrontend.mapFile, from inside the engine's call
+    /// A new IFrontend.mapFile, from inside the engine's call or after it returned
     public func onMapFile(_ frame: MapFile) {
-        guard let job, end == nil, frame.operation == Self.operation(job) else { return }
+        guard let job, end == nil, saved == nil, frame.operation == Self.operation(job) else { return }
         if frame.state == .running {
             progress = frame
+        } else if let done = awaiting {
+            awaiting = nil
+            complete(done, Self.outcome(of: frame))
         } else {
             end = frame
         }
@@ -194,18 +215,22 @@ public final class MapFileRun {
         return true
     }
 
-    // How the engine's call went: its refusal, else the end it said from inside the call
-    private func runEngine(_ call: () throws(EngineRefusal) -> Void) -> Outcome {
+    // How the engine's call went: its refusal, else the end it said from inside the call; nil while its end is to come
+    private func runEngine(_ call: () throws(EngineRefusal) -> Void) -> Outcome? {
         do {
             try call()
         } catch {
             return .failed(.engine(error.reason))
         }
-        switch end?.state {
-        case .done: return .done
-        case .cancelled: return .cancelled
-        case .failed: return .failed(.engine(end?.error ?? ""))
-        case .running, nil: return .failed(.unanswered)
+        return end.map(Self.outcome(of:))
+    }
+
+    private static func outcome(of end: MapFile) -> Outcome {
+        switch end.state {
+        case .done: .done
+        case .cancelled: .cancelled
+        case .failed: .failed(.engine(end.error))
+        case .running: .failed(.unanswered)
         }
     }
 
@@ -216,6 +241,7 @@ public final class MapFileRun {
         self.job = nil
         progress = nil
         end = nil
+        awaiting = nil
         cancelAsked = false
     }
 }

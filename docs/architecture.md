@@ -602,14 +602,15 @@ assertive one's at once.
   seen running or asked for, where Android's says nothing of one Mudlet failed before it ran; the first one heard is
   shown unread, and not at all if the map loaded. `downloadMap` is asked once
   until the engine next says anything (`asked`), so a second tap sends nothing, and its refusal shows as the map's
-  others do. A map file runs within `loadMapFile` or `saveMapFile`, its progress and end coming from inside the call,
-  so it ends as the call returns, failed as `unanswered` where the engine said no end; Cancel sets what the call's
-  `cancelAsked` reads at its next step, while a JSON map's progress says it can stop. The call blocks the main thread
-  while it runs, so the bar and Cancel show only what the engine reported once it returns: a large map's load or save
-  wants the engine's calls off the main thread, which waits for the bridge. Each map stages its files in a folder of
-  its own under the caches' `map-files`, so one profile's save empties none of another's. A picked file is staged in
-  off the main thread (`MapFileRun.stage`) and deleted once loaded; a saved map waits in the caches (`saved`) until
-  the player chooses where it goes, and is deleted if they choose nowhere or it cannot go there.
+  others do. A map file runs within `loadMapFile` or `saveMapFile`, its progress and end coming from inside the call
+  from the fake engine and after it returns from the live one, whose frames reach the main thread then: one whose end
+  has not come as the call returns waits for it (`awaiting`); Cancel sets what the call's `cancelAsked` reads at its
+  next step, while a JSON map's progress says it can stop. The call blocks the main thread while it runs, so the bar
+  and Cancel show only what the engine reported once it returns: a large map's load or save wants the engine's calls
+  off the main thread, which waits for the bridge. Each map stages its files in a folder of its own under the caches'
+  `map-files`, so one profile's save empties none of another's. A picked file is staged in off the main thread
+  (`MapFileRun.stage`) and deleted once loaded; a saved map waits in the caches (`saved`) until the player chooses
+  where it goes, and is deleted if they choose nowhere or it cannot go there.
 - The map screen (`App/Sources/Map`) shows them as Android's does: with no map drawn and a map offered, its middle
   says so with "Download the map from <host>" (`MapOffer`), scrolling where it has no room; under the search, the
   download's and the map file's bars (`MapTransfers`), each with Mudlet's progress label or the app's own, a progress

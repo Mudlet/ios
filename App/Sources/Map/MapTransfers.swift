@@ -247,8 +247,7 @@ struct MapFilesMenu: View {
                 }
             }
             Button {
-                dropUnmoved()
-                model.files.save(.dat, folder: model.filesFolder)
+                save(.dat)
             } label: {
                 Label {
                     Text(.mapFileSave)
@@ -257,8 +256,7 @@ struct MapFilesMenu: View {
                 }
             }
             Button {
-                dropUnmoved()
-                model.files.save(.json, folder: model.filesFolder)
+                save(.json)
             } label: {
                 Label {
                     Text(.mapFileSaveJson)
@@ -315,5 +313,12 @@ struct MapFilesMenu: View {
 
     private func dropUnmoved() {
         if model.files.saved != nil { model.files.moveCancelled() }
+    }
+
+    private func save(_ format: MapFileStaging.Format) {
+        dropUnmoved()
+        model.files.save(format, folder: model.filesFolder)
+        // A save given up and made again to the same file changes nothing onChange sees
+        Task { moving = model.files.saved != nil }
     }
 }
