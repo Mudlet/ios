@@ -675,7 +675,15 @@ with no tool tip; a link stays, to be followed, but for a click-through label's.
 tool tip, as desktop reads a `QLabel` showing one, where Android reads nothing, and a raster image or movie, drawn in
 place of the text, leaves its text unread and its links not followed, as desktop's `QLabel` does, where Android still
 reads them.
-`LiveRegion.announcement` is what a live label's new text announces.
+A click-through label is no button, as its click callback never runs on the desktop either.
+`LiveRegion.announcement` is what a live label's new text announces, and `LiveRegion.interrupts` whether it cuts off
+what VoiceOver is saying: an assertive one's does, a polite one's waits.
+`LabelInfo.liveText` is the text a live label announces, none while a raster image or movie is drawn in its place.
+`Gauge.links` are the links of a gauge's labels, which VoiceOver offers on the gauge, read as one element, and
+`Gauge.clicked` the part a click on it goes to, where one takes clicks: its text label, shown and not click-through,
+which covers it, else its front or back, whichever has a click callback, whatever its value.
+`RichText.lines` are a label's lines as they are drawn, each its text between its images, each piece with its link's
+place in `RichText.hrefs`, an image's link too.
 `LabelInfo.raster` is the image or movie frame shown in place of a label's text, `LabelInfo.fontPx` the size of its
 text, and `FontKind.of` the device's kind of font nearest to a family a script names.
 
@@ -683,10 +691,20 @@ The app's `App/Sources/ScriptWindows/LabelView.swift` draws a label as Qt's `QLa
 `setBackgroundColor()` gave it where its sheet draws no box, the sheet's fill or gradient, `background-image` tiled and
 `border-image` stretched, border, radius, margin and padding, then its raster image at its own size, or its SVG fitted,
 tinted, sheared and turned under its rich text, unwrapped, a line for each block in its alignment, with its images in
-the line. A tapped link goes to `ScriptWindowsSession.followLabelLink`, and each link is a VoiceOver action, but a
-click-through label's, which takes no touches. Its text is sized in the script's pixels at the label's scale, not by
-Dynamic Type, as on Android: the script laid the label out for that size. A live label's new text is announced, an
-assertive one's at once.
+the line. A tapped link, or linked image, goes to `ScriptWindowsSession.followLabelLink`, and each link is a VoiceOver
+action, but a click-through label's, which takes no touches. A label that takes clicks is a button that VoiceOver,
+Full Keyboard Access, and Return or Space on a keyboard's focus click (`ScriptWindowsSession.click`: the pointer's
+entering, press and release at its middle, as Android's TalkBack sends them, and no leaving, which would start the
+closing of a Geyser nested menu the click opened), with an action for the right button.
+Its text is sized in the script's pixels at the label's scale, not by Dynamic Type, as on Android: the script laid the
+label out for that size. A live label's new text is announced, an assertive one's at once and a polite one's after
+what VoiceOver is saying. Each label is drawn from its own `LabelInfo` (and a gauge's back label from its gauge's), in
+an `Equatable` view, so that a change to another label parses and decodes nothing of it again; while an image it
+asked for is missing (`ScriptWindowsSession.retryImages(for:)`), it alone draws again as the windows change, to ask
+for it, as a `QLabel` asks for a missing image each time it paints, in each of an iPad's windows that shows it: which
+labels draw again is decided as the windows change, not as one copy draws, from the last change at which any copy
+missed one: a copy not drawn at that change, or gone from the windows and back, draws again at a later one, and every
+copy draws once more after a change at which one missed what another found.
 
 ## Maps and button bars
 

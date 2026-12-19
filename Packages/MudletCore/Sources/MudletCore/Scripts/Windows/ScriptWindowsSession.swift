@@ -41,6 +41,29 @@ public final class ScriptWindowsSession {
     /// Opens a web link of a label, which is the app's to follow, not the engine's
     public var openWeb: (URL) -> Void = { _ in }
 
+    // The last change of the windows at which a copy of each label missed an image, and the change each last drew
+    // at; and the last change at which each label was to draw again for one, decided at each change and not as a
+    // label draws: one session draws a label in each of an iPad's windows, and each copy must be told the same. A
+    // miss is kept though another copy finds the image, as the copy that missed it must still draw again; the
+    // misses and retries of a label that leaves the windows are kept, as an iPad's window not drawn while it was
+    // gone may still hold a copy drawn without it, so they are as many as the names of the labels that missed one.
+    // Ignored, as is the count of changes, which a label reads as it draws: Observation would draw it again at each
+    // change whatever its retry says
+    @ObservationIgnored private var missedAt: [String: Int] = [:]
+    @ObservationIgnored private var drawnAt: [String: Int] = [:]
+    @ObservationIgnored private var retriedAt: [String: Int] = [:]
+    @ObservationIgnored private var windowsChanges = 0
+
+    /// Asked as the label draws: the last change of the windows after a copy of the label missed an image as it drew,
+    /// which differs from what a copy drawn before it was given, so that the label, drawn from its own
+    /// info alone, draws again and asks for it once more, as a QLabel asks for a missing image each time it paints;
+    /// nil if it never missed one. The same for every copy of the label until such a change; it notes the change the
+    /// label drew at, so that one that no longer asks for an image it missed is not drawn again for it
+    public func retryImages(for label: String) -> Int? {
+        drawnAt[label] = windowsChanges
+        return retriedAt[label]
+    }
+
     /// The most images kept, the oldest let go first; one let go is asked for again when a label shows it
     public static let maxImages = 64
 
@@ -66,6 +89,14 @@ public final class ScriptWindowsSession {
 
     public func windows(_ windows: [ScriptWindowInfo], labels: [LabelInfo], textBoxes: [TextBoxInfo]) {
         state.windowsChanged(windows, labels: labels, textBoxes: textBoxes)
+        windowsChanges &+= 1
+        let names = Set(windows.map(\.name))
+        drawnAt = drawnAt.filter { names.contains($0.key) }
+        // A label not drawn since a copy missed one is still to ask: the windows can change more than once before
+        // SwiftUI draws it again
+        for (name, missed) in missedAt where names.contains(name) && missed >= drawnAt[name, default: -1] {
+            retriedAt[name] = windowsChanges
+        }
         let consoles = Set(windows.filter { $0.console != nil }.map(\.name))
         texts = texts.filter { consoles.contains($0.key) }
         typing = typing.filter { state.textBoxes[$0.key] != nil }
@@ -170,6 +201,22 @@ public final class ScriptWindowsSession {
         }
     }
 
+    /// A click of button (`PointerEvent.leftButton` or `rightButton`) at the middle of a label, as a screen reader's or
+    /// a keyboard's press of it sends it: the pointer's entering, press and release, as Android's ScriptLabel.kt's
+    /// click() does; not its leaving, which would start the closing of a Geyser nested menu the click opened. A
+    /// click-through label takes none, as on the desktop
+    public func click(_ label: ScriptWindowInfo, button: Int) {
+        guard state.labels[label.name]?.clickThrough != true else { return }
+        let middle = Point(x: Double(label.geometry.width) / 2, y: Double(label.geometry.height) / 2)
+        flushTyping()
+        func send(_ kind: PointerEvent.Kind, button: Int = 0, buttons: Int = 0) -> Bool {
+            let event = PointerEvent(kind: kind, position: middle, button: button, buttons: buttons)
+            return (try? engine.pointer(window: label.name, event: event)) != nil
+        }
+        guard send(.enter), send(.press, button: button, buttons: button) else { return }
+        _ = send(.release, button: button)
+    }
+
     /// The link with that id in a console's text, and following it, or an item of its menu
     public func link(window: String, id: Int) -> ConsoleLink? { try? engine.link(window: window, id: id) }
 
@@ -179,15 +226,18 @@ public final class ScriptWindowsSession {
     }
 
     /// A label's image file at size (empty for its own), or a frame of an animated one, kept for the next time it is
-    /// drawn; nil where the engine has none
-    public func image(_ path: String, size: Size = .zero, frame: Int? = nil) -> PngImage? {
+    /// drawn; nil where the engine has none, which the label it is for asks for again (`retryImages(for:)`)
+    public func image(_ path: String, size: Size = .zero, frame: Int? = nil, for label: String? = nil) -> PngImage? {
         let key = ImageKey(path: path, size: size, frame: frame)
         if let kept = images[key] {
             imageOrder.removeAll { $0 == key }
             imageOrder.append(key)
             return kept
         }
-        guard let image = try? engine.image(path: path, size: size, frame: frame) else { return nil }
+        guard let image = try? engine.image(path: path, size: size, frame: frame) else {
+            if let label { missedAt[label] = windowsChanges }
+            return nil
+        }
         images[key] = image
         imageOrder.append(key)
         while imageOrder.count > Self.maxImages { images[imageOrder.removeFirst()] = nil }

@@ -156,4 +156,74 @@ import Testing
         #expect(Value(value: -5, min: 0, max: 100).percent == 0)
         #expect(Value(value: 33.4, min: 0, max: 100).percent == 33)
     }
+
+    @Test func aPoliteRegionWaitsForVoiceOverAndAnAssertiveOneCutsIn() {
+        #expect(!LiveRegion.polite.interrupts, "said after what VoiceOver is saying")
+        #expect(LiveRegion.assertive.interrupts)
+        #expect(!LiveRegion.off.interrupts)
+    }
+
+    @Test func aLabelShowingARasterImageAnnouncesNoTextAsItDrawsNone() {
+        let rich = RichText.parse("HP 40", baseSizePx: 12)
+        #expect(LabelInfo(text: "HP 40").liveText(rich) == "HP 40")
+        #expect(LabelInfo(text: "HP 40", image: "hp.png").liveText(rich) == "", "the image is drawn in its place")
+        #expect(LabelInfo(text: "HP 40", movie: "hp.gif").liveText(rich) == "")
+        #expect(LabelInfo(text: "HP 40", image: "hp.svg", svg: true).liveText(rich) == "HP 40", "drawn over an SVG")
+        #expect(LabelInfo().liveText(nil) == "")
+    }
+
+    @Test func aClickThroughLabelIsNoButton() {
+        // Desktop's click-through label takes no mouse event, so its click callback never runs
+        #expect(read(LabelInfo(text: "Go", clickThrough: true, accessibleButton: true)) == LabelReading(name: "Go"))
+        #expect(
+            read(LabelInfo(text: "Go", clickThrough: true, accessibleButton: true, accessibleValue: .init(value: 1)))
+                .button == false)
+    }
+
+    private func gauge(
+        text: LabelInfo?, front: LabelInfo = LabelInfo(name: "hp_front"), back: LabelInfo = LabelInfo(name: "hp_back"),
+        frontWidth: Int = 100, frontShown: Bool = true, textShown: Bool = true
+    ) -> (Gauge, [String: LabelInfo]) {
+        func part(_ name: String, width: Int = 100, shown: Bool = true) -> ScriptWindowInfo {
+            ScriptWindowInfo(name: name, kind: WindowKind.label, geometry: Rect(x: 0, y: 0, width: width, height: 20), visible: shown, shown: shown)
+        }
+        let windows = [part("hp_back"), part("hp_front", width: frontWidth, shown: frontShown)] + (text == nil ? [] : [part("hp_text", shown: textShown)])
+        let labels = [back, front] + (text.map { [$0] } ?? [])
+        return (Gauge.of(windows)["hp_back"]!, Dictionary(uniqueKeysWithValues: labels.map { ($0.name, $0) }))
+    }
+
+    @Test func aGaugesLinksAreItsLabelsButAClickThroughOnes() {
+        let (linked, labels) = gauge(
+            text: LabelInfo(name: "hp_text", text: #"<a href="send:heal">HP</a> 40/100"#),
+            back: LabelInfo(name: "hp_back", text: #"<a href="send:score">.</a>"#))
+        #expect(linked.links(labels) == [LinkInLabel(label: "hp_text", RichText.Link("HP", "send:heal")), LinkInLabel(label: "hp_back", RichText.Link(".", "send:score"))])
+        let (through, throughLabels) = gauge(text: LabelInfo(name: "hp_text", text: #"<a href="send:heal">HP</a>"#, clickThrough: true))
+        #expect(through.links(throughLabels).isEmpty)
+        #expect(gauge(text: nil).0.links(gauge(text: nil).1).isEmpty)
+    }
+
+    @Test func aGaugesClickLandsOnItsTopmostPartThatTakesClicks() {
+        let (onText, labels) = gauge(text: LabelInfo(name: "hp_text", accessibleButton: true))
+        #expect(onText.clicked(labels)?.name == "hp_text")
+        let (covered, coveredLabels) = gauge(
+            text: LabelInfo(name: "hp_text"), back: LabelInfo(name: "hp_back", accessibleButton: true))
+        #expect(covered.clicked(coveredLabels) == nil, "the text label over it takes the click, and has no callback")
+        let (through, throughLabels) = gauge(
+            text: LabelInfo(name: "hp_text", clickThrough: true), front: LabelInfo(name: "hp_front", clickThrough: true),
+            back: LabelInfo(name: "hp_back", accessibleButton: true))
+        #expect(through.clicked(throughLabels)?.name == "hp_back")
+        let (bare, bareLabels) = gauge(text: nil, back: LabelInfo(name: "hp_back", accessibleButton: true))
+        #expect(bare.clicked(bareLabels)?.name == "hp_back", "whatever its value, which moves its front's edge")
+        let (short, shortLabels) = gauge(text: nil, back: LabelInfo(name: "hp_back", accessibleButton: true), frontWidth: 20)
+        #expect(short.clicked(shortLabels)?.name == "hp_back", "its front at 20% is not over its middle")
+        let (hidden, hiddenLabels) = gauge(
+            text: LabelInfo(name: "hp_text"), back: LabelInfo(name: "hp_back", accessibleButton: true), frontShown: false,
+            textShown: false)
+        #expect(hidden.clicked(hiddenLabels)?.name == "hp_back", "a hidden label takes no click")
+    }
+
+    @Test func aHiddenGaugeLabelsLinksAreNoActions() {
+        let (hidden, labels) = gauge(text: LabelInfo(name: "hp_text", text: #"<a href="send:heal">HP</a>"#), textShown: false)
+        #expect(hidden.links(labels).isEmpty)
+    }
 }

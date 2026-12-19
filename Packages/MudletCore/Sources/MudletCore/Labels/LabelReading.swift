@@ -141,6 +141,8 @@ public struct LabelReading: Sendable, Hashable {
         let plain = rich?.plain ?? ""
         let images = rich?.images ?? []
         let links = label.clickThrough ? [] : rich?.links ?? []
+        // A click-through label takes no click, as Qt gives it no mouse event, so its click callback never runs
+        let button = label.accessibleButton && !label.clickThrough
         let accessibleName = label.accessibleName
         let live = LiveRegion(label.liveRegion) != .off
         func blank(_ text: String) -> Bool { text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
@@ -152,11 +154,11 @@ public struct LabelReading: Sendable, Hashable {
             return plain
         }
         let readAs = [accessibleName, plain, toolTip].first { !$0.isEmpty } ?? ""
-        if let value = label.accessibleValue, !label.accessibleButton {
+        if let value = label.accessibleValue, !button {
             return LabelReading(
                 name: readAs.isEmpty ? window : readAs, text: besides(readAs), value: value, links: links)
         }
-        if label.accessibleButton {
+        if button {
             return LabelReading(
                 name: readAs.isEmpty ? window : readAs,
                 text: live && !accessibleName.isEmpty ? besides(accessibleName) : nil, button: true, links: links)

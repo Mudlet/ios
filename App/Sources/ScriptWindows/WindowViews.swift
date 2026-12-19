@@ -220,31 +220,3 @@ struct TextBoxView: View {
         }
     }
 }
-
-/// VoiceOver reads a gauge once, on its back label, as a progress bar: the accessible value Mudlet has, else the
-/// front's share of the back. The value is said as Mudlet rounds it, not as the progress bar would
-struct GaugeAccessibility: ViewModifier {
-    let gauge: MudletCore.Gauge?
-    let window: ScriptWindowInfo
-    let label: LabelInfo?
-
-    func body(content: Content) -> some View {
-        if let gauge, gauge.back.key == window.key {
-            let percent = label?.accessibleValue?.percent ?? gauge.percent
-            content
-                .accessibilityRepresentation {
-                    // The value on the progress bar itself: outside, the bar's own percentage may be the one read
-                    ProgressView(value: Double(min(max(percent, 0), 100)), total: 100) {
-                        Text(
-                            verbatim: label.flatMap { $0.accessibleName.isEmpty ? nil : $0.accessibleName }
-                                ?? gauge.name)
-                    }
-                    .accessibilityValue(Text(.windowsGaugePercent(percent)))
-                }
-        } else if gauge != nil {
-            content.accessibilityHidden(true)
-        } else {
-            content
-        }
-    }
-}

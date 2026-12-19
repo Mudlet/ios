@@ -21709,6 +21709,18 @@
         }
       }
     },
+    "windowsLabelRightClick" : {
+      "comment" : "VoiceOver's action on a script's label that the script lets the player click, such as a button the game's interface draws: clicks it with the right mouse button, which may open the script's menu",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Right-click"
+          }
+        }
+      }
+    },
     "windowsLabelTextAndValue" : {
       "comment" : "VoiceOver's value of a script's label that shows a level, such as experience: the label's text, then its level as a percentage (such as 40 percent)",
       "extractionState" : "manual",
