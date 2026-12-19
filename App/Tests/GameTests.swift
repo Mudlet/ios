@@ -333,6 +333,24 @@ struct GameSessionTests {
         #expect(game.packages.notices == [.installed(file: "generic_mapper.mpackage", result: .installed, error: "")])
         #expect(game.packages.packages == [mapper], "listed again on packagesChanged")
     }
+
+    @Test func aDownloadedPackagesFolderGoesOnceTheEngineAnswers() throws {
+        let engine = FakeEngine()
+        let game = GameSession(
+            name: "Fake", engine: engine, app: AppSettings(store: MemorySettingsStore()),
+            repositoryFetch: AppEngine.noRepository)
+        engine.frontend = game
+        engine.packageStore.files["generic_mapper.mpackage"] = PackageInfo(name: "generic_mapper", title: "Mapper")
+        let picked = FileManager.default.temporaryDirectory.appending(path: "generic_mapper.mpackage")
+        try Data("zip".utf8).write(to: picked)
+        defer { try? FileManager.default.removeItem(at: picked) }
+        let copy = try PackageRepository.copyIn(picked, to: GameSession.packageDownloads)
+        let folder = copy.deletingLastPathComponent()
+        defer { try? FileManager.default.removeItem(at: folder) }
+
+        #expect(game.packages.install(copy.path))
+        #expect(!FileManager.default.fileExists(atPath: folder.path), "removed when the engine answered")
+    }
 }
 
 struct InputLineKeyTests {

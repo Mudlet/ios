@@ -315,8 +315,8 @@ struct GameView: View {
             search.queryChanged(search.query)
             searchFound = nil
         }
-        // None while the library or the package manager is up: the menu's keys would act on the game behind it, and a presentation asked for
-        // then is not shown, its flag left set
+        // None while the library or the package manager is up: the menu's keys would act on the game behind it, and a
+        // presentation asked for then is not shown, its flag left set
         .focusedSceneValue(
             \.gameScreen,
             scriptsUp || packagesUp

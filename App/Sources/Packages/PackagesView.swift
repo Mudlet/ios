@@ -77,7 +77,7 @@ struct PackagesView: View {
                     .keyboardShortcut(.cancelAction)
                 }
                 ToolbarItem(placement: .primaryAction) {
-                    // Shift, as Command-R is the game's Reconnect, which the game screen under this sheet still has
+                    // Shift: Command-R is the Game menu's Reconnect, so one key does not mean two things
                     Button {
                         refresh()
                     } label: {
