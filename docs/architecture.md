@@ -927,4 +927,6 @@ page. `App/Sources/Settings` renders it: `SettingsView`, the pages in sections (
 app's) with a search over each row's label, hint, keywords and options; `SettingsPageView`, one page's rows in a
 `Form`; and `SettingsText`, the app's strings for each row by its `id`. A `SettingsOwner` is whose values a page
 changes: `AppSettings` for "New games" and the app's own pages, `ProfileSettings` for an open game's. The profile
-list's navigation bar opens `SettingsView` with the app's values; nothing opens a game's pages yet.
+list's navigation bar opens `SettingsView` with the app's values; nothing opens a game's pages yet, and nothing reads
+the app's values yet: the game screen does not follow them, and no game added in the app is given the "New games" ones
+(`ProfileSettings.loaded`).
