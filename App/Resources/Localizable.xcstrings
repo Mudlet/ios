@@ -8839,6 +8839,18 @@
         }
       }
     },
+    "noticeClose" : {
+      "comment" : "The button on a message that shows for a while at the bottom of the screen, which closes it before it goes by itself",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Close"
+          }
+        }
+      }
+    },
     "notificationsAttention" : {
       "comment" : "A game's \"new game text\" notification, while the app is away, when the game asked for the player but has no unread lines",
       "extractionState" : "manual",
@@ -19209,6 +19221,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "New games"
+          }
+        }
+      }
+    },
+    "settingsNextConnection" : {
+      "comment" : "A message that shows for a while at the bottom of the settings, when the player changes a setting of a game that is connected and Mudlet reads that setting only as it connects, such as a game protocol's switch",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This takes effect the next time you connect."
           }
         }
       }

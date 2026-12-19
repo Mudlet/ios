@@ -1353,3 +1353,9 @@ touches nor keys, and VoiceOver reads the card alone, moving to each step's titl
 again after `GameTourShown.takeAgain()`. Only the notices gallery wears it so far, for its UI tests (`-noticesGallery
 tour`): the game screen is to take it and mark its controls, and Help and about to have Take a UI tour call
 `takeAgain()`, as Android's does; until then the last step's pointer to that button names one still to come.
+
+That a changed setting waits for the next connection (`App/Sources/Notices/ConnectionNotices.swift`), as Android's
+`SettingsNotices`, is shown by a settings screen with `.nextConnectionNotice(_:)` over its games' `ProfileSettings`, in
+a toast (`.toastNotice`): a message at the bottom that VoiceOver reads, with Close, gone after eight seconds, or
+only by Close while VoiceOver is on. Its UI tests use `-noticesGallery connection`, with `-toastStays YES` for a toast
+that stays as for VoiceOver.

@@ -1,9 +1,10 @@
 #if DEBUG
+    import MudletCore
     import SwiftUI
 
     /// The notices that need a control of the game screen's to point at, over stand-ins for them, for the UI tests
-    /// while the game screen is in another branch: `-noticesGallery callout` or `-noticesGallery tour`, the tour held
-    /// with `-tourHeld YES`
+    /// while the game screen is in another branch: `-noticesGallery callout`, `tour` or `connection`, the tour held
+    /// with `-tourHeld YES`, the toast kept until Close with `-toastStays YES`
     struct NoticesGallery: View {
         let kind: String
 
@@ -14,6 +15,9 @@
                 NavigationStack { tour }
                     .gameTour(held: UserDefaults.standard.bool(forKey: "tourHeld"))
                     .environment(\.tourSpotlightForTests, true)
+            case "connection":
+                NavigationStack { ConnectionGallery() }
+                    .environment(\.toastStaysForTests, UserDefaults.standard.bool(forKey: "toastStays"))
             default:
                 NavigationStack { callout }
             }
@@ -56,5 +60,26 @@
                 }
             }
         }
+    }
+
+    /// A setting that waits for the next connection, changed by a button
+    private struct ConnectionGallery: View {
+        @State private var game = WaitingGame()
+
+        var body: some View {
+            Button {
+                game.settingAwaitsConnection = true
+            } label: {
+                Text(verbatim: "Change a setting")
+            }
+            .nextConnectionNotice([game])
+        }
+    }
+
+    @MainActor @Observable
+    private final class WaitingGame: AwaitsConnection {
+        var settingAwaitsConnection = false
+
+        func settingAwaitsConnectionShown() { settingAwaitsConnection = false }
     }
 #endif
