@@ -89,4 +89,18 @@ import Testing
         #expect(TriggerFromLine("  \(hit) ").name == hit)
         #expect(TriggerFromLine(String(repeating: "x", count: 100)).name.count == TriggerFromLine.nameLength)
     }
+
+    @Test func howManyLinesItMatchesIsWhatCapturesSays() {
+        let lines = ["You have 12 gold.", "You have 7 gold.", "You have no gold.", "", "you have 3 gold."]
+        var counted = TriggerFromLine("You have 12 gold.")
+        #expect(counted.matches(lines) == lines.count { counted.captures($0) != nil })
+        counted = counted.withNextRole(2)
+        #expect(counted.pattern.type == .regex)
+        #expect(counted.matches(lines) == 2)
+        #expect(counted.matches(lines) == lines.count { counted.captures($0) != nil })
+        var exact = TriggerFromLine("You have 12 gold.")
+        exact.wholeLine = true
+        #expect(exact.matches(lines) == lines.count { exact.captures($0) != nil })
+        #expect(TriggerFromLine("").matches(lines) == lines.count { TriggerFromLine("").captures($0) != nil })
+    }
 }

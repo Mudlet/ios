@@ -183,4 +183,19 @@ public struct TriggerFromLine: Sendable, Hashable {
             return text.contains(pattern.text) ? [] : nil
         }
     }
+
+    /// How many of lines the pattern matches, as captures says of each: the screen counts the game's recent lines on
+    /// each change, and compiling the pattern once for them all, not once a line, keeps a tap on a word quick
+    public func matches(_ lines: [String]) -> Int {
+        let pattern = self.pattern
+        switch pattern.type {
+        case .exact:
+            return lines.count { $0 == pattern.text }
+        case .regex:
+            guard let regex = try? NSRegularExpression(pattern: pattern.text) else { return 0 }
+            return lines.count { regex.firstMatch(in: $0, range: NSRange(location: 0, length: $0.utf16.count)) != nil }
+        default:
+            return lines.count { $0.contains(pattern.text) }
+        }
+    }
 }

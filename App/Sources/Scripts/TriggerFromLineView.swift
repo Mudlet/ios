@@ -13,6 +13,10 @@ struct TriggerFromLineView: View {
     @State private var draft: TriggerFromLine
     // Until the engine answers: a second tap, or a second Return, would make a second trigger
     @State private var making = false
+    /// Why the engine would not make it, shown until the next try
+    @State private var refusal: EngineRefusal?
+    /// How many of the recent lines the pattern matches, counted again only as the draft changes
+    @State private var matched = 0
 
     init(library: ScriptLibrary, line: String, recent: [String], made: @escaping (ScriptItemKey) -> Void) {
         self.library = library
@@ -87,19 +91,18 @@ struct TriggerFromLineView: View {
                             }
                         }
                     }
-                    Text(.lineTriggerMatchesRecent(recent.count { draft.captures($0) != nil }, recent.count))
+                    Text(.lineTriggerMatchesRecent(matched, recent.count))
                 } header: {
                     Text(.lineTriggerTry)
                 }
             } else {
                 Text(.lineTriggerUnusable).foregroundStyle(.red)
             }
+            if let refusal {
+                Text(.scriptsNoticeRefused(refusal.reason)).foregroundStyle(.red)
+            }
         }
-        // The library's notices, as on its own screens: a refusal to make the trigger shows here. A trigger made opens
-        // its page at once instead, so the bar has nowhere to go
-        .safeAreaInset(edge: .bottom) {
-            ScriptNoticeBar(library: library, path: .constant([]))
-        }
+        .task(id: draft) { matched = draft.matches(recent) }
         // Back from the page of the trigger made, Make is for another
         .onAppear { making = false }
         .navigationTitle(Text(.lineTriggerTitle))
@@ -108,11 +111,18 @@ struct TriggerFromLineView: View {
             ToolbarItem(placement: .confirmationAction) {
                 Button {
                     making = true
+                    refusal = nil
                     if let key = library.addTrigger(name: draft.name, pattern: draft.pattern) {
                         library.shown(.added(key, folder: false))
                         made(key)
                     } else {
                         making = false
+                        // Shown on this page rather than in the library's notice bar, which also ends the library's
+                        // deletes and closes their pages, which this page has no hold of
+                        if case .refused(let why) = library.notices.last {
+                            refusal = why
+                            library.shown(.refused(why))
+                        }
                     }
                 } label: {
                     Text(.lineTriggerMake)
