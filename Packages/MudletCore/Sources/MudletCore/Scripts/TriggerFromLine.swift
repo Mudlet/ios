@@ -82,7 +82,9 @@ public struct TriggerFromLine: Sendable, Hashable {
     // Letters and digits, with the marks on them and the apostrophes and hyphens inside them: "goblin's" and
     // "well-known" are each one word, and so is a word of a script written with vowel signs, or an accent decomposed
     private static func wordRanges(_ line: String) -> [NSRange] {
-        let word = try? NSRegularExpression(pattern: #"[\p{L}\p{M}\p{N}_]+(?:['’-][\p{L}\p{M}\p{N}_]+)*"#)
+        // Each part starts with a letter, digit or _: a mark alone, as an emoji's variation selector, is no word
+        let part = #"[\p{L}\p{N}_][\p{L}\p{M}\p{N}_]*"#
+        let word = try? NSRegularExpression(pattern: "\(part)(?:['’-]\(part))*")
         return word?.matches(in: line, range: NSRange(location: 0, length: line.utf16.count)).map(\.range) ?? []
     }
 
@@ -160,7 +162,8 @@ public struct TriggerFromLine: Sendable, Hashable {
 
     private func capture(_ word: String) -> String {
         if wideCaptures { return "(.+)" }
-        if word.allSatisfy({ ("0"..."9").contains($0) }) { return #"(\d+)"# }
+        // By scalar: a Character such as 1️⃣ sorts among the digits, though its marks are no digit to \d
+        if word.unicodeScalars.allSatisfy({ ("0"..."9").contains($0) }) { return #"(\d+)"# }
         if word.allSatisfy({ $0.isASCII && ($0.isLetter || $0.isNumber || $0 == "_") }) { return #"(\w+)"# }
         return #"(\S+)"#
     }
