@@ -1,4 +1,5 @@
 import Foundation
+import MudletCore
 import Testing
 import UserNotifications
 
