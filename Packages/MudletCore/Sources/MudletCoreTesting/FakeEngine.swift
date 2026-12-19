@@ -37,6 +37,8 @@ public final class FakeEngine: IEngine {
     public var proxySettings = Proxy()
     /// proxy() refuses, as an engine that could not read it
     public var refusesProxy = false
+    /// setTextBoxText() refuses, as an engine stopping or a box just closed
+    public var refusesTextBoxText = false
     public var configValues: [String: Variant] = [:]
     public private(set) var timeStamps = false
     public private(set) var scriptsAreStopped = false
@@ -269,6 +271,7 @@ public final class FakeEngine: IEngine {
     /// Keeps the text as plain text, as Mudlet's text box does
     public func setTextBoxText(_ name: String, text: String) throws(EngineRefusal) -> String {
         calls.append("setTextBoxText(\(name), \(text))")
+        if refusesTextBoxText { throw EngineRefusal("refused") }
         return text
     }
 

@@ -46,6 +46,25 @@ extension View {
     func placed(_ rect: LayoutRect) -> some View {
         frame(width: max(rect.w, 0), height: max(rect.h, 0)).offset(x: rect.x, y: rect.y)
     }
+
+    /// This view as placed: drawn whole at its full rect, and clipped to its rect, the part its parents show. Shaped,
+    /// it takes touches over that part alone, as clipping leaves them to the whole; else where it draws, clipped or not
+    func placed(_ placed: PlacedWindow, shaped: Bool = true) -> some View {
+        frame(width: max(placed.full.w, 0), height: max(placed.full.h, 0))
+            .offset(x: placed.full.x - placed.rect.x, y: placed.full.y - placed.rect.y)
+            .frame(width: max(placed.rect.w, 0), height: max(placed.rect.h, 0), alignment: .topLeading)
+            .clipped()
+            .modifier(ShapedForTouches(shaped: shaped))
+            .offset(x: placed.rect.x, y: placed.rect.y)
+    }
+}
+
+private struct ShapedForTouches: ViewModifier {
+    let shaped: Bool
+
+    func body(content: Content) -> some View {
+        if shaped { content.contentShape(.rect) } else { content }
+    }
 }
 
 /// A window and, for a scroll box, the windows that scroll in it; page, one of the page open in the pane, outside any
@@ -66,15 +85,16 @@ struct DrawnWindowView: View {
                 }
                 .frame(width: content.w, height: content.h, alignment: .topLeading)
             }
-            .placed(placed.rect)
+            // A box cut by its parent too: its windows are placed from its full rect's top left
+            .placed(placed)
         } else {
-            WindowContentView(session: session, window: placed.window, page: page)
-                // A window cut by its parent shows the part of it inside: drawn whole, clipped to what shows
-                .frame(width: max(placed.full.w, 0), height: max(placed.full.h, 0))
-                .offset(x: placed.full.x - placed.rect.x, y: placed.full.y - placed.rect.y)
-                .frame(width: max(placed.rect.w, 0), height: max(placed.rect.h, 0), alignment: .topLeading)
-                .clipped()
-                .offset(x: placed.rect.x, y: placed.rect.y)
+            // A window cut by its parent shows the part of it inside. A label takes touches where it draws, leaving the
+            // rest to what is under it, as a desktop label with no callback leaves a click to its parent, and a mapper
+            // where its map and panel draw
+            let kind = placed.window.kind
+            let shaped =
+                WindowKind.consoles.contains(kind) || kind == WindowKind.textBox || kind == WindowKind.commandLine
+            WindowContentView(session: session, window: placed.window, page: page).placed(placed, shaped: shaped)
         }
     }
 }
@@ -194,15 +214,13 @@ struct PaneView: View {
     let close: () -> Void
 
     var body: some View {
-        let title =
-            layout.paneWindows.first.map {
-                session.state.tabTitle(of: $0.window) ?? $0.window.dock?.title ?? $0.window.name
-            } ?? ""
+        let page = layout.openPage
+        let title = page.map { session.state.tabTitle(of: $0) ?? $0.dock?.title ?? $0.name } ?? ""
         ZStack(alignment: .topLeading) {
             Rectangle().fill(.background).placed(pane)
-            DockHeaderView(title: title, focusOn: layout.paneWindows.first?.window.key, close: close)
-                .placed(
-                    LayoutRect(pane.x, pane.y, pane.w, max((layout.paneWindows.first?.rect.y ?? pane.y) - pane.y, 0)))
+            if let header = layout.paneHeader {
+                DockHeaderView(title: title, focusOn: page?.key, close: close).placed(header)
+            }
             ForEach(DrawnWindow.of(layout.paneWindows), id: \.placed.window.key) { drawn in
                 DrawnWindowView(session: session, drawn: drawn, page: true)
             }

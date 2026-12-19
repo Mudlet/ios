@@ -286,6 +286,22 @@ import Testing
         #expect(landscape.mainWindowSize == Size(width: 800, height: 400))
     }
 
+    @Test func thePanesHeaderIsAHeaderTallAboveAFramesTabsAndWithNoWindowBelowIt() {
+        let area = main(1000, 500, 100, 25, 300, 50, 600, 400)
+        let chat = WindowKey("chat", WindowKind.mxpFrame)
+        let tabs = WindowLayout.of(
+            ScriptWindows(windows: frameWithTabs(current: 1, y: 80), mainArea: area, charWidth: font),
+            self.area(800, 1600, fitted: false, selectedPage: chat))
+        #expect(tabs.paneHeader == LayoutRect(0, 40, 800, Self.header), "above the tabs, not down to the page under them")
+        let floating = w("chat", WindowKind.userWindow, dock: dock("right", floating: true))
+        let low = WindowLayout.of(state(nil, floating), self.area(800, 60, fitted: true, selectedPage: floating.key))
+        #expect(low.paneWindows.isEmpty, "no room below the header")
+        #expect(low.paneHeader == LayoutRect(0, 0, 800, 60))
+        #expect(low.openPage?.key == floating.key, "its header still names it")
+        #expect(tabs.openPage?.name == "chat")
+        #expect(WindowLayout.of(state(nil, floating), self.area(800, 600, fitted: true)).paneHeader == nil)
+    }
+
     @Test func stackedAPageInFrontOpensBelowItsTabsAndTheOneBroughtForwardStaysOpen() {
         let area = main(1000, 500, 100, 25, 300, 50, 600, 400)
         let chat = WindowKey("chat", WindowKind.mxpFrame)

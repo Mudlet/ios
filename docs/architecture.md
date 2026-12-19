@@ -441,13 +441,27 @@ every window were drawn. `CharWidth` narrows Mudlet's character width down from 
 the scale. Unlike Android's, a scroll box's content is not capped: SwiftUI has no limit like Compose's `Constraints`;
 and two fixes are here ahead of Android's: stacked, Mudlet's main window is the area in landscape whichever way it is
 turned, where Android's swaps its sides; and a mapper a package made stays though its package declares no fit for a
-phone, as the frame holding it does, unless it is the starter UI's, standing aside.
+phone, as the frame holding it does, unless it is the starter UI's, standing aside. `paneHeader` is the pane's title
+row, a header tall whatever is below it, naming `openPage`. `ConsoleFollow` is whether a console's view follows its new
+rows (Android's `ScriptWindowsArea`): a scroll the player starts stops it, and where the scroll ends decides whether it
+starts again; a script's scroll back stops it until the script scrolls to the end. A script's scrolls the engine does
+not report as a change of `scrolledBackTo`, as one to the end of a console the player scrolled back, or a clear, leave
+the view where it is, as on Android. The view keys each row by its number in the console (`WindowText.rowIDs`), so the
+newest row's id changes with each new row though the rows sent are capped, and shows a script's scroll back with its row
+at the bottom, as desktop does; one older than the rows sent shows nothing more, as on Android. A view scrolled back
+keeps its top row as rows come and go, and as Mudlet numbers them anew when it trims its oldest lines
+(`rowKept(atTop:from:)`), which also moves the row a script scrolled back to without being a new scroll
+(`scriptScrolled(from:to:)`). A window moving between the game area and the pane is drawn anew, following, as on
+Android.
 `ScriptWindowsSession` is the game screen's model of them (Android's `ScriptWindowsClient`): the app's `IFrontend`
 passes on `windows`, `windowText`, `mainArea`, `windowCommandLine`, `buttonBars`, `commands` and `keyBindings`, and the
-screen calls it for what the player does: the main window's size and device and the user windows' places, sent only
-when they change; text boxes' typing, sent before anything that may run a script; label links (the browser for a web
-link); buttons and commands; images, kept for the labels that show them. The packages the player shows anyway are
-kept for each profile by `PackageInterfacePreferences`.
+screen calls it for what the player does: the main window's size and device and the user windows' places, sent only when
+they change; text boxes' typing, sent before anything that may run a script, and once the player leaves a box
+(`textBoxEntered`, `textBoxLeft`), what it is to show: what the engine keeps of it, or what a script set while the
+player was in it, else nothing, leaving what the player typed should the engine refuse it, to be sent again with the
+next typing sent unless a script sets the box first (`pendingTyping`, which the box shows meanwhile); label links (the
+browser for a web link); buttons and commands; images, kept for the labels that show them. The packages the player shows
+anyway are kept for each profile by `PackageInterfacePreferences`.
 
 The game screen hosts them as Android's `GameScreen` does. `GameSession` owns the profile's `ScriptWindowsSession` and
 passes those calls on to it. `ScriptWindowsArea` (`App/Sources/ScriptWindows`) is the game area: the button bars round

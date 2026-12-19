@@ -135,6 +135,9 @@ public struct WindowLayout: Sendable, Hashable {
     public var pages: [ScriptWindowInfo]
     /// The selected page's pane, its header row at the top, or nil for no page selected
     public var pane: LayoutRect?
+    /// The pane's header row, with the page's title and close button, at its top: Area.headerHeight tall, or the
+    /// pane's height should it be less; nil with pane
+    public var paneHeader: LayoutRect?
     /// The selected page's window and its children, inside pane below its header and its tab header
     public var paneWindows: [PlacedWindow]
     /// Where the user windows are, by name, for placeUserWindow; empty while scale is nil
@@ -147,6 +150,9 @@ public struct WindowLayout: Sendable, Hashable {
     /// The page open in the pane: Area.selectedPage, or, for a page of an MXP frame's tabs that another page has come
     /// in front of, that one
     public var selectedPage: WindowKey?
+
+    /// The window of selectedPage, whose title the pane's header shows, though the pane may have no room for it
+    public var openPage: ScriptWindowInfo? { pages.first { $0.key == selectedPage } }
 
     /// Whether a script's mapper window is on the screen: placed outside the pane, or in it as or in the open page
     public var mapperDrawn: Bool { (windows + paneWindows).contains { $0.window.kind == WindowKind.mapper } }
@@ -401,7 +407,9 @@ private struct Builder {
         return WindowLayout(
             fitted: area.fitted, scale: scale, mainWindowSize: mainWindowSize, console: console,
             main: area.fitted ? pane : whole, windows: placed, dockHeaders: headers, pages: pages,
-            pane: selected != nil ? pane : nil, paneWindows: paneWindows, placements: placements,
+            pane: selected != nil ? pane : nil,
+            paneHeader: selected != nil ? LayoutRect(pane.x, pane.y, pane.w, max(min(area.headerHeight, pane.h), 0)) : nil,
+            paneWindows: paneWindows, placements: placements,
             frameTabs: placed.compactMap { tabsAbove($0, clips) }, paneFrameTabs: paneFrameTabs, selectedPage: selected?.key)
     }
 
