@@ -323,15 +323,17 @@ do apart from their screens, ported from Android's `ui/scripts/`, `ScriptItemsCl
 `ScriptWindows.kt`, `Gauge.kt`, `LabelLink.kt` and `PackageUi.kt`: `ScriptWindows` holds what `IFrontend.windows` and
 `mainArea` last gave, whole each time, with an MXP frame's tab title, a console's command line and the Geyser gauges
 among the labels (`Gauge`, read from its labels' sizes for VoiceOver where Mudlet gives no accessible value).
-`LabelLink` says who follows a label's link: the browser for a web link, else the engine. `drawn(shownAnyway:largeWindow:)`
-leaves out the windows and borders of packages that do not declare an interface fitting a phone (Android's
-`docs/architecture.md`, "Packages' interfaces on a phone"), which scripts still see as drawn; `compactMainWindow` is
-Mudlet's size class that decides it. `WindowLayout.of(_:_:)` places the console and the windows in the game area's
-points (Android's `WindowLayout.kt`): fitted, the main window's area scaled as on the desktop, docks beside it;
-stacked, the top and bottom borders above and below a console as wide as the screen and the sides' consoles and maps
-as pages; with what to tell Mudlet (`mainWindowSize`, `placements`, `device`) as though every window were drawn.
-`CharWidth` narrows Mudlet's character width down from the grids `mainArea` gives, which sets the scale. Unlike
-Android's, a scroll box's content is not capped: SwiftUI has no limit like Compose's `Constraints`.
+`LabelLink` says who follows a label's link: the browser for a web link, else the engine.
+`drawn(shownAnyway:largeWindow:)` leaves out the windows and borders of packages that do not declare an interface
+fitting a phone (Android's `docs/architecture.md`, "Packages' interfaces on a phone"), which scripts still see as drawn;
+`compactMainWindow` is Mudlet's size class that decides it, and `offersShowAnyway` the installed packages the package
+manager gives a switch that shows their interface anyway, as Android's `PackagesScreen`: one that declares no such fit,
+while a window or border of its is left out, or once the player shows it anyway. `WindowLayout.of(_:_:)` places the
+console and the windows in the game area's points (Android's `WindowLayout.kt`): fitted, the main window's area scaled
+as on the desktop, docks beside it; stacked, the top and bottom borders above and below a console as wide as the screen
+and the sides' consoles and maps as pages; with what to tell Mudlet (`mainWindowSize`, `placements`, `device`) as though
+every window were drawn. `CharWidth` narrows Mudlet's character width down from the grids `mainArea` gives, which sets
+the scale. Unlike Android's, a scroll box's content is not capped: SwiftUI has no limit like Compose's `Constraints`.
 `ScriptWindowsSession` is the game screen's model of them (Android's `ScriptWindowsClient`): the app's `IFrontend`
 passes on `windows`, `windowText`, `mainArea`, `windowCommandLine`, `buttonBars`, `commands` and `keyBindings`, and the
 screen calls it for what the player does: the main window's size and device and the user windows' places, sent only
@@ -349,7 +351,8 @@ name and author match, as desktop's `matchesRepositoryPackage`, and has an updat
 later as `QVersionNumber` compares them. `PackageRepository.https` fetches over HTTPS only from
 `raw.githubusercontent.com` and `github.com`, each redirect checked before it is followed, with no cache or cookies,
 the User-Agent `Mudlet` and `Accept-Language: *`, within desktop's timeouts and a size cap; tests give the browser a
-fake fetch, so they never reach GitHub.
+fake fetch, so they never reach GitHub. The app's `PackagesView` (`App/Sources/Packages`) draws them, and, given the
+profile's `ScriptWindowsSession`, that switch under each installed package `offersShowAnyway` names.
 
 `MudletCoreTesting`'s `FakeScripts` is a profile's items and variables for the fake engine: it adds, edits, switches,
 moves, deletes and searches them as THeadlessSession does, as far as the library tells the difference, and

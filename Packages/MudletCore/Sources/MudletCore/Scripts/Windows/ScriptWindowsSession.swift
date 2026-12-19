@@ -57,6 +57,11 @@ public final class ScriptWindowsSession {
     /// shownAnyway does not name, unless the window is large, and the starter UI's once such a package is drawn
     public var drawn: ScriptWindows { state.drawn(shownAnyway: shownAnyway, largeWindow: largeWindow) }
 
+    /// Whether the package manager offers the switch that shows a package's interface anyway
+    public func offersShowAnyway(_ package: PackageInfo) -> Bool {
+        state.offersShowAnyway(package, shownAnyway: shownAnyway)
+    }
+
     // MARK: What IFrontend passes on
 
     public func windows(_ windows: [ScriptWindowInfo], labels: [LabelInfo], textBoxes: [TextBoxInfo]) {

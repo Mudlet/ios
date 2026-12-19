@@ -14,6 +14,13 @@ extension ScriptWindows {
         return names
     }
 
+    /// Whether the package manager offers the switch that shows a package's interface anyway: for a package that does
+    /// not declare an interface fitting a phone, while a window or border of its is left out, or once the player shows
+    /// it anyway, so that it can be undone
+    public func offersShowAnyway(_ package: PackageInfo, shownAnyway: Set<String>) -> Bool {
+        !package.mobile && (shownAnyway.contains(package.name) || undeclaredInterfaces.contains(package.name))
+    }
+
     /// What of these the app draws: a package whose details do not declare an interface that fits a phone has its
     /// windows and borders left out, unless the player shows it anyway, by name in shownAnyway. A mapper, and each
     /// window that holds a mapper or a window drawn for a package of its own, stays. A window left out takes the

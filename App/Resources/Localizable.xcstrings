@@ -1453,6 +1453,30 @@
         }
       }
     },
+    "packagesLargeWindow" : {
+      "comment" : "Below that note while the game's window is large (an iPad, or a large window of one), where the app shows such an interface as desktop Mudlet does; the switch below it then only matters on a smaller window",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The game's window is large enough, so it shows now. The switch is for a smaller window."
+          }
+        }
+      }
+    },
+    "packagesLargerScreens" : {
+      "comment" : "Under an installed package whose author has not marked its interface (its windows, gauges and borders) as fitting a phone's screen, which the app therefore leaves out; its triggers and aliases still work",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Its interface is made for larger screens."
+          }
+        }
+      }
+    },
     "packagesName" : {
       "comment" : "A package's name, as Mudlet knows it",
       "extractionState" : "manual",
@@ -1629,6 +1653,30 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Search packages"
+          }
+        }
+      }
+    },
+    "packagesShowAnyway" : {
+      "comment" : "The switch under such a package that shows its interface on a phone all the same; off at first",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Show its interface anyway"
+          }
+        }
+      }
+    },
+    "packagesShowAnywayNamed" : {
+      "comment" : "What VoiceOver reads for that switch, as each such package in the list has one; the package's name",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Show the interface of %@ anyway"
           }
         }
       }

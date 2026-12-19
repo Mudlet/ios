@@ -33,6 +33,15 @@ import Testing
         #expect(defaults.object(forKey: "packageUiShown:achaea") == nil)
     }
 
+    @Test func theSwitchFollowsTheWindowsAndThePackagesShownAnyway() {
+        #expect(!session.offersShowAnyway(PackageInfo(name: "GUI")))
+        session.windows([label("hp", packages: ["GUI"], mobile: false)], labels: [], textBoxes: [])
+        #expect(session.offersShowAnyway(PackageInfo(name: "GUI")))
+        session.showAnyway("GUI", true)
+        session.windows([], labels: [], textBoxes: [])
+        #expect(session.offersShowAnyway(PackageInfo(name: "GUI")), "shown anyway, so it can be undone")
+    }
+
     @Test func aLargeMainWindowDrawsEveryPackagesInterface() {
         session.windows([label("hp", packages: ["GUI"], mobile: false)], labels: [], textBoxes: [])
         session.setMainWindowDevice(MainWindowDevice(pixelScale: 1))
