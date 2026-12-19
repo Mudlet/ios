@@ -345,7 +345,10 @@ do apart from their screens, ported from Android's `ui/scripts/`, `ScriptItemsCl
   which `captures(_:)` tries here, as Mudlet will. `ScriptLibrary.addTrigger(name:pattern:)` makes it and saves its
   pattern at once, so it runs.
 - `ErrorConsole` keeps the entries within the engine's caps, as the app's `IFrontend` passes on new ones, and counts
-  the errors not yet seen for the library's badge.
+  the errors not yet seen for the library's badge. Whatever keeps one across the engine's restarts calls
+  `attached(sameInstance:)` each time it attaches, as Android's `onAttached`: the console reads the engine afresh, and
+  a new instance numbers its entries from 1 again, so it counts none of them as seen. Nothing does yet: the game
+  screen is to.
 
 The screens are in `App/Sources/Scripts`, over those three models: `ScriptLibraryView` is the library in a navigation
 stack of its own (the kinds, Variables and the error console, a search over every kind, each kind a folder at a

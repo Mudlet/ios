@@ -35,6 +35,13 @@ public final class ErrorConsole {
         chars = 0
     }
 
+    /// The console is attached to the engine and reads it afresh, for what came while it was not. A new instance
+    /// numbers its entries from 1 again, so none of them has been seen.
+    public func attached(sameInstance: Bool) {
+        if !sameInstance { seen = 0 }
+        reload()
+    }
+
     /// The player has seen every entry there is
     public func markSeen() {
         seen = max(seen, entries.last?.n ?? 0)
