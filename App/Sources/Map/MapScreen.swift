@@ -63,7 +63,7 @@ struct MapScreen: View {
     }
 }
 
-/// The search for rooms, and the zoom buttons and the map files menu beside it
+/// The search for rooms, and the zoom buttons beside it, with the map files menu unless files is false
 private struct MapSearchBar: View {
     let model: AppMapModel
     @Binding var text: String
