@@ -82,10 +82,12 @@ struct GameMovementPad<Move: View>: View {
             exits: game.roomExits
         ) { move }
         .onAppear { diagonals = PadSettings.diagonals(game.name) }
-        // Only the Room exits pad asks the engine for the room's exits (roomInfo)
+        // So that a player with another design costs the engine no roomInfo; on appearing too, as a pad can
+        // disappear and come back without being made again
         .onChange(of: design, initial: true) {
             game.watchRoomExits(design == MovementPadDesign.exits.rawValue, by: watcher)
         }
+        .onAppear { game.watchRoomExits(design == MovementPadDesign.exits.rawValue, by: watcher) }
         .onDisappear { game.watchRoomExits(false, by: watcher) }
     }
 
