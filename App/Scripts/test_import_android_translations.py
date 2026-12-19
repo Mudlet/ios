@@ -166,6 +166,17 @@ class ImportTest(unittest.TestCase):
         self.assertEqual(self.value("newText", "de"), "Neuer Spieltext")
         self.assertIsNone(self.value("selfTest", "de"))
 
+    def test_the_count_is_of_what_a_run_adds_or_changes_not_of_what_it_already_holds(self):
+        self.catalog({"settingsTitle": entry("Settings"), "undo": entry("Undo")})
+        self.android_strings("values", {"settings_title": "Settings", "undo": "Undo"})
+        self.android_strings("values-de-rDE", {"settings_title": "Einstellungen"})
+        self.run_script()
+        self.android_strings("values-de-rDE", {"settings_title": "Einstellungen", "undo": "Rückgängig"})
+        said = io.StringIO()
+        with contextlib.redirect_stdout(said):
+            script.main(["import", str(self.android)])
+        self.assertTrue(said.getvalue().startswith("1 new translations of 1 strings"), said.getvalue())
+
     def test_check_fails_where_a_run_would_change_the_catalog_and_a_run_leaves_it_whole(self):
         self.catalog({"settingsTitle": entry("Settings"), "other": entry("Other")})
         self.android_strings("values", {"settings_title": "Settings"})

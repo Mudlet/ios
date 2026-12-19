@@ -178,12 +178,16 @@ script lists them). It never guesses: a string with no Android twin stays in Eng
 Android has under several names translated differently. `App/Scripts/android-translations.json` says which strings to
 leave out though their English matches (`skip`), or which Android string one means where the English differs only in
 form (`match`). It never overwrites a translation made for iOS; what it wrote is kept in
-`App/Scripts/android-translations-imported.json`, so a run updates its own to Android's latest. Run it whenever Android
-has new translations or the app new strings, and commit what it changes in a commit of its own:
+`App/Scripts/android-translations-imported.json`, so a run updates its own to Android's latest. Its `android` is the
+commit of Mudlet/android the catalog is up to date with: CI's lint checks that commit out and fails while a string's
+English has a translation there not yet imported. So a pull request adding strings runs it, and one moving to Android's
+newer translations moves the commit too; commit what it changes in a commit of its own:
 
 ```sh
-git clone --depth 1 https://github.com/Mudlet/android ../android   # or git -C ../android pull
+git clone https://github.com/Mudlet/android ../android
+git -C ../android checkout "$(jq -r .android App/Scripts/android-translations.json)"
 App/Scripts/import-android-translations.py ../android              # --check: exit 1 if it would change anything
+ANDROID_TRANSLATIONS=../android App/Scripts/lint.sh               # the lint as CI runs it
 ```
 
 Its output is mechanical, so where the catalog conflicts in a rebase, take either side and run it again.

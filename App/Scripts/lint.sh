@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # The app's lint, as CI runs it: swift-format over App/, the strings check and its tests, ShellCheck over App/Scripts
-# and .github/scripts, actionlint over every workflow and pyflakes over .github/scripts. Exits 1 if any finds a problem.
+# and .github/scripts, actionlint over every workflow and pyflakes over .github/scripts, and, with ANDROID_TRANSLATIONS
+# set to a Mudlet/android checkout, that the import of its translations is up to date. Exits 1 if any finds a problem.
 #
 # Needs Python 3 with App/Scripts/lint-requirements.txt installed, and swift-format: with SWIFT_IMAGE set (CI sets
 # swift:<version>), the one in that Docker image; else `swift format` from Xcode or a Swift 6 toolchain.
@@ -44,6 +45,11 @@ run "translation import tests" python3 App/Scripts/test_import_android_translati
 run "strings check" python3 App/Scripts/check-strings.py
 run shellcheck shellcheck -f gcc App/Scripts/*.sh .github/scripts/*.sh
 run actionlint actionlint .github/workflows/*.yml
+# Android's translations of the same English, from a checkout at the commit android-translations.json names: so a
+# string added since the last import, whose English Android has translated, fails here and not months later
+if [ -n "${ANDROID_TRANSLATIONS:-}" ]; then
+  run "Android's translations imported" python3 App/Scripts/import-android-translations.py "$ANDROID_TRANSLATIONS" --check
+fi
 # The workflows' Python helpers, which a pull request changing one alone reaches through this lint
 run pyflakes python3 -m pyflakes .github/scripts/*.py
 

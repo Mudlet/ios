@@ -64,7 +64,25 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
+      # The commit App/Scripts/android-translations.json names, so a newer Android translation fails no pull request
+      # until one imports it and moves the commit
+      - name: Android's commit for the translations
+        id: android
+        run: echo "commit=$(jq -r .android App/Scripts/android-translations.json)" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/checkout@v7
+        with:
+          repository: Mudlet/android
+          ref: ${{ steps.android.outputs.commit }}
+          path: android-translations
+          persist-credentials: false
+          sparse-checkout: |
+            app/src/main/res
+            engine-service/src/main/res
+
       - name: Lint
+        env:
+          ANDROID_TRANSLATIONS: android-translations
         run: |
           python3 -m venv "$RUNNER_TEMP/lint"
           "$RUNNER_TEMP/lint/bin/pip" install --quiet -r App/Scripts/lint-requirements.txt
@@ -73,7 +91,7 @@ jobs:
           App/Scripts/lint.sh 2>&1 | tee lint.log
           status=${PIPESTATUS[0]}
           {
-            echo "### Lint (swift-format from $SWIFT_IMAGE, the strings check, ShellCheck, actionlint, pyflakes)"
+            echo "### Lint (swift-format from $SWIFT_IMAGE, the strings check, Android's translations, ShellCheck, actionlint, pyflakes)"
             if [ "$status" = 0 ]; then echo "No findings."; else echo '```'; cat lint.log; echo '```'; fi
           } >> "$GITHUB_STEP_SUMMARY"
           exit "$status"

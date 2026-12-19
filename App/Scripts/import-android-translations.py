@@ -10,7 +10,8 @@ and format specifiers are read, each specifier a number or a text alike on both 
 an iOS string with no Android twin stays untranslated, and so does one whose English Android has under several names
 translated differently, as the same words then mean different things there. App/Scripts/android-translations.json says
 which iOS strings to leave out though their English matches (`skip`), or which Android string one means where its
-English differs only in form (`match`).
+English differs only in form (`match`), and the commit of Mudlet/android the catalog is up to date with (`android`),
+which CI's lint checks out to run this with --check.
 
 A language already in the catalog for a string is left as it is, so a translation made for iOS is never overwritten,
 unless it is what this wrote before: App/Scripts/android-translations-imported.json keeps that, by key and language, so
@@ -191,6 +192,10 @@ def main(argv):
     imported = json.loads(imported_text)
     english, translations = load_android(android)
     writes = plan(catalog, english, translations, config, imported)
+    # Every translation a run would write, the ones already in the catalog too: counted, the new ones alone
+    new = {(key, language) for (key, language), value in writes.items()
+           if catalog["strings"][key].get("localizations", {}).get(language, {}).get("stringUnit", {}).get("value")
+           != value}
     apply(catalog, writes, imported)
     new_text = dump(catalog)
     new_imported = json.dumps(imported, indent=2, sort_keys=True, ensure_ascii=False) + "\n"
@@ -203,8 +208,8 @@ def main(argv):
         CATALOG.write_text(new_text, encoding="utf-8")
     if new_imported != imported_text:
         IMPORTED_FILE.write_text(new_imported, encoding="utf-8")
-    keys = len({key for key, _ in writes})
-    print(f"{len(writes)} translations of {keys} strings from {android}")
+    keys = len({key for key, _ in new})
+    print(f"{len(new)} new translations of {keys} strings from {android} ({len(writes)} in all)")
     return 0
 
 
