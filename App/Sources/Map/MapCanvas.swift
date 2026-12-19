@@ -1,5 +1,6 @@
 import MudletCore
 import SwiftUI
+import UIKit
 
 /// The app's map, model's frame drawn as large as fits and moved by what the engine has not drawn yet: a drag pans it,
 /// a pinch zooms it about where it began, a tap shows the room under it and a double tap walks there, each sent to the
@@ -7,8 +8,12 @@ import SwiftUI
 /// a double tap selects the room in its middle, and its actions walk there, zoom, scroll it a third of the way, show
 /// the level above or below, and centre it on the player. A hardware keyboard's arrows scroll it, + and - zoom it, Page
 /// Up and Page Down show the level above or below, Return shows the room in its middle and Shift-Return walks there.
+/// It takes the keyboard's focus as it shows only with takesFocus, as the map in front does, so that a map beside the
+/// text leaves the keys to the input line. A trackpad's two-finger scroll pans it, and a right click on a room shows it,
+/// as Android's map does.
 struct MapCanvas: View {
     let model: AppMapModel
+    var takesFocus = false
 
     // A room within this many points of a touch is the one touched, as a room is smaller than a finger at a low zoom
     private static let tapReach = 24.0
@@ -47,9 +52,11 @@ struct MapCanvas: View {
             .gesture(moves(fit))
             .simultaneousGesture(taps(fit))
             .modifier(MapAccessibility(model: model, fit: fit))
+            .gesture(MapScroll { dx, dy in pan(dx: dx, dy: dy, fit) })
+            .gesture(MapRightClick { location in rightClick(location, fit) })
             .focusable()
             .focused($focused)
-            .onAppear { focused = true }
+            .onAppear { if takesFocus { focused = true } }
             .onKeyPress(keys: [.upArrow, .downArrow, .leftArrow, .rightArrow]) { press in
                 guard let fit else { return .ignored }
                 switch press.key {
@@ -122,9 +129,64 @@ struct MapCanvas: View {
         return double.exclusively(before: single)
     }
 
+    private func pan(dx: CGFloat, dy: CGFloat, _ fit: MapFit?) {
+        guard let fit, fit.scale > 0 else { return }
+        model.run { () throws(EngineRefusal) in
+            try model.mover.move(dx: dx / fit.scale, dy: dy / fit.scale, zoom: 1, about: fit.centre, middle: fit.centre)
+        }
+    }
+
+    // As Android's: a right click shows the room it is on, and does nothing off a room or while an exit waits for one
+    private func rightClick(_ location: CGPoint, _ fit: MapFit?) {
+        guard let fit, fit.scale > 0, let at = fit.toMap(location.x, location.y), model.rooms.linking == nil,
+            model.mover.roomAt(at, reach: Self.tapReach / fit.scale) != nil
+        else { return }
+        touch(.press, location, fit)
+    }
+
     private func touch(_ kind: PointerEvent.Kind, _ location: CGPoint, _ fit: MapFit?) {
         guard let fit, fit.scale > 0, let at = fit.toMap(location.x, location.y) else { return }
         model.touch(kind, at: at, reach: Self.tapReach / fit.scale)
+    }
+}
+
+/// A trackpad's two-finger scroll, which SwiftUI's DragGesture never sees, as a pan by the points it moved since the last
+/// call; touches are left to the map's own gestures
+private struct MapScroll: UIGestureRecognizerRepresentable {
+    let onPan: (CGFloat, CGFloat) -> Void
+
+    init(_ onPan: @escaping (CGFloat, CGFloat) -> Void) { self.onPan = onPan }
+
+    func makeUIGestureRecognizer(context: Context) -> UIPanGestureRecognizer {
+        let recognizer = UIPanGestureRecognizer()
+        recognizer.allowedScrollTypesMask = .continuous
+        recognizer.allowedTouchTypes = []
+        return recognizer
+    }
+
+    func handleUIGestureRecognizerAction(_ recognizer: UIPanGestureRecognizer, context: Context) {
+        guard recognizer.state == .changed || recognizer.state == .ended else { return }
+        let moved = recognizer.translation(in: recognizer.view)
+        recognizer.setTranslation(.zero, in: recognizer.view)
+        onPan(moved.x, moved.y)
+    }
+}
+
+/// A mouse's or trackpad's secondary click, at where it was in the map's own space
+private struct MapRightClick: UIGestureRecognizerRepresentable {
+    let onClick: (CGPoint) -> Void
+
+    init(_ onClick: @escaping (CGPoint) -> Void) { self.onClick = onClick }
+
+    func makeUIGestureRecognizer(context: Context) -> UITapGestureRecognizer {
+        let recognizer = UITapGestureRecognizer()
+        recognizer.buttonMaskRequired = .secondary
+        return recognizer
+    }
+
+    func handleUIGestureRecognizerAction(_ recognizer: UITapGestureRecognizer, context: Context) {
+        guard recognizer.state == .ended else { return }
+        onClick(context.converter.localLocation)
     }
 }
 

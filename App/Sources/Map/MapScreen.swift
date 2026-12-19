@@ -4,34 +4,41 @@ import SwiftUI
 /// The app's map in front of the console: a search for rooms with the zoom buttons beside it, the map (MapCanvas) with
 /// its map info over its top, and at its bottom why the engine refused a request, the area and level shown with the
 /// button that centres the map on the player while it does not follow them, and the room picked (RoomCard). It asks
-/// the engine for the map at its own size, at the screen's scale.
+/// the engine for the map at its own size, at the screen's scale. With takesFocus the map takes the keyboard's focus
+/// as it shows (MapCanvas). Command-F goes to the search, Command-= and Command-- zoom, and Command-L centres the map on
+/// the player. At regular width the search's results and the room card keep to the leading side, as Maps' cards do.
 struct MapScreen: View {
     let model: AppMapModel
+    var takesFocus = false
 
     @State private var searchText = ""
     @Environment(\.displayScale) private var displayScale
+    @Environment(\.horizontalSizeClass) private var sizeClass
 
     var body: some View {
+        let cardWidth: CGFloat? = sizeClass == .regular ? 420 : nil
         VStack(spacing: 0) {
             MapSearchBar(model: model, text: $searchText)
-            ZStack(alignment: .top) {
+            ZStack(alignment: .topLeading) {
                 GeometryReader { geometry in
-                    MapCanvas(model: model)
+                    MapCanvas(model: model, takesFocus: takesFocus)
                         .onAppear { model.ask(size: geometry.size, scale: displayScale) }
                         .onChange(of: geometry.size) { _, size in model.ask(size: size, scale: displayScale) }
                         .onChange(of: displayScale) { _, scale in model.ask(size: geometry.size, scale: scale) }
                         .overlay(alignment: .bottom) {
-                            MapBottom(model: model, maxCardHeight: geometry.size.height / 2)
+                            MapBottom(model: model, maxCardHeight: geometry.size.height / 2, cardWidth: cardWidth)
                         }
                 }
                 if let info = model.frame?.info, !info.lines.isEmpty {
                     MapInfoBox(info: info)
                         .allowsHitTesting(false)
                         .accessibilitySortPriority(1)
+                        .frame(maxWidth: .infinity)
                 }
                 // Read right after the search field they show under, before the map
                 if let search = model.rooms.search {
                     RoomResults(model: model, search: search)
+                        .frame(maxWidth: cardWidth ?? .infinity)
                         .accessibilitySortPriority(2)
                 }
             }
@@ -59,6 +66,7 @@ private struct MapSearchBar: View {
     let model: AppMapModel
     @Binding var text: String
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @FocusState private var searching: Bool
 
     var body: some View {
         // At the accessibility sizes the buttons go under the field, which they would crush beside it
@@ -73,6 +81,7 @@ private struct MapSearchBar: View {
             .submitLabel(.search)
             .autocorrectionDisabled()
             .textInputAutocapitalization(.never)
+            .focused($searching)
             .onSubmit {
                 let wanted = text.trimmingCharacters(in: .whitespaces)
                 guard !wanted.isEmpty else { return }
@@ -88,6 +97,7 @@ private struct MapSearchBar: View {
                         Image(systemName: "minus.magnifyingglass")
                     }
                 }
+                .keyboardShortcut("-", modifiers: .command)
                 Button {
                     zoom(in: true)
                 } label: {
@@ -97,12 +107,24 @@ private struct MapSearchBar: View {
                         Image(systemName: "plus.magnifyingglass")
                     }
                 }
+                .keyboardShortcut("=", modifiers: .command)
             }
             .labelStyle(.iconOnly)
             .fixedSize()
             .disabled(model.frame == nil)
         }
         .padding(8)
+        .background {
+            // Command-F, as a search field takes it in Apple's apps: a button no one sees, for its key command alone
+            Button {
+                searching = true
+            } label: {
+                Text(.mapSearchPlaceholder)
+            }
+            .keyboardShortcut("f", modifiers: .command)
+            .opacity(0)
+            .accessibilityHidden(true)
+        }
     }
 
     private func zoom(in zoomIn: Bool) {
@@ -148,6 +170,7 @@ private struct RoomResults: View {
                         .labelStyle(.iconOnly)
                         .frame(minWidth: 44, minHeight: 44)
                         .contentShape(Rectangle())
+                        .contentShape(.hoverEffect, Circle())
                     }
                 }
             }
@@ -184,6 +207,7 @@ private struct RoomResults: View {
 private struct MapBottom: View {
     let model: AppMapModel
     let maxCardHeight: CGFloat
+    let cardWidth: CGFloat?
 
     var body: some View {
         VStack(spacing: 8) {
@@ -225,12 +249,15 @@ private struct MapBottom: View {
                     }
                     .buttonStyle(.borderedProminent)
                     .clipShape(Circle())
+                    .keyboardShortcut("l", modifiers: .command)
                 }
             }
             if let room = model.rooms.room {
                 RoomCard(room: room, model: model)
                     .frame(maxHeight: maxCardHeight)
                     .fixedSize(horizontal: false, vertical: true)
+                    .frame(maxWidth: cardWidth ?? .infinity)
+                    .frame(maxWidth: .infinity, alignment: .leading)
             }
         }
         .padding(8)

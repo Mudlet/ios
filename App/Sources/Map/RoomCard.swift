@@ -42,6 +42,7 @@ struct RoomCard: View {
                         .foregroundStyle(.secondary)
                         .frame(minWidth: 44, minHeight: 44)
                         .contentShape(Rectangle())
+                        .contentShape(.hoverEffect, Circle())
                     }
                     .buttonStyle(.plain)
                 }
