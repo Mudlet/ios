@@ -9,12 +9,22 @@ import UIKit
 // the app's own languages
 @MainActor struct AppearanceTests {
     // The asset catalog holds the tint, for the system to draw with too; MudletColourScheme's tests hold its contrast
-    @Test func theTintIsTheSchemesPrimaryInLightAndDark() throws {
+    @Test func theTintIsTheSchemesPrimaryInLightAndDarkAndWithIncreasedContrast() throws {
         let accent = try #require(UIColor(named: "AccentColor", in: .main, compatibleWith: nil))
         let schemes: [(UIUserInterfaceStyle, MudletColourScheme)] = [(.light, .light), (.dark, .dark)]
         for (style, scheme) in schemes {
-            let resolved = accent.resolvedColor(with: UITraitCollection(userInterfaceStyle: style))
-            #expect(SettingsBinding.rgb(Color(uiColor: resolved)) == scheme.primary, "\(style.rawValue)")
+            let tints: [(UIAccessibilityContrast, Int)] = [
+                (.normal, scheme.primary), (.high, scheme.increasedContrastPrimary),
+            ]
+            for (contrast, expected) in tints {
+                let traits = UITraitCollection { traits in
+                    traits.userInterfaceStyle = style
+                    traits.accessibilityContrast = contrast
+                }
+                let resolved = accent.resolvedColor(with: traits)
+                #expect(
+                    SettingsBinding.rgb(Color(uiColor: resolved)) == expected, "\(style.rawValue) \(contrast.rawValue)")
+            }
         }
     }
 

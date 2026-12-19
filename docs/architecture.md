@@ -1057,13 +1057,14 @@ does not make one of its own.
   `AppLanguages`. On iOS the list is the bundle's localizations, which is also what the system's per-app language
   setting offers.
 
-`App/Sources/Appearance` renders them. The asset catalog's `AccentColor` is the scheme's `primary`, which an app test
-holds it to; the app's backgrounds are iOS's own. `ColourSettingRow` is the settings' colour row, which opens
-`ColourDialog`, Android's colour dialog: the colour beside what it is seen with and their contrast, the palette's quick
-picks with Mudlet's default, a saturation and brightness square and a hue bar that VoiceOver steps by actions and a
-hardware keyboard by its arrows, the colour typed as `#rrggbb`, and red, green and blue sliders, folded. Its logic is
-`ColourPicking` and `Hsb` (`MudletCore/Settings`). `AppLanguageRow` shows the language the app is in, and opens the
-languages it has with the way to iOS's Settings, where an app's language is chosen (`docs/divergences.md`).
+`App/Sources/Appearance` renders them. The asset catalog's `AccentColor` is the scheme's `primary`, and
+`increasedContrastPrimary` with Increase Contrast, which an app test holds it to; the app's backgrounds are iOS's own.
+`ColourSettingRow` is the settings' colour row, which opens `ColourDialog`, Android's colour dialog: the colour beside
+what it is seen with and their contrast, the palette's quick picks with Mudlet's default, a saturation and brightness
+square and a hue bar that VoiceOver steps by actions and a hardware keyboard by its arrows, the colour typed as
+`#rrggbb`, and red, green and blue sliders, folded. Its logic is `ColourPicking` and `Hsb` (`MudletCore/Settings`).
+`AppLanguageRow` shows the language the app is in, and opens the languages it has with the way to iOS's Settings, where
+an app's language is chosen (`docs/divergences.md`).
 
 ## Telnet links
 
