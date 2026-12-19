@@ -80,6 +80,9 @@ public enum ConnectionState: Sendable, Hashable {
         }
     }
 
+    /// Mudlet is trying again by itself, after a drop or a failed connect: the banner offers Stop with Reconnect now.
+    public var mudletRetries: Bool { self == .reconnecting || self == .retrying }
+
     /// Whether Disconnect has a connection, or Mudlet's retries, to stop.
     public var canDisconnect: Bool { self != .noEngine && self != .disconnected && self != .lost && self != .unreachable }
 }

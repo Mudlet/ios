@@ -33,8 +33,8 @@ logic is merged and the screen is in a pull request, the line says both.
 
 | Feature | Android | iOS |
 |---|---|---|
-| Connect, reconnect, disconnect, stop connecting | `ui/game/GameMenu.kt`, `GameSheet.kt` | merged (`App/Sources/Game/Connection.swift`, `GameView.swift`), Disconnect stopping a connection under way; the game menu's Stop, as Android names it then, missing |
-| Connection banner and state | `ui/game/ConnectionBanner.kt`, `ConnectionState.kt` | state merged (`Core/Game/ConnectionState.swift`); banner merged for a dropped or failed connection (`App/Sources/Game/Connection.swift`); the banner while Mudlet reconnects or retries by itself, with Stop, missing |
+| Connect, reconnect, disconnect, stop connecting | `ui/game/GameMenu.kt`, `GameSheet.kt` | merged (`App/Sources/Game/Connection.swift`, `GameView.swift`); the game menu's "Stop connecting to …" while a connect is under way, PR #206 |
+| Connection banner and state | `ui/game/ConnectionBanner.kt`, `ConnectionState.kt` | state merged (`Core/Game/ConnectionState.swift`), with the banner for a dropped or failed connection (`App/Sources/Game/GameView.swift`); the banner while Mudlet reconnects or retries by itself, with Stop and Reconnect now, PR #206 (`Core/Game/ConnectionWatch.swift`, `App/Sources/Game/GameView.swift`) |
 | A refused certificate's facts, and the switches that would let it through | `ui/CertificateFacts.kt` | logic merged (`Core/Game/CertificateFacts.swift`); question merged (`App/Sources/Game/CertificateQuestion.swift`) |
 | The game's offer of a secure port | `ui/game/GameScreen.kt` | merged (`App/Sources/Game/GameView.swift`) |
 | The refused certificate question's Game settings, for a certificate only "Ignore all certificate errors" lets through | `ui/game/GameScreen.kt` | PR #200 |

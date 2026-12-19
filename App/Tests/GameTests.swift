@@ -12,20 +12,6 @@ struct ConnectionTests {
         #expect(Connection(status: "disconnected") == .disconnected)
         #expect(Connection(status: "error: host not found") == .error("host not found"))
     }
-
-    @Test func theBannerFollowsTheConnection() {
-        let connecting = Connection.connecting(address: "g:23")
-        #expect(ConnectionBanner.after(.connected, .disconnected, shown: nil, playerDisconnected: false) == .dropped)
-        #expect(ConnectionBanner.after(.connected, .disconnected, shown: nil, playerDisconnected: true) == nil)
-        let failed = ConnectionBanner.after(connecting, .disconnected, shown: nil, playerDisconnected: false)
-        #expect(failed == .failedToConnect)
-        #expect(
-            ConnectionBanner.after(connecting, .error("no"), shown: nil, playerDisconnected: false) == .error("no"))
-        #expect(ConnectionBanner.after(.disconnected, connecting, shown: .dropped, playerDisconnected: false) == nil)
-        #expect(
-            ConnectionBanner.after(.error("no"), .disconnected, shown: .error("no"), playerDisconnected: false)
-                == .error("no"))
-    }
 }
 
 @MainActor
@@ -46,7 +32,7 @@ struct GameSessionTests {
         game.engine.sendHidden("secret")
         game.engine.send("quit")
         #expect(game.connection == .disconnected)
-        #expect(game.banner == .dropped)
+        #expect(game.banner == .lost)
 
         game.reconnect(to: engine.profiles.first)
         #expect(game.banner == nil)
@@ -62,6 +48,23 @@ struct GameSessionTests {
         #expect(game.shareableReplay == "2026-11-18#04-05-06.dat")
         game.replayRecording(true, file: "2026-11-18#04-05-06.dat")
         #expect(game.shareableReplay == nil)
+    }
+
+    // With the profile's Reconnect automatically on, a drop is Mudlet reconnecting, which the player can stop
+    @Test func aDropWithReconnectAutomaticallyCanBeStopped() throws {
+        let control = FakeEngineControl(
+            host: nil, profiles: [Profile(name: "Fake", host: "fake.example", autoReconnect: true)])
+        let engine = AppEngine(
+            passwords: PasswordStore(items: MemorySecrets()), control: control,
+            settings: AppSettings(store: MemorySettingsStore()))
+        control.host = engine
+        let game = try #require(try engine.connect("Fake"))
+        game.engine.send("Ann")
+        game.engine.sendHidden("secret")
+        game.engine.send("quit")
+        #expect(game.banner == .reconnecting)
+        game.disconnect()
+        #expect(game.banner == nil, "Stop ends Mudlet's retries and the banner with them")
     }
 
     @Test func thePlayersDisconnectShowsNoBanner() throws {
