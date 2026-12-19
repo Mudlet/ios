@@ -1,8 +1,9 @@
 name: App
 
 # The app in App/, built from project.yml: the lint (swift-format and the strings check) on Linux, then the build, the
-# unit tests and the UI tests on an iPhone and an iPad simulator on macOS. Failures are annotations, readable through
-# the check runs API, and each job writes a summary; the UI tests' screenshots are an artifact.
+# unit tests and the UI tests on an iPhone simulator, and on an iPad one while IPAD_TESTS is "true", on macOS. Failures
+# are annotations, readable through the check runs API, and each job writes a summary; the UI tests' screenshots are an
+# artifact.
 on:
   push:
     branches: [main]
@@ -40,6 +41,9 @@ env:
   XCODEGEN_VERSION: 2.49.0
   XCODEGEN_SHA256: ae5598b33a19ad1e23e775d6648f97375c3529c970905f489358a21055b65e53
   SWIFT_IMAGE: swift:6.4.3-noble
+  # Off while the organization's macOS runners queue for an hour or more: the iPad's run doubles each job's time. Set it
+  # back to "true" once the queue clears
+  IPAD_TESTS: "false"
 
 jobs:
   lint:
@@ -93,7 +97,7 @@ jobs:
         run: App/Scripts/ci-test.sh iphone "platform=iOS Simulator,name=iPhone 17,OS=$SIMULATOR_OS"
 
       - name: Tests on an iPad
-        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        if: ${{ env.IPAD_TESTS == 'true' && !cancelled() && steps.build.outcome == 'success' }}
         run: App/Scripts/ci-test.sh ipad "platform=iOS Simulator,name=iPad (A16),OS=$SIMULATOR_OS"
 
       - name: Upload the screenshots
