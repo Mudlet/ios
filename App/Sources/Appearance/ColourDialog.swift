@@ -119,7 +119,7 @@ struct ColourDialog: View {
             .autocorrectionDisabled()
             .submitLabel(.done)
             .onSubmit {
-                // Return in the field is OK's, as the field takes it from the default action
+                // The field takes Return before OK's default action can, so it does OK's work here
                 if parseColourName(typed) != nil {
                     onPick(rgb)
                     dismiss()
@@ -150,7 +150,7 @@ struct ColourDialog: View {
 }
 
 /// The colours the dialog offers to tap, with their names: Mudlet's sixteen ANSI colours, then two greys between its
-/// black, grey, silver and white, after `mudlets` where it is none of them.
+/// #000000, #808080, #c0c0c0 and #ffffff, with Mudlet's default first where it is none of them.
 enum ColourDialogPicks {
     static let palette: [(rgb: Int, name: LocalizedStringResource?)] =
         AppSetting.ansiColours.map { setting -> (rgb: Int, name: LocalizedStringResource?) in
@@ -193,8 +193,8 @@ private struct PreviewRow: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .background(SettingsBinding.colour(colours.background))
             }
-            // Hidden from VoiceOver, which reads the colour from the hex field and the contrast from the line under it,
-            // as a colour that can barely be seen against the other is what the preview is there to show
+            // Hidden from VoiceOver: the hex field names the colour and the line under it reads the contrast, which is
+            // what the preview shows
             .accessibilityHidden(true)
             Text(.colourDialogContrast(ratio.formatted(.number.precision(.fractionLength(1)))))
             if ratio < MapBehindText.minContrast {
