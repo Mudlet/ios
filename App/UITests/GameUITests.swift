@@ -93,6 +93,23 @@ final class GameUITests: UITestCase {
     }
 
     @MainActor
+    func testTheGameMenuOpensTheGamesPackages() throws {
+        let app = openGame()
+        app.navigationBars.buttons["Game"].tap()
+        let open = app.buttons["Packages of Abandoned Realms"]
+        XCTAssertTrue(open.waitForExistence(timeout: 5))
+        open.tap()
+        let packages = app.navigationBars["Packages of Abandoned Realms"]
+        XCTAssertTrue(packages.waitForExistence(timeout: 10))
+        XCTAssertTrue(app.staticTexts["No packages installed"].waitForExistence(timeout: 10), "the engine's list")
+        screenshot(app, named: "game-packages")
+        try audit(app)
+        packages.buttons["Done"].tap()
+        XCTAssertTrue(packages.waitForNonExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["Welcome to Fake MUD!"].exists)
+    }
+
+    @MainActor
     func testOnAnIPadInLandscapeTheMapIsBesideTheTextAndTheButtonPutsItAway() throws {
         try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .pad, "an iPad's map beside the text")
         XCUIDevice.shared.orientation = .landscapeLeft

@@ -44,6 +44,8 @@ final class AppEngine: IEngineHost {
     /// What posts the notifications: the app's `GameNotifications`, or a test's record
     private let notifications: any GameNotificationPosting
     private let quietFrontend: QuietFrontend
+    /// How the games' package managers reach Mudlet's package repository
+    private let repositoryFetch: RepositoryFetch
     #if DEBUG
         /// The developers' self-test, fed by its profile's frontend and the engine's statuses
         let selfTest = SelfTest()
@@ -101,7 +103,8 @@ final class AppEngine: IEngineHost {
             control.settings = Dictionary(
                 uniqueKeysWithValues: AppSetting.mudletSettings.map { ($0.key, $0.mudletDefaultVariant) })
             let engine = AppEngine(
-                passwords: PasswordStore(items: MemorySecrets()), control: control, settings: settings)
+                passwords: PasswordStore(items: MemorySecrets()), control: control, settings: settings,
+                repositoryFetch: noRepository)
             control.host = engine
             return engine
         }
@@ -113,6 +116,10 @@ final class AppEngine: IEngineHost {
                 return live.isRunning
             })
     }
+
+    /// The fake engine's games' way to Mudlet's package repository, which refuses every request: they are the UI tests'
+    /// and the previews', which never reach GitHub
+    nonisolated static let noRepository: RepositoryFetch = { _ in throw RepositoryFetchError.notAllowed }
 
     /// The launch argument `-fakeEngine YES`, in debug builds only: a release build runs the real engine whatever it is
     /// launched with
@@ -132,9 +139,11 @@ final class AppEngine: IEngineHost {
     init(
         passwords: PasswordStore, control: any IEngineControl,
         settings: AppSettings, notifications: any GameNotificationPosting = GameNotifications.shared,
-        defaults: UserDefaults = .standard, startEngine: (@MainActor (any IEngineHost) -> Bool)? = nil
+        defaults: UserDefaults = .standard, startEngine: (@MainActor (any IEngineHost) -> Bool)? = nil,
+        repositoryFetch: @escaping RepositoryFetch = PackageRepository.https
     ) {
         self.passwords = passwords
+        self.repositoryFetch = repositoryFetch
         self.control = control
         self.settings = settings
         self.notifications = notifications
@@ -457,7 +466,8 @@ final class AppEngine: IEngineHost {
         }
         let game = GameSession(
             name: name, engine: session, app: settings, openGames: openGames, notifications: notifications,
-            autoReconnect: { [weak self] in self?.profile(named: name)?.autoReconnect == true })
+            autoReconnect: { [weak self] in self?.profile(named: name)?.autoReconnect == true },
+            repositoryFetch: repositoryFetch)
         game.onlineChanged = { [weak self] in self?.tellGamesOnline() }
         games.removeAll { $0.name == name }
         games.append(game)

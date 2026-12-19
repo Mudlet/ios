@@ -8,6 +8,8 @@ import UniformTypeIdentifiers
 /// with Remove asked first. What the engine refuses shows with its reason, in English as Mudlet gives it. An
 /// installed package whose interface is made for larger screens has a switch that shows it on a phone anyway.
 struct PackagesView: View {
+    /// The game whose packages these are, by its profile's name
+    let game: String
     let manager: PackageManager
     let repository: PackageRepositoryBrowser<UIImage>
     /// Where a picked file is copied for the engine to read, each in a folder of its own
@@ -29,9 +31,10 @@ struct PackagesView: View {
 
     /// tab is the view it opens on
     init(
-        manager: PackageManager, repository: PackageRepositoryBrowser<UIImage>, downloads: URL,
+        game: String, manager: PackageManager, repository: PackageRepositoryBrowser<UIImage>, downloads: URL,
         windows: ScriptWindowsSession? = nil, tab: PackagesTab = .installed
     ) {
+        self.game = game
         self.manager = manager
         self.repository = repository
         self.downloads = downloads
@@ -56,7 +59,7 @@ struct PackagesView: View {
                 case .explore: explore
                 }
             }
-            .navigationTitle(Text(.packagesTitle))
+            .navigationTitle(Text(.packagesTitle(game)))
             .navigationBarTitleDisplayMode(.inline)
             .searchable(text: $query, prompt: Text(.packagesSearchPrompt))
             .refreshable {

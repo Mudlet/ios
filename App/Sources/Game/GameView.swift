@@ -44,6 +44,8 @@ struct GameView: View {
     @State private var scriptsShown = false
     /// Whether the library's cover is up, which an ask swallowed by a presentation this screen cannot see leaves false
     @State private var scriptsUp = false
+    @State private var packagesShown = false
+    @State private var packagesUp = false
     /// Where the settings open: set by the certificate question's "Game settings", and shown once the question's
     /// sheet has gone
     @State private var settingsOpening: SettingsDestination?
@@ -243,6 +245,15 @@ struct GameView: View {
                     }
                     Section {
                         Button {
+                            packagesShown = true
+                        } label: {
+                            Label {
+                                Text(.packagesOpen(game.name))
+                            } icon: {
+                                Image(systemName: "shippingbox")
+                            }
+                        }
+                        Button {
                             settingsShown = true
                         } label: {
                             Label {
@@ -304,11 +315,11 @@ struct GameView: View {
             search.queryChanged(search.query)
             searchFound = nil
         }
-        // None while the library is up: the menu's keys would act on the game behind it, and a presentation asked for
+        // None while the library or the package manager is up: the menu's keys would act on the game behind it, and a presentation asked for
         // then is not shown, its flag left set
         .focusedSceneValue(
             \.gameScreen,
-            scriptsUp
+            scriptsUp || packagesUp
                 ? nil
                 : GameScreenActions(
                     game: game, profile: profile,
@@ -328,12 +339,21 @@ struct GameView: View {
         }
         .sheet(isPresented: $extrasShown) { GameExtrasSheet(game: game) }
         .aboutScreen(isPresented: $aboutShown, engine: engine)
-        // Not nil while the library is up, which would leave the key to the profile list's, whose About cannot show
-        // over it: blocked instead, so the menu's item is disabled. Not under anything else presented over this
-        // screen either, the history say, which would drop it and leave its flag set.
+        // Not nil while the library or the package manager is up, which would leave the key to the profile list's,
+        // whose About cannot show over it: blocked instead, so the menu's item is disabled. Not under anything else
+        // presented over this screen either, the history say, which would drop it and leave its flag set.
         .focusedSceneValue(\.openAbout, { if !cover.covered { aboutShown = true } })
-        .focusedSceneValue(\.aboutBlocked, scriptsUp)
+        .focusedSceneValue(\.aboutBlocked, scriptsUp || packagesUp)
         .sheet(isPresented: $selectingLines) { SelectLinesSheet(game: game) }
+        // The whole screen, as Android's package manager is a screen of its own
+        .fullScreenCover(isPresented: $packagesShown) {
+            PackagesView(
+                game: game.name, manager: game.packages, repository: game.repository,
+                downloads: GameSession.packageDownloads, windows: game.scriptWindows
+            )
+            .onAppear { packagesUp = true }
+            .onDisappear { packagesUp = false }
+        }
         .onDisappear { game.setAnnouncer(nil, screen: screen) }
         .alert(
             Text(.secureOfferTitle),

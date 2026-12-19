@@ -316,6 +316,23 @@ struct GameSessionTests {
         #expect(windows.keyBindings == [binding])
         #expect(game.keyBindings == [binding], "the movement pad's too")
     }
+
+    @Test func theEnginesAnswersOfPackagesReachThePackageManager() throws {
+        let engine = FakeEngine()
+        let game = GameSession(
+            name: "Fake", engine: engine, app: AppSettings(store: MemorySettingsStore()),
+            repositoryFetch: AppEngine.noRepository)
+        engine.frontend = game
+        let mapper = PackageInfo(name: "generic_mapper", title: "Generic Mapper")
+        engine.packageStore.files["generic_mapper.mpackage"] = mapper
+        game.packages.ask()
+        #expect(game.packages.packages == [])
+
+        #expect(game.packages.install("/elsewhere/generic_mapper.mpackage"))
+        #expect(game.packages.installing.isEmpty, "answered")
+        #expect(game.packages.notices == [.installed(file: "generic_mapper.mpackage", result: .installed, error: "")])
+        #expect(game.packages.packages == [mapper], "listed again on packagesChanged")
+    }
 }
 
 struct InputLineKeyTests {
