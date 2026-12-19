@@ -20,13 +20,31 @@
         @State private var showDebug = false
         @State private var refusal: String?
         @State private var consoleSize = CGSize.zero
-        @FocusState private var typing: Bool
-        // The most the settings above the console take, so the console keeps most of the screen; they scroll within it
-        @ScaledMetric(relativeTo: .body) private var settingsHeight: CGFloat = 220
+        /// How much of the screen the on-screen keyboard covers now; none with a hardware keyboard
+        @State private var keyboardHeight: CGFloat = 0
+        /// The size last told, so the game is told a size once, not on every status
+        @State private var told: Size?
         @ScaledMetric(relativeTo: .footnote) private var cellWidth = Self.cell.width
         @ScaledMetric(relativeTo: .footnote) private var cellHeight = Self.cell.height
 
         var body: some View {
+            GeometryReader { screen in
+                content(screenHeight: screen.size.height)
+            }
+            .navigationTitle(Text(.selfTestTitle))
+            .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillChangeFrameNotification)) {
+                note in
+                let frame = (note.userInfo?[UIResponder.keyboardFrameEndUserInfoKey] as? CGRect) ?? .zero
+                keyboardHeight = frame.height
+            }
+            .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillHideNotification)) { _ in
+                keyboardHeight = 0
+            }
+            .onChange(of: keyboardHeight) { tellScreenSize() }
+        }
+
+        // The settings scroll within a share of the screen, so the console keeps the rest at any text size
+        private func content(screenHeight: CGFloat) -> some View {
             VStack(spacing: 8) {
                 ScrollView {
                     VStack(alignment: .leading, spacing: 12) {
@@ -68,11 +86,10 @@
                     .textFieldStyle(.roundedBorder)
                     .padding(.horizontal)
                 }
-                .frame(maxHeight: showDebug ? .infinity : settingsHeight)
+                .frame(maxHeight: screenHeight * (showDebug ? 0.6 : 0.35))
                 console
                 HStack {
                     TextField(text: $command) { Text(.selfTestCommand) }
-                        .focused($typing)
                         .textInputAutocapitalization(.never)
                         .autocorrectionDisabled()
                         .onSubmit(submit)
@@ -81,7 +98,6 @@
                 }
                 .padding(.horizontal)
             }
-            .navigationTitle(Text(.selfTestTitle))
         }
 
         private var console: some View {
@@ -114,27 +130,36 @@
             .onChange(of: consoleSize) { tellScreenSize() }
             // The profile's session comes as it opens, which its statuses say, after connect() has returned
             .onChange(of: selfTest.statusLines) { tellScreenSize() }
-            .onChange(of: typing) { tellScreenSize() }
+
             .onChange(of: cellWidth) { tellScreenSize() }
             .onChange(of: cellHeight) { tellScreenSize() }
         }
 
         // The columns and rows of the console's font that fit, which a game that asks is told; again as the profile
-        // opens, as the console or the text size changes. Not while the keyboard is up for the command line, which
-        // leaves the console a few rows: the game would be told those, and its full size again as it goes
+        // opens, as the console or the text size changes; once for each size. Not while the on-screen keyboard is up,
+        // which leaves the console a few rows: the game would be told those, and its full size again as it goes. A
+        // hardware keyboard's bar is no keyboard here.
         private func tellScreenSize() {
-            if !typing,
+            guard keyboardHeight < Self.keyboardShown, let engine = session(),
                 let screen = SelfTest.screenSize(
-                    width: consoleSize.width, height: consoleSize.height, cellWidth: cellWidth, cellHeight: cellHeight)
-            {
-                session()?.setScreenSize(columns: screen.width, rows: screen.height)
-            }
+                    width: consoleSize.width, height: consoleSize.height, cellWidth: cellWidth, cellHeight: cellHeight),
+                screen != told
+            else { return }
+            told = screen
+            engine.setScreenSize(columns: screen.width, rows: screen.height)
         }
+
+        // Taller than a hardware keyboard's shortcut bar, shorter than any on-screen keyboard
+        private static let keyboardShown: CGFloat = 120
 
         private func connect() {
             do {
                 refusal = nil
-                if try selfTest.connect(control, host: host, port: port, tls: tls) { tellScreenSize() }
+                if try selfTest.connect(control, host: host, port: port, tls: tls) {
+                    // A new profile's session, which must be told whatever the last was
+                    told = nil
+                    tellScreenSize()
+                }
             } catch {
                 refusal = error.reason
             }

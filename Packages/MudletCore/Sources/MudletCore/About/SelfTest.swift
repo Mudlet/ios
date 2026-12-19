@@ -33,14 +33,15 @@ public final class SelfTest {
     /// Saves the self-test's profile with host, port and TLS, closing it first if it is open, and opens it beside the
     /// player's profiles, connected. A port that is no number, or none TCP has, is telnet's. False, doing nothing, for a
     /// host of only spaces. Refuses, doing nothing, where the player has a profile of its name, which names match
-    /// ignoring case: one with a login or reconnecting is the player's own, which the self-test never sets.
+    /// ignoring case: one spelt otherwise, or with a login or reconnecting, which the self-test never sets, is the
+    /// player's own.
     public func connect(_ control: any IEngineControl, host: String, port: String, tls: Bool) throws(EngineRefusal) -> Bool {
         let address = host.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !address.isEmpty else { return false }
         let typed = Int(port.trimmingCharacters(in: .whitespacesAndNewlines)) ?? Self.telnetPort
         let number = (1...65_535).contains(typed) ? typed : Self.telnetPort
         let same = control.profiles().first { $0.name.caseInsensitiveCompare(Self.profile) == .orderedSame }
-        if let same, !same.login.isEmpty || same.autoReconnect {
+        if let same, same.name != Self.profile || !same.login.isEmpty || same.autoReconnect {
             throw EngineRefusal("the player's own profile \(same.name) has the self-test's name")
         }
         // Opening one already open leaves it as it is, unconnected to the game now typed

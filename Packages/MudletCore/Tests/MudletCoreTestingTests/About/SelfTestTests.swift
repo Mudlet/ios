@@ -52,6 +52,10 @@ struct SelfTestTests {
             try selfTest.connect(control, host: "fake.example.org", port: "23", tls: false)
         }
         #expect(control.profiles() == [players])
+        let spelt = Profile(name: "SELF-TEST", host: "realm.example.org", port: 4000)
+        let other = FakeEngineControl(host: host, profiles: [spelt])
+        #expect(throws: EngineRefusal.self) { try selfTest.connect(other, host: "fake.example.org", port: "23", tls: false) }
+        #expect(other.profiles() == [spelt])
     }
 
     @Test func aPortOutsideWhatTcpHasIsTelnets() throws {
