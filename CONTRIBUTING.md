@@ -114,7 +114,10 @@ CI uploads the same as the artifact `mudlet-engine-xcframework`, which can be un
 
 CI also builds the engine and the Swift side on Linux against libmudlet built for the host, and runs both smoke
 tests there (`engine.yml`'s `engine-linux`, in Swift's `swift:6.2.3-noble` image): the same checks as the
-simulator's but for what only iOS has, back in minutes.
+simulator's but for what only iOS has, back in minutes. It runs on a pull request that changes the engine, its scripts
+or `Packages/MudletCore`, as it builds MudletCore's sources too, against Mudlet's latest `development`: when that has
+moved since the nightly it rebuilds libmudlet first, and a failure inside Mudlet's own build is upstream's, which the
+nightly shows too.
 
 Qt for iOS 6.12.0 decides three things:
 

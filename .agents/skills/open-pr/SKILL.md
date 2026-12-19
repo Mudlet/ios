@@ -80,6 +80,8 @@ nobody to ask. Either way the branch must be finished first, because every push 
      - `Fixes #<n>` for an issue here, or `Part of Mudlet/Mudlet#<n>`.
      - An upstream Mudlet/Mudlet PR this depends on or carries, and when the carried patch can go.
      - What could not be run without a Mac, if anything.
+     - What reviewed it in the `review-own-change` loop (pr-review-toolkit, or the `code-review` skill in its place)
+       and how many rounds ran.
 
    Keep it terse, about one screen; a reviewer reads the diff for the rest. Write in the plain style of the repo's
    docs: short sentences, no fluff.
