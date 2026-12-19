@@ -16,6 +16,8 @@ final class AppMapModel {
     let rooms: MapRooms
     let download: MapDownloadState
     let files: MapFileRun
+    /// This map's folder in the caches' map-files folder, which its saves empty and no other map's touch
+    let filesFolder: URL
 
     /// The frame shown, and its picture; nil while the engine draws none
     private(set) var frame: MapFrame?
@@ -57,6 +59,8 @@ final class AppMapModel {
         rooms = MapRooms(target: .app, engine: engine, mover: mover)
         download = MapDownloadState(engine: engine)
         files = MapFileRun(engine: engine)
+        filesFolder = MapFileStaging.folder(caches: URL.cachesDirectory).appending(
+            path: UUID().uuidString, directoryHint: .isDirectory)
     }
 
     /// A frame from IFrontend.appMap. Shown once decoded, with its view, so the picture and the moves drawn over it are

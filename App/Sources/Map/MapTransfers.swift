@@ -226,7 +226,8 @@ private struct MapEndedBar: View {
 
 /// The map files menu: load the map from a file the player picks, or save it as Mudlet's own format or as JSON where
 /// the player chooses, as the desktop's Map settings do. Files pass through the caches' map-files folder
-/// (MapFileStaging), as the engine reads and writes only a whole path there; the menu waits while one runs.
+/// (MapFileStaging), each map in a folder of its own there (AppMapModel.filesFolder), so one profile's save does not
+/// empty another's; the menu waits while one runs.
 struct MapFilesMenu: View {
     let model: AppMapModel
 
@@ -245,7 +246,7 @@ struct MapFilesMenu: View {
                 }
             }
             Button {
-                model.files.save(.dat, folder: Self.folder)
+                model.files.save(.dat, folder: model.filesFolder)
             } label: {
                 Label {
                     Text(.mapFileSave)
@@ -254,7 +255,7 @@ struct MapFilesMenu: View {
                 }
             }
             Button {
-                model.files.save(.json, folder: Self.folder)
+                model.files.save(.json, folder: model.filesFolder)
             } label: {
                 Label {
                     Text(.mapFileSaveJson)
@@ -274,7 +275,7 @@ struct MapFilesMenu: View {
         .disabled(model.files.busy)
         .fileImporter(isPresented: $picking, allowedContentTypes: [.data]) { result in
             guard case .success(let picked) = result, model.files.beginLoad() else { return }
-            let folder = Self.folder
+            let folder = model.filesFolder
             Task { @MainActor in
                 let staged = await Task.detached(priority: .userInitiated) {
                     // A file from the picker is outside the app's sandbox until this
@@ -285,21 +286,26 @@ struct MapFilesMenu: View {
                 model.files.staged(staged)
             }
         }
-        .fileMover(
-            isPresented: $moving,
-            file: model.files.saved,
-            onCompletion: { result in
-                switch result {
-                case .success: model.files.moved()
-                case .failure(let error): model.files.moveFailed(error.localizedDescription)
-                }
-            },
-            onCancellation: { model.files.moveCancelled() }
-        )
+        // On a view of its own: one view presents only one of SwiftUI's file importer and mover
+        .background {
+            Color.clear
+                .fileMover(
+                    isPresented: $moving,
+                    file: model.files.saved,
+                    onCompletion: { result in
+                        switch result {
+                        case .success: model.files.moved()
+                        case .failure(let error): model.files.moveFailed(error.localizedDescription)
+                        }
+                    },
+                    onCancellation: { model.files.moveCancelled() }
+                )
+                .accessibilityHidden(true)
+        }
         .onChange(of: model.files.saved) { _, saved in moving = saved != nil }
-    }
-
-    static var folder: URL {
-        MapFileStaging.folder(caches: URL.cachesDirectory)
+        // A saved map the mover never came up for, the map gone first, is given up, or the menu would wait for ever
+        .onDisappear {
+            if model.files.saved != nil { model.files.moveCancelled() }
+        }
     }
 }
