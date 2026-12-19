@@ -98,7 +98,7 @@ logic is merged and the screen is in a pull request, the line says both.
 | Room card, find a room, walk to it | `ui/MapRooms.kt` | logic merged (`Core/Map/MapRooms.swift`, `RoomSearch.swift`); screen on the game screen as the app's map (`App/Sources/Map/RoomCard.swift`); the search's walk buttons, distances and area filter #192 |
 | Map info box | `ui/game/MapInfoBox.kt` | on the game screen as the app's map (`App/Sources/Map/MapScreen.swift`); in a script's mapper built, not reachable (`App/Sources/Map/ScriptMapView.swift`, #35) |
 | Editing rooms and exits | `ui/game/MapEdit.kt` | on the game screen as the app's map (`App/Sources/Map/MapEdit.swift`, #21) |
-| Map files: load, save, share, the game's map download | `ui/game/MapFiles.kt`, `data/MapFileStaging.kt` | logic merged (`Core/Map/MapAutoDownload.swift`, `MapFileStaging.swift`); files on the game screen as the app's map (`App/Sources/Map/MapTransfers.swift`, #32), saved where the player chooses in place of Share; the game's map by itself #94, with its notice on the game screen PR (this one) |
+| Map files: load, save, share, the game's map download | `ui/game/MapFiles.kt`, `data/MapFileStaging.kt` | logic merged (`Core/Map/MapAutoDownload.swift`, `MapFileStaging.swift`); files on the game screen as the app's map (`App/Sources/Map/MapTransfers.swift`, #32), saved where the player chooses in place of Share; the game's map by itself #94, with its notice on the game screen #210 |
 
 ## Scripts and packages
 
