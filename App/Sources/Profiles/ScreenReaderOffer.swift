@@ -3,6 +3,7 @@ import SwiftUI
 
 /// The first run with VoiceOver on asks, once, whether games are to be told a screen reader is in use, as Android's
 /// `OfferScreenReaderSetting` does: the answer is the setting, which Settings changes later.
+@MainActor
 enum ScreenReaderOffer {
     static func shows(voiceOver: Bool, settings: AppSettings) -> Bool {
         voiceOver && !settings[AppSetting.screenReaderOffered]
