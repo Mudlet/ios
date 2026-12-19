@@ -35,6 +35,27 @@ import Testing
         }
     }
 
+    @Test func theEarlierCopyPickedAgainIsKept() throws {
+        defer { try? FileManager.default.removeItem(at: root) }
+        let into = root.appending(path: "cache/played-replays", directoryHint: .isDirectory)
+        let earlier = try GameFiles.copyPickedReplay(try file("picked/old.dat", "old"), into: into)
+        let copy = try GameFiles.copyPickedReplay(earlier, into: into)
+        #expect(try read(copy) == "old")
+        #expect(try list(into) == ["replay.dat"])
+        #expect(try list(root.appending(path: "cache")) == ["played-replays"], "no folder is left beside it")
+    }
+
+    @Test func aPickedReplayThatCannotBeReadKeepsTheOneBefore() throws {
+        defer { try? FileManager.default.removeItem(at: root) }
+        let into = root.appending(path: "cache/played-replays", directoryHint: .isDirectory)
+        let earlier = try GameFiles.copyPickedReplay(try file("picked/old.dat", "old"), into: into)
+        #expect(throws: (any Error).self) {
+            try GameFiles.copyPickedReplay(root.appending(path: "missing.dat"), into: into)
+        }
+        #expect(try read(earlier) == "old")
+        #expect(try list(root.appending(path: "cache")) == ["played-replays"])
+    }
+
     @Test func aSavedReplayIsCopiedToShareUnderItsOwnName() throws {
         defer { try? FileManager.default.removeItem(at: root) }
         let log = root.appending(path: "Game/log", directoryHint: .isDirectory)
@@ -59,6 +80,16 @@ import Testing
         #expect(copies.map { $0.path } == [into.appending(path: "0/pkg.mpackage").path, into.appending(path: "1/pkg.mpackage").path])
         #expect(try copies.map(read) == ["p", "q"], "two of one name do not overwrite each other")
         #expect(try list(into) == ["0", "1"], "the copies of the drop before are gone")
+    }
+
+    @Test func anEarlierDropDroppedAgainIsCopied() throws {
+        defer { try? FileManager.default.removeItem(at: root) }
+        let into = root.appending(path: "cache/dropped-files", directoryHint: .isDirectory)
+        let notes = try file("a/notes.txt", "n")
+        let earlier = try GameFiles.copyDropped([(notes, "notes.txt")], into: into)
+        let copies = try GameFiles.copyDropped([(earlier[0], "notes.txt")], into: into)
+        #expect(try copies.map(read) == ["n"])
+        #expect(try list(into) == ["0"])
     }
 
     @Test func aDroppedFileWithNoUsableNameIsNamedForItsType() throws {

@@ -740,11 +740,11 @@ smaller controls do apart from their screens, ported from Android's `ui/game/` (
   or a mute is on, and a tap's `setSettings` of `muteMediaAPI` and `muteMediaGame`, both off when both are on.
 - `GameFiles` copies a picked replay (as `replay.dat`), a saved one to share, and dropped files, each in a folder of
   its own under its name, where the engine reads them.
-- `MovementKey` is the pad's twelve ways: a tap presses the profile's binding on the number pad's key for the way,
-  else sends the generic mapper's word for it (`MapperDirections`, read from `map.configs` at the tap, as the
-  engine answers at once). `MovementPadLayout` has the rows, when the pad shows, the ways a list offers and a swipe's
-  way, eight or four without the diagonals (`PadDiagonals`); `PadPlace` is where the pad is over the text, as a share
-  of the room the console leaves it.
+- `MovementKey` is the pad's twelve ways: a tap presses the profile's binding on the number pad's key for the way, else,
+  or when the engine says no binding took it, sends the generic mapper's word for it (`MapperDirections`, read from
+  `map.configs` at the tap, as the engine answers at once). `MovementPadLayout` has the rows, when the pad shows, the
+  ways a list offers and a swipe's way, eight or four without the diagonals (`PadDiagonals`); `PadPlace` is where the
+  pad is over the text, as a share of the room the console leaves it.
 - `PlayerExits` is the ways out of the player's room for the Room exits pad: the room the app's map's frames name, or
   the mapper window's, and `roomInfo` of it, asked only while that pad shows, once the engine's call has returned, and
   again after an edit of another room, which can change it both ways; `roomKeys` the keys the pad then has.

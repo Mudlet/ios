@@ -31,6 +31,8 @@ public final class FakeEngine: IEngine {
     public private(set) var screenSize = Size.zero
     public private(set) var mainWindowSize = Size.zero
     public private(set) var mainWindowDevice = MainWindowDevice()
+    /// The keys a binding of the profile takes, which pressKey runs; any other it gives back as noBinding
+    public var keyBindings: Set<KeyBinding> = []
     public var proxySettings = Proxy()
     public var configValues: [String: Variant] = [:]
     public private(set) var timeStamps = false
@@ -285,7 +287,7 @@ public final class FakeEngine: IEngine {
 
     public func pressKey(_ key: Int, modifiers: Int, text: String?) throws(EngineRefusal) -> KeyPressResult {
         calls.append("pressKey(\(key), \(modifiers), \(text ?? "nil"))")
-        return .noBinding
+        return keyBindings.contains(KeyBinding(key: key, modifiers: modifiers)) ? .bindingRan : .noBinding
     }
 
     public func mapPointer(_ event: PointerEvent) throws(EngineRefusal) { throw refuse() }
