@@ -324,6 +324,12 @@ label's, text box's or command line's style sheet into its `LabelFill`, border, 
 whose `LabelLink` (`Scripts/Windows`) says who follows a tapped one; and `ButtonStyle.of` a bar's button from its own
 sheet over its bar's, in a `ButtonState`, with its room and the colour its text reads in.
 
+`LabelReading.of` is what a screen reader is told of a label that is no gauge's, as Android's `ScriptLabel.kt` reads
+it: a button, a progress bar (`LabelInfo.AccessibleValue.percent`), a named or live label, text with images or links,
+or nothing for one of only a colour or an image; `LiveRegion.announcement` what a live label's new text announces.
+`LabelInfo.raster` is the image or movie frame shown in place of a label's text, `LabelInfo.fontPx` the size of its
+text, and `FontKind.of` the device's kind of font nearest to a family a script names.
+
 ## Maps and button bars
 
 - `MudletCore/Map` places and reads the map: `MapFit` where a map frame is drawn in a `PxRect` and which `MapPoint`
