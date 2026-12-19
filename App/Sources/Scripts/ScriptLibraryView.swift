@@ -40,6 +40,14 @@ struct ScriptLibraryView: View {
     @FocusState private var searching: Bool
     @Environment(\.dismiss) private var dismiss
 
+    /// start is the pages it opens on, as a trigger just made from a line opens on its own page
+    init(library: ScriptLibrary, variables: LuaVariables, errors: ErrorConsole, start: [ScriptRoute] = []) {
+        self.library = library
+        self.variables = variables
+        self.errors = errors
+        _path = State(initialValue: start)
+    }
+
     var body: some View {
         NavigationStack(path: $path) {
             Group {

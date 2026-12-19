@@ -100,6 +100,44 @@ final class GameSession: IFrontend {
     /// The map the game offers, downloaded by itself once in the profile's life, with the game screen's notice of it
     let mapAutoDownload: MapAutoDownloader
 
+    /// The profile's scripts, Lua variables and error console, and its packages with Mudlet's package repository, as
+    /// Android's ProfileSession keeps them; each made as the game screen first opens it, and kept while the game is
+    /// open, so a download or an install goes on with its screen closed
+    var scripts: ScriptLibrary { made(\.madeScripts) { ScriptLibrary(engine: engine) } }
+    var variables: LuaVariables { made(\.madeVariables) { LuaVariables(engine: engine) } }
+    var errors: ErrorConsole { made(\.madeErrors) { ErrorConsole(engine: engine) } }
+    var packages: PackageManager {
+        made(\.madePackages) {
+            PackageManager(engine: engine) { PackageRepository.removeDownload($0, in: GameSession.packageDownloads) }
+        }
+    }
+    var repository: PackageRepositoryBrowser<UIImage> {
+        made(\.madeRepository) {
+            PackageRepositoryBrowser(
+                profileFolder: ReportCollector.profilesFolder.appendingPathComponent(name, isDirectory: true),
+                downloads: GameSession.packageDownloads, packages: packages, decode: { UIImage(data: $0) })
+        }
+    }
+    @ObservationIgnored private var madeScripts: ScriptLibrary?
+    @ObservationIgnored private var madeVariables: LuaVariables?
+    // Not made to pass on what the engine tells: one made later reads the engine's console and packages afresh
+    @ObservationIgnored private var madeErrors: ErrorConsole?
+    @ObservationIgnored private var madePackages: PackageManager?
+    @ObservationIgnored private var madeRepository: PackageRepositoryBrowser<UIImage>?
+
+    /// Where a package is put for the engine to install, each in a folder of its own: a picked file's copy, or one
+    /// downloaded from the repository. Android's `packages` in its cache.
+    static var packageDownloads: URL {
+        URL.cachesDirectory.appendingPathComponent("packages", isDirectory: true)
+    }
+
+    private func made<Model>(_ kept: ReferenceWritableKeyPath<GameSession, Model?>, _ make: () -> Model) -> Model {
+        if let model = self[keyPath: kept] { return model }
+        let model = make()
+        self[keyPath: kept] = model
+        return model
+    }
+
     /// app is the app's settings, which this game's own fall back on until Mudlet gives them, and which it is given as
     /// it loads if it was added in the app
     init(
