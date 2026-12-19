@@ -200,29 +200,59 @@ struct ScriptWebPageOpenerTests {
     }
 
     private let page = URL(string: "https://example.org/a") ?? URL(filePath: "/")
+    private let screen = UUID()
 
     @Test func aPageOpensOnlyFromAGameScreenInFront() {
         let system = System()
         let opener = opener(system)
         #expect(!opener.open(page), "no screen yet")
-        opener.screenAppeared()
-        opener.phase(.active, was: nil)
+        opener.screenAppeared(screen, active: true)
         #expect(opener.open(page))
         #expect(system.opened == [page])
 
-        opener.phase(.background, was: .active)
-        opener.phase(.active, was: .background)
-        opener.screenDisappeared()
+        opener.phase(.background, was: .active, screen: screen)
+        opener.phase(.active, was: .background, screen: screen)
+        opener.screenDisappeared(screen)
         #expect(!opener.open(page), "the screen went")
         #expect(system.opened.count == 1)
+    }
+
+    // An iPad's other window going to the background leaves the game in front able to open its pages
+    @Test func aPageOpensWhileAnyGameScreensSceneIsActive() {
+        let system = System()
+        let opener = opener(system)
+        let other = UUID()
+        opener.screenAppeared(screen, active: true)
+        opener.screenAppeared(other, active: true)
+        opener.phase(.background, was: .active, screen: other)
+        #expect(opener.open(page))
+        opener.screenDisappeared(screen)
+        opener.phase(.active, was: .background, screen: other)
+        #expect(opener.open(page), "the other's return to the front")
+        opener.screenDisappeared(other)
+        #expect(!opener.open(page), "no screen shows")
+        #expect(system.opened.count == 2)
+    }
+
+    // A full-screen cover over the game screen, as the script library, makes it disappear and appear again, which
+    // its scene's phase does not change for
+    @Test func aScreenAppearingAgainInAnActiveSceneOpensPages() {
+        let system = System()
+        let opener = opener(system)
+        opener.screenAppeared(screen, active: true)
+        opener.screenDisappeared(screen)
+        opener.phase(.background, was: .active, screen: screen)
+        opener.phase(.active, was: .background, screen: screen)
+        #expect(!opener.open(page), "covered")
+        opener.screenAppeared(screen, active: true)
+        #expect(opener.open(page))
     }
 
     @Test func aPageIsRefusedWhileTheAppIsNotActive() {
         let system = System()
         let opener = opener(system)
-        opener.screenAppeared()
-        opener.phase(.active, was: nil)
-        opener.phase(.inactive, was: .active)
+        opener.screenAppeared(screen, active: true)
+        opener.phase(.inactive, was: .active, screen: screen)
         #expect(!opener.open(page))
         #expect(system.opened.isEmpty)
     }
@@ -230,17 +260,16 @@ struct ScriptWebPageOpenerTests {
     @Test func comingBackToTheFrontLetsTheNextPageOpen() {
         let system = System()
         let opener = opener(system)
-        opener.screenAppeared()
-        opener.phase(.active, was: nil)
+        opener.screenAppeared(screen, active: true)
         #expect(opener.open(page))
         #expect(!opener.open(page))
-        // A screen showing again is no return to the front
-        opener.screenAppeared()
-        opener.phase(.active, was: nil)
+        // A screen showing again, as a cover over it closes, is no return to the front
+        opener.screenDisappeared(screen)
+        opener.screenAppeared(screen, active: true)
         #expect(!opener.open(page))
 
-        opener.phase(.background, was: .active)
-        opener.phase(.active, was: .background)
+        opener.phase(.background, was: .active, screen: screen)
+        opener.phase(.active, was: .background, screen: screen)
         #expect(opener.open(page))
         #expect(system.opened.count == 2)
     }
@@ -249,8 +278,7 @@ struct ScriptWebPageOpenerTests {
         let system = System()
         system.opens = false
         let opener = opener(system)
-        opener.screenAppeared()
-        opener.phase(.active, was: nil)
+        opener.screenAppeared(screen, active: true)
         #expect(opener.open(page))
         for _ in 0..<10 { await Task.yield() }
         system.opens = true
@@ -265,8 +293,7 @@ struct ScriptWebPageOpenerTests {
             opened += 1
             done(false)
         }
-        opener.screenAppeared()
-        opener.phase(.active, was: nil)
+        opener.screenAppeared(screen, active: true)
         #expect(opener.open(page))
         for _ in 0..<10 { await Task.yield() }
         #expect(opener.open(page))

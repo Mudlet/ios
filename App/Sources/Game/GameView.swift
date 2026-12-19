@@ -351,6 +351,7 @@ struct GameView: View {
                     openScripts: { openScripts() }, covered: { cover.covered })
         )
         .coverProbe(cover)
+        .opensScriptWebPages(engine.webPages)
         // The whole screen, as Android's: the Lua field wants the room, and the library has a Done of its own
         .fullScreenCover(isPresented: $scriptsShown) {
             ScriptLibraryView(

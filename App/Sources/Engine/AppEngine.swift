@@ -46,6 +46,9 @@ final class AppEngine: IEngineHost {
     private let quietFrontend: QuietFrontend
     /// How the games' package managers reach Mudlet's package repository
     private let repositoryFetch: RepositoryFetch
+    /// Opens a game script's web pages while the app is in front and a game screen with
+    /// opensScriptWebPages(_:) shows
+    let webPages: ScriptWebPageOpener
     #if DEBUG
         /// The developers' self-test, fed by its profile's frontend and the engine's statuses
         let selfTest = SelfTest()
@@ -140,8 +143,10 @@ final class AppEngine: IEngineHost {
         passwords: PasswordStore, control: any IEngineControl,
         settings: AppSettings, notifications: any GameNotificationPosting = GameNotifications.shared,
         defaults: UserDefaults = .standard, startEngine: (@MainActor (any IEngineHost) -> Bool)? = nil,
-        repositoryFetch: @escaping RepositoryFetch = PackageRepository.https
+        repositoryFetch: @escaping RepositoryFetch = PackageRepository.https,
+        webPages: ScriptWebPageOpener = .shared
     ) {
+        self.webPages = webPages
         self.passwords = passwords
         self.repositoryFetch = repositoryFetch
         self.control = control
@@ -617,8 +622,8 @@ final class AppEngine: IEngineHost {
         if key == "save" { onSaveAnswered() }
     }
     func controlFrontend() -> any IFrontend { quietFrontend }
-    func clipboardText() -> String { "" }
-    func setClipboardText(_ text: String) {}
+    func clipboardText() -> String { ScriptClipboard.text() }
+    func setClipboardText(_ text: String) { ScriptClipboard.setText(text) }
     /// Cancels the pick at once, as the app shows no picker: the script's invokeFileDialog() returns "", and the
     /// log says why its dialog never showed
     func filePick(id: Int64, folder: Bool, title: String, location: String) {
@@ -628,7 +633,7 @@ final class AppEngine: IEngineHost {
     }
     /// Nothing to take down: filePick answers each pick as it is asked, so no picker is ever showing
     func filePickEnded(id: Int64) {}
-    func openWebPage(_ url: URL) -> Bool { false }
+    func openWebPage(_ url: URL) -> Bool { webPages.open(url) }
     func speakForScripts(_ text: String) -> Bool {
         for game in games where game.scriptSpeech(text) { return true }
         return false

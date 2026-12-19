@@ -3,15 +3,15 @@ import SwiftUI
 import UIKit
 
 /// Opens a game script's web and mail links (ScriptWebPages) with the system, only while the app is in front and a
-/// game's screen shows: each game screen says so with opensScriptWebPages(). The link is the script's: it is never
+/// game's screen shows: each game screen says so with opensScriptWebPages(_:). The link is the script's: it is never
 /// logged.
 @MainActor
 final class ScriptWebPageOpener {
     static let shared = ScriptWebPageOpener()
 
     private var pages = ScriptWebPages()
-    private var screens = 0
-    private var active = false
+    /// Each game screen showing, and whether its scene is active: an iPad's windows each have a phase of their own
+    private var screens: [UUID: Bool] = [:]
     private let system: @MainActor (URL, @escaping @MainActor (Bool) -> Void) -> Void
 
     /// system opens a link and says later whether it did
@@ -23,18 +23,21 @@ final class ScriptWebPageOpener {
 
     /// Whether the page at url is opening. A page the system then fails to open gives the turn back.
     func open(_ url: URL) -> Bool {
-        let inFront = active && screens > 0
+        let inFront = screens.values.contains(true)
         return pages.open(url, opener: inFront ? { self.handOver($0) } : nil)
     }
 
-    /// The scene's phase, from a game's screen: coming back to active lets the next page open.
-    func phase(_ phase: ScenePhase, was old: ScenePhase?) {
-        active = phase == .active
+    /// The phase of a game screen's scene: coming back to active lets the next page open.
+    func phase(_ phase: ScenePhase, was old: ScenePhase?, screen: UUID) {
+        // A screen gone under a cover keeps none, so pages wait for it to appear again
+        if screens[screen] != nil { screens[screen] = phase == .active }
         if phase == .active && old != nil && old != .active { pages.resumed() }
     }
 
-    func screenAppeared() { screens += 1 }
-    func screenDisappeared() { screens = max(0, screens - 1) }
+    /// A game screen shows, as it appears and again as a full-screen cover over it closes, which its scene's phase
+    /// does not tell; no return to the front
+    func screenAppeared(_ screen: UUID, active: Bool) { screens[screen] = active }
+    func screenDisappeared(_ screen: UUID) { screens[screen] = nil }
 
     // UIApplication.open answers only later, while the script waits for its answer now, so the hand-over is the answer.
     // Only one page opens a turn, so giving the turn back on a failure frees no page but this one's.
@@ -55,23 +58,24 @@ final class ScriptWebPageOpener {
 }
 
 extension View {
-    /// Lets a game script's page open while this game's screen shows and the app is in front.
-    func opensScriptWebPages(_ opener: ScriptWebPageOpener = .shared) -> some View {
+    /// Lets any game script's page open while this screen shows and the app is in front.
+    func opensScriptWebPages(_ opener: ScriptWebPageOpener) -> some View {
         modifier(OpensScriptWebPages(opener: opener))
     }
 }
 
 private struct OpensScriptWebPages: ViewModifier {
     let opener: ScriptWebPageOpener
+    @State private var screen = UUID()
     @Environment(\.scenePhase) private var scenePhase
 
     func body(content: Content) -> some View {
         content
-            .onAppear { opener.screenAppeared() }
-            .onDisappear { opener.screenDisappeared() }
+            .onAppear { opener.screenAppeared(screen, active: scenePhase == .active) }
+            .onDisappear { opener.screenDisappeared(screen) }
             .onChange(of: scenePhase, initial: true) { old, new in
                 // The first call, as the screen shows, is no return to the front
-                opener.phase(new, was: old == new ? nil : old)
+                opener.phase(new, was: old == new ? nil : old, screen: screen)
             }
     }
 }

@@ -1593,9 +1593,10 @@ another app does is under "The app".
 
 What a script asks of the device, in `App/Sources/ScriptRequests`, as Android's `ui/game/ScriptRequests.kt`:
 
-- **The clipboard** (`ScriptClipboard`): `getClipboardText()` and `setClipboardText()` use `UIPasteboard` on the main
-  actor, where `IEngineHost` is called. iOS may ask the player whether the app may paste; a read gives empty if they
-  say no, and `hasStrings` is checked first so an empty clipboard asks nothing.
+- **The clipboard** (`ScriptClipboard`): `getClipboardText()` and `setClipboardText()`, through `AppEngine`'s
+  `clipboardText()` and `setClipboardText(_:)`, use `UIPasteboard` on the main actor, where `IEngineHost` is
+  called. iOS may ask the player whether the app may paste, and the script waits while it asks; a read gives empty if
+  they say no, and `hasStrings` is checked first so an empty clipboard asks nothing.
 - **A file** (`ScriptFileRequests`): the engine asks with `IEngineHost.filePick(id:folder:title:location:)` and goes
   on; the app answers later with `IEngineControl.answerFilePick(id:path:)`. `ask` holds the pick, which the game
   screen's `.scriptFileRequests(_:)` shows as a prompt with the script's title, then `.fileImporter`; once wired,
@@ -1608,10 +1609,12 @@ What a script asks of the device, in `App/Sources/ScriptRequests`, as Android's 
   answered "" at once. A newer pick replaces a pending one, which is answered "". The prompt waits while the alert
   that a file could not be copied shows, as a view shows one alert at a time. `drop()` ends a pick unanswered when
   the engine stops, as the engine ends its own with "".
-- **A web page** (`ScriptWebPageOpener`): `ScriptWebPages` decides, with `UIApplication.open` as the opener while the
-  scene is active and a game screen has `.opensScriptWebPages()`. Its `scenePhase` coming back to active calls
-  `resumed()`; a screen appearing does not. `UIApplication.open` says only later whether the page opened, so the
-  script gets true once the page is handed over, and a page iOS could not open gives the turn back
+- **A web page** (`ScriptWebPageOpener`, `AppEngine.webPages`, which `openWebPage(_:)` asks): `ScriptWebPages`
+  decides, with `UIApplication.open` as the opener while a game screen with `.opensScriptWebPages(_:)` shows in an
+  active scene: each screen's own, as each of an iPad's windows has a phase of its own. A screen's `scenePhase`
+  coming back to active calls `resumed()`; a screen appearing does not. `UIApplication.open` says only later
+  whether the page opened, so the script gets true once the page is handed over, and a page iOS could not open
+  gives the turn back
   (`docs/divergences.md`, "A script's file dialog and web pages").
 
 ## The notices as the app starts

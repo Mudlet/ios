@@ -2,20 +2,24 @@ import Foundation
 import MudletCore
 import MudletCoreTesting
 import Testing
+import UIKit
 
 @testable import Mudlet
 
 @MainActor
 struct AppEngineTests {
-    private func makeEngine() throws -> AppEngine {
-        try makeEngineAndControl().engine
+    private func makeEngine(webPages: ScriptWebPageOpener = ScriptWebPageOpener()) throws -> AppEngine {
+        try makeEngineAndControl(webPages: webPages).engine
     }
 
-    private func makeEngineAndControl() throws -> (engine: AppEngine, control: FakeEngineControl) {
+    private func makeEngineAndControl(
+        webPages: ScriptWebPageOpener = ScriptWebPageOpener()
+    ) throws -> (engine: AppEngine, control: FakeEngineControl) {
         let passwords = PasswordStore(items: MemorySecrets())
         let control = FakeEngineControl(host: nil)
         let engine = AppEngine(
-            passwords: passwords, control: control, settings: AppSettings(store: MemorySettingsStore()))
+            passwords: passwords, control: control, settings: AppSettings(store: MemorySettingsStore()),
+            webPages: webPages)
         control.host = engine
         return (engine, control)
     }
@@ -75,6 +79,35 @@ struct AppEngineTests {
         let id = made.control.askForFile(title: "Pick a file")
         #expect(made.control.pickAnswers == [id: ""])
         #expect(made.control.pendingPick == nil)
+    }
+
+    @Test func aScriptsPageOpensWhileAGameScreenShowsIt() throws {
+        final class Opened { var urls: [URL] = [] }
+        let opened = Opened()
+        let webPages = ScriptWebPageOpener { url, done in
+            opened.urls.append(url)
+            done(true)
+        }
+        let engine = try makeEngine(webPages: webPages)
+        let page = try #require(URL(string: "https://example.org/a"))
+        #expect(!engine.openWebPage(page), "no game screen shows")
+        let screen = UUID()
+        webPages.screenAppeared(screen, active: true)
+        #expect(engine.openWebPage(page))
+        #expect(opened.urls == [page])
+    }
+
+    // Each string read was written by this app, so iOS shows no paste prompt: what the clipboard held before, perhaps
+    // the Mac's through the Simulator, is not read
+    @Test func aScriptsClipboardIsTheDevices() throws {
+        let engine = try makeEngine()
+        defer { UIPasteboard.general.items = [] }
+        engine.setClipboardText("from a script")
+        #expect(UIPasteboard.general.string == "from a script")
+        UIPasteboard.general.string = "from the player"
+        #expect(engine.clipboardText() == "from the player")
+        UIPasteboard.general.items = []
+        #expect(engine.clipboardText() == "", "an empty clipboard")
     }
 
     @Test func aGameAddedInTheAppAwaitsTheAppsSettings_untilItIsDeleted() throws {
