@@ -16,6 +16,9 @@ struct RootView: View {
     @State private var showingGames = false
     @State private var closeRefusal: String?
     @State private var explainNotifications = false
+    /// The game shown that the player is closing, until the engine moves its front off it: the game it moves to is a
+    /// switch. The live engine closes after `close` returns, so `follow` sees the move, not `close`.
+    @State private var closingShown: String?
     @Environment(\.scenePhase) private var scenePhase
 
     var body: some View {
@@ -98,15 +101,12 @@ struct RootView: View {
 
     private func close(_ name: String) -> Bool {
         do {
-            let wasInFront = front == name && engine.openGames.front == name
+            // Only a front the close moves: the engine's can differ from the game shown
+            closingShown = front == name && engine.openGames.front == name ? name : nil
             try engine.close(name)
-            // The game shown next, if this one was shown, is a switch, as on Android, where the game screen stays; only
-            // a front the close moved, so no game is marked that is not shown next
-            if wasInFront, let next = engine.openGames.front, next != name {
-                engine.game(next)?.switchedTo = true
-            }
             return true
         } catch {
+            closingShown = nil
             closeRefusal = String(describing: error)
             return false
         }
@@ -122,8 +122,11 @@ struct RootView: View {
     /// Shows the game the engine has in front, which a close or the engine's own open may move, in the column shown;
     /// the list once none is open
     private func follow(_ next: String?) {
+        let closed = closingShown
+        closingShown = nil
         if let next {
-            bringIn(next, switching: false)
+            // The game shown next after a close of the one shown is a switch, as on Android, where the screen stays
+            bringIn(next, switching: closed != nil && closed != next)
         } else {
             front = nil
             compactColumn = .sidebar
@@ -131,9 +134,9 @@ struct RootView: View {
     }
 
     /// Shows the game. In place of another, by the switcher, the title or a key, it is a switch, which its screen says
-    /// as it shows it, as Android's does (`close` marks a close's); a game opened from the list or its editor is not,
-    /// as Android's list is another screen than the game's. Only the action says which: the engine's front moves
-    /// for both.
+    /// as it shows it, as Android's does, and so is the game a close of the one shown leaves in front (`follow`); a
+    /// game opened from the list or its editor is not, as Android's list is another screen than the game's. Only the
+    /// action says which: the engine's front moves for both.
     private func bringIn(_ name: String, switching: Bool) {
         if switching, let front, front != name { engine.game(name)?.switchedTo = true }
         front = name
