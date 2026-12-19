@@ -100,6 +100,19 @@ import Testing
         #expect(shown(treeRows(items, open: [2, 4])) == shown(treeRows(items, open: [])))
     }
 
+    @Test func eachLevelOpenedIsSetInOneMore() {
+        #expect(
+            shown(treeRows(items, open: [1, 3]))
+                == [Row(1, 0, 2), Row(2, 1, 0), Row(3, 1, 1), Row(4, 2, 0), Row(5, 0, 1)])
+    }
+
+    @Test func aChainOfItemsIsSetInALevelAtEachLink() {
+        let chain = [node(1, 0), node(2, 1), node(7, 2)]
+        #expect(
+            shown(pageEntries([.trigger: chain], kinds: [.trigger], collapsed: []))
+                == ["h0:[]:3", "i1@0/3+0", "i2@1/3+1", "i7@2/3+2"])
+    }
+
     @Test func kindsComeInTheOrderAskedFor() {
         let lists: [ScriptItemKind: [ScriptItemInfo]] = [.trigger: [node(1, 0)], .alias: [node(2, 0)]]
         #expect(
