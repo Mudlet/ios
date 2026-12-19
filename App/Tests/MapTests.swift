@@ -72,6 +72,12 @@ struct MapTests {
         #expect(model.refusal == "gone")
         model.run {}
         #expect(model.refusal == nil)
+        // A tap refused between a drag's refusals makes the drag's, for the reason told before, news again
+        model.run(repeating: true) { () throws(EngineRefusal) in throw EngineRefusal("gone") }
+        model.run { () throws(EngineRefusal) in throw EngineRefusal("busy") }
+        let told = model.refusals
+        model.run(repeating: true) { () throws(EngineRefusal) in throw EngineRefusal("gone") }
+        #expect(model.refusals == told + 1)
     }
 
     @MainActor @Test func aFoundRoomRefusedIsTold() {

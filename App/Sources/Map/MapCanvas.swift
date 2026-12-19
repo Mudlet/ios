@@ -58,7 +58,7 @@ struct MapCanvas: View {
                 MapScroll { dx, dy in
                     pan(dx: dx, dy: dy, fit)
                 } onEnd: {
-                    model.run(repeating: true) { () throws(EngineRefusal) in try model.mover.flush() }
+                    model.flushMoves()
                 }
             )
             .gesture(MapRightClick { location in rightClick(location, fit) })
@@ -101,7 +101,7 @@ struct MapCanvas: View {
             guard !now else { return }
             lastPan = .zero
             lastMagnification = 1
-            model.run(repeating: true) { () throws(EngineRefusal) in try model.mover.flush() }
+            model.flushMoves()
         }
     }
 

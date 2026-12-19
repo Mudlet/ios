@@ -96,6 +96,8 @@ final class AppMapModel {
             try engine.setAppMapSize(wanted.isEmpty ? .zero : wanted, scale: within)
         }
         asked = sent ? (wanted, within) : nil
+        // The engine took the size, so the map works again
+        if sent { refusal = nil }
     }
 
     /// The map's last size forgotten, as the engine forgets it when its UI goes, so the next ask asks again
@@ -106,7 +108,7 @@ final class AppMapModel {
     /// Runs a request of the map, keeping why the engine refused it to show. False when refused. One that repeats, as a
     /// drag's moves and the size as the view's changes do, tells its refusal only when the reason is new, and leaves
     /// the refusal shown when it goes through: a move held back to send with the next goes through having sent
-    /// nothing, and the reason stays true until a request of the player's own goes through or they dismiss it.
+    /// nothing. The caller clears it once one reaches the engine (ask, flushed).
     @discardableResult
     func run(repeating: Bool = false, _ request: () throws(EngineRefusal) -> Void) -> Bool {
         do {
@@ -116,7 +118,8 @@ final class AppMapModel {
         } catch {
             if !repeating || toldRepeating != error.reason { refusals += 1 }
             refusal = error.reason
-            if repeating { toldRepeating = error.reason }
+            // A tap's refusal between a drag's is told, so the drag's after it is new again
+            toldRepeating = repeating ? error.reason : nil
             return false
         }
     }
@@ -154,6 +157,13 @@ final class AppMapModel {
             }
         }
         if let pointerRefusal, refusal == nil { refusal = pointerRefusal }
+    }
+
+    /// Sends a drag's, a pinch's or a scroll's moves not yet sent, as it ends; one that reaches the engine clears the
+    /// refusal a move before it met
+    func flushMoves() {
+        var sent = false
+        if run(repeating: true, { () throws(EngineRefusal) in sent = try mover.flush() }), sent { refusal = nil }
     }
 
     /// Centres the map on a room the search found and shows it: its details come though the centring is refused, and
