@@ -130,6 +130,48 @@ import Testing
         #expect(
             !PackageRepository.found(
                 "combat", name: "generic_mapper", title: "Generic Mapper", description: "Maps as you walk", author: "Mudlet"))
+        // A match that starts inside one that failed
+        #expect(PackageRepository.found("aab", name: "aaab", title: "", description: "", author: ""))
+        #expect(PackageRepository.found("ABAC", name: "ababac", title: "", description: "", author: ""))
+        #expect(!PackageRepository.found("abac", name: "ababa", title: "", description: "", author: ""))
+    }
+
+    // An index of n packages, each with a title, description and author as long as the repository's
+    private func index(_ n: Int) -> [RepositoryPackage] {
+        (0..<n).map { i in
+            let k = i * 7919 % n
+            return RepositoryPackage(
+                name: "package\(k)", title: "Package number \(k)", author: "Author \(k % 97)", version: "1.\(k)",
+                description: "Does a thing for the game, number \(k), with triggers, aliases and a mapper of its rooms")
+        }
+    }
+
+    @Test func searchingAndSortingTakeAsLongAsThePackagesAreMany() {
+        // What the views do of the index, at each letter typed into the search
+        let growth = timesAsLong(index(1024), index(8 * 1024)) { packages in
+            for text in ["m", "mapper", "Package 12", "zzz"] {
+                _ = packages.filter { package in
+                    PackageRepository.found(
+                        text, name: package.name, title: package.title, description: package.description,
+                        author: package.author)
+                }
+            }
+            _ = packages.sorted { PackageRepository.ordered($0.name, $1.name) }
+        }
+        #expect(growth < 24, "\(growth) times")
+    }
+
+    @Test func aLongSearchTakesAsLongAsItIsLong() {
+        // A match tried afresh from each of a field's units would take the field's length times the search's
+        func found(_ n: Int, _ last: String) -> Bool {
+            PackageRepository.found(
+                String(repeating: "a", count: n) + "b", name: "", title: "",
+                description: String(repeating: "A", count: 2 * n) + last, author: "")
+        }
+        let growth = timesAsLong(512, 8 * 512) { _ = found($0, "") }
+        #expect(growth < 24, "\(growth) times")
+        #expect(!found(4096, ""))
+        #expect(found(4096, "B"))
     }
 
     @Test func theOrderIsByNameWhateverItsCaseThenUpperCaseFirst() {

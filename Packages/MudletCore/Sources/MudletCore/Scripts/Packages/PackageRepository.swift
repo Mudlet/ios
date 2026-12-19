@@ -177,13 +177,25 @@ public enum PackageRepository {
     /// Desktop's search, in every view: the name, title, description or author has text, whatever its case
     public static func found(_ text: String, name: String, title: String, description: String, author: String) -> Bool {
         guard !text.isEmpty else { return true }
-        let wanted = Array(text.utf16)
+        // Knuth-Morris-Pratt over the units folded: each field is read once, where a match tried from each of its units
+        // afresh takes as long as the field's length times the search's
+        let wanted = text.utf16.map(folded)
+        var fallback = [0]
+        var matched = 0
+        for unit in wanted.dropFirst() {
+            while matched > 0 && unit != wanted[matched] { matched = fallback[matched - 1] }
+            if unit == wanted[matched] { matched += 1 }
+            fallback.append(matched)
+        }
         return [name, title, description, author].contains { field in
-            let units = Array(field.utf16)
-            guard units.count >= wanted.count else { return false }
-            return (0...units.count - wanted.count).contains { start in
-                wanted.indices.allSatisfy { sameIgnoringCase(units[start + $0], wanted[$0]) }
+            var matched = 0
+            for unit in field.utf16 {
+                let unit = folded(unit)
+                while matched > 0 && unit != wanted[matched] { matched = fallback[matched - 1] }
+                if unit == wanted[matched] { matched += 1 }
+                if matched == wanted.count { return true }
             }
+            return false
         }
     }
 
@@ -214,14 +226,19 @@ public enum PackageRepository {
         }
     }
 
-    private static func sameIgnoringCase(_ a: UInt16, _ b: UInt16) -> Bool {
-        a == b || upper(a) == upper(b) || lower(upper(a)) == lower(upper(b))
+    // Two units are the same whatever their case, as Kotlin's Char.equals(ignoreCase = true) has it (they are equal,
+    // their upper cases are, or those upper cases' lower cases are), when these are
+    private static func folded(_ unit: UInt16) -> UInt16 {
+        lower(upper(unit))
     }
 
     // Java's Character.toUpperCase(char): a surrogate, or a letter whose upper case is more than one, stays as it is,
     // but for the Greek letters with an iota below, whose one-character upper case is the capital with it
     private static func upper(_ unit: UInt16) -> UInt16 {
         switch unit {
+        // ASCII's own, without the Unicode tables, which make a string of each unit they map
+        case u("a")...u("z"): return unit - 0x20
+        case 0...0x7F: return unit
         case 0x1F80...0x1F87, 0x1F90...0x1F97, 0x1FA0...0x1FA7: return unit + 8
         case 0x1FB3, 0x1FC3, 0x1FF3: return unit + 9
         default: return oneCharacter(unit, \.uppercaseMapping)
@@ -230,7 +247,12 @@ public enum PackageRepository {
 
     // Java's Character.toLowerCase(char): İ, whose lower case is i and a combining dot, is i alone
     private static func lower(_ unit: UInt16) -> UInt16 {
-        unit == 0x130 ? 0x69 : oneCharacter(unit, \.lowercaseMapping)
+        switch unit {
+        case u("A")...u("Z"): unit + 0x20
+        case 0...0x7F: unit
+        case 0x130: 0x69
+        default: oneCharacter(unit, \.lowercaseMapping)
+        }
     }
 
     private static func oneCharacter(_ unit: UInt16, _ mapping: KeyPath<Unicode.Scalar.Properties, String>) -> UInt16 {
