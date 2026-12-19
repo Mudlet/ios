@@ -39,7 +39,7 @@ public enum BackupScope {
 
     /// What is there of what no backup takes: in the engine's `dataFolder` (Qt's AppDataLocation), the marker, the
     /// engine's state, Mudlet's credential store and each profile's logs, secrets and sign-ins; in `suggestionsFolder`,
-    /// the suggestions' own, everything but the pinned commands (`*.pins`).
+    /// the suggestions' own, everything but the pinned commands (`*.pins`, and `*.pins.tmp` as one is saved).
     public static func excluded(dataFolder: URL, suggestionsFolder: URL, fileManager: FileManager = .default) -> [URL] {
         let profilesFolder = ProfileArchive.profilesFolder(in: dataFolder)
         var urls = ([markerName] + engineStateNames).map { dataFolder.appendingPathComponent($0) }
@@ -52,7 +52,11 @@ public enum BackupScope {
                     || ProfileArchive.credential($0.lastPathComponent, isDirectory: isDirectory($0))
             }
         }
-        urls += items(in: suggestionsFolder, fileManager).filter { isDirectory($0) || $0.pathExtension != "pins" }
+        // A pins save's temporary file too travels: rename(2) carries its mark onto the pinned commands
+        urls += items(in: suggestionsFolder, fileManager).filter { url in
+            let name = url.lastPathComponent
+            return isDirectory(url) || !(name.hasSuffix(".pins") || name.hasSuffix(".pins.tmp"))
+        }
         return urls
     }
 

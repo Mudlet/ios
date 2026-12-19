@@ -49,6 +49,8 @@ import Testing
         try write("My+Game.txt", "mudlet-suggest 1", in: suggest)
         try write("My+Game.pins", "mudlet-pins 1", in: suggest)
         try write("My+Game.txt.tmp", "what the player typed", in: suggest)
+        // A pins save's file before its rename: a mark on it would go with it onto the pinned commands
+        try write("My+Game.pins.tmp", "mudlet-pins 1", in: suggest)
 
         let excluded = BackupScope.excluded(dataFolder: data, suggestionsFolder: suggest)
 
