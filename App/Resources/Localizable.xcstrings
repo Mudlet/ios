@@ -626,7 +626,7 @@
       }
     },
     "appMapShow" : {
-      "comment" : "The title bar's button that brings the map to the front, or beside the game's text, and puts it away again; also its tip",
+      "comment" : "The title bar's button that brings the map to the front, or beside the game's text, and puts it away again; also its tip, and the game menu's item that does the same",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {

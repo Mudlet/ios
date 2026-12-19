@@ -25,6 +25,11 @@ struct GameView: View {
     @State private var padOverText: PxRect?
     @State private var padUnderLine: CGFloat = 0
     @State private var refusal: String?
+    /// Where the player put the profile's map: in front of the console, or put away beside it (MapPlacement)
+    @State private var mapPlacement = MapPlacement()
+    /// Whether the map fits beside the text, as the map's layers measure it (MapFitsBeside)
+    @State private var mapFits = false
+    private var mapInFront: Bool { mapPlacement.place(fits: mapFits) == .inFront }
     @AccessibilityFocusState private var bannerFocused: Bool
     @Environment(\.accessibilityVoiceOverEnabled) private var voiceOver
     @Environment(AppEngine.self) private var engine
@@ -47,15 +52,30 @@ struct GameView: View {
                         searchSteps += 1
                     }, onClose: { searching = false }, focusRequests: searchFocusRequests)
             }
-            console
-                .overlay {
-                    MovementPadOverText(
-                        game: game, spare: padUnderLine, fits: $padFitsOverText, placed: $padOverText)
-                }
-                .modifier(ConsoleFileDrop(game: game, picking: $filesPicking))
+            GameMapLayers(
+                model: game.mapModel, foreground: colors.foreground.rgb, background: colors.background.rgb,
+                behindText: game.settings.value(AppSetting.mapBehindText),
+                inCorner: game.settings.value(AppSetting.mapInCorner),
+                besideText: game.settings.value(AppSetting.mapBesideText), scriptMapper: false,
+                placement: $mapPlacement, hideCorner: { engine.settings.set(AppSetting.mapInCorner, false) }
+            ) {
+                console
+                    .overlay {
+                        // The map in front hides the text and what is over it, so the pad goes under the input
+                        // line, as on Android
+                        if !mapInFront {
+                            MovementPadOverText(
+                                game: game, spare: padUnderLine, fits: $padFitsOverText, placed: $padOverText)
+                        }
+                    }
+                    .modifier(ConsoleFileDrop(game: game, picking: $filesPicking))
+            }
+            // The action is not isolated to the main actor in the SDK, though SwiftUI calls it there
+            .onPreferenceChange(MapFitsBeside.self) { fits in MainActor.assumeIsolated { mapFits = fits } }
             Divider()
             GameInputArea(
-                game: game, onJumpToNewest: atBottom ? nil : { jumpRequests += 1 }, padFitsOverText: padFitsOverText,
+                game: game, onJumpToNewest: atBottom ? nil : { jumpRequests += 1 },
+                padFitsOverText: padFitsOverText && !mapInFront,
                 padHeight: $padUnderLine)
         }
         .navigationTitle(Text(verbatim: game.name))
@@ -69,7 +89,21 @@ struct GameView: View {
                 )
             }
             ToolbarItem(placement: .primaryAction) {
+                MapToggleButton(placement: $mapPlacement, fits: mapFits)
+            }
+            ToolbarItem(placement: .primaryAction) {
                 Menu {
+                    // The title bar's map button too, where a hardware keyboard's menu or VoiceOver reaches it here
+                    Button {
+                        mapPlacement = mapPlacement.toggled(fits: mapFits)
+                    } label: {
+                        Label {
+                            Text(.appMapShow)
+                        } icon: {
+                            Image(systemName: "map")
+                        }
+                    }
+                    .accessibilityIdentifier(AccessibilityIDs.gameMenuMap)
                     Button {
                         searching = true
                         searchFocusRequests += 1
