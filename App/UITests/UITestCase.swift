@@ -16,6 +16,8 @@ class UITestCase: XCTestCase {
     /// The notifications' explanation, which a new install shows over everything, held back for the tests about
     /// something else: a launch argument sets that `UserDefaults` key for the run
     static let noNotificationsExplanation = ["-notificationsDeclined", "YES"]
+    /// The game screen's tour, which a new install's first game shows over everything, likewise held back
+    static let noGameTour = ["-gameTourShown", "YES"]
 
     /// The fake engine and its games (MudletCoreTesting's FakeEngineControl), rather than the real one
     static let fakeEngine = ["-fakeEngine", "YES"]
@@ -25,7 +27,8 @@ class UITestCase: XCTestCase {
     func launch(_ arguments: [String] = [], realEngine: Bool = false) -> XCUIApplication {
         let app = XCUIApplication()
         app.launchArguments +=
-            arguments + (realEngine ? [] : Self.fakeEngine) + Self.noNotificationsExplanation + Self.reset
+            arguments + (realEngine ? [] : Self.fakeEngine) + Self.noNotificationsExplanation + Self.noGameTour
+            + Self.reset
         app.launch()
         XCTAssertTrue(app.navigationBars.firstMatch.waitForExistence(timeout: 30))
         return app
@@ -153,7 +156,7 @@ class UITestCase: XCTestCase {
         ]
         for (variant, arguments) in variants {
             let app = XCUIApplication()
-            app.launchArguments += arguments + ["-uiTestScreen", name] + Self.reset
+            app.launchArguments += arguments + ["-uiTestScreen", name] + Self.noGameTour + Self.reset
             app.launch()
             let element = app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH %@", ready))
                 .firstMatch

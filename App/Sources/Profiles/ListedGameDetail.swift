@@ -101,6 +101,9 @@ enum AccessibilityIDs {
     /// The game menu's Settings item, which the profile list's settings button, beside it in a split view, shares its
     /// label with
     static let gameMenuSettings = "gameMenuSettings"
+    /// The game menu's Help and about item, which the profile list's button, beside it in a split view, shares its
+    /// label with
+    static let gameMenuAbout = "gameMenuAbout"
     /// The game switcher's list, so a test tells its rows from the profile list's Open games, which read the same
     static let gameSwitcher = "gameSwitcher"
 }

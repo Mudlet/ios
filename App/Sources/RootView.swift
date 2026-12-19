@@ -51,6 +51,9 @@ struct RootView: View {
                     }
                 }
             }
+            // Over the stack, so that it dims and holds the navigation bar too, and waits for a game's screen. Held, as
+            // Android's, while the notifications' explanation asks first
+            .gameTour(held: explainNotifications)
             // Here rather than on the game screen, which a close of the game in front replaces with the next, and the
             // switcher with it; the top's middle is where the title is
             .gameSwitcher(

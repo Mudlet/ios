@@ -40,6 +40,11 @@ struct GameView: View {
     @State private var windowsOverConsole: [CGRect] = []
     @State private var scriptMapperDrawn = false
     private var mapInFront: Bool { mapPlacement.place(fits: mapFits) == .inFront }
+    /// Whether this screen presents something over itself, which the tour waits for
+    private var presenting: Bool {
+        aboutShown || settingsShown || scriptsShown || extrasShown || selectingLines || filesPicking
+            || game.secureOffered || game.refusedCertificate != nil
+    }
     @State private var settingsShown = false
     @State private var scriptsShown = false
     /// Whether the library's cover is up, which an ask swallowed by a presentation this screen cannot see leaves false
@@ -84,6 +89,7 @@ struct GameView: View {
             ) {
                 ScriptWindowsArea(session: game.scriptWindows) {
                     console.modifier(ConsoleFileDrop(game: game, picking: $filesPicking))
+                        .tourTarget(.console)
                 } overConsole: {
                     // Over the console alone, as on Android: the scripts' bars, borders and windows' switcher round it
                     // stay in reach
@@ -119,8 +125,11 @@ struct GameView: View {
             GameInputArea(
                 game: game, onJumpToNewest: atBottom ? nil : { jumpRequests += 1 },
                 padFitsOverText: padFitsOverText && !mapInFront,
-                padHeight: $padUnderLine)
+                padHeight: $padUnderLine
+            )
+            .tourTarget(.inputLine)
         }
+        .tourScreen(ready: !presenting)
         // For a script's mapper window, wherever the script windows are drawn
         .environment(\.scriptMapper, game.mapperModel)
         .navigationTitle(Text(verbatim: game.name))
@@ -153,6 +162,7 @@ struct GameView: View {
                         Image(systemName: "wand.and.stars")
                     }
                 }
+                .tourTarget(.scripts)
             }
             ToolbarItem(placement: .primaryAction) {
                 MapToggleButton(placement: $mapPlacement, fits: mapFits)
@@ -261,6 +271,7 @@ struct GameView: View {
                                 Image(systemName: "questionmark.circle")
                             }
                         }
+                        .accessibilityIdentifier(AccessibilityIDs.gameMenuAbout)
                     }
                 } label: {
                     Label {
@@ -269,6 +280,8 @@ struct GameView: View {
                         Image(systemName: "ellipsis.circle")
                     }
                 }
+                // Where the settings are, as Android's menu
+                .tourTarget(.settings)
             }
         }
         .onAppear {

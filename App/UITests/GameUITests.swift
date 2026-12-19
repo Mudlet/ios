@@ -4,12 +4,17 @@ final class GameUITests: UITestCase {
     @MainActor
     private func openGame(_ arguments: [String] = []) -> XCUIApplication {
         let app = launch(arguments)
+        tapGame(app)
+        XCTAssertTrue(app.staticTexts["Welcome to Fake MUD!"].waitForExistence(timeout: 10))
+        return app
+    }
+
+    @MainActor
+    private func tapGame(_ app: XCUIApplication) {
         let game = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Abandoned Realms'")).firstMatch
         scrollTo(game, in: app)
         XCTAssertTrue(game.waitForExistence(timeout: 10))
         game.tap()
-        XCTAssertTrue(app.staticTexts["Welcome to Fake MUD!"].waitForExistence(timeout: 10))
-        return app
     }
 
     /// The title's element, whatever its type: its name and state are read as one
@@ -24,6 +29,29 @@ final class GameUITests: UITestCase {
         let input = app.textFields["Command"].exists ? app.textFields["Command"] : app.secureTextFields["Password"]
         input.tap()
         input.typeText(line + "\n")
+    }
+
+    // A new install's first game shows the tour, which the profile list does not, and Help and about takes it again
+    @MainActor
+    func testTheFirstGameShowsTheTourAndHelpTakesItAgain() throws {
+        let app = XCUIApplication()
+        app.launchArguments += Self.fakeEngine + Self.noNotificationsExplanation + Self.reset
+        app.launch()
+        XCTAssertTrue(app.navigationBars.firstMatch.waitForExistence(timeout: 30))
+        let welcome = app.staticTexts["Welcome to Mudlet!"]
+        XCTAssertFalse(welcome.waitForExistence(timeout: 5), "no game screen yet")
+        tapGame(app)
+        XCTAssertTrue(welcome.waitForExistence(timeout: 10))
+        app.buttons["Skip tour"].tap()
+        XCTAssertTrue(app.staticTexts["Welcome to Fake MUD!"].waitForExistence(timeout: 10))
+
+        app.navigationBars.buttons["Game"].tap()
+        app.buttons["gameMenuAbout"].tap()
+        let again = app.buttons["Take a UI tour"]
+        scrollTo(again, in: app)
+        again.tap()
+        XCTAssertTrue(app.buttons["Done"].waitForNonExistence(timeout: 10))
+        XCTAssertTrue(welcome.waitForExistence(timeout: 10))
     }
 
     @MainActor

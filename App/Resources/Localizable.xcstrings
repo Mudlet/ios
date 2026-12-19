@@ -3517,6 +3517,18 @@
         }
       }
     },
+    "helpTour" : {
+      "comment" : "Help and about: the button that shows the game screen's tour again, desktop Mudlet's Help menu's item",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Take a UI tour"
+          }
+        }
+      }
+    },
     "helpVideos" : {
       "comment" : "Help and about > Help: a link to Mudlet's video tutorials on its website; desktop Mudlet's Help menu says the same",
       "extractionState" : "manual",

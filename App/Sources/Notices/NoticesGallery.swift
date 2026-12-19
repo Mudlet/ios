@@ -2,8 +2,8 @@
     import MudletCore
     import SwiftUI
 
-    /// The notices that need a control of the game screen's to point at, over stand-ins for them, for the UI tests
-    /// while the game screen is in another branch: `-noticesGallery callout`, `tour` or `connection`, the tour held
+    /// The notices that need a control of the game screen's to point at, over stand-ins for them, for the UI tests that
+    /// check each apart from a game: `-noticesGallery callout`, `tour` or `connection`, the tour held
     /// with `-tourHeld YES`, the toast kept until Close with `-toastStays YES`
     struct NoticesGallery: View {
         let kind: String
@@ -47,6 +47,7 @@
                     .background(.quaternary)
                     .tourTarget(.inputLine)
             }
+            .tourScreen(ready: true)
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
                     Image(systemName: "curlybraces")

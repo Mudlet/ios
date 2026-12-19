@@ -7,6 +7,7 @@ struct AboutView: View {
     /// The app's engine, for Report a problem; nil where there is none, as in a preview
     let engine: AppEngine?
     @State private var licences = LicenceListState.load()
+    @Environment(\.dismiss) private var dismiss
 
     var body: some View {
         List {
@@ -26,7 +27,24 @@ struct AboutView: View {
                 }
             }
             Section {
-                ForEach(HelpLink.all) { link in
+                // The tour between the reference and the community, as on Android
+                ForEach(HelpLink.all.prefix(2)) { link in
+                    Link(destination: link.url) {
+                        Label(link.label, systemImage: link.symbol)
+                    }
+                }
+                Button {
+                    GameTourShown(defaults: .standard).takeAgain()
+                    // To the game screen under it, where the tour shows, or the next one opened
+                    dismiss()
+                } label: {
+                    Label {
+                        Text(.helpTour)
+                    } icon: {
+                        Image(systemName: "signpost.right")
+                    }
+                }
+                ForEach(HelpLink.all.dropFirst(2)) { link in
                     Link(destination: link.url) {
                         Label(link.label, systemImage: link.symbol)
                     }

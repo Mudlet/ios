@@ -43,8 +43,9 @@ enum TourStep: Int, CaseIterable {
 }
 
 /// Whether the game screen's tour is still to show: until it starts (`started`), and again after `takeAgain`, which
-/// Help's "Take a UI tour" is to call, as Android's does. Kept in `UserDefaults` under Android's key, `gameTourShown`:
-/// the player's data. A UI test's run (`-resetForUITests YES`) starts with it due, as `MudletApp` clears the defaults.
+/// Help and about's "Take a UI tour" calls, as Android's does. Kept in `UserDefaults` under Android's key,
+/// `gameTourShown`: the player's data. A UI test's run (`-resetForUITests YES`) starts with it due, as `MudletApp`
+/// clears the defaults.
 @MainActor
 struct GameTourShown {
     static let key = "gameTourShown"
@@ -58,12 +59,13 @@ struct GameTourShown {
     func takeAgain() { defaults.set(false, forKey: Self.key) }
 }
 
-/// Where each marked control is, in global coordinates. Not an anchor preference: the navigation bar's toolbar items are
-/// hosted apart from the screen, and no preference of theirs reaches a view above them, though the environment reaches
-/// them.
+/// Where each marked control is, in global coordinates, and which game screens are up with nothing over them
+/// (`tourScreen(ready:)`). Not preferences: the navigation bar's toolbar items are hosted apart from the screen, and no
+/// preference of theirs reaches a view above them, though the environment reaches them.
 @MainActor @Observable
 final class TourTargets {
     var frames: [TourTarget: CGRect] = [:]
+    var readyScreens: Set<UUID> = []
 }
 
 extension EnvironmentValues {
@@ -87,18 +89,50 @@ private struct TourTargetMark: ViewModifier {
     }
 }
 
+private struct TourScreenMark: ViewModifier {
+    let ready: Bool
+    @Environment(\.tourTargets) private var targets
+    // Its own, not the game's name: a switch of games puts the next screen in before or after the last one goes
+    @State private var id = UUID()
+    @State private var onScreen = false
+
+    func body(content: Content) -> some View {
+        content
+            .onAppear { onScreen = true }
+            // Here too, not by the change alone: a screen taken away, as a switch of games or the last one's close
+            // does, is not there to see its change
+            .onDisappear {
+                onScreen = false
+                targets?.readyScreens.remove(id)
+            }
+            .onChange(of: ready && onScreen, initial: true) { _, now in
+                if now {
+                    targets?.readyScreens.insert(id)
+                } else {
+                    targets?.readyScreens.remove(id)
+                }
+            }
+    }
+}
+
 extension View {
     /// Marks the control the tour's step for target points at, by what it is rather than where it is
     func tourTarget(_ target: TourTarget) -> some View {
         modifier(TourTargetMark(target: target))
     }
 
+    /// Marks the game screen the tour is about, ready while it shows with nothing over it: the tour waits for one
+    func tourScreen(ready: Bool) -> some View {
+        modifier(TourScreenMark(ready: ready))
+    }
+
     /// The game screen with its tour over it while the tour is due (`GameTourShown`): a card per step, as desktop's
     /// tour has, at the other end of the screen from the control the step is about, which is lit through the dimmed
-    /// screen. It waits while held, or while `calloutsHeld` is set above it, as a launch notice does, for something
-    /// more urgent over the screen to be answered. It is marked shown as it starts, as desktop's is, so leaving it
-    /// partway does not bring it back. While it shows, VoiceOver reads the card alone, and each step once as it
-    /// comes. Feature callouts wait while it shows or is held.
+    /// screen. It waits for a game screen to be ready (`tourScreen(ready:)`), and while held, or while `calloutsHeld`
+    /// is set above it, as a launch notice does, for something more urgent over the screen to be answered. It is marked
+    /// shown as it starts, as desktop's is, so leaving it partway does not bring it back, and starts again once
+    /// `GameTourShown.takeAgain()` makes it due. While it shows, VoiceOver reads the card alone, and each step once as
+    /// it comes. Feature callouts wait while it shows or is held.
     func gameTour(held: Bool, shown: GameTourShown = GameTourShown(defaults: .standard)) -> some View {
         modifier(GameTourHost(held: held, shown: shown))
     }
@@ -107,6 +141,14 @@ extension View {
 private struct GameTourHost: ViewModifier {
     let held: Bool
     let shown: GameTourShown
+    // Read again as Help and about's "Take a UI tour" clears it, wherever that is
+    @AppStorage private var seen: Bool
+
+    init(held: Bool, shown: GameTourShown) {
+        self.held = held
+        self.shown = shown
+        _seen = AppStorage(wrappedValue: false, GameTourShown.key, store: shown.defaults)
+    }
 
     // Held for whatever holds the callouts over the whole app, such as a launch notice
     @Environment(\.calloutsHeld) private var heldAbove
@@ -116,6 +158,7 @@ private struct GameTourHost: ViewModifier {
     @State private var targets = TourTargets()
 
     private var showing: TourStep? { TourStep(rawValue: step) }
+    private var waiting: Bool { held || heldAbove || targets.readyScreens.isEmpty }
 
     func body(content: Content) -> some View {
         content
@@ -138,8 +181,8 @@ private struct GameTourHost: ViewModifier {
                     }
                 }
             }
-            .task(id: held || heldAbove) {
-                if !held && !heldAbove && showing == nil && shown.due {
+            .task(id: [waiting, seen]) {
+                if !waiting && showing == nil && shown.due {
                     shown.started()
                     step = TourStep.welcome.rawValue
                 }
