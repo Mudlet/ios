@@ -4,24 +4,53 @@ import SwiftUI
 /// The game screen's title (Android's `docs/multi-profile.md`, "The switcher"): the front game's name with its state
 /// under it, and how many games are open when more than one, with a mark while another has unread lines or asks for the
 /// player. It shows the switcher (`showGames`). VoiceOver reads it as "Aardwolf, Connected, game 2 of 3, 5 new lines in
-/// other games" and offers the next and previous games as actions, which a hardware keyboard's Ctrl+Tab and
-/// Ctrl+Shift+Tab are too, so the sheet is never the only way; neither wraps around.
+/// other games" and offers the next and previous games as actions, which the Game menu's Ctrl+Tab and Ctrl+Shift+Tab
+/// are too (`GameCommands`), so the sheet is never the only way; neither wraps around. A sideways drag on it is
+/// `GameSwipe`'s, as Android's `GameTitle`: the name slides with the finger, the name of the game beside it comes in,
+/// and a release far enough, or a fling, switches to that game with a tick; otherwise it springs back.
 struct GameSwitcherTitle: View {
     let games: OpenGames
     var showGames: () -> Void
-    var bringToFront: (String) -> Void
+    /// Brings the game to the front, coming in from the right or the left; false when it is no longer open
+    var switchTo: (_ name: String, _ fromRight: Bool?) -> Bool
+    var onArrived: () -> Void
+
+    @Environment(\.layoutDirection) private var layoutDirection
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var swipe = GameSwipe()
+    /// How far the name has slid, as a share of its width, negative to the left; animated, where `swipe` is not
+    @State private var slide: Double
+    /// The drag's translation so far, nil between drags
+    @State private var dragged: Double?
+    /// Whether a finger drags, which the system may take away with no end to the drag, as for its own gestures
+    @GestureState private var dragging = false
+    @State private var width = 1.0
+
+    /// A drag this fast as the finger lifts is a fling, however short, as on Android
+    private static let flingSpeed = 500.0
+
+    /// `arrivingFromRight` slides the name in from that side as the title first shows, after a switch by swipe or key
+    init(
+        games: OpenGames, arrivingFromRight: Bool? = nil, showGames: @escaping () -> Void,
+        switchTo: @escaping (_ name: String, _ fromRight: Bool?) -> Bool, onArrived: @escaping () -> Void = {}
+    ) {
+        self.games = games
+        self.showGames = showGames
+        self.switchTo = switchTo
+        self.onArrived = onArrived
+        _slide = State(initialValue: arrivingFromRight.map { $0 ? 1 : -1 } ?? 0)
+    }
+
+    private var rightToLeft: Bool { layoutDirection == .rightToLeft }
 
     var body: some View {
         if let front = games.frontGame {
             let state = ConnectionState(openGame: front).words
-            let next = games.next?.name
-            let previous = games.previous?.name
+            let sides = GameSides(previous: games.previous?.name, next: games.next?.name)
             Button(action: showGames) {
                 HStack(spacing: 8) {
                     VStack(alignment: .leading, spacing: 0) {
-                        Text(verbatim: front.name)
-                            .font(.headline)
-                            .lineLimit(1)
+                        names(front.name, sides: sides)
                         Text(verbatim: state)
                             .font(.caption)
                             .foregroundStyle(.secondary)
@@ -30,14 +59,39 @@ struct GameSwitcherTitle: View {
                         GameCountChip(count: games.games.count, othersWaiting: games.othersWaiting)
                     }
                 }
+                .frame(minWidth: 44, minHeight: 44)
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
             .contentShape(.hoverEffect, RoundedRectangle(cornerRadius: 8))
             .hoverEffect(.highlight)
-            // The name keeps to one line in the navigation bar, so a long press shows it whole at the largest sizes
+            // A bar's height is fixed: past this size the two lines would be cut off, so the title stays at it, as
+            // UIKit's bar titles do, and a long press shows the name whole
+            .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
             .accessibilityShowsLargeContentViewer {
                 Text(verbatim: front.name)
+            }
+            .onGeometryChange(for: Double.self) {
+                Double($0.size.width)
+            } action: {
+                width = max($0, 1)
+            }
+            .highPriorityGesture(drag(sides))
+            .onChange(of: dragging) {
+                if !dragging, dragged != nil {
+                    dragged = nil
+                    settle()
+                }
+            }
+            .onAppear {
+                if slide != 0 {
+                    onArrived()
+                    if reduceMotion {
+                        slide = 0
+                    } else {
+                        withAnimation(.spring(duration: 0.3)) { slide = 0 }
+                    }
+                }
             }
             .accessibilityLabel(
                 Text(
@@ -51,49 +105,102 @@ struct GameSwitcherTitle: View {
                 )
             )
             .accessibilityHint(Text(.gameTitleShow))
+            .accessibilityAddTraits(.isHeader)
             .accessibilityActions {
-                if let next {
+                if let next = sides.next {
                     Button {
-                        bringToFront(next)
+                        _ = switchTo(next, nil)
                     } label: {
                         Text(.gameNext(next))
                     }
                 }
-                if let previous {
+                if let previous = sides.previous {
                     Button {
-                        bringToFront(previous)
+                        _ = switchTo(previous, nil)
                     } label: {
                         Text(.gamePrevious(previous))
                     }
                 }
             }
-            .background {
-                // The keyboard's way to the same games, out of sight; VoiceOver has the actions above. Each is made only
-                // while it has a game to go to, so the list of shortcuts a held Command shows names a game in each
-                ZStack {
-                    if let next {
-                        Button {
-                            bringToFront(next)
-                        } label: {
-                            Text(.gameNext(next))
+        }
+    }
+
+    /// The name, and the name of the game the slide brings beside it, laid out left to right whatever the language,
+    /// as the slide and the finger go by the screen's left and right
+    private func names(_ name: String, sides: GameSides) -> some View {
+        let beside =
+            slide < 0
+            ? sides.leftward(rightToLeft: rightToLeft) : slide > 0 ? sides.rightward(rightToLeft: rightToLeft) : nil
+        return Text(verbatim: name)
+            .font(.headline)
+            .lineLimit(1)
+            .visualEffect { [slide] content, proxy in
+                content.offset(x: CGFloat(slide) * proxy.size.width)
+            }
+            .overlay {
+                if let beside {
+                    Text(verbatim: beside)
+                        .font(.headline)
+                        .lineLimit(1)
+                        .visualEffect { [slide] content, proxy in
+                            content.offset(x: CGFloat(slide < 0 ? slide + 1 : slide - 1) * proxy.size.width)
                         }
-                        .keyboardShortcut(.tab, modifiers: .control)
-                    }
-                    if let previous {
-                        Button {
-                            bringToFront(previous)
-                        } label: {
-                            Text(.gamePrevious(previous))
-                        }
-                        .keyboardShortcut(.tab, modifiers: [.control, .shift])
+                }
+            }
+            .clipped()
+            .environment(\.layoutDirection, .leftToRight)
+    }
+
+    // In the screen's points, which a right-to-left layout does not mirror, as the slide's offsets are
+    private func drag(_ sides: GameSides) -> some Gesture {
+        let canLeft = sides.leftward(rightToLeft: rightToLeft) != nil
+        let canRight = sides.rightward(rightToLeft: rightToLeft) != nil
+        return DragGesture(minimumDistance: 12, coordinateSpace: .global)
+            .updating($dragging) { _, dragging, _ in dragging = true }
+            .onChanged { value in
+                if dragged == nil {
+                    swipe.slid(to: slide)
+                    swipe.startDrag()
+                }
+                let translation = Double(value.translation.width)
+                let moved = translation - (dragged ?? 0)
+                dragged = translation
+                swipe.drag(moved / width, canLeft: canLeft, canRight: canRight)
+                slide = swipe.offset
+            }
+            .onEnded { value in
+                dragged = nil
+                let speed = Double(value.velocity.width)
+                let fling = abs(speed) >= Self.flingSpeed ? (speed < 0 ? -1 : 1) : 0
+                let way = swipe.direction(fling: fling, canLeft: canLeft, canRight: canRight)
+                guard let target = sides.game(sliding: way, rightToLeft: rightToLeft) else {
+                    settle()
+                    return
+                }
+                if reduceMotion {
+                    switched(to: target, way: way)
+                } else {
+                    withAnimation(.easeIn(duration: 0.15)) {
+                        slide = Double(way)
+                    } completion: {
+                        switched(to: target, way: way)
                     }
                 }
-                .opacity(0)
-                .frame(width: 0, height: 0)
-                .clipped()
-                .accessibilityHidden(true)
             }
+    }
+
+    private func switched(to target: String, way: Int) {
+        swipe.slid(to: slide)
+        // A slide to the left brings the game from the right
+        if switchTo(target, way < 0) {
+            UISelectionFeedbackGenerator().selectionChanged()
+        } else {
+            settle()
         }
+    }
+
+    private func settle() {
+        withAnimation(.spring(duration: 0.35)) { slide = 0 }
     }
 }
 

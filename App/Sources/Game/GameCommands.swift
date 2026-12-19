@@ -7,14 +7,20 @@ struct GameScreenActions {
     let profile: Profile?
     /// Opens the search bar, or puts the focus back in its field
     let search: () -> Void
+    /// The open games, in the order opened
+    var games: [String] = []
+    var showGames: () -> Void = {}
+    /// Brings an open game to the front, its title coming in from the side it lies on
+    var switchTo: (String) -> Void = { _ in }
 }
 
 extension FocusedValues {
     @Entry var gameScreen: GameScreenActions?
 }
 
-/// Search, Reconnect and Disconnect on desktop Mudlet's keys, in the app's menu: a shortcut on a button inside the game
-/// screen's toolbar menu is only there while that menu is open.
+/// Search and the game screen's keys, desktop Mudlet's on macOS (`GameShortcuts`), in the app's menu: a shortcut on a
+/// button inside the game screen's toolbar menu is only there while that menu is open, and one on a button no one sees
+/// may not be taken at all.
 struct GameCommands: Commands {
     @FocusedValue(\.gameScreen) private var shown
 
@@ -42,6 +48,47 @@ struct GameCommands: Commands {
             }
             .keyboardShortcut("d", modifiers: .command)
             .disabled(shown == nil || shown?.game.connection == .disconnected)
+            Divider()
+            // No key: desktop's Option+Command+C is left to the game screen's own keys (`GameShortcuts.desktop`)
+            Button {
+                shown?.showGames()
+            } label: {
+                Text(.gamesMenu)
+            }
+            .disabled(shown == nil)
+            switches
+        }
+    }
+
+    /// Control+Tab the next game and Control+Shift+Tab the previous, none past either end, and Command and a digit the
+    /// game of that number
+    @ViewBuilder private var switches: some View {
+        if let shown {
+            let sides = GameSides.around(shown.game.name, in: shown.games)
+            if let next = sides.next {
+                Button {
+                    shown.switchTo(next)
+                } label: {
+                    Text(.gameNext(next))
+                }
+                .keyboardShortcut(.tab, modifiers: .control)
+            }
+            if let previous = sides.previous {
+                Button {
+                    shown.switchTo(previous)
+                } label: {
+                    Text(.gamePrevious(previous))
+                }
+                .keyboardShortcut(.tab, modifiers: [.control, .shift])
+            }
+            ForEach(Array(shown.games.prefix(9).enumerated()), id: \.element) { number, name in
+                Button {
+                    shown.switchTo(name)
+                } label: {
+                    Text(verbatim: name)
+                }
+                .keyboardShortcut(KeyEquivalent(Character(String(number + 1))), modifiers: .command)
+            }
         }
     }
 }
