@@ -35,6 +35,12 @@ public final class ErrorConsole {
         chars = 0
     }
 
+    /// The console is attached to the engine, the one it had or a new instance, which counts its entries from 1
+    /// again, so that none of them has been seen
+    public func attached(sameInstance: Bool) {
+        if !sameInstance { seen = 0 }
+    }
+
     /// The player has seen every entry there is
     public func markSeen() {
         seen = max(seen, entries.last?.n ?? 0)

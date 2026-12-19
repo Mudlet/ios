@@ -19,6 +19,19 @@ import Testing
         #expect(console.unseen == 1)
     }
 
+    @Test func aNewEngineInstancesErrorsAreUnseenThoughItCountsFromOneAgain() {
+        let engine = FakeEngine()
+        for message in ["first", "second", "third"] { engine.addError(message) }
+        let console = ErrorConsole(engine: engine)
+        console.markSeen()
+        console.attached(sameInstance: true)
+        #expect(console.unseen == 0)
+        console.attached(sameInstance: false)
+        console.cleared()
+        console.entryAdded(ErrorConsoleEntry(n: 1, message: "after the restart"))
+        #expect(console.unseen == 1)
+    }
+
     @Test func clearAsksTheEngineAndTheEngineSaysSo() {
         let engine = FakeEngine()
         let frontend = RecordingFrontend()
