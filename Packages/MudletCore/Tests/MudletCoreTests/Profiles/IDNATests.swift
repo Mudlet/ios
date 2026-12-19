@@ -190,11 +190,31 @@ struct IDNATests {
         #expect(IDNA.toASCII("bü\u{FFFD}cher.example") == nil, "a replacement character")
     }
 
-    @Test func refusesWhatIsNoLetterDigitOrHyphenOrAHyphenAtAnEnd() {
-        #expect(IDNA.toASCII("under_score.example") == nil)
+    // Qt's isValidInNormalizedAsciiLabel (qurlidna.cpp) takes "_" and its Unicode tables make "_" valid
+    // (util/unicode/main.cpp, resolveIdnaStatus), so desktop opens a game at such a host. Python's punycode codec gives
+    // the Unicode label's form.
+    @Test func takesAnUnderscoreAsQtsToAceDoes() {
+        #expect(IDNA.toASCII("my_game.example.com") == "my_game.example.com")
+        #expect(IDNA.toASCII("My_Game.Example") == "my_game.example")
+        #expect(IDNA.toASCII("_dns-sd._udp.example") == "_dns-sd._udp.example", "at either end of a label")
+        #expect(IDNA.toASCII("_") == "_")
+        #expect(IDNA.toASCII("bü_cher.example") == "xn--b_cher-3ya.example")
+        #expect(IDNA.toASCII("_ü.example") == "xn--_-eha.example")
+        #expect(IDNA.toASCII("my\u{FF3F}game.example") == "my_game.example", "a fullwidth low line, as Qt maps it")
+    }
+
+    @Test func refusesWhatIsNoLetterDigitHyphenOrUnderscoreOrAHyphenAtAnEnd() {
         #expect(IDNA.toASCII("-a.example") == nil)
         #expect(IDNA.toASCII("a-.example") == nil)
-        #expect(IDNA.toASCII("bü_cher.example") == nil)
+        #expect(IDNA.toASCII("-_.example") == nil)
+        #expect(IDNA.toASCII("_-.example") == nil)
+        #expect(IDNA.toASCII("-ü.example") == nil, "a Unicode label too")
+        #expect(IDNA.toASCII("ü-.example") == nil)
+        for c in " !\"#$%&'()*+,/:;<=>?@[\\]^`{|}~" {
+            #expect(IDNA.toASCII("a\(c)b.example") == nil, "\(c)")
+            #expect(IDNA.toASCII("ü\(c)b.example") == nil, "\(c) in a Unicode label")
+        }
+        #expect(IDNA.toASCII("my\u{FF01}game.example") == nil, "a fullwidth \"!\" is still \"!\"")
         #expect(IDNA.toASCII("xn--bücher.example") == nil, "a Unicode label cannot already have the prefix")
         #expect(IDNA.toASCII("a..b") == nil)
         #expect(IDNA.toASCII("") == nil)
