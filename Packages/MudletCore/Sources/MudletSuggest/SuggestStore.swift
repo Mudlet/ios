@@ -22,7 +22,8 @@ public struct SuggestFile: SuggestStore {
 
     public func load() throws -> String? {
         guard FileManager.default.fileExists(atPath: file.path) else { return nil }
-        return try String(contentsOf: file, encoding: .utf8)
+        // A malformed byte reads as U+FFFD, as Android's reader does, so it costs its own line alone
+        return String(decoding: try Data(contentsOf: file), as: UTF8.self)
     }
 
     public func save(_ text: String) throws {

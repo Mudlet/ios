@@ -70,7 +70,8 @@ struct ObserveLineTests {
             if i > 0 && TextUnits.isUpperCase(u[0]) {
                 return "*" + String(units: u.drop(while: TextUnits.isLetter))
             }
-            let lower = word.lowercased()
+            // Kotlin's lowercase(), whose final sigma greekKeysEndInAFinalSigmaAsJavasLowerCaseDoes holds to its values
+            let lower = word.lowercasedAsJava
             return Self.digits.stringByReplacingMatches(in: lower, range: NSRange(location: 0, length: (lower as NSString).length), withTemplate: "#")
         }.joined(separator: " ")
         return key.utf16.filter(TextUnits.isLetter).count >= 3 ? key : nil

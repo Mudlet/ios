@@ -31,7 +31,7 @@ final class OutputWords {
 
     func add(_ line: String) {
         forEachOutputWord(line) { display in
-            let key = display.lowercased()
+            let key = display.lowercasedAsJava
             let word = words[key] ?? {
                 let word = Word(display: display)
                 words[key] = word

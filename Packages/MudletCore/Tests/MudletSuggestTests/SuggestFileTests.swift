@@ -32,6 +32,22 @@ final class SuggestFileTests {
         #expect(SuggestFile(file: dir.appendingPathComponent("other")).backedUp)
     }
 
+    @Test func aDamagedByteLosesOnlyItsLine() throws {
+        // As Android's reader, which reads a malformed byte as U+FFFD
+        let file = SuggestFile.forProfile(dir, "Damaged")
+        let s = CommandSuggester()
+        s.recordSent("look")
+        s.recordSent("north")
+        var bytes = Data(s.save().utf8)
+        let at = try #require(bytes.range(of: Data("north".utf8)))
+        bytes[at.lowerBound] = 0xFF
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        try bytes.write(to: file.file)
+        let text = try #require(try file.load())
+        #expect(text.contains("\u{FFFD}orth"))
+        #expect(text.contains("look"))
+    }
+
     @Test func nothingSavedLoadsNothing() throws {
         #expect(try SuggestFile.forProfile(dir, "new").load() == nil)
     }
