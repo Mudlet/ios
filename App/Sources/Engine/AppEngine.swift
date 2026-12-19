@@ -124,7 +124,8 @@ final class AppEngine: IEngineHost {
     /// Opens the profile beside the games open, with its stored passwords, and connects it; returns its game.
     @discardableResult
     func connect(_ name: String) throws -> GameSession? {
-        // Open already: brought to the front, by the name it opened under, its passwords given when it opened
+        // Open already: brought to the front by the name it opened under, which the switcher matches exactly; its
+        // passwords were given when it opened
         if let open = game(name) {
             setFront(open.name)
             return open
@@ -152,7 +153,7 @@ final class AppEngine: IEngineHost {
         if game(name) == nil {
             try control.openProfile(name, passwords: storedPasswords(name), connect: false, alongside: true)
         }
-        // By the name it opened under, which the switcher's lookup needs and the list's may differ from in case
+        // By the name it opened under: the switcher matches names exactly, and the list's may differ in case
         let front = game(name)?.name ?? name
         control.setFront(front)
         openGames.setFront(front)
