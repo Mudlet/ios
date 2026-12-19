@@ -57,6 +57,8 @@ private final class HTTPSFetch: NSObject, URLSessionDataDelegate, Sendable {
         var redirects = 0
         var failure: RepositoryFetchError?
         var continuation: CheckedContinuation<Data, any Error>?
+        // The answer, should it come before the continuation is kept: a cancellation can end the task that soon
+        var early: Result<Data, any Error>?
     }
 
     private let request: RepositoryRequest
@@ -80,8 +82,11 @@ private final class HTTPSFetch: NSObject, URLSessionDataDelegate, Sendable {
         let task = session.dataTask(with: urlRequest(request.url))
         return try await withTaskCancellationHandler {
             try await withCheckedThrowingContinuation { continuation in
-                state.withLock { $0.continuation = continuation }
-                task.resume()
+                let early = state.withLock { state in
+                    if state.early == nil { state.continuation = continuation }
+                    return state.early
+                }
+                if let early { continuation.resume(with: early) } else { task.resume() }
                 // The session holds its delegate until it is invalidated; this lets the task finish first
                 session.finishTasksAndInvalidate()
             }
@@ -148,16 +153,15 @@ private final class HTTPSFetch: NSObject, URLSessionDataDelegate, Sendable {
     }
 
     func urlSession(_ session: URLSession, task: URLSessionTask, didCompleteWithError error: (any Error)?) {
-        let (continuation, failure, data) = state.withLock { state in
+        let continuation = state.withLock { state in
+            let result: Result<Data, any Error> =
+                if let failure = state.failure { .failure(failure) }
+                else if let error { .failure(error) }
+                else { .success(state.received.data) }
             defer { state.continuation = nil }
-            return (state.continuation, state.failure, state.received.data)
+            if state.continuation == nil { state.early = result }
+            return state.continuation.map { ($0, result) }
         }
-        if let failure {
-            continuation?.resume(throwing: failure)
-        } else if let error {
-            continuation?.resume(throwing: error)
-        } else {
-            continuation?.resume(returning: data)
-        }
+        if let (continuation, result) = continuation { continuation.resume(with: result) }
     }
 }

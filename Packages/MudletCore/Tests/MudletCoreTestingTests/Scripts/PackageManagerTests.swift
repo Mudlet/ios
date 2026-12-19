@@ -143,5 +143,8 @@ import Testing
     @Test func aLongStringOutlastsEveryClosingBracketInIt() {
         #expect(PackageManager.luaString("x") == "[[x]]")
         #expect(PackageManager.luaString("a]]b]=]c") == "[==[a]]b]=]c]==]")
+        #expect(PackageManager.luaString("https://[::1]") == "[=[https://[::1]]=]", "Lua would close [[ at the first ]]")
+        #expect(PackageManager.luaString("a]]b]=") == "[==[a]]b]=]==]", "a level up from ]] would close at its ]=]")
+        #expect(PackageManager.luaString("a]]\u{301}") == "[=[a]]\u{301}]=]", "a mark after it changes no byte of ]]")
     }
 }
