@@ -84,6 +84,61 @@ import Testing
         #expect(!session.focusInput)
     }
 
+    @Test func aLabelsClickIsThePointerEnteringPressingReleasingAndLeavingAtItsMiddle() {
+        var nav = label("nav")
+        nav.geometry = Rect(x: 5, y: 7, width: 40, height: 21)
+        session.click(nav, button: PointerEvent.rightButton)
+        #expect(
+            engine.calls.filter { $0.hasPrefix("pointer") } == [
+                "pointer(nav, enter 20.0,10.5 0/0)", "pointer(nav, press 20.0,10.5 2/2)", "pointer(nav, release 20.0,10.5 2/0)",
+                "pointer(nav, leave 20.0,10.5 0/0)",
+            ])
+    }
+
+    @Test func anImageNotYetThereIsAskedForAgainAtTheNextChangeOfTheWindows() {
+        #expect(session.retryImages(for: "hp") == nil)
+        #expect(session.image("hp.png", for: "hp") == nil)
+        session.windows([label("hp")], labels: [], textBoxes: [])
+        let first = session.retryImages(for: "hp")
+        #expect(first != nil, "a label that drew none draws again, as a QLabel asks for a missing image at each paint")
+        #expect(session.image("hp.png", for: "hp") == nil)
+        session.windows([label("hp")], labels: [], textBoxes: [])
+        #expect(session.retryImages(for: "hp") != first)
+        #expect(session.image("hp.png", for: "hp") == nil)
+        engine.images["hp.png"] = PngImage(size: Size(width: 1, height: 1))
+        #expect(session.image("hp.png", for: "hp") != nil)
+        session.windows([label("hp")], labels: [], textBoxes: [])
+        #expect(session.retryImages(for: "hp") == nil, "nothing missing, so it draws again no more")
+    }
+
+    @Test func anImageNoLabelAsksForAgainIsNoLongerMissing() {
+        #expect(session.image("gone.png", for: "hp") == nil)
+        session.windows([label("hp")], labels: [], textBoxes: [])
+        #expect(session.retryImages(for: "hp") != nil)
+        session.windows([label("hp")], labels: [], textBoxes: [])
+        #expect(session.retryImages(for: "hp") == nil, "it draws again for it only while it asks for it")
+    }
+
+    @Test func onlyTheLabelMissingAnImageDrawsAgainForIt() {
+        #expect(session.image("typo.png", for: "hp") == nil)
+        #expect(session.image("bar.png") == nil, "a button bar's is no label's")
+        session.windows([label("hp"), label("mp")], labels: [], textBoxes: [])
+        #expect(session.retryImages(for: "hp") != nil)
+        #expect(session.retryImages(for: "mp") == nil, "a label that missed none is drawn from its own info alone")
+    }
+
+    @Test func aClickThatIsRefusedStillLeavesTheLabel() {
+        engine.refusedPointer = [.press]
+        session.click(label("nav"), button: PointerEvent.leftButton)
+        #expect(engine.calls.filter { $0.hasPrefix("pointer(nav") } == ["pointer(nav, enter 5.0,5.0 0/0)", "pointer(nav, leave 5.0,5.0 0/0)"])
+    }
+
+    @Test func aClickThroughLabelTakesNoClick() {
+        session.windows([label("nav")], labels: [LabelInfo(name: "nav", clickThrough: true, accessibleButton: true)], textBoxes: [])
+        session.click(label("nav"), button: PointerEvent.leftButton)
+        #expect(!engine.calls.contains { $0.hasPrefix("pointer") })
+    }
+
     @Test func anImageIsAskedForOnceAndTheOldestLetGo() {
         engine.images["a.png"] = PngImage(png: Data([1]), size: Size(width: 1, height: 1))
         #expect(session.image("a.png") != nil)

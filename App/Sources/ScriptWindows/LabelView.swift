@@ -4,18 +4,54 @@ import UIKit
 
 /// A label (Android's ScriptLabel), drawn as Qt's QLabel draws it at its scale from Mudlet's pixels: its own colour,
 /// its style sheet's box, its raster image or movie frame at its own size, or its SVG fitted under its rich text. A
-/// link in its text is followed when tapped, and is an action for VoiceOver; its tool tip shows where a pointer rests.
-/// VoiceOver reads it as `LabelReading` says, or as a gauge's part; a live one has its new text said.
-// Not yet: touches as Mudlet's pointer events, which a clickable label's VoiceOver button needs to press it; a
-// clickable label's 44-point touch area; the tool tip on a long press; a link's own colour, as SwiftUI draws links in
-// the tint; a movie's animation.
+/// link in its text, or a linked image, is followed when tapped, and is an action for VoiceOver; its tool tip shows
+/// where a pointer rests. VoiceOver reads it as `LabelReading` says, or as a gauge's part; a live one has its new text
+/// said; a clickable one is a button that VoiceOver and the keyboard click at its middle.
+// Not yet: touches as Mudlet's pointer events; a clickable label's 44-point touch area; the tool tip on a long press;
+// a link's own colour, as SwiftUI draws links in the tint; a movie's animation.
 struct LabelWindowView: View {
     let session: ScriptWindowsSession
     let window: ScriptWindowInfo
 
     var body: some View {
-        let label = session.state.labels[window.name]
+        let labels = session.state.labels
         let gauge = session.state.gauges.values.first { $0.parts.contains(window.key) }
+        LabelDrawing(
+            session: session, window: window, label: labels[window.name], gauge: gauge,
+            gaugeLabels: gaugeLabels(gauge, labels), retryImages: session.retryImages(for: window.name)
+        )
+        .equatable()
+    }
+
+    // A gauge's back label reads the whole gauge, so it is drawn again when any of its labels changes
+    private func gaugeLabels(_ gauge: MudletCore.Gauge?, _ labels: [String: LabelInfo]) -> [String: LabelInfo] {
+        guard let gauge, gauge.back.key == window.key else { return [:] }
+        var parts: [String: LabelInfo] = [:]
+        for part in [gauge.back, gauge.front] + (gauge.text.map { [$0] } ?? []) { parts[part.name] = labels[part.name] }
+        return parts
+    }
+}
+
+/// The label from what it shows alone, so that a change to another label, which changes the session's state, neither
+/// parses its text and style sheet again nor decodes its images: Scripts rewrite labels many times a second. Its
+/// body reads nothing of the session's observed state, which would draw it again at any change. While an image is
+/// missing, every label draws again as the windows change, to ask for it.
+private struct LabelDrawing: View, Equatable {
+    let session: ScriptWindowsSession
+    let window: ScriptWindowInfo
+    let label: LabelInfo?
+    let gauge: MudletCore.Gauge?
+    /// A gauge's labels by name, on its back label, which reads them all
+    let gaugeLabels: [String: LabelInfo]
+    /// Changes while an image is missing, so that the label asks for its own again
+    let retryImages: Int?
+
+    nonisolated static func == (a: Self, b: Self) -> Bool {
+        a.session === b.session && a.window == b.window && a.label == b.label && a.gauge == b.gauge
+            && a.gaugeLabels == b.gaugeLabels && a.retryImages == b.retryImages
+    }
+
+    var body: some View {
         // MudletCore's, named in full: SwiftUI has a LabelStyle too
         let style = MudletCore.LabelStyle.parse(label?.styleSheet ?? "")
         let rich: RichText? = label.flatMap { label in
@@ -35,18 +71,24 @@ struct LabelWindowView: View {
                 sy: geometry.height > 0 ? proxy.size.height / CGFloat(geometry.height) : 1)
         }
         .clipped()
+        .environment(\.labelImageRetry, retryImages)
         // A style sheet's left and right, and Qt's alignments, are the screen's, whatever the app's language
         .environment(\.layoutDirection, .leftToRight)
         .allowsHitTesting(!(label?.clickThrough ?? false))
         .modifier(ToolTip(text: toolTip))
         .modifier(
             LabelAccessibility(
-                gauge: gauge, window: window, label: label,
-                reading: LabelReading.of(window: window.name, label: label, rich: rich, toolTip: toolTip),
-                follow: { session.followLabelLink(window.name, href: $0) })
+                session: session, gauge: gauge, gaugeLabels: gaugeLabels, window: window, label: label,
+                reading: LabelReading.of(window: window.name, label: label, rich: rich, toolTip: toolTip))
         )
-        .modifier(LiveAnnouncements(text: rich?.plain ?? "", region: LiveRegion(label?.liveRegion ?? "")))
+        .modifier(LiveAnnouncements(text: label?.liveText(rich) ?? "", region: LiveRegion(label?.liveRegion ?? "")))
     }
+}
+
+extension EnvironmentValues {
+    /// `ScriptWindowsSession.retryImages(for:)` of the label drawn: each view that asks for an image declares it, so
+    /// that it draws again, as `LabelDrawing` does, rather than SwiftUI finding its own inputs unchanged
+    @Entry var labelImageRetry: Int? = nil
 }
 
 /// The colour Qt draws a label's text and border in where its sheet sets none: the console's foreground
@@ -66,8 +108,11 @@ private struct LabelBody: View {
     let rich: RichText?
     let sx: CGFloat
     let sy: CGFloat
+    @Environment(\.labelImageRetry) private var imageRetry
 
     var body: some View {
+        // Read so that it draws again, asking for a missing image again, when this changes
+        let _ = imageRetry
         let scale = min(sx, sy)
         let border = CGFloat(style.drawnBorderWidth) * scale
         let shape = RoundedRectangle(cornerRadius: max(CGFloat(style.borderRadius) * scale, 0))
@@ -83,9 +128,11 @@ private struct LabelBody: View {
             ZStack {
                 LabelFillView(fill: style.background, shape: shape)
                 if let path = style.backgroundImage {
-                    TiledImage(session: session, path: path, scale: scale).clipShape(shape)
+                    TiledImage(session: session, label: window.name, path: path, scale: scale).clipShape(shape)
                 }
-                if let path = style.borderImage, let png = session.image(path)?.png, let image = UIImage(data: png) {
+                if let path = style.borderImage, let png = session.image(path, for: window.name)?.png,
+                    let image = UIImage(data: png)
+                {
                     Image(uiImage: image).resizable().clipShape(shape)
                 }
                 if border > 0 {
@@ -132,12 +179,15 @@ private struct LabelFillView: View {
 /// A `background-image`, tiled from the top left, each tile at its own size in Mudlet's pixels
 private struct TiledImage: View {
     let session: ScriptWindowsSession
+    let label: String
     let path: String
     let scale: CGFloat
+    @Environment(\.labelImageRetry) private var imageRetry
 
     var body: some View {
+        let _ = imageRetry
         GeometryReader { proxy in
-            if scale > 0, let image = session.image(path), image.size.width > 0, image.size.height > 0,
+            if scale > 0, let image = session.image(path, for: label), image.size.width > 0, image.size.height > 0,
                 CGFloat(image.size.width) * scale >= 1, CGFloat(image.size.height) * scale >= 1,
                 proxy.size.width / (CGFloat(image.size.width) * scale) * proxy.size.height
                     / (CGFloat(image.size.height) * scale) <= maxTiles,
@@ -158,8 +208,10 @@ private struct LabelContentView: View {
     let rich: RichText?
     let sx: CGFloat
     let sy: CGFloat
+    @Environment(\.labelImageRetry) private var imageRetry
 
     var body: some View {
+        let _ = imageRetry
         let alignment = Alignment(
             horizontal: horizontal(style.hAlign),
             vertical: style.vAlign == .top ? .top : style.vAlign == .bottom ? .bottom : .center)
@@ -168,7 +220,7 @@ private struct LabelContentView: View {
                 LabelSvgView(session: session, label: label)
             }
             if let raster = label?.raster {
-                if let image = session.image(raster.path, size: raster.size, frame: raster.frame),
+                if let image = session.image(raster.path, size: raster.size, frame: raster.frame, for: label?.name),
                     let drawn = UIImage(data: image.png)
                 {
                     Image(uiImage: drawn)
@@ -203,10 +255,13 @@ private struct LabelSvgView: View {
     let session: ScriptWindowsSession
     let label: LabelInfo
     @Environment(\.displayScale) private var displayScale
+    @Environment(\.labelImageRetry) private var imageRetry
 
     var body: some View {
+        let _ = imageRetry
         GeometryReader { proxy in
-            if let natural = session.image(label.image), natural.size.width > 0, natural.size.height > 0,
+            if let natural = session.image(label.image, for: label.name), natural.size.width > 0,
+                natural.size.height > 0,
                 case let fit = min(
                     proxy.size.width / CGFloat(natural.size.width), proxy.size.height / CGFloat(natural.size.height)),
                 fit > 0, fit.isFinite
@@ -247,11 +302,11 @@ private struct LabelSvgView: View {
     }
 }
 
-/// A label's rich text, unwrapped as QLabel draws it, a line for each of its blocks aligned as it says, with its
-/// images in the line on its baseline: the engine's files, or a `data:` URL's, which the app decodes as Qt's
-/// QTextDocument does; a web URL, which QTextDocument does not fetch either, is not asked for. Its sizes are the
-/// script's pixels at the label's scale, not Dynamic Type's, as the script laid the label out for them (Android's
-/// choice too); a player who needs them larger zooms.
+/// A label's rich text, unwrapped as QLabel draws it, each of its lines (`RichText.lines`) aligned as its block says,
+/// with its images in the line on its baseline, a linked one followed when tapped as its link's text is: the engine's
+/// files, or a `data:` URL's, which the app decodes as Qt's QTextDocument does; a web URL, which QTextDocument does not
+/// fetch either, is not asked for. Its sizes are the script's pixels at the label's scale, not Dynamic Type's, as the
+/// script laid the label out for them (Android's choice too); a player who needs them larger zooms.
 private struct LabelTextView: View {
     let session: ScriptWindowsSession
     let label: String
@@ -260,23 +315,21 @@ private struct LabelTextView: View {
     let scale: CGFloat
     let followable: Bool
 
+    @Environment(\.labelImageRetry) private var imageRetry
+
     // A link's target as a URL a Text can carry: a script's href need not be a valid URL, so it is found by its place
     private static let linkScheme = "mudlet-label-link"
 
     var body: some View {
-        let hrefs = rich.blocks.flatMap { $0.spans.compactMap(\.style.href) }
-        // Each block's first link's place among them all
-        let starts = rich.blocks.reduce(into: [0]) { starts, block in
-            starts.append((starts.last ?? 0) + block.spans.filter { $0.style.href != nil }.count)
-        }
+        let _ = imageRetry
+        let hrefs = rich.hrefs
         VStack(alignment: .leading, spacing: 0) {
-            ForEach(Array(rich.blocks.enumerated()), id: \.offset) { index, block in
-                line(block, firstLink: starts[index])
+            ForEach(Array(rich.lines.enumerated()), id: \.offset) { _, line in
+                self.line(line, hrefs: hrefs)
                     .fixedSize()
-                    .multilineTextAlignment(textAlignment(block.align ?? style.hAlign))
                     .frame(
                         maxWidth: .infinity,
-                        alignment: Alignment(horizontal: horizontal(block.align ?? style.hAlign), vertical: .center))
+                        alignment: Alignment(horizontal: horizontal(line.align ?? style.hAlign), vertical: .center))
             }
         }
         .foregroundStyle(Color(argb: style.color ?? labelForeground) ?? .clear)
@@ -294,40 +347,45 @@ private struct LabelTextView: View {
             })
     }
 
-    private func textAlignment(_ align: HAlign?) -> TextAlignment {
-        switch align {
-        case .center: .center
-        case .right: .trailing
-        default: .leading
+    /// A line as one Text, or with images, its pieces side by side on their baseline, as a Text cannot carry an
+    /// image's link and a label's line is never wrapped
+    @ViewBuilder private func line(_ line: RichText.Line, hrefs: [String]) -> some View {
+        if line.hasImage {
+            HStack(alignment: .firstTextBaseline, spacing: 0) {
+                ForEach(Array(line.pieces.enumerated()), id: \.offset) { _, piece in
+                    switch piece {
+                    case .text(let spans):
+                        text(spans)
+                    case .image(let image, let link):
+                        if let drawn = inline(image) {
+                            if followable, let link, hrefs.indices.contains(link) {
+                                Image(uiImage: drawn)
+                                    .contentShape(Rectangle())
+                                    .onTapGesture { session.followLabelLink(label, href: hrefs[link]) }
+                            } else {
+                                Image(uiImage: drawn)
+                            }
+                        }
+                    }
+                }
+            }
+        } else {
+            text(
+                line.pieces.flatMap { piece -> [RichText.LinkedSpan] in
+                    if case .text(let spans) = piece { spans } else { [] }
+                })
         }
     }
 
-    /// A block's spans as one Text: with images, as an interpolation, as `Text + Text` is deprecated from iOS 26
-    private func line(_ block: RichText.Block, firstLink: Int) -> Text {
-        var linkIndex = firstLink
-        var pieces: [Text] = []
+    private func text(_ spans: [RichText.LinkedSpan]) -> Text {
         var plain = AttributedString()
-        var hasImage = false
-        for span in block.spans {
-            var link: URL?
-            if span.style.href != nil {
-                if followable { link = URL(string: "\(Self.linkScheme):\(linkIndex)") }
-                linkIndex += 1
-            }
-            if let image = span.style.image {
-                hasImage = true
-                pieces.append(Text(plain))
-                plain = AttributedString()
-                if let drawn = inline(image) { pieces.append(Text(Image(uiImage: drawn))) }
-            } else {
-                plain += run(span, link: link)
-            }
+        for linked in spans {
+            var span = linked.span
+            // An empty line's height is its font's, which an empty Text does not take
+            if spans.count == 1, span.text.isEmpty { span.text = "\u{200B}" }
+            plain += run(span, link: followable ? linked.link.flatMap { URL(string: "\(Self.linkScheme):\($0)") } : nil)
         }
-        guard hasImage else { return Text(plain) }
-        pieces.append(Text(plain))
-        var interpolation = LocalizedStringKey.StringInterpolation(literalCapacity: 0, interpolationCount: pieces.count)
-        for piece in pieces { interpolation.appendInterpolation(piece) }
-        return Text(LocalizedStringKey(stringInterpolation: interpolation))
+        return Text(plain)
     }
 
     private func run(_ span: RichText.Span, link: URL?) -> AttributedString {
@@ -387,7 +445,7 @@ private struct LabelTextView: View {
         if let bytes = image.data() {
             decoded = UIImage(data: Data(bytes), scale: 1)
             if let decoded { pixels = (Int(decoded.size.width), Int(decoded.size.height)) }
-        } else if !image.path.contains("://"), let file = session.image(image.path) {
+        } else if !image.path.contains("://"), let file = session.image(image.path, for: label) {
             decoded = UIImage(data: file.png, scale: 1)
             pixels = (file.size.width, file.size.height)
         }
@@ -414,17 +472,19 @@ private struct ToolTip: ViewModifier {
 }
 
 /// A gauge's part as `GaugeAccessibility` reads it; any other label as its reading says: one element by its name,
-/// its text or progress as its value, a button where it is one, and its links as actions
+/// its text or progress as its value, its links as actions, and where it is a button, its click and right-click
 private struct LabelAccessibility: ViewModifier {
+    let session: ScriptWindowsSession
     let gauge: MudletCore.Gauge?
+    let gaugeLabels: [String: LabelInfo]
     let window: ScriptWindowInfo
     let label: LabelInfo?
     let reading: LabelReading
-    let follow: @MainActor (String) -> Void
 
     func body(content: Content) -> some View {
-        if gauge != nil {
-            content.modifier(GaugeAccessibility(gauge: gauge, window: window, label: label))
+        if let gauge {
+            content.modifier(
+                GaugeAccessibility(session: session, gauge: gauge, labels: gaugeLabels, window: window, label: label))
         } else if reading.hidden || reading.name.isEmpty {
             content.accessibilityHidden(true)
         } else {
@@ -432,16 +492,10 @@ private struct LabelAccessibility: ViewModifier {
                 .accessibilityElement(children: .ignore)
                 .accessibilityLabel(Text(verbatim: reading.name))
                 .accessibilityValue(value)
-                .accessibilityAddTraits(reading.button ? .isButton : [])
                 .accessibilityActions {
-                    ForEach(Array(reading.links.enumerated()), id: \.offset) { _, link in
-                        Button {
-                            follow(link.href)
-                        } label: {
-                            Text(.windowsLabelFollowLink(link.text.isEmpty ? link.href : link.text))
-                        }
-                    }
+                    linkActions(reading.links.map { LinkInLabel(label: window.name, $0) }, session: session)
                 }
+                .modifier(LabelClick(session: session, clicked: reading.button ? window : nil))
         }
     }
 
@@ -452,8 +506,90 @@ private struct LabelAccessibility: ViewModifier {
     }
 }
 
+/// VoiceOver reads a gauge once, on its back label, as a progress bar: the accessible value Mudlet has, else the
+/// front's share of the back. The value is said as Mudlet rounds it, not as the progress bar would. Its labels' links
+/// are its actions, and where the part a click lands on takes clicks, it is a button that clicks it.
+private struct GaugeAccessibility: ViewModifier {
+    let session: ScriptWindowsSession
+    let gauge: MudletCore.Gauge
+    /// Its labels, by name
+    let labels: [String: LabelInfo]
+    let window: ScriptWindowInfo
+    let label: LabelInfo?
+
+    func body(content: Content) -> some View {
+        if gauge.back.key == window.key {
+            let percent = label?.accessibleValue?.percent ?? gauge.percent
+            let clicked = gauge.clicked(labels)
+            content
+                .accessibilityRepresentation {
+                    // The value on the progress bar itself: outside, the bar's own percentage may be the one read
+                    ProgressView(value: Double(min(max(percent, 0), 100)), total: 100) {
+                        Text(
+                            verbatim: label.flatMap { $0.accessibleName.isEmpty ? nil : $0.accessibleName }
+                                ?? gauge.name)
+                    }
+                    .accessibilityValue(Text(.windowsGaugePercent(percent)))
+                    .accessibilityActions { linkActions(gauge.links(labels), session: session) }
+                }
+                .modifier(LabelClick(session: session, clicked: clicked))
+        } else {
+            content.accessibilityHidden(true)
+        }
+    }
+}
+
+/// Each link of a label's text as an action, followed by the label whose text it is
+@MainActor private func linkActions(_ links: [LinkInLabel], session: ScriptWindowsSession) -> some View {
+    ForEach(Array(links.enumerated()), id: \.offset) { _, link in
+        Button {
+            session.followLabelLink(link.label, href: link.link.href)
+        } label: {
+            Text(.windowsLabelFollowLink(link.link.text.isEmpty ? link.link.href : link.link.text))
+        }
+    }
+}
+
+/// A label that takes clicks as a button, which VoiceOver's activation, Full Keyboard Access, and Return or Space where
+/// the keyboard has focused it click at its middle with Mudlet's left button, as Android's TalkBack does; and an action
+/// that clicks it with the right one, as Android's long press does. Nothing for nil.
+private struct LabelClick: ViewModifier {
+    let session: ScriptWindowsSession
+    /// The label clicked
+    let clicked: ScriptWindowInfo?
+    // When the left button last clicked it from here
+    @State private var lastClick: ContinuousClock.Instant?
+
+    func body(content: Content) -> some View {
+        if let clicked {
+            content
+                .accessibilityAddTraits(.isButton)
+                .accessibilityAction { click(clicked) }
+                .accessibilityAction(named: Text(.windowsLabelRightClick)) {
+                    session.click(clicked, button: PointerEvent.rightButton)
+                }
+                .focusable(interactions: .activate)
+                .onKeyPress(keys: [.return, .space]) { _ in
+                    click(clicked)
+                    return .handled
+                }
+        } else {
+            content
+        }
+    }
+
+    // One key may reach both the activation and onKeyPress, where Full Keyboard Access is on and the label also has
+    // the keyboard's focus: a script's toggle would toggle twice, so a second click so soon after is the same one
+    private func click(_ label: ScriptWindowInfo) {
+        let now = ContinuousClock.now
+        if let lastClick, now - lastClick < .milliseconds(250) { return }
+        lastClick = now
+        session.click(label, button: PointerEvent.leftButton)
+    }
+}
+
 /// Has VoiceOver say a live label's new text, as the desktop does (`TLabel::announceTextChange()`): an assertive
-/// one's at once, over what it is saying
+/// one's at once, over what it is saying, and a polite one's after it
 private struct LiveAnnouncements: ViewModifier {
     let text: String
     let region: LiveRegion
@@ -461,11 +597,16 @@ private struct LiveAnnouncements: ViewModifier {
     func body(content: Content) -> some View {
         content.onChange(of: text) { before, now in
             guard let said = region.announcement(from: before, to: now) else { return }
-            let priority: UIAccessibilityPriority = region == .assertive ? .high : .default
+            // Default priority would cut off what VoiceOver is saying too; low waits for it
+            let priority: UIAccessibilityPriority = region.interrupts ? .high : .low
             UIAccessibility.post(
                 notification: .announcement,
                 argument: NSAttributedString(
-                    string: said, attributes: [.accessibilitySpeechAnnouncementPriority: priority.rawValue]))
+                    string: said,
+                    attributes: [
+                        .accessibilitySpeechAnnouncementPriority: priority.rawValue,
+                        .accessibilitySpeechQueueAnnouncement: !region.interrupts,
+                    ]))
         }
     }
 }

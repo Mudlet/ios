@@ -41,6 +41,17 @@ public final class ScriptWindowsSession {
     /// Opens a web link of a label, which is the app's to follow, not the engine's
     public var openWeb: (URL) -> Void = { _ in }
 
+    // The images the engine had none of, by the label that asked, since the windows last changed, and the labels that
+    // had missed one before
+    @ObservationIgnored private var missing: [String: Set<ImageKey>] = [:]
+    @ObservationIgnored private var retrying: Set<String> = []
+    private var windowsChanges = 0
+
+    /// After a change of the windows, when an image the label asked for before it was missing, a number that changes
+    /// with each such change, so that the label, drawn from its own info alone, draws again and asks for it once more,
+    /// as a QLabel asks for a missing image each time it paints; nil when none was, or none was asked for again since
+    public func retryImages(for label: String) -> Int? { retrying.contains(label) ? windowsChanges : nil }
+
     /// The most images kept, the oldest let go first; one let go is asked for again when a label shows it
     public static let maxImages = 64
 
@@ -66,6 +77,9 @@ public final class ScriptWindowsSession {
 
     public func windows(_ windows: [ScriptWindowInfo], labels: [LabelInfo], textBoxes: [TextBoxInfo]) {
         state.windowsChanged(windows, labels: labels, textBoxes: textBoxes)
+        windowsChanges &+= 1
+        retrying = Set(missing.keys)
+        missing = [:]
         let consoles = Set(windows.filter { $0.console != nil }.map(\.name))
         texts = texts.filter { consoles.contains($0.key) }
         typing = typing.filter { state.textBoxes[$0.key] != nil }
@@ -170,6 +184,25 @@ public final class ScriptWindowsSession {
         }
     }
 
+    /// A click of button (`PointerEvent.leftButton` or `rightButton`) at the middle of a label, as a screen reader's or
+    /// a keyboard's press of it sends it: the pointer's entering, press and release, as Android's ScriptLabel.kt's
+    /// click() does, then its leaving, as no pointer stays over the label, so that what its leave callback undoes of
+    /// its enter callback's is undone; a click-through label takes none, as on the desktop
+    public func click(_ label: ScriptWindowInfo, button: Int) {
+        guard state.labels[label.name]?.clickThrough != true else { return }
+        let middle = Point(x: Double(label.geometry.width) / 2, y: Double(label.geometry.height) / 2)
+        flushTyping()
+        func send(_ kind: PointerEvent.Kind, button: Int = 0, buttons: Int = 0) -> Bool {
+            let event = PointerEvent(kind: kind, position: middle, button: button, buttons: buttons)
+            return (try? engine.pointer(window: label.name, event: event)) != nil
+        }
+        guard send(.enter) else { return }
+        // Left whatever became of the click, so that what the label's enter callback did is undone
+        defer { _ = send(.leave) }
+        guard send(.press, button: button, buttons: button) else { return }
+        _ = send(.release, button: button)
+    }
+
     /// The link with that id in a console's text, and following it, or an item of its menu
     public func link(window: String, id: Int) -> ConsoleLink? { try? engine.link(window: window, id: id) }
 
@@ -179,15 +212,22 @@ public final class ScriptWindowsSession {
     }
 
     /// A label's image file at size (empty for its own), or a frame of an animated one, kept for the next time it is
-    /// drawn; nil where the engine has none
-    public func image(_ path: String, size: Size = .zero, frame: Int? = nil) -> PngImage? {
+    /// drawn; nil where the engine has none, which the label it is for asks for again (`retryImages(for:)`)
+    public func image(_ path: String, size: Size = .zero, frame: Int? = nil, for label: String? = nil) -> PngImage? {
         let key = ImageKey(path: path, size: size, frame: frame)
         if let kept = images[key] {
             imageOrder.removeAll { $0 == key }
             imageOrder.append(key)
             return kept
         }
-        guard let image = try? engine.image(path: path, size: size, frame: frame) else { return nil }
+        guard let image = try? engine.image(path: path, size: size, frame: frame) else {
+            if let label { missing[label, default: []].insert(key) }
+            return nil
+        }
+        if let label {
+            missing[label]?.remove(key)
+            if missing[label]?.isEmpty == true { missing[label] = nil }
+        }
         images[key] = image
         imageOrder.append(key)
         while imageOrder.count > Self.maxImages { images[imageOrder.removeFirst()] = nil }

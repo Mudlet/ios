@@ -131,6 +131,32 @@ struct RichTextTests {
         #expect(text.plain == "Go north or speak.here")
     }
 
+    @Test func aLinkedImageIsFollowedAsItsLinksTextIs() {
+        let text = parse(#"<a href="send:n">North</a> or <a href="send:look"><img src="eye.png"></a><p><a href="send:s">S</a>"#)
+        #expect(text.hrefs == ["send:n", "send:look", "send:s"])
+        let link = styled { $0.href = "send:n" }
+        #expect(
+            text.lines.first?.pieces == [
+                .text([RichText.LinkedSpan(RichText.Span("North", link), link: 0), RichText.LinkedSpan(RichText.Span(" or ", base), link: nil)]),
+                .image(RichText.Image("eye.png", nil, nil), link: 1),
+            ],
+            "the image's tap follows its link, as Qt follows a click on it")
+        guard case .text(let south) = text.lines.last?.pieces.first else {
+            Issue.record("\(text.lines)")
+            return
+        }
+        #expect(south.map(\.link) == [2], "places count on across lines")
+    }
+
+    @Test func aLineBreakEndsALineInItsBlocksAlignment() {
+        let text = parse("<center>a<br>b<img src=\"i.png\"><br></center><pre>c\nd</pre>")
+        #expect(text.lines.map(\.align) == [.center, .center, .center, nil, nil])
+        #expect(text.lines.map(\.hasImage) == [false, true, false, false, false])
+        #expect(text.lines[2].pieces == [.text([RichText.LinkedSpan(RichText.Span("", base), link: nil)])], "a trailing break's empty line")
+        #expect(parse("<pre>HP&#13;&#10;MP</pre>").lines.count == 2, "a CR LF pair is one break")
+        #expect(text.lines.map { $0.pieces.flatMap { piece -> [String] in if case .text(let spans) = piece { spans.map(\.span.text) } else { ["img"] } } } == [["a"], ["b", "img"], [""], ["c"], ["d"]])
+    }
+
     @Test func linksKeepTheirTargetsAsQtReadsThem() {
         // test_mudlet_engine.py's QUOTED_LINKS and QUOTED_LINK_TARGETS: the engine follows only the href Qt reads
         let quoted = parse(

@@ -45,7 +45,9 @@ extension ScriptWindowInfo {
 /// A profile's script windows as IFrontend last gave them
 public struct ScriptWindows: Sendable, Hashable {
     /// Parents before the windows they hold
-    public var windows: [ScriptWindowInfo]
+    public var windows: [ScriptWindowInfo] {
+        didSet { gauges = Gauge.of(windows) }
+    }
     /// What each label shows and each text box holds, by name
     public var labels: [String: LabelInfo]
     public var textBoxes: [String: TextBoxInfo]
@@ -58,6 +60,7 @@ public struct ScriptWindows: Sendable, Hashable {
         mainArea: MainArea? = nil, charWidth: CharWidth? = nil
     ) {
         self.windows = windows
+        gauges = Gauge.of(windows)
         self.labels = labels
         self.textBoxes = textBoxes
         self.mainArea = mainArea
@@ -94,8 +97,9 @@ public struct ScriptWindows: Sendable, Hashable {
         }
     }
 
-    /// The Geyser gauges among the labels, by their back label's name
-    public var gauges: [String: Gauge] { Gauge.of(windows) }
+    /// The Geyser gauges among the labels, by their back label's name: found as the windows change, not each time a
+    /// label is drawn, which reads them
+    public private(set) var gauges: [String: Gauge] = [:]
 }
 
 /// A Geyser gauge: the labels `<name>_back`, `<name>_front` and, if there, `<name>_text` in one parent. value is read

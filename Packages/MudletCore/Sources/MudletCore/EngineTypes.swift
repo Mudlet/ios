@@ -124,6 +124,9 @@ public struct Profile: Sendable, Hashable {
 public struct PointerEvent: Sendable, Hashable {
     /// As upstream names them on the wire. PointerEvent::Type in C++, where Swift reserves Type.
     public enum Kind: Sendable, Hashable { case press, release, doubleClick, move, enter, leave, wheel }
+    /// Qt::LeftButton and Qt::RightButton
+    public static let leftButton = 1
+    public static let rightButton = 2
     public var kind: Kind
     /// In the window's pixels, from its top left corner
     public var position: Point
