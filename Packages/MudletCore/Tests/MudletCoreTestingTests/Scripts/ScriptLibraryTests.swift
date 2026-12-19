@@ -57,7 +57,7 @@ import Testing
         #expect(library.drafts[hitKey] == nil)
         #expect(library.saved[hitKey]?.name == "Hit", "as the engine keeps it")
         #expect(library.lists[.trigger]?.last?.name == "Hit", "and lists it")
-        guard case .applied(let item, let previous) = library.notices.last else {
+        guard case .applied(let item, let previous, _) = library.notices.last else {
             Issue.record("no Undo offered")
             return
         }
@@ -174,6 +174,46 @@ import Testing
         #expect(library.notices.isEmpty, "an Undo would put back what is gone, or an old version")
         #expect(library.deleting.isEmpty)
         #expect(engine.scripts.items[.trigger]?.isEmpty == true)
+    }
+
+    @Test func closingKeepsWhatTheEngineRefused() throws {
+        library.open(hitKey)
+        var draft = library.saved[hitKey]!
+        draft.name = "Hit"
+        library.edit(draft)
+        try engine.deleteScriptItem(.trigger, item: hit)
+        library.apply(hitKey)
+        library.close()
+        #expect(library.notices == [.refused(EngineRefusal("no trigger with the id \(hit)"))])
+    }
+
+    @Test func whatIsInAFolderBeingDeletedIsBeingDeletedToo() {
+        library.ask(.trigger)
+        let combatKey = ScriptItemKey(.trigger, combat)
+        library.deleteLater(combatKey, name: "Combat")
+        #expect(library.beingDeleted(combatKey))
+        #expect(library.beingDeleted(hitKey), "in the folder")
+        library.keep(combatKey)
+        #expect(!library.beingDeleted(hitKey))
+        library.deleteLater(hitKey, name: "You hit")
+        #expect(!library.beingDeleted(combatKey), "the folder an item is in stays")
+    }
+
+    @Test func anApplysNoticeSaysWhatWasWrongWithItsLuaThen() {
+        engine.scripts.luaCheck = { $0.hasSuffix("(") ? LuaProblem(line: 1, message: "unexpected symbol near <eof>") : nil }
+        library.open(hitKey)
+        var draft = library.saved[hitKey]!
+        draft.script = "echo("
+        library.edit(draft)
+        library.apply(hitKey)
+        draft = library.saved[hitKey]!
+        draft.script = "echo('fixed')"
+        library.edit(draft)
+        guard case .applied(_, _, let problem) = library.notices.last else {
+            Issue.record("no notice of the apply")
+            return
+        }
+        #expect(problem == LuaProblem(line: 1, message: "unexpected symbol near <eof>"), "though the draft changed since")
     }
 
     @Test func aDeleteRefusedAsTheLibraryClosesIsStillSaid() throws {

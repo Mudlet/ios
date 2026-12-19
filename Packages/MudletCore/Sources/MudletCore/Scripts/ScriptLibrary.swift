@@ -2,8 +2,8 @@ import Observation
 
 /// What the script library has to tell the player, one at a time
 public enum ScriptNotice: Sendable, Hashable {
-    /// item as an apply saved it; Undo saves previous again
-    case applied(item: ScriptItem, previous: ScriptItem)
+    /// item as an apply saved it, with what the engine found wrong with its Lua then; Undo saves previous again
+    case applied(item: ScriptItem, previous: ScriptItem, problem: LuaProblem?)
     /// A new item or folder, to open
     case added(ScriptItemKey, folder: Bool)
     /// The item named name moved into the folder named into, nil for the top level
@@ -121,8 +121,8 @@ public final class ScriptLibrary {
         // The engine keeps a name as the player gave it, trimmed, or an alias's pattern for none
         ask(key.kind)
         // An Undo of an earlier apply of this item would lose this one
-        notices.removeAll { if case .applied(let item, _) = $0 { item.key == key } else { false } }
-        if let previous, let item = saved[key] { tell(.applied(item: item, previous: previous)) }
+        notices.removeAll { if case .applied(let item, _, _) = $0 { item.key == key } else { false } }
+        if let previous, let item = saved[key] { tell(.applied(item: item, previous: previous, problem: problem)) }
         return true
     }
 
@@ -224,7 +224,7 @@ public final class ScriptLibrary {
         if !deleting.contains(key) { deleting.append(key) }
         showLists()
         // Its Undo would put back an item now gone
-        notices.removeAll { if case .applied(let item, _) = $0 { item.key == key } else { false } }
+        notices.removeAll { if case .applied(let item, _, _) = $0 { item.key == key } else { false } }
         tell(.deleted(key, name: name))
     }
 
@@ -255,12 +255,29 @@ public final class ScriptLibrary {
         for key in deleting { commitDelete(key) }
     }
 
-    /// As the library's screens go: deletes every item whose Undo is still offered, and takes off what was to be told
-    /// while they showed, as an Undo of an apply when they show again could save an old version over a newer one;
-    /// what the engine refuses of the deletes stays, to be told
+    /// As the library's screens go: deletes every item whose Undo is still offered, and takes off the notices that
+    /// offer one or open an item, as an Undo of an apply when they show again could save an old version over a newer
+    /// one; what the engine refused, of the deletes too, stays, to be told
     public func close() {
-        notices = []
+        notices.removeAll {
+            switch $0 {
+            case .applied, .added, .deleted: true
+            case .moved, .refused: false
+            }
+        }
         commitDeletes()
+    }
+
+    /// Whether key is deleted with its Undo still offered, or is in a folder that is
+    public func beingDeleted(_ key: ScriptItemKey) -> Bool {
+        let items = listed[key.kind] ?? []
+        var id = key.id
+        while id != 0 {
+            if deleting.contains(ScriptItemKey(key.kind, id)) { return true }
+            guard let parent = items.first(where: { $0.id == id })?.parent else { return false }
+            id = parent
+        }
+        return false
     }
 
     /// Takes notice off notices, once a screen has shown it

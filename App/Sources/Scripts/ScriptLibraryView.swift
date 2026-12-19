@@ -11,11 +11,18 @@ enum ScriptRoute: Hashable {
 }
 
 extension [ScriptRoute] {
-    /// Leaves the pages of key, as it goes: its own and, for a folder or an item that holds others, its list, with every
-    /// page opened from them. False when none was open.
+    /// Leaves the first page of an item gone, with every page opened from it: an item's own, or the list of a folder
+    /// or of an item that holds others. False when none was open.
     @discardableResult
-    mutating func leave(_ key: ScriptItemKey) -> Bool {
-        guard let at = firstIndex(where: { $0 == .item(key) || $0 == .folder(key.kind, key.id) }) else { return false }
+    mutating func leave(_ gone: (ScriptItemKey) -> Bool) -> Bool {
+        let at = firstIndex { route in
+            switch route {
+            case .item(let key): gone(key)
+            case .folder(let kind, let id): id != 0 && gone(ScriptItemKey(kind, id))
+            case .variables, .errors: false
+            }
+        }
+        guard let at else { return false }
         removeSubrange(at...)
         return true
     }
@@ -173,6 +180,8 @@ struct ScriptFolderView: View {
     }
 
     private var items: [ScriptItemInfo] { library.lists[kind] ?? [] }
+    // The pages under it stay in the stack, so only the top one's keys add
+    private var onTop: Bool { path.last == .folder(kind, parent) }
     private var folder: ScriptItemInfo? { items.first { $0.id == parent } }
 
     var body: some View {
@@ -216,7 +225,7 @@ struct ScriptFolderView: View {
             }
         }
         .background {
-            if ScriptAdds(kind: kind, parent: folder) == .itemAndFolder {
+            if onTop, ScriptAdds(kind: kind, parent: folder) == .itemAndFolder {
                 // The menu's choices on keys of their own: a shortcut inside a menu is only there while it is open
                 Button {
                     startAdding(folder: false)
@@ -273,7 +282,7 @@ struct ScriptFolderView: View {
                     Image(systemName: "plus")
                 }
             }
-            .keyboardShortcut("n", modifiers: .command)
+            .keyboardShortcut(onTop ? KeyboardShortcut("n", modifiers: .command) : nil)
         case .itemAndFolder:
             Menu {
                 Button {
@@ -509,7 +518,7 @@ struct ScriptNoticeBar: View {
 
     private func message(_ notice: ScriptNotice) -> LocalizedStringResource {
         switch notice {
-        case .applied(let item, _): .scriptsNoticeApplied(item.name)
+        case .applied(let item, _, _): .scriptsNoticeApplied(item.name)
         case .added(let key, _): .scriptsNoticeAdded(library.saved[key]?.name ?? "")
         case .moved(let name, let into):
             if let into { .scriptsNoticeMoved(name, into) } else { .scriptsNoticeMovedTop(name) }
@@ -522,7 +531,7 @@ struct ScriptNoticeBar: View {
     /// above the code
     private func announcement(_ notice: ScriptNotice) -> String {
         let said = String(localized: message(notice))
-        guard case .applied(let item, _) = notice, let problem = library.luaProblem(item.key) else { return said }
+        guard case .applied(_, _, let problem?) = notice else { return said }
         let wrong =
             problem.line > 0
             ? LocalizedStringResource.scriptsLuaProblemAt(problem.line, problem.message)
@@ -532,7 +541,7 @@ struct ScriptNoticeBar: View {
 
     private func undo(_ notice: ScriptNotice) -> (() -> Void)? {
         switch notice {
-        case .applied(_, let previous): { library.undo(previous) }
+        case .applied(_, let previous, _): { library.undo(previous) }
         case .deleted(let key, _): { library.keep(key) }
         default: nil
         }
@@ -540,8 +549,9 @@ struct ScriptNoticeBar: View {
 
     private func finish(_ notice: ScriptNotice) {
         if case .deleted(let key, _) = notice {
+            // Before the delete, while the library still knows what was in it
+            path.leave { library.beingDeleted($0) }
             library.commitDelete(key)
-            path.leave(key)
         }
         library.shown(notice)
     }
