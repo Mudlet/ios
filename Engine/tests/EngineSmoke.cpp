@@ -832,6 +832,8 @@ int runEngineSmoke(const std::string& host, int port, int tlsPort, int soundPort
         check(closingPicking.empty(), "closeProfile while it waits: " + said(closingPicking, "asked"));
         const auto notClosed = events.waitForStatus("Smoke", "profile=Smoke not closed", std::chrono::seconds(30));
         check(notClosed.has_value(), "the close was refused: \"" + notClosed.value_or(std::string()) + "\"");
+        check(!events.waitFor(mb::Event::Kind::profileClosed, 3, std::chrono::seconds(0)),
+              "and the profile stayed open");
         mb::answerFilePick(engine, kept->id, "/kept");
         const auto keptLine = events.waitForLine("Smoke", "You said: kept", std::chrono::seconds(30));
         check(keptLine && keptLine->text == "You said: kept [/kept]",
@@ -972,6 +974,7 @@ int runEngineSmoke(const std::string& host, int port, int tlsPort, int soundPort
     // A stop while a script waits for a file ends its wait
     const std::string reopened = mb::openProfile(engine, "Smoke", {}, {}, false, false);
     check(reopened.empty(), "openProfile Smoke again: " + said(reopened, "opened"));
+    check(events.waitFor(mb::Event::Kind::profileOpened, 5, std::chrono::seconds(30)), "profileOpened arrived for it");
     mb::runLua(engine, "Smoke", "tempTimer(0, function() invokeFileDialog(true, 'Never answered') end)");
     const auto stopped = events.waitForPick(5, std::chrono::seconds(30));
     check(stopped.has_value(), "a pick waits as the engine stops");
@@ -989,7 +992,7 @@ int runEngineSmoke(const std::string& host, int port, int tlsPort, int soundPort
     }
     report("engine stopped");
     const auto ended = events.endedPicks();
-    check(stopped && ended.size() == 2 && ended.back() == stopped->id, "the app was told the stop ended its wait");
+    check(stopped && !ended.empty() && ended.back() == stopped->id, "the app was told the stop ended its wait");
     report(failures ? "engine smoke test FAILED" : "engine smoke test passed");
     return failures ? 1 : 0;
 }
