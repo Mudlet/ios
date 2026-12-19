@@ -752,7 +752,7 @@ public:
         event.text = utf8(title);
         event.key = utf8(location);
         mSink(mContext, &event);
-        // Returns at once once the application is quitting, as the engine stops
+        // Returns immediately when the application is quitting, as the engine stops
         loop.exec();
         bool untold = false;
         {
@@ -986,7 +986,8 @@ private:
     std::condition_variable mChanged;
     std::deque<std::shared_ptr<Pending>> mWaiting;
     bool mStopping = false;
-    // The pick waiting, the newest; those it replaced wait only to return
+    // The pick waiting, the newest; those it replaced wait only to return. Set and cleared by pick() on the engine's
+    // thread, ended from any thread by answerPick() and stop(), always under mMutex.
     FilePick* mPick = nullptr;
     // Across the engines of the process, so that an answer for an earlier engine's pick, given late, matches none of a
     // later one's

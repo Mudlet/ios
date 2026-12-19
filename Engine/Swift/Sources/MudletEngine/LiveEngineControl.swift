@@ -10,9 +10,9 @@ internal import MudletBridge
 /// IEngineHost and the IFrontends it returns on the main actor, in the order the engine told it. A script's host calls
 /// that need an answer (clipboard, web pages, speech) reach the IEngineHost on the main actor while the script waits,
 /// which they may answer with calls into the engine. A script's file pick is a request answered later with
-/// answerFilePick(id:path:): one asked during a call of the main actor's, which waits for it, runs the main run loop
-/// meanwhile, telling the host of it there ahead of the events before it, which wait for the call to return, so answer
-/// it from the picker's own callback, not from a Task that waits for the main actor.
+/// answerFilePick(id:path:). One asked during a call of the main actor's, which waits for it, runs the main run loop
+/// meanwhile and tells the host of it there, ahead of the events before it, which wait for the call to return; so
+/// answer it from the picker's own callback, not from a Task that waits for the main actor.
 ///
 /// One per process, as Qt allows one application: `stop()` it before making another. One started while another runs, as
 /// when a stop asked inside a call to the engine waits for that call to return, starts once that one has stopped
@@ -68,8 +68,9 @@ public final class LiveEngineControl: IEngineControl {
     }
 
     /// Saves and closes the open profiles, then stops Qt and its thread. Events still on their way to the main actor
-    /// are dropped. One not started yet, or still waiting to start, neither starts nor tells its host anything from
-    /// then on.
+    /// are dropped, and the host is told nothing after it: a file pick still waiting returns "" to its script, with no
+    /// filePickEnded(id:), and an answerFilePick(id:path:) after it is ignored. One not started yet, or still waiting
+    /// to start, neither starts nor tells its host anything from then on.
     public func stop() {
         stopped = true
         Self.waiting.removeAll { $0.control == nil || $0.control === self }
@@ -236,12 +237,13 @@ public final class LiveEngineControl: IEngineControl {
             host.setClipboardText(request.text)
             return .init()
         case .awaitFilePick:
-            // The main queue may be the one waiting, in a block of its own, so the pick is taken here, not from it. Only
-            // the picks, and the ends of those replaced, whose pickers would stay up until the call returned: this runs
-            // inside the main actor's handling of an event (a profileOpened before its frontend is kept), where the
-            // events after it would come out of order or find no frontend.
-            // The run loop also drains the main queue when the call came from a control's action or a timer, so the
-            // inbox holds back all but the picks and their ends until the call returns, whoever asks it to deliver
+            // The call may have been made from a block of the main queue, which runs no other block until it returns,
+            // so the pick's event is delivered here rather than through the main queue. Only picks, and the ends of
+            // those a newer one replaced, are delivered: the call may come from the handling of an event (a
+            // profileOpened whose frontend is not yet kept), and the events queued after it would run out of order or
+            // find no frontend. When the call came from a timer or a control's action instead, the run loop below also
+            // runs the main queue's blocks, so the inbox holds back all but the picks and their ends until the call
+            // returns, whoever asks it to deliver.
             inbox.awaitingPick += 1
             inbox.deliverFilePicks()
             if !RunLoop.main.run(mode: .default, before: Date(timeIntervalSinceNow: 0.05)) {
@@ -293,7 +295,8 @@ private final class Inbox: @unchecked Sendable {
     /// While above 0, a pick is awaited in a call of the main actor's: only picks and their ends are delivered
     @MainActor var awaitingPick = 0
     private let lock = NSLock()
-    // Under lock: the engine's thread adds, the main actor takes from head
+    // Under lock: the engine's thread adds, the main actor takes from head, and picks out the file picks and their
+    // ends from anywhere after it
     private var waiting: [BridgedEvent] = []
     private var head = 0
 
@@ -313,7 +316,7 @@ private final class Inbox: @unchecked Sendable {
     }
 
     /// Hands the events waiting to the control, oldest first, one at a time, as one may wait in a call that delivers
-    /// the next. Once it has stopped, they are dropped.
+    /// the next. control is weak, and nil once the control has stopped, so they are then dropped.
     @MainActor
     func deliver() {
         guard awaitingPick == 0 else {

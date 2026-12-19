@@ -197,10 +197,12 @@ thread.
   an empty path once the newer's returns, as its wait is the loop the newer runs in; an answer for an id no longer
   waiting is ignored; `stop()` ends the wait with an empty path. A pick that ends so, unanswered, is told with a
   `filePickEnded` event (`IEngineHost.filePickEnded`), for the app to take down a picker shown for it: the replaced
-  one's ahead of the newer's `filePick`; a stopped one's reaches the sink, but `LiveEngineControl.stop()` drops it, as
-  every event after the stop, so the app takes down any picker itself as it stops the engine. A close of the profile while its script waits is refused, as while any script
-  of it runs, so the script's Lua state outlives the wait. A pick a script asks for during a call the app's thread waits
-  in (an alias that `send()` runs) holds that call until answered, so while it waits the bridge hands the app's thread
+  one's ahead of the newer's `filePick`; a stopped one's reaches the sink (`EngineSmoke` checks it), but
+  `LiveEngineControl.stop()` drops it, as every event after the stop, so the app takes down any picker itself as it
+  stops the engine (`LiveEngineSmoke` checks the host hears nothing of it). A close of the profile
+  while its script waits is refused, as while any script of it runs, so the script's Lua state outlives the wait
+  (`EngineSmoke` asks for one and checks it). A pick a script asks for during a call the app's thread waits in (an alias
+  that `send()` runs) holds that call until answered, so while it waits the bridge hands the app's thread
   `awaitFilePick` requests, at which `LiveEngineControl` delivers the queued `filePick` and `filePickEnded` itself, and
   runs the main run loop once: the picker shows and answers as from a modal dialog. It runs from inside whatever
   main-actor code made the call, so the main queue may be the one waiting: the picker's answer must come from its own
@@ -245,16 +247,16 @@ holds to the XCFramework's `link.json`. `scripts/fetch-engine.sh` fetches CI's (
 header needs none; `Engine/Swift/Tests/MudletEngineTests/LiveEngineSmoke.swift` makes the same checks through
 `LiveEngineControl` on the main actor, and presses a key a script bound, follows a link it echoed, sees the button bar
 it made, reads the device the profile started on, makes a mini console, label, command line, text box and user window
-and uses each as the app would, makes a trigger the game's next line fires, changes settings and reads them back, sees
-a script's error reach the error console and its global among the variables, makes a map through Lua that it finds,
-draws in both maps, walks, edits, saves, loads (with scripts that ask for a file or the clipboard as it loads, with a
-request waiting whose handling calls into the engine, and stopping the load through `cancelAsked`) and deletes, and the map the
+and uses each as the app would, makes a trigger the game's next line fires, changes settings and reads them back, sees a
+script's error reach the error console and its global among the variables, makes a map through Lua that it finds, draws
+in both maps, walks, edits, saves, loads (with scripts that ask for a file or the clipboard as it loads, with a request
+waiting whose handling calls into the engine, and stopping the load through `cancelAsked`) and deletes, and the map the
 game offers, which it fails to download, each reaching the game or the frontend. Its scripts read and set the app's
 clipboard, from a call of the app's and from a timer, with an answer that itself calls into the engine; pick a file,
-also as the profile opens, before the host has given its frontend; open a page and speak through the app; and it records a replay and plays it, reads an image and drops a URL on the
-main console. CI's `package` job runs the
-second on the simulator (`LiveEngineTests`); on Linux both run against a host build (`docs/ai-instructions.md`,
-Commands).
+also as the profile opens, before the host has given its frontend, answered later or inside `filePick` itself; open a
+page and speak through the app; and it records a replay and plays it, reads an image and drops a URL on the main
+console. CI's `package` job runs the second on the simulator (`LiveEngineTests`); on Linux both run against a host build
+(`docs/ai-instructions.md`, Commands).
 
 ### Restoring the session
 

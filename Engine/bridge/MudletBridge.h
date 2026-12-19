@@ -800,9 +800,10 @@ void stop(Engine* engine, Stopped stopped = nullptr, void* context = nullptr);
 // Answers the host requests waiting, through the server; from the thread that started the engine, else does nothing
 void serveHost(Engine* engine);
 // The player's answer to the filePick event id: the path chosen, empty for a cancel or a failure. From any thread until
-// stop() is called, as stop() frees what it reaches, and without waiting for the engine's; an id no longer waiting, as
-// one a newer pick replaced, is ignored. A pick asked in a call here waits with that call: with a HostServer, the app's
-// thread is handed awaitFilePick meanwhile to show the picker; without one, only another thread can answer it.
+// stop() is called, as stop() frees what it reaches, and without waiting for the engine's thread; an id no longer
+// waiting, as one a newer pick replaced, is ignored. A pick asked in a call here waits with that call: with a
+// HostServer, the app's thread is handed awaitFilePick meanwhile to show the picker; without one, only another thread
+// can answer it.
 void answerFilePick(Engine* engine, int64_t id, const std::string& path);
 
 // IEngineControl
