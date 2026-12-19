@@ -7,6 +7,8 @@ import SwiftUI
 struct GameInputArea: View {
     let game: GameSession
     var onJumpToNewest: (() -> Void)?
+    /// Whether the console holds the pad over the text whole; where it does not, the pad is here instead
+    var padFitsOverText = true
 
     @AppStorage(PadSettings.shown) private var padOn = true
     @AppStorage(PadSettings.overText) private var padOverText = true
@@ -52,7 +54,7 @@ struct GameInputArea: View {
                 }
             }
             .padding(.horizontal)
-            if !padOverText,
+            if !padOverText || !padFitsOverText,
                 movementPadShown(game: game, enabled: padOn, width: width, compactHeight: verticalSizeClass == .compact)
             {
                 // The pad's side is the screen's, in a language written from the right too

@@ -48,6 +48,13 @@ public struct PadPlace: Sendable, Hashable, CustomStringConvertible {
         x < Self.half ? .left : x > Self.half ? .right : nil
     }
 
+    /// The side a drop or a move here makes "Movement pad side": the half it is in, else current, so that reading it back
+    /// through that side (`on`) leaves it where it was put
+    public func side(or current: MovementPadSide) -> MovementPadSide { side ?? current }
+
+    /// Whether a pad of pad fits whole in an area of area; one not yet measured does
+    public static func fits(area: Size, pad: Size) -> Bool { pad.width <= area.width && pad.height <= area.height }
+
     /// Mirrored across the middle when it is in the half other than side, as once "Movement pad side" changed
     public func on(_ side: MovementPadSide) -> PadPlace {
         self.side == nil || self.side == side ? self : PadPlace(1 - x, y)

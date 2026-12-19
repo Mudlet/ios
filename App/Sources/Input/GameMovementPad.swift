@@ -112,8 +112,13 @@ func movementPadShown(game: GameSession, enabled: Bool, width: CGFloat, compactH
 /// The movement pad over the game's text, where the player put it (`PadPlace`), kept inside the console's area less a
 /// margin. At rest it lets the text show through; a finger on it, or VoiceOver, makes it opaque. Its move button is
 /// dragged to move it, or lists the moves, which VoiceOver has as actions and after which it says where the pad is.
+/// Where the console is too small to hold it whole it is not drawn, and `fits` says so, for the pad under the input
+/// line to take its place; `placed` is where it is drawn, in the console's space from its left, for the jump to the
+/// newest line to keep clear of.
 struct MovementPadOverText: View {
     let game: GameSession
+    @Binding var fits: Bool
+    @Binding var placed: PxRect?
 
     @AppStorage(PadSettings.shown) private var padOn = true
     @AppStorage(PadSettings.overText) private var overText = true
@@ -123,9 +128,10 @@ struct MovementPadOverText: View {
     @Environment(\.verticalSizeClass) private var verticalSizeClass
     @Environment(\.accessibilityVoiceOverEnabled) private var voiceOver
     @Environment(\.layoutDirection) private var direction
+    // The size it had when last drawn, kept while it is not, to tell when it fits again
     @State private var padSize = CGSize.zero
-    @State private var dragStart: PadPlace?
-    @State private var touched = false
+    @GestureState private var dragged: PadPlace? = nil
+    @GestureState private var touched = false
 
     // The text keeps an edge of this many points free around the pad
     private let margin = 8.0
@@ -143,29 +149,38 @@ struct MovementPadOverText: View {
             let area = Size(
                 width: Int(geometry.size.width - 2 * margin), height: Int(geometry.size.height - 2 * margin))
             let pad = Size(width: Int(padSize.width), height: Int(padSize.height))
-            if overText,
-                movementPadShown(
+            let fitting = PadPlace.fits(area: area, pad: pad)
+            let shown =
+                overText && fitting
+                && movementPadShown(
                     game: game, enabled: padOn, width: geometry.size.width, compactHeight: verticalSizeClass == .compact
                 )
-            {
-                let at = place.offset(area: area, pad: pad)
-                GameMovementPad(game: game) { moveButton(area: area, pad: pad) }
-                    .environment(\.layoutDirection, direction)
-                    .padding(4)
-                    .background(
-                        .regularMaterial.opacity(touched || voiceOver ? 1 : restOpacity), in: .rect(cornerRadius: 12)
-                    )
-                    .onGeometryChange(for: CGSize.self) {
-                        $0.size
-                    } action: {
-                        padSize = $0
-                    }
-                    .simultaneousGesture(
-                        DragGesture(minimumDistance: 0).onChanged { _ in touched = true }.onEnded { _ in touched = false
+            let at = (dragged ?? place).offset(area: area, pad: pad)
+            ZStack(alignment: .topLeading) {
+                Color.clear.allowsHitTesting(false)
+                if shown {
+                    GameMovementPad(game: game) { moveButton(area: area, pad: pad) }
+                        .environment(\.layoutDirection, direction)
+                        .padding(4)
+                        .background(
+                            .regularMaterial.opacity(touched || voiceOver ? 1 : restOpacity),
+                            in: .rect(cornerRadius: 12)
+                        )
+                        .onGeometryChange(for: CGSize.self) {
+                            $0.size
+                        } action: {
+                            padSize = $0
                         }
-                    )
-                    .offset(x: margin + at.x, y: margin + at.y)
+                        .simultaneousGesture(
+                            DragGesture(minimumDistance: 0).updating($touched) { _, held, _ in held = true }
+                        )
+                        .offset(x: margin + at.x, y: margin + at.y)
+                }
             }
+            .onChange(of: fitting, initial: true) { fits = fitting }
+            .onChange(
+                of: shown ? PxRect(margin + at.x, margin + at.y, padSize.width, padSize.height) : nil, initial: true
+            ) { _, rect in placed = rect }
         }
         // The place is measured from the screen's left, as its side is, in a language written from the right too: an
         // offset in that language's layout would mirror it
@@ -189,16 +204,14 @@ struct MovementPadOverText: View {
             }
         }
         .highPriorityGesture(
-            // In the window's space, which a language written from the right does not mirror as it does the button's
+            // In the window's space, which a language written from the right does not mirror as it does the button's.
+            // Stored once, as it ends: read back through the side before then, a place past the middle would mirror
             DragGesture(minimumDistance: 4, coordinateSpace: .global)
-                .onChanged { drag in
-                    let start = dragStart ?? place
-                    dragStart = start
-                    save(start.dragged(dx: drag.translation.width, dy: drag.translation.height, area: area, pad: pad))
+                .updating($dragged) { drag, held, _ in
+                    held = place.dragged(dx: drag.translation.width, dy: drag.translation.height, area: area, pad: pad)
                 }
-                .onEnded { _ in
-                    dragStart = nil
-                    if let crossed = place.side { side = crossed == .left ? "LEFT" : "RIGHT" }
+                .onEnded { drag in
+                    put(place.dragged(dx: drag.translation.width, dy: drag.translation.height, area: area, pad: pad))
                 }
         )
         .accessibilityActions {
@@ -213,16 +226,16 @@ struct MovementPadOverText: View {
     }
 
     private func moveTo(_ moved: PadPlace) {
-        save(moved)
-        if let crossed = moved.side { side = crossed == .left ? "LEFT" : "RIGHT" }
+        put(moved)
         AccessibilityNotification.Announcement(
             String(localized: .movementPadPlace(Int((moved.x * 100).rounded()), Int((moved.y * 100).rounded())))
         ).post()
     }
 
-    private func save(_ place: PadPlace) {
+    private func put(_ place: PadPlace) {
         storedX = place.x
         storedY = place.y
+        side = place.side(or: padSide) == .left ? "LEFT" : "RIGHT"
     }
 
     private func moveName(_ move: PadMove) -> LocalizedStringResource {
