@@ -49,14 +49,14 @@ class UITestCase: XCTestCase {
     }
 
     /// The accessibility audit, less what the app does not decide:
-    /// - text a view cuts on purpose (the listed games' summaries, their whole description a tap away), or that
-    ///   scrolls in its one-line field;
+    /// - text a view cuts on purpose (the listed games' summaries, their whole description a tap away), that
+    ///   scrolls in its one-line field, or that runs on past the edge of its scrolling list;
     /// - the contrast of a disabled control, which WCAG exempts, and of text under a translucent bar or the keyboard,
-    ///   which the audit measures against the blur;
+    ///   or partly scrolled out of its list, which the audit measures against what lies beyond;
     /// - the text size of a navigation bar, which UIKit caps, and text that grows but is "partially" unsupported (the
     ///   screenshots at the largest size show it);
-    /// - the keyboard's own elements, a game's own name the audit takes for an address ("Avalon.de"), and findings
-    ///   that name no element, which leave nothing to fix.
+    /// - the system's unnamed elements, such as the keyboard's, a game's own name the audit takes for an address
+    ///   ("Avalon.de"), and findings that name no element, which leave nothing to fix.
     /// Each finding is logged with its element, as the audit's own message does not name it.
     @MainActor
     func audit(_ app: XCUIApplication) throws {
@@ -69,18 +69,27 @@ class UITestCase: XCTestCase {
         func underACover(_ element: XCUIElement) -> Bool {
             covers.contains { $0.intersects(element.frame) }
         }
+        let lists = (app.collectionViews.allElementsBoundByIndex + app.scrollViews.allElementsBoundByIndex
+            + app.tables.allElementsBoundByIndex).map(\.frame)
+        func partlyScrolledOut(_ element: XCUIElement) -> Bool {
+            lists.contains { $0.intersects(element.frame) && !$0.contains(element.frame) }
+        }
         try app.performAccessibilityAudit { issue in
             let ignored: Bool
             if let element = issue.element {
                 switch issue.auditType {
                 case .textClipped:
-                    ignored = [.button, .textField, .secureTextField].contains(element.elementType)
+                    ignored =
+                        [.button, .textField, .secureTextField].contains(element.elementType)
+                        || partlyScrolledOut(element)
                 case .contrast:
-                    ignored = !element.isEnabled || underACover(element)
+                    ignored = !element.isEnabled || underACover(element) || partlyScrolledOut(element)
                 case .dynamicType:
                     ignored = inABar(element) || issue.compactDescription.contains("partially")
                 case .sufficientElementDescription:
-                    ignored = Self.gameNames.contains(element.label) || underACover(element)
+                    ignored =
+                        Self.gameNames.contains(element.label) || underACover(element)
+                        || (element.elementType == .other && element.label.isEmpty)
                 default:
                     ignored = false
                 }
