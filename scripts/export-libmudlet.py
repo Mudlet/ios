@@ -161,8 +161,10 @@ def export(build, qt, out, host):
             # Qt's bundled libraries, plugins and plugin initialisers come with the Qt6:: targets of the app's link
             continue
         if path.endswith(".tbd"):
-            # A library of the SDK, which the app's link finds in its own SDK
-            name = os.path.basename(path)[: -len(".tbd")]
+            # A library of the SDK, which the app's link finds in its own SDK, by the name the link line gives, as -l
+            # takes it: libz.tbd links to libz.1.tbd and libm.tbd to libSystem.B.tbd, and the app's Package.swift names
+            # them "z" and "m", as scripts/check-package-links.py checks
+            name = re.sub(r"(\.\d+)+$", "", os.path.basename(given)[: -len(".tbd")])
             items.append("-l" + (name[3:] if name.startswith("lib") else name))
             continue
         in_build = any(p.startswith(build + os.sep) for p in (path, os.path.realpath(os.path.dirname(given))))

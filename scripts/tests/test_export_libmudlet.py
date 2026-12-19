@@ -90,6 +90,34 @@ class ExportLibmudlet(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertIn("Qt6::Network", cmake)
 
+    def test_an_sdk_library_is_linked_by_its_name_without_a_version(self):
+        # The SDK's libz.tbd links to libz.1.tbd: the app's Package.swift and link.json name it "z", as -lz finds it
+        sdk = os.path.join(self.system, "usr", "lib")
+        touch(os.path.join(sdk, "libz.1.tbd"))
+        os.symlink("libz.1.tbd", os.path.join(sdk, "libz.tbd"))
+        touch(os.path.join(sdk, "libiconv.2.tbd"))
+        self.reply(["src/libmudlet_headless.a", os.path.join(sdk, "libz.tbd"), os.path.join(sdk, "libiconv.2.tbd"),
+                    os.path.join(self.qt, "lib", "libQt6Core.so.6")])
+        result, cmake = self.export(self.build, host=False)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertRegex(cmake, r"(?<![\w.])-lz(?![\w.])")
+        self.assertRegex(cmake, r"(?<![\w.])-liconv(?![\w.])")
+        self.assertNotIn("-lz.1", cmake)
+        self.assertNotIn("-liconv.2", cmake)
+
+    def test_an_sdk_library_is_linked_by_the_name_the_link_line_gives(self):
+        # The SDK's libm.tbd links to libSystem.tbd, then libSystem.B.tbd: -lSystem.B is a library Package.swift lacks
+        sdk = os.path.join(self.system, "usr", "lib")
+        touch(os.path.join(sdk, "libSystem.B.tbd"))
+        os.symlink("libSystem.B.tbd", os.path.join(sdk, "libSystem.tbd"))
+        os.symlink("libSystem.tbd", os.path.join(sdk, "libm.tbd"))
+        self.reply(["src/libmudlet_headless.a", os.path.join(sdk, "libm.tbd"),
+                    os.path.join(self.qt, "lib", "libQt6Core.so.6")])
+        result, cmake = self.export(self.build, host=False)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertRegex(cmake, r"(?<![\w.])-lm(?![\w.])")
+        self.assertNotIn("System", cmake)
+
     def test_a_link_in_the_build_to_a_system_library_is_refused(self):
         # It would pass for the system's by where it leads, then be recorded where it is, in the build tree
         system = os.path.join(self.system, "libfoo.so.1")
