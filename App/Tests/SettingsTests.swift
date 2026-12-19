@@ -1,4 +1,5 @@
 import MudletCore
+import MudletCoreTesting
 import Testing
 
 @testable import Mudlet
@@ -92,5 +93,24 @@ import Testing
         #expect(navigation.selection(default: nil) == first, "the page on top, chosen when widened")
         navigation.select(nil)
         #expect(navigation.path.isEmpty)
+    }
+
+    @Test func theScreenReaderQuestionIsAskedOnceAndOnlyWithVoiceOver() {
+        let app = AppSettings(store: MemorySettingsStore())
+        #expect(!ScreenReaderOffer.shows(voiceOver: false, settings: app))
+        #expect(ScreenReaderOffer.shows(voiceOver: true, settings: app))
+        ScreenReaderOffer.answer(false, settings: app, open: [])
+        #expect(!ScreenReaderOffer.shows(voiceOver: true, settings: app))
+        #expect(!app[AppSetting.advertiseScreenReader])
+    }
+
+    @Test func tellingGamesIsTheSettingForTheGamesToComeAndEachOpenNow() {
+        let app = AppSettings(store: MemorySettingsStore())
+        let engine = FakeEngine()
+        let open = ProfileSettings(name: "Fake", engine: engine, app: app)
+        ScreenReaderOffer.answer(true, settings: app, open: [open])
+        #expect(app[AppSetting.advertiseScreenReader])
+        #expect(engine.configValues[AppSetting.advertiseScreenReader.key] == .bool(true))
+        #expect(app[AppSetting.screenReaderOffered])
     }
 }

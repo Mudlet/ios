@@ -997,6 +997,10 @@ only as long as the app runs, and every game is the fake one.
   keyboard the arrows walk the games and Show hidden games once Tab is in the list, and Return opens the one focused;
   when the focused game's row goes (hidden, deleted, or a listed game saved as the player's), Tab puts the focus back in
   the list.
+- The first run with VoiceOver on asks over the profile list, once, whether to tell games a screen reader is in use
+  (`ScreenReaderOffer`), as Android's `OfferScreenReaderSetting`: the answer is `advertiseScreenReader` for the games to
+  come and each open now (`setForEveryGame`), and an answer or putting it away sets `screenReaderOffered`. The profile
+  list is the first screen in every width, so it asks there rather than over the whole app.
 - The editor (`ProfileEditor.swift`, a sheet) asks for what connecting needs: a new game's name, which cannot change
   later as the engine keeps the name a profile was created with, the address, port and TLS, then the character and
   password it logs in with and Reconnect automatically. The name is checked as the engine checks it

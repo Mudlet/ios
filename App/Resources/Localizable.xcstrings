@@ -10345,6 +10345,54 @@
         }
       }
     },
+    "screenReaderOfferNo" : {
+      "comment" : "The answer to the first run's screen reader question that leaves games untold that a screen reader is in use",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Don't tell"
+          }
+        }
+      }
+    },
+    "screenReaderOfferText" : {
+      "comment" : "The text of the question the app asks once, on its first run with VoiceOver on, about telling games a screen reader is in use (the MTTS protocol)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Games that ask are told, and some then send text laid out for screen readers. You can change this in the settings."
+          }
+        }
+      }
+    },
+    "screenReaderOfferTitle" : {
+      "comment" : "The title of the question the app asks once, on its first run with VoiceOver on, about the setting that tells games a screen reader is in use",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tell games you use a screen reader?"
+          }
+        }
+      }
+    },
+    "screenReaderOfferYes" : {
+      "comment" : "The answer to the first run's screen reader question that turns on telling games a screen reader is in use",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tell games"
+          }
+        }
+      }
+    },
     "scriptFileCancel" : {
       "comment" : "Button of the prompt a game's script asks for a file with, which gives the script no file",
       "extractionState" : "manual",
