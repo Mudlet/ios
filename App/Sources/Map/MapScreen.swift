@@ -51,25 +51,9 @@ struct MapScreen: View {
                 }
             }
         }
-        .onChange(of: model.rooms.search) { _, search in
-            guard let search else { return }
-            AccessibilityNotification.Announcement(String(localized: RoomResults.heading(for: search))).post()
-        }
-        // As its reason changes, not at each request refused for it, which held keys and drags send many of
-        .onChange(of: model.refusal) { _, refusal in
-            guard let refusal else { return }
-            var spoken = AttributedString(String(localized: .mapRefused(refusal)))
-            spoken.accessibilitySpeechAnnouncementPriority = .high
-            AccessibilityNotification.Announcement(spoken).post()
-        }
         // An exit waiting for its room is the edited map's: a tap on the map viewed only shows a room
         .onChange(of: model.frame?.viewOnly) { _, viewOnly in
             if viewOnly != false { model.rooms.pickExitRoom(nil) }
-        }
-        .onChange(of: model.rooms.room?.id) { _, _ in
-            guard let room = model.rooms.room else { return }
-            let name = room.name.isEmpty ? String(localized: .roomUnnamed(room.id)) : room.name
-            AccessibilityNotification.Announcement(name).post()
         }
         .modifier(MapTransferAnnouncements(model: model))
     }
@@ -169,7 +153,7 @@ private struct MapSearchBar: View {
 }
 
 /// What the room search found, best first: each room a button that centres the map on it and shows it
-private struct RoomResults: View {
+struct RoomResults: View {
     let model: AppMapModel
     let search: MapRooms.Search
     // Grows with the text, so that as many rooms show at the largest sizes
@@ -403,5 +387,31 @@ struct MapInfoBox: View {
         return Color(
             red: Double(rgb >> 16 & 0xFF) / 255, green: Double(rgb >> 8 & 0xFF) / 255, blue: Double(rgb & 0xFF) / 255,
             opacity: alpha)
+    }
+}
+
+/// What VoiceOver hears of a map as it changes, wherever the map is shown: why the engine refused a request, the room
+/// picked, and what a search found
+struct MapAnnouncements: ViewModifier {
+    let model: AppMapModel
+
+    func body(content: Content) -> some View {
+        content
+            .onChange(of: model.rooms.search) { _, search in
+                guard let search else { return }
+                AccessibilityNotification.Announcement(String(localized: RoomResults.heading(for: search))).post()
+            }
+            // As its reason changes, not at each request refused for it, which held keys and drags send many of
+            .onChange(of: model.refusal) { _, refusal in
+                guard let refusal else { return }
+                var spoken = AttributedString(String(localized: .mapRefused(refusal)))
+                spoken.accessibilitySpeechAnnouncementPriority = .high
+                AccessibilityNotification.Announcement(spoken).post()
+            }
+            .onChange(of: model.rooms.room?.id) { _, _ in
+                guard let room = model.rooms.room else { return }
+                let name = room.name.isEmpty ? String(localized: .roomUnnamed(room.id)) : room.name
+                AccessibilityNotification.Announcement(name).post()
+            }
     }
 }

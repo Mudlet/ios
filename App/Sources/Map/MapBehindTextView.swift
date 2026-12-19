@@ -97,6 +97,11 @@ struct MapCornerView: View {
             }
         }
         .accessibilityElement(children: .contain)
+        .modifier(MapAnnouncements(model: model))
+        .onChange(of: controls) { _, shown in
+            // VoiceOver moves on to what the panel shows, as a sighted player's eye does
+            if shown { AccessibilityNotification.LayoutChanged().post() }
+        }
     }
 
     private var mapButton: some View {
@@ -150,6 +155,7 @@ struct MapCornerView: View {
             .background(.regularMaterial, in: Circle())
             .frame(width: 44, height: 44)
             .contentShape(Rectangle())
+            .contentShape(.hoverEffect, Circle())
         }
         .buttonStyle(.plain)
     }
@@ -157,18 +163,10 @@ struct MapCornerView: View {
     private var panel: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 8) {
-                HStack {
-                    if let frame = model.frame {
-                        let centre = MapPoint(Double(frame.size.width) / 2, Double(frame.size.height) / 2)
-                        iconButton(.mapZoomOut, "minus.magnifyingglass") { model.zoom(in: false, centre: centre) }
-                        iconButton(.mapZoomIn, "plus.magnifyingglass") { model.zoom(in: true, centre: centre) }
-                    }
-                    if model.mover.view != nil, !model.mover.following {
-                        iconButton(.mapFollow, "location.fill") {
-                            model.run { () throws(EngineRefusal) in try model.mover.followPlayer() }
-                        }
-                    }
-                    iconButton(.appMapCornerHide, "eye.slash", perform: onHide)
+                // The panel's width is the corner's, which four buttons outgrow at the accessibility sizes
+                ViewThatFits(in: .horizontal) {
+                    HStack { panelButtons }
+                    VStack(alignment: .leading) { panelButtons }
                 }
                 if let view = model.mover.view {
                     MapPlaceBar(model: model, view: view)
@@ -177,6 +175,32 @@ struct MapCornerView: View {
             .padding(4)
         }
         .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 12))
+        .accessibilityAction(.escape) { controls = false }
+        .background {
+            // Escape closes it, as it does a popover: a button no one sees, for its key command alone
+            Button {
+                controls = false
+            } label: {
+                Text(.mapControlsHide)
+            }
+            .keyboardShortcut(.cancelAction)
+            .opacity(0)
+            .accessibilityHidden(true)
+        }
+    }
+
+    @ViewBuilder private var panelButtons: some View {
+        if let frame = model.frame {
+            let centre = MapPoint(Double(frame.size.width) / 2, Double(frame.size.height) / 2)
+            iconButton(.mapZoomOut, "minus.magnifyingglass") { model.zoom(in: false, centre: centre) }
+            iconButton(.mapZoomIn, "plus.magnifyingglass") { model.zoom(in: true, centre: centre) }
+        }
+        if model.mover.view != nil, !model.mover.following {
+            iconButton(.mapFollow, "location.fill") {
+                model.run { () throws(EngineRefusal) in try model.mover.followPlayer() }
+            }
+        }
+        iconButton(.appMapCornerHide, "eye.slash", perform: onHide)
     }
 
     private func iconButton(_ label: LocalizedStringResource, _ symbol: String, perform: @escaping () -> Void)

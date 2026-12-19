@@ -1,0 +1,198 @@
+import MudletCore
+import SwiftUI
+
+/// The app's map where the game screen shows it round the main console (MapLayers): beside the console on the trailing
+/// side on a wide screen, in front of it in its place, or else faint behind its text or small in its corner, never both.
+/// The map in front swaps with the console, which stays laid out under it, drawn faintly over the map's background
+/// colour (TextBehindMapStyle) with the setting behindText, and hidden from touches, VoiceOver and the eye otherwise.
+/// Escape, VoiceOver's escape and the title bar's MapToggleButton send it back. While neither the map in front nor
+/// the map beside asks for the map at its own size, this asks for it at the console's, drawn or not, so the corner has
+/// its frame and the swap has the last one to show at once. It spans the game screen's width, which decides whether the
+/// map fits beside the text; it says so to MapToggleButton through MapFitsBeside.
+///
+/// The console draws its text over a clear background: this paints the console's background (0xRRGGBB, as foreground)
+/// under it, so the map behind the text is between the two. windows are the rects drawn over the console, in its
+/// points, that the map in the corner keeps clear of, in the coordinates the game screen places them in, so a
+/// right-to-left layout mirrors both alike. hideCorner turns the setting inCorner off, from the corner's button.
+struct GameMapLayers<Console: View>: View {
+    let model: AppMapModel
+    let foreground: Int
+    let background: Int
+    let behindText: Bool
+    let inCorner: Bool
+    let besideText: Bool
+    let scriptMapper: Bool
+    @Binding var placement: MapPlacement
+    let windows: [CGRect]
+    let hideCorner: () -> Void
+    let console: Console
+
+    @Environment(\.displayScale) private var displayScale
+    @State private var textShown: Float = 0
+
+    init(
+        model: AppMapModel, foreground: Int, background: Int, behindText: Bool, inCorner: Bool, besideText: Bool,
+        scriptMapper: Bool, placement: Binding<MapPlacement>, windows: [CGRect] = [],
+        hideCorner: @escaping () -> Void, @ViewBuilder console: () -> Console
+    ) {
+        self.model = model
+        self.foreground = foreground
+        self.background = background
+        self.behindText = behindText
+        self.inCorner = inCorner
+        self.besideText = besideText
+        self.scriptMapper = scriptMapper
+        _placement = placement
+        self.windows = windows
+        self.hideCorner = hideCorner
+        self.console = console()
+    }
+
+    var body: some View {
+        GeometryReader { geometry in
+            let layers = MapLayers(
+                width: Double(geometry.size.width), behindText: behindText, inCorner: inCorner,
+                besideText: besideText, scriptMapper: scriptMapper, placement: placement)
+            HStack(spacing: 0) {
+                consoleArea(layers)
+                if layers.place == .beside {
+                    Divider()
+                    MapScreen(model: model)
+                        .frame(width: CGFloat(layers.besideWidth))
+                        .background(Color.black)
+                        .accessibilityElement(children: .contain)
+                }
+            }
+            .onChange(of: layers.cutOut, initial: true) { _, cut in model.textBehind = cut }
+            .preference(key: MapFitsBeside.self, value: layers.fits)
+        }
+    }
+
+    private func consoleArea(_ layers: MapLayers) -> some View {
+        let style = TextBehindMapStyle(model: model, foreground: foreground, background: background)
+        let inFront = layers.place == .inFront
+        return GeometryReader { geometry in
+            let area = PxRect(0, 0, Double(geometry.size.width), Double(geometry.size.height))
+            ZStack(alignment: .topLeading) {
+                (layers.textBehind ? style.under : Self.color(background))
+                    .accessibilityHidden(true)
+                if layers.mapBehind {
+                    MapBehindTextView(model: model, foreground: foreground, background: background)
+                }
+                console
+                    .opacity(inFront ? (layers.textBehind ? Double(min(textShown, style.alpha)) : 0) : 1)
+                    .allowsHitTesting(!inFront)
+                    .accessibilityHidden(inFront)
+                if layers.corner, hasRooms,
+                    let corner = MapCorner.ofAppMap(area: area, others: windows.map(Self.rect), scale: 1)
+                {
+                    MapCornerView(
+                        model: model, corner: corner, console: area,
+                        onOpen: { placement = placement.toggled(fits: layers.fits) }, onHide: hideCorner)
+                }
+                if inFront {
+                    inFrontMap(layers)
+                }
+            }
+            .clipped()
+            .onChange(
+                of: AskKey(size: geometry.size, scale: displayScale, asks: layers.asksAtConsole), initial: true
+            ) { _, key in
+                if key.asks { model.ask(size: key.size, scale: key.scale) }
+            }
+        }
+        .onChange(of: style.alpha, initial: true) { old, new in
+            // Fainter at once, as easing down would leave the map's rooms too faint over the new frame for a moment
+            if new < textShown || old == new {
+                textShown = new
+            } else {
+                withAnimation(.easeInOut(duration: 0.3)) { textShown = new }
+            }
+        }
+    }
+
+    private func inFrontMap(_ layers: MapLayers) -> some View {
+        MapScreen(model: model, takesFocus: true)
+            // The console under it is hidden from VoiceOver, so it starts again on the map
+            .onAppear { AccessibilityNotification.ScreenChanged().post() }
+            .background {
+                if !layers.textBehind { Color.black }
+            }
+            .accessibilityElement(children: .contain)
+            .accessibilityAction(.escape) { sendBack(layers) }
+            .overlay {
+                // Escape, as Back on Android: a button no one sees, for its key command alone
+                Button {
+                    sendBack(layers)
+                } label: {
+                    Text(.appMapSendBack)
+                }
+                .keyboardShortcut(.cancelAction)
+                // An exit waiting for its room has Escape for its own Cancel (ExitLinkBanner)
+                .disabled(model.rooms.linking != nil)
+                .frame(width: 0, height: 0)
+                .opacity(0)
+                .accessibilityHidden(true)
+            }
+    }
+
+    private func sendBack(_ layers: MapLayers) {
+        if layers.place == .inFront { placement = placement.toggled(fits: layers.fits) }
+    }
+
+    // The empty frame of a profile with no rooms shows no corner
+    private var hasRooms: Bool {
+        guard let view = model.mover.view else { return false }
+        return !view.rooms.isEmpty
+    }
+
+    private static func rect(_ rect: CGRect) -> PxRect {
+        PxRect(Double(rect.minX), Double(rect.minY), Double(rect.width), Double(rect.height))
+    }
+
+    private static func color(_ rgb: Int) -> Color {
+        Color(red: Double(rgb >> 16 & 0xFF) / 255, green: Double(rgb >> 8 & 0xFF) / 255, blue: Double(rgb & 0xFF) / 255)
+    }
+}
+
+/// The console's size and the screen's scale the engine is asked for the map at, while asks
+private struct AskKey: Equatable {
+    let size: CGSize
+    let scale: CGFloat
+    let asks: Bool
+}
+
+/// Whether the map fits beside the text on the game screen (MapLayers.fits), from GameMapLayers to the title bar's
+/// MapToggleButton, which the game screen reads it for with onPreferenceChange
+struct MapFitsBeside: PreferenceKey {
+    static let defaultValue = false
+
+    static func reduce(value: inout Bool, nextValue: () -> Bool) {
+        value = nextValue()
+    }
+}
+
+/// The title bar's map button: brings the map to the front, or beside the text where it fits there (fits, from
+/// MapFitsBeside), and puts it away again (MapPlacement.toggled). Read as "Map", selected while the map is out.
+struct MapToggleButton: View {
+    @Binding var placement: MapPlacement
+    let fits: Bool
+
+    var body: some View {
+        let open = placement.place(fits: fits) != .none
+        Button {
+            placement = placement.toggled(fits: fits)
+        } label: {
+            Label {
+                Text(.appMapShow)
+            } icon: {
+                Image(systemName: open ? "map.fill" : "map")
+            }
+            .labelStyle(.iconOnly)
+            .frame(minWidth: 44, minHeight: 44)
+        }
+        .accessibilityAddTraits(open ? .isSelected : [])
+        .help(Text(.appMapShow))
+        // No key of its own: desktop's Command-M is iPadOS's Minimize, and Alt+M types "µ"; the game menu has the map
+    }
+}

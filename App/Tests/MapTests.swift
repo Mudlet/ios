@@ -165,4 +165,8 @@ struct MapTests {
         #expect(model.ground != nil)
         #expect(model.shownImage != nil)
     }
+
+    @Test func theMapButtonIsReadAsMap() {
+        #expect(String(localized: .appMapShow) == "Map")
+    }
 }

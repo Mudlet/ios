@@ -601,6 +601,30 @@
         }
       }
     },
+    "appMapSendBack" : {
+      "comment" : "What the Escape key does while the map is in front of the game's text: sends it back, showing the text",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Back to the text"
+          }
+        }
+      }
+    },
+    "appMapShow" : {
+      "comment" : "The title bar's button that brings the map to the front, or beside the game's text, and puts it away again; also its tip",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Map"
+          }
+        }
+      }
+    },
     "barsBar" : {
       "comment" : "VoiceOver's name of a script's button bar, a group of buttons beside the game; the bar's name",
       "extractionState" : "manual",
