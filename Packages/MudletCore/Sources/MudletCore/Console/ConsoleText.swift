@@ -128,7 +128,9 @@ public enum ConsoleText {
     public static func spans(_ runs: [ColorRun], length: Int, colors: ConsoleColors = ConsoleColors(), blinkMs: Int64? = nil) -> [ConsoleSpan] {
         runs.compactMap { run in
             let start = max(0, min(run.start, length))
-            let end = min(run.start + run.length, length)
+            // Saturating, as the engine's start and length could sum past Int, which traps
+            let (sum, overflow) = run.start.addingReportingOverflow(run.length)
+            let end = overflow ? (run.length > 0 ? length : 0) : min(sum, length)
             guard start < end else { return nil }
             let attributes = run.attributes
             var fg = runColor(run.fg) ?? colors.foreground

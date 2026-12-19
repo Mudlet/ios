@@ -90,4 +90,10 @@ struct ConsoleTextTests {
             #expect(ConsoleColors.of(bad) == ConsoleColors(), "\(String(describing: bad))")
         }
     }
+
+    @Test func aRunPastTheEndOfEveryIntEndsWithTheLine() {
+        // A run's start and length come from the engine: their sum overflowing would trap in Swift
+        let spans = ConsoleText.spans([ColorRun(start: 1, length: Int.max, fg: 2)], length: 5)
+        #expect(spans.map { [$0.start, $0.end] } == [[1, 5]])
+    }
 }

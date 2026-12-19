@@ -43,7 +43,10 @@ public struct ConsoleZoom: Sendable, Hashable {
 
     /// A size the engine reports, from ScriptWindowInfo.fontSize: whole points, or 0 for none (a font sized in pixels)
     public static func points(_ fontSize: Double) -> Int {
-        fontSize > 0 ? Int(fontSize.rounded()) : 0
+        guard fontSize > 0 else { return 0 }
+        // Saturating, as Kotlin's roundToInt(): Int() traps on what Int cannot hold, infinity among it
+        let rounded = fontSize.rounded()
+        return rounded < 0x1p63 ? Int(rounded) : Int.max
     }
 
     /// The Lua that gives the console name the size size, as a script would with setFontSize(), which raises
