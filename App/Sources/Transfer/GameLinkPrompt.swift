@@ -94,7 +94,10 @@ final class TransferWindow {
                     guard let self, check == checks, transfers.presenting, !window.isHidden,
                         window.rootViewController?.presentedViewController == nil
                     else { return }
-                    if retry { transfers.hold(Set(Held.allCases)) }
+                    if retry {
+                        Self.log.notice("The transfers' window had nothing up; presenting it again")
+                        transfers.hold(Set(Held.allCases))
+                    }
                 }
                 guard let self else { return }
                 Self.log.error("The transfers' window had nothing up; dropped what it held")

@@ -255,9 +255,9 @@ import Testing
     // An earlier hold's end would present again what a later one holds back, while what it replaces still goes
     @Test func aLaterHoldOutlastsAnEarlier() async throws {
         transfers.hold([.alert, .importSheet])
-        try await Task.sleep(for: .milliseconds(300))
+        try await Task.sleep(for: .milliseconds(200))
         transfers.hold([.alert])
-        try await Task.sleep(for: .milliseconds(300))
+        try await settled { !self.transfers.holding.contains(.importSheet) }
         #expect(transfers.holding == [.alert])
         try await settled { self.transfers.holding.isEmpty }
     }
@@ -314,6 +314,17 @@ import Testing
         // Once the editor it showed over closes, the screen under that presents it
         transfers.hostGone(editor)
         #expect(transfers.linkDraftHost == list)
+    }
+
+    // A hold would close the editor already up, and with it what the player typed
+    @Test func aLinkOverANewGamesEditorAndAnAlertKeepsTheEditorUp() throws {
+        transfers.opened(try #require(URL(string: "telnet://elsewhere.example:4000")), games: [])
+        transfers.opened(try #require(URL(string: "telnet://")), games: [])
+        transfers.opened(try #require(URL(string: "telnet://other.example:23")), games: [])
+
+        #expect(transfers.alert == nil)
+        #expect(transfers.holding.isEmpty)
+        #expect(transfers.linkDraft?.profile.host == "other.example")
     }
 
     @Test func aLinkMudletCannotReadSaysSo() throws {

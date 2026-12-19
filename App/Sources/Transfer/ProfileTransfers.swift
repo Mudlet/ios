@@ -147,8 +147,13 @@ final class ProfileTransfers {
             let draft =
                 profile
                 ?? Profile(name: "", host: link.host, port: link.port, tls: link.tls, login: link.login)
-            if linkDraft == nil { linkDraftHost = hosts.last }
-            replaceAlert(with: .linkDraft)
+            if linkDraft == nil {
+                linkDraftHost = hosts.last
+                replaceAlert(with: .linkDraft)
+            } else {
+                // Over the editor already up, which a hold would close
+                alert = nil
+            }
             linkDraft = LinkDraft(profile: draft)
         }
     }
