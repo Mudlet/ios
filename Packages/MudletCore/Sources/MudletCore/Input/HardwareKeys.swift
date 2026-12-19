@@ -146,6 +146,25 @@ public enum HardwareKeys {
         }
     }
 
+    /// A key that moves the console's caret
+    public enum CaretStep: Sendable {
+        case up, down, pageUp, pageDown, home, end
+    }
+
+    /// The line the console's caret moves to with `step` from `from`, of the lines 0 to `last`, before `caretStop` passes
+    /// over those not drawn: a line for an arrow, `page` lines for Page Up and Page Down, and the first or the last for
+    /// Control with Home or End, as on Android, or Command with an arrow, as on a Mac. Nil for a key it leaves alone.
+    public static func caretTarget(_ step: CaretStep, held: Held, from: Int, page: Int, last: Int) -> Int? {
+        switch step {
+        case .up: held.contains(.command) ? 0 : from - 1
+        case .down: held.contains(.command) ? last : from + 1
+        case .pageUp: from - max(page, 1)
+        case .pageDown: from + max(page, 1)
+        case .home: held.contains(.control) ? 0 : nil
+        case .end: held.contains(.control) ? last : nil
+        }
+    }
+
     /// The line the console's caret goes to from `from` towards `to`, of the lines 0 to `last`, passing over those
     /// `hidden` says are not drawn, which no focus reaches: the first drawn one at or past `to`, else the nearest drawn
     /// one between, else `from`

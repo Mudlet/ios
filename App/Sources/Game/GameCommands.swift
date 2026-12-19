@@ -115,7 +115,10 @@ struct GameCommands: Commands {
                 } label: {
                     Text(.gameNext(next))
                 }
-                .keyboardShortcut(.tab, modifiers: .control)
+                // Not while it is the game's caret key, which the game screen takes first (`BoundKeys`)
+                .keyboardShortcut(
+                    shown.game.settings.value(AppSetting.caretKey) == .ctrlTab
+                        ? nil : KeyboardShortcut(.tab, modifiers: .control))
             }
             if let previous = sides.previous {
                 Button {

@@ -1285,6 +1285,12 @@ its `IFrontend`, and keeps the passwords the engine does not (`PasswordStore`, i
   controller of its own for that, as a key command is matched before a focused text field types the key only from a
   responder above the field. A key a main window shortcut takes (⌘R, ⌘D) stays the shortcut's, and a binding on
   Control+R takes it from the history, as Android's bindings come before its Control keys.
+- The game's caret key (`AppSetting.caretKey`: Tab, Control+Tab or F6) is a key command of its own on that controller,
+  before the bindings, as desktop's beats a binding on it, and before Tab's completion and the Game menu's Control+Tab.
+  It moves the keyboard's focus from the input line to the main console (`ConsoleView`'s caret) and back. There a frame
+  marks one line, which VoiceOver's focus follows, and the arrows, Page Up and Page Down, Control with Home or End, and
+  Command with an arrow move it (`HardwareKeys.caretTarget`); a key that types goes back to the input line and is
+  typed there (`InputLine.Request.typed`), as Android's `Console.kt` does; a binding on such a key runs instead.
 - The main console (`App/Sources/Console`, Android's `Console.kt` and `ConsoleLine.kt`) draws each line's runs in
   their colours and styles (`ConsoleRendering`, from `ConsoleText.spans`, a span that ends inside a character taking it
   whole) on the console's background colour (`ConsoleColors.of` status `consoleColors`), as Android's `AnsiText`; the

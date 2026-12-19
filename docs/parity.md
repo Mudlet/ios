@@ -49,7 +49,7 @@ logic is merged and the screen is in a pull request, the line says both.
 | Feature | Android | iOS |
 |---|---|---|
 | Game sheet: the open games, switch, close, open another | `ui/game/GameSheet.kt`, `GameTitle.kt` | logic merged (`Core/Profiles/OpenGames.swift`); sheet merged (`App/Sources/Games/GameSwitcherSheet.swift`), shown from the title and Games… (#134) |
-| Switch games by a swipe of the name, or Ctrl+Tab | `ui/game/GameSwipe.kt`, `KeyboardShortcuts.kt` | logic merged (`Core/Input/GameSwipe`, `GameShortcuts`); a tap, the swipe and VoiceOver's actions merged (`App/Sources/Games/GameSwitcherTitle.swift`, #87, #134); Ctrl+Tab and ⌘1–9 merged (`App/Sources/Game/GameCommands.swift`, #134); the caret key beside them missing |
+| Switch games by a swipe of the name, or Ctrl+Tab | `ui/game/GameSwipe.kt`, `KeyboardShortcuts.kt` | logic merged (`Core/Input/GameSwipe`, `GameShortcuts`); a tap, the swipe and VoiceOver's actions merged (`App/Sources/Games/GameSwitcherTitle.swift`, #87, #134); Ctrl+Tab and ⌘1–9 merged (`App/Sources/Game/GameCommands.swift`, #134); the caret key beside them PR pending |
 
 ## The game's text
 
@@ -75,9 +75,9 @@ logic is merged and the screen is in a pull request, the line says both.
 | Command suggestions with ghost text | `ui/game/CommandSuggestions.kt`, `GhostText.kt`, `:suggest` | logic merged (`Suggest/`); screen merged (`App/Sources/Input/`) |
 | Pinned commands on the quick bar | `ui/game/QuickBar.kt` | logic merged (`Suggest/PinnedCommands.swift`); bar merged (`App/Sources/Input/QuickBar.swift`) |
 | Movement pad: designs, diagonals, side, over the text | `ui/game/MovementPad.kt`, `PadPlace.kt`, `ui/PlayerExits.kt` | logic merged (`Core/Input/`: `MovementKeys`, `PadDiagonals`, `PadPlace`, `MapperDirections`, `PlayerExits`); pad merged (`App/Sources/Input/MovementPad.swift`, `GameInputArea.swift`), with the Classic, Thumb and Swipe designs, each game's diagonals and the pad over the text (`GameMovementPad.swift`, #39); the Room exits design merged (`App/Sources/Input/MovementPad.swift`, `Core/Input/PlayerExits.swift`), the Thumb pad's fold merged (#53) |
-| Hardware keyboard keys to the profile's Mudlet keys, and the caret's keys | `ui/game/HardwareKeys.kt` | logic merged (`Core/Input/HardwareKeys.swift`, `BoundKeyCommand.swift`); bound keys merged (#96); the caret's keys missing |
+| Hardware keyboard keys to the profile's Mudlet keys, and the caret's keys | `ui/game/HardwareKeys.kt` | logic merged (`Core/Input/HardwareKeys.swift`, `BoundKeyCommand.swift`); bound keys merged (#96); the caret's keys PR pending (`BoundKeys`, `ConsoleView`), but for Enter's menu of the caret's line, missing |
 | Keyboard shortcuts (Alt+E, Alt+P, Alt+M, Alt+C, Alt+R, Alt+W) | `ui/game/KeyboardShortcuts.kt` | logic merged, with desktop's macOS keys (Cmd+E, Cmd+P, Cmd+Opt+C, Cmd+R, Cmd+D), as an iPad's keyboard is a Mac's, less Cmd+M and Cmd+W, which iPadOS keeps; Cmd+F, Cmd+R, Cmd+D, Cmd+E, Ctrl+Tab and Cmd+1–9 merged in the Game menu (`App/Sources/Game/GameCommands.swift`); Ctrl+R merged (#96); Cmd+P and Cmd+Opt+C merged in the Game menu (#260); every key in `docs/keyboard-shortcuts.md` |
-| Mouse and trackpad: hover, right click, wheel | `ui/game/MouseConnected.kt` | logic merged (`Core/Input/Mouse.swift`); right click's line menu merged (#99); hover over the console's links PR #135; the wheel's rows on the main console PR #262 (`App/Sources/Console/ConsoleWheelScroll.swift`), a trackpad's scroll left as iOS's, and a script's console's wheel missing |
+| Mouse and trackpad: hover, right click, wheel | `ui/game/MouseConnected.kt` | logic merged (`Core/Input/Mouse.swift`); right click's line menu merged (#99); hover over the console's links PR #135; the wheel's rows on the main console merged (#262) (`App/Sources/Console/ConsoleWheelScroll.swift`), a trackpad's scroll left as iOS's, and a script's console's wheel missing |
 | TV remote | `ui/Television.kt` | not on iOS: no Apple TV app |
 
 ## Script windows

@@ -64,6 +64,23 @@ final class ScreensUITests: UITestCase {
             XCTWaiter().wait(for: [kept], timeout: 5), .completed, "the field holds \(field.value ?? "nothing")")
     }
 
+    // Desktop's caret key, Tab for this game: from the input line to the text, and a key that types back again
+    @MainActor
+    func testTheCaretKeyGoesToTheTextAndAKeyThatTypesBackToTheInputLine() throws {
+        let app = launch(["-uiTestScreen", "gameCaretTab"])
+        let field = app.textFields["Command"]
+        XCTAssertTrue(field.waitForExistence(timeout: 30))
+        field.tap()
+        app.typeKey(.tab, modifierFlags: [])
+        let left = XCTNSPredicateExpectation(predicate: NSPredicate(format: "hasKeyboardFocus == false"), object: field)
+        XCTAssertEqual(XCTWaiter().wait(for: [left], timeout: 5), .completed, "the caret has the keys")
+        app.typeKey("l", modifierFlags: [])
+        let back = XCTNSPredicateExpectation(
+            predicate: NSPredicate(format: "hasKeyboardFocus == true AND value == %@", "l"), object: field)
+        XCTAssertEqual(
+            XCTWaiter().wait(for: [back], timeout: 5), .completed, "the field holds \(field.value ?? "nothing")")
+    }
+
     @MainActor
     func testCommandEOpensTheScriptLibraryAndEscapeClosesIt() throws {
         let app = launch(["-uiTestScreen", "game"])

@@ -9,6 +9,11 @@ import SwiftUI
 /// The text is the "Text size" setting (`AppSetting.textSize`), scaled by Dynamic Type; a two-finger pinch changes
 /// the setting, as Android's `pinchToZoom` does. The engine is told the columns and rows that fit
 /// (`setScreenSize`, which a game that asks hears as NAWS) once they have held for a moment.
+///
+/// With `caret`, desktop Mudlet's caret mode, a hardware keyboard's focus is on one line, the last at first, which
+/// VoiceOver reads and a frame marks: Up and Down move it a line, Page Up and Page Down a screen, Control with Home or
+/// End, or Command with an arrow, to the first or the last (`HardwareKeys.caretTarget`). A key that types goes to
+/// `onCaretLeft`, for the input line, as does nil when there is no line or the focus went elsewhere, where it stays.
 struct ConsoleView: View {
     let game: GameSession
     @Binding var atBottom: Bool
@@ -19,6 +24,8 @@ struct ConsoleView: View {
     var padOverText: PxRect?
     /// What a line's menu does beyond copying and sharing
     var lineActions = ConsoleLineActions()
+    var caret = false
+    var onCaretLeft: (_ typed: String?) -> Void = { _ in }
 
     @Environment(AppEngine.self) private var appEngine
     // A hundred, so the scale keeps its fraction
@@ -29,6 +36,10 @@ struct ConsoleView: View {
     @State private var scroll = ScrollPosition()
     @State private var wheel = ConsoleWheel()
     @State private var wheelRoom: WheelRoom?
+    // The caret's line by its id; nil for the last, as lines come
+    @State private var caretAt: Int?
+    @FocusState private var caretFocused: Bool
+    @AccessibilityFocusState private var readLine: Int?
 
     private static let sidePadding: CGFloat = 16
     // How near the bottom still counts as at it, and following new text
@@ -66,6 +77,18 @@ struct ConsoleView: View {
                 wheelRoom = room
             }
             .gesture(ConsoleWheelScroll { notches, shift, control in turned(notches, shift: shift, control: control) })
+            .focusable(caret)
+            .focused($caretFocused)
+            .onKeyPress(phases: [.down, .repeat]) { press in caretKey(press, proxy) }
+            .onChange(of: caret, initial: true) { startCaret(proxy) }
+            .onChange(of: caretFocused) { wasFocused, focused in
+                guard caret, wasFocused, !focused else { return }
+                // A frame on: the focus may only be passing, as the caret's line scrolls in
+                Task {
+                    await Task.yield()
+                    if caret && !caretFocused { onCaretLeft(nil) }
+                }
+            }
             .onScrollGeometryChange(for: Bool.self) { geometry in
                 // Text that fits the view is all at the bottom, wherever the offset puts it: on a short console the
                 // offset read as scrolled back, and Jump to newest showed over text all in view
@@ -121,7 +144,8 @@ struct ConsoleView: View {
                             }
                         }
                         .buttonStyle(SeeThroughButtonStyle())
-                        .keyboardShortcut(.downArrow, modifiers: .command)
+                        // The caret's own, while it has the keys
+                        .keyboardShortcut(caret ? nil : KeyboardShortcut(.downArrow, modifiers: .command))
                     }
                 }
             }
@@ -131,7 +155,73 @@ struct ConsoleView: View {
     private func lineView(_ line: ConsoleLine, blinkText: Bool) -> some View {
         ConsoleLineView(
             line: line, colors: colors, links: game.links, timeStamps: game.timeStampsShown, blinkText: blinkText,
-            actions: lineActions)
+            actions: lineActions
+        )
+        .overlay {
+            if caret && line.id == caretLine {
+                Rectangle().stroke(Color(colors.foreground), lineWidth: 2)
+            }
+        }
+        .accessibilityFocused($readLine, equals: line.id)
+    }
+
+    /// The lines the caret moves over, by id, the line still being written last
+    private var caretLines: [Int] {
+        game.lines.map(\.id) + (game.tailLine.map { [$0.id] } ?? [])
+    }
+
+    /// The caret's line, the last while it has not moved, or one the oldest dropped
+    private var caretLine: Int? {
+        caretAt.flatMap { at in caretLines.contains(at) ? at : nil } ?? caretLines.last
+    }
+
+    private func startCaret(_ proxy: ScrollViewProxy) {
+        caretAt = nil
+        guard caret else {
+            readLine = nil
+            return
+        }
+        // No line to read: the input line keeps the keys
+        guard let last = caretLines.last else {
+            onCaretLeft(nil)
+            return
+        }
+        caretFocused = true
+        moveCaret(to: last, proxy)
+    }
+
+    private func moveCaret(to line: Int, _ proxy: ScrollViewProxy) {
+        caretAt = line
+        proxy.scrollTo(line)
+        readLine = line
+    }
+
+    private func caretKey(_ press: KeyPress, _ proxy: ScrollViewProxy) -> KeyPress.Result {
+        guard caret else { return .ignored }
+        let held = HardwareKeys.Held(press.modifiers)
+        let step: HardwareKeys.CaretStep? =
+            switch press.key {
+            case .upArrow: .up
+            case .downArrow: .down
+            case .pageUp: .pageUp
+            case .pageDown: .pageDown
+            case .home: .home
+            case .end: .end
+            default: nil
+            }
+        if let step {
+            let lines = caretLines
+            guard let line = caretLine, let from = lines.firstIndex(of: line),
+                let to = HardwareKeys.caretTarget(
+                    step, held: held, from: from, page: max((screen?.rows ?? 2) - 1, 1), last: lines.count - 1)
+            else { return .ignored }
+            moveCaret(
+                to: lines[HardwareKeys.caretStop(from: from, to: to, last: lines.count - 1) { _ in false }], proxy)
+            return .handled
+        }
+        guard press.phase == .down, HardwareKeys.typesFromCaret(held, press.characters) else { return .ignored }
+        onCaretLeft(press.characters)
+        return .handled
     }
 
     /// A mouse wheel's turn scrolls as far as desktop's console does, a row's height for each of its rows

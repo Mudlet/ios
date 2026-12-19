@@ -44,6 +44,10 @@ struct GameView: View {
             || game.secureOffered || game.refusedCertificate != nil
     }
     @State private var settingsShown = false
+    /// Whether the console's caret has the keyboard (the game's caret key)
+    @State private var caret = false
+    /// What the input line is asked to do as the caret leaves
+    @State private var fromCaret: InputLine.Request?
     @State private var scriptsShown = false
     /// The pages the library opens with over it: none from the Scripts button, the trigger's maker from a line
     @State private var scriptsStart: [ScriptRoute] = []
@@ -62,7 +66,11 @@ struct GameView: View {
     @Environment(\.scenePhase) private var scenePhase
 
     var body: some View {
-        BoundKeys(game: game) {
+        BoundKeys(
+            game: game, caret: caret, caretReachable: !mapInFront,
+            onCaretKey: { if caret { leaveCaret("") } else { caret = true } },
+            onCaretTyped: { leaveCaret("") }
+        ) {
             VStack(spacing: 0) {
                 if let banner = game.banner {
                     ConnectionBannerView(
@@ -131,12 +139,16 @@ struct GameView: View {
                 GameInputArea(
                     game: game, onJumpToNewest: atBottom ? nil : { jumpRequests += 1 },
                     padFitsOverText: padFitsOverText && !mapInFront,
-                    padHeight: $padUnderLine
+                    padHeight: $padUnderLine, fromCaret: $fromCaret
                 )
                 .tourTarget(.inputLine)
             }
         }
         .tourScreen(ready: !presenting)
+        // The map in front covers the text, which no keyboard focus then reaches
+        .onChange(of: mapInFront) { _, inFront in
+            if inFront { caret = false }
+        }
         // Under the title, as Android's, until the player switches or taps the title, never over what this screen
         // presents. Not on the title: a toolbar item's overlay is cut to the navigation bar
         .featureCallout(
@@ -473,7 +485,7 @@ struct GameView: View {
     private var console: some View {
         ConsoleView(
             game: game, atBottom: $atBottom, jumpRequests: jumpRequests, searchFound: searchFound,
-            searchSteps: searchSteps, padOverText: padOverText,
+            searchSteps: searchSteps, padOverText: padOverText, caret: caret, onCaretLeft: leaveCaret,
             lineActions: ConsoleLineActions(
                 search: openSearch,
                 makeTrigger: { openScripts([.triggerFromLine($0, recent: game.lines.map(\.text))]) }))
@@ -482,6 +494,14 @@ struct GameView: View {
     /// The console's own colours, where a run sets none; the screen around it keeps the system's, as on Android
     private var colors: ConsoleColors {
         ConsoleColors.of(game.statuses["consoleColors"])
+    }
+
+    /// The caret gives the keyboard back: to the input line, with what was typed if anything, or, for nil, to whatever
+    /// took the focus, a tapped field say, which keeps it
+    private func leaveCaret(_ typed: String?) {
+        caret = false
+        guard let typed else { return }
+        fromCaret = typed.isEmpty ? .focus : .typed(typed)
     }
 
     private func answerSecureOffer(_ accept: Bool) {

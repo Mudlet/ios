@@ -11,6 +11,8 @@ struct GameInputArea: View {
     var padFitsOverText = true
     /// The height of the pad here, 0 while it is not
     @Binding var padHeight: CGFloat
+    /// What the input line is asked to do as the console's caret leaves, taken and cleared
+    @Binding var fromCaret: InputLine.Request?
 
     @AppStorage(PadSettings.shown) private var padOn = true
     @AppStorage(PadSettings.overText) private var padOverText = true
@@ -111,6 +113,11 @@ struct GameInputArea: View {
         .onChange(of: game.hidesInput) { _, hidden in
             suggestions?.hiddenChanged(hidden)
             if hidden { historyShown = false }
+        }
+        .onChange(of: fromCaret) {
+            guard let fromCaret else { return }
+            request = fromCaret
+            self.fromCaret = nil
         }
         .onChange(of: game.commandLineRequest, initial: true) { takeRequests() }
         .onChange(of: game.scriptWindows.focusInput, initial: true) { takeRequests() }
