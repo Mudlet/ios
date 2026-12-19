@@ -688,6 +688,15 @@ the settings parts of its `ProfileSession` (Android's `docs/architecture.md`, "S
   `AppLanguages`. On iOS the list is the bundle's localizations, which is also what the system's per-app language
   setting offers.
 
+`App/Sources/Appearance` renders them. The asset catalog's `AccentColor` is the scheme's `primary`, and
+`increasedContrastPrimary` with Increase Contrast, which an app test holds it to; the app's backgrounds are iOS's own.
+`ColourSettingRow` is the settings' colour row, which opens `ColourDialog`, Android's colour dialog: the colour beside
+what it is seen with and their contrast, the palette's quick picks with Mudlet's default, a saturation and brightness
+square and a hue bar that VoiceOver steps by actions and a hardware keyboard by its arrows, the colour typed as
+`#rrggbb`, and red, green and blue sliders, folded. Its logic is `ColourPicking` and `Hsb` (`MudletCore/Settings`).
+`AppLanguageRow` shows the language the app is in, and opens the languages it has with the way to iOS's Settings, where
+an app's language is chosen (`docs/divergences.md`).
+
 ## The game's text: what the player does to it
 
 `Packages/MudletCore/Sources/MudletCore/Input` holds, beside the console's own logic above, what the player's
@@ -1043,28 +1052,6 @@ holds the list's Qt entry to them. `AboutView` pushes `LicenceView` onto whateve
 does not make one of its own.
 
 
-
-## Appearance
-
-`Packages/MudletCore/Sources/MudletCore/Appearance` is what the app's look needs that SwiftUI does not decide:
-
-- `MudletColourScheme` is Mudlet's sandstone, light and dark, by Material 3 role, as Android's `ui/theme/Color.kt`.
-  The app follows the system's light or dark, as Android does, and its tint is the scheme's `primary`. Its tests
-  check WCAG AA for each colour drawn on another, the tint on iOS's own backgrounds included.
-- `ColourPreview` is what the colour dialog previews a colour setting against: the text on its background, or a
-  background under its text, as Android's `seenWith`.
-- `AppLanguages` names the languages the app ships, each in itself, in the order of those names, as Android's
-  `AppLanguages`. On iOS the list is the bundle's localizations, which is also what the system's per-app language
-  setting offers.
-
-`App/Sources/Appearance` renders them. The asset catalog's `AccentColor` is the scheme's `primary`, and
-`increasedContrastPrimary` with Increase Contrast, which an app test holds it to; the app's backgrounds are iOS's own.
-`ColourSettingRow` is the settings' colour row, which opens `ColourDialog`, Android's colour dialog: the colour beside
-what it is seen with and their contrast, the palette's quick picks with Mudlet's default, a saturation and brightness
-square and a hue bar that VoiceOver steps by actions and a hardware keyboard by its arrows, the colour typed as
-`#rrggbb`, and red, green and blue sliders, folded. Its logic is `ColourPicking` and `Hsb` (`MudletCore/Settings`).
-`AppLanguageRow` shows the language the app is in, and opens the languages it has with the way to iOS's Settings, where
-an app's language is chosen (`docs/divergences.md`).
 
 ## Telnet links
 
