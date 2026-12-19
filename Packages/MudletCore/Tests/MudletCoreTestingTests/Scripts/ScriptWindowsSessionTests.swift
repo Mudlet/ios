@@ -125,6 +125,16 @@ import Testing
         #expect(session.retryImages(for: "hp") == nil, "it draws again for it only while it asks for it")
     }
 
+    @Test func eachWindowDrawingALabelIsToldToDrawItAgain() {
+        #expect(session.image("hp.png", for: "hp") == nil)
+        session.windows([label("hp")], labels: [], textBoxes: [])
+        let first = session.retryImages(for: "hp")
+        #expect(first != nil)
+        engine.images["hp.png"] = PngImage(size: Size(width: 1, height: 1))
+        #expect(session.image("hp.png", for: "hp") != nil, "the first window's copy finds it")
+        #expect(session.retryImages(for: "hp") == first, "an iPad's other window draws the same label, and needs it too")
+    }
+
     @Test func onlyTheLabelMissingAnImageDrawsAgainForIt() {
         #expect(session.image("typo.png", for: "hp") == nil)
         #expect(session.image("bar.png") == nil, "a button bar's is no label's")

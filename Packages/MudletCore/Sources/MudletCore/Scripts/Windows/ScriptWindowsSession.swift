@@ -41,19 +41,22 @@ public final class ScriptWindowsSession {
     /// Opens a web link of a label, which is the app's to follow, not the engine's
     public var openWeb: (URL) -> Void = { _ in }
 
-    // The images the engine had none of, by the label that asked, since the windows last changed, and the labels that
-    // had missed one before and have not drawn since: kept until the label draws, as the windows can change more than
-    // once before SwiftUI draws it again
-    @ObservationIgnored private var missing: [String: Set<ImageKey>] = [:]
+    // The images the engine had none of, by the label that asked and the change of the windows it asked at; the
+    // change each label last drew at; and the labels whose last drawing missed one, decided at each change and not as
+    // a label draws: one session draws a label in each of an iPad's windows, and each copy must be told the same
+    @ObservationIgnored private var missing: [String: (since: Int, keys: Set<ImageKey>)] = [:]
+    @ObservationIgnored private var drawnAt: [String: Int] = [:]
     @ObservationIgnored private var retrying: Set<String> = []
     private var windowsChanges = 0
 
-    /// Asked as the label draws: after a change of the windows, when an image the label asked for before it was
-    /// missing, a number that changes with each such change, so that the label, drawn from its own info alone, draws
-    /// again and asks for it once more, as a QLabel asks for a missing image each time it paints; nil when none was,
-    /// or once the label has drawn again, until an image it then asks for is missing at the next change
+    /// Asked as the label draws: since the last change of the windows, when an image the label asked for as it last
+    /// drew was missing, a number that changes with each change, so that the label, drawn from its own info alone,
+    /// draws again and asks for it once more, as a QLabel asks for a missing image each time it paints; else nil. The
+    /// same for every copy of the label until the next change; it notes the change the label drew at, so that one
+    /// that no longer asks for an image it missed is not drawn again for it
     public func retryImages(for label: String) -> Int? {
-        retrying.remove(label) != nil ? windowsChanges : nil
+        drawnAt[label] = windowsChanges
+        return retrying.contains(label) ? windowsChanges : nil
     }
 
     /// The most images kept, the oldest let go first; one let go is asked for again when a label shows it
@@ -83,8 +86,11 @@ public final class ScriptWindowsSession {
         state.windowsChanged(windows, labels: labels, textBoxes: textBoxes)
         windowsChanges &+= 1
         let names = Set(windows.map(\.name))
-        retrying = retrying.union(missing.keys).filter { names.contains($0) }
-        missing = [:]
+        missing = missing.filter { names.contains($0.key) }
+        drawnAt = drawnAt.filter { names.contains($0.key) }
+        // A label not drawn since it missed one is still to ask: the windows can change more than once before
+        // SwiftUI draws it again
+        retrying = Set(missing.filter { $0.value.since >= drawnAt[$0.key, default: -1] }.keys)
         let consoles = Set(windows.filter { $0.console != nil }.map(\.name))
         texts = texts.filter { consoles.contains($0.key) }
         typing = typing.filter { state.textBoxes[$0.key] != nil }
@@ -222,13 +228,15 @@ public final class ScriptWindowsSession {
             imageOrder.append(key)
             return kept
         }
+        // A label asks for all its images as it draws, so what it missed at an earlier change is forgotten
+        if let label, missing[label]?.since != windowsChanges { missing[label] = (windowsChanges, []) }
         guard let image = try? engine.image(path: path, size: size, frame: frame) else {
-            if let label { missing[label, default: []].insert(key) }
+            if let label { missing[label]?.keys.insert(key) }
             return nil
         }
         if let label {
-            missing[label]?.remove(key)
-            if missing[label]?.isEmpty == true { missing[label] = nil }
+            missing[label]?.keys.remove(key)
+            if missing[label]?.keys.isEmpty == true { missing[label] = nil }
         }
         images[key] = image
         imageOrder.append(key)
