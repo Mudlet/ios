@@ -73,7 +73,7 @@ extension EnvironmentValues {
 
 /// A callout, its title, text and Got it, at the control it points out, as desktop Mudlet's TFeatureCallout: a popover
 /// that stays until it is dealt with. It shows while wanted, once the control has settled, unless `calloutsHeld`, and
-/// as `FeatureCallouts`' rules allow; VoiceOver says it as it appears. Got it dismisses it for good, as
+/// as `FeatureCallouts`' rules allow; VoiceOver moves to it as it appears. Got it dismisses it for good, as
 /// `FeatureCallouts.dismiss` does wherever the player reaches the feature; a tap elsewhere only hides it, until a later
 /// run.
 struct FeatureCallout: ViewModifier {
@@ -83,6 +83,9 @@ struct FeatureCallout: ViewModifier {
 
     @Environment(\.calloutsHeld) private var held
     @State private var presented = false
+    // VoiceOver moves to the callout's title as it appears, and reads on from there: an announcement would be cut
+    // off by the popover taking the focus
+    @AccessibilityFocusState private var titleFocused: Bool
 
     private var due: Bool {
         wanted && !held && callouts.free(for: feature) && !callouts.dismissed(feature)
@@ -95,11 +98,6 @@ struct FeatureCallout: ViewModifier {
                 // As desktop's, for the control to settle where it stays
                 try? await Task.sleep(for: .milliseconds(800))
                 guard !Task.isCancelled, callouts.appear(feature) else { return }
-                AccessibilityNotification.Announcement(
-                    String(
-                        localized: .calloutAnnouncement(
-                            String(localized: feature.title), String(localized: feature.body)))
-                ).post()
                 presented = true
             }
             .onChange(of: due) { _, isDue in
@@ -133,6 +131,8 @@ struct FeatureCallout: ViewModifier {
             Text(feature.title)
                 .font(.headline)
                 .accessibilityAddTraits(.isHeader)
+                .accessibilityFocused($titleFocused)
+                .onAppear { titleFocused = true }
             Text(feature.body)
             HStack {
                 Spacer()
@@ -143,6 +143,7 @@ struct FeatureCallout: ViewModifier {
                     Text(.calloutGotIt)
                 }
                 .buttonStyle(.borderedProminent)
+                .keyboardShortcut(.defaultAction)
             }
         }
         .fixedSize(horizontal: false, vertical: true)

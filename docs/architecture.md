@@ -1251,6 +1251,6 @@ not one made from the uptime, which stops while the device sleeps.
 
 Feature callouts (`App/Sources/Notices/FeatureCallouts.swift`) point out a control once the player could use it, under
 desktop Mudlet's rules (`CalloutRules`), kept in `UserDefaults` (`StoredCallouts`): a popover at the control, with
-Got it, that VoiceOver says as it appears. A screen marks the control with `.featureCallout(_:wanted:)`; callouts wait
-while `calloutsHeld` is set in the environment, as the tour sets it. Their UI tests show them over a stand-in for the
-game screen (`NoticesGallery`, `-noticesGallery YES`, in debug builds).
+Got it, that VoiceOver moves to as it appears. A screen marks the control with `.featureCallout(_:wanted:)`;
+callouts wait while `calloutsHeld` is set in the environment, as the tour sets it. Their UI tests show them over a
+stand-in for the game screen (`NoticesGallery`, `-noticesGallery YES`, in debug builds).

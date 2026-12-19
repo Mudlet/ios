@@ -721,18 +721,6 @@
         }
       }
     },
-    "calloutAnnouncement" : {
-      "comment" : "What VoiceOver says as a feature callout appears: the first value is its title (such as calloutSwitchGamesTitle), the second its text",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@. %2$@"
-          }
-        }
-      }
-    },
     "calloutGotIt" : {
       "comment" : "The button on a feature callout, a short note pointing out a control, that closes it for good",
       "extractionState" : "manual",
@@ -746,13 +734,13 @@
       }
     },
     "calloutSwitchGames" : {
-      "comment" : "The text of the callout titled calloutSwitchGamesTitle, at the game's name. Ctrl+Tab is the key on a hardware keyboard",
+      "comment" : "The text of the callout titled calloutSwitchGamesTitle, at the game's name, which a tap opens the list of open games from and VoiceOver's actions switch with. Ctrl+Tab is the key on a hardware keyboard",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Swipe the game's name sideways to bring another open game to the front. With a keyboard, Ctrl+Tab does it too."
+            "value" : "Tap the game's name to switch to another open game. With a keyboard, Ctrl+Tab does it too."
           }
         }
       }
