@@ -2,7 +2,7 @@
 """Tests scripts/export-libmudlet.py against a small CMake project shaped like Mudlet's: a mudlet_headless library,
 the mudlet_headless_executable runner that links it, and THeadlessSession.h. Needs cmake and ninja.
 
-usage: scripts/test-export-libmudlet.py
+usage: scripts/tests/test_export_libmudlet_staging.py
 """
 import os
 import subprocess
@@ -10,7 +10,7 @@ import sys
 import tempfile
 import unittest
 
-EXPORT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "export-libmudlet.py")
+EXPORT = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "export-libmudlet.py")
 
 CMAKELISTS = """cmake_minimum_required(VERSION 3.20)
 project(fake_mudlet CXX)

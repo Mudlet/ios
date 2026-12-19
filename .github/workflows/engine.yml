@@ -61,9 +61,10 @@ jobs:
           for f in scripts/*.sh scripts/*.py Engine/tests/run_engine_smoke.py Engine/tests/run_engine_restore.py; do
             [ -x "$f" ] || { echo "::error file=$f::$f is not executable (git update-index --chmod=+x $f)"; exit 1; }
           done
-          python3 -m pyflakes scripts/*.py Engine/tests/run_engine_smoke.py Engine/tests/run_engine_restore.py
+          python3 -m pyflakes scripts/*.py scripts/tests/*.py Engine/tests/run_engine_smoke.py \
+            Engine/tests/run_engine_restore.py
       - name: The scripts' tests
-        run: python3 scripts/test-export-libmudlet.py
+        run: for test in scripts/tests/test_*.py; do python3 "$test"; done
 
   # The engine, the bridge and the Swift side on Linux, against libmudlet built for the host: the same smoke tests as the
   # simulator's, back in minutes where the macOS jobs wait an hour for a runner. Swift's own image pins the toolchain.
