@@ -34,6 +34,8 @@ public final class FakeEngine: IEngine {
     /// The keys a binding of the profile takes, which pressKey runs; any other it gives back as noBinding
     public var keyBindings: Set<KeyBinding> = []
     public var proxySettings = Proxy()
+    /// proxy() refuses, as an engine that could not read it
+    public var refusesProxy = false
     public var configValues: [String: Variant] = [:]
     public private(set) var timeStamps = false
     public private(set) var scriptsAreStopped = false
@@ -338,7 +340,10 @@ public final class FakeEngine: IEngine {
     public func saveMapFile(_ path: String, cancelAsked: () -> Bool) throws(EngineRefusal) { guard let map else { throw refuse() }; try map.saveMapFile(path, cancelAsked: cancelAsked) }
     public func deleteMap() throws(EngineRefusal) { throw refuse() }
 
-    public func proxy() throws(EngineRefusal) -> Proxy { proxySettings }
+    public func proxy() throws(EngineRefusal) -> Proxy {
+        if refusesProxy { throw refuse() }
+        return proxySettings
+    }
 
     public func setProxy(_ proxy: Proxy) throws(EngineRefusal) {
         proxySettings = proxy

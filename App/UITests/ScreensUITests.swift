@@ -10,7 +10,7 @@ final class ScreensUITests: UITestCase {
 
     @MainActor
     func testReportAProblem() throws {
-        try checkScreen(uiTestScreen: "report", ready: "Below is everything a report holds")
+        try checkScreen(uiTestScreen: "report", ready: "Ready to send")
     }
 
     @MainActor
