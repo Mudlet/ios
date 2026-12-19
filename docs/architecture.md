@@ -587,7 +587,8 @@ assertive one's at once.
   [architecture.md, "The map"](https://github.com/Mudlet/android/blob/main/docs/architecture.md#the-map) and the
   sections after it say what each is for: `MapMoves` (a drag or pinch shown at once and sent as `moveMap`, the room a
   tap is on, a room dragged by whole places), `MapCorner` (a small mapper grown in its corner with its panel, and the
-  app's map in the console's corner), `MapPlacement` (the map in front, beside the text or away), `MapWheel`,
+  app's map in the console's corner), `MapPlacement` (the map in front, beside the text or away), `MapLayers` (which
+  of the app's maps the game screen draws), `MapWheel`,
   `RoomSearch`, `MapAutoDownload` and `TextBehindMap` (how strongly the console's text shows behind the map in front,
   and the frame's background cut out for it, from a `CGImage`'s bytes as `.abgr`). Sizes Android gives in dp are
   points here.
@@ -606,6 +607,11 @@ assertive one's at once.
   and while the text shows behind the map in front its background cut out, from a `CGContext`'s red-first bytes),
   `MapScreen` is the map in front, `MapBehindTextView` the map behind the text and `TextBehindMapStyle` the text
   behind the map, and `MapCornerView` the map in the console's corner, in points as `MapCorner.ofAppMap` places it.
+  `GameMapLayers` puts them round the game screen's console as `MapLayers` in MudletCore decides from the three
+  settings, the screen's width and `MapPlacement`: one map to read at a time, beside the text on the trailing side,
+  in front of it (Escape or Command-M sends it back), or else behind the text or in its corner; while neither the
+  map in front nor the one beside asks for the map at its size, it asks at the console's, as Android's
+  `BackgroundMap` does. `MapToggleButton` is the title bar's map button.
   `AppMapModel` with target `.mapper` is the mapper window's map, which `ScriptMapView` draws wherever it is placed
   (in a corner with its panel on request, as a page of the dock, or under its panel), asking the engine to draw it at
   the scale shown (`setMapScale`), its rooms laid out in points.
