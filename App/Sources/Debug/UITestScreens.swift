@@ -24,7 +24,80 @@
             "newProfile": { AnyView(ProfileEditor(engine: $0.engine, profile: nil)) },
             "listedGame": { _ in AnyView(ListedGameDetail(game: ListedGames.load()[0])) },
             "map": { AnyView(NavigationStack { MapScreen(model: AppMapModel(engine: $0.game.engine)) }) },
+            "scripts": {
+                let engine = $0.game.engine
+                return AnyView(
+                    ScriptLibraryView(
+                        library: ScriptLibrary(engine: engine), variables: LuaVariables(engine: engine),
+                        errors: ErrorConsole(engine: engine)))
+            },
+            "variables": {
+                seedVariables($0.game.engine)
+                return AnyView(NavigationStack { VariablesView(variables: LuaVariables(engine: $0.game.engine)) })
+            },
+            "errorConsole": {
+                let engine = $0.game.engine
+                return AnyView(
+                    NavigationStack {
+                        ErrorConsoleView(
+                            errors: ErrorConsole(engine: engine), library: ScriptLibrary(engine: engine),
+                            path: .constant([]))
+                    })
+            },
+            "triggerFromLine": {
+                AnyView(
+                    NavigationStack {
+                        TriggerFromLineView(
+                            library: ScriptLibrary(engine: $0.game.engine), line: "You see a brass lantern here.",
+                            recent: ["You see a brass lantern here.", "The lantern flickers."], made: { _ in })
+                    })
+            },
+            "history": {
+                AnyView(
+                    HistorySheet(state: CommandSuggestions.state(for: $0.game.name), onPick: { _ in }, onSend: { _ in })
+                )
+            },
+            "switcher": {
+                let games = OpenGames(appActive: true)
+                games.opened($0.game.name, state: .loaded)
+                games.opened("Another game", state: .loaded)
+                return AnyView(
+                    GameSwitcherSheet(games: games, bringToFront: { _ in }, close: { _ in }, openAnother: {}))
+            },
+            "certificate": { _ in
+                AnyView(
+                    CertificateQuestion(
+                        certificate: RefusedCertificate(
+                            issuedTo: "fake.example", issuer: "Fake CA", serial: "01", expired: true,
+                            selfSigned: true),
+                        accept: {}, cancel: {}))
+            },
+            "selfTest": { context in
+                AnyView(
+                    NavigationStack {
+                        SelfTestView(
+                            selfTest: SelfTest(), control: context.engine.control, session: { context.game.engine })
+                    })
+            },
         ]
+
+        /// Globals with a table in them, so the Variables screen has rows to audit: the fake engine has none of its own,
+        /// and refuses a read of a path it has no table at
+        static func seedVariables(_ engine: any IEngine) {
+            guard let fake = engine as? FakeEngine else { return }
+            let gmcp = VariableKey(name: "gmcp")
+            let char = VariableKey(name: "Char")
+            fake.scripts.variables = [
+                []: Variables(variables: [
+                    Variable(key: gmcp, type: .table, members: 1),
+                    Variable(key: VariableKey(name: "target"), type: .string, value: "rat"),
+                ]),
+                [gmcp]: Variables(variables: [Variable(key: char, type: .table, members: 1)]),
+                [gmcp, char]: Variables(variables: [
+                    Variable(key: VariableKey(name: "hp"), type: .number, value: "300")
+                ]),
+            ]
+        }
 
         static func context() throws -> Context? {
             let control = FakeEngineControl(host: nil, profiles: [Profile(name: "Fake", host: "fake.example")])
