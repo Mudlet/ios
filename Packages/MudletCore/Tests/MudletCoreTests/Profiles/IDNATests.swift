@@ -2,7 +2,9 @@ import Testing
 
 @testable import MudletCore
 
-// A host's ASCII form as Java's IDN.toASCII with STD3 rules gives it, and RFC 3492's Punycode under it
+// A host's ASCII form as Java's IDN.toASCII with STD3 rules gives it, but for UTS #46's deviation characters, which
+// are kept as Qt's QUrl::toAce keeps them by default; and RFC 3492's Punycode under it. The deviation characters'
+// expected forms are Python's idna package's, with uts46=True and transitional=False.
 struct IDNATests {
     private func scalars(_ values: [UInt32]) -> String {
         var view = String.UnicodeScalarView()
@@ -55,11 +57,46 @@ struct IDNATests {
     }
 
     @Test func aLabelIsCaseFoldedAsNameprepDoesNotOnlyLowerCased() {
-        #expect(IDNA.toASCII("straße.de") == "strasse.de")
-        #expect(IDNA.toASCII("STRAẞE.de") == "strasse.de")
-        #expect(IDNA.toASCII("ὀδυσσεύς") == IDNA.toASCII("ὀδυσσεύσ"), "a final sigma is a sigma")
         #expect(IDNA.toASCII("ﬀ.example") == "ff.example")
         #expect(IDNA.toASCII("ı.example") == "xn--cfa.example", "a dotless i has no other case to fold to")
+    }
+
+    @Test func aSharpSAndAFinalSigmaAreKeptAsUts46NontransitionalKeepsThem() {
+        #expect(IDNA.toASCII("straße.de") == "xn--strae-oqa.de")
+        #expect(IDNA.toASCII("faß.de") == "xn--fa-hia.de")
+        #expect(IDNA.toASCII("STRAẞE.de") == "xn--strae-oqa.de", "a capital sharp s is a sharp s")
+        #expect(IDNA.toASCII("strasse.de") == "strasse.de")
+        #expect(IDNA.toASCII("βόλος.com") == "xn--nxasmm1c.com")
+        #expect(IDNA.toASCII("ὀδυσσεύς") == "xn--pxac3bcak3d8526a")
+        #expect(IDNA.toASCII("ς.example") == "xn--3xa.example")
+        #expect(IDNA.toASCII("ΒΌΛΟΣ.com") == "xn--nxasmq6b.com", "a capital sigma is a sigma, final or not")
+        #expect(IDNA.toASCII("ὈΔΥΣΣΕΎΣ") == "xn--pxac5babi3d8526a")
+        #expect(IDNA.toASCII("ὀδυσσεύσ") == "xn--pxac5babi3d8526a")
+    }
+
+    @Test func aJoinerIsKeptWhereRfc5892sContextJAllowsItAndRefusedElsewhere() {
+        #expect(
+            IDNA.toASCII("\u{915}\u{94D}\u{200D}\u{937}.example") == "xn--11b2ezcw70k.example", "ZWJ after a virama")
+        #expect(
+            IDNA.toASCII("\u{915}\u{94D}\u{200C}\u{937}.example") == "xn--11b2ezcs70k.example", "ZWNJ after a virama")
+        #expect(
+            IDNA.toASCII("\u{646}\u{627}\u{645}\u{647}\u{200C}\u{627}\u{6CC}.example") == "xn--mgba3gch31f060k.example",
+            "ZWNJ between a dual-joining and a right-joining letter"
+        )
+        #expect(IDNA.toASCII("\u{628}\u{200C}\u{628}.example") == "xn--ngba799q.example")
+        #expect(
+            IDNA.toASCII("\u{628}\u{64B}\u{200C}\u{64B}\u{628}.example") == "xn--ngba8ha8704a.example",
+            "transparent marks either side of a ZWNJ"
+        )
+        #expect(IDNA.toASCII("bü\u{200D}cher.example") == nil, "ZWJ after no virama")
+        #expect(IDNA.toASCII("bü\u{200C}cher.example") == nil, "ZWNJ between letters that do not join")
+        #expect(IDNA.toASCII("\u{200C}.example") == nil)
+        #expect(IDNA.toASCII("a\u{200D}b.example") == nil)
+        #expect(IDNA.toASCII("\u{627}\u{200C}\u{628}.example") == nil, "ZWNJ after a right-joining letter")
+        #expect(IDNA.toASCII("\u{628}\u{200C}.example") == nil, "ZWNJ before nothing")
+        #expect(IDNA.toASCII("\u{1820}\u{200C}a.example") == nil, "ZWNJ before a letter that joins neither way")
+        #expect(IDNA.toASCII("\u{915}\u{200D}.example") == nil)
+        #expect(IDNA.toASCII("\u{200D}\u{915}.example") == nil)
     }
 
     @Test func refusesNameprepsProhibitedCharacters() {
@@ -69,7 +106,6 @@ struct IDNATests {
         #expect(IDNA.toASCII("bü\u{E0041}cher.example") == nil, "a tag")
         #expect(IDNA.toASCII("bü\u{3000}cher.example") == nil, "a space")
         #expect(IDNA.toASCII("bü\u{FFFD}cher.example") == nil, "a replacement character")
-        #expect(IDNA.toASCII("bü\u{200D}cher.example") == "xn--bcher-kva.example", "a joiner maps to nothing first")
     }
 
     @Test func refusesWhatIsNoLetterDigitOrHyphenOrAHyphenAtAnEnd() {

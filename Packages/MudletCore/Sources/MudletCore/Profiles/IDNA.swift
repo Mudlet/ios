@@ -1,9 +1,12 @@
 import Foundation
 
 /// A host name's ASCII form, as Java's `IDN.toASCII` with `USE_STD3_ASCII_RULES` gives it (RFC 3490), which Android's
-/// `TelnetLink` reads a link's host with. Hand-written because Foundation on Linux, where these tests also run, has no
-/// IDNA, and the link's host is all it is for. Its nameprep (`nameprep`) is RFC 3491's mapping, folding, NFKC and
-/// prohibited characters, but not its bidi rule nor Unicode 3.2's unassigned code points.
+/// `TelnetLink` reads a link's host with, but for UTS #46's deviation characters, which it keeps as desktop's
+/// `QUrl::toAce` does by default (UTS #46 nontransitional): ß and ς are kept, not folded to "ss" and σ, and a zero
+/// width joiner or non-joiner is kept where RFC 5892's CONTEXTJ rules allow it and refused elsewhere, not dropped.
+/// Hand-written because Foundation on Linux, where these tests also run, has no IDNA, and the link's host is all it is
+/// for. Its nameprep (`nameprep`) is RFC 3491's mapping, folding, NFKC and prohibited characters, but not its bidi rule
+/// nor Unicode 3.2's unassigned code points.
 enum IDNA {
     static let maxLabel = 63
     static let maxHost = 253
@@ -11,19 +14,23 @@ enum IDNA {
     // RFC 3490 3.1: what separates labels besides the full stop
     private static let dots: Set<Unicode.Scalar> = [".", "\u{3002}", "\u{FF0E}", "\u{FF61}"]
 
-    // RFC 3454 table B.1, which nameprep maps to nothing
+    private static let zwnj: Unicode.Scalar = "\u{200C}"
+    private static let zwj: Unicode.Scalar = "\u{200D}"
+
+    // RFC 3454 table B.1, which nameprep maps to nothing, but for the joiners UTS #46 nontransitional keeps
     private static func mapsToNothing(_ scalar: Unicode.Scalar) -> Bool {
         switch scalar.value {
-        case 0x00AD, 0x034F, 0x1806, 0x180B...0x180D, 0x200B...0x200D, 0x2060, 0xFE00...0xFE0F, 0xFEFF: true
+        case 0x00AD, 0x034F, 0x1806, 0x180B...0x180D, 0x200B, 0x2060, 0xFE00...0xFE0F, 0xFEFF: true
         default: false
         }
     }
 
-    // RFC 3454's tables C.1.2 to C.9, which nameprep prohibits; the ASCII ones are the letter-digit-hyphen rule's
+    // RFC 3454's tables C.1.2 to C.9, which nameprep prohibits, but for the joiners, which `satisfiesContextJ` judges;
+    // the ASCII ones are the letter-digit-hyphen rule's
     private static func isProhibited(_ scalar: Unicode.Scalar) -> Bool {
         switch scalar.value {
         case 0x00A0, 0x1680, 0x2000...0x200B, 0x202F, 0x205F, 0x3000: true  // C.1.2 spaces
-        case 0x0080...0x009F, 0x06DD, 0x070F, 0x180E, 0x200C, 0x200D, 0x2028, 0x2029, 0x2060...0x2063, 0x206A...0x206F,
+        case 0x0080...0x009F, 0x06DD, 0x070F, 0x180E, 0x2028, 0x2029, 0x2060...0x2063, 0x206A...0x206F,
             0xFEFF, 0xFFF9...0xFFFC, 0x1D173...0x1D17A:
             true  // C.2.2 controls
         case 0xE000...0xF8FF, 0xF0000...0xFFFFD, 0x100000...0x10FFFD: true  // C.3 private use
@@ -37,14 +44,17 @@ enum IDNA {
         }
     }
 
-    // RFC 3454 table B.2's full case folding. Swift has no case folding mapping, so a character that does not change
-    // when lower-cased but does when folded (ß, final sigma, long s) folds as its upper case lower-cased does. Unicode
-    // 3.2's unassigned code points, which Java also refuses, are not known here and pass.
+    // RFC 3454 table B.2's full case folding, but for ß and final sigma, which UTS #46 nontransitional keeps (and so
+    // maps capital sharp s to ß, as it lower-cases). Swift has no case folding mapping, so another character that does
+    // not change when lower-cased but does when folded (long s) folds as its upper case lower-cased does. Unicode 3.2's
+    // unassigned code points, which Java also refuses, are not known here and pass.
     private static func caseFolded(_ text: String) -> String {
         var folded = ""
         for scalar in text.unicodeScalars {
             let lower = scalar.properties.lowercaseMapping
-            if scalar.properties.changesWhenCaseFolded && lower == String(scalar) {
+            if scalar == "ß" || scalar == "ς" {
+                folded.unicodeScalars.append(scalar)
+            } else if scalar.properties.changesWhenCaseFolded && lower == String(scalar) {
                 folded += scalar.properties.uppercaseMapping.lowercased()
             } else {
                 folded += lower
@@ -54,14 +64,90 @@ enum IDNA {
     }
 
     // RFC 3491's nameprep: B.1's characters dropped, case folded, NFKC (twice, as B.2 is closed under NFKC), and nil
-    // for a prohibited character. RFC 3454 section 6's bidi rule is left out, so a label that mixes right-to-left and
-    // left-to-right letters, which Java refuses, is taken.
+    // for a prohibited character or a joiner CONTEXTJ refuses. RFC 3454 section 6's bidi rule is left out, so a label
+    // that mixes right-to-left and left-to-right letters, which Java and Qt refuse, is taken.
     private static func nameprep(_ label: String) -> String? {
         var kept = String.UnicodeScalarView()
         kept.append(contentsOf: label.unicodeScalars.filter { !mapsToNothing($0) })
         let once = caseFolded(String(kept)).precomposedStringWithCompatibilityMapping
         let prepared = caseFolded(once).precomposedStringWithCompatibilityMapping
-        return prepared.unicodeScalars.contains(where: isProhibited) ? nil : prepared
+        guard !prepared.unicodeScalars.contains(where: isProhibited), satisfiesContextJ(prepared) else { return nil }
+        return prepared
+    }
+
+    // RFC 5892 appendix A.1 and A.2: a joiner directly after a virama, or a ZWNJ with a letter that joins to its
+    // left (Joining_Type L or D) before it and one that joins to its right (R or D) after it, transparent ones (T)
+    // between. Qt's checkContextJRules also takes a ZWNJ followed by a letter that joins neither way, which the RFC
+    // does not.
+    private static func satisfiesContextJ(_ label: String) -> Bool {
+        enum State { case none, afterLeftJoining, afterZWNJ }
+        var state = State.none
+        var afterVirama = false
+        for scalar in label.unicodeScalars {
+            switch scalar {
+            case zwj:
+                guard afterVirama else { return false }
+                state = .none
+            case zwnj:
+                guard afterVirama || state == .afterLeftJoining else { return false }
+                state = afterVirama ? .none : .afterZWNJ
+            default:
+                switch joiningType(scalar) {
+                case .transparent: break
+                case .dual: state = .afterLeftJoining
+                case .left:
+                    guard state != .afterZWNJ else { return false }
+                    state = .afterLeftJoining
+                case .right: state = .none
+                case .nonJoining:
+                    guard state != .afterZWNJ else { return false }
+                    state = .none
+                }
+            }
+            afterVirama = scalar.properties.canonicalCombiningClass == .virama
+        }
+        return state != .afterZWNJ
+    }
+
+    private enum JoiningType { case dual, left, right, transparent, nonJoining }
+
+    // Unicode's DerivedJoiningType.txt (Unicode 18): its D, L and R characters listed, T those of general category
+    // Mn, Me or Cf it does not list as another type. Swift has no Joining_Type property.
+    private static func joiningType(_ scalar: Unicode.Scalar) -> JoiningType {
+        switch scalar.value {
+        case 0x0620, 0x0626, 0x0628, 0x062A...0x062E, 0x0633...0x063F, 0x0641...0x0647, 0x0649...0x064A,
+            0x066E...0x066F, 0x0678...0x0687, 0x069A...0x06BF, 0x06C1...0x06C2, 0x06CC, 0x06CE, 0x06D0...0x06D1,
+            0x06FA...0x06FC, 0x06FF, 0x0712...0x0714, 0x071A...0x071D, 0x071F...0x0727, 0x0729, 0x072B,
+            0x072D...0x072E, 0x074E...0x0758, 0x075C...0x076A, 0x076D...0x0770, 0x0772, 0x0775...0x0777,
+            0x077A...0x077F, 0x07CA...0x07EA, 0x0841...0x0845, 0x0848, 0x084A...0x0853, 0x0855, 0x0860,
+            0x0862...0x0865, 0x0868, 0x0886, 0x0889...0x088D, 0x088F, 0x08A0...0x08A9, 0x08AF...0x08B0,
+            0x08B3...0x08B8, 0x08BA...0x08C8, 0x1807, 0x1820...0x1878, 0x1887...0x18A8, 0x18AA, 0xA840...0xA871,
+            0x10AC0...0x10AC4, 0x10AD3...0x10AD6, 0x10AD8...0x10ADC, 0x10ADE...0x10AE0, 0x10AEB...0x10AEE, 0x10B80,
+            0x10B82, 0x10B86...0x10B88, 0x10B8A...0x10B8B, 0x10B8D, 0x10B90, 0x10BAD...0x10BAE, 0x10D01...0x10D21,
+            0x10D23, 0x10EC3...0x10EC4, 0x10EC6...0x10EC7, 0x10F30...0x10F32, 0x10F34...0x10F44, 0x10F51...0x10F53,
+            0x10F70...0x10F73, 0x10F76...0x10F81, 0x10FB0, 0x10FB2...0x10FB3, 0x10FB8, 0x10FBB...0x10FBC,
+            0x10FBE...0x10FBF, 0x10FC1, 0x10FC4, 0x10FCA, 0x1E900...0x1E943:
+            .dual
+        case 0xA872, 0x10ACD, 0x10AD7, 0x10D00, 0x10FCB:
+            .left
+        case 0x0622...0x0625, 0x0627, 0x0629, 0x062F...0x0632, 0x0648, 0x0671...0x0673, 0x0675...0x0677,
+            0x0688...0x0699, 0x06C0, 0x06C3...0x06CB, 0x06CD, 0x06CF, 0x06D2...0x06D3, 0x06D5, 0x06EE...0x06EF,
+            0x0710, 0x0715...0x0719, 0x071E, 0x0728, 0x072A, 0x072C, 0x072F, 0x074D, 0x0759...0x075B,
+            0x076B...0x076C, 0x0771, 0x0773...0x0774, 0x0778...0x0779, 0x0840, 0x0846...0x0847, 0x0849, 0x0854,
+            0x0856...0x0858, 0x0867, 0x0869...0x086A, 0x0870...0x0882, 0x088E, 0x08AA...0x08AC, 0x08AE,
+            0x08B1...0x08B2, 0x08B9, 0x10AC5, 0x10AC7, 0x10AC9...0x10ACA, 0x10ACE...0x10AD2, 0x10ADD, 0x10AE1,
+            0x10AE4, 0x10AEF, 0x10B81, 0x10B83...0x10B85, 0x10B89, 0x10B8C, 0x10B8E...0x10B8F, 0x10B91,
+            0x10BA9...0x10BAC, 0x10D22, 0x10EC2, 0x10F33, 0x10F54, 0x10F74...0x10F75, 0x10FB4...0x10FB6,
+            0x10FB9...0x10FBA, 0x10FBD, 0x10FC2...0x10FC3, 0x10FC9:
+            .right
+        case 0x0600...0x0605, 0x06DD, 0x0890...0x0891, 0x08E2, 0x110BD, 0x110CD, 0x1171E, 0x180E, 0x2066...0x2069:
+            .nonJoining
+        default:
+            switch scalar.properties.generalCategory {
+            case .nonspacingMark, .enclosingMark, .format: .transparent
+            default: .nonJoining
+            }
+        }
     }
 
     /// `host` in ASCII, each label of non-ASCII "xn--" and its punycode, in lower case; nil when a label is empty,

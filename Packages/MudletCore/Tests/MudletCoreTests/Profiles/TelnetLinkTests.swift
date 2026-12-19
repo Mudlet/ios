@@ -56,6 +56,9 @@ struct TelnetLinkTests {
 
     @Test func aUnicodeHostIsReadAsTheNameItConnectsTo() throws {
         #expect(try link("telnet://bücher.example").host == "xn--bcher-kva.example")
+        #expect(
+            try link("telnet://straße.de").host == "xn--strae-oqa.de",
+            "as desktop's Qt reads it, not Android's strasse.de")
     }
 
     @Test func anAddressIsTakenForTelnetButNotForTls() throws {
