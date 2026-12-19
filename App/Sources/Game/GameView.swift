@@ -8,12 +8,9 @@ struct GameView: View {
     let game: GameSession
     let profile: Profile?
 
-    @State private var input = ""
-    @State private var history = HistoryPosition()
     @State private var atBottom = true
     @State private var unseen = 0
     @State private var refusal: String?
-    @FocusState private var inputFocused: Bool
     @AccessibilityFocusState private var bannerFocused: Bool
     @Environment(\.accessibilityVoiceOverEnabled) private var voiceOver
 
@@ -26,7 +23,7 @@ struct GameView: View {
             }
             console
             Divider()
-            inputLine
+            GameInputArea(game: game)
         }
         .navigationTitle(Text(verbatim: game.name))
         .navigationBarTitleDisplayMode(.inline)
@@ -65,7 +62,6 @@ struct GameView: View {
             }
         }
         .onAppear {
-            inputFocused = true
             announceWhileVoiceOverRuns()
         }
         .onChange(of: voiceOver) { announceWhileVoiceOverRuns() }
@@ -176,35 +172,6 @@ struct GameView: View {
         ConsoleColors.of(game.statuses["consoleColors"])
     }
 
-    private var inputLine: some View {
-        Group {
-            if game.hidesInput {
-                SecureField(text: $input) { Text(.gameInput) }
-            } else {
-                TextField(text: $input) { Text(.gameInput) }
-                    .textInputAutocapitalization(.never)
-                    .autocorrectionDisabled()
-                    // A held modifier leaves the arrow to the keys it makes, as ⌘↓ for Jump to newest
-                    .onKeyPress(.upArrow) { press in
-                        guard press.modifiers.isEmpty, history.canGoBack(game.historyLines) else { return .ignored }
-                        history = history.back(game.historyLines, typed: input)
-                        input = history.shown(game.historyLines)
-                        return .handled
-                    }
-                    .onKeyPress(.downArrow) { press in
-                        guard press.modifiers.isEmpty, history.canGoForward else { return .ignored }
-                        history = history.forward()
-                        input = history.shown(game.historyLines)
-                        return .handled
-                    }
-            }
-        }
-        .focused($inputFocused)
-        .submitLabel(.send)
-        .onSubmit(send)
-        .padding()
-    }
-
     private func answerSecureOffer(_ accept: Bool) {
         do {
             try game.answerSecureOffer(accept)
@@ -224,17 +191,6 @@ struct GameView: View {
             voiceOver
             ? { text in AccessibilityNotification.Announcement(text).post() }
             : nil
-    }
-
-    private func send() {
-        if game.hidesInput {
-            game.engine.sendHidden(input)
-        } else {
-            game.engine.send(input)
-        }
-        input = ""
-        history = HistoryPosition()
-        inputFocused = true
     }
 }
 

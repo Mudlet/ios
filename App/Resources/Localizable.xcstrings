@@ -1315,6 +1315,294 @@
         }
       }
     },
+    "historyClose" : {
+      "comment" : "The command history's close button",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Close the history"
+          }
+        }
+      }
+    },
+    "historyEmpty" : {
+      "comment" : "In the command history before the first command is sent",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No commands sent yet"
+          }
+        }
+      }
+    },
+    "historyForget" : {
+      "comment" : "A command history row's action that removes the command from the history and the suggestions; %@ is the command",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Forget %@"
+          }
+        }
+      }
+    },
+    "historyNoMatch" : {
+      "comment" : "In the command history when no command matches what is searched for",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No command matches"
+          }
+        }
+      }
+    },
+    "historyOpen" : {
+      "comment" : "The input line's button that opens the command history",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "History"
+          }
+        }
+      }
+    },
+    "historyPin" : {
+      "comment" : "A command history row's action that adds the command to the buttons under the input line; %@ is the command",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pin %@"
+          }
+        }
+      }
+    },
+    "historyPinned" : {
+      "comment" : "The heading of the command history's pinned commands, which are also buttons under the input line",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pinned"
+          }
+        }
+      }
+    },
+    "historyPinsFull" : {
+      "comment" : "A note in the command history when no more commands can be pinned; %lld is how many can",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "You can pin up to %lld command"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "You can pin up to %lld commands"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "historyPutOnLine" : {
+      "comment" : "VoiceOver's hint on a command of the history: what a double tap does",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Puts it on the command line"
+          }
+        }
+      }
+    },
+    "historySearch" : {
+      "comment" : "The prompt of the command history's search field",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Search the history"
+          }
+        }
+      }
+    },
+    "historySend" : {
+      "comment" : "A command history row's button; %@ is the command",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Send %@"
+          }
+        }
+      }
+    },
+    "historySent" : {
+      "comment" : "The heading of the command history's commands sent",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sent"
+          }
+        }
+      }
+    },
+    "historyTitle" : {
+      "comment" : "The title of the sheet that lists the commands sent",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Command history"
+          }
+        }
+      }
+    },
+    "historyUnpin" : {
+      "comment" : "A command history row's action that takes the command off the buttons under the input line; %@ is the command",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Unpin %@"
+          }
+        }
+      }
+    },
+    "inputAcceptSuggestion" : {
+      "comment" : "VoiceOver's action on the input line that puts the suggestion on it; %@ is the whole line it makes",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Accept the suggestion: %@"
+          }
+        }
+      }
+    },
+    "inputComplete" : {
+      "comment" : "The input line's button that completes the word typed, as Tab does, from the game's text",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Complete the word"
+          }
+        }
+      }
+    },
+    "inputHistoryNext" : {
+      "comment" : "The input line's button that goes to the command sent after the one shown",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Next command"
+          }
+        }
+      }
+    },
+    "inputHistoryPrevious" : {
+      "comment" : "The input line's button that brings back the command sent before",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Previous command"
+          }
+        }
+      }
+    },
+    "inputNoCompletion" : {
+      "comment" : "Under the input line when nothing completes the word typed",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No completion"
+          }
+        }
+      }
+    },
+    "inputPasswordClose" : {
+      "comment" : "The button beside the password field that puts the input line back",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Close the password field"
+          }
+        }
+      }
+    },
+    "inputPasswordLabel" : {
+      "comment" : "The label of the field that takes the input line's place while the game asks for a password",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Password"
+          }
+        }
+      }
+    },
+    "inputSend" : {
+      "comment" : "The input line's button that sends what is typed to the game",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Send"
+          }
+        }
+      }
+    },
+    "inputSuggestion" : {
+      "comment" : "What VoiceOver reads for the input line's text while a suggestion follows it; %1$@ is the line's text, %2$@ the whole line the suggestion makes",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@, suggestion: %2$@"
+          }
+        }
+      }
+    },
     "keyAlt" : {
       "comment" : "A key binding's switch: Option (Alt) is held with its key",
       "extractionState" : "manual",
@@ -1987,6 +2275,222 @@
         }
       }
     },
+    "movementGoDown" : {
+      "comment" : "A movement pad key, as VoiceOver reads it",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Go down"
+          }
+        }
+      }
+    },
+    "movementGoEast" : {
+      "comment" : "A movement pad key, as VoiceOver reads it",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Go east"
+          }
+        }
+      }
+    },
+    "movementGoIn" : {
+      "comment" : "A movement pad key, as VoiceOver reads it",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Go in"
+          }
+        }
+      }
+    },
+    "movementGoNorth" : {
+      "comment" : "A movement pad key, as VoiceOver reads it",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Go north"
+          }
+        }
+      }
+    },
+    "movementGoNortheast" : {
+      "comment" : "A movement pad key, as VoiceOver reads it",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Go north-east"
+          }
+        }
+      }
+    },
+    "movementGoNorthwest" : {
+      "comment" : "A movement pad key, as VoiceOver reads it",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Go north-west"
+          }
+        }
+      }
+    },
+    "movementGoOut" : {
+      "comment" : "A movement pad key, as VoiceOver reads it",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Go out"
+          }
+        }
+      }
+    },
+    "movementGoSouth" : {
+      "comment" : "A movement pad key, as VoiceOver reads it",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Go south"
+          }
+        }
+      }
+    },
+    "movementGoSoutheast" : {
+      "comment" : "A movement pad key, as VoiceOver reads it",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Go south-east"
+          }
+        }
+      }
+    },
+    "movementGoSouthwest" : {
+      "comment" : "A movement pad key, as VoiceOver reads it",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Go south-west"
+          }
+        }
+      }
+    },
+    "movementGoUp" : {
+      "comment" : "A movement pad key, as VoiceOver reads it",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Go up"
+          }
+        }
+      }
+    },
+    "movementGoWest" : {
+      "comment" : "A movement pad key, as VoiceOver reads it",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Go west"
+          }
+        }
+      }
+    },
+    "movementPadDesign" : {
+      "comment" : "The movement pad's button that lists its designs",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Movement pad design"
+          }
+        }
+      }
+    },
+    "movementPadDesignClassic" : {
+      "comment" : "A movement pad design: a key for each way",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Classic"
+          }
+        }
+      }
+    },
+    "movementPadDesignSwipe" : {
+      "comment" : "A movement pad design: a strip that walks the way it is swiped",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Swipe"
+          }
+        }
+      }
+    },
+    "movementPadHide" : {
+      "comment" : "The movement pad's button that puts it away; Settings turns it on again",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hide the movement pad"
+          }
+        }
+      }
+    },
+    "movementPadSwipe" : {
+      "comment" : "The movement pad's strip, and what VoiceOver reads for it",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Swipe to walk, tap for every way"
+          }
+        }
+      }
+    },
+    "movementPadWays" : {
+      "comment" : "The title of the list of ways the movement pad's strip offers on a tap",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Go"
+          }
+        }
+      }
+    },
     "ok" : {
       "comment" : "The button that closes an alert",
       "extractionState" : "manual",
@@ -2497,6 +3001,18 @@
         }
       }
     },
+    "pinnedCommand" : {
+      "comment" : "What VoiceOver reads for a pinned command's button under the input line; %@ is the command",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pinned: %@"
+          }
+        }
+      }
+    },
     "profileAdd" : {
       "comment" : "The profile list's button that opens the editor for a new game",
       "extractionState" : "manual",
@@ -2625,6 +3141,90 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Mudlet could not do that"
+          }
+        }
+      }
+    },
+    "replayBarPaused" : {
+      "comment" : "As replayBarPlaying while the replay is paused",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Replay paused, %lld× speed"
+          }
+        }
+      }
+    },
+    "replayBarPlaying" : {
+      "comment" : "The replay bar while a replay plays; %lld is how many times its recorded pace it plays at",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Replay, %lld× speed"
+          }
+        }
+      }
+    },
+    "replayFaster" : {
+      "comment" : "The replay bar's button that doubles its speed",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Faster"
+          }
+        }
+      }
+    },
+    "replayPause" : {
+      "comment" : "The replay bar's button",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pause the replay"
+          }
+        }
+      }
+    },
+    "replayResume" : {
+      "comment" : "The replay bar's button while the replay is paused",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Resume the replay"
+          }
+        }
+      }
+    },
+    "replaySlower" : {
+      "comment" : "The replay bar's button that halves its speed",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Slower"
+          }
+        }
+      }
+    },
+    "replayStop" : {
+      "comment" : "The replay bar's button",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stop the replay"
           }
         }
       }
@@ -4341,6 +4941,18 @@
                 }
               }
             }
+          }
+        }
+      }
+    },
+    "soundMuteAll" : {
+      "comment" : "Desktop Mudlet's Sound button: mutes the game's sounds and music, and its scripts'. Use desktop Mudlet's translation where your language has one",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mute all media"
           }
         }
       }

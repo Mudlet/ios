@@ -763,4 +763,17 @@ only as long as the app runs, and every game is the fake one.
 - VoiceOver says the game's new text as it comes (`GameSession.announcer`, set while the game screen shows and
   VoiceOver runs): the lines of a burst are said together once the game pauses for 150 ms, so one is not cut off by the
   next, and empty lines are skipped, in the console as in what is said.
+- The bottom of the game screen is `GameInputArea` (`App/Sources/Input`): the replay bar while a replay plays, the
+  input line, the row of the Sound button and the pinned commands, and the movement pad. The input line
+  (`InputLine`) steps through the engine's history with its buttons and a hardware keyboard's arrows
+  (`HistoryPosition`), completes with Tab or its button (`complete(_:fromHistory: false)`), a Tab with nothing to
+  complete moving the focus on as Full Keyboard Access needs, and shows the rest of the
+  best suggestion greyed after the cursor, drawn over the field rather than put in its text, so the keyboard and
+  VoiceOver read only what was typed; the right arrow, a tap on it or VoiceOver's action accepts it. The History
+  button or Control-R opens `HistorySheet`: the pinned commands and the history's, searched as typed; a row puts its
+  command on the line, its button sends it, and its swipes, context menu and VoiceOver actions pin, unpin or forget
+  it. `CommandSuggestions` keeps one `SuggestionSession` and `PinnedCommands` per profile, in
+  `Application Support/suggest`, saved as the app goes to the background. The movement pad (`MovementPad`, Swipe or
+  Classic) shows below, as Android's does without "over the text", unless a hardware keyboard is attached, the
+  on-screen keyboard is up, the game hides input or the window is too low.
 

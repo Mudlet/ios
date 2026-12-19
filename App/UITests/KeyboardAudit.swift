@@ -1,0 +1,31 @@
+import XCTest
+
+extension UITestCase {
+    // UITestCase's audit, less two more findings: the keyboard is up in these tests, and its own predictions bar has
+    // an empty cell the audit finds; and a search field's clear button, which UIKit draws at 20 points on an iPad and
+    // the app cannot size
+    @MainActor
+    func auditOverKeyboard(_ app: XCUIApplication) throws {
+        let bars = app.navigationBars.allElementsBoundByIndex.map(\.frame)
+        let keyboard = app.keyboards.firstMatch
+        let keyboardFrame = keyboard.exists ? keyboard.frame.insetBy(dx: 0, dy: -60) : .null
+        let searchFields = app.searchFields.allElementsBoundByIndex.map(\.frame)
+        try app.performAccessibilityAudit { issue in
+            let element = issue.element
+            let ignored =
+                element == nil
+                || (issue.auditType == .textClipped && element?.elementType == .button)
+                || (issue.auditType == .contrast && element?.isEnabled == false)
+                || (issue.auditType == .dynamicType
+                    && element.map { found in bars.contains { $0.contains(found.frame) } } == true)
+                || (issue.auditType == .sufficientElementDescription
+                    && element.map { keyboardFrame.contains($0.frame) } == true)
+                || (issue.auditType == .hitRegion && element?.elementType == .button
+                    && element.map { button in searchFields.contains { $0.contains(button.frame) } } == true)
+            print(
+                "audit: \(ignored ? "ignored" : "FOUND") \(issue.compactDescription) on",
+                element.map { "\($0.elementType.rawValue) '\($0.label)' \($0.frame)" } ?? "no element")
+            return ignored
+        }
+    }
+}
