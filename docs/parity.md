@@ -161,7 +161,7 @@ logic is merged and the screen is in a pull request, the line says both.
 | "New activity in" a game behind that asks for the player, said by the screen reader | `ui/ProfileSession.kt` | merged (`App/Sources/Game/GameSession.swift`) |
 | The game title's Reconnect and Disconnect for the screen reader | `ui/game/GameTitle.kt` | merged (`App/Sources/Games/GameSwitcherTitle.swift`) |
 | First game's tour | `ui/game/GameTour.kt` | merged (#74, #240, `App/Sources/Notices/GameTour.swift`), on the game screen and taken again from Help and about |
-| Feature callouts, shown once | `ui/FeatureCallout.kt` | rules merged (`Core/Game/CalloutRules.swift`); callouts merged (`App/Sources/Notices/FeatureCallouts.swift`); the game's name's on the game screen, PR #n |
+| Feature callouts, shown once | `ui/FeatureCallout.kt` | rules merged (`Core/Game/CalloutRules.swift`); callouts merged (`App/Sources/Notices/FeatureCallouts.swift`); the game's name's on the game screen, PR #241 |
 
 ## Help, about, reports and updates
 
