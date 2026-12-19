@@ -66,6 +66,22 @@ struct TelnetLinkTests {
             "a joiner CONTEXTJ allows is kept")
     }
 
+    // As desktop's QUrl takes it: Qt's toAce allows "_" in a label
+    @Test func aHostWithAnUnderscoreIsTaken() throws {
+        #expect(try link("telnet://my_game.example.com").host == "my_game.example.com")
+        #expect(try link("telnets://My_Game.Example.com.:4000").host == "my_game.example.com")
+        #expect(try link("telnet://bü_cher.example").host == "xn--b_cher-3ya.example")
+        #expect(try link("telnet://_game.example").newProfile(taken: [])?.name == "_game")
+        #expect(try link("telnet://my_game.example").newProfile(taken: [])?.name == "My_game")
+    }
+
+    @Test func anUnderscoreMakesNoNumberAnAddress() throws {
+        // inet_aton reads no number with "_", so these are names the resolver looks up, not addresses read another way
+        #expect(try link("telnet://1_0.0.0.1").host == "1_0.0.0.1")
+        #expect(try link("telnets://0x7f_.0.0.1").host == "0x7f_.0.0.1")
+        #expect(try link("telnets://_1").host == "_1")
+    }
+
     @Test func anAddressIsTakenForTelnetButNotForTls() throws {
         #expect(try link("telnet://192.0.2.1:4000").host == "192.0.2.1")
         let v6 = try link("telnet://[2001:DB8::1]:4000")
@@ -89,7 +105,8 @@ struct TelnetLinkTests {
         refused("telnet://")
         refused("telnet://:23")
         refused("telnet://hero@")
-        refused("telnet://under_score.example")
+        refused("telnet://a!b.example")
+        refused("telnet://a_-.example")
         refused("telnet://a..b")
         refused("telnet://-a.example")
         refused("telnet://a%2eexample")
@@ -183,7 +200,8 @@ struct TelnetLinkTests {
     @Test func encodesToTheSameLink() throws {
         for text in [
             "telnet://achaea.com:23", "telnets://hëro%3Ax@achaea.com", "telnet://[2001:db8::1]:4000",
-            "telnet://bücher.example", "telnet://H%C3%ABro%20x@achaea.com",
+            "telnet://bücher.example", "telnet://H%C3%ABro%20x@achaea.com", "telnet://hero_1@my_game.example:4000",
+            "telnets://bü_cher.example",
         ] {
             let l = try link(text)
             #expect(try link(l.encode()) == l, "\(text)")
@@ -221,6 +239,17 @@ struct TelnetLinkTests {
             "a profile at a host CONTEXTJ refuses is at no host a link names")
     }
 
+    @Test func findsTheProfileAtAHostWithAnUnderscore() throws {
+        let profiles = [profile("Other", "mygame.example.com", 23), profile("Mine", " My_Game.example.com ", 23)]
+        #expect(try link("telnet://my_game.example.com").profileIn(profiles)?.name == "Mine")
+        #expect(try link("telnet://mygame.example.com").profileIn(profiles)?.name == "Other")
+        #expect(try link("telnet://bü_cher.example").profileIn([profile("Books", "BÜ_cher.example", 23)]) != nil)
+        #expect(
+            try link("telnet://bü_cher.example").profileIn([profile("Ace", "xn--b_cher-3ya.example", 23)]) != nil,
+            "a profile at the host's ASCII form")
+        #expect(try link("telnet://my-game.example.com").profileIn(profiles) == nil)
+    }
+
     @Test func aTlsLinkTakesOnlyAProfileThatConnectsSecurely() throws {
         let plain = profile("Plain", "stickmud.com", 8443)
         let secure = profile("Secure", "stickmud.com", 8443, tls: true)
@@ -254,7 +283,7 @@ struct TelnetLinkTests {
     @Test func aNewProfilesNameIsOneAProfileMayHave() throws {
         for text in [
             "telnet://[::1]", "telnet://[2001:db8::1]:4000", "telnet://[::ffff:192.0.2.1]", "telnet://192.0.2.1",
-            "telnet://bücher.example", "telnet://achaea.com",
+            "telnet://bücher.example", "telnet://achaea.com", "telnet://_game.example", "telnet://my_game.example",
         ] {
             let name = try #require(try link(text).newProfile(taken: [String]())?.name)
             #expect(Profile.newNameProblem(name) == "", "\(text) named \(name)")

@@ -3,8 +3,9 @@ import Testing
 @testable import MudletCore
 
 // A host's ASCII form as Java's IDN.toASCII with STD3 rules gives it, but for UTS #46's deviation characters, which
-// are kept as Qt's QUrl::toAce keeps them by default; and RFC 3492's Punycode under it. The deviation characters' and
-// joiners' expected forms are Python's idna package's, with uts46=True and transitional=False.
+// are kept as Qt's QUrl::toAce keeps them by default, and "_", which toAce takes; and RFC 3492's Punycode under it. The
+// deviation characters' and joiners' expected forms are Python's idna package's, with uts46=True and
+// transitional=False.
 struct IDNATests {
     private func scalars(_ values: [UInt32]) -> String {
         var view = String.UnicodeScalarView()
@@ -190,11 +191,35 @@ struct IDNATests {
         #expect(IDNA.toASCII("bü\u{FFFD}cher.example") == nil, "a replacement character")
     }
 
-    @Test func refusesWhatIsNoLetterDigitOrHyphenOrAHyphenAtAnEnd() {
-        #expect(IDNA.toASCII("under_score.example") == nil)
+    // As desktop opens a game at such a host (`docs/architecture.md`, "Telnet links"); Python's punycode codec gives
+    // the Unicode labels' forms
+    @Test func takesAnUnderscoreAsQtsToAceDoes() {
+        #expect(IDNA.toASCII("my_game.example.com") == "my_game.example.com")
+        #expect(IDNA.toASCII("My_Game.Example") == "my_game.example")
+        #expect(IDNA.toASCII("_dns-sd._udp.example") == "_dns-sd._udp.example", "at either end of a label")
+        #expect(IDNA.toASCII("_") == "_")
+        #expect(IDNA.toASCII("bü_cher.example") == "xn--b_cher-3ya.example")
+        #expect(IDNA.toASCII("_ü.example") == "xn--_-eha.example")
+        // UTS #46's IdnaMappingTable maps these to "_", as NFKC does
+        for lowLine: Unicode.Scalar in ["\u{FF3F}", "\u{FE33}", "\u{FE34}", "\u{FE4D}", "\u{FE4E}", "\u{FE4F}"] {
+            let hex = String(lowLine.value, radix: 16)
+            #expect(IDNA.toASCII("my\(lowLine)game.example") == "my_game.example", "U+\(hex)")
+        }
+        #expect(IDNA.toASCII("my\u{2017}game.example") == nil, "a double low line is a space and a mark")
+    }
+
+    @Test func refusesWhatIsNoLetterDigitHyphenOrUnderscoreOrAHyphenAtAnEnd() {
         #expect(IDNA.toASCII("-a.example") == nil)
         #expect(IDNA.toASCII("a-.example") == nil)
-        #expect(IDNA.toASCII("bü_cher.example") == nil)
+        #expect(IDNA.toASCII("-_.example") == nil)
+        #expect(IDNA.toASCII("_-.example") == nil)
+        #expect(IDNA.toASCII("-ü.example") == nil, "a Unicode label too")
+        #expect(IDNA.toASCII("ü-.example") == nil)
+        for c in " !\"#$%&'()*+,/:;<=>?@[\\]^`{|}~" {
+            #expect(IDNA.toASCII("a\(c)b.example") == nil, "\(c) in an ASCII label")
+            #expect(IDNA.toASCII("ü\(c)b.example") == nil, "\(c) in a Unicode label")
+        }
+        #expect(IDNA.toASCII("my\u{FF01}game.example") == nil, "a fullwidth \"!\" is still \"!\"")
         #expect(IDNA.toASCII("xn--bücher.example") == nil, "a Unicode label cannot already have the prefix")
         #expect(IDNA.toASCII("a..b") == nil)
         #expect(IDNA.toASCII("") == nil)

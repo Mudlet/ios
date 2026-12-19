@@ -139,10 +139,9 @@ RFC and Python's `idna` package (IDNA2008) do. A joiner is invisible, so a host 
 like another name, which is what the rule is there to stop; a registry following IDNA2008 gives out no such name, so a
 game is unlikely to be at one (`docs/architecture.md`, "Telnet links").
 
-## A telnet link's host with "_", or "--" in a Unicode label
+## A telnet link's host with "--" in a Unicode label
 
-Desktop's `QUrl::toAce` takes "_" in a host's label and refuses a Unicode label with "--" third and fourth (UTS #46's
-CheckHyphens). The app reads a link's host as Android's `IDN.toASCII` does with STD3 rules for these (`IDNA`): "_" is
-refused and the "--" label taken unless it starts "xn--", so a link opens the same game on both phones. "_" is no
-letter, digit or hyphen, so no host name (RFC 1123) has one, and a Unicode label with "--" there is one no IDNA2008
-registry gives out (`docs/architecture.md`, "Telnet links").
+Desktop's `QUrl::toAce` refuses a Unicode label with "--" third and fourth (UTS #46's CheckHyphens). The app reads a
+link's host as Android's `IDN.toASCII` does for this (`IDNA`): the label is taken unless it starts "xn--", so a link
+opens the same game on both phones. A Unicode label with "--" there is one no IDNA2008 registry gives out
+(`docs/architecture.md`, "Telnet links").
