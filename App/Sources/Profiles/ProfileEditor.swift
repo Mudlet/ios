@@ -96,7 +96,9 @@ struct ProfileEditor: View {
                     Toggle(isOn: $profile.tls) { Text(.editorTls) }
                 } footer: {
                     if let shownProblem {
+                        // A footer's grey falls short of the audit's contrast, and this is why Save is off
                         Text(verbatim: shownProblem)
+                            .foregroundStyle(.primary)
                     }
                 }
                 Section {
