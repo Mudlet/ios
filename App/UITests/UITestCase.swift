@@ -48,14 +48,16 @@ class UITestCase: XCTestCase {
         add(screenshot)
     }
 
-    /// The accessibility audit, less what the app does not decide: text a view cuts on purpose (the summaries of the
-    /// listed games show their first lines only, their whole description a tap away) or that scrolls in its one-line
-    /// field, the contrast of a disabled control, which WCAG exempts, and of text scrolled under a translucent bar or the
-    /// keyboard, which the audit measures against the blur, the text size of a navigation bar, which UIKit caps, text
-    /// whose size grows but is "partially" unsupported (the screenshots at the largest size show it), the keyboard's own
-    /// elements, a game's own name the audit takes for an address ("Avalon.de"), and findings that name no element,
-    /// which leave nothing to fix. Each finding is logged with its element, as the audit's own message does not name
-    /// it.
+    /// The accessibility audit, less what the app does not decide:
+    /// - text a view cuts on purpose (the listed games' summaries, their whole description a tap away), or that
+    ///   scrolls in its one-line field;
+    /// - the contrast of a disabled control, which WCAG exempts, and of text under a translucent bar or the keyboard,
+    ///   which the audit measures against the blur;
+    /// - the text size of a navigation bar, which UIKit caps, and text that grows but is "partially" unsupported (the
+    ///   screenshots at the largest size show it);
+    /// - the keyboard's own elements, a game's own name the audit takes for an address ("Avalon.de"), and findings
+    ///   that name no element, which leave nothing to fix.
+    /// Each finding is logged with its element, as the audit's own message does not name it.
     @MainActor
     func audit(_ app: XCUIApplication) throws {
         let bars = app.navigationBars.allElementsBoundByIndex.map(\.frame)
