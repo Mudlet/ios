@@ -405,7 +405,7 @@ public final class CommandSuggester: Suggester, @unchecked Sendable {
                 i += count
             }
         }
-        return String(units: out).lowercased()
+        return String(units: out).lowercasedAsJava
     }
 
     static func firstWord(_ normalized: String) -> String {
@@ -435,7 +435,7 @@ public final class CommandSuggester: Suggester, @unchecked Sendable {
                 key.append(0x2A)
                 key.append(contentsOf: text[letters..<i])
             } else {
-                appendDigitRunsAsHash(&key, String(units: text[start..<i]).lowercased().units)
+                appendDigitRunsAsHash(&key, String(units: text[start..<i]).lowercasedAsJava.units)
             }
             words += 1
         }

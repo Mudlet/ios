@@ -158,3 +158,33 @@ enum TextUnits {
         a.utf16.lexicographicallyPrecedes(b.utf16)
     }
 }
+
+extension String {
+    /// Lower case as Android's keys are made, by Kotlin's lowercase(), which on a phone is ICU's: Swift's lowercased()
+    /// maps each character alone, and so misses Unicode's Final_Sigma, a capital sigma that ends a word becoming ς.
+    /// Foundation's lowercased() has it, but without skipping the case-ignorable as Unicode and ICU do ("Α.Σ")
+    var lowercasedAsJava: String {
+        let scalars = Array(unicodeScalars)
+        guard scalars.contains("\u{03A3}") else { return lowercased() }
+        var out = String.UnicodeScalarView()
+        for (i, scalar) in scalars.enumerated() {
+            if scalar == "\u{03A3}" && Self.endsAWord(scalars, at: i) {
+                out.append("\u{03C2}")
+            } else {
+                out.append(contentsOf: String(scalar).lowercased().unicodeScalars)
+            }
+        }
+        return String(out)
+    }
+
+    /// Final_Sigma's condition: a cased letter before, and none after, skipping the case-ignorable between
+    private static func endsAWord(_ scalars: [Unicode.Scalar], at i: Int) -> Bool {
+        func casedFirst(_ indices: some Sequence<Int>) -> Bool {
+            for j in indices where !scalars[j].properties.isCaseIgnorable {
+                return scalars[j].properties.isCased
+            }
+            return false
+        }
+        return casedFirst((0..<i).reversed()) && !casedFirst((i + 1)..<scalars.count)
+    }
+}

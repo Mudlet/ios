@@ -120,6 +120,18 @@ final class CommandSuggesterTests {
         #expect(CommandSuggester.normalizeLine("<100 50>") == nil)
     }
 
+    @Test func greekKeysEndInAFinalSigmaAsJavasLowerCaseDoes() {
+        // Android's keys are Kotlin's lowercase(), which ends a word's capital sigma in ς: a profile's file moves
+        // between the two
+        #expect(CommandSuggester.normalizeCommand("ΟΔΟΣ ΒΟΡΡΑΣ") == "οδος βορρας")
+        #expect(CommandSuggester.normalizeCommand("ΣΑΣ") == "σας")
+        #expect(CommandSuggester.normalizeLine("ΟΔΟΣ προς τον Βορρά.") == "οδος προς τον *.")
+        let words = OutputWords(window: 10)
+        words.add("ΟΔΟΣ")
+        words.add("οδος")
+        #expect(words.completions("οδ").count == 1)
+    }
+
     @Test func onlyLinesSinceTheLastSendArePredictionContext() {
         let s = suggester()
         s.observeLine("You are in a hall.")
