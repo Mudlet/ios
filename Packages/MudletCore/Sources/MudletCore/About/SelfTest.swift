@@ -40,9 +40,9 @@ public final class SelfTest {
         guard !address.isEmpty else { return false }
         let typed = Int(port.trimmingCharacters(in: .whitespacesAndNewlines)) ?? Self.telnetPort
         let number = (1...65_535).contains(typed) ? typed : Self.telnetPort
-        let same = control.profiles().first { $0.name.caseInsensitiveCompare(Self.profile) == .orderedSame }
-        if let same, same.name != Self.profile || !same.login.isEmpty || same.autoReconnect {
-            throw EngineRefusal("the player's own profile \(same.name) has the self-test's name")
+        let named = control.profiles().filter { $0.name.caseInsensitiveCompare(Self.profile) == .orderedSame }
+        if let players = named.first(where: { $0.name != Self.profile || !$0.login.isEmpty || $0.autoReconnect }) {
+            throw EngineRefusal("the player's own profile \(players.name) has the self-test's name")
         }
         // Opening one already open leaves it as it is, unconnected to the game now typed
         try? control.closeProfile(Self.profile)

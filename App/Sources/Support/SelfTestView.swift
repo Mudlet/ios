@@ -20,27 +20,31 @@
         @State private var showDebug = false
         @State private var refusal: String?
         @State private var consoleSize = CGSize.zero
-        /// How much of the screen the on-screen keyboard covers now; none with a hardware keyboard
+        /// How much of the view the on-screen keyboard covers now; none with a hardware keyboard, or one undocked
         @State private var keyboardHeight: CGFloat = 0
-        /// The size last told, so the game is told a size once, not on every status
-        @State private var told: Size?
+        /// Where the view ends, in the screen's coordinates the keyboard's frame is given in
+        @State private var viewBottom: CGFloat = 0
+        /// The size last told, and the session told it, so each game is told a size once, not on every status
+        @State private var told: (session: ObjectIdentifier, size: Size)?
         @ScaledMetric(relativeTo: .footnote) private var cellWidth = Self.cell.width
         @ScaledMetric(relativeTo: .footnote) private var cellHeight = Self.cell.height
 
         var body: some View {
             GeometryReader { screen in
                 content(screenHeight: screen.size.height)
+                    .onAppear { viewBottom = screen.frame(in: .global).maxY }
+                    .onChange(of: screen.frame(in: .global).maxY) { _, bottom in viewBottom = bottom }
             }
             .navigationTitle(Text(.selfTestTitle))
             .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillChangeFrameNotification)) {
                 note in
                 let frame = (note.userInfo?[UIResponder.keyboardFrameEndUserInfoKey] as? CGRect) ?? .zero
-                keyboardHeight = frame.height
+                // What it covers, not its height: an undocked or floating keyboard, or one sliding away, covers nothing
+                keyboardHeight = max(0, viewBottom - frame.minY)
             }
             .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillHideNotification)) { _ in
                 keyboardHeight = 0
             }
-            .onChange(of: keyboardHeight) { tellScreenSize() }
         }
 
         // The settings scroll within a share of the screen, so the console keeps the rest at any text size
@@ -138,14 +142,15 @@
         // The columns and rows of the console's font that fit, which a game that asks is told; again as the profile
         // opens, as the console or the text size changes; once for each size. Not while the on-screen keyboard is up,
         // which leaves the console a few rows: the game would be told those, and its full size again as it goes. A
-        // hardware keyboard's bar is no keyboard here.
+        // hardware keyboard's bar is no keyboard here; as the keyboard goes, the console's growing tells its size.
         private func tellScreenSize() {
             guard keyboardHeight < Self.keyboardShown, let engine = session(),
                 let screen = SelfTest.screenSize(
-                    width: consoleSize.width, height: consoleSize.height, cellWidth: cellWidth, cellHeight: cellHeight),
-                screen != told
+                    width: consoleSize.width, height: consoleSize.height, cellWidth: cellWidth, cellHeight: cellHeight)
             else { return }
-            told = screen
+            let session = ObjectIdentifier(engine)
+            if let told, told.session == session, told.size == screen { return }
+            told = (session, screen)
             engine.setScreenSize(columns: screen.width, rows: screen.height)
         }
 
@@ -155,11 +160,7 @@
         private func connect() {
             do {
                 refusal = nil
-                if try selfTest.connect(control, host: host, port: port, tls: tls) {
-                    // A new profile's session, which must be told whatever the last was
-                    told = nil
-                    tellScreenSize()
-                }
+                if try selfTest.connect(control, host: host, port: port, tls: tls) { tellScreenSize() }
             } catch {
                 refusal = error.reason
             }
