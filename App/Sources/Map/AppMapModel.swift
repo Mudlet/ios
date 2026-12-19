@@ -99,9 +99,9 @@ final class AppMapModel {
         if !sent { refusalIsSize = true }
     }
 
-    /// The map's last size forgotten, as the engine forgets it when its UI goes, so the next ask asks again. The game
-    /// screen calls it as the profile's engine comes back; a refused size is otherwise asked again only as the view
-    /// next asks, as it appears or its size changes.
+    /// The map's last size forgotten, as the engine forgets it when its UI goes, so the next ask asks again: for the
+    /// game screen to call as the profile's engine comes back, which nothing does yet. A refused size is asked again as
+    /// the view next asks, as it appears or its size changes.
     func forgetSize() {
         asked = nil
     }
