@@ -206,7 +206,7 @@ enum IDNA {
 
     // STD3's letters, digits and hyphen, and "_", which Qt's isValidInNormalizedAsciiLabel (qurlidna.cpp) adds and its
     // Unicode tables make valid (util/unicode/main.cpp, resolveIdnaStatus, QTBUG-7434), on the ASCII and Unicode paths
-    // alike. A space and any other punctuation are refused, as by STD3 and Qt.
+    // alike.
     private static func isLabelCharacter(_ scalar: Unicode.Scalar) -> Bool {
         switch scalar {
         case "a"..."z", "A"..."Z", "0"..."9", "-", "_": true

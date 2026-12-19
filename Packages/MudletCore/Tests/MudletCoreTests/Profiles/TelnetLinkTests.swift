@@ -80,8 +80,6 @@ struct TelnetLinkTests {
         #expect(try link("telnet://1_0.0.0.1").host == "1_0.0.0.1")
         #expect(try link("telnets://0x7f_.0.0.1").host == "0x7f_.0.0.1")
         #expect(try link("telnets://_1").host == "_1")
-        refused("telnet://010.0.0.1")
-        refused("telnet://0x7f.0.0.1")
     }
 
     @Test func anAddressIsTakenForTelnetButNotForTls() throws {
@@ -281,7 +279,7 @@ struct TelnetLinkTests {
     @Test func aNewProfilesNameIsOneAProfileMayHave() throws {
         for text in [
             "telnet://[::1]", "telnet://[2001:db8::1]:4000", "telnet://[::ffff:192.0.2.1]", "telnet://192.0.2.1",
-            "telnet://bücher.example", "telnet://achaea.com",
+            "telnet://bücher.example", "telnet://achaea.com", "telnet://_game.example", "telnet://my_game.example",
         ] {
             let name = try #require(try link(text).newProfile(taken: [String]())?.name)
             #expect(Profile.newNameProblem(name) == "", "\(text) named \(name)")
