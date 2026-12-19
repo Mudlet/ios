@@ -1341,7 +1341,10 @@ has the keyboard, it becomes an overlay anchored to the control that takes neith
 
 The game screen's tour (`App/Sources/Notices/GameTour.swift`) is desktop Mudlet's, as Android's `GameTourHost`: a screen
 takes `.gameTour(held:)`, held while something more urgent shows, and marks the controls its steps point at with
-`.tourTarget(_:)`: the console, the input line, the scripts button and the menu with Settings. A card per step sits at
+`.tourTarget(_:)`: the console, the input line, the scripts button and the menu with Settings. A screen takes the tour
+over its `NavigationStack`, not inside it, so that it dims and holds the navigation bar too. The marks give their frames
+through the environment (`TourTargets`), not an anchor preference, as no preference reaches past a toolbar item to the
+tour. A card per step sits at
 the other end of the screen from the control, which is lit through the dimmed screen; the screen under it takes neither
 touches nor keys, and VoiceOver reads the card alone, moving to each step's title. It shows once (`GameTourShown`), and
 again after `GameTourShown.takeAgain()`. Only the notices gallery wears it so far, for its UI tests (`-noticesGallery

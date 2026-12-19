@@ -58,18 +58,37 @@ struct GameTourShown {
     func takeAgain() { defaults.set(false, forKey: Self.key) }
 }
 
-private struct TourTargetsKey: PreferenceKey {
-    static let defaultValue: [TourTarget: Anchor<CGRect>] = [:]
+/// Where each marked control is, in global coordinates. Not an anchor preference: the navigation bar's toolbar items are
+/// hosted apart from the screen, and no preference of theirs reaches a view above them, though the environment reaches
+/// them.
+@MainActor @Observable
+final class TourTargets {
+    var frames: [TourTarget: CGRect] = [:]
+}
 
-    static func reduce(value: inout [TourTarget: Anchor<CGRect>], nextValue: () -> [TourTarget: Anchor<CGRect>]) {
-        value.merge(nextValue()) { $1 }
+extension EnvironmentValues {
+    @Entry var tourTargets: TourTargets?
+}
+
+private struct TourTargetMark: ViewModifier {
+    let target: TourTarget
+    @Environment(\.tourTargets) private var targets
+
+    func body(content: Content) -> some View {
+        content
+            .onGeometryChange(for: CGRect.self) {
+                $0.frame(in: .global)
+            } action: {
+                targets?.frames[target] = $0
+            }
+            .onDisappear { targets?.frames[target] = nil }
     }
 }
 
 extension View {
     /// Marks the control the tour's step for target points at, by what it is rather than where it is
     func tourTarget(_ target: TourTarget) -> some View {
-        anchorPreference(key: TourTargetsKey.self, value: .bounds) { [target: $0] }
+        modifier(TourTargetMark(target: target))
     }
 
     /// The game screen with its tour over it while the tour is due (`GameTourShown`): a card per step, as desktop's
@@ -92,6 +111,7 @@ private struct GameTourHost: ViewModifier {
 
     // Not kept with the scene: a tour left partway ends, as desktop's does, and is marked shown as it starts
     @State private var step = -1
+    @State private var targets = TourTargets()
 
     private var showing: TourStep? { TourStep(rawValue: step) }
 
@@ -101,12 +121,15 @@ private struct GameTourHost: ViewModifier {
             // Nor do keys reach it, such as the input line's, while the tour shows
             .disabled(showing != nil)
             .environment(\.calloutsHeld, held || heldAbove || showing != nil)
-            .overlayPreferenceValue(TourTargetsKey.self) { anchors in
+            .environment(\.tourTargets, targets)
+            .overlay {
                 if let showing {
                     GeometryReader { proxy in
+                        let origin = proxy.frame(in: .global).origin
                         TourCard(
                             step: showing,
-                            spotlight: showing.target.flatMap { anchors[$0] }.map { proxy[$0] },
+                            spotlight: showing.target.flatMap { targets.frames[$0] }
+                                .map { $0.offsetBy(dx: -origin.x, dy: -origin.y) },
                             height: proxy.size.height,
                             onStep: { step = $0.rawValue },
                             onClose: { step = -1 })
