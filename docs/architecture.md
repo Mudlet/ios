@@ -422,7 +422,10 @@ Lua field's completions come from `LuaFunctions.json`, Android's copy of Mudlet'
 `GameSession` keeps the three models for its profile, and passes on the error console's entries, so they and the count
 of errors not seen are kept while the library is closed. The game screen presents the library over the whole screen, as
 Android's, from its title bar's Scripts button, before the map's, and from the Game menu's Scripts item with Command-E,
-desktop Mudlet's key on macOS. Nothing opens the trigger page yet: a line of the game's text is to.
+desktop Mudlet's key on macOS. A line's Make a trigger from this line opens the library with the trigger page over it
+(`ScriptRoute.triggerFromLine`, holding the game's lines as they were then), and Make puts the trigger's page in its
+place, as Android's does; Back from either page is the library, where Android's is the game, as the library is one
+cover here.
 
 `Scripts/Windows` is the script windows' logic the game screen draws them by, from Android's `:protocol`
 `ScriptWindows.kt`, `Gauge.kt`, `LabelLink.kt` and `PackageUi.kt`: `ScriptWindows` holds what `IFrontend.windows` and
@@ -1359,11 +1362,12 @@ its `IFrontend`, and keeps the passwords the engine does not (`PasswordStore`, i
   selection to the line tapped; a line's context menu and VoiceOver's actions have Select from here, Select to here and
   Stop selecting. The bar copies (⌘C), shares, selects all (⌘A) and puts the lines on the command line on one line, off
   while the game hides input. Copy and Put on command line close the sheet, as they end Android's selection, and too
-  much text for one copy says so and keeps the selection. Android's Make a trigger waits for a trigger editor, and its
-  apps that take text are the share sheet's on iOS.
+  much text for one copy says so and keeps the selection. Android's Make a trigger on a selection of one line is the
+  line's own menu here, and its apps that take text are the share sheet's on iOS.
 - A right click on a line of the main console with a mouse or trackpad, or a long press, opens the line's menu
-  (`ConsoleLineMenu`, `App/Sources/GameExtras`): Copy line, Share and Search the text, as desktop's console opens its
-  menu off a link (`RightClick`); VoiceOver has Copy line as the line's action. The wheel and the trackpad scroll the
+  (`ConsoleLineMenu`, `App/Sources/GameExtras`): Copy line, Share, Make a trigger from this line and Search the text,
+  as desktop's console opens its menu off a link (`RightClick`); VoiceOver has Copy line and Make a trigger from this
+  line as the line's actions, as TalkBack has. The wheel and the trackpad scroll the
   console as iOS scrolls any list, not in `ConsoleWheel`'s rows, and links' menus and tool tips wait for the console's
   renderer, which draws the runs `MainConsoleLinks` needs.
 - A script's speech (`ttsSpeak()`, `IEngineHost.speakForScripts`) is said by VoiceOver while the game screen shows

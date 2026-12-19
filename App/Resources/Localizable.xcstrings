@@ -1885,6 +1885,18 @@
         }
       }
     },
+    "consoleMakeTrigger" : {
+      "comment" : "An item of the menu a right click or a long press on a line of the game's text opens, and VoiceOver's action on the line, that opens the page making a trigger from the line",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Make a trigger from this line"
+          }
+        }
+      }
+    },
     "crashOfferMessage" : {
       "comment" : "The text of the offer titled crashOfferTitle. Report (crashOfferReport) opens Report a problem (reportTitle), where the player sees the report and sends it or not",
       "extractionState" : "manual",

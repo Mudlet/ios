@@ -114,7 +114,7 @@ logic is merged and the screen is in a pull request, the line says both.
 | Script library: tree, folders, search, enable, add, delete with Undo | `ui/scripts/ScriptLibraryScreen.kt` | logic merged (`Core/Scripts/`); screen merged (`App/Sources/Scripts/ScriptLibraryView.swift`), from the game screen's title bar and Command-E (`App/Sources/Game/GameView.swift`) |
 | An item's page and the Lua field | `ui/scripts/ScriptItemScreen.kt`, `LuaField.kt` | logic merged (`Core/Scripts/LuaEditing.swift`); screen merged (`App/Sources/Scripts/ScriptItemView.swift`, `LuaField.swift`), from the script library |
 | Move an item to another folder | `ui/scripts/ScriptMoveSheet.kt` | merged (`App/Sources/Scripts/`), from the script library |
-| A trigger from a line of the game's text | `ui/scripts/TriggerFromLineScreen.kt` | logic merged (`Core/Scripts/TriggerFromLine.swift`); screen built, not reachable (`App/Sources/Scripts/TriggerFromLineView.swift`, #79: nothing opens it) |
+| A trigger from a line of the game's text | `ui/scripts/TriggerFromLineScreen.kt` | logic merged (`Core/Scripts/TriggerFromLine.swift`); screen merged (`App/Sources/Scripts/TriggerFromLineView.swift`, #79); opened from a line's menu and VoiceOver's action on the line, PR #246 (`ConsoleLineMenu`) |
 | The editor's other designs (Workbench, Recipes, One page) | `ui/scripts/designs/` | not on iOS yet: the current design comes first |
 | Script help menu | `ui/scripts/ScriptHelp.kt` | merged (`App/Sources/Scripts/ScriptHelpMenu.swift`), from the script library |
 | Variables | `ui/scripts/VariablesScreen.kt` | logic merged (`Core/Scripts/LuaVariables.swift`); screen merged (`App/Sources/Scripts/VariablesView.swift`), from the script library |
