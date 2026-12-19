@@ -11,7 +11,9 @@ public enum MapWheel {
     public static let pointsANotch = 10.0
 
     /// A mouse wheel's discrete scroll by scrolledY points, as a pan recognizer's translation gives it, in notches,
-    /// positive toward the player: the content follows the wheel, up as it turns toward them
+    /// positive toward the player while the content moves up with them. The translation follows iPadOS's Natural
+    /// Scrolling, on by default, which reverses it, as Qt's wheel does on macOS: UIKit tells no turn of the wheel apart
+    /// from the setting
     public static func notches(scrolledY: Double) -> Double {
         -scrolledY / pointsANotch
     }

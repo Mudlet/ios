@@ -360,7 +360,7 @@ private struct MapWheelScroll: UIGestureRecognizerRepresentable {
         let moved = recognizer.translation(in: recognizer.view)
         recognizer.setTranslation(.zero, in: recognizer.view)
         if moved.y != 0 {
-            onScroll(moved.y, recognizer.location(in: recognizer.view), recognizer.modifierFlags.contains(.control))
+            onScroll(moved.y, context.converter.localLocation, recognizer.modifierFlags.contains(.control))
         }
     }
 }
