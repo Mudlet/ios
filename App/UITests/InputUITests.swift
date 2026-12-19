@@ -137,6 +137,14 @@ final class InputUITests: UITestCase {
             logIn(app)
             let window = app.windows.firstMatch.frame
             XCTAssertGreaterThan(input(app).frame.width, window.width / 2, "the line's buttons leave the field room")
+            // Down, so the keyboard leaves the pad room
+            app.swipeDown()
+            let strip = app.buttons["Swipe to walk, tap for every way"]
+            if strip.waitForExistence(timeout: 5) {
+                XCTAssertTrue(window.contains(strip.frame), "the pad fits the screen: \(strip.frame)")
+                screenshot(app, named: "movement-pad-" + name)
+                try auditOverKeyboard(app)
+            }
             send(app, "look")
             app.buttons["History"].tap()
             XCTAssertTrue(app.navigationBars["Command history"].waitForExistence(timeout: 10))

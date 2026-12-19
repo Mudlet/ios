@@ -19,40 +19,57 @@ struct MovementPad: View {
     let onHide: () -> Void
     let onDesign: (MovementPadDesign) -> Void
 
+    @ScaledMetric(relativeTo: .body) private var scaledSide = Double(MovementPadLayout.keySide)
+
+    // The keys grow with the text, but at the largest sizes they would overrun a phone: each smaller side down to the
+    // least is tried in turn, and the first that fits the width offered is shown
+    private var keySides: [Double] {
+        let least = Double(MovementPadLayout.keySide)
+        return scaledSide <= least ? [scaledSide] : Array(stride(from: scaledSide, to: least, by: -8)) + [least]
+    }
+
     var body: some View {
-        HStack(alignment: .center, spacing: 8) {
-            VStack(spacing: 4) {
-                Button(action: onHide) {
-                    Label {
-                        Text(.movementPadHide)
-                    } icon: {
-                        Image(systemName: "chevron.down")
+        ViewThatFits(in: .horizontal) {
+            ForEach(keySides, id: \.self) { keySide in
+                HStack(alignment: .center, spacing: 8) {
+                    buttons
+                    switch design {
+                    case .classic: ClassicKeys(side: keySide, diagonals: diagonals, onWalk: onWalk)
+                    case .swipe: SwipeStrip(side: keySide, diagonals: diagonals, onWalk: onWalk)
                     }
                 }
-                Menu {
-                    Picker(selection: Binding(get: { design }, set: { onDesign($0) })) {
-                        Text(.movementPadDesignSwipe).tag(MovementPadDesign.swipe)
-                        Text(.movementPadDesignClassic).tag(MovementPadDesign.classic)
-                    } label: {
-                        Text(.movementPadDesign)
-                    }
-                } label: {
-                    Label {
-                        Text(.movementPadDesign)
-                    } icon: {
-                        Image(systemName: "square.grid.3x3")
-                    }
-                }
-            }
-            .labelStyle(.iconTarget)
-            .frame(minWidth: 44)
-            switch design {
-            case .classic: ClassicKeys(diagonals: diagonals, onWalk: onWalk)
-            case .swipe: SwipeStrip(diagonals: diagonals, onWalk: onWalk)
             }
         }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("movementPad")
+    }
+
+    private var buttons: some View {
+        VStack(spacing: 4) {
+            Button(action: onHide) {
+                Label {
+                    Text(.movementPadHide)
+                } icon: {
+                    Image(systemName: "chevron.down")
+                }
+            }
+            Menu {
+                Picker(selection: Binding(get: { design }, set: { onDesign($0) })) {
+                    Text(.movementPadDesignSwipe).tag(MovementPadDesign.swipe)
+                    Text(.movementPadDesignClassic).tag(MovementPadDesign.classic)
+                } label: {
+                    Text(.movementPadDesign)
+                }
+            } label: {
+                Label {
+                    Text(.movementPadDesign)
+                } icon: {
+                    Image(systemName: "square.grid.3x3")
+                }
+            }
+        }
+        .labelStyle(.iconTarget)
+        .frame(minWidth: 44)
     }
 }
 
@@ -93,9 +110,9 @@ private func symbol(_ key: MovementKey) -> String {
 
 /// The Classic pad: in and out before the compass, up and down after, three rows of keys
 private struct ClassicKeys: View {
+    let side: Double
     let diagonals: PadDiagonals
     let onWalk: (MovementKey) -> Void
-    @ScaledMetric(relativeTo: .body) private var side = Double(MovementPadLayout.keySide)
 
     var body: some View {
         Grid(horizontalSpacing: 0, verticalSpacing: 0) {
@@ -116,6 +133,8 @@ private struct ClassicKeys: View {
                                 .contentShape(Rectangle())
                             }
                             .buttonStyle(.borderless)
+                            // A key held back from growing with the text shows its way large while pressed
+                            .accessibilityShowsLargeContentViewer()
                         } else {
                             Color.clear.frame(width: side, height: side)
                         }
@@ -131,9 +150,9 @@ private struct ClassicKeys: View {
 /// The Swipe pad: a swipe across the strip walks the compass way nearest its angle, and a tap lists every way.
 /// VoiceOver takes swipes for itself, so the strip's actions have the ways too.
 private struct SwipeStrip: View {
+    let side: Double
     let diagonals: PadDiagonals
     let onWalk: (MovementKey) -> Void
-    @ScaledMetric(relativeTo: .body) private var side = Double(MovementPadLayout.keySide)
     @State private var listing = false
 
     // A swipe this long or longer walks; a shorter one is a tap
