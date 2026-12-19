@@ -1173,8 +1173,8 @@ its `IFrontend`, and keeps the passwords the engine does not (`PasswordStore`, i
   once"). Its menu has Reconnect, Disconnect and Games…, and so does the app's Game menu (`GameCommands`), with desktop
   Mudlet's macOS keys ⌘R and ⌘D (MudletCore's `GameShortcuts`) and the switcher's: a key on an item of the toolbar's
   menu works only while that menu is open. The Game menu's items do nothing while anything is presented over the game
-  screen, its own sheets or the history's, a pad's or a launch notice's (`CoverProbe`, which asks UIKit as the item
-  runs, as UIKit tells no one of a presentation): the keys are then for what is in front.
+  screen, its own sheets or the history's, a pad's, a launch notice's or the transfers' window's (`CoverProbe`, which
+  asks UIKit as the item runs, as UIKit tells no one of a presentation): the keys are then for what is in front.
 - The status `connection`, as `ConnectionWatch` follows it with the profile's "Reconnect automatically", gives the
   game's `ConnectionState`, which drives the banner under the title (`ConnectionBannerView`), as Android's
   `ConnectionBanner`: a drop shows "Connection to … lost." with Reconnect, or, with "Reconnect automatically", says

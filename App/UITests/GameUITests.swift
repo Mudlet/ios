@@ -155,7 +155,8 @@ final class GameUITests: UITestCase {
         XCTAssertTrue(entry.waitForExistence(timeout: 10))
         app.typeKey("d", modifierFlags: .command)
         app.typeKey("?", modifierFlags: .command)
-        app.typeKey(.escape, modifierFlags: [])
+        // Not Escape: the history opens searching, and Escape ends the search
+        app.buttons["Close the history"].firstMatch.tap()
         XCTAssertTrue(entry.waitForNonExistence(timeout: 10))
         let about = app.navigationBars["Help and about"]
         XCTAssertFalse(about.waitForExistence(timeout: 2), "the ask over the history shown late")
