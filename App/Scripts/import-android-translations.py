@@ -16,7 +16,7 @@ which CI's lint checks out to run this with --check.
 A language already in the catalog for a string is left as it is, so a translation made for iOS is never overwritten,
 unless it is what this wrote before: App/Scripts/android-translations-imported.json keeps that, by key and language, so
 that Android's changed translation replaces it. With --check it changes nothing and exits 1 if it would change either
-file. A folder with none of Android's English is refused (exit 2).
+file. A checkout missing either res folder's English is refused (exit 2).
 
 The catalog is written as Xcode writes it, so a run with nothing to add leaves the file byte for byte as it was.
 """
@@ -190,11 +190,13 @@ def main(argv):
     config = json.loads(CONFIG.read_text(encoding="utf-8")) if CONFIG.exists() else {}
     imported_text = IMPORTED_FILE.read_text(encoding="utf-8") if IMPORTED_FILE.exists() else "{}\n"
     imported = json.loads(imported_text)
-    english, translations = load_android(android)
-    if not english:
-        # A wrong path or a moved res folder would otherwise pass --check with nothing to compare
-        print(f"{android}: no English strings in {' or '.join(str(s / 'values') for s in SOURCES)}", file=sys.stderr)
+    # A wrong path, or a res folder Android moved, would otherwise pass --check with its strings unread
+    missing = [str(source / "values" / "strings.xml") for source in SOURCES
+               if not (android / source / "values" / "strings.xml").is_file()]
+    if missing:
+        print(f"{android}: no {' or '.join(missing)}", file=sys.stderr)
         return 2
+    english, translations = load_android(android)
     writes = plan(catalog, english, translations, config, imported)
     # plan() also returns what an earlier run wrote, unchanged; count only what this run adds or changes
     new = {(key, language) for (key, language), value in writes.items()

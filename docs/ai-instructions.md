@@ -51,6 +51,7 @@ The app:
 
 ```sh
 App/Scripts/lint.sh                    # swift-format, the strings check and its tests, ShellCheck, actionlint, pyflakes
+ANDROID_TRANSLATIONS=../android App/Scripts/lint.sh   # and Android's translations imported, as CI: CONTRIBUTING.md
 xcodegen generate                      # Mudlet.xcodeproj from project.yml, after any change to it or to App/'s files
 xcodebuild build-for-testing -project Mudlet.xcodeproj -scheme Mudlet \
   -destination "generic/platform=iOS Simulator" -derivedDataPath build/DerivedData -jobs 2

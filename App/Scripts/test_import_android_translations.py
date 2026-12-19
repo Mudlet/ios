@@ -6,6 +6,7 @@ import importlib.util
 import io
 import json
 import os
+import shutil
 import tempfile
 import unittest
 from pathlib import Path
@@ -39,6 +40,9 @@ class ImportTest(unittest.TestCase):
         (self.ios / "App/Scripts").mkdir(parents=True)
         self.cwd = os.getcwd()
         os.chdir(self.ios)
+        # Both of Android's res folders hold English; each test adds to them what it needs
+        self.android_strings("values", {})
+        self.android_strings("values", {}, source="engine-service")
 
     def tearDown(self):
         os.chdir(self.cwd)
@@ -179,6 +183,14 @@ class ImportTest(unittest.TestCase):
 
     def test_a_folder_with_none_of_androids_english_is_refused_not_taken_as_up_to_date(self):
         self.catalog({"settingsTitle": entry("Settings")})
+        shutil.rmtree(self.android)
+        with contextlib.redirect_stderr(io.StringIO()):
+            self.assertEqual(self.run_script("--check"), 2)
+
+    def test_a_folder_missing_one_of_androids_two_res_folders_is_refused_too(self):
+        self.catalog({"settingsTitle": entry("Settings")})
+        self.android_strings("values", {"settings_title": "Settings"})
+        (self.android / "engine-service/src/main/res/values/strings.xml").unlink()
         with contextlib.redirect_stderr(io.StringIO()):
             self.assertEqual(self.run_script("--check"), 2)
 
