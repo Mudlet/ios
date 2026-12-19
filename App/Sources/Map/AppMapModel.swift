@@ -1,0 +1,156 @@
+import MudletCore
+import Observation
+import SwiftUI
+import UIKit
+
+/// The app's own map (IEngine.setAppMapSize, IFrontend.appMap) as the map in front shows it: the last frame and its
+/// picture, decoded off the main thread, its moves (mover) and rooms (rooms), and why the engine last refused one of
+/// its requests, shown until dismissed or the next request goes through. The game screen's IFrontend gives it each
+/// frame (onFrame) and the map's view asks for its size (ask).
+@MainActor
+@Observable
+final class AppMapModel {
+    let engine: any IEngine
+    let mover: MapMover
+    let rooms: MapRooms
+
+    /// The frame shown, and its picture; nil while the engine draws none
+    private(set) var frame: MapFrame?
+    private(set) var image: UIImage?
+    /// Why the engine refused the last request that it refused, until dismissed or another goes through
+    var refusal: String?
+    /// Counts the walks the engine took, for the confirming tick
+    private(set) var walks = 0
+
+    @ObservationIgnored private var asked: (size: Size, scale: Double)?
+    @ObservationIgnored private var decoded = 0
+
+    init(engine: any IEngine) {
+        self.engine = engine
+        mover = MapMover(target: .app, engine: engine)
+        rooms = MapRooms(target: .app, engine: engine, mover: mover)
+    }
+
+    /// A frame from IFrontend.appMap. Shown once decoded, with its view, so the picture and the moves drawn over it are
+    /// always of one frame; a frame that comes while another decodes replaces it.
+    func onFrame(_ frame: MapFrame?) {
+        decoded += 1
+        let seq = decoded
+        guard let frame, !frame.png.isEmpty else {
+            show(nil, image: nil)
+            return
+        }
+        let png = frame.png
+        Task.detached(priority: .userInitiated) {
+            let image = UIImage(data: png)
+            // Nil for an image it cannot prepare, which still draws as it is
+            let decoded = Decoded(image: image?.preparingForDisplay() ?? image)
+            await MainActor.run {
+                guard seq == self.decoded else { return }
+                self.show(frame, image: decoded.image)
+            }
+        }
+    }
+
+    // UIImage is immutable and safe to use from any thread (UIKit's documentation), whether or not the SDK marks it
+    // Sendable
+    private struct Decoded: @unchecked Sendable {
+        let image: UIImage?
+    }
+
+    private func show(_ frame: MapFrame?, image: UIImage?) {
+        self.frame = frame
+        self.image = image
+        mover.onFrame(frame?.view)
+        rooms.onFrame(frame?.view)
+    }
+
+    /// Asks the engine for the map at size, in points, at scale pixels to the point; again only once either changes.
+    /// None asks it to stop.
+    func ask(size: CGSize, scale: CGFloat) {
+        let wanted = Size(width: Int(size.width.rounded(.down)), height: Int(size.height.rounded(.down)))
+        let within = min(max(Double(scale), 1), EngineLimits.maxAppMapScale)
+        if let asked, asked.size == wanted, asked.scale == within { return }
+        asked = (wanted, within)
+        run { () throws(EngineRefusal) in try engine.setAppMapSize(wanted.isEmpty ? .zero : wanted, scale: within) }
+    }
+
+    /// The map's last size forgotten, as the engine forgets it when its UI goes, so the next ask asks again
+    func forgetSize() {
+        asked = nil
+    }
+
+    /// Runs a request of the map, keeping why the engine refused it to show. False when refused.
+    @discardableResult
+    func run(_ request: () throws(EngineRefusal) -> Void) -> Bool {
+        do {
+            try request()
+            refusal = nil
+            return true
+        } catch {
+            refusal = error.reason
+            return false
+        }
+    }
+
+    /// What a tap (press) or a double tap (doubleClick) at, a point of the map as shown, does: on the room nearest it
+    /// within reach of the map's pixels, or else on the point of the frame under it, while that is on the frame. A press
+    /// shows the room it is on, or none; while an exit waits for its room, it leads it there instead. A double tap
+    /// walks to the room, as on the desktop.
+    func touch(_ kind: PointerEvent.Kind, at: MapPoint, reach: Double) {
+        guard let frame else { return }
+        let room = mover.roomAt(at, reach: reach)
+        if kind == .press, rooms.linking != nil {
+            if let room { run { () throws(EngineRefusal) in try rooms.link(to: room.id) } }
+            return
+        }
+        let point = room.map { MapPoint($0.position.x, $0.position.y) } ?? mover.shift.invert(at)
+        let onFrame =
+            room != nil
+            || (point.x >= 0 && point.y >= 0 && point.x < Double(frame.size.width)
+                && point.y < Double(frame.size.height))
+        if onFrame {
+            // Qt::LeftButton; a tap is the press alone, on the finger's lift, so that a pinch selects nothing
+            let event = PointerEvent(kind: kind, position: Point(x: point.x, y: point.y), button: 1, buttons: 1)
+            let sent = run { () throws(EngineRefusal) in try engine.appMapPointer(event) }
+            if sent && kind == .doubleClick, let room { walked(to: room.name, id: room.id) }
+        }
+        if kind == .press {
+            if let room {
+                run { () throws(EngineRefusal) in try rooms.ask(room.id) }
+            } else {
+                rooms.close()
+            }
+        }
+    }
+
+    /// Zooms in (in) or out about the map's middle, centre, by a quarter, as the zoom buttons do
+    func zoom(in zoomIn: Bool, centre: MapPoint) {
+        run { () throws(EngineRefusal) in
+            try mover.move(dx: 0, dy: 0, zoom: zoomIn ? 1.25 : 1 / 1.25, about: centre, middle: centre, now: true)
+        }
+    }
+
+    /// Moves the map a third of its narrow side, as VoiceOver's scrolls and the arrow keys do
+    func pan(x: Double, y: Double, centre: MapPoint) {
+        guard let frame else { return }
+        let side = Double(min(frame.size.width, frame.size.height)) / 3
+        run { () throws(EngineRefusal) in
+            try mover.move(dx: side * x, dy: side * y, zoom: 1, about: centre, middle: centre, now: true)
+        }
+    }
+
+    /// Walks to the room shown, with the confirming tick
+    func walk(_ room: Int) {
+        if run({ () throws(EngineRefusal) in try rooms.walk(room) }) {
+            walked(to: rooms.room?.id == room ? rooms.room?.name ?? "" : "", id: room)
+        }
+    }
+
+    // The tick, and VoiceOver told where the walk goes, as a sighted player sees the map move
+    private func walked(to name: String, id: Int) {
+        walks += 1
+        let room = name.isEmpty ? String(localized: .roomUnnamed(id)) : name
+        AccessibilityNotification.Announcement(String(localized: .mapWalking(room))).post()
+    }
+}

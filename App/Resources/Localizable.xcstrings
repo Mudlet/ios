@@ -37,6 +37,150 @@
         }
       }
     },
+    "exitDown" : {
+      "comment" : "One of the twelve ways an exit of a room of the map can go: down",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "down"
+          }
+        }
+      }
+    },
+    "exitEast" : {
+      "comment" : "One of the twelve ways an exit of a room of the map can go: east",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "east"
+          }
+        }
+      }
+    },
+    "exitIn" : {
+      "comment" : "One of the twelve ways an exit of a room of the map can go: in",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "in"
+          }
+        }
+      }
+    },
+    "exitNorth" : {
+      "comment" : "One of the twelve ways an exit of a room of the map can go: north",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "north"
+          }
+        }
+      }
+    },
+    "exitNortheast" : {
+      "comment" : "One of the twelve ways an exit of a room of the map can go: northeast",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "northeast"
+          }
+        }
+      }
+    },
+    "exitNorthwest" : {
+      "comment" : "One of the twelve ways an exit of a room of the map can go: northwest",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "northwest"
+          }
+        }
+      }
+    },
+    "exitOut" : {
+      "comment" : "One of the twelve ways an exit of a room of the map can go: out",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "out"
+          }
+        }
+      }
+    },
+    "exitSouth" : {
+      "comment" : "One of the twelve ways an exit of a room of the map can go: south",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "south"
+          }
+        }
+      }
+    },
+    "exitSoutheast" : {
+      "comment" : "One of the twelve ways an exit of a room of the map can go: southeast",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "southeast"
+          }
+        }
+      }
+    },
+    "exitSouthwest" : {
+      "comment" : "One of the twelve ways an exit of a room of the map can go: southwest",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "southwest"
+          }
+        }
+      }
+    },
+    "exitUp" : {
+      "comment" : "One of the twelve ways an exit of a room of the map can go: up",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "up"
+          }
+        }
+      }
+    },
+    "exitWest" : {
+      "comment" : "One of the twelve ways an exit of a room of the map can go: west",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "west"
+          }
+        }
+      }
+    },
     "listedGameAddress" : {
       "comment" : "The heading of a known game's address (host name and port) in its details",
       "extractionState" : "manual",
@@ -109,6 +253,282 @@
         }
       }
     },
+    "mapArea" : {
+      "comment" : "The map's area shown, a name the game gives; a menu of the map's other areas opens from it",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Area: %@"
+          }
+        }
+      }
+    },
+    "mapDescription" : {
+      "comment" : "What VoiceOver reads the map in front of the game's text as",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Map of the game"
+          }
+        }
+      }
+    },
+    "mapEditing" : {
+      "comment" : "VoiceOver's state of the map while the player edits it",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Editing"
+          }
+        }
+      }
+    },
+    "mapFollow" : {
+      "comment" : "A button shown once the map is panned away: it centres the map on the player's room again",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Centre the map on you"
+          }
+        }
+      }
+    },
+    "mapInfo" : {
+      "comment" : "What VoiceOver reads the box of room details over the map's top as; the argument is the box's lines",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Map info: %@"
+          }
+        }
+      }
+    },
+    "mapLevel" : {
+      "comment" : "The map's level shown, a number, which may be negative",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Level %lld"
+          }
+        }
+      }
+    },
+    "mapLevelDown" : {
+      "comment" : "A button and VoiceOver action that shows the map's level below the one shown",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Show the level below"
+          }
+        }
+      }
+    },
+    "mapLevelUp" : {
+      "comment" : "A button and VoiceOver action that shows the map's level above the one shown",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Show the level above"
+          }
+        }
+      }
+    },
+    "mapNotDrawn" : {
+      "comment" : "What VoiceOver reads the map as before the game's engine has drawn it",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Map, not drawn yet"
+          }
+        }
+      }
+    },
+    "mapNotFollowing" : {
+      "comment" : "VoiceOver's state of the map once panned away from the player's room; the argument is Viewing or Editing",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@, not following you"
+          }
+        }
+      }
+    },
+    "mapRefusalDismiss" : {
+      "comment" : "Hides the reason the engine refused a request of the map",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dismiss"
+          }
+        }
+      }
+    },
+    "mapRefused" : {
+      "comment" : "Why the game's engine refused what the player asked of the map, in the engine's own words, in English",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Map: %@"
+          }
+        }
+      }
+    },
+    "mapSearchClose" : {
+      "comment" : "Closes the list of rooms the map's search found",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Close the rooms found"
+          }
+        }
+      }
+    },
+    "mapSearchCount" : {
+      "comment" : "The heading of the map search's results: how many rooms it found",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld room"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld rooms"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "mapSearchMore" : {
+      "comment" : "The heading of the map search's results when it found more rooms than it lists; the argument is how many it lists",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld+ rooms"
+          }
+        }
+      }
+    },
+    "mapSearchNone" : {
+      "comment" : "The heading of the map search's results when no room matched; the argument is what was searched for",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No room is called “%@”"
+          }
+        }
+      }
+    },
+    "mapSearchPlaceholder" : {
+      "comment" : "The placeholder of the field over the map that finds rooms by name or number",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Find a room"
+          }
+        }
+      }
+    },
+    "mapViewing" : {
+      "comment" : "VoiceOver's state of the map while it is only looked at, not edited",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Viewing"
+          }
+        }
+      }
+    },
+    "mapWalkToMiddle" : {
+      "comment" : "A VoiceOver action of the map: the player's character walks to the room in the map's middle",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Walk to the room in the middle"
+          }
+        }
+      }
+    },
+    "mapWalking" : {
+      "comment" : "Told to VoiceOver as the player's character sets off for a room of the map; the room's name",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Walking to %@"
+          }
+        }
+      }
+    },
+    "mapZoomIn" : {
+      "comment" : "A button and VoiceOver action that shows the map's rooms larger",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zoom in on the map"
+          }
+        }
+      }
+    },
+    "mapZoomOut" : {
+      "comment" : "A button and VoiceOver action that shows more of the map, its rooms smaller",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zoom out of the map"
+          }
+        }
+      }
+    },
     "moreGamesTitle" : {
       "comment" : "The heading in the profile list above the games Mudlet knows (as in its desktop connection dialog) that the player has not added yet",
       "extractionState" : "manual",
@@ -141,6 +561,126 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Profiles"
+          }
+        }
+      }
+    },
+    "roomClose" : {
+      "comment" : "Closes the details of the room picked on the map",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Close the room"
+          }
+        }
+      }
+    },
+    "roomExit" : {
+      "comment" : "A button of the room shown on the map for one of its exits: the way it goes, then the name of the room it leads to",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@: %2$@"
+          }
+        }
+      }
+    },
+    "roomExitLocked" : {
+      "comment" : "As roomExit, for an exit that is locked, which walks never take",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@: %2$@ (locked)"
+          }
+        }
+      }
+    },
+    "roomHere" : {
+      "comment" : "How far a room of the map is from the player: they are in it",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You are here"
+          }
+        }
+      }
+    },
+    "roomNoWay" : {
+      "comment" : "How far a room of the map is from the player: the map knows no way there",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No known way there"
+          }
+        }
+      }
+    },
+    "roomPlace" : {
+      "comment" : "Under a room's name on the map: its area's name and its number",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ · room %2$lld"
+          }
+        }
+      }
+    },
+    "roomSteps" : {
+      "comment" : "How far a room of the map is from the player, in exits to go through",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld step away"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld steps away"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "roomUnnamed" : {
+      "comment" : "The name of a room of the map that has none, by its number",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Room %lld"
+          }
+        }
+      }
+    },
+    "roomWalk" : {
+      "comment" : "Walks the player's character to the room shown on the map, by the map's shortest way",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Walk here"
           }
         }
       }

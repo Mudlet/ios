@@ -1,0 +1,114 @@
+import MudletCore
+import SwiftUI
+
+/// The room the player picked on the map: its name, its area and number, how far it is, its exits, each a button that
+/// shows the room it leads to, and Walk here, off where there is no way or the player is there. VoiceOver reads it out
+/// as it comes. It scrolls past the height it is given, and another room shows from its top.
+struct RoomCard: View {
+    let room: RoomDetails
+    let model: AppMapModel
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 8) {
+                HStack(alignment: .firstTextBaseline) {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Group {
+                            if room.name.isEmpty {
+                                Text(.roomUnnamed(room.id))
+                            } else {
+                                Text(verbatim: room.name)
+                            }
+                        }
+                        .font(.headline)
+                        Text(.roomPlace(room.area, room.id))
+                            .font(.subheadline)
+                            .foregroundStyle(.secondary)
+                        Text(distance)
+                            .font(.subheadline)
+                    }
+                    .accessibilityElement(children: .combine)
+                    Spacer(minLength: 0)
+                    Button {
+                        model.rooms.close()
+                    } label: {
+                        Label {
+                            Text(.roomClose)
+                        } icon: {
+                            Image(systemName: "xmark.circle.fill")
+                        }
+                        .labelStyle(.iconOnly)
+                        .font(.title2)
+                        .foregroundStyle(.secondary)
+                        .frame(minWidth: 44, minHeight: 44)
+                        .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                }
+                if !room.exits.isEmpty {
+                    ScrollView(.horizontal) {
+                        HStack {
+                            ForEach(room.exits, id: \.direction) { exit in
+                                Button {
+                                    model.run { () throws(EngineRefusal) in try model.rooms.ask(exit.to) }
+                                } label: {
+                                    Text(exitLabel(exit))
+                                }
+                                .buttonStyle(.bordered)
+                            }
+                        }
+                    }
+                    .scrollIndicators(.hidden)
+                }
+                Button {
+                    model.walk(room.id)
+                } label: {
+                    Label {
+                        Text(.roomWalk)
+                    } icon: {
+                        Image(systemName: "figure.walk")
+                    }
+                    .frame(minHeight: 44)
+                }
+                .buttonStyle(.borderedProminent)
+                .disabled(room.steps <= 0)
+            }
+            .padding()
+        }
+        // Another room is shown from its top, not scrolled as far as the last one was
+        .id(room.id)
+        .scrollBounceBehavior(.basedOnSize)
+        .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 16))
+    }
+
+    private var distance: LocalizedStringResource {
+        if room.steps == 0 { return .roomHere }
+        if room.steps < 0 { return .roomNoWay }
+        return .roomSteps(room.steps)
+    }
+
+    private func exitLabel(_ exit: RoomExitInfo) -> LocalizedStringResource {
+        let name = exit.toName.isEmpty ? String(localized: .roomUnnamed(exit.to)) : exit.toName
+        let way = Self.way(exit.direction).map { String(localized: $0) } ?? exit.direction
+        return exit.locked ? .roomExitLocked(way, name) : .roomExit(way, name)
+    }
+
+    /// One of the twelve directions as the engine names them, in words; nil for a special exit, whose command is its name
+    nonisolated static func way(_ direction: String) -> LocalizedStringResource? {
+        switch direction {
+        case "n": .exitNorth
+        case "ne": .exitNortheast
+        case "e": .exitEast
+        case "se": .exitSoutheast
+        case "s": .exitSouth
+        case "sw": .exitSouthwest
+        case "w": .exitWest
+        case "nw": .exitNorthwest
+        case "up": .exitUp
+        case "down": .exitDown
+        case "in": .exitIn
+        case "out": .exitOut
+        default: nil
+        }
+    }
+}
