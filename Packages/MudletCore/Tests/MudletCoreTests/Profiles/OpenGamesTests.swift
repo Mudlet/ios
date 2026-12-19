@@ -1,0 +1,126 @@
+import MudletCore
+import Testing
+
+// The games open at once: which is in front as they open and close, moving between them, and what each showed while
+// the player looked elsewhere
+@MainActor @Suite struct OpenGamesTests {
+    let open = OpenGames(appActive: true)
+
+    init() {
+        for name in ["Achaea", "Aardwolf", "Discworld"] {
+            open.opened(name, state: .starting)
+        }
+    }
+
+    @Test func theLastOpenedIsInFrontInTheOrderOpened() {
+        #expect(open.games.map(\.name) == ["Achaea", "Aardwolf", "Discworld"])
+        #expect(open.front == "Discworld")
+        #expect(open.frontPosition! == (3, 3))
+        open.opened("Achaea", state: .loaded)
+        #expect(open.games.map(\.name) == ["Achaea", "Aardwolf", "Discworld"])
+        #expect(open.front == "Achaea")
+        #expect(open.game("Achaea")?.state == .loaded)
+    }
+
+    @Test func aRestoredGameTakesTheFrontOnlyWhenNoneHasIt() {
+        let restored = OpenGames(appActive: false)
+        restored.opened("Achaea", state: .restoring)
+        restored.opened("Aardwolf", state: .restoring)
+        #expect(restored.front == "Achaea")
+    }
+
+    @Test func anAppStartedInTheBackgroundSeesNothingYet() {
+        let away = OpenGames(appActive: false)
+        away.opened("Achaea", state: .restoring)
+        away.line("Achaea", text: "Hello", isPrompt: false)
+        #expect(away.game("Achaea")?.unread == 1)
+    }
+
+    @Test func theNewestTextIsNoPromptOrBlankLineThoughEachCounts() {
+        open.line("Achaea", text: "Bob tells you, \"hi\"", isPrompt: false)
+        open.line("Achaea", text: "<100hp>", isPrompt: true)
+        open.line("Achaea", text: "  ", isPrompt: false)
+        #expect(open.game("Achaea")?.latestText == "Bob tells you, \"hi\"")
+        #expect(open.game("Achaea")?.unread == 3)
+    }
+
+    @Test func atTheMostNoOtherOpens() {
+        #expect(open.canOpenAnother)
+        open.opened("Imperian", state: .starting)
+        #expect(!open.canOpenAnother)
+    }
+
+    @Test func theFrontsNeighbourToTheRightTakesOverAsItClosesElseTheLeft() {
+        open.setFront("Aardwolf")
+        // The app tells the engine the new front
+        #expect(open.closed("Aardwolf") == "Discworld")
+        #expect(open.front == "Discworld")
+        #expect(open.closed("Discworld") == "Achaea")
+        #expect(open.front == "Achaea")
+        #expect(open.closed("Achaea") == nil)
+        #expect(open.front == nil)
+        #expect(open.frontPosition == nil)
+    }
+
+    @Test func aGameClosedBehindLeavesTheFront() {
+        #expect(open.closed("Achaea") == nil)
+        #expect(open.front == "Discworld")
+        open.closed("Nowhere")
+        #expect(open.games.count == 2)
+    }
+
+    @Test func nextAndPreviousStopAtTheEnds() {
+        #expect(open.next == nil)
+        #expect(open.previous?.name == "Aardwolf")
+        open.setFront("Achaea")
+        #expect(open.previous == nil)
+        #expect(open.next?.name == "Aardwolf")
+        #expect(!open.setFront("Nowhere"))
+        #expect(open.front == "Achaea")
+    }
+
+    @Test func linesBehindAreUnreadUntilTheGameIsInFront() {
+        open.line("Achaea", text: "A tell", isPrompt: false)
+        open.line("Achaea", text: "Another", isPrompt: false)
+        open.line("Discworld", text: "In front", isPrompt: false)
+        #expect(open.game("Achaea")?.unread == 2)
+        #expect(open.game("Achaea")?.latestText == "Another")
+        #expect(open.game("Discworld")?.unread == 0)
+        #expect(open.othersUnread == 2)
+        #expect(open.othersWaiting)
+        open.setFront("Achaea")
+        #expect(open.game("Achaea")?.unread == 0)
+        #expect(!open.othersWaiting)
+    }
+
+    @Test func whileTheAppIsAwayTheFrontGamesLinesAreUnreadToo() {
+        open.appActive = false
+        open.line("Discworld", text: "While away", isPrompt: false)
+        open.attention("Discworld")
+        #expect(open.game("Discworld")?.unread == 1)
+        #expect(open.game("Discworld")?.attention == true)
+        // Not others': the front's own does not light the switcher's dot
+        #expect(!open.othersWaiting)
+        open.appActive = true
+        #expect(open.game("Discworld")?.unread == 0)
+        #expect(open.game("Discworld")?.attention == false)
+    }
+
+    @Test func attentionBehindIsKeptUntilSeen() {
+        open.attention("Discworld")
+        #expect(open.game("Discworld")?.attention == false)
+        open.attention("Aardwolf")
+        #expect(open.game("Aardwolf")?.attention == true)
+        #expect(open.othersWaiting)
+        #expect(open.othersUnread == 0)
+        open.setFront("Aardwolf")
+        #expect(open.game("Aardwolf")?.attention == false)
+    }
+
+    @Test func aGamesConnectionAndStateAreKept() {
+        open.connectionChanged("Achaea", connection: "connected")
+        open.stateChanged("Achaea", state: .closing)
+        #expect(open.game("Achaea")?.connection == "connected")
+        #expect(open.game("Achaea")?.state == .closing)
+    }
+}

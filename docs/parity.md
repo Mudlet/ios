@@ -66,6 +66,8 @@ Status is "not started", "in progress", "done" or "not on iOS" (with why).
 | Which "new game text" notifications show while the app is away, and the notifications' names | `:protocol` `GameNotices.kt`, `:engine-service` `EngineNotifications.kt` (channels) | done: posting them is not started | 9e9427083c |
 
 | The profiles' passwords | `:app` `data/PasswordStore.kt` | done: in the Keychain, not a sealed file | 9e9427083c |
+
+| Several games at once: order, front, unread lines, attention | `native/enginehost/ControlBridge.cpp` (`openProfiles`, `markSeen`), `:app` `ui/EngineClient.kt` | done: the switcher's screens are not started | 9e9427083c |
 | Input history | `:app` `ui/game/` | not started | |
 | Search bar state, mouse wheel and right click, the main console's links | `:protocol` `Mouse.kt`, `:app` `ui/game/ConsoleSearch.kt`, `ConsoleLinksClient` | done | 9e94270 |
 | Script library, Lua field, Variables view and error console logic | `:app` `ui/scripts/ScriptTree.kt`, `LuaEditing.kt`, `ScriptItemsClient.kt`, `VariablesClient.kt`, `ErrorConsoleClient.kt`, `:protocol` `Variables.kt` | done | 9e94270 |

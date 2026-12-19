@@ -417,3 +417,14 @@ this device only and readable after its first unlock, so a backup or a new phone
 reconnecting behind the lock screen can still read its own. Unlike Android's file, the Keychain keeps them when the
 app is deleted, so the app forgets them all (`forgetAll`) as it first runs with no profile of its own. Names match
 ignoring case, as the engine's do; reading throws while the Keychain is locked, which is not "no password".
+
+## Several games at once
+
+`Packages/MudletCore/Sources/MudletCore/Profiles/OpenGames.swift` is what the game switcher shows, as Android's
+`openProfiles` has it (Android's `docs/multi-profile.md`): the open games in the order opened, of which the engine
+opens at most `OpenGames.most`, each with its state, last `connection` status, unread lines, newest text and whether
+it asks for the player. The last opened is in front, but for one a restore reopens behind the front; when the front
+closes, the one to its right takes over, else the one to its left, which the app tells the engine; next and previous
+stop at the ends. On Android the engine counts the unread lines, as the UI may be detached; here the app counts what
+each game's `IFrontend` is given: a line, a prompt too, is unread unless its game is in front with the app active,
+and `attention` is kept until the game is seen, which bringing it to the front, or the app back, does.
