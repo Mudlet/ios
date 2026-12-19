@@ -3,8 +3,8 @@ import Foundation
 /// A host name's ASCII form, as Java's `IDN.toASCII` with `USE_STD3_ASCII_RULES` gives it (RFC 3490), which Android's
 /// `TelnetLink` reads a link's host with, except for UTS #46's deviation characters, which this keeps as desktop's
 /// `QUrl::toAce` does by default (UTS #46 nontransitional): ß and ς are kept, not folded to "ss" and σ, and a zero
-/// width joiner or non-joiner is kept where RFC 5892's CONTEXTJ rules allow it and refused elsewhere, not dropped; and
-/// for "_", which this takes in a label as `QUrl::toAce` does, where STD3's rules refuse it.
+/// width joiner or non-joiner is kept where RFC 5892's CONTEXTJ rules allow it and refused elsewhere, not dropped. It
+/// also takes "_" in a label, as `QUrl::toAce` does, where STD3's rules refuse it.
 /// Hand-written because Foundation on Linux, where these tests also run, has no IDNA, and the link's host is all it is
 /// for. Its nameprep (`nameprep`) is otherwise RFC 3491's mapping, folding, NFKC and prohibited characters, but not its
 /// bidi rule nor Unicode 3.2's unassigned code points.
@@ -184,8 +184,8 @@ enum IDNA {
 
     // Whether a label is ASCII is decided per label, before nameprep; Qt's toAce decides it for the whole name. Either
     // way an ASCII label is only lower-cased, so an "xn--" one that does not decode is taken as it is, as Qt takes it.
-    // Qt's toAce refuses a Unicode label with "--" third and fourth, which this takes unless it starts "xn--", as
-    // Java does (`docs/divergences.md`).
+    // Qt's toAce refuses a Unicode label with "--" third and fourth, which this takes, as Java does, unless it starts
+    // "xn--" (`docs/divergences.md`).
     private static func labelToASCII(_ label: String) -> String? {
         var text = label
         if !text.unicodeScalars.allSatisfy(\.isASCII) {
@@ -206,7 +206,7 @@ enum IDNA {
 
     // STD3's letters, digits and hyphen, and "_", which Qt's isValidInNormalizedAsciiLabel (qurlidna.cpp) adds and its
     // Unicode tables make valid (util/unicode/main.cpp, resolveIdnaStatus, QTBUG-7434), on the ASCII and Unicode paths
-    // alike. Its other STD3 refusals stay: a space, any other punctuation, a hyphen at either end.
+    // alike. A space and any other punctuation are refused, as by STD3 and Qt.
     private static func isLabelCharacter(_ scalar: Unicode.Scalar) -> Bool {
         switch scalar {
         case "a"..."z", "A"..."Z", "0"..."9", "-", "_": true

@@ -76,7 +76,7 @@ struct TelnetLinkTests {
     }
 
     @Test func anUnderscoreMakesNoNumberAnAddress() throws {
-        // inet_aton stops at "_", so these are names the resolver looks up, not addresses read another way
+        // inet_aton reads no number with "_", so these are names the resolver looks up, not addresses read another way
         #expect(try link("telnet://1_0.0.0.1").host == "1_0.0.0.1")
         #expect(try link("telnets://0x7f_.0.0.1").host == "0x7f_.0.0.1")
         #expect(try link("telnets://_1").host == "_1")
