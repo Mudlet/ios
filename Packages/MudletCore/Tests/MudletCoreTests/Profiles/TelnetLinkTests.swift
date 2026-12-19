@@ -56,6 +56,14 @@ struct TelnetLinkTests {
 
     @Test func aUnicodeHostIsReadAsTheNameItConnectsTo() throws {
         #expect(try link("telnet://bücher.example").host == "xn--bcher-kva.example")
+        #expect(
+            try link("telnet://straße.de").host == "xn--strae-oqa.de",
+            "as desktop's Qt reads it, not Android's strasse.de")
+        #expect(TelnetLink.parse("telnet://bü\u{200D}cher.example") == nil, "a joiner CONTEXTJ refuses, not dropped")
+        #expect(
+            try link("telnet://\u{646}\u{627}\u{645}\u{647}\u{200C}\u{627}\u{6CC}.example").host
+                == "xn--mgba3gch31f060k.example",
+            "a joiner CONTEXTJ allows is kept")
     }
 
     @Test func anAddressIsTakenForTelnetButNotForTls() throws {
@@ -204,6 +212,13 @@ struct TelnetLinkTests {
         #expect(
             try link("telnet://xn--bcher-kva.example").profileIn([profile("Books", "Bücher.example", 23)])?.name
                 == "Books")
+        let streets = [profile("Double", "strasse.de", 23), profile("Sharp", "STRAẞE.de", 23)]
+        #expect(try link("telnet://straße.de").profileIn(streets)?.name == "Sharp", "strasse.de is another host")
+        #expect(try link("telnet://strasse.de").profileIn(streets)?.name == "Double")
+        #expect(try link("telnet://xn--strae-oqa.de").profileIn(streets)?.name == "Sharp")
+        #expect(
+            try link("telnet://bücher.example").profileIn([profile("Joined", "bü\u{200D}cher.example", 23)]) == nil,
+            "a profile at a host CONTEXTJ refuses is at no host a link names")
     }
 
     @Test func aTlsLinkTakesOnlyAProfileThatConnectsSecurely() throws {

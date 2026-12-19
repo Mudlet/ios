@@ -1102,7 +1102,12 @@ connect to another. It finds the profile the link is for, the last used at its a
 that connects securely; the game of Mudlet's at any of its hosts, through `TelnetLinkGame` until the app has a games
 list; or names a new profile after the host, as desktop does. Android reads the host with Java's `IDN.toASCII`;
 Foundation on Linux has no IDNA, so `IDNA` holds the part a host needs: nameprep's case folding, NFKC and prohibited
-characters (not its bidi rule), RFC 3492's Punycode, and the letter-digit-hyphen and length rules. An IPv6 link matches
+characters (not its bidi rule), RFC 3492's Punycode, and the letter-digit-hyphen and length rules. For UTS #46's
+deviation characters it follows desktop's Qt, whose `QUrl::toAce` uses UTS #46 nontransitional processing, rather than
+Android's IDNA2003: ß and final sigma are kept (`straße.de` is `xn--strae-oqa.de`, where Android gives `strasse.de`),
+capital sharp s is ß, and a zero width joiner or non-joiner is kept where RFC 5892's CONTEXTJ rules allow it (after a
+virama, or a non-joiner between Arabic-type letters that join across it) and refuses the host elsewhere, where
+Android drops it. An IPv6 link matches
 a profile at the same address however it is written, and names a new one with "-" for its ":". Opening a link, on the
 game screen or the profile list, is not wired yet.
 
@@ -1130,3 +1135,11 @@ What a script asks of the device, in `App/Sources/ScriptRequests`, as Android's 
   `resumed()`; a screen appearing does not. `UIApplication.open` says only later whether the page opened, so the
   script gets true once the page is handed over, and a page iOS could not open gives the turn back
   (`docs/divergences.md`, "A script's file dialog and web pages").
+
+Android's IDNA2003, as these name another host there and a link should open the game desktop opens: ß and final sigma
+are kept (`straße.de` is `xn--strae-oqa.de`, where Android gives `strasse.de`), and capital sharp s is ß. A zero width
+joiner or non-joiner is kept where RFC 5892's CONTEXTJ rules allow it (after a virama, or a non-joiner between letters
+that join across it, as in Arabic script); elsewhere the host is refused. Android drops the joiner instead, and Qt's
+looser reading of the rules takes a few such hosts (`docs/divergences.md`). An IPv6 link matches a profile at the same
+address however it is written, and names a new one with "-" for its ":". Opening a link, on the game screen or the
+profile list, is not wired yet.
