@@ -4549,6 +4549,138 @@
         }
       }
     },
+    "reportCollecting" : {
+      "comment" : "Report a problem: shown while the report is put together",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Collecting…"
+          }
+        }
+      }
+    },
+    "reportContentsHeading" : {
+      "comment" : "Report a problem: the heading over the report's text",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "What will be sent"
+          }
+        }
+      }
+    },
+    "reportCopied" : {
+      "comment" : "Report a problem: shown, and said by VoiceOver, once the report is copied",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Report copied"
+          }
+        }
+      }
+    },
+    "reportCopy" : {
+      "comment" : "Report a problem: the button that copies the report",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Copy"
+          }
+        }
+      }
+    },
+    "reportGitHub" : {
+      "comment" : "Report a problem: the button that copies the report and opens a new issue on the app's GitHub in the browser",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open a GitHub issue"
+          }
+        }
+      }
+    },
+    "reportGitHubHint" : {
+      "comment" : "Report a problem: what VoiceOver says of the Open a GitHub issue button",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Copies the report and opens a new issue in your browser, to paste it into."
+          }
+        }
+      }
+    },
+    "reportIntro" : {
+      "comment" : "Report a problem: what the report holds and how it is sent. \"Share\" and \"Open a GitHub issue\" are the names of its buttons (reportShare, reportGitHub)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Below is everything a report holds: this run's log, the app's and the engine's, the versions and this device. Saved passwords, your characters' logins, your proxies, and your profiles' names and game addresses are taken out. Nothing leaves your device until you send it: Share opens the share sheet, and Open a GitHub issue copies the report and opens your browser."
+          }
+        }
+      }
+    },
+    "reportReady" : {
+      "comment" : "Report a problem: shown, and said by VoiceOver, once the report is put together, above its text",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ready to send. The report follows."
+          }
+        }
+      }
+    },
+    "reportShare" : {
+      "comment" : "Report a problem: the button that opens the share sheet with the report",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Share"
+          }
+        }
+      }
+    },
+    "reportSubject" : {
+      "comment" : "Report a problem: the subject of a report sent by mail from the share sheet",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mudlet for iOS: problem report"
+          }
+        }
+      }
+    },
+    "reportTitle" : {
+      "comment" : "The title of Report a problem, which shows what a problem report holds and the ways to send it",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Report a problem"
+          }
+        }
+      }
+    },
     "roomClose" : {
       "comment" : "Closes the details of the room picked on the map",
       "extractionState" : "manual",
