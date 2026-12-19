@@ -48,16 +48,26 @@ public enum GameFiles {
         let manager = FileManager.default
         let parent = folder.deletingLastPathComponent()
         try manager.createDirectory(at: parent, withIntermediateDirectories: true)
-        let staging = parent.appending(
-            path: ".\(folder.lastPathComponent)-\(UUID().uuidString)", directoryHint: .isDirectory)
+        func beside(_ what: String) -> URL {
+            let name = ".\(folder.lastPathComponent)-\(what)-\(UUID().uuidString)"
+            return parent.appending(path: name, directoryHint: .isDirectory)
+        }
+        let staging = beside("new")
         try manager.createDirectory(at: staging, withIntermediateDirectories: false)
+        let earlier = manager.fileExists(atPath: folder.path) ? beside("old") : nil
         do {
             try fill(staging)
-            if manager.fileExists(atPath: folder.path) { try manager.removeItem(at: folder) }
-            try manager.moveItem(at: staging, to: folder)
+            if let earlier { try manager.moveItem(at: folder, to: earlier) }
+            do {
+                try manager.moveItem(at: staging, to: folder)
+            } catch {
+                if let earlier { try? manager.moveItem(at: earlier, to: folder) }
+                throw error
+            }
         } catch {
             try? manager.removeItem(at: staging)
             throw error
         }
+        if let earlier { try? manager.removeItem(at: earlier) }
     }
 }
