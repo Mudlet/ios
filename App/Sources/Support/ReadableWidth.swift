@@ -8,11 +8,19 @@ struct ReadableWidth: ViewModifier {
     @ScaledMetric(relativeTo: .body) private var readable: CGFloat = 672
     @State private var width: CGFloat = 0
 
+    // The system's own margins (nil) wherever a readable column would need less, as on a narrow window, at the
+    // largest text sizes, or before the width is known: a margin set replaces them
+    private var margin: CGFloat? {
+        let around = (width - readable) / 2
+        return sizeClass == .regular && around > Self.systemMargin ? around : nil
+    }
+
+    // A list's default margin at regular width, the least a readable margin replaces
+    private static let systemMargin: CGFloat = 20
+
     func body(content: Content) -> some View {
         content
-            .contentMargins(
-                .horizontal, sizeClass == .regular ? max(0, (width - readable) / 2) : nil, for: .scrollContent
-            )
+            .contentMargins(.horizontal, margin, for: .scrollContent)
             .onGeometryChange(for: CGFloat.self, of: \.size.width) { width = $0 }
     }
 }
