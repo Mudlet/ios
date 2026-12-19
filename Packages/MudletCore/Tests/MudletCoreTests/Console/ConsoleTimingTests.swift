@@ -63,10 +63,12 @@ struct ConsoleTimingTests {
         #expect(ratio < 24, "8 times the lines took \(ratio) times as long")
     }
 
-    // Against folding each line's UTF-16 units with the search's own `KotlinText.folded`, so that both sides are the
-    // library's code in the same build, and what is left is the scan for the query. Against a loop of the test's own,
-    // the ratio measured how much less a build without optimisation slows the standard library than the library
-    // (from 5 to 30 on the Simulator's unoptimized tests with coverage), not the search
+    // Against folding each line's UTF-16 units with the search's own `KotlinText.folded`, so that both sides are
+    // MudletCore's code in the same build, and what is left is the scan for the query. Against a loop of the test's
+    // own, the ratio measured how much less a build without optimization slows the standard library than MudletCore
+    // (from 5 to 30 on the Simulator's unoptimized tests with coverage), not the search. About 1.5 optimized, and 15
+    // unoptimized with coverage, where the scan slows most; a search that folds a line again at each place it looks
+    // is over 100 optimized
     @Test func aSearchTakesLittleLongerThanFoldingTheText() {
         let texts = Self.scrollback(10_000).map(\.text)
         var folded = 0
@@ -75,6 +77,6 @@ struct ConsoleTimingTests {
             { #expect(ScrollbackSearch.nextMatchingLine(texts, query: "Dragon", from: texts.count, up: true) == nil) }
         )
         #expect(folded > 0)
-        #expect(ratio < 8, "searching took \(ratio) times as long as folding the lines")
+        #expect(ratio < 40, "searching took \(ratio) times as long as folding the lines")
     }
 }
