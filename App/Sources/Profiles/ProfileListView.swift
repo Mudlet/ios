@@ -9,6 +9,7 @@ struct ProfileListView: View {
     @State private var hidden = HiddenGames()
     @State private var listingHidden = false
     @State private var details: ListedGame?
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     private var offered: [ListedGame] { ListedGames.offered(games, profiles: profiles) }
 
@@ -51,7 +52,7 @@ struct ProfileListView: View {
         let hiddenOffered = offered.filter { hidden.names.contains($0.name) }
         if !hiddenOffered.isEmpty {
             Button {
-                withAnimation { listingHidden.toggle() }
+                withAnimation(reduceMotion ? nil : .default) { listingHidden.toggle() }
             } label: {
                 if listingHidden {
                     Text(.showFewerGames)
