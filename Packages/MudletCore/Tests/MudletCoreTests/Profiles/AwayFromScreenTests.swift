@@ -126,6 +126,27 @@ import Testing
         #expect(away.saveFinished(connected: []) == [.giveBackTime])
     }
 
+    // The engine running was told on leaving, and leaves the front no more: nothing to tell or wait for
+    @Test func anEngineRunningIsNotStartedTwice() {
+        _ = away.phaseChanged(to: .background, connected: [])
+        #expect(away.engineStarted().isEmpty)
+        #expect(away.saveFinished(connected: []).isEmpty)
+        #expect(away.saveFinished(connected: []) == [.giveBackTime])
+    }
+
+    // With no engine no save is waited for: the time is for the games connected alone
+    @Test func withNoEngineTheTimeFollowsTheGamesAlone() {
+        _ = away.engineStopped(connected: ["Achaea"])
+        #expect(
+            away.phaseChanged(to: .background, connected: ["Achaea"]) == [
+                .appState(active: false, minimized: true), .askForTime, .save,
+            ])
+        #expect(
+            away.timeRunningOut(connected: ["Achaea"]) == [.save, .warnOfSuspension(games: ["Achaea"]), .giveBackTime])
+        #expect(away.connectionsChanged(connected: ["Achaea"]) == [.askForTime])
+        #expect(away.connectionsChanged(connected: []) == [.giveBackTime])
+    }
+
     @Test func anEngineStartedInFrontIsToldNothing() {
         _ = away.engineStopped(connected: [])
         #expect(away.engineStarted().isEmpty)

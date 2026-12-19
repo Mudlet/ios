@@ -386,7 +386,8 @@ import Testing
     }
 
     // AwayFromScreen counts the engine's saves by MudletEngine's rule, which the fake keeps: the time is given back with
-    // the last answer, not before. The answers come after the steps, as the engine's come from its own thread.
+    // the last answer, not before. The test passes the answers on after the steps, as the engine's arrive later from
+    // its own thread.
     nonisolated static let leavings: [(phases: [AwayFromScreen.Phase], saves: Int)] = [
         ([.inactive, .background], 2), ([.background], 2), ([.inactive, .background, .inactive, .background], 3),
     ]

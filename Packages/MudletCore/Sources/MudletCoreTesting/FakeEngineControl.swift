@@ -56,7 +56,7 @@ public final class FakeEngineControl: IEngineControl {
 
     public func save() {
         saves += 1
-        // As MudletEngine: each call is answered once, in order, with no game open too
+        // As MudletEngine: each call is answered once, in order, with no game open too; but at once, and always saved
         host?.engineStatus("save", value: "saved")
     }
 

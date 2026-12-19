@@ -1095,8 +1095,8 @@ for the app to take:
   pass to `saveFinished`. `AwayFromScreen` counts the saves it asked for, so the time is kept until the answer to the
   last of them, not to an earlier one such as the engine's own save on leaving the front. With no engine, or once it
   stops (`LiveEngineControl` drops what it tells after `stop()`), the app is to call `engineStopped`, and no save is
-  waited for until `engineStarted`, which tells an engine started away that the app is away, as it starts in front, and
-  that saves too.
+  waited for until `engineStarted`. A new engine starts as if in front: started away, it is told the app's state, which
+  saves, as leaving the front does.
 - The time running out: a save, a warning (`warnOfSuspension`) once a leaving naming the games that may lose their
   connection, and the time given back. Back to active: `setAppState(active: true, minimized: false)`, and the time
   given back.

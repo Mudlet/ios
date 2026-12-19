@@ -9,8 +9,8 @@ public final class AwayFromScreen {
         /// `IEngineControl.setAppState`, which raises Mudlet's `sysApplicationFocusChangeEvent` in each game, and
         /// saves as the app leaves the front
         case appState(active: Bool, minimized: Bool)
-        /// `IEngineControl.save`: iOS may end a suspended app without a word. It only starts the save; the app passes
-        /// each of the engine's statuses `save` to `saveFinished`.
+        /// `IEngineControl.save`: iOS may end a suspended app without a word. It only starts the save; the app is to
+        /// pass each of the engine's statuses `save` to `saveFinished`.
         case save
         /// Ask iOS for time to keep running, for the games connected now
         case askForTime
@@ -51,6 +51,7 @@ public final class AwayFromScreen {
         case .inactive:
             return [.appState(active: false, minimized: false)]
         case .background:
+            // The `.save` below
             asked()
             guard engineRunning || !connected.isEmpty else {
                 return [.appState(active: false, minimized: true), .save] + giveBack()
@@ -64,8 +65,8 @@ public final class AwayFromScreen {
     /// have changed something since, and the player told once a leaving.
     public func timeRunningOut(connected: [String]) -> [Step] {
         guard phase == .background else { return giveBack() }
-        var steps: [Step] = [.save]
         asked()
+        var steps: [Step] = [.save]
         if !connected.isEmpty && !warned {
             warned = true
             steps.append(.warnOfSuspension(games: connected))
@@ -77,7 +78,8 @@ public final class AwayFromScreen {
     /// time again; none left gives it back, once the saves asked for have ended.
     public func connectionsChanged(connected: [String]) -> [Step] {
         guard phase == .background else { return [] }
-        return connected.isEmpty ? giveBackIfIdle(connected: connected) : askForTime()
+        if connected.isEmpty { return giveBackIfIdle(connected: []) }
+        return askForTime()
     }
 
     /// iOS refused the time `askForTime` asked for, as when the app has used up its background time, with `connected`
@@ -103,13 +105,21 @@ public final class AwayFromScreen {
         return giveBackIfIdle(connected: connected)
     }
 
-    /// An engine started, which starts in front: away, it is told so, as it was told on leaving, which saves.
+    /// An engine started after `engineStopped`. A new engine starts as if in front: started away, it is told the app's
+    /// state, which saves, as leaving the front does.
     public func engineStarted() -> [Step] {
+        guard !engineRunning else { return [] }
         engineRunning = true
-        guard phase != .active else { return [] }
-        asked()
-        let state = Step.appState(active: false, minimized: phase == .background)
-        return phase == .background ? askForTime() + [state] : [state]
+        switch phase {
+        case .active:
+            return []
+        case .inactive:
+            asked()
+            return [.appState(active: false, minimized: false)]
+        case .background:
+            asked()
+            return askForTime() + [.appState(active: false, minimized: true)]
+        }
     }
 
     private func asked() {
