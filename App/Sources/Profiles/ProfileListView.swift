@@ -88,7 +88,6 @@ struct ProfileListView: View {
         .onKeyPress(.upArrow) { press in
             press.modifiers.isDisjoint(with: Self.heldKeys) ? moveFocus(by: -1, proxy) : .ignored
         }
-        .onChange(of: focusedRow) { pendingRow = nil }
         .navigationTitle(Text(.profilesTitle))
         .toolbar {
             ToolbarItem(placement: .primaryAction) {
@@ -132,7 +131,11 @@ struct ProfileListView: View {
         // A list makes its rows as they scroll into view, and focus cannot go to a row not made yet
         proxy.scrollTo(next)
         pendingRow = next
-        Task { focusedRow = next }
+        Task {
+            focusedRow = next
+            // Landed or refused, the arrows go on from the focus the player sees
+            if pendingRow == next { pendingRow = nil }
+        }
         return .handled
     }
 
