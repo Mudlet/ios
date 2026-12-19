@@ -13,6 +13,23 @@ func threadSeconds() -> Double {
     return Double(now.tv_sec) + Double(now.tv_nsec) / 1e9
 }
 
+/// How many times as long run takes over long as over short: the least of five runs of each, taken in turns, of the
+/// time the thread itself ran, as LabelStyleTests' growth gives it
+func timesAsLong<Input>(_ short: Input, _ long: Input, _ run: (Input) -> Void) -> Double {
+    func seconds(_ input: Input) -> Double {
+        let start = threadSeconds()
+        run(input)
+        return threadSeconds() - start
+    }
+    var fastestShort = Double.infinity
+    var fastestLong = Double.infinity
+    for _ in 0..<5 {
+        fastestShort = min(fastestShort, seconds(short))
+        fastestLong = min(fastestLong, seconds(long))
+    }
+    return fastestLong / fastestShort
+}
+
 // A fill of one colour, a linear gradient, and a declaration, as the tests write them
 func solid(_ argb: Int) -> LabelFill {
     .solid(argb)
@@ -42,20 +59,9 @@ struct LabelStyleTests {
     /// ran, as on a busy runner the tests running alongside hold a long read up far more than a short one; the least of
     /// five runs of each, taken in turns.
     private func growth(_ n: Int, _ make: (Int) -> [String]) -> Double {
-        func seconds(_ sheets: [String]) -> Double {
-            let start = threadSeconds()
+        timesAsLong(make(n), make(8 * n)) { sheets in
             for sheet in sheets { _ = parse(sheet) }
-            return threadSeconds() - start
         }
-        let short = make(n)
-        let long = make(8 * n)
-        var fastestShort = Double.infinity
-        var fastestLong = Double.infinity
-        for _ in 0..<5 {
-            fastestShort = min(fastestShort, seconds(short))
-            fastestLong = min(fastestLong, seconds(long))
-        }
-        return fastestLong / fastestShort
     }
 
     @Test func colours() {

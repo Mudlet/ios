@@ -358,6 +358,13 @@ later as `QVersionNumber` compares them. `PackageRepository.https` fetches over 
 the User-Agent `Mudlet` and `Accept-Language: *`, within desktop's timeouts and a size cap; tests give the browser a
 fake fetch, so they never reach GitHub.
 
+`PackageRepository.found`, run over the whole index at each letter typed into a search, and the sort by
+`PackageRepository.ordered` take as long as the packages are many, and the search as long as it and the fields are
+long, not the two multiplied: `PackageRepositoryTests` holds each to under 24 times the time for 8 times the input, as
+the labels' tests below. On a Linux x86_64 runner (Swift 6.1, a 2.1 GHz Xeon), built for release, a search takes
+0.8 µs a package (7 ms for 8,192) and the sort 2.6 µs (22 ms for 8,192); the tests' debug build, 22 and 10 µs. Android
+gives no figures for its own.
+
 `MudletCoreTesting`'s `FakeScripts` is a profile's items and variables for the fake engine: it adds, edits, switches,
 moves, deletes and searches them as THeadlessSession does, as far as the library tells the difference, and
 `luaCheck` says what `checkLua` finds.
@@ -482,6 +489,13 @@ label's, text box's or command line's style sheet into its `LabelFill`, border, 
 `CssColor` for Qt's colours; `RichText.parse` a label's rich text into `Block`s of styled `Span`s, images and links,
 whose `LabelLink` (`Scripts/Windows`) says who follows a tapped one; and `ButtonStyle.of` a bar's button from its own
 sheet over its bar's, in a `ButtonState`, with its room and the colour its text reads in.
+
+Scripts rewrite labels many times a second and some echo long HTML, so `LabelStyle.parse` and `RichText.parse` take as
+long as what they read is long: their tests read input 8 times as long and hold the time to under 24 times, where a
+square would be 64, by the least of five runs of the thread's own CPU time (`threadSeconds()`), a ratio as the
+Simulator in CI is far slower than Linux. On a Linux x86_64 runner (Swift 6.1, a 2.1 GHz Xeon), built for release, rich
+text reads at 0.21 ms a KB (Geyser's echo, repeated to 132 KB) and a gauge's 56 bytes in 9 µs; the tests' debug build
+takes 1.1 ms a KB. Android gives no figures for its own.
 
 `LabelReading.of` is what a screen reader is told of a label that is no gauge's, as Android's `ScriptLabel.kt` reads
 it: a button, a progress bar (`LabelInfo.AccessibleValue.percent`), a named or live label, text with images or links,

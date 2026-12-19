@@ -16,6 +16,11 @@ struct RichTextTests {
         return style
     }
 
+    /// How many times as long the html make(8 * n) gives takes to read as make(n)'s, as LabelStyleTests' growth
+    private func growth(_ n: Int, _ make: (Int) -> String) -> Double {
+        timesAsLong(make(n), make(8 * n)) { _ = parse($0) }
+    }
+
     private func pair(_ size: (Float, Float)?) -> [Float]? {
         size.map { [$0.0, $0.1] }
     }
@@ -336,5 +341,34 @@ struct RichTextTests {
         monoBold.bold = true
         #expect(text.blocks.first?.spans == [RichText.Span("  a   b\n\tc & ", mono), RichText.Span("d", monoBold), RichText.Span("  ", mono)])
         #expect(text.blocks.last?.spans == [RichText.Span("after it", base)])
+    }
+
+    @Test func manyElementsClosedTakeAsLongAsTheyAreMany() {
+        // Each end copying the elements still open would take their square
+        func html(_ n: Int) -> String {
+            String(repeating: "<b>", count: n) + "x" + String(repeating: "</b>", count: n) + "y"
+        }
+        let growth = growth(1024) { html($0) }
+        #expect(growth < 24, "\(growth) times")
+        let bold = styled { $0.bold = true }
+        #expect(parse(html(1024)).blocks.first?.spans == [RichText.Span("x", bold), RichText.Span("y", base)])
+    }
+
+    @Test func manyEndsOfElementsNotOpenTakeAsLongAsTheyAreMany() {
+        // Each looking for its element among all those open would take their square
+        func html(_ n: Int) -> String { String(repeating: "<b>", count: n) + String(repeating: "</i>", count: n) + "x" }
+        let growth = growth(1024) { html($0) }
+        #expect(growth < 24, "\(growth) times")
+        #expect(parse(html(1024)).blocks.first?.spans == [RichText.Span("x", styled { $0.bold = true })])
+    }
+
+    @Test func aLongLabelTakesAsLongAsItIsLong() {
+        // What Geyser.Label:echo() writes, echoed many times over
+        let echo =
+            #"<div align="center" style="color: #ffd700; font-size: 9pt; ">"#
+            + #"<font face ="Ubuntu Mono"><i>HP <b>full</b></i></font></div>"#
+        let growth = growth(128) { String(repeating: echo + "a&amp;b<br>", count: $0) }
+        #expect(growth < 24, "\(growth) times")
+        #expect(parse(String(repeating: echo, count: 128)).blocks.count == 128)
     }
 }

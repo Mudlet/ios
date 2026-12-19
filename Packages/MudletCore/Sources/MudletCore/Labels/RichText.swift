@@ -344,6 +344,9 @@ extension RichText {
         // The `pre` elements open, so a text's spaces are kept without a walk of open
         private var pres = 0
 
+        // How many of each tag are open, so a closing tag with none open does not walk open
+        private var openTags: [String: Int] = [:]
+
         // Where in open each table, row and cell open is, innermost last
         private var tables: [Int] = []
 
@@ -562,6 +565,7 @@ extension RichText {
             // to the document's font, and over any size a format has; h6 Qt leaves as text
             if let size = adjusted ?? (parent.sized ? parent.style.sizePx : nil) { style.sizePx = size }
             if cell || grid { tables.append(open.count) }
+            openTags[name, default: 0] += 1
             open.append(Open(tag: name, style: style, align: align, sized: adjusted != nil || parent.sized, inCell: cell || (parent.inCell && !grid), breaks: breaks))
         }
 
@@ -571,7 +575,7 @@ extension RichText {
                 return
             }
             // Closes the innermost element of that name, and any left open inside it
-            guard let at = open.lastIndex(where: { $0.tag == name }), at > 0 else { return }
+            guard openTags[name, default: 0] > 0, let at = open.lastIndex(where: { $0.tag == name }) else { return }
             // Qt drops a line break right before a `pre`'s end
             if name == "pre", let last = spans.last, last.text.utf16.last == u("\n") {
                 spans.removeLast()
@@ -584,15 +588,17 @@ extension RichText {
 
         // Closes the element open at at and any left open inside it
         private func closeFrom(_ at: Int) {
-            let closed = open[at...]
-            if closed.contains(where: \.breaks) {
+            // Not by a slice of open kept to the end, which would make each removal below copy the rest of open
+            if open[at...].contains(where: \.breaks) {
                 flush()
-            } else if closed.contains(where: { blockTags.contains($0.tag) }) {
+            } else if open[at...].contains(where: { blockTags.contains($0.tag) }) {
                 spaceBefore = true
             }
-            while open.count > at {
-                if open.removeLast().tag == "pre" { pres -= 1 }
+            for element in open[at...] {
+                openTags[element.tag, default: 0] -= 1
+                if element.tag == "pre" { pres -= 1 }
             }
+            open.removeSubrange(at...)
             while let last = tables.last, last >= at { tables.removeLast() }
         }
 
@@ -693,8 +699,9 @@ extension RichText {
         }
 
         private func append(_ text: String, _ style: Style) {
-            if let last = spans.last, last.style == style {
-                spans[spans.count - 1] = Span(last.text + text, style)
+            // In place: a new span of the two would copy the text so far each time
+            if spans.last?.style == style {
+                spans[spans.count - 1].text += text
             } else {
                 spans.append(Span(text, style))
             }
