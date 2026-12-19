@@ -95,12 +95,16 @@ enum IDNA {
                     return false
                 }
             } else {
-                let type = joiningType(scalar)
-                if state == .afterZWNJ && (type == .left || type == .nonJoining) { return false }
-                switch type {
+                switch joiningType(scalar) {
                 case .transparent: break
-                case .dual, .left: state = .afterLeftJoining
-                case .right, .nonJoining: state = .none
+                case .dual: state = .afterLeftJoining
+                case .left:
+                    guard state != .afterZWNJ else { return false }
+                    state = .afterLeftJoining
+                case .right: state = .none
+                case .nonJoining:
+                    guard state != .afterZWNJ else { return false }
+                    state = .none
                 }
             }
             afterVirama = scalar.properties.canonicalCombiningClass == .virama
@@ -112,8 +116,9 @@ enum IDNA {
 
     // Unicode's DerivedJoiningType.txt (Unicode 18): its D, L and R characters listed, and its U characters of general
     // category Mn, Me or Cf that nameprep does not prohibit; T the rest of those categories, by the Swift runtime's
-    // Unicode version, so a mark newer than it counts as joining neither way and breaks a ZWNJ's context. Swift has no
-    // Joining_Type property.
+    // Unicode version, so a mark newer than it counts as joining neither way and breaks a ZWNJ's context. Its C (join
+    // causing) characters, the tatweel among them, join neither way here, as RFC 5892's rule reads only L, D, R and T.
+    // Swift has no Joining_Type property.
     private static func joiningType(_ scalar: Unicode.Scalar) -> JoiningType {
         switch scalar.value {
         case 0x0620, 0x0626, 0x0628, 0x062A...0x062E, 0x0633...0x063F, 0x0641...0x0647, 0x0649...0x064A,
@@ -152,8 +157,8 @@ enum IDNA {
     }
 
     /// `host` in ASCII, each label of non-ASCII "xn--" and its punycode, in lower case; nil when a label is empty,
-    /// longer than `maxLabel`, has a character nameprep prohibits, a joiner CONTEXTJ refuses, other than letters,
-    /// digits and hyphens or a hyphen at either end, or the host is longer than `maxHost`.
+    /// longer than `maxLabel`, has a character nameprep prohibits or a joiner CONTEXTJ refuses, has other than letters,
+    /// digits and hyphens, or a hyphen at either end, or the host is longer than `maxHost`.
     static func toASCII(_ host: String) -> String? {
         var labels: [String] = []
         var label = String.UnicodeScalarView()
