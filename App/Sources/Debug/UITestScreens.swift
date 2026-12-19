@@ -19,79 +19,82 @@
         }
 
         static let screens: [String: @MainActor (Context) -> AnyView] = [
-            "about": { AnyView(NavigationStack { AboutView(engine: $0.engine) }) },
-            "report": { AnyView(NavigationStack { ReportProblemView(engine: $0.engine) }) },
-            "game": {
+            "about": { context in AnyView(NavigationStack { AboutView(engine: context.engine) }) },
+            "report": { context in AnyView(NavigationStack { ReportProblemView(engine: context.engine) }) },
+            "game": { context in
                 AnyView(
-                    NavigationStack { GameView(game: $0.game, profile: $0.engine.profiles.first) }.environment(
-                        $0.engine))
+                    NavigationStack { GameView(game: context.game, profile: context.engine.profiles.first) }
+                        .environment(context.engine))
             },
-            "gameRefusedCertificate": {
-                $0.game.certificateRefused(RefusedCertificate(issuedTo: "other.example", serial: "02", others: true))
+            "gameRefusedCertificate": { context in
+                context.game.certificateRefused(
+                    RefusedCertificate(issuedTo: "other.example", serial: "02", others: true))
                 return AnyView(
-                    NavigationStack { GameView(game: $0.game, profile: $0.engine.profiles.first) }.environment(
-                        $0.engine))
+                    NavigationStack { GameView(game: context.game, profile: context.engine.profiles.first) }
+                        .environment(context.engine))
             },
-            "profileEditor": {
+            "profileEditor": { context in
                 AnyView(
-                    ProfileEditor(engine: $0.engine, profile: $0.engine.profiles.first)
-                        .environment(ProfileTransfers(engine: $0.engine)))
+                    ProfileEditor(engine: context.engine, profile: context.engine.profiles.first)
+                        .environment(ProfileTransfers(engine: context.engine)))
             },
-            "newProfile": {
-                AnyView(ProfileEditor(engine: $0.engine, profile: nil).environment(ProfileTransfers(engine: $0.engine)))
+            "newProfile": { context in
+                AnyView(
+                    ProfileEditor(engine: context.engine, profile: nil).environment(
+                        ProfileTransfers(engine: context.engine)))
             },
             "changelog": { _ in AnyView(NavigationStack { ChangelogView() }) },
             "listedGame": { _ in AnyView(ListedGameDetail(game: ListedGames.load()[0], connect: {})) },
-            "mapAutoDownload": {
+            "mapAutoDownload": { context in
                 // A profile with no map, whose game offers one: it downloads it by itself, the notice over the text.
                 // Once: the closure runs again as the host's view does
-                if let fake = $0.game.engine as? FakeEngine, fake.map == nil {
+                if let fake = context.game.engine as? FakeEngine, fake.map == nil {
                     fake.map = FakeMapSession(map: FakeMap())
                     fake.map?.offer(host: "maps.example.org")
                 }
                 return AnyView(
-                    NavigationStack { GameView(game: $0.game, profile: $0.engine.profiles.first) }.environment(
-                        $0.engine))
+                    NavigationStack { GameView(game: context.game, profile: context.engine.profiles.first) }
+                        .environment(context.engine))
             },
-            "mapCorner": {
+            "mapCorner": { context in
                 // A profile with a map, drawn small in the corner of the text, as by default
-                if let fake = $0.game.engine as? FakeEngine, fake.map == nil {
+                if let fake = context.game.engine as? FakeEngine, fake.map == nil {
                     fake.map = FakeMapSession(map: .demo)
                 }
                 return AnyView(
-                    NavigationStack { GameView(game: $0.game, profile: $0.engine.profiles.first) }.environment(
-                        $0.engine))
+                    NavigationStack { GameView(game: context.game, profile: context.engine.profiles.first) }
+                        .environment(context.engine))
             },
-            "gameScriptWindows": {
+            "gameScriptWindows": { context in
                 // The fake game's chat window and button bar, as it gives them once logged in, and a package's command
                 // for the Extensions menu, only the first time: the host calls this closure again each time its view updates
-                if let fake = $0.game.engine as? FakeEngine, $0.game.scriptWindows.buttonBars.isEmpty {
+                if let fake = context.game.engine as? FakeEngine, context.game.scriptWindows.buttonBars.isEmpty {
                     fake.play(FakeGame.demo.afterPassword)
-                    $0.game.commands([
+                    context.game.commands([
                         AddonCommandInfo(id: 1, package: "Fake UI", name: "Show the chat", onMenu: true)
                     ])
                 }
                 return AnyView(
-                    NavigationStack { GameView(game: $0.game, profile: $0.engine.profiles.first) }.environment(
-                        $0.engine))
+                    NavigationStack { GameView(game: context.game, profile: context.engine.profiles.first) }
+                        .environment(context.engine))
             },
-            "map": {
-                AnyView(NavigationStack { MapScreen(model: $0.game.mapModel, takesFocus: true) })
+            "map": { context in
+                AnyView(NavigationStack { MapScreen(model: context.game.mapModel, takesFocus: true) })
             },
-            "scripts": {
-                let engine = $0.game.engine
+            "scripts": { context in
+                let engine = context.game.engine
                 return AnyView(
                     ScriptLibraryView(
                         library: ScriptLibrary(engine: engine), variables: LuaVariables(engine: engine),
                         errors: ErrorConsole(engine: engine)))
             },
             "luaField": { _ in AnyView(NavigationStack { LuaFieldScreen() }) },
-            "variables": {
-                seedVariables($0.game.engine)
-                return AnyView(NavigationStack { VariablesView(variables: LuaVariables(engine: $0.game.engine)) })
+            "variables": { context in
+                seedVariables(context.game.engine)
+                return AnyView(NavigationStack { VariablesView(variables: LuaVariables(engine: context.game.engine)) })
             },
-            "errorConsole": {
-                let engine = $0.game.engine
+            "errorConsole": { context in
+                let engine = context.game.engine
                 return AnyView(
                     NavigationStack {
                         ErrorConsoleView(
@@ -99,25 +102,26 @@
                             path: .constant([]))
                     })
             },
-            "triggerFromLine": {
+            "triggerFromLine": { context in
                 AnyView(
                     NavigationStack {
                         TriggerFromLineView(
-                            library: ScriptLibrary(engine: $0.game.engine), line: "You see a brass lantern here.",
+                            library: ScriptLibrary(engine: context.game.engine), line: "You see a brass lantern here.",
                             recent: ["You see a brass lantern here.", "The lantern flickers."], made: { _ in })
                     })
             },
-            "packages": { packages($0, tab: .installed) },
-            "packagesExplore": { packages($0, tab: .explore) },
-            "packagesUpdates": { packages($0, tab: .updates) },
-            "history": {
+            "packages": { context in packages(context, tab: .installed) },
+            "packagesExplore": { context in packages(context, tab: .explore) },
+            "packagesUpdates": { context in packages(context, tab: .updates) },
+            "history": { context in
                 AnyView(
-                    HistorySheet(state: CommandSuggestions.state(for: $0.game.name), onPick: { _ in }, onSend: { _ in })
+                    HistorySheet(
+                        state: CommandSuggestions.state(for: context.game.name), onPick: { _ in }, onSend: { _ in })
                 )
             },
-            "switcher": {
+            "switcher": { context in
                 let games = OpenGames(appActive: true)
-                games.opened($0.game.name, state: .loaded)
+                games.opened(context.game.name, state: .loaded)
                 games.opened("Another game", state: .loaded)
                 return AnyView(
                     GameSwitcherSheet(
