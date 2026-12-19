@@ -373,9 +373,9 @@ struct ProfileListView: View {
     #if DEBUG
         private func closeSelfTest() {
             engine.selfTestShown = false
-            // By name, whether or not its open has come yet: one that comes later is closed as it opens. Not being
-            // open is the one refusal there is to pass over
-            try? engine.close(SelfTest.profile)
+            // Only the self-test's own session, never a game of the player's of a like name; one whose open comes
+            // later is closed as it opens. Not being open is the one refusal there is to pass over
+            if engine.selfTestSession != nil { try? engine.close(SelfTest.profile) }
             // Its Connect made it the engine's front; the game shown is again
             if let front { engine.control.setFront(front) }
             engine.refresh()
@@ -385,7 +385,7 @@ struct ProfileListView: View {
     private func connect(_ name: String) {
         #if DEBUG
             // Its profile shows on the self-test's screen, not as a game
-            if engine.isSelfTest(name) {
+            if engine.game(name) == nil, engine.isSelfTest(name) {
                 showingSelfTest = true
                 return
             }

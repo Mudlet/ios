@@ -32,6 +32,8 @@ final class AppEngine: IEngineHost {
         private(set) var selfTestSession: (any IEngine)?
         /// Kept here, as an engine holds its frontend weakly
         private var selfTestFrontend: SelfTestFrontend?
+        /// Counts the self-test's opens, so a close put off for one leaves a later one be
+        private var selfTestOpens = 0
 
         /// Set while the self-test's screen shows: its profile opening at any other time (the engine's restore after
         /// a kill, Open offline, a Connect whose open came after the screen went) is closed at once, as nothing would
@@ -173,7 +175,7 @@ final class AppEngine: IEngineHost {
     func openOffline(_ name: String) throws -> GameSession? {
         #if DEBUG
             // Its screen is the self-test's, from the list
-            if isSelfTest(name) { return nil }
+            if game(name) == nil, isSelfTest(name) { return nil }
         #endif
         if game(name) == nil {
             try control.openProfile(name, passwords: storedPasswords(name), connect: false, alongside: true)
@@ -243,9 +245,15 @@ final class AppEngine: IEngineHost {
                 let frontend = SelfTestFrontend(selfTest: selfTest, notifications: notifications)
                 selfTestSession = session
                 selfTestFrontend = frontend
+                selfTestOpens += 1
                 if !selfTestShown {
-                    // After this call returns: the engine is still opening it
-                    Task { try? self.control.closeProfile(name) }
+                    // After this call returns, as the engine is still opening it; not if the player has opened the
+                    // screen and connected again since
+                    let open = selfTestOpens
+                    Task {
+                        guard open == self.selfTestOpens, !self.selfTestShown else { return }
+                        try? self.control.closeProfile(name)
+                    }
                 }
                 return frontend
             }
@@ -271,7 +279,8 @@ final class AppEngine: IEngineHost {
         games.removeAll { $0.name == name }
         #if DEBUG
             // Never among the open games: it opened on its own screen
-            if isSelfTest(name) {
+            // Told by its session, not by the profile as stored now, which the editor may have changed since it opened
+            if selfTestSession != nil, name == SelfTest.profile, game(name) == nil {
                 selfTestSession = nil
                 selfTestFrontend = nil
                 return

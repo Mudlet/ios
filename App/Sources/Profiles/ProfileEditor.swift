@@ -185,7 +185,8 @@ struct ProfileEditor: View {
                     Toggle(isOn: $profile.autoReconnect) { Text(.editorAutoReconnect) }
                 }
                 proxySection
-                if let original {
+                // Not for the self-test's profile, whose screen is the self-test's, from the list
+                if let original, !isSelfTest(original.name) {
                     Section {
                         Button {
                             openOffline(original.name)
@@ -398,6 +399,14 @@ struct ProfileEditor: View {
     }
 
     /// What is typed is saved first, as desktop's dialog keeps each change, or leaving would lose it
+    private func isSelfTest(_ name: String) -> Bool {
+        #if DEBUG
+            engine.isSelfTest(name)
+        #else
+            false
+        #endif
+    }
+
     private func openOffline(_ name: String) {
         do {
             if unsaved {
