@@ -158,6 +158,7 @@ private struct RoomDetailsSheet: View {
     @State private var weight = ""
     @State private var locked = false
     @State private var env = -1
+    @State private var envsRefused = false
 
     var body: some View {
         let weightValue = Int(weight).flatMap { $0 >= 1 ? $0 : nil }
@@ -184,6 +185,9 @@ private struct RoomDetailsSheet: View {
             Section {
                 if let envs = model.rooms.envs {
                     EnvPalette(envs: MapEditing.envs(envs, for: room), selected: $env)
+                } else if envsRefused {
+                    // The room's own colour still to keep, its refusal shown above
+                    EnvPalette(envs: MapEditing.envs([], for: room), selected: $env)
                 } else {
                     Text(.roomEditEnvsLoading)
                 }
@@ -193,7 +197,6 @@ private struct RoomDetailsSheet: View {
         }
         .navigationTitle(Text(verbatim: MapWords.name(of: room)))
         .navigationBarTitleDisplayMode(.inline)
-        .onAppear { model.refusal = nil }
         .toolbar {
             ToolbarItem(placement: .cancellationAction) {
                 Button {
@@ -226,7 +229,9 @@ private struct RoomDetailsSheet: View {
             weight = String(room.weight)
             locked = room.locked
             env = room.env
-            model.run { () throws(EngineRefusal) in try model.rooms.askEnvs() }
+            // The map's refusal from before is not this sheet's, and the envs' own refusal is
+            model.refusal = nil
+            envsRefused = !model.run { () throws(EngineRefusal) in try model.rooms.askEnvs() }
         }
     }
 }

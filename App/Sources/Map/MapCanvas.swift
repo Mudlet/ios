@@ -128,7 +128,9 @@ struct MapCanvas: View {
         let pan = DragGesture(minimumDistance: 8)
             .onChanged { value in
                 guard let fit, fit.scale > 0 else { return }
-                if lastPan == .zero, roomDrag == nil, let start = roomDragStart(value.startLocation, fit),
+                // Not while a pinch goes on, which zooms the map under where the drag began
+                if lastPan == .zero, roomDrag == nil, lastMagnification == 1,
+                    let start = roomDragStart(value.startLocation, fit),
                     let shown = model.rooms.room
                 {
                     roomDrag = RoomDrag(room: shown.id, start: start)
@@ -168,6 +170,8 @@ struct MapCanvas: View {
                 guard let fit, let about = fit.toMap(value.startLocation.x, value.startLocation.y) else { return }
                 let zoom = value.magnification / lastMagnification
                 lastMagnification = value.magnification
+                // A room drag that a pinch joins moves no room: its start was on the map at the zoom before
+                roomDrag = nil
                 model.run(repeating: true) { () throws(EngineRefusal) in
                     try model.mover.move(dx: 0, dy: 0, zoom: zoom, about: about, middle: fit.centre)
                 }
