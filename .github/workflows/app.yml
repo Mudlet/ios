@@ -33,8 +33,8 @@ on:
       - scripts/fetch-engine.sh
       - project.yml
       - .swift-format
-      # Every workflow and helper, which the lint's actionlint and ShellCheck read: on pull requests alone, where the
-      # macOS jobs do not run, so an edit to another workflow costs the lint and no more
+      # Every workflow and helper, which the lint's actionlint and ShellCheck read: on pull requests alone. A ready
+      # one's macOS jobs run too, a cost taken for the few pull requests that change only another workflow
       - .github/scripts/**
       - .github/workflows/**
   workflow_dispatch:
@@ -118,9 +118,9 @@ jobs:
   # only once an Engine run of that bridge has passed, hours after the push: until then a push skips the tests, and
   # the completion of an Engine run on main (workflow_run) tests main's newest commit, if its push skipped them and an
   # engine of its bridge is there, or else the Engine run's own commit, if its push skipped them. A run by hand, or a
-  # pull request's, takes its branch's engines, or main's where its branch has none of its bridge. Each skip says why, as a notice and in the
-  # run's summary. A push that no Engine run under way will test fails, as does the completion of one that leaves such a
-  # push untested, and a run by hand with no engine
+  # pull request's, takes its branch's engines, or main's where its branch has none of its bridge. Each skip says why,
+  # as a notice and in the run's summary. A push that no Engine run under way will test fails, as does the completion
+  # of one that leaves such a push untested, and a run by hand or a pull request's with no engine
   when:
     # Only the repository's own Engine runs of main, not a fork's pull request from a branch it named main. A pull
     # request only once it is ready and based on main: a draft's or a stacked one's would spend the scarce macOS

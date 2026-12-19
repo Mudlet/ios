@@ -312,4 +312,7 @@ set its base to `main` before pushing the rebase, if GitHub has not already: cha
 push made while the base is still the lower branch leaves the macOS jobs unrun. The macOS jobs, the organization's
 scarcest runners, run on a pull request once it is ready for review and based on `main`, and it merges only once they
 pass. Build on Linux what can be (`Packages/MudletCore`), and run a workflow by hand on a branch ("Run workflow") for a
-draft that needs a Mac first.
+draft that needs a Mac first. A pull request that changes `Engine/bridge` has no engine of its bridge until the Engine
+workflow has been run by hand on its branch, as the Engine workflow's macOS jobs do not run on pull requests: run it,
+then the App workflow's failed run again. A fork's branch cannot be run that way: a maintainer takes its change onto a
+branch of this repository.
