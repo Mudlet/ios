@@ -28,7 +28,7 @@ final class ProfilesUITests: UITestCase {
         screenshot(app, named: "game-screen-password")
         try audit(app)
 
-        app.navigationBars.buttons.element(boundBy: 0).tap()
+        backToList(app)
         row.swipeLeft()
         app.buttons["Edit"].tap()
         let stored = app.staticTexts["A password is stored for this game. Type a new one to replace it."]
@@ -73,7 +73,7 @@ final class ProfilesUITests: UITestCase {
         XCTAssertTrue(app.navigationBars["Abandoned Realms"].waitForExistence(timeout: 10))
         XCTAssertTrue(app.staticTexts["Welcome to Fake MUD!"].waitForExistence(timeout: 10))
 
-        app.navigationBars.buttons.element(boundBy: 0).tap()
+        backToList(app)
         XCTAssertTrue(app.staticTexts["Your games"].waitForExistence(timeout: 10))
         let profile = NSPredicate(format: "label CONTAINS 'abandonedrealms.com, port 9000'")
         XCTAssertTrue(app.buttons.matching(profile).firstMatch.exists)

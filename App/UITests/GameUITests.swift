@@ -15,7 +15,7 @@ final class GameUITests: UITestCase {
     /// The title's element, whatever its type: its name and state are read as one
     @MainActor
     private func title(_ app: XCUIApplication, saying state: String) -> XCUIElement {
-        app.navigationBars.firstMatch.descendants(matching: .any)
+        app.navigationBars["Abandoned Realms"].descendants(matching: .any)
             .matching(NSPredicate(format: "label CONTAINS %@", state)).firstMatch
     }
 

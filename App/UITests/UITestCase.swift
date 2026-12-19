@@ -32,6 +32,16 @@ class UITestCase: XCTestCase {
         XCTAssertTrue(app.navigationBars.firstMatch.waitForExistence(timeout: 30))
     }
 
+    /// Back to the profile list from a game: the back button where the game was pushed over the list, nothing where
+    /// the list is beside it
+    @MainActor
+    func backToList(_ app: XCUIApplication) {
+        let list = app.navigationBars["Profiles"]
+        if !(list.exists && list.isHittable) {
+            app.navigationBars.buttons.element(boundBy: 0).tap()
+        }
+    }
+
     /// Swipes the list up until the element is on screen, as a long list makes its rows only as they come into view
     @MainActor
     func scrollTo(_ element: XCUIElement, in app: XCUIApplication) {

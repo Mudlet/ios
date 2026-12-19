@@ -1945,6 +1945,18 @@
         }
       }
     },
+    "profilesPick" : {
+      "comment" : "On a wide screen, where a game opens beside the list of games: what that space shows until one is open",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pick a game to play it, or add one."
+          }
+        }
+      }
+    },
     "profilesTitle" : {
       "comment" : "The title of the first screen, the list of the player's games and Mudlet's listed ones",
       "extractionState" : "manual",
