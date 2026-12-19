@@ -4,6 +4,7 @@
     import Glibc
 #endif
 import Foundation
+import Synchronization
 
 /// The fake game a test connects a real engine to: `Engine/tests/fake_telnet.py`, which is Mudlet/android's
 /// `native/tests/fake_telnet.py` copied unchanged, on 127.0.0.1. Its commands and its banners are in that file.
@@ -23,6 +24,7 @@ public final class FakeGameServer: @unchecked Sendable {
         private let process: Process?
         /// The server's input, which ends it as it closes
         private let input: Pipe?
+        private let stopping = Mutex(false)
     #endif
 
     /// What a connection gets first: the names of fake_telnet.py's banners
@@ -62,12 +64,15 @@ public final class FakeGameServer: @unchecked Sendable {
         #endif
     }
 
-    /// The server the host started, where `MUDLET_FAKE_GAME_PORT` names one and the test takes fake_telnet.py's
-    /// defaults; otherwise one of this process's own. `mapURLBase` is where `map <path>` offers maps from, and
-    /// `bannerPause` how far apart a banner's parts go.
-    public init(banner: Banner = .standard, mapURLBase: String? = nil, bannerPause: TimeInterval? = nil) throws {
+    /// The server the host started, where `MUDLET_FAKE_GAME_PORT` in `environment` names one and the test takes
+    /// fake_telnet.py's defaults; otherwise one of this process's own. `mapURLBase` is where `map <path>` offers maps
+    /// from, and `bannerPause` how far apart a banner's parts go.
+    public init(
+        banner: Banner = .standard, mapURLBase: String? = nil, bannerPause: TimeInterval? = nil,
+        environment: [String: String] = ProcessInfo.processInfo.environment
+    ) throws {
         let shared = banner == .standard && mapURLBase == nil && bannerPause == nil
-        if shared, let value = ProcessInfo.processInfo.environment[Self.portVariable], let port = UInt16(value) {
+        if shared, let value = environment[Self.portVariable], let port = UInt16(value) {
             self.port = port
             #if os(macOS) || os(Linux)
                 process = nil
@@ -89,7 +94,12 @@ public final class FakeGameServer: @unchecked Sendable {
     /// Ends a server this process started; one the host started goes on, for the other tests
     public func stop() {
         #if os(macOS) || os(Linux)
-            guard let process, let input else { return }
+            // Once: a second waitpid could wait for another server that has the first one's process id by then
+            let first = stopping.withLock { stopped in
+                defer { stopped = true }
+                return !stopped
+            }
+            guard let process, let input, first else { return }
             try? input.fileHandleForWriting.close()
             // Not waitUntilExit, which on Linux waits for a SIGCHLD the test runner blocks
             var status: Int32 = 0

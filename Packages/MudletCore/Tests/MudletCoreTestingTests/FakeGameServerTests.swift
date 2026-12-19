@@ -105,8 +105,6 @@ private enum Banner {
     }()
 }
 
-/// Serialized, as one test sets the environment variable that every FakeGameServer() reads
-@Suite(.serialized)
 struct FakeGameServerTests {
     @Test func aConnectionGetsTheBannerAndItsPromptWithGoAhead() throws {
         let server = try FakeGameServer()
@@ -198,17 +196,15 @@ struct FakeGameServerTests {
 
     @Test(.enabled(if: FakeGameServer.canStartOne))
     func theHostsServerIsSharedAndATestsOwnTakesItsMapsBase() throws {
-        // One of this process's own, as a pause makes it, stands in for the host's
-        let host = try FakeGameServer(bannerPause: 0.1)
+        let host = try FakeGameServer(environment: [:])
         defer { host.stop() }
-        setenv(FakeGameServer.portVariable, String(host.port), 1)
-        defer { unsetenv(FakeGameServer.portVariable) }
-        let shared = try FakeGameServer()
+        let hostsEnvironment = [FakeGameServer.portVariable: String(host.port)]
+        let shared = try FakeGameServer(environment: hostsEnvironment)
         #expect(shared.port == host.port)
         shared.stop()
         #expect(try Client(port: host.port).read(until: Banner.prompt) == Banner.standard)
 
-        let own = try FakeGameServer(mapURLBase: "http://127.0.0.1:9")
+        let own = try FakeGameServer(mapURLBase: "http://127.0.0.1:9", environment: hostsEnvironment)
         defer { own.stop() }
         #expect(own.port != host.port)
         let client = try Client(port: own.port)
