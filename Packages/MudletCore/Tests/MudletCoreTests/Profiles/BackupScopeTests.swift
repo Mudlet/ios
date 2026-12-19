@@ -109,6 +109,22 @@ import Testing
         #expect(exists(BackupScope.markerName))
     }
 
+    @Test func aFileThatWouldNotGoLeavesTheRestGoneAndTheMarkerUnwrittenToTryAgain() throws {
+        let defaults = try #require(UserDefaults(suiteName: suite))
+        try write("engine-session.json", "{}")
+        try write("engine-stopped", "")
+        try write("mudlet/credentials/profiles/My Game/encryption_key", "key")
+        let files = RefusingFileManager(refusing: "engine-stopped")
+
+        #expect(throws: (any Error).self) {
+            try BackupScope.forgetIfRestored(dataFolder: self.data, defaults: defaults, fileManager: files)
+        }
+
+        #expect(!exists("engine-session.json"))
+        #expect(!exists("mudlet/credentials"), "a secret goes though another file would not")
+        #expect(!exists(BackupScope.markerName), "the next start tries again")
+    }
+
     @Test func aStartWithTheMarkerForgetsNothing() throws {
         let defaults = try #require(UserDefaults(suiteName: suite))
         try write(BackupScope.markerName, "")
@@ -141,5 +157,20 @@ import Testing
 
     private func relative(_ url: URL) -> String {
         String(url.resolvingSymlinksInPath().path.dropFirst(root.resolvingSymlinksInPath().path.count + 1))
+    }
+}
+
+/// A FileManager that will not remove the file of the name given, as one held open or protected
+private final class RefusingFileManager: FileManager, @unchecked Sendable {
+    let refusing: String
+
+    init(refusing: String) {
+        self.refusing = refusing
+        super.init()
+    }
+
+    override func removeItem(at url: URL) throws {
+        if url.lastPathComponent == refusing { throw CocoaError(.fileWriteNoPermission) }
+        try super.removeItem(at: url)
     }
 }

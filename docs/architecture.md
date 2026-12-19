@@ -861,7 +861,8 @@ this is a list of what stays, as iOS takes everything unmarked, so a file added 
 `UserDefaults` cannot be marked, so what is this device's alone is forgotten as the app starts on data it did not
 write: `forgetIfRestored` finds no `on-this-device` in the engine's data folder, removes the device-only keys
 (`BackupScope.deviceOnly`), the engine's state and Mudlet's credential store, should a file saved since the last
-mark have gone with a backup, and writes the marker, marked at once. A first start finds none either, and has
+mark have gone with a backup, and writes the marker, marked at once; one that will not go leaves the rest gone
+and no marker, so the next start tries again. A first start finds none either, and has
 nothing to forget.
 
 The app, which is to do it from its first release (a release that adds it later forgets each phone's state once):

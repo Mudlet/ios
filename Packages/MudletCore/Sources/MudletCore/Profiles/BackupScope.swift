@@ -73,10 +73,13 @@ public enum BackupScope {
         for key in defaults.dictionaryRepresentation().keys where deviceOnly(key) {
             defaults.removeObject(forKey: key)
         }
+        // Each goes whatever another does, a secret above all; with one left, no marker, so the next start tries again
+        var refused: (any Error)?
         for file in engineStateNames.map({ dataFolder.appendingPathComponent($0) }) + [credentials(in: dataFolder)]
         where fileManager.fileExists(atPath: file.path) {
-            try fileManager.removeItem(at: file)
+            do { try fileManager.removeItem(at: file) } catch { refused = refused ?? error }
         }
+        if let refused { throw refused }
         try fileManager.createDirectory(at: dataFolder, withIntermediateDirectories: true)
         try Data().write(to: marker)
         // Marked at once: a marker in a backup would keep a phone restored from it from forgetting
