@@ -25,7 +25,9 @@ struct ListedGameDetail: View {
                         .sectionHeading()
                 }
                 Section {
-                    Text(verbatim: game.description)
+                    ForEach(Array(game.paragraphs.enumerated()), id: \.offset) { _, paragraph in
+                        Text(verbatim: paragraph)
+                    }
                 }
                 if !game.links.isEmpty {
                     Section {

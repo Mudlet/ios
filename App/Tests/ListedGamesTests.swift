@@ -21,6 +21,7 @@ struct ListedGamesTests {
             """
         let game = try #require(try ListedGames.parse(Data(json.utf8)).first)
         #expect(game.summary == "First.")
+        #expect(game.paragraphs == ["First.", "Second."])
         #expect(game.alternateHosts.isEmpty)
     }
 

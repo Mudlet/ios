@@ -20,11 +20,15 @@ struct ListedGame: Decodable, Identifiable, Hashable, Sendable {
 
     var id: String { name }
 
-    /// The description's first paragraph, for the list.
-    var summary: String {
-        let paragraph = description.components(separatedBy: "\n\n").first ?? description
-        return paragraph.trimmingCharacters(in: .whitespacesAndNewlines)
+    /// The description's paragraphs, each a row of its own in the game's details
+    var paragraphs: [String] {
+        description.components(separatedBy: "\n\n")
+            .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
+            .filter { !$0.isEmpty }
     }
+
+    /// The description's first paragraph, for the list.
+    var summary: String { paragraphs.first ?? "" }
 
     private enum CodingKeys: String, CodingKey {
         case name, host, port, tls, links, description, icon, alternateHosts
