@@ -230,10 +230,7 @@ struct InputLine: View {
                 }
             }
             .labelStyle(.iconTarget)
-            Button {
-                submitHidden()
-                secretFocused = true
-            } label: {
+            Button(action: submitHidden) {
                 Label {
                     Text(.inputSend)
                 } icon: {
@@ -283,9 +280,11 @@ struct InputLine: View {
         focused = true
     }
 
+    // Return ends the field's editing, so the focus is given back for the field that follows, as `submit` does
     private func submitHidden() {
         onSendHidden(secret)
         secret = ""
+        secretFocused = true
     }
 
     // The note beside the line is not read out as it appears, so VoiceOver is told

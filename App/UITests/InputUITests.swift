@@ -75,6 +75,22 @@ final class InputUITests: UITestCase {
         XCTAssertFalse(app.buttons["Next command"].isEnabled, "back on the line being typed")
     }
 
+    // Return ends a field's editing: the line that follows the password must take the focus back
+    @MainActor
+    func testReturnAfterThePasswordLeavesTheCommandLineFocused() throws {
+        let app = openGame()
+        send(app, "Ann")
+        let password = app.secureTextFields["Password"]
+        XCTAssertTrue(password.waitForExistence(timeout: 10))
+        password.tap()
+        password.typeText("secret\n")
+        let command = app.textFields["Command"]
+        XCTAssertTrue(command.waitForExistence(timeout: 10))
+        let focused = XCTNSPredicateExpectation(
+            predicate: NSPredicate(format: "hasKeyboardFocus == true"), object: command)
+        XCTAssertEqual(XCTWaiter().wait(for: [focused], timeout: 5), .completed, "the command line has the focus")
+    }
+
     @MainActor
     func testTabCompletionSaysWhenNothingCompletes() throws {
         let app = openGame()
