@@ -103,4 +103,39 @@ struct ConsoleTextTests {
         let spans = ConsoleText.spans([ColorRun(start: 1, length: Int.max, fg: 2)], length: 5)
         #expect(spans.map { [$0.start, $0.end] } == [[1, 5]])
     }
+
+    // As desktop's TTextEdit::resolveRunColors and drawCustomDecorations, Mudlet/Mudlet development at 6f87138a
+
+    @Test func overlinedTextHasItsLine() {
+        let spans = ConsoleText.spans([ColorRun(start: 0, length: 2, fg: 1, attributes: .overline)], length: 2)
+        #expect(spans.first?.overline == true)
+        #expect(ConsoleText.spans([ColorRun(start: 0, length: 2, fg: 1)], length: 2).first?.overline == false)
+    }
+
+    @Test func reversedTextInItsBackgroundsColourKeepsItAndGetsWhiteOrBlack() {
+        let colors = ConsoleColors(foreground: ConsoleColor(rgb: 0xC0C0C0), background: ConsoleColor(rgb: 0x000000))
+        // Dark: on white
+        // A background of its own, as the console's is lifted to show (textInTheConsolesBackgroundIsLiftedToShow)
+        let dark = ConsoleText.spans(
+            [ColorRun(start: 0, length: 1, fg: ColorRun.rgb(0x000000), bg: ColorRun.rgb(0x000000), attributes: .reverse)],
+            length: 1, colors: colors)
+        #expect(dark.first?.foreground == ConsoleColor(rgb: 0x000000))
+        #expect(dark.first?.background == ConsoleColor(rgb: 0xFFFFFF))
+        // Light: on black
+        let light = ConsoleText.spans(
+            [ColorRun(start: 0, length: 1, fg: ColorRun.rgb(0xF0F0F0), bg: ColorRun.rgb(0xF0F0F0), attributes: .reverse)],
+            length: 1, colors: colors)
+        #expect(light.first?.foreground == ConsoleColor(rgb: 0xF0F0F0))
+        #expect(light.first?.background == ConsoleColor(rgb: 0x000000))
+    }
+
+    @Test func lightnessRoundsAsQtsDoes() {
+        // QColor::lightness() rounds (max + min) / 2, so a full colour is 128, light, and reversed on itself gets black
+        #expect(ConsoleColor(rgb: 0xFF0000).lightness == 128)
+        #expect(ConsoleColor(rgb: 0x7F7F7F).lightness == 127)
+        #expect(ConsoleColor(rgb: 0x808080).lightness == 128)
+        let red = ColorRun.rgb(0xFF0000)
+        let reversed = ConsoleText.spans([ColorRun(start: 0, length: 1, fg: red, bg: red, attributes: .reverse)], length: 1)
+        #expect(reversed.first?.background == ConsoleColor(rgb: 0x000000))
+    }
 }

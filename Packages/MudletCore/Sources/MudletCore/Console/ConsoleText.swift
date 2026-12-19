@@ -21,6 +21,10 @@ public struct ConsoleColor: Sendable, Hashable {
 
     public var rgb: Int { Int(red) << 16 | Int(green) << 8 | Int(blue) }
 
+    /// HSL lightness, 0 to 255, rounded, as Qt's QColor::lightness() is on either side of 128, where desktop's reverse
+    /// rule divides: a full colour, as 0xFF0000, is 128
+    public var lightness: Int { (Int(max(red, green, blue)) + Int(min(red, green, blue)) + 1) / 2 }
+
     public static let transparent = ConsoleColor(red: 0, green: 0, blue: 0, alpha: 0)
 }
 
@@ -62,8 +66,11 @@ public struct ConsoleSpan: Sendable, Hashable {
     public var italic: Bool
     public var underline: Bool
     public var strikeOut: Bool
+    /// A line along the top in the foreground, as desktop's TTextEdit draws it: with the font's overline, or by hand a
+    /// pixel below the cell's top for a link or a block element
+    public var overline: Bool
 
-    public init(start: Int, end: Int, foreground: ConsoleColor, background: ConsoleColor? = nil, bold: Bool = false, italic: Bool = false, underline: Bool = false, strikeOut: Bool = false) {
+    public init(start: Int, end: Int, foreground: ConsoleColor, background: ConsoleColor? = nil, bold: Bool = false, italic: Bool = false, underline: Bool = false, strikeOut: Bool = false, overline: Bool = false) {
         self.start = start
         self.end = end
         self.foreground = foreground
@@ -72,6 +79,7 @@ public struct ConsoleSpan: Sendable, Hashable {
         self.italic = italic
         self.underline = underline
         self.strikeOut = strikeOut
+        self.overline = overline
     }
 }
 
@@ -144,10 +152,21 @@ public enum ConsoleText {
             var bg = runColor(run.bg)
             // Text in the console's own background colour, as black on the default black, would not show
             if bg == nil && fg == colors.background { fg = ansi[0] }
+            // As desktop's TTextEdit::resolveRunColors: reversed text in its background's colour keeps its colour, on
+            // white, or black where that colour is light. A run with no background of its own, in the console's background
+            // colour, was lifted above, so it no longer matches and is swapped instead: black on the black console
+            // reversed is black on the grey, where desktop's is on white
             if attributes.contains(.reverse) {
-                let swapped = bg ?? colors.background
-                bg = fg
-                fg = swapped
+                let background = bg ?? colors.background
+                if fg == background {
+                    bg = background.lightness < 128 ? ConsoleColor(rgb: 0xFFFFFF) : ConsoleColor(rgb: 0x000000)
+                } else {
+                    // Opaque, as desktop makes it, since a script can make the console's background translucent
+                    var swapped = background
+                    swapped.alpha = 1
+                    bg = fg
+                    fg = swapped
+                }
             }
             if attributes.contains(.concealed) { fg = bg ?? .transparent }
             let blink = !attributes.isDisjoint(with: [.blink, .fastBlink])
@@ -159,7 +178,8 @@ public enum ConsoleText {
                 bold: attributes.contains(.bold),
                 italic: attributes.contains(.italic) || (blink && blinkMs == nil),
                 underline: attributes.contains(.underline),
-                strikeOut: attributes.contains(.strikeOut)
+                strikeOut: attributes.contains(.strikeOut),
+                overline: attributes.contains(.overline)
             )
         }
     }
