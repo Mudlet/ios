@@ -462,3 +462,21 @@ smaller controls do apart from their screens, ported from Android's `ui/game/` (
   engine answers at once). `MovementPadLayout` has the rows, when the pad shows, the ways a list offers and a swipe's
   way, eight or four without the diagonals (`PadDiagonals`); `PadPlace` is where the pad is over the text, as a share
   of the room the console leaves it.
+
+## The app in the background
+
+Android keeps its engine in a foreground service while a game is open; iOS has none (`docs/divergences.md`, "A game
+stays connected only a short while once the app leaves the screen"). `AwayFromScreen`, in
+`Packages/MudletCore/Sources/MudletCore/Profiles`, is what the app does as SwiftUI's `scenePhase` changes, as steps
+for the app to take:
+
+- Inactive (the app switcher, a call over the app): `setAppState(active: false, minimized: false)`, as desktop's
+  window behind another; the games' lines still count as seen.
+- Background: `setAppState(active: false, minimized: true)`, which Mudlet's "Notify on new data" goes by, and a save
+  under background time, which is kept while a game is connected, asked for again when one connects while away, and
+  given back once none is.
+- The time running out: a save, a notification once a leaving naming the games that may lose their connection, and
+  the time given back. Back to active: `setAppState(active: true, minimized: false)`, and the time given back.
+
+iOS may end a suspended app without a word. The engine keeps what it had open and reopens it as it next starts
+(`IEngineControl.restorePending`, then `IEngineHost.profileOpened` with `restoring`), as on Android.

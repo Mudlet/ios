@@ -37,3 +37,17 @@ keeps what it had.
   a text box or a bar, and leaves its content no room, as on the desktop; where the sheet also has a background, Qt
   draws the other edges, in their style (`LabelStyle.drawnBorderWidth`). The app draws one border for all four edges,
   and a native top edge is what Qt draws no border of where the sheet draws nothing else. As on Android.
+
+## A game stays connected only a short while once the app leaves the screen
+
+Desktop Mudlet, and Android with its foreground service, keep every game connected and its scripts running while the
+player is in another app. iOS has no such service: an app that leaves the screen gets a short while to finish, about
+30 seconds (`UIApplication.beginBackgroundTask`), and is then suspended, and the only ways to run for longer (audio,
+navigation, calls) are for what those are, which App Review holds an app to. While the app is suspended nothing of
+the engine runs: no trigger or timer fires, and the game's text waits in the system's buffers until they fill or iOS
+takes the socket back, and the game then ends the connection. So the app asks for that time while a game is
+connected (`AwayFromScreen`), saves every profile as it leaves and as the time runs out, and tells the player once
+that their games may lose their connection. Scripts see the leaving as desktop's window losing focus
+(`sysApplicationFocusChangeEvent`), and a lost connection as any other: the profile's "Reconnect automatically"
+reconnects it once the app runs again. Matching the desktop would take a background mode the app has no right to, and
+that App Review rejects.
