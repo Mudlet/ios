@@ -130,8 +130,9 @@ class UITestCase: XCTestCase {
         }
     }
 
-    /// Text whose contrast is not the app's to choose: a section heading on a sheet's glass, the game's own text
-    static let ownColours: Set<String> = ["sectionHeading", "consoleLine"]
+    /// Text whose contrast is not the app's to choose: a section heading on a sheet's glass, the game's own text, in
+    /// the console and in its scripts' windows
+    static let ownColours: Set<String> = ["sectionHeading", "consoleLine", "windowLine"]
 
     /// Games' own names the audit reads as not human-readable
     static let gameNames: Set<String> = ["Avalon.de"]

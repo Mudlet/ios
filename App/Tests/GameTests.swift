@@ -15,6 +15,30 @@ struct ConnectionTests {
     }
 }
 
+struct InputRequestTests {
+    @Test func aScriptsLineAndALabelsFocusAreTakenTogetherWhicheverComesFirst() {
+        typealias Request = InputLine.Request
+        #expect(Request.taking(line: "look", focus: false, current: nil) == .commandLine("look"))
+        #expect(Request.taking(line: "look", focus: true, current: nil) == .picked("look"))
+        #expect(Request.taking(line: nil, focus: true, current: nil) == .focus)
+        #expect(
+            Request.taking(line: nil, focus: true, current: .commandLine("look")) == .picked("look"),
+            "the focus after the line keeps the line")
+        #expect(
+            Request.taking(line: nil, focus: false, current: .commandLine("look")) == .commandLine("look"),
+            "nothing new leaves the request as it is")
+        #expect(
+            Request.taking(line: nil, focus: true, current: .typed("n")) == .typed("n"),
+            "a request that gives the focus already is kept")
+        #expect(
+            Request.taking(line: nil, focus: true, current: .picked("north")) == .picked("north"),
+            "a request that gives the focus already is kept")
+        #expect(
+            Request.taking(line: "look", focus: false, current: .focus) == .picked("look"),
+            "the line after the focus keeps the focus")
+    }
+}
+
 @MainActor
 struct GameSessionTests {
     private func connectedGame() throws -> (AppEngine, GameSession) {
@@ -254,6 +278,33 @@ struct GameSessionTests {
         game.switchedTo = true
         #expect(game.appeared(state: nil) == nil)
         #expect(game.appeared(state: .connected) == nil, "the switch was the one before")
+    }
+
+    @Test func whatTheEngineSaysOfTheScriptsWindowsReachesTheGameScreen() {
+        let game = GameSession(name: "Fake", engine: FakeEngine(), app: AppSettings(store: MemorySettingsStore()))
+        let chat = ScriptWindowInfo(
+            name: "chat", kind: WindowKind.miniConsole, visible: true, shown: true,
+            console: ScriptWindowInfo.Console(columns: 50, rows: 6))
+        let area = MainArea(size: Size(width: 800, height: 600), grid: Size(width: 80, height: 30))
+        let bar = ButtonBar(id: 1, name: "moves", place: "top", buttons: [BarButton(id: 2, name: "look")])
+        let command = AddonCommandInfo(id: 3, package: "Fake UI", name: "Show the chat", onMenu: true)
+        let binding = KeyBinding(key: 65)
+        game.windows([chat], labels: [], textBoxes: [])
+        game.windowText("chat", text: WindowText(rows: [WindowText.Row(text: "hi")]))
+        game.mainArea(area)
+        game.windowCommandLine("chat", text: "say ")
+        game.buttonBars([bar])
+        game.commands([command])
+        game.keyBindings([binding])
+        let windows = game.scriptWindows
+        #expect(windows.state.windows == [chat])
+        #expect(windows.texts["chat"]?.rows.map(\.text) == ["hi"])
+        #expect(windows.state.mainArea == area)
+        #expect(windows.commandLines["chat"] == "say ")
+        #expect(windows.buttonBars == [bar])
+        #expect(windows.commands == [command])
+        #expect(windows.keyBindings == [binding])
+        #expect(game.keyBindings == [binding], "the movement pad's too")
     }
 }
 

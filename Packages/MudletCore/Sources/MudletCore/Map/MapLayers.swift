@@ -2,8 +2,9 @@ import Foundation
 
 /// What of the app's map the game screen draws round the main console, from the settings "See-through map and text"
 /// (behindText), "Map in the corner" (inCorner) and "Map beside the text" (besideText), whether a script's mapper is
-/// shown (scriptMapper), the screen's width in points and where the player put the map (placement). One map is read at a
-/// time: in front of the console or beside it, or else behind its text or in its corner, never both of those.
+/// shown (scriptMapper) and drawn (scriptMapperDrawn), the screen's width in points and where the player put the map
+/// (placement). One map is read at a time: in front of the console or beside it, or else behind its text or in its
+/// corner, never both of those.
 public struct MapLayers: Sendable, Hashable {
     /// Where the map is to be read and used
     public var place: MapPlace
@@ -24,16 +25,18 @@ public struct MapLayers: Sendable, Hashable {
     public var asksAtConsole: Bool
 
     public init(
-        width: Double, behindText: Bool, inCorner: Bool, besideText: Bool, scriptMapper: Bool,
+        width: Double, behindText: Bool, inCorner: Bool, besideText: Bool, scriptMapper: Bool, scriptMapperDrawn: Bool,
         placement: MapPlacement
     ) {
         fits = MapPlacement.fitsBeside(width: width, beside: besideText, scriptMapper: scriptMapper)
         place = placement.place(fits: fits)
         besideWidth = place == .beside ? MapPlacement.besideWidth(width) : 0
-        mapBehind = behindText && place == .none
+        // As Android's GameScreen: a mapper shown keeps the map from beside the text, so the area is wide enough to
+        // dock it, while only one drawn, not one waiting as a page, is the map read in its place
+        mapBehind = behindText && !scriptMapperDrawn && place == .none
         textBehind = behindText && place == .inFront
         cutOut = behindText && place != .beside
-        corner = inCorner && !behindText && !scriptMapper && place == .none
+        corner = inCorner && !behindText && !scriptMapperDrawn && place == .none
         asksAtConsole = place == .none
     }
 }

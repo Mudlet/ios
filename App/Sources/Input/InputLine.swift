@@ -26,7 +26,8 @@ struct InputLine: View {
     enum Request: Equatable {
         /// A script's sendCmdLine or a link's prompt: the line, replaced
         case commandLine(String)
-        /// A command picked in the history: the line, replaced, with the focus
+        /// A command picked in the history, or a script's line with the focus a label's prompt: link asks for: the
+        /// line, replaced, with the focus
         case picked(String)
         /// What a hardware key typed while the console had the focus: in at the cursor, with the focus
         case typed(String)
@@ -34,6 +35,23 @@ struct InputLine: View {
         case escape
         /// The focus, as after a prompt: link in a label
         case focus
+
+        /// The request after a script's line and the focus a label's prompt: link asks for, which can come together:
+        /// handled in one place, the line first, so that neither replaces the other's request
+        static func taking(line: String?, focus: Bool, current: Request?) -> Request? {
+            let focused = focus || current?.givesFocus == true
+            if let line { return focused ? .picked(line) : .commandLine(line) }
+            guard focus else { return current }
+            if case .commandLine(let line) = current { return .picked(line) }
+            return current?.givesFocus == true ? current : .focus
+        }
+
+        private var givesFocus: Bool {
+            switch self {
+            case .picked, .typed, .focus: true
+            case .commandLine, .escape: false
+            }
+        }
     }
 
     let hiddenInput: Bool

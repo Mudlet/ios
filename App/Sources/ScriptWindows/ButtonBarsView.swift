@@ -34,6 +34,8 @@ struct ButtonBarsView<Content: View>: View {
                         BarStripView(session: session, bars: bars, maxWidth: stripMax, area: area, enabled: enabled)
                     }
                     content().frame(maxWidth: .infinity, maxHeight: .infinity)
+                        // Read before the bars, as on Android, which reads them after the game area's windows
+                        .accessibilitySortPriority(1)
                     if let bars = sides[.end] {
                         BarStripView(session: session, bars: bars, maxWidth: stripMax, area: area, enabled: enabled)
                     }
@@ -42,6 +44,7 @@ struct ButtonBarsView<Content: View>: View {
                     BarRowView(session: session, bars: bars, maxHeight: rowHeight, area: area, enabled: enabled)
                 }
             }
+            .accessibilityElement(children: .contain)
         }
     }
 }

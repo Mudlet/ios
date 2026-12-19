@@ -22,6 +22,7 @@ struct GameMapLayers<Console: View>: View {
     let inCorner: Bool
     let besideText: Bool
     let scriptMapper: Bool
+    let scriptMapperDrawn: Bool
     @Binding var placement: MapPlacement
     let windows: [CGRect]
     let hideCorner: () -> Void
@@ -32,7 +33,7 @@ struct GameMapLayers<Console: View>: View {
 
     init(
         model: AppMapModel, foreground: Int, background: Int, behindText: Bool, inCorner: Bool, besideText: Bool,
-        scriptMapper: Bool, placement: Binding<MapPlacement>, windows: [CGRect] = [],
+        scriptMapper: Bool, scriptMapperDrawn: Bool, placement: Binding<MapPlacement>, windows: [CGRect] = [],
         hideCorner: @escaping () -> Void, @ViewBuilder console: () -> Console
     ) {
         self.model = model
@@ -42,6 +43,7 @@ struct GameMapLayers<Console: View>: View {
         self.inCorner = inCorner
         self.besideText = besideText
         self.scriptMapper = scriptMapper
+        self.scriptMapperDrawn = scriptMapperDrawn
         _placement = placement
         self.windows = windows
         self.hideCorner = hideCorner
@@ -52,7 +54,8 @@ struct GameMapLayers<Console: View>: View {
         GeometryReader { geometry in
             let layers = MapLayers(
                 width: Double(geometry.size.width), behindText: behindText, inCorner: inCorner,
-                besideText: besideText, scriptMapper: scriptMapper, placement: placement)
+                besideText: besideText, scriptMapper: scriptMapper, scriptMapperDrawn: scriptMapperDrawn,
+                placement: placement)
             HStack(spacing: 0) {
                 consoleArea(layers)
                 if layers.place == .beside {

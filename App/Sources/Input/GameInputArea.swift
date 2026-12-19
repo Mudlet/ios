@@ -109,11 +109,16 @@ struct GameInputArea: View {
             suggestions?.hiddenChanged(hidden)
             if hidden { historyShown = false }
         }
-        .onChange(of: game.commandLineRequest, initial: true) { _, line in
-            guard let line else { return }
-            request = .commandLine(line)
-            game.commandLineRequest = nil
-        }
+        .onChange(of: game.commandLineRequest, initial: true) { takeRequests() }
+        .onChange(of: game.scriptWindows.focusInput, initial: true) { takeRequests() }
+    }
+
+    private func takeRequests() {
+        let focus = game.scriptWindows.focusInput
+        let line = game.commandLineRequest
+        if focus { game.scriptWindows.inputFocusTaken() }
+        if line != nil { game.commandLineRequest = nil }
+        request = InputLine.Request.taking(line: line, focus: focus, current: request)
     }
 
     private func send(_ line: String) {
