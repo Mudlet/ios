@@ -131,8 +131,9 @@ struct LabelStyleTests {
     }
 
     @Test func aBorderStyleOfSeveralValuesTakesTheTopEdges() {
-        // Qt reads the top edge's style off the first value, as Android's LabelStyle (Mudlet/android#365)
+        // Qt reads the top edge's style off the first value (`docs/divergences.md`, "Labels")
         #expect(parse("border-width: 3px; border-style: solid dashed; border-color: red").drawnBorderWidth == 3)
+        #expect(parse("border-width: 3px; border-style: dotted solid solid solid").drawnBorderWidth == 3)
         #expect(parse("border: 3px solid red; border-style: none solid").drawnBorderWidth == 0)
         #expect(parse("border-width: 3px; border-style: SOLID dashed").drawnBorderWidth == 3)
         let solidNative = parse("border-width: 3px; border-style: solid native")
