@@ -134,6 +134,20 @@ private func names(_ state: ScriptWindows) -> [String] { state.windows.map(\.nam
         #expect(ScriptWindows().undeclaredInterfaces.isEmpty)
     }
 
+    // Android's PackagesScreen: the switch shows under an installed package while it is left out, or shown anyway
+    @Test func theSwitchIsOfferedForAPackageLeftOutOrShownAnyway() {
+        let state = ScriptWindows(
+            windows: [window("hp", WindowKind.label, packages: ["GUI"], mobile: false), window("chat", packages: ["Chat"])],
+            mainArea: area(0, 40, 800, 560, looks: [border("borderTop", "Frame")]))
+        #expect(state.offersShowAnyway(PackageInfo(name: "GUI"), shownAnyway: []))
+        #expect(state.offersShowAnyway(PackageInfo(name: "Frame"), shownAnyway: []), "a border of its is left out")
+        #expect(state.offersShowAnyway(PackageInfo(name: "GUI"), shownAnyway: ["GUI"]))
+        #expect(state.offersShowAnyway(PackageInfo(name: "Gone"), shownAnyway: ["Gone"]), "shown anyway, so it can be undone")
+        #expect(!state.offersShowAnyway(PackageInfo(name: "Chat"), shownAnyway: []), "it draws only what fits a phone")
+        #expect(!state.offersShowAnyway(PackageInfo(name: "Triggers"), shownAnyway: []), "it draws nothing")
+        #expect(!state.offersShowAnyway(PackageInfo(name: "GUI", mobile: true), shownAnyway: ["GUI"]), "it declares a fit")
+    }
+
     @Test func aBorderLeftOutGivesItsStripToTheConsole() {
         let looks = ["borderTop", "borderBottom", "borderLeft", "borderRight"].map { border($0, "GUI") }
         let state = ScriptWindows(mainArea: area(100, 40, 600, 500, looks: looks))

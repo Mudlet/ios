@@ -5,12 +5,15 @@ import UniformTypeIdentifiers
 
 /// The profile's packages, as desktop's Package Manager shows them (Android's PackagesScreen): Installed, Explore and
 /// Updates, a search over the view shown, install from a file or from a web address, and each package's details,
-/// with Remove asked first. What the engine refuses shows with its reason, in English as Mudlet gives it.
+/// with Remove asked first. What the engine refuses shows with its reason, in English as Mudlet gives it. An
+/// installed package whose interface is made for larger screens has a switch that shows it on a phone anyway.
 struct PackagesView: View {
     let manager: PackageManager
     let repository: PackageRepositoryBrowser<UIImage>
     /// Where a picked file is copied for the engine to read, each in a folder of its own
     let downloads: URL
+    /// The profile's script windows, which say whose interface is made for larger screens; none, and no switch shows
+    var windows: ScriptWindowsSession? = nil
     @State private var view = PackagesTab.installed
     @State private var query = ""
     @State private var picking = false
@@ -56,6 +59,7 @@ struct PackagesView: View {
                     } label: {
                         Text(.packagesDone)
                     }
+                    .keyboardShortcut(.cancelAction)
                 }
                 ToolbarItem(placement: .primaryAction) {
                     Menu {
@@ -86,6 +90,19 @@ struct PackagesView: View {
                         }
                     }
                 }
+            }
+            // A menu's items are not in the view hierarchy until it opens: the shortcut is on a button that always is,
+            // clear rather than .hidden(), which takes a button's keyboard shortcut away with it
+            .background {
+                Button {
+                    picking = true
+                } label: {
+                    Text(.packagesInstallFile)
+                }
+                .keyboardShortcut("o", modifiers: .command)
+                .opacity(0)
+                .allowsHitTesting(false)
+                .accessibilityHidden(true)
             }
             .navigationDestination(for: PackageInfo.self) { package in
                 PackageDetailView(package: package) { removing = package }
@@ -158,21 +175,27 @@ struct PackagesView: View {
                         title: title(package), name: package.name, version: package.version, author: package.author,
                         description: package.description, icon: nil)
                 }
-                .swipeActions {
-                    Button(role: .destructive) {
-                        removing = package
-                    } label: {
-                        Label {
-                            Text(.packagesRemove)
-                        } icon: {
-                            Image(systemName: "trash")
-                        }
-                    }
+                .swipeActions { removeButton(package) }
+                .contextMenu { removeButton(package) }
+                if view == .installed, let windows, windows.offersShowAnyway(package) {
+                    LargerScreensRow(name: package.name, windows: windows)
                 }
             }
         }
         if manager.packages?.isEmpty == true && manager.installing.isEmpty && view == .installed {
             Text(.packagesNone).foregroundStyle(.secondary)
+        }
+    }
+
+    private func removeButton(_ package: PackageInfo) -> some View {
+        Button(role: .destructive) {
+            removing = package
+        } label: {
+            Label {
+                Text(.packagesRemove)
+            } icon: {
+                Image(systemName: "trash")
+            }
         }
     }
 
@@ -268,6 +291,27 @@ struct PackageRow: View {
             }
         }
         .accessibilityElement(children: .combine)
+    }
+}
+
+/// Under an installed package whose interface is made for larger screens: the switch that shows it anyway, which
+/// VoiceOver reads with the package's name, as each such package has one. On a large window that interface shows
+/// whatever the switch says, and a line says so.
+struct LargerScreensRow: View {
+    let name: String
+    let windows: ScriptWindowsSession
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text(.packagesLargerScreens).font(.footnote)
+            if windows.largeWindow {
+                Text(.packagesLargeWindow).font(.footnote).foregroundStyle(.secondary)
+            }
+            Toggle(isOn: Binding(get: { windows.shownAnyway.contains(name) }, set: { windows.showAnyway(name, $0) })) {
+                Text(.packagesShowAnyway)
+            }
+            .accessibilityLabel(Text(.packagesShowAnywayNamed(name)))
+        }
     }
 }
 
