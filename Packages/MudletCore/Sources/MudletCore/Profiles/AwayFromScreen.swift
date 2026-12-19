@@ -34,7 +34,7 @@ public final class AwayFromScreen {
     private var unanswered = 0
     private var engineRunning = true
 
-    /// With an engine running, as it started, in front
+    /// Assumes a running engine and the app in front, as both start
     public init() {}
 
     /// The scene moved to `phase`, with `connected` the games connected now. Inactive is the app switcher or a call
@@ -51,15 +51,12 @@ public final class AwayFromScreen {
         case .inactive:
             return [.appState(active: false, minimized: false)]
         case .background:
-            var steps: [Step] = [.appState(active: false, minimized: true)]
             asked()
-            // The time covers the save too, which iOS could otherwise cut off a few seconds in
-            guard unanswered > 0 || !connected.isEmpty else { return steps + [.save] + giveBack() }
-            if !hasTime {
-                hasTime = true
-                steps.append(.askForTime)
+            guard engineRunning || !connected.isEmpty else {
+                return [.appState(active: false, minimized: true), .save] + giveBack()
             }
-            return steps + [.save]
+            // The time covers the save too, which iOS could otherwise cut off a few seconds in
+            return [.appState(active: false, minimized: true)] + askForTime() + [.save]
         }
     }
 
@@ -80,10 +77,7 @@ public final class AwayFromScreen {
     /// time again; none left gives it back, once the saves asked for have ended.
     public func connectionsChanged(connected: [String]) -> [Step] {
         guard phase == .background else { return [] }
-        if connected.isEmpty { return unanswered > 0 ? [] : giveBack() }
-        guard !hasTime else { return [] }
-        hasTime = true
-        return [.askForTime]
+        return connected.isEmpty ? giveBackIfIdle(connected: connected) : askForTime()
     }
 
     /// iOS refused the time `askForTime` asked for, as when the app has used up its background time, with `connected`
@@ -98,8 +92,7 @@ public final class AwayFromScreen {
     /// answers the last save asked for, the time kept for it is given back unless a game needs it.
     public func saveFinished(connected: [String]) -> [Step] {
         unanswered = max(unanswered - 1, 0)
-        guard phase == .background, unanswered == 0, connected.isEmpty else { return [] }
-        return giveBack()
+        return giveBackIfIdle(connected: connected)
     }
 
     /// The engine stopped, or there is none: it answers no save asked for, so the time kept for them is given back
@@ -107,20 +100,32 @@ public final class AwayFromScreen {
     public func engineStopped(connected: [String]) -> [Step] {
         engineRunning = false
         unanswered = 0
-        guard phase == .background, connected.isEmpty else { return [] }
-        return giveBack()
+        return giveBackIfIdle(connected: connected)
     }
 
-    /// An engine started, which starts in front: away, it is told so, as it was told on leaving.
+    /// An engine started, which starts in front: away, it is told so, as it was told on leaving, which saves.
     public func engineStarted() -> [Step] {
         engineRunning = true
         guard phase != .active else { return [] }
         asked()
-        return [.appState(active: false, minimized: phase == .background)]
+        let state = Step.appState(active: false, minimized: phase == .background)
+        return phase == .background ? askForTime() + [state] : [state]
     }
 
     private func asked() {
         if engineRunning { unanswered += 1 }
+    }
+
+    private func askForTime() -> [Step] {
+        guard !hasTime else { return [] }
+        hasTime = true
+        return [.askForTime]
+    }
+
+    /// Away with no game connected and no save waited for
+    private func giveBackIfIdle(connected: [String]) -> [Step] {
+        guard phase == .background, connected.isEmpty, unanswered == 0 else { return [] }
+        return giveBack()
     }
 
     private func giveBack() -> [Step] {

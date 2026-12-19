@@ -78,7 +78,8 @@ import Testing
         #expect(away.saveFinished(connected: []) == [.giveBackTime])
     }
 
-    // A stopped engine answers no save: LiveEngineControl drops what it tells after stop(), and saves nothing after
+    // A stopped engine answers no save: LiveEngineControl drops what it tells after stop(), its "not saved: closing"
+    // too, and saves nothing after
     @Test func aStoppedEnginesSavesAreNotWaitedFor() {
         _ = away.phaseChanged(to: .inactive, connected: [])
         _ = away.phaseChanged(to: .background, connected: [])
@@ -105,6 +106,23 @@ import Testing
                 .appState(active: false, minimized: true), .askForTime, .save,
             ])
         #expect(away.saveFinished(connected: []).isEmpty)
+        #expect(away.saveFinished(connected: []) == [.giveBackTime])
+    }
+
+    @Test func anEngineStartedInTheBackgroundSavesUnderTheTime() {
+        _ = away.engineStopped(connected: [])
+        #expect(
+            away.phaseChanged(to: .background, connected: []) == [.appState(active: false, minimized: true), .save])
+        #expect(away.engineStarted() == [.askForTime, .appState(active: false, minimized: true)])
+        #expect(away.saveFinished(connected: []) == [.giveBackTime])
+    }
+
+    // An answer with none waited for, as a stopped engine's last, does not end a later wait early
+    @Test func anAnswerNotWaitedForIsDropped() {
+        _ = away.phaseChanged(to: .inactive, connected: [])
+        _ = away.saveFinished(connected: [])
+        #expect(away.saveFinished(connected: []).isEmpty)
+        _ = away.phaseChanged(to: .background, connected: [])
         #expect(away.saveFinished(connected: []) == [.giveBackTime])
     }
 

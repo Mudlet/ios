@@ -392,7 +392,7 @@ import Testing
     ]
 
     @Test(arguments: leavings)
-    func awayFromScreenWaitsForTheEnginesLastAnswer(phases: [AwayFromScreen.Phase], saves: Int) {
+    func awayFromScreenWaitsForTheEnginesLastAnswer(phases: [AwayFromScreen.Phase], saves: Int) throws {
         let away = AwayFromScreen()
         for phase in phases {
             for step in away.phaseChanged(to: phase, connected: []) {
@@ -404,7 +404,7 @@ import Testing
             }
         }
         let answers = host.events.filter { $0 == .engineStatus(key: "save", value: "saved") }.count
-        #expect(answers == saves)
+        try #require(answers == saves)
         for answer in 1...answers {
             #expect(away.saveFinished(connected: []) == (answer == answers ? [.giveBackTime] : []))
         }
