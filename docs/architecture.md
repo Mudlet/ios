@@ -71,13 +71,18 @@ the status keys `IFrontend.status` carries are its "Status keys".
 `MudletCoreTesting` is a product of its own, for the app's previews and UI tests and the package's tests, never the
 shipped app:
 
-- `FakeGameServer` is a game for the real engine to connect to: a telnet server on 127.0.0.1 in the test's own
-  process, on Linux and on the iOS Simulator, which shares the Mac's 127.0.0.1. It is `Engine/tests/fake_telnet.py`
-  (Mudlet/android's `native/tests/fake_telnet.py`) in Swift, with its banner (telnet offers, ANSI and 256-colour text,
-  a GA prompt) and its commands (`echo`, `flood`, `password` with ECHO, `naws` and `size`, `gmcp`, `mssp`, `identify`,
-  `mxp`, `map`, ...), and `truecolour`, `room` (GMCP `Room.Info`) and `msdp` besides. It keeps what clients sent
-  (`received`, `subnegotiations`, `nawsSizes`). It has no TLS: the engine's tests of a refused certificate use
-  `fake_telnet.py`'s.
+- `FakeGameServer` is the fake game a test connects the real engine to: `Engine/tests/fake_telnet.py` on 127.0.0.1,
+  with its banner (telnet offers, ANSI and 256-colour text, a GA prompt) and its commands (`echo`, `flood`, `password`
+  with ECHO, `naws` and `size`, `negotiation`, `gmcp`, `mssp`, `identify`, `mxp`, `map`, ...). On Linux and macOS it
+  runs `python3` on a free port of its own, through fake_telnet.py's `serve()`, so a test chooses the banner and the
+  maps' base. The iOS Simulator cannot start a program but shares the Mac's 127.0.0.1, so there it is the one the Mac
+  started (`scripts/start-fake-game.sh`), whose port xcodebuild hands the test in `MUDLET_FAKE_GAME_PORT`:
+  `App/Scripts/ci-test.sh` and CI start it. What a client sent stays in the server: a test asks with `negotiation`
+  and `size`.
+
+  The fake game is Mudlet/android's `native/tests/fake_telnet.py`, and the copy here is never edited: a change, a new
+  command among them, goes to Android first, and comes here unchanged with the Android commit `docs/parity.md` pins.
+  One server serves both apps' tests, so a test written against one reads the same against the other.
 
 - `FakeEngineControl` keeps profiles in memory and opens each as a `FakeEngine`, telling its `IEngineHost` as the
   engine would: `profileOpened` with `starting`, then `loaded`, then a connect if asked.

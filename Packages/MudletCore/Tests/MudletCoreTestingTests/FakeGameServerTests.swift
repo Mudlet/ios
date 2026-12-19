@@ -72,25 +72,56 @@ extension Array where Element == UInt8 {
     }
 }
 
-private typealias Telnet = FakeGameServer.Telnet
+/// Telnet's bytes, as RFC 854 and each option's own document number them
+private enum Telnet {
+    static let iac: UInt8 = 255
+    static let doCommand: UInt8 = 253
+    static let wontCommand: UInt8 = 252
+    static let willCommand: UInt8 = 251
+    static let sb: UInt8 = 250
+    static let ga: UInt8 = 249
+    static let se: UInt8 = 240
+    static let echo: UInt8 = 1
+    static let ttype: UInt8 = 24
+    static let naws: UInt8 = 31
+    static let msdp: UInt8 = 69
+    static let gmcp: UInt8 = 201
+}
 
+/// fake_telnet.py's BANNER, byte for byte
+private enum Banner {
+    static let prompt: [UInt8] = Array("HP:100> ".utf8) + [Telnet.iac, Telnet.ga]
+
+    static let standard: [UInt8] = {
+        var bytes: [UInt8] = [Telnet.iac, Telnet.doCommand, Telnet.ttype, Telnet.iac, Telnet.willCommand, Telnet.echo]
+        bytes += [Telnet.iac, Telnet.willCommand, Telnet.gmcp]
+        bytes += [Telnet.iac, Telnet.sb, Telnet.ttype, 1, Telnet.iac, Telnet.se]
+        bytes += Array("\u{1b}[1;31mRed bold\u{1b}[0m normal \u{1b}[32mgreen\u{1b}[0m\r\n".utf8)
+        bytes += Array("Héllo wörld ✓\r\n".utf8)
+        bytes += Array("Bob tells you 'hello there'\r\n".utf8)
+        bytes += [UInt8(ascii: "a"), 0xFF, 0xFF, UInt8(ascii: "b"), 13, 10]
+        bytes += Array("\u{1b}[38;5;12mbright blue 256\u{1b}[39m plain\u{1b}[2J\r\n".utf8)
+        return bytes + prompt
+    }()
+}
+
+/// Serialized, as one test sets the environment variable that every FakeGameServer() reads
+@Suite(.serialized)
 struct FakeGameServerTests {
     @Test func aConnectionGetsTheBannerAndItsPromptWithGoAhead() throws {
         let server = try FakeGameServer()
         defer { server.stop() }
         let client = try Client(port: server.port)
-        let banner = try #require(client.read(until: FakeGameServer.Banner.prompt))
-        #expect(banner == FakeGameServer.Banner.standard)
-        #expect(banner.contains([Telnet.iac, Telnet.willCommand, Telnet.gmcpOption]))
+        let banner = try #require(client.read(until: Banner.prompt))
+        #expect(banner == Banner.standard)
         #expect(String(decoding: banner, as: UTF8.self).contains("Héllo wörld ✓"))
-        #expect(server.accepted == 1)
     }
 
-    @Test func linesAreAnsweredAndKept() throws {
+    @Test func linesAreAnswered() throws {
         let server = try FakeGameServer()
         defer { server.stop() }
         let client = try Client(port: server.port)
-        _ = client.read(until: FakeGameServer.Banner.prompt)
+        _ = client.read(until: Banner.prompt)
         client.send("echo hello there")
         #expect(client.read(until: "\r\n") == "You said: hello there\r\n")
         client.send("look")
@@ -101,14 +132,13 @@ struct FakeGameServerTests {
         let flood = try #require(client.read(until: "FLOOD DONE\r\n"))
         #expect(flood.components(separatedBy: "\r\n").count == 602)
         #expect(flood.hasPrefix("\u{1b}[30mLine 0000000\u{1b}[0m of the flood"))
-        #expect(server.received == ["echo hello there", "look", "tell", "flood 600"])
     }
 
     @Test func aPasswordIsHiddenWithEchoAndNeverSentBack() throws {
         let server = try FakeGameServer()
         defer { server.stop() }
         let client = try Client(port: server.port)
-        _ = client.read(until: FakeGameServer.Banner.prompt)
+        _ = client.read(until: Banner.prompt)
         client.send("password")
         let prompt: [UInt8] = Array("Password: ".utf8) + [255, 251, 1]
         #expect(client.read(until: [Telnet.iac, Telnet.willCommand, Telnet.echo]) == prompt)
@@ -123,7 +153,7 @@ struct FakeGameServerTests {
         let server = try FakeGameServer()
         defer { server.stop() }
         let client = try Client(port: server.port)
-        _ = client.read(until: FakeGameServer.Banner.prompt)
+        _ = client.read(until: Banner.prompt)
         client.send("naws")
         #expect(client.read(until: "NAWS asked\r\n") != nil)
         // A width of 255 columns is doubled on the wire, and the subnegotiation comes in two writes
@@ -133,54 +163,58 @@ struct FakeGameServerTests {
         #expect(client.read(until: "\r\n") == "SIZE: 255x40\r\n")
         client.send("negotiation")
         #expect(client.read(until: "\r\n") == "NEG: fffb1ffffa1f00ffff0028fff0\r\n")
-        #expect(server.nawsSizes.map(\.columns) == [255])
-        #expect(server.subnegotiations.map(\.option) == [Telnet.naws])
     }
 
-    @Test func gmcpRoomInfoTruecolourAndIdentify() throws {
+    @Test func gmcpAndIdentify() throws {
         let server = try FakeGameServer()
         defer { server.stop() }
         let client = try Client(port: server.port)
-        _ = client.read(until: FakeGameServer.Banner.prompt)
-        client.send("room")
-        let room = try #require(client.read(until: Array("Town Square.\r\n".utf8)))
-        let roomStart: [UInt8] = [Telnet.iac, Telnet.sb, Telnet.gmcpOption] + Array("Room.Info {".utf8)
-        #expect(room.starts(with: roomStart))
-        client.send("truecolour")
-        #expect(client.read(until: "\r\n") == FakeGameServer.Banner.truecolour + "\r\n")
+        _ = client.read(until: Banner.prompt)
         client.send("gmcp Char.Vitals {\"hp\": 5}")
         var vitals: [UInt8] = [255, 250, 201]
         vitals += Array("Char.Vitals {\"hp\": 5}".utf8)
         vitals += [255, 240]
         vitals += Array("GMCP sent\r\n".utf8)
         #expect(client.read(until: Array("GMCP sent\r\n".utf8)) == vitals)
-        server.mapURLBase = "http://127.0.0.1:9"
-        client.send("map maps/town.xml")
-        let map = try #require(client.read(until: "Map offered\r\n"))
-        #expect(map.contains(#"{"url":"http://127.0.0.1:9/maps/town.xml"}"#))
         client.send("identify")
         let identify = try #require(client.read(until: Array("Identify sent\r\n".utf8)))
         #expect(identify.contains([Telnet.iac, Telnet.doCommand, Telnet.ttype]))
         #expect(identify.contains([Telnet.iac, Telnet.willCommand, Telnet.msdp]))
     }
 
-    @Test func quitClosesAndAStoppedServerTakesNoMore() throws {
-        let server = try FakeGameServer(banner: FakeGameServer.Banner.promptLate, bannerPause: 0.01)
+    @Test(.enabled(if: FakeGameServer.canStartOne))
+    func anotherBannerAndStopEndingTheConnection() throws {
+        let server = try FakeGameServer(banner: .promptLate, bannerPause: 0.01)
         let client = try Client(port: server.port)
-        #expect(client.read(until: FakeGameServer.Banner.prompt) == FakeGameServer.Banner.standard)
+        #expect(client.read(until: Banner.prompt) == Banner.standard)
         client.send("quit")
         #expect(client.read(until: "Bye\r\n") != nil)
         #expect(client.read(until: "never") == nil)
+        let again = try Client(port: server.port)
+        _ = again.read(until: Banner.prompt)
         server.stop()
-        // Another test's server may have the port by now, so what counts is that this one took no more
-        _ = try? Client(port: server.port)
-        #expect(server.accepted == 1)
+        #expect(again.read(until: "never") == nil)
     }
 
-    @Test func eachCommandHasItsWord() {
-        // fake_telnet.py's words, which a test written against either sends
-        #expect(FakeGameServer.Command.promptWithoutGoAhead.rawValue == "prompt-nogo")
-        #expect(FakeGameServer.Command.goAheadPartial.rawValue == "ga-partial")
-        #expect(FakeGameServer.Command.allCases.count == 20)
+    @Test(.enabled(if: FakeGameServer.canStartOne))
+    func theHostsServerIsSharedAndATestsOwnTakesItsMapsBase() throws {
+        // One of this process's own, as a pause makes it, stands in for the host's
+        let host = try FakeGameServer(bannerPause: 0.1)
+        defer { host.stop() }
+        setenv(FakeGameServer.portVariable, String(host.port), 1)
+        defer { unsetenv(FakeGameServer.portVariable) }
+        let shared = try FakeGameServer()
+        #expect(shared.port == host.port)
+        shared.stop()
+        #expect(try Client(port: host.port).read(until: Banner.prompt) == Banner.standard)
+
+        let own = try FakeGameServer(mapURLBase: "http://127.0.0.1:9")
+        defer { own.stop() }
+        #expect(own.port != host.port)
+        let client = try Client(port: own.port)
+        _ = client.read(until: Banner.prompt)
+        client.send("map maps/town.xml")
+        let map = try #require(client.read(until: "Map offered\r\n"))
+        #expect(map.contains(#"{"url": "http://127.0.0.1:9/maps/town.xml"}"#))
     }
 }
