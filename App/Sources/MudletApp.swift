@@ -18,7 +18,15 @@ struct MudletApp: App {
 
     var body: some Scene {
         WindowGroup {
-            RootView()
+            #if DEBUG
+                if let name = UITestScreens.requested {
+                    UITestScreens.Host(name: name)
+                } else {
+                    RootView()
+                }
+            #else
+                RootView()
+            #endif
         }
         .commands { GameCommands() }
     }

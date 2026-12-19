@@ -1,0 +1,68 @@
+#if DEBUG
+    import MudletCore
+    import MudletCoreTesting
+    import SwiftUI
+
+    /// The screen a UI test asks for with `-uiTestScreen <name>`, shown in place of the profile list over a fake engine
+    /// with one game connected, so that a screen nothing opens yet, or one deep in a flow, is audited at the largest
+    /// text size, in double length and right to left (`UITestCase.checkScreen(uiTestScreen:)`). Debug builds only.
+    ///
+    /// A lane adds its screen with one line in `screens`: its name, and the view made from the `Context`.
+    @MainActor
+    enum UITestScreens {
+        static var requested: String? { UserDefaults.standard.string(forKey: "uiTestScreen") }
+
+        /// What a screen is made from: the app's engine, a fake one, and its one game, "Fake", connected.
+        struct Context {
+            let engine: AppEngine
+            let game: GameSession
+        }
+
+        static let screens: [String: @MainActor (Context) -> AnyView] = [
+            "game": { AnyView(NavigationStack { GameView(game: $0.game, profile: $0.engine.profiles.first) }) },
+            "profileEditor": { AnyView(ProfileEditor(engine: $0.engine, profile: $0.engine.profiles.first)) },
+            "newProfile": { AnyView(ProfileEditor(engine: $0.engine, profile: nil)) },
+            "listedGame": { _ in AnyView(ListedGameDetail(game: ListedGames.load()[0])) },
+            "map": { AnyView(NavigationStack { MapScreen(model: AppMapModel(engine: $0.game.engine)) }) },
+        ]
+
+        static func context() throws -> Context? {
+            let control = FakeEngineControl(host: nil, profiles: [Profile(name: "Fake", host: "fake.example")])
+            let engine = AppEngine(passwords: PasswordStore(items: MemorySecrets()), control: control)
+            control.host = engine
+            return try engine.connect("Fake").map { Context(engine: engine, game: $0) }
+        }
+
+        /// The screen `name`, or what went wrong, for the test's log and screenshot
+        struct Host: View {
+            let name: String
+            @State private var context: Context?
+            @State private var failure: String?
+
+            var body: some View {
+                // A ZStack is there before anything is in it, so its task runs; an empty Group may start none
+                ZStack {
+                    if let failure {
+                        Text(verbatim: failure)
+                    } else if let context {
+                        if let screen = UITestScreens.screens[name] {
+                            screen(context)
+                        } else {
+                            Text(verbatim: "No UI test screen named \(name): \(UITestScreens.screens.keys.sorted())")
+                        }
+                    } else {
+                        ProgressView()
+                    }
+                }
+                .task {
+                    do {
+                        context = try UITestScreens.context()
+                        if context == nil { failure = "The fake game did not open" }
+                    } catch {
+                        failure = "The fake game did not open: \(error)"
+                    }
+                }
+            }
+        }
+    }
+#endif

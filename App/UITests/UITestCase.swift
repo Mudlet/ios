@@ -124,6 +124,27 @@ class UITestCase: XCTestCase {
     /// Games' own names the audit reads as not human-readable
     static let gameNames: Set<String> = ["Avalon.de"]
 
+    /// Opens the screen registered as `name` in the app's `UITestScreens`, over a fake engine with one game connected,
+    /// and checks it as it is, at the largest text size, in double-length strings and right to left: each waits for an
+    /// element whose label begins with `ready`, saves a screenshot named `name` and the variant, and is audited.
+    @MainActor
+    func checkScreen(uiTestScreen name: String, ready: String) throws {
+        let variants = [
+            ("", [String]()), ("-largest-text", Self.largestText), ("-double-length", Self.doubleLength),
+            ("-right-to-left", Self.rightToLeft),
+        ]
+        for (variant, arguments) in variants {
+            let app = XCUIApplication()
+            app.launchArguments += arguments + ["-uiTestScreen", name] + Self.reset
+            app.launch()
+            let element = app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH %@", ready))
+                .firstMatch
+            XCTAssertTrue(element.waitForExistence(timeout: 30), "\(name)\(variant): nothing labelled \(ready)")
+            screenshot(app, named: "screen-\(name)\(variant)")
+            try audit(app)
+        }
+    }
+
     /// Launches with `arguments`, waits for a button whose label begins with `ready`, saves a screenshot named `name`
     /// and audits the screen.
     @MainActor
