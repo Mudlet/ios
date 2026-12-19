@@ -121,8 +121,8 @@ struct FeatureCallout: ViewModifier {
             .onChange(of: presented) { _, isPresented in
                 if !isPresented { callouts.gone(feature) }
             }
-            // A control that goes while its callout shows takes the popover with it, and no change of presented
-            // follows
+            // A control that goes while its callout shows takes the popover with it, without SwiftUI changing
+            // presented
             .onDisappear {
                 // Closed too, so that a control that comes back with its state, as a pushed screen's, shows it again
                 // only as the rules allow
