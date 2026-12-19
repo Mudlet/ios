@@ -181,18 +181,17 @@ public enum PackageRepository {
         // afresh takes as long as the field's length times the search's
         let wanted = text.utf16.map(folded)
         var fallback = [0]
-        var matched = 0
-        for unit in wanted.dropFirst() {
+        // How much of wanted is matched after unit, with matched of it matched before
+        func step(_ matched: Int, _ unit: UInt16) -> Int {
+            var matched = matched
             while matched > 0 && unit != wanted[matched] { matched = fallback[matched - 1] }
-            if unit == wanted[matched] { matched += 1 }
-            fallback.append(matched)
+            return unit == wanted[matched] ? matched + 1 : matched
         }
+        for unit in wanted.dropFirst() { fallback.append(step(fallback[fallback.count - 1], unit)) }
         return [name, title, description, author].contains { field in
             var matched = 0
             for unit in field.utf16 {
-                let unit = folded(unit)
-                while matched > 0 && unit != wanted[matched] { matched = fallback[matched - 1] }
-                if unit == wanted[matched] { matched += 1 }
+                matched = step(matched, folded(unit))
                 if matched == wanted.count { return true }
             }
             return false
