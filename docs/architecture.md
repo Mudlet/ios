@@ -633,9 +633,12 @@ assertive one's at once.
   (`MapTransferAnnouncements`), a failure too without interrupting what it is saying, where Android's interrupts
   TalkBack. The folder menu beside the zoom buttons (`MapFilesMenu`) loads a map through `.fileImporter` and
   saves one as Mudlet's format or JSON through `.fileMover`, so the app asks for no storage permission; it waits while
-  one runs. Android's Share is not ported: the mover saves to any file provider. The download by itself
-  (`MapAutoDownload`) and the game screen's notice of it wait for the profile's session, which keeps whether a
-  profile has decided its offer.
+  one runs. Android's Share is not ported: the mover saves to any file provider. `MapAutoDownloader` downloads the
+  offered map by itself as `MapAutoDownload` decides, once in a profile's life: it asks `mapAreas` after the engine's
+  `mapDownload` call has returned, starts the download through the bar's `MapDownloadState`, keeps the profile as
+  decided in `UserDefaults` under `mapAutoDownload:` and its lowercased name (`MapAutoDownloadStore`, whose `forget`
+  goes as the profile is deleted), and has the game screen's `notice` of it, a refusal of `downloadMap` as its
+  failure; the profile's session and the game screen that hold and show it are still to come.
 - `MudletCoreTesting`'s `FakeMap` is a map of rooms, exits and areas, with the player's room, and `FakeMapSession`
   answers the engine's map calls from it, as Mudlet would closely enough for tests and previews: the shortest walk
   through no locked room or exit, `findRooms`' order, the edits, and the app's map (`setAppMapSize`, `appMap`) drawn
