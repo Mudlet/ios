@@ -117,3 +117,14 @@ could not open. The desktop opens every one, in a window beside the game; here e
 a script in a loop would keep sending them away. A page that is opened gets true once it is handed to iOS, before iOS
 says whether an app took it, as the script waits for its answer and iOS gives it only later: a mail link with no mail
 app gets true. `docs/architecture.md`, "A script's requests".
+
+## The app's language is chosen in iOS's Settings
+
+Android's Appearance page lists the languages the app is translated into, and a tap shows the app in the one picked at
+once. On iOS the "Language" row shows the language the app is in and the languages it has, and sends the player to the
+Settings app (Mudlet, then Language) to change it (`AppLanguageRow`). iOS keeps each app's language itself, as Android
+13 and later do, but gives an app no way to set it: an app that writes its own language over the system's (the
+undocumented `AppleLanguages` default) shows it only after it is quit and opened again, which drops every game's
+connection, and fights the system's setting, which would then show a choice that is not in effect. Desktop Mudlet
+chooses its language in its preferences, as Android does. The list the row shows is the bundle's localizations, the same
+that the Settings app offers, so the two never disagree.

@@ -1,0 +1,157 @@
+import XCTest
+
+// The colour dialog and the language sheet, each audited and photographed as players see them: in light and dark, at
+// the largest text size, and right to left
+final class AppearanceUITests: XCTestCase {
+    override func setUpWithError() throws {
+        continueAfterFailure = false
+    }
+
+    @MainActor
+    func testColourDialog() throws {
+        try checkColourDialog(named: "colour-dialog")
+    }
+
+    @MainActor
+    func testColourDialogInDarkMode() throws {
+        // XCUIDevice is the main actor's, which tearDown is not
+        XCUIDevice.shared.appearance = .dark
+        addTeardownBlock { @MainActor in
+            XCUIDevice.shared.appearance = .light
+        }
+        try checkColourDialog(named: "colour-dialog-dark")
+    }
+
+    @MainActor
+    func testColourDialogAtTheLargestTextSize() throws {
+        try checkColourDialog(
+            named: "colour-dialog-largest-text",
+            arguments: ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"])
+    }
+
+    @MainActor
+    func testColourDialogRightToLeft() throws {
+        try checkColourDialog(
+            named: "colour-dialog-right-to-left",
+            arguments: ["-AppleTextDirection", "YES", "-NSForceRightToLeftWritingDirection", "YES"])
+    }
+
+    // Kept as the dialog closes on OK, and nothing kept on Cancel
+    @MainActor
+    func testAQuickPickIsKeptOnOKAndNotOnCancel() throws {
+        let app = launch()
+        open(app, page: "Colours")
+        tap(app, row: "Foreground")
+        app.buttons["Red"].tap()
+        app.buttons["Cancel"].tap()
+        // The colour is kept as the sheet finishes closing, a frame or more after its buttons go
+        XCTAssertTrue(app.buttons["Cancel"].waitForNonExistence(timeout: 5))
+        XCTAssertFalse(row(app, "Foreground", showing: "#800000").waitForExistence(timeout: 2))
+        XCTAssertTrue(row(app, "Foreground", showing: "#c0c0c0").exists)
+
+        tap(app, row: "Foreground")
+        app.buttons["Red"].tap()
+        app.buttons["OK"].tap()
+        XCTAssertTrue(row(app, "Foreground", showing: "#800000").waitForExistence(timeout: 5))
+    }
+
+    // OK waits for a whole colour; Return in the field keeps one
+    @MainActor
+    func testATypedColourIsKeptOnReturnOnlyWhenWhole() throws {
+        let app = launch()
+        open(app, page: "Colours")
+        tap(app, row: "Foreground")
+        let field = app.textFields.firstMatch
+        XCTAssertTrue(field.waitForExistence(timeout: 10))
+        // A tap at the field's trailing end puts the caret after "#c0c0c0", which seven deletes then clear
+        field.coordinate(withNormalizedOffset: CGVector(dx: 0.98, dy: 0.5)).tap()
+        field.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: 7) + "#12")
+        XCTAssertFalse(app.buttons["OK"].isEnabled)
+        XCTAssertTrue(app.staticTexts["Not a colour yet"].exists)
+        field.typeText("\n")
+        XCTAssertFalse(
+            app.buttons["OK"].waitForNonExistence(timeout: 2), "Return on a partial colour leaves the dialog open")
+        // The field keeps the keyboard after a Return it refuses
+        field.typeText("3456\n")
+        XCTAssertTrue(row(app, "Foreground", showing: "#123456").waitForExistence(timeout: 5))
+    }
+
+    @MainActor
+    func testLanguageSheet() throws {
+        let app = launch()
+        open(app, page: "Appearance")
+        tap(app, row: "Language")
+        XCTAssertTrue(app.staticTexts["English"].waitForExistence(timeout: 10))
+        try check(app, named: "language-sheet")
+    }
+
+    @MainActor
+    private func checkColourDialog(named name: String, arguments: [String] = []) throws {
+        let app = launch(arguments: arguments)
+        open(app, page: "Colours")
+        tap(app, row: "Foreground")
+        XCTAssertTrue(app.textFields.firstMatch.waitForExistence(timeout: 10))
+        try check(app, named: name)
+    }
+
+    @MainActor
+    private func launch(arguments: [String] = []) -> XCUIApplication {
+        let app = XCUIApplication()
+        // Each test starts from a new install's colours, as a kept one would carry into the next
+        app.launchArguments += arguments + ["-resetForUITests", "YES"]
+        app.launch()
+        let settings = app.buttons["Settings"]
+        XCTAssertTrue(settings.waitForExistence(timeout: 30))
+        settings.tap()
+        return app
+    }
+
+    // A page's link is read with its summary, and a row's button with its value, so each is found by how it starts
+    @MainActor
+    private func open(_ app: XCUIApplication, page: String) {
+        let link = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", page)).firstMatch
+        XCTAssertTrue(link.waitForExistence(timeout: 10))
+        link.tap()
+    }
+
+    @MainActor
+    private func tap(_ app: XCUIApplication, row: String) {
+        let button = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", row)).firstMatch
+        XCTAssertTrue(button.waitForExistence(timeout: 10))
+        button.tap()
+    }
+
+    @MainActor
+    private func check(_ app: XCUIApplication, named name: String) throws {
+        let screenshot = XCTAttachment(screenshot: app.screenshot())
+        screenshot.name = name
+        screenshot.lifetime = .keepAlways
+        add(screenshot)
+        // As the first screen's: a navigation bar's text is UIKit's, which caps its size
+        let bars = app.navigationBars.allElementsBoundByIndex.map(\.frame)
+        try app.performAccessibilityAudit { issue in
+            var ignored = false
+            if let element = issue.element {
+                let inABar = bars.contains { $0.contains(CGPoint(x: element.frame.midX, y: element.frame.midY)) }
+                switch issue.auditType {
+                case .dynamicType:
+                    ignored = inABar || issue.compactDescription.contains("partially")
+                case .textClipped:
+                    ignored = inABar
+                default:
+                    ignored = false
+                }
+            }
+            print(
+                "audit: \(ignored ? "ignored" : "FOUND") \(issue.compactDescription) on",
+                issue.element.map { "\($0.elementType.rawValue) '\($0.label)' \($0.frame)" } ?? "no element")
+            return ignored
+        }
+    }
+
+    /// The colour row `label`, read with its "#rrggbb"
+    @MainActor
+    private func row(_ app: XCUIApplication, _ label: String, showing hex: String) -> XCUIElement {
+        app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@ AND label CONTAINS %@", label, hex)).firstMatch
+    }
+}

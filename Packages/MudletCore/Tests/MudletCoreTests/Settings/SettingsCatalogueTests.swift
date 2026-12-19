@@ -21,7 +21,9 @@ import Testing
 
     @Test func aGamePageHoldsOnlyMudletsSettingsAndActions() {
         for row in SettingsCatalogue.rows {
-            #expect(row.page.forGame == (row.setting?.isMudlet ?? true), "\(row.id)")
+            // A row with no setting is an action on the game, but for the app's language
+            let isMudlets = if case .appLanguage = row.kind { false } else { row.setting?.isMudlet ?? true }
+            #expect(row.page.forGame == isMudlets, "\(row.id)")
         }
     }
 
@@ -32,6 +34,13 @@ import Testing
         #expect(SettingsCatalogue.row("clearBorders")?.page == .display)
         #expect(SettingsCatalogue.row("clearStoredMedia")?.page == .security)
         #expect(SettingsCatalogue.row("consoleBufferSize")?.setting?.key == "consoleBufferSize")
+    }
+
+    // First on Appearance, as Android's, under Android's key; iOS keeps the choice, not the app
+    @Test func theAppsLanguageLeadsAppearance() throws {
+        let first = try #require(SettingsPage.appearance.rows(inGame: false).first)
+        #expect(first.id == "appLanguage")
+        #expect(first.setting == nil)
     }
 
     @Test func aPageKeepsAndroidsOrder() {

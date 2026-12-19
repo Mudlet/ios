@@ -716,6 +716,15 @@ the settings parts of its `ProfileSession` (Android's `docs/architecture.md`, "S
   `AppLanguages`. On iOS the list is the bundle's localizations, which is also what the system's per-app language
   setting offers.
 
+`App/Sources/Appearance` renders them. The asset catalog's `AccentColor` is the scheme's `primary`, and
+`increasedContrastPrimary` with Increase Contrast, which an app test holds it to; the app's backgrounds are iOS's own.
+`ColourSettingRow` is the settings' colour row, which opens `ColourDialog`, Android's colour dialog: the colour beside
+what it is seen with and their contrast, the palette's quick picks with Mudlet's default, a saturation and brightness
+square that VoiceOver steps by named actions and a hue bar it adjusts, both stepped by a hardware keyboard's arrows, the
+colour typed as `#rrggbb`, and red, green and blue sliders, folded. Its logic is `ColourPicking` and `Hsb`
+(`MudletCore/Settings`). `AppLanguageRow` shows the language the app is in, and opens the languages it has with the way
+to iOS's Settings, where an app's language is chosen (`docs/divergences.md`).
+
 ## The game's text: what the player does to it
 
 `Packages/MudletCore/Sources/MudletCore/Input` holds, beside the console's own logic above, what the player's
@@ -1037,16 +1046,16 @@ in.
 
 `SettingsCatalogue`, beside them, is the settings screens' pages and rows as data, Android's `settingsCatalogue` in its
 order and without strings: each `SettingsPage` (`forGame`, or the app's own; `sharedByGames` ones are not among "New
-games"), and each `SettingsRow` with its kind (a switch, one of a few options, a number on a slider or typed, some
-text, a colour, one of many, an action), its setting, whether only a game's page has it and when it shows. A row's
-`id` is its setting's key, or Android's key for an action. Its tests hold each of Mudlet's settings to exactly one game
-page. `App/Sources/Settings` renders it: `SettingsView`, the pages in sections (each open game's, "New games", the
-app's) with a search over each row's label, hint, keywords and options; `SettingsPageView`, one page's rows in a
-`Form`; and `SettingsText`, the app's strings for each row by its `id`. A `SettingsOwner` is whose values a page
-changes: `AppSettings` for "New games" and the app's own pages, `ProfileSettings` for an open game's. The profile
-list's navigation bar opens `SettingsView` with the app's values; nothing opens a game's pages yet, and nothing reads
-the app's values yet: the game screen does not follow them, and no game added in the app is given the "New games" ones
-(`ProfileSettings.loaded`).
+games"), and each `SettingsRow` with its kind (a switch, one of a few options, a number on a slider or typed, some text,
+a colour, one of many, an action, the app's language), its setting, whether only a game's page has it and when it shows.
+A row's `id` is its setting's key, or Android's key for an action and for the app's language (`appLanguage`). Its tests
+hold each of Mudlet's settings to exactly one game page. `App/Sources/Settings` renders it: `SettingsView`, the pages in
+sections (each open game's, "New games", the app's) with a search over each row's label, hint, keywords and options;
+`SettingsPageView`, one page's rows in a `Form`; and `SettingsText`, the app's strings for each row by its `id`. A
+`SettingsOwner` is whose values a page changes: `AppSettings` for "New games" and the app's own pages, `ProfileSettings`
+for an open game's. The profile list's navigation bar opens `SettingsView` with the app's values; nothing opens a game's
+pages yet, and nothing reads the app's values yet: the game screen does not follow them, and no game added in the app is
+given the "New games" ones (`ProfileSettings.loaded`).
 
 `settingsScreen` always presents `SettingsView` as a full-screen cover, never on the caller's stack: the profile list is
 a split view's sidebar, whose size class is not the window's, and an iPad sheet is a compact form sheet. Inside, the

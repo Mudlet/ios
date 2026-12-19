@@ -75,6 +75,8 @@ public struct SettingsRow: Sendable, Identifiable {
         case pick(Setting<String>, choices: [String])
         /// Something done to an open game at once.
         case action(SettingsAction)
+        /// The app's language, which iOS keeps for each app itself, as Android 13 and later do: no setting of the app's.
+        case appLanguage
     }
 
     public let page: SettingsPage
@@ -102,11 +104,14 @@ public struct SettingsRow: Sendable, Identifiable {
     }
 
     public var id: String {
-        if case let .action(action) = kind { return action.rawValue }
-        return setting?.key ?? ""
+        switch kind {
+        case let .action(action): return action.rawValue
+        case .appLanguage: return "appLanguage"
+        case .toggle, .choice, .number, .typedNumber, .typedText, .colour, .pick: return setting?.key ?? ""
+        }
     }
 
-    /// The setting it changes; none for an action.
+    /// The setting it changes; none for an action or the app's language.
     public var setting: (any AnySetting)? {
         switch kind {
         case let .toggle(setting): setting
@@ -116,7 +121,7 @@ public struct SettingsRow: Sendable, Identifiable {
         case let .typedText(setting, _): setting
         case let .colour(setting): setting
         case let .pick(setting, _): setting
-        case .action: nil
+        case .action, .appLanguage: nil
         }
     }
 
@@ -322,6 +327,7 @@ public enum SettingsCatalogue {
     ]
 
     private static let appearance: [SettingsRow] = [
+        SettingsRow(.appearance, .appLanguage),
         SettingsRow(.appearance, .number(AppSetting.textSize, NumberSlider(6...32, showsSample: true))),
         SettingsRow(.appearance, .toggle(AppSetting.movementPad)),
         SettingsRow(.appearance, .toggle(AppSetting.movementPadOverText)),
