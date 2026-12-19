@@ -11,8 +11,11 @@ public struct OpenGame: Sendable, Hashable, Identifiable {
     /// The game asked for the player since they last saw it: a script's alert(), the game's bell, or Mudlet's "Notify
     /// on new data" while the app was away, each of which the engine tells as `IFrontend.attention`
     public var attention = false
-    /// Its newest line that is no prompt and not blank, for a notification
+    /// Its newest line that is no prompt and not blank, for a notification; none once a script deleted it, as
+    /// Android's engine leaves out a deleted line
     public var latestText = ""
+    /// The engine's lineId of `latestText`, which `IFrontend.lineUpdated` names it by; 0 for none
+    var latestLineId: Int64 = 0
 
     public var id: String { name }
 
@@ -115,12 +118,41 @@ public final class OpenGames {
         update(name) { $0.connection = connection }
     }
 
-    /// A line the game showed, a prompt too: unread unless it is the front one and the app is in front
-    public func line(_ name: String, text: String, isPrompt: Bool) {
+    /// A line the game showed, a prompt too: unread unless it is the front one and the app is in front. `lineId` is
+    /// the engine's, 0 for a line it never updates.
+    public func line(_ name: String, text: String, isPrompt: Bool, lineId: Int64 = 0) {
         update(name) {
-            if !isPrompt && !text.allSatisfy(\.isWhitespace) { $0.latestText = text }
+            if Self.isText(text, isPrompt: isPrompt) {
+                $0.latestText = text
+                $0.latestLineId = lineId
+            }
             if !(appActive && front == name) { $0.unread += 1 }
         }
+    }
+
+    /// A script changed or deleted a line already shown. It stays counted, as Android's engine counts it.
+    public func lineUpdated(_ name: String, lineId: Int64, text: String, isPrompt: Bool, deleted: Bool) {
+        update(name) {
+            guard lineId != 0, $0.latestLineId == lineId else { return }
+            if !deleted && Self.isText(text, isPrompt: isPrompt) {
+                $0.latestText = text
+            } else {
+                $0.latestText = ""
+                $0.latestLineId = 0
+            }
+        }
+    }
+
+    /// The game's console was emptied, its newest text with it.
+    public func cleared(_ name: String) {
+        update(name) {
+            $0.latestText = ""
+            $0.latestLineId = 0
+        }
+    }
+
+    private static func isText(_ text: String, isPrompt: Bool) -> Bool {
+        !isPrompt && !text.allSatisfy(\.isWhitespace)
     }
 
     /// The game asked for the player's attention: kept until they see it, unless they are looking at it now
