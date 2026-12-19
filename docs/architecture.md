@@ -901,8 +901,10 @@ smaller controls do apart from their screens, ported from Android's `ui/game/` (
   the line being typed kept as the draft. Tab completion is the engine's `complete(_:fromHistory:)`, as on Android.
 - `InputLineRow` is whether the input line's buttons go beside its field, while they leave it at least half the line,
   or on a row of their own under it.
-- `LogFiles` lists a profile's `log` folder's `.html` and `.txt` logs, newest first, leaving out empty ones, and copies
-  one to share, as the game may still be writing it. The folder is the engine's to name.
+- `LogFiles` lists a profile's `log` folder's `.html` and `.txt` logs, newest first, leaving out empty ones, copies
+  one to share, as the game may still be writing it, and deletes one. Either takes only a name directly in the folder,
+  never a path, a folder or a file there is not, and delete only a log, so a replay or a file outside stays. The folder
+  is the engine's to name.
 - `Sounds.buttonShown`, `allMuted` and `muteAllSettings` are the Sound button's: shown once the game played something
   or a mute is on, and a tap's `setSettings` of `muteMediaAPI` and `muteMediaGame`, both off when both are on.
 - `GameFiles` copies a picked replay (as `replay.dat`), a saved one to share, and dropped files, each in a folder of
@@ -1116,7 +1118,9 @@ only as long as the app runs, and every game is the fake one.
   reads it, `GameFiles`) and timestamps, each switch following what the engine says, and an alert with why it refused a
   change. It lists the profile's logs (`LogList`), from its log folder in the engine's `profiles` folder
   (`GameSession.logFolder`, `LogFiles.folder`, as Android finds it), newest first, each opened in Quick Look or shared
-  from a copy made at the tap, and an alert if the copy fails.
+  from a copy made at the tap, or deleted once the player confirms it, and an alert if the copy or the delete fails. A
+  log deleted while the game is still writing it loses what the game writes after. The profile editor lists them too,
+  under Open offline, so they are there while the game is closed, as Android's editor has them.
 - The menu's "Select text" opens `SelectLinesSheet` (`App/Sources/GameExtras`) over the game's lines and its prompt not
   ended yet, a sheet of its own so it does not hang on how the console draws: whole lines are selected as Android's
   selection picks them (`LineSelection`, numbered by `ConsoleLine.id`, so a deleted line leaves a gap the copy skips,

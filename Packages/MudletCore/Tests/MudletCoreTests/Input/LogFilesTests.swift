@@ -3,8 +3,8 @@ import Testing
 
 @testable import MudletCore
 
-// The logs a profile's editor and Logging page list and share, from the profile's log folder as Mudlet writes it:
-// Android's LogFilesTest
+// The logs a profile's editor and Game options list, share and delete, from the profile's log folder as Mudlet
+// writes it: Android's LogFilesTest
 @Suite struct LogFilesTests {
     private let root: URL
     private let folder: URL
@@ -86,5 +86,35 @@ import Testing
         for name in ["../settings.txt", "missing.txt", "..", "", ".", "old"] {
             #expect(throws: (any Error).self, "\"\(name)\" was copied") { try LogFiles.copy(from: folder, name: name, into: into) }
         }
+    }
+
+    @Test func aDeletedLogLeavesTheOthers() throws {
+        defer { removeRoot() }
+        try write("first.txt", "one", modified: 1)
+        try write("second.html", "<p>two</p>", modified: 2)
+
+        try LogFiles.delete(from: folder, name: "first.txt")
+
+        #expect(LogFiles.list(folder).map(\.name) == ["second.html"])
+    }
+
+    @Test func onlyALogInTheFolderIsDeleted() throws {
+        defer { removeRoot() }
+        try write("first.txt", "one", modified: 1)
+        try write("2026-11-19#10-00-00.dat", "replay", modified: 2)
+        try FileManager.default.createDirectory(at: folder.appending(path: "old.txt/inner"), withIntermediateDirectories: true)
+        try Data("inner".utf8).write(to: folder.appending(path: "old.txt/inner/inner.txt"))
+        let outside = folder.deletingLastPathComponent().appending(path: "settings.txt")
+        try Data("not a log".utf8).write(to: outside)
+        for name in [
+            "../settings.txt", "missing.txt", "..", "", ".", "old.txt", "old.txt/inner/inner.txt",
+            "2026-11-19#10-00-00.dat", "/\(outside.path)",
+        ] {
+            #expect(throws: (any Error).self, "\"\(name)\" was deleted") { try LogFiles.delete(from: folder, name: name) }
+        }
+        #expect(FileManager.default.fileExists(atPath: outside.path), "a file outside the folder stays")
+        #expect(FileManager.default.fileExists(atPath: folder.appending(path: "old.txt/inner/inner.txt").path))
+        #expect(FileManager.default.fileExists(atPath: folder.appending(path: "2026-11-19#10-00-00.dat").path), "a replay is no log")
+        #expect(LogFiles.list(folder).map(\.name) == ["first.txt"])
     }
 }

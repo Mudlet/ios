@@ -22,6 +22,10 @@ public struct LogFile: Sendable, Hashable {
 public enum LogFiles {
     private static let extensions = [".html", ".txt"]
 
+    private static func isLog(_ name: String) -> Bool {
+        extensions.contains { name.lowercased().hasSuffix($0) }
+    }
+
     /// The log folder of the profile `profile` in the engine's `profiles` folder, as Android's `LogFiles.folder`: the
     /// profile's own folder is its name unchanged, as `ProfileArchive.folder` and Mudlet name it
     public static func folder(profiles: URL, profile: String) -> URL {
@@ -36,7 +40,7 @@ public enum LogFiles {
         return sorted(
             files.compactMap { file in
                 let name = file.lastPathComponent
-                guard extensions.contains(where: { name.lowercased().hasSuffix($0) }),
+                guard isLog(name),
                     let values = try? file.resourceValues(forKeys: Set(keys)), values.isRegularFile == true,
                     let size = values.fileSize, size > 0
                 else { return nil }
@@ -52,16 +56,29 @@ public enum LogFiles {
     /// The log `name` in `folder` copied into `into`, in place of the copies made before, as the game may still be
     /// writing to the log: the copy is what was there at the player's tap. Throws if it cannot be read or copied.
     public static func copy(from folder: URL, name: String, into: URL) throws -> URL {
-        let source = folder.appending(path: name)
-        var isDirectory: ObjCBool = false
-        guard !name.isEmpty, !name.contains("/"), name != ".", name != "..",
-            FileManager.default.fileExists(atPath: source.path, isDirectory: &isDirectory), !isDirectory.boolValue
-        else { throw CocoaError(.fileReadNoSuchFile) }
+        let source = try file(in: folder, name: name)
         let manager = FileManager.default
         try manager.createDirectory(at: into, withIntermediateDirectories: true)
         for old in try manager.contentsOfDirectory(at: into, includingPropertiesForKeys: nil) { try manager.removeItem(at: old) }
         let copy = into.appending(path: name)
         try manager.copyItem(at: source, to: copy)
         return copy
+    }
+
+    /// Deletes the log `name` in `folder`. Only a log is deleted, by its extension, and only one directly in the
+    /// folder: a name that is a path, or names a folder, a replay or a file there is not, throws and deletes nothing.
+    public static func delete(from folder: URL, name: String) throws {
+        guard isLog(name) else { throw CocoaError(.fileNoSuchFile) }
+        try FileManager.default.removeItem(at: try file(in: folder, name: name))
+    }
+
+    /// The file `name` directly in `folder`, as `list` names it; throws for a path, a folder or a file not there
+    private static func file(in folder: URL, name: String) throws -> URL {
+        let file = folder.appending(path: name)
+        var isDirectory: ObjCBool = false
+        guard !name.isEmpty, !name.contains("/"), name != ".", name != "..",
+            FileManager.default.fileExists(atPath: file.path, isDirectory: &isDirectory), !isDirectory.boolValue
+        else { throw CocoaError(.fileReadNoSuchFile) }
+        return file
     }
 }
