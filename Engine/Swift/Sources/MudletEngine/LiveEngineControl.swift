@@ -4,6 +4,10 @@ import Foundation
 import MudletCore
 internal import MudletBridge
 
+#if canImport(os)
+    import os
+#endif
+
 /// MudletCore's IEngineControl over the real engine: libmudlet on a thread of its own (Engine/host/EngineThread),
 /// reached through the Qt-free bridge (Engine/bridge/MudletBridge.h). Each call waits for the engine's thread to make
 /// it. What the engine tells comes on the engine's thread, is copied into Swift values there, and reaches the
@@ -28,6 +32,8 @@ public final class LiveEngineControl: IEngineControl {
     private var frontends: [String: any IFrontend] = [:]
     private var idle: LiveEngine?
     private var stopped = false
+    /// The file pick a call of the main actor's waits for, since when, and when that wait was last logged
+    private var awaitedPick: (id: Int64, since: Date, logged: Date)?
 
     /// How long a script's host request (clipboard, web page, speech) waits for the host to take it up before the
     /// script gets the answer for none. A file pick waits with no limit.
@@ -244,6 +250,7 @@ public final class LiveEngineControl: IEngineControl {
             // find no frontend. When the call came from a timer or a control's action instead, the run loop below also
             // runs the main queue's blocks, so the inbox holds back all but the picks and their ends until the call
             // returns, whoever asks it to deliver.
+            noteAwaiting(request.number)
             inbox.awaitingPick += 1
             inbox.deliverFilePicks()
             if !RunLoop.main.run(mode: .default, before: Date(timeIntervalSinceNow: 0.05)) {
@@ -260,6 +267,24 @@ public final class LiveEngineControl: IEngineControl {
         @unknown default:
             return .init()
         }
+    }
+
+    /// Logs a call that has waited 30 s for a file pick's answer, and again every 30 s. The player may still be in the
+    /// picker; or the picker sent its answer through the main queue or a main-actor Task, which cannot arrive while the
+    /// call that waits for it was made from a block of the main queue
+    private func noteAwaiting(_ id: Int64) {
+        let now = Date()
+        guard let awaited = awaitedPick, awaited.id == id else {
+            awaitedPick = (id, now, now)
+            return
+        }
+        guard now.timeIntervalSince(awaited.logged) >= 30 else { return }
+        awaitedPick?.logged = now
+        let waited = Int(now.timeIntervalSince(awaited.since))
+        logWarning(
+            "A call into the engine has waited \(waited) s for the answer to file pick \(id): the player may still be "
+                + "picking, or the answer was sent through the main queue or a main-actor Task, which delivers it "
+                + "only after the call returns")
     }
 
     private func refuse(_ refusal: std.string?) throws(EngineRefusal) {
@@ -378,11 +403,13 @@ private struct HostRequest {
 
     var kind: mudlet_bridge.HostRequest.Kind
     var text: String
+    var number: Int64
     var flag: Bool
 
     init(_ request: mudlet_bridge.HostRequest) {
         kind = request.kind
         text = String(request.text)
+        number = request.number
         flag = request.flag
     }
 }
@@ -404,4 +431,12 @@ private let bridgeServer: mudlet_bridge.HostServer = { context, request, answer 
 private let bridgeSink: mudlet_bridge.EventSink = { context, event in
     guard let context, let event else { return }
     Unmanaged<Inbox>.fromOpaque(context).takeUnretainedValue().receive(BridgedEvent(event.pointee))
+}
+
+private func logWarning(_ message: String) {
+    #if canImport(os)
+        Logger(subsystem: "org.mudlet.mudlet", category: "engine").warning("\(message, privacy: .public)")
+    #else
+        FileHandle.standardError.write(Data("MudletEngine: \(message)\n".utf8))
+    #endif
 }

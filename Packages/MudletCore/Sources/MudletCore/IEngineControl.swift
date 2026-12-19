@@ -51,7 +51,9 @@ public protocol IEngineControl: AnyObject {
     func setStartMainWindowDevice(_ device: MainWindowDevice)
     /// The player's answer to IEngineHost.filePick id: the path of the file chosen, copied where the request said, or
     /// empty for a cancel or a failure, which the script's invokeFileDialog() returns. An id no longer waiting, as one
-    /// a newer pick replaced, is ignored.
+    /// a newer pick replaced or one asked before the engine stopped, is ignored. Call it from the picker's own
+    /// callback, not through the main queue or a main-actor Task: a pick asked during a call into the engine holds
+    /// that call until answered, and a call made from a block of the main queue lets no other block of it run.
     func answerFilePick(id: Int64, path: String)
 }
 
@@ -78,11 +80,13 @@ public protocol IEngineHost: AnyObject {
     func clipboardText() -> String
     func setClipboardText(_ text: String)
     /// A script's invokeFileDialog() waits for the player to choose a file, or a folder, titled title, which the app
-    /// copies into location; IEngineControl.answerFilePick(id:path:) answers it, as late as the player takes, while
-    /// the engine runs the game on. A newer request replaces this one, whose script gets an empty path, and
+    /// copies into location; IEngineControl.answerFilePick(id:path:) answers it, as late as the player takes, while the
+    /// engine runs the game on. A newer request replaces this one, whose script gets an empty path, and
     /// filePickEnded(id:) says so. Stopping the engine ends every pick too, and the host is told nothing of it: no
     /// filePickEnded(id:), nor anything else, reaches the host after stop(), though the bridge's own sink is told
-    /// (MudletBridge.h, stop()). The app takes down any picker itself as it stops the engine.
+    /// (MudletBridge.h, stop()); a pick asked once the stop has begun returns "" to its script without reaching the
+    /// host. The app takes down any picker itself as it stops the engine. It may come during a call of the app's into
+    /// the engine, which waits for the answer: see answerFilePick(id:path:) for where to answer from.
     func filePick(id: Int64, folder: Bool, title: String, location: String)
     /// The file pick id waits no longer, unanswered, as a newer one replaced it: a picker shown for it goes, as its
     /// answer would be ignored. Not told of one answered with answerFilePick(id:path:).

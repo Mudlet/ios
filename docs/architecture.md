@@ -206,8 +206,9 @@ thread.
   `awaitFilePick` requests, at which `LiveEngineControl` delivers the queued `filePick` and `filePickEnded` itself, and
   runs the main run loop once: the picker shows and answers as from a modal dialog. It runs from inside whatever
   main-actor code made the call, so the main queue may be the one waiting: the picker's answer must come from its own
-  callback, not a `Task` or a block on the main queue, which would wait for the call. The other events queued stay
-  queued, in order, until the call returns: that code may be the handling of one of them (a `profileOpened` whose
+  callback, not a `Task` or a block on the main queue, which would wait for the call, and so for good.
+  `LiveEngineControl` logs a call that has waited 30 seconds for a pick, and again every 30. The other events queued
+  stay queued, in order, until the call returns: that code may be the handling of one of them (a `profileOpened` whose
   frontend is not yet kept), and those after it would find no frontend or run out of order.
 - **Stopping from inside a call.** The app may call `stop()` from inside a bridge call of its own: from the run loop
   `awaitFilePick` runs, or from a map file's `cancelAsked`. The engine's thread may then be waiting in that call, and
