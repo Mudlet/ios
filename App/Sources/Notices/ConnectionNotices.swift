@@ -6,6 +6,8 @@ import SwiftUI
 struct ToastNotice: ViewModifier {
     @Binding var message: String?
 
+    @Environment(\.accessibilityVoiceOverEnabled) private var voiceOver
+
     func body(content: Content) -> some View {
         content
             // The toast spans the screen the modifier is on, however narrow what is in it
@@ -29,7 +31,10 @@ struct ToastNotice: ViewModifier {
                     .accessibilityIdentifier("toast")
                     .task(id: message) {
                         AccessibilityNotification.Announcement(message).post()
-                        // Long enough to read twice over, as a snackbar's long duration
+                        // Android's snackbar goes after 4 seconds, longer where its accessibility settings ask for
+                        // more time; iOS has no such setting, so the toast stays twice as long, and until Close for
+                        // VoiceOver, which would lose its place in the toast as it went
+                        guard !voiceOver else { return }
                         try? await Task.sleep(for: .seconds(8))
                         if !Task.isCancelled { self.message = nil }
                     }
@@ -41,11 +46,7 @@ struct ToastNotice: ViewModifier {
         Text(verbatim: message)
             .fixedSize(horizontal: false, vertical: true)
             .frame(maxWidth: .infinity, alignment: .leading)
-        Button {
-            self.message = nil
-        } label: {
-            Text(.noticeClose)
-        }
+        Button(.noticeClose) { self.message = nil }
     }
 }
 
@@ -65,7 +66,7 @@ protocol AwaitsConnection: AnyObject {
 
 extension ProfileSettings: AwaitsConnection {}
 
-/// Says that a setting changed in one of games while it is connected takes effect at its next connection, as
+/// Says that a setting changed in one of `games` while it is connected takes effect at its next connection, as
 /// Android's `SettingsNotices`: once for the settings changed while it shows.
 struct NextConnectionNotice: ViewModifier {
     let games: [any AwaitsConnection]
@@ -86,7 +87,7 @@ struct NextConnectionNotice: ViewModifier {
 }
 
 extension View {
-    /// On a settings screen, that a change in one of games, connected, waits for its next connection.
+    /// On a settings screen, that a change in one of `games`, connected, waits for its next connection.
     func nextConnectionNotice(_ games: [any AwaitsConnection]) -> some View {
         modifier(NextConnectionNotice(games: games))
     }

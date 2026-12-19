@@ -14,7 +14,15 @@ final class ConnectionNoticesUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["This takes effect the next time you connect."].exists)
         try check(app, named: "next-connection", within: toast)
         toast.buttons["Close"].tap()
-        XCTAssertTrue(toast.waitForNonExistence(timeout: 10))
+        // Well before the toast would go by itself
+        XCTAssertTrue(toast.waitForNonExistence(timeout: 2))
+    }
+
+    @MainActor
+    func testTheToastGoesByItself() throws {
+        let toast = showToast(launch())
+        XCTAssertTrue(toast.exists)
+        XCTAssertTrue(toast.waitForNonExistence(timeout: 15))
     }
 
     @MainActor
