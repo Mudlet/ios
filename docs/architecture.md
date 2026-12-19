@@ -88,7 +88,8 @@ shipped app:
 
 - `FakeEngineControl` keeps profiles in memory and opens each as a `FakeEngine`, telling its `IEngineHost` as the
   engine would: `profileOpened` with `starting`, then `loaded`, then a connect if asked. Opened again alongside, an
-  open profile takes the passwords given (`passwordsGiven`) and tells `profilePasswordGiven`.
+  open profile takes the passwords given (`passwordsGiven`) and tells `profilePasswordGiven`. Each game's engine
+  starts with its `settings`, which `AppEngine.make()` fills with Mudlet's defaults so the settings take changes.
 - `FakeEngine` plays a `FakeGame` to its frontend, synchronously: a greeting on `connectTo`, a login that hides input
   for the password, an answer to each command (echoed in Mudlet's command colour), lines into script windows, a
   button bar whose buttons send their names, and a game that closes the connection. `FakeGame.demo` has one of each.
@@ -1477,6 +1478,6 @@ tour`): the game screen is to take it and mark its controls, and Help and about 
 
 That a changed setting waits for the next connection (`App/Sources/Notices/ConnectionNotices.swift`), as Android's
 `SettingsNotices`, is shown by the settings (`SettingsView`, over all its pages and the search) with
-`.nextConnectionNotice(_:)` over its games' `ProfileSettings`, in a toast (`.toastNotice`): a message at the bottom that VoiceOver reads, with Close, gone after eight seconds, or
-only by Close while VoiceOver is on. Its UI tests use `-noticesGallery connection`, with `-toastStays YES` for a toast
-that stays as for VoiceOver.
+`.nextConnectionNotice(_:)` over its games' `ProfileSettings`, in a toast (`.toastNotice`): a message at the bottom that
+VoiceOver reads, with Close, gone after eight seconds, or only by Close while VoiceOver is on. Its UI tests use
+`-noticesGallery connection`, with `-toastStays YES` for a toast that stays as for VoiceOver.
