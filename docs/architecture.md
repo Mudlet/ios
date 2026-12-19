@@ -976,6 +976,13 @@ only as long as the app runs, and every game is the fake one.
   password is never shown: a new one replaces it, Forget password removes it, and deleting the profile forgets it and
   its proxy's. Delete is off while the game is open, as the engine would refuse it. A Keychain that will not save,
   remove or read a password is said in an alert, and a game whose password cannot be read does not connect without it.
+- The editor's Proxy section is Mudlet's setting, which the engine reads and changes only while the game is open and
+  loaded (`AppEngine.proxy(for:)` and `setProxy(_:for:password:)`, through the game's `IEngine`), as desktop's profile
+  preferences do; while it is not, the section says so instead of its fields. The proxy's password, kept in
+  `PasswordStore` under `.proxy`, can be typed either way, as it reaches the engine only as the game opens, in
+  `openProfile`'s `ProfilePasswords`. Open offline (`AppEngine.openOffline`) saves the editor's changes, opens the game
+  beside those open without connecting, as desktop's Offline, and shows it; a game open already only comes to the
+  front.
 - The game screen (`App/Sources/Game/GameView.swift`) shows the main console's text and sends the input line, masked
   while the game hides input (`sendHidden`). The console draws each line's runs in their colours and styles
   (`ConsoleRendering`, from `ConsoleText.spans`, a span that ends inside a character taking it whole) on the console's

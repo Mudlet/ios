@@ -7,12 +7,16 @@ import Testing
 @MainActor
 struct AppEngineTests {
     private func makeEngine() throws -> AppEngine {
+        try makeEngineAndControl().engine
+    }
+
+    private func makeEngineAndControl() throws -> (engine: AppEngine, control: FakeEngineControl) {
         let passwords = PasswordStore(items: MemorySecrets())
         let control = FakeEngineControl(host: nil)
         let engine = AppEngine(
             passwords: passwords, control: control, settings: AppSettings(store: MemorySettingsStore()))
         control.host = engine
-        return engine
+        return (engine, control)
     }
 
     @Test func aGameAddedInTheAppAwaitsTheAppsSettings_untilItIsDeleted() throws {
@@ -176,5 +180,68 @@ struct AppEngineTests {
         control.host = nil
         #expect(try engine.connect("Alpha") == nil)
         #expect(control.front == "Alpha")
+    }
+
+    @Test func openOfflineOpensWithTheStoredPasswordsAndDoesNotConnect() throws {
+        let (engine, control) = try makeEngineAndControl()
+        try engine.save(Profile(name: "Fake", host: "fake.example"), password: "secret")
+        engine.passwords.set("Fake", "proxy secret", .proxy)
+
+        let game = try #require(try engine.openOffline("Fake"))
+        #expect(game.connection == .disconnected)
+        #expect(control.front == "Fake")
+        #expect(control.passwordsGiven == ProfilePasswords(game: "secret", proxy: "proxy secret"))
+        #expect(control.session("Fake")?.calls.contains { $0.hasPrefix("connectTo") } == false)
+    }
+
+    @Test func openOfflineBringsAnOpenGameToTheFrontAsItIs() throws {
+        let (engine, control) = try makeEngineAndControl()
+        try engine.save(Profile(name: "One", host: "one.example"), password: nil)
+        try engine.save(Profile(name: "Two", host: "two.example"), password: nil)
+        let one = try #require(try engine.connect("One"))
+        try engine.connect("Two")
+        #expect(control.front == "Two")
+
+        #expect(try engine.openOffline("One") === one)
+        #expect(control.front == "One")
+        #expect(engine.openGames.front == "One")
+        #expect(control.open.count == 2)
+        #expect(one.connection == .connected)
+    }
+
+    @Test func theProxyIsKnownAndSetOnlyWhileTheGameIsLoaded() throws {
+        let engine = try makeEngine()
+        try engine.save(Profile(name: "Fake", host: "fake.example"), password: nil)
+        let proxy = Proxy(use: true, host: "proxy.example", port: 1080, user: "ann")
+        #expect(try engine.proxy(for: "Fake") == nil)
+        #expect(throws: GameNotLoaded.self) {
+            try engine.setProxy(proxy, for: "Fake", password: nil)
+        }
+
+        try engine.openOffline("Fake")
+        engine.profileState("Fake", state: .starting)
+        #expect(try engine.proxy(for: "Fake") == nil)
+        engine.profileState("Fake", state: .loaded)
+        #expect(engine.isLoaded("fake"))
+        #expect(try engine.proxy(for: "Fake") == Proxy())
+        try engine.setProxy(proxy, for: "Fake", password: "proxy secret")
+        #expect(try engine.proxy(for: "Fake") == proxy)
+        #expect(try engine.passwords.password("Fake", .proxy) == "proxy secret")
+
+        try engine.close("Fake")
+        #expect(!engine.isLoaded("Fake"))
+        #expect(try engine.proxy(for: "Fake") == nil)
+    }
+
+    @Test func theProxyPasswordIsKeptReplacedOrForgottenWhileTheGameIsClosed() throws {
+        let engine = try makeEngine()
+        try engine.save(Profile(name: "Fake", host: "fake.example"), password: nil)
+        try engine.setProxy(nil, for: "Fake", password: "first")
+        try engine.setProxy(nil, for: "Fake", password: nil)
+        #expect(try engine.passwords.password("Fake", .proxy) == "first")
+        try engine.setProxy(nil, for: "Fake", password: "second")
+        #expect(try engine.passwords.password("Fake", .proxy) == "second")
+        try engine.setProxy(nil, for: "Fake", password: "")
+        #expect(!engine.hasPassword("Fake", .proxy))
     }
 }

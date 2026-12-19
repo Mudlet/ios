@@ -1543,6 +1543,18 @@
         }
       }
     },
+    "editorForgetProxyPassword" : {
+      "comment" : "The profile editor's button that removes the stored proxy password once the game is saved",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Forget proxy password"
+          }
+        }
+      }
+    },
     "editorHost" : {
       "comment" : "The profile editor's field for the game's host name or IP address",
       "extractionState" : "manual",
@@ -1615,6 +1627,30 @@
         }
       }
     },
+    "editorOpenOffline" : {
+      "comment" : "The profile editor's button that opens the game without connecting to it, to work on its scripts, settings or map offline; Mudlet desktop's \"Offline\" button",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open offline"
+          }
+        }
+      }
+    },
+    "editorOpenOfflineFooter" : {
+      "comment" : "Under the profile editor's Open offline button",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Opens the game without connecting, to work on its scripts, settings or map. Your changes here are saved first."
+          }
+        }
+      }
+    },
     "editorPassword" : {
       "comment" : "The profile editor's field for the password Mudlet logs in with; it is stored on this device only, and never shown",
       "extractionState" : "manual",
@@ -1659,6 +1695,150 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "A port from 1 to 65535"
+          }
+        }
+      }
+    },
+    "editorProxyGameClosed" : {
+      "comment" : "Shown when saving while the game whose proxy was changed in the editor has closed: Mudlet changes a game's proxy only while it is open",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The game closed before its proxy could be changed. Open the game to change its proxy."
+          }
+        }
+      }
+    },
+    "editorProxyHost" : {
+      "comment" : "The profile editor's field for the proxy server's address (host name or IP address)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Proxy address"
+          }
+        }
+      }
+    },
+    "editorProxyHostNeeded" : {
+      "comment" : "Under the proxy fields while the proxy address is empty and the proxy is switched on; the game cannot be saved until it is put right",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Type the proxy's address to connect through it."
+          }
+        }
+      }
+    },
+    "editorProxyNextConnection" : {
+      "comment" : "Under the proxy fields: when what is changed there takes effect",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A change to the proxy is used from the game's next connection, and a new proxy password from the next time the game opens."
+          }
+        }
+      }
+    },
+    "editorProxyPassword" : {
+      "comment" : "The profile editor's field for the password the proxy server asks for (not the game's password); it is stored on this device only, and never shown",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Proxy password"
+          }
+        }
+      }
+    },
+    "editorProxyPasswordStored" : {
+      "comment" : "Under the proxy section when a proxy password is already stored for this game (it is never shown)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A proxy password is stored for this game."
+          }
+        }
+      }
+    },
+    "editorProxyPort" : {
+      "comment" : "The profile editor's field for the proxy server's port number",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Proxy port"
+          }
+        }
+      }
+    },
+    "editorProxyPortWrong" : {
+      "comment" : "Under the proxy fields while the proxy port is not a port number, or is empty with the proxy switched on; the game cannot be saved until it is put right",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The proxy's port is a number from 1 to 65535."
+          }
+        }
+      }
+    },
+    "editorProxySection" : {
+      "comment" : "The heading of the profile editor's section for a proxy: a server the connection to the game goes through (SOCKS5), as in desktop Mudlet's profile preferences",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Proxy"
+          }
+        }
+      }
+    },
+    "editorProxyUse" : {
+      "comment" : "The profile editor's switch: connect to the game through the proxy whose details follow",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Connect through a proxy"
+          }
+        }
+      }
+    },
+    "editorProxyUser" : {
+      "comment" : "The profile editor's field for the user name the proxy server asks for; empty for a proxy that asks for none",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Proxy user name"
+          }
+        }
+      }
+    },
+    "editorProxyWhileOpen" : {
+      "comment" : "Shown in the proxy section instead of its fields while the game is not open: Mudlet reads and changes a game's proxy only then",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A game's proxy can be set while the game is open."
           }
         }
       }

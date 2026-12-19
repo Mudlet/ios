@@ -16,6 +16,8 @@ struct ProfileListView: View {
     @State private var listingHidden = false
     @State private var details: ListedGame?
     @State private var editing: EditorTarget?
+    /// The game the editor opened, shown once its sheet is gone
+    @State private var openedFromEditor: String?
     @State private var deleting: Profile?
     @State private var refusal: String?
     @FocusState private var focusedRow: ListRow?
@@ -119,8 +121,8 @@ struct ProfileListView: View {
         .sheet(item: $details) { game in
             ListedGameDetail(game: game)
         }
-        .sheet(item: $editing) { target in
-            ProfileEditor(engine: engine, profile: target.profile)
+        .sheet(item: $editing, onDismiss: showOpenedFromEditor) { target in
+            ProfileEditor(engine: engine, profile: target.profile) { openedFromEditor = $0 }
         }
         // On the list: hung on the row whose swipe asks it, the question did not show on an iPhone
         .confirmationDialog(
@@ -321,6 +323,13 @@ struct ProfileListView: View {
             if try engine.connect(name) != nil {
                 open(name)
             }
+        }
+    }
+
+    private func showOpenedFromEditor() {
+        if let name = openedFromEditor {
+            openedFromEditor = nil
+            open(name)
         }
     }
 
