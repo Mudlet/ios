@@ -25,6 +25,19 @@ final class AppEngine: IEngineHost {
     /// What posts the notifications: the app's `GameNotifications`, or a test's record
     private let notifications: any GameNotificationPosting
     private let quietFrontend: QuietFrontend
+    #if DEBUG
+        /// The developers' self-test, fed by its profile's frontend and the engine's statuses
+        let selfTest = SelfTest()
+        /// The self-test profile's engine, while it is open
+        private(set) var selfTestSession: (any IEngine)?
+        /// Kept here, as an engine holds its frontend weakly
+        private var selfTestFrontend: SelfTestFrontend?
+
+        /// Whether the profile is the self-test's: the engine's names ignore case
+        static func isSelfTest(_ name: String) -> Bool {
+            name.caseInsensitiveCompare(SelfTest.profile) == .orderedSame
+        }
+    #endif
 
     /// The engine the app runs: FakeEngineControl until the Engine lane's LiveEngine is there to take its place.
     static func make(profiles: [Profile] = []) -> AppEngine {
@@ -212,6 +225,15 @@ final class AppEngine: IEngineHost {
     func profileOpened(_ name: String, session: any IEngine, state: ProfileState, passwordGiven: Bool)
         -> any IFrontend
     {
+        #if DEBUG
+            // The self-test's profile shows on its own screen, not as a game
+            if Self.isSelfTest(name) {
+                let frontend = SelfTestFrontend(selfTest: selfTest, notifications: notifications)
+                selfTestSession = session
+                selfTestFrontend = frontend
+                return frontend
+            }
+        #endif
         let game = GameSession(
             name: name, engine: session, app: settings, openGames: openGames, notifications: notifications,
             autoReconnect: { [weak self] in self?.profile(named: name)?.autoReconnect == true })
@@ -231,6 +253,14 @@ final class AppEngine: IEngineHost {
 
     func profileClosed(_ name: String) {
         games.removeAll { $0.name == name }
+        #if DEBUG
+            // Never among the open games: it opened on its own screen
+            if Self.isSelfTest(name) {
+                selfTestSession = nil
+                selfTestFrontend = nil
+                return
+            }
+        #endif
         states[name.lowercased()] = nil
         alerts.closed(name)
         if let next = openGames.closed(name) {
@@ -239,7 +269,11 @@ final class AppEngine: IEngineHost {
     }
 
     func profilesChanged() { refresh() }
-    func engineStatus(_ key: String, value: String) {}
+    func engineStatus(_ key: String, value: String) {
+        #if DEBUG
+            selfTest.engineStatus(key, value: value)
+        #endif
+    }
     func controlFrontend() -> any IFrontend { quietFrontend }
     func clipboardText() -> String { "" }
     func setClipboardText(_ text: String) {}
@@ -261,7 +295,7 @@ struct GameNotLoaded: Error {}
 
 /// Where what the engine shows with no profile open goes, until the app shows it.
 @MainActor
-private final class QuietFrontend: IFrontend {
+private class QuietFrontend: IFrontend {
     private let notifications: any GameNotificationPosting
 
     init(notifications: any GameNotificationPosting) {
@@ -309,3 +343,32 @@ private final class QuietFrontend: IFrontend {
     func replayRecording(_ recording: Bool, file: String) {}
     func replay(_ replay: Replay) {}
 }
+
+#if DEBUG
+    /// The self-test profile's frontend: its text and statuses for the self-test's screen, the rest dropped
+    @MainActor
+    private final class SelfTestFrontend: QuietFrontend {
+        let selfTest: SelfTest
+
+        init(selfTest: SelfTest, notifications: any GameNotificationPosting) {
+            self.selfTest = selfTest
+            super.init(notifications: notifications)
+        }
+
+        override func line(_ text: String, runs: [ColorRun], isPrompt: Bool, time: Int64, lineId: Int64) {
+            selfTest.line(text)
+        }
+
+        override func tail(_ text: String, runs: [ColorRun], isPrompt: Bool, time: Int64) {
+            selfTest.tail(text)
+        }
+
+        override func cleared() {
+            selfTest.cleared()
+        }
+
+        override func status(_ key: String, value: String) {
+            selfTest.status(key, value: value)
+        }
+    }
+#endif

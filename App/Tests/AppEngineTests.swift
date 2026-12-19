@@ -128,6 +128,21 @@ struct AppEngineTests {
         #expect(String(describing: PasswordNotKept()) == String(localized: .passwordNotKept))
     }
 
+    #if DEBUG
+        @Test func theSelfTestsProfileFeedsTheSelfTestAndIsNoGame() throws {
+            let engine = try makeEngine()
+            #expect(try engine.selfTest.connect(engine.control, host: "fake.example", port: "23", tls: false))
+            #expect(engine.game(SelfTest.profile) == nil)
+            #expect(engine.selfTest.lines == ["Welcome to Fake MUD!", "", "What is your name? "])
+            let session = try #require(engine.selfTestSession)
+            engine.selfTest.submit("Ann", to: session)
+            #expect(engine.selfTest.lines.count > 3)
+            #expect(AppEngine.isSelfTest("self-test"))
+            try engine.close(SelfTest.profile)
+            #expect(engine.selfTestSession == nil)
+        }
+    #endif
+
     @Test func deletingAProfileForgetsItsPasswords() throws {
         let engine = try makeEngine()
         try engine.save(Profile(name: "Fake", host: "fake.example"), password: "secret")

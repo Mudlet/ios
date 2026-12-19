@@ -1026,6 +1026,9 @@ only as long as the app runs, and every game is the fake one.
   (`ScreenReaderOffer`), as Android's `OfferScreenReaderSetting`: the answer is `advertiseScreenReader` for the games to
   come and each open now (`setForEveryGame`), and an answer or putting it away sets `screenReaderOffered`. The profile
   list is the first screen in every width, so it asks there rather than over the whole app.
+- In a debug build, the developers' Self-test (`App/Sources/Support/SelfTestView.swift`, MudletCore's `SelfTest`)
+  opens from a button below the games, or from its profile's row, as on Android: `AppEngine` gives the `Self-test`
+  profile a frontend that feeds the self-test's screen, not a game, and passes it the engine's statuses.
 - The editor (`ProfileEditor.swift`, a sheet) asks for what connecting needs: a new game's name, which cannot change
   later as the engine keeps the name a profile was created with, the address, port and TLS, then the character and
   password it logs in with and Reconnect automatically. The name is checked as the engine checks it
