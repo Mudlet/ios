@@ -196,6 +196,23 @@ import Testing
         #expect(control.profiles().map(\.name) == ["Alpha", "Beta"])
     }
 
+    @Test func openingAnOpenProfileAlongsideGivesItsPasswords() throws {
+        try control.openProfile("Alpha", passwords: ProfilePasswords(), connect: false, alongside: true)
+        try control.openProfile("alpha", passwords: ProfilePasswords(game: "pw"), connect: false, alongside: true)
+        #expect(control.open.map(\.name) == ["Alpha"])
+        #expect(control.passwordsGiven == ProfilePasswords(game: "pw"))
+        #expect(host.events.last == .passwordGiven("Alpha", true))
+    }
+
+    @Test func anOpenRefusalIsThrownAndOpensNothing() throws {
+        control.openRefusal = EngineRefusal("refused")
+        #expect(throws: EngineRefusal.self) {
+            try control.openProfile("Alpha", passwords: ProfilePasswords(), connect: false, alongside: true)
+        }
+        #expect(control.open.isEmpty)
+        #expect(host.events.isEmpty)
+    }
+
     @Test func closingDisconnects() throws {
         try control.openProfile("Alpha", passwords: ProfilePasswords(), connect: true, alongside: false)
         let engine = try #require(control.session("Alpha"))

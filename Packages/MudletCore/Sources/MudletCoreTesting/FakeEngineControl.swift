@@ -10,8 +10,11 @@ public final class FakeEngineControl: IEngineControl {
     /// The open profiles' sessions, by name, in the order opened
     public private(set) var open: [(name: String, engine: FakeEngine)] = []
     public private(set) var front = ""
-    /// What the last profile opened was given, as only openProfile gives a profile its passwords
+    /// What the last profile opened, or given its passwords again, was given, as only openProfile gives a profile its
+    /// passwords
     public private(set) var passwordsGiven = ProfilePasswords()
+    /// What each openProfile throws while set, as the engine's refusal of a profile it cannot open
+    public var openRefusal: EngineRefusal?
     public private(set) var appState = (active: true, minimized: false)
     public private(set) var saves = 0
     /// The profiles, by name in any case, that hold more than their connection details, which a delete with
@@ -73,6 +76,7 @@ public final class FakeEngineControl: IEngineControl {
     }
 
     public func openProfile(_ name: String, passwords: ProfilePasswords, connect: Bool, alongside: Bool) throws(EngineRefusal) {
+        if let openRefusal { throw openRefusal }
         guard let at = index(of: name) else { throw EngineRefusal("no profile \(name)") }
         let profile = profileList[at]
         let already = open.first { $0.name.caseInsensitiveCompare(name) == .orderedSame }
@@ -113,6 +117,7 @@ public final class FakeEngineControl: IEngineControl {
     private func openAgain(
         _ already: (name: String, engine: FakeEngine), profile: Profile, passwords: ProfilePasswords, connect: Bool
     ) {
+        passwordsGiven = passwords
         host?.profilePasswordGiven(already.name, given: !passwords.game.isEmpty)
         if connect, already.engine.connection == .disconnected {
             already.engine.connectTo(host: profile.host, port: profile.port, tls: profile.tls)

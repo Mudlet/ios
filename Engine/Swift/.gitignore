@@ -1,1 +1,4 @@
+# Built, or fetched by scripts/fetch-engine.sh: never committed
 *.xcframework/
+# What scripts/fetch-engine.sh moves the engine through, left if it is killed
+.fetch-engine.*/

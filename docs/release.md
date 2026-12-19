@@ -65,5 +65,6 @@ is how the same was settled for Google Play.
     the app with another Qt. Under the GPL-3.0, the whole app is under the GPL anyway. Otherwise a commercial Qt
     licence is needed. Which of these applies is the same decision.
   - The app icon's licence is open too ([`app-icon.md`](app-icon.md)).
-- **The engine.** A store build needs the live engine (the Engine lane's `LiveEngineControl`) in place of the fake one
-  the app runs now. It also needs a fixed Mudlet commit to build it from, as Android's release does.
+- **The engine.** The app runs the live engine (`LiveEngineControl`), built from CI's `mudlet-engine-xcframework`,
+  which follows Mudlet's `development`: a store build needs a fixed Mudlet commit to build it from, as Android's
+  release does.

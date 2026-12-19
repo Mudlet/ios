@@ -10,7 +10,9 @@ struct ProfileListView: View {
     let games: [ListedGame]
     /// The game shown beside the list, marked as chosen in it
     let front: String?
-    /// Shows the game of that name, once it is open
+    /// The window the list is in, which is to show the game a tap here opens, once it is open
+    let window: UUID
+    /// Shows the game of that name, open already: an open game's row's, or the one the editor opened
     let open: (String) -> Void
     /// Closes the open game of that name, as the switcher's Close does, so the game shown next says it is a switch
     let close: (String) throws -> Void
@@ -89,7 +91,12 @@ struct ProfileListView: View {
                         .sectionHeading()
                 }
             }
-            if engine.profiles.isEmpty {
+            if !engine.running {
+                // An engine that has not started yet, or waits to, has listed no profile: none is no empty list
+                Section {
+                    Text(.profilesWaiting)
+                }
+            } else if engine.profiles.isEmpty {
                 Section {
                     Text(.profilesEmpty)
                 }
@@ -530,10 +537,8 @@ struct ProfileListView: View {
         #endif
         // A refused connect leaves the Undo and the delete's notice: the list was not used
         attempt {
-            if try engine.connect(name) != nil {
-                used()
-                open(name)
-            }
+            _ = try engine.connect(name, from: window)
+            used()
         }
     }
 

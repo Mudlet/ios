@@ -8,14 +8,14 @@ Coding agents' instructions are in [`docs/ai-instructions.md`](docs/ai-instructi
 
 | Where | What |
 |---|---|
-| `project.yml` | XcodeGen's spec for `Mudlet.xcodeproj`: the app, which depends on the local `Packages/MudletCore`, its unit tests and its UI tests, and the `Mudlet` scheme. The project is generated, never committed |
+| `project.yml` | XcodeGen's spec for `Mudlet.xcodeproj`: the app, which depends on the local `Packages/MudletCore` and the engine's `Engine/Swift`, its unit tests and its UI tests, and the `Mudlet` scheme. The project is generated, never committed |
 | `App/Sources/` | The app: SwiftUI, iPhone and iPad, iOS 18 and later (Qt 6.12's floor: "Support the oldest iOS" in `docs/ai-instructions.md`). `Engine/`: `AppEngine`, the app's side of the engine; `Profiles/`: the profile list and editor, the games it offers and the hidden games; `Game/`: the game screen ([`docs/architecture.md`](docs/architecture.md), "The app") |
 | `App/Resources/` | `Localizable.xcstrings`, the app's text; `Assets.xcassets`, the app icon ([`docs/app-icon.md`](docs/app-icon.md)) and the accent colour; `Games/`, the games the profile list offers ([`docs/listed-games.md`](docs/listed-games.md)); `PrivacyInfo.xcprivacy`, the privacy manifest, and `InfoPlist.xcstrings`, the system's questions' text ([`docs/release.md`](docs/release.md)) |
 | `App/Tests/` | The unit tests (Swift Testing), run in the app |
-| `App/UITests/` | The UI tests (XCTest): each screen in the largest text size, double-length strings and right to left, with an accessibility audit and a screenshot |
+| `App/UITests/` | The UI tests (XCTest): each screen in the largest text size, double-length strings and right to left, with an accessibility audit and a screenshot; on the fake engine but for `EngineUITests`, the real one against the fake game |
 | `App/Sources/Debug/` | Debug builds only: `UITestScreens`, the screens a UI test opens by name with `-uiTestScreen <name>`, over a fake engine with one game connected |
 | `App/Scripts/` | `lint.sh` and what it runs: `check-strings.py` with its tests; `ci-test.sh`, which runs the tests on one simulator as CI does; `copy-android-games.sh`, which copies the games the profile list offers from Mudlet/android; `import-android-translations.py` with its tests, which fills the app's text with Mudlet/android's translations of the same English; `build-ipa.sh`, the unsigned `.ipa` to sideload |
-| `.github/workflows/app.yml` | The app's CI: the lint on Linux, the build and the tests on an iPhone simulator on macOS (on `main` and by hand only, while the macOS queue is long), and on an iPad one while its `IPAD_TESTS` is `"true"`, and, on `main`, the unsigned `.ipa` |
+| `.github/workflows/app.yml` | The app's CI: the lint on Linux, the build (with the engine `scripts/fetch-engine.sh` fetches) and the tests on an iPhone simulator on macOS (on `main` and by hand only, while the macOS queue is long), and on an iPad one while its `IPAD_TESTS` is `"true"`, and, on `main`, the unsigned `.ipa` |
 | `docs/` | [`ai-instructions.md`](docs/ai-instructions.md), [`divergences.md`](docs/divergences.md) (where the app differs from Mudlet desktop on purpose), [`app-icon.md`](docs/app-icon.md), [`listed-games.md`](docs/listed-games.md), [`release.md`](docs/release.md) (what a TestFlight or App Store release has, and what is still open) |
 
 ## Setting up
@@ -36,18 +36,40 @@ is never committed, and never commit a certificate, profile or key.
 
 ## Build
 
+The app links the engine, `Engine/Swift/MudletEngineCore.xcframework`, which is not in git. Fetch the one CI built
+from `main` first, and again when the engine changes, with [gh](https://cli.github.com) signed in (`gh auth login`)
+and `unzip`, or build it ("Building the engine"). It compares the bridge at the commits CI's engines were built at, so
+it needs a clone that has them: not a shallow one, and fetched (`git fetch`) since they ran:
+
+```sh
+scripts/fetch-engine.sh                 # main's newest Engine run of this bridge; or name a branch, and a commit
+```
+
+Its header says which engine it takes. It fails while no engine of the checkout's bridge has been kept, as until
+`main`'s Engine run of a change to the bridge has passed: wait for that run, or build the engine.
+
+Its simulator libraries are x86_64 alone, so the app's simulator build is too, and on an Apple silicon Mac the
+simulator runs it under Rosetta, which needs Xcode's universal iOS platform:
+`xcodebuild -downloadPlatform iOS -architectureVariant universal`. Build it from the command line, as CI does, with
+`ARCHS=x86_64`: `project.yml`'s `EXCLUDED_ARCHS` reaches the app's own targets but not the Swift packages'.
+
 ```sh
 xcodegen generate     # again after changing project.yml, or adding or removing a file in App/
-open Mudlet.xcodeproj # or from the command line, as CI does:
 xcodebuild build-for-testing -project Mudlet.xcodeproj -scheme Mudlet \
-  -destination "generic/platform=iOS Simulator" -derivedDataPath build/DerivedData -jobs 2
+  -destination "generic/platform=iOS Simulator" -derivedDataPath build/DerivedData -jobs 2 \
+  ARCHS=x86_64 ONLY_ACTIVE_ARCH=NO
 ```
 
 ## Test
 
-The `Mudlet` scheme's tests are the unit tests and the UI tests; in Xcode, Product > Test. From the command line,
-after `build-for-testing`, as CI runs them, with the results in `build/<name>.xcresult` and the UI tests' screenshots
-in `build/screenshots/<name>`:
+The `Mudlet` scheme's tests are the unit tests and the UI tests; in Xcode, Product > Test. The UI tests run the fake
+engine (`-fakeEngine YES`), but for `EngineUITests`, which needs the fake game running on the Mac,
+`scripts/start-fake-game.sh <log>`, and the port it prints exported as `TEST_RUNNER_MUDLET_FAKE_GAME_PORT` for
+`xcodebuild`, and fails without it; `ci-test.sh` starts it. In Xcode, set `MUDLET_FAKE_GAME_PORT` to that port in
+Product > Scheme > Edit Scheme, Test, Environment Variables: an edit to the generated project, which `xcodegen
+generate` overwrites, and which `project.yml` cannot carry, as the port is new at each start.
+From the command line, after `build-for-testing`, as CI runs them, with the results in `build/<name>.xcresult` and
+the UI tests' screenshots in `build/screenshots/<name>`:
 
 ```sh
 App/Scripts/ci-test.sh iphone "platform=iOS Simulator,name=iPhone 17,OS=26.5"
@@ -118,7 +140,8 @@ python3 scripts/make-xcframework.py out/engine-device out/engine-simulator Engin
 ```
 
 The last writes `MudletEngineCore.xcframework` and copies `libavcodec.xcframework` and the other four beside it. CI
-uploads the same as the artifact `mudlet-engine-xcframework`, which can be unpacked into `Engine/Swift` instead.
+uploads the same as the artifact `mudlet-engine-xcframework`, which `scripts/fetch-engine.sh` unpacks there instead
+("Build").
 
 CI also builds the engine and the Swift side on Linux against libmudlet built for the host, and runs both smoke
 tests there (`engine.yml`'s `engine-linux`, in Swift's `swift:6.2.3-noble` image): the same checks as the

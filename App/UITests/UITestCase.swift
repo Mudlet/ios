@@ -17,10 +17,15 @@ class UITestCase: XCTestCase {
     /// something else: a launch argument sets that `UserDefaults` key for the run
     static let noNotificationsExplanation = ["-notificationsDeclined", "YES"]
 
+    /// The fake engine and its games (MudletCoreTesting's FakeEngineControl), rather than the real one
+    static let fakeEngine = ["-fakeEngine", "YES"]
+
+    /// Launches the app as a new install, on the fake engine unless `realEngine`
     @MainActor
-    func launch(_ arguments: [String] = []) -> XCUIApplication {
+    func launch(_ arguments: [String] = [], realEngine: Bool = false) -> XCUIApplication {
         let app = XCUIApplication()
-        app.launchArguments += arguments + Self.noNotificationsExplanation + Self.reset
+        app.launchArguments +=
+            arguments + (realEngine ? [] : Self.fakeEngine) + Self.noNotificationsExplanation + Self.reset
         app.launch()
         XCTAssertTrue(app.navigationBars.firstMatch.waitForExistence(timeout: 30))
         return app

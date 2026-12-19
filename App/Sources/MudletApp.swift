@@ -1,29 +1,26 @@
 import MudletCore
+import OSLog
 import SwiftUI
 
 @main
 struct MudletApp: App {
     @Environment(\.scenePhase) private var scenePhase
-    // One engine for every window, as the engine is the app's: Qt runs once in a process
+    // The app's, not a view's, and one for every window: SwiftUI may make a view again, and Qt allows one engine in a
+    // process
     @State private var engine: AppEngine
     @State private var background: BackgroundSession
 
     init() {
         #if DEBUG
-            // The UI tests start each test from a new install's state, which XCUIApplication cannot give
-            if UserDefaults.standard.bool(forKey: "resetForUITests"),
-                let domain = Bundle.main.bundleIdentifier
-            {
-                UserDefaults.standard.removePersistentDomain(forName: domain)
-                PasswordStore(items: KeychainSecrets()).forgetAll()
-                try? FileManager.default.removeItem(at: CommandSuggestions.folder)
-            }
+            let engineFolder = Self.resetForUITests()
+        #else
+            let engineFolder = ""
         #endif
         // Once a launch, before any window makes the engine; every window of an iPad makes a RootView
         AppBackup.atStart()
         AppFiles.clearStaging()
         // Last: whatever changes the engine's files as the app starts must run before the engine reads them here
-        let engine = AppEngine.make()
+        let engine = AppEngine.make(configDir: engineFolder)
         _engine = State(initialValue: engine)
         let background = BackgroundSession(engine: engine.control)
         background.alerts = engine.alerts
@@ -32,6 +29,42 @@ struct MudletApp: App {
         engine.onGamesOnline = { background.connectionsChanged($0) }
         _background = State(initialValue: background)
     }
+
+    #if DEBUG
+        /// The UI tests start each test from a new install's state, which XCUIApplication cannot give: for the engine,
+        /// a folder of its own emptied, as its own files hold the profiles and the session it would restore from the
+        /// test before. Returns that folder, or "" for the app's own outside the UI tests.
+        private static func resetForUITests() -> String {
+            guard UserDefaults.standard.bool(forKey: "resetForUITests"), let domain = Bundle.main.bundleIdentifier
+            else { return "" }
+            UserDefaults.standard.removePersistentDomain(forName: domain)
+            if !PasswordStore(items: KeychainSecrets()).forgetAll() {
+                log.error("The UI tests' reset could not forget the Keychain's passwords")
+            }
+            let folder = FileManager.default.temporaryDirectory.appending(
+                path: "UITestEngine", directoryHint: .isDirectory)
+            for removed in [CommandSuggestions.folder, folder] {
+                do {
+                    try FileManager.default.removeItem(at: removed)
+                } catch CocoaError.fileNoSuchFile {
+                    // A first run's, which has none to remove
+                } catch {
+                    let path = removed.path(percentEncoded: false)
+                    log.error("The UI tests' reset could not remove \(path, privacy: .public): \(error)")
+                }
+            }
+            do {
+                try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+            } catch {
+                let path = folder.path(percentEncoded: false)
+                // Not "", the app's own folder: the tests would run on what an earlier test left there
+                fatalError("The UI tests' reset could not make \(path): \(error)")
+            }
+            return folder.path(percentEncoded: false)
+        }
+
+        private static let log = Logger(subsystem: "org.mudlet.mudlet", category: "MudletApp")
+    #endif
 
     @UIApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
 

@@ -28,10 +28,12 @@ From the repository's top; `CONTRIBUTING.md` says what to install first. CI runs
 - Engine scripts' lint, on Linux or a Mac (`pip install shellcheck-py pyflakes`):
   `shellcheck -x scripts/*.sh && python3 -m pyflakes scripts/*.py scripts/tests/*.py .github/scripts/*.py
   Engine/tests/run_engine_smoke.py Engine/tests/run_engine_restore.py`
-- The scripts' own tests, on Linux or a Mac with cmake and ninja: `for test in scripts/tests/test_*.py; do python3
-  "$test"; done`. CI runs them in `engine.yml`'s lint job.
+- The scripts' own tests, on Linux or a Mac with cmake, ninja, git, jq and unzip: `for test in scripts/tests/test_*.py;
+  do python3 "$test"; done`. CI runs them in `engine.yml`'s lint job.
 - The engine's sources, fetched and checked against their sha256s, on Linux or a Mac:
   `FETCH_ONLY=1 scripts/build-mudlet-deps.sh /tmp/deps`
+- The engine the app links, CI's newest from `main` of this checkout's bridge, unpacked into `Engine/Swift`, with `gh`
+  signed in and `unzip`: `scripts/fetch-engine.sh`. Run it before building the app.
 - libmudlet for iOS, on a Mac with Xcode 26 only: the four commands in `CONTRIBUTING.md`, "Building the engine"; CI
   runs them in `.github/workflows/engine.yml`.
 - The engine and its smoke test on Linux, which needs a desktop Qt 6.12.0 with qt5compat, qtmultimedia, qtspeech,
@@ -57,7 +59,8 @@ ANDROID_TRANSLATIONS=../android App/Scripts/lint.sh
                                        # and Android's translations imported, as CI: CONTRIBUTING.md
 xcodegen generate                      # Mudlet.xcodeproj from project.yml, after any change to it or to App/'s files
 xcodebuild build-for-testing -project Mudlet.xcodeproj -scheme Mudlet \
-  -destination "generic/platform=iOS Simulator" -derivedDataPath build/DerivedData -jobs 2
+  -destination "generic/platform=iOS Simulator" -derivedDataPath build/DerivedData -jobs 2 \
+  ARCHS=x86_64 ONLY_ACTIVE_ARCH=NO
 App/Scripts/ci-test.sh iphone "platform=iOS Simulator,name=iPhone 17,OS=26.5"   # after build-for-testing
 App/Scripts/ci-test.sh ipad "platform=iOS Simulator,name=iPad (A16),OS=26.5"
 App/Scripts/build-ipa.sh               # build/Mudlet-unsigned.ipa for devices, unsigned, to sideload
@@ -152,6 +155,9 @@ release) becomes a skill of its own, added to this list.
     lists them), holding a `Bool`, an `Int` (a colour as `0xRRGGBB`), a `String`, or for a `SettingChoice` its raw
     value, Android's constant name; and `gamesAwaitingDefaults`, the names of the games added in the app not yet given
     the app's settings, as an array of strings.
+  - `UserDefaults` `installRun` (`AppEngine.installRunKey`), a `Bool`, true once this install has run with its engine
+    started: before that, a run with no profile forgets the Keychain's passwords, which an earlier install left. The
+    app's own; Android's passwords go with its uninstall.
   - The self-test's profile, `Self-test` (`SelfTest.profile`), Android's name, in debug builds.
   - Keychain: the profiles' passwords are generic passwords under the service `org.mudlet.mudlet.profiles`, each
     account the profile's name in lower case, `proxy:` before it for the proxy's (`PasswordStore.account`, Android's
@@ -186,6 +192,13 @@ removal.
 - The engine's simulator build is x86_64 alone, never arm64, though most Macs are Apple silicon: Qt 6.12.0 for
   iOS has no arm64 simulator slice, so an arm64 simulator link finds none of Qt. The simulator runs it under Rosetta.
   `scripts/ios-platform.sh` sets it for every engine script.
+- The app's simulator build leaves arm64 out too, so on Apple silicon the simulator runs the app under Rosetta: it
+  links the engine, whose simulator slice is x86_64 alone (Qt 6.12.0's has no arm64), so an arm64 simulator build
+  finds none of the engine and fails to link. `project.yml`'s `EXCLUDED_ARCHS[sdk=iphonesimulator*]` does it for
+  Xcode's own build of the app's targets; it does not reach the Swift packages, so `xcodebuild` for a generic simulator
+  is given `ARCHS=x86_64 ONLY_ACTIVE_ARCH=NO` as well (`app.yml`, `ci-test.sh`), and the app's CI runs on Intel.
+  Nothing in CI catches its removal, as CI's builds pass `ARCHS=x86_64`: only a build in Xcode on Apple silicon breaks,
+  failing to link.
 - The engine deploys to iOS 18.0, not lower: Qt 6.12.0's objects are built for iOS 18.0 (their `LC_BUILD_VERSION`),
   and a link for 17 only warns, then fails on a device running 17 where Qt calls what 17 lacks.
 - Qt runs on a thread of its own (`Engine/host/EngineThread`), with `-platform offscreen`, though iOS has a platform

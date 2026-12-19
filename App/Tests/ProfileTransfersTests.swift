@@ -15,6 +15,7 @@ import Testing
     private let control: FakeEngineControl
     private let engine: AppEngine
     private let transfers: ProfileTransfers
+    private let window = UUID()
 
     init() {
         control = FakeEngineControl(host: nil, profiles: [Profile(name: "Game", host: "game.example", port: 23)])
@@ -23,7 +24,7 @@ import Testing
             settings: AppSettings(store: MemorySettingsStore()))
         control.host = engine
         transfers = ProfileTransfers(
-            engine: engine,
+            engine: engine, window: window,
             files: ProfileFiles(
                 dataFolder: root.appending(path: "data", directoryHint: .isDirectory),
                 scratch: root.appending(path: "scratch", directoryHint: .isDirectory)))
@@ -278,7 +279,8 @@ import Testing
         #expect(asked.name == game.name)
         transfers.connectLink(question)
 
-        #expect(shown == [game.name])
+        #expect(engine.shown?.name == game.name)
+        #expect(shown.isEmpty, "a game the link opened is no switch")
         #expect(transfers.linkShown == 1)
         #expect(engine.profiles.contains { $0.name == game.name })
         #expect(try engine.passwords.password(game.name) == nil)
@@ -342,8 +344,46 @@ import Testing
             return
         }
 
+        var shownBySwitch: [String] = []
+        transfers.show = { shownBySwitch.append($0) }
         #expect(transfers.connectLink(question) == "Game")
         #expect(engine.profiles.map(\.name) == ["Game"])
+        #expect(engine.shown?.name == "Game")
+        #expect(engine.shown?.window == window)
+        #expect(shownBySwitch.isEmpty, "a game the link opened is no switch")
+    }
+
+    // The live engine tells profileOpened after the connect returns: what covers the list goes all the same, and the
+    // game is shown then, in the link's window alone
+    @Test func aLinkToAProfileTheEngineOpensLaterIsShownInItsWindow() throws {
+        control.host = nil
+        transfers.opened(try #require(URL(string: "telnet://game.example:23")), games: [])
+        let question = try linkQuestion()
+        var shownBySwitch: [String] = []
+        transfers.show = { shownBySwitch.append($0) }
+
+        #expect(transfers.connectLink(question) == "Game")
+        #expect(transfers.linkShown == 1)
+        #expect(engine.shown == nil)
+        #expect(shownBySwitch.isEmpty)
+
+        let session = try #require(control.session("Game"))
+        control.host = engine
+        _ = engine.profileOpened("Game", session: session, state: .starting, passwordGiven: false)
+        #expect(engine.shown?.name == "Game")
+        #expect(engine.shown?.window == window)
+    }
+
+    @Test func aLinkToAnOpenGameShowsItAsASwitch() throws {
+        try engine.connect("Game")
+        transfers.opened(try #require(URL(string: "telnet://game.example:23")), games: [])
+        let question = try linkQuestion()
+        var shownBySwitch: [String] = []
+        transfers.show = { shownBySwitch.append($0) }
+
+        #expect(transfers.connectLink(question) == "Game")
+        #expect(shownBySwitch == ["Game"])
+        #expect(transfers.linkShown == 1)
     }
 
     @Test func aLinkToAGameAddedMeanwhileAtAnotherAddressIsRefused() throws {

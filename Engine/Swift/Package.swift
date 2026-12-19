@@ -5,8 +5,8 @@ import PackageDescription
 // MudletEngineCore.xcframework, the engine built for iOS (libmudlet, Qt and the bridge, merged by
 // scripts/merge-engine-lib.py and scripts/make-xcframework.py; CI's artifact mudlet-engine-xcframework), and FFmpeg,
 // which Qt's FFmpeg backend plays sound through: Qt for iOS's five dynamic XCFrameworks, which make-xcframework.py puts
-// beside it and an app embeds. None is in git: build them, or fetch CI's, into this folder first ("Building the engine"
-// in CONTRIBUTING.md).
+// beside it and an app embeds. None is in git: build them ("Building the engine" in CONTRIBUTING.md), or fetch CI's
+// into this folder with scripts/fetch-engine.sh.
 // What imports MudletEngine needs C++ interoperability on, as MudletEngine is built with it.
 let package = Package(
     name: "MudletEngine",

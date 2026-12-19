@@ -4,13 +4,13 @@ Mudlet for Android ([Mudlet/android](https://github.com/Mudlet/android)) came fi
 Android's app sees, from its `app/` sources, and where iOS is with it: **merged** (the iOS files, on `main`, which a
 release build shows), **built, not reachable** (on `main`, but nothing in a release build opens or calls it, so a player
 cannot see it yet; the debug build's `-uiTestScreen` harness, `App/Sources/Debug/UITestScreens.swift`, shows some of
-these to the tests), **PR #n** (open), **missing**, or **not on iOS** (with why). Until PR #114, the app on `main` runs
-the fake engine, so a merged screen shows the fake game's text. The ports were taken from commit 9e9427083c; this list
-was last checked against Android's `main` at 0d6a1be, whose changes since 64abf64b52 are the scrollback's length
-(Android #361) and the fake game's TLS timings and new commands (Android #362). Android's later changes, to keep this
-up to date, are `git log 0d6a1be..main -- app/ protocol/ suggest/ engine-service/ native/` there. The fake game,
-`Engine/tests/fake_telnet.py`, is Android's at that commit, and moves with it: `scripts/check-fake-game.py` gives the
-command that refreshes it.
+these to the tests), **PR #n** (open), **missing**, or **not on iOS** (with why). The app runs the live engine
+(`LiveEngineControl`); a debug build launched with `-fakeEngine YES`, as most UI tests are, the fake one and its fake
+game. The ports were taken from commit 9e9427083c; this list was last checked against Android's `main` at 0d6a1be, whose
+changes since 64abf64b52 are the scrollback's length (Android #361) and the fake game's TLS timings and new commands
+(Android #362). Android's later changes, to keep this up to date, are `git log 0d6a1be..main -- app/ protocol/ suggest/
+engine-service/ native/` there. The fake game, `Engine/tests/fake_telnet.py`, is Android's at that commit, and moves
+with it: `scripts/check-fake-game.py` gives the command that refreshes it.
 
 Paths: Android's are under `app/src/main/kotlin/org/mudlet/android/` unless they name a module. `Core/` is
 `Packages/MudletCore/Sources/MudletCore/` and `Suggest/` is `Packages/MudletCore/Sources/MudletSuggest/`. Where the
@@ -92,7 +92,7 @@ logic is merged and the screen is in a pull request, the line says both.
 | The commands packages add | `ui/game/ScriptCommands.kt` | merged (`App/Sources/ScriptWindows/CommandsMenu.swift`, the game screen's Extensions button in its title bar) |
 | Packages' interfaces for larger screens, hidden on a phone | `:protocol` `PackageUi.kt` | logic merged (`Core/Scripts/Windows/PackageInterfaces.swift`), the game screen leaving them out (`App/Sources/ScriptWindows/ScriptWindowsArea.swift`); shown anyway built, not reachable (`App/Sources/Packages/PackagesView.swift`, #121), as the package manager |
 | A script's requests: file dialog, web page, clipboard | `ui/game/ScriptRequests.kt` | file copy merged (`Core/Game/ScriptFiles.swift`); web page rules merged (`Core/Game/ScriptWebPages.swift`); the app's clipboard, file prompt and page opener built, not reachable (`App/Sources/ScriptRequests/`, #113), not yet wired to the engine; the file dialog's request PR #132 |
-| Sound and the Sound button | `ui/game/SoundButton.kt` | button's logic merged (`Core/Input/SoundButton.swift`); button merged (`App/Sources/GameExtras/SoundButton.swift`); playing merged in the engine (#62), heard once the app runs on it (PR #114) |
+| Sound and the Sound button | `ui/game/SoundButton.kt` | button's logic merged (`Core/Input/SoundButton.swift`); button merged (`App/Sources/GameExtras/SoundButton.swift`); playing merged in the engine (#62), which the app runs on |
 | Tabletop posture of a foldable | `ui/game/TabletopFold.kt` | not on iOS: no foldable iPhone or iPad |
 
 ## Map
@@ -188,4 +188,5 @@ What desktop Mudlet shows a game's text with and both phone apps do not; each to
 The engine runs in the app's process on iOS, so Android's engine process, its socket and `:protocol`'s wire files
 (`Protocol.kt`, `EngineLink.kt`, `LineFrames.kt`) are not on iOS. The contract that takes their place
 (`Core/IEngine.swift` and its siblings, after Android's `native/api/`) and the fake engine
-(`Packages/MudletCore/Sources/MudletCoreTesting/`) are merged; the engine is in `Engine/`, with its bridge to Swift (`Engine/bridge`, `Engine/Swift`), and runs the app from PR #114.
+(`Packages/MudletCore/Sources/MudletCoreTesting/`) are merged; the engine is in `Engine/`, with its bridge to Swift
+(`Engine/bridge`, `Engine/Swift`), and runs the app.

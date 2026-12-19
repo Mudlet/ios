@@ -1,6 +1,7 @@
 import Foundation
 import MudletCore
 import MudletCoreTesting
+import MudletEngine
 import OSLog
 import Observation
 
@@ -12,11 +13,24 @@ final class AppEngine: IEngineHost {
     private static let log = Logger(subsystem: "org.mudlet.mudlet", category: "Engine")
     let control: any IEngineControl
     private(set) var profiles: [Profile] = []
+    /// Whether start() has started the engine, or asked it to start once the one before has stopped
+    private(set) var started: Bool
+    /// Starts an engine made before its host, as the real one is, and says whether it runs then: one that waits for
+    /// another to stop lists no profile until it runs, and tells profilesChanged then. Nil for one that runs as it is
+    /// made, as the fake one
+    private let startEngine: (@MainActor (any IEngineHost) -> Bool)?
+    /// Whether the engine runs, so its list of profiles is its own: not before start(), nor while it waits
+    private(set) var running: Bool
     /// The games open, in the order opened
     private(set) var games: [GameSession] = []
     /// The profile last deleted, by name, until the profile list is used (Android's `DeletedProfile`); kept while the
     /// player is elsewhere, as nothing outside the list uses it
     private(set) var deleted: String?
+    /// The game a connect asked to show, once it is open, or one the engine restored after a kill
+    private(set) var shown: ShownGame?
+    /// A refusal of a connect that waited for its game's close, for the window that asked, as the connect itself had
+    /// returned; or what went wrong as the engine restored a game, for any window
+    private(set) var lateRefusal: LateRefusal?
     /// The open games as the switcher shows them: which is in front, and what the others showed unseen
     let openGames = OpenGames(appActive: true)
     let passwords: PasswordStore
@@ -56,20 +70,66 @@ final class AppEngine: IEngineHost {
         }
     #endif
 
-    /// The engine the app runs: FakeEngineControl until the Engine lane's LiveEngine is there to take its place.
-    static func make(profiles: [Profile] = []) -> AppEngine {
-        let control = FakeEngineControl(host: nil, profiles: profiles)
-        let engine = AppEngine(
-            passwords: PasswordStore(items: KeychainSecrets()), control: control,
-            settings: AppSettings(store: UserDefaults.standard))
-        control.host = engine
-        return engine
+    /// Where start() records that this install has run, under `installRunKey`
+    private let defaults: UserDefaults
+    /// Whether start() has looked for a first run
+    private var firstRunChecked = false
+    /// The profiles connects opened whose profileOpened may yet come, each with the window that asked, by their names
+    /// in lower case
+    private var openings: [String: Opening] = [:]
+    /// The profiles the app has begun to close, by name in lower case, before the engine's profileState closing, which
+    /// comes later (`states` has it then): the engine refuses to open one until it has closed
+    private var closingHere: Set<String> = []
+    /// How many profilePasswordGiven are still to come of the passwords givePasswords gave, by name in lower case
+    private var givenUntold: [String: Int] = [:]
+    /// The profiles whose restored run closed before givePasswords reached the engine, by name in lower case: the
+    /// engine opened a new run with them, which nobody asked for
+    private var openedByPasswords: Set<String> = []
+
+    /// The engine the app runs: the real one, not yet started (`start()`), its files in `configDir` or, given none,
+    /// the app's; or with the launch argument `-fakeEngine YES` (`fake`) MudletCoreTesting's FakeEngineControl with
+    /// `profiles`, for previews and the UI tests that need no game.
+    static func make(
+        fake: Bool = AppEngine.launchedWithFakeEngine, profiles: [Profile] = [], configDir: String = ""
+    ) -> AppEngine {
+        let settings = AppSettings(store: UserDefaults.standard)
+        if fake {
+            // In memory, as the fake engine's profiles are: it has none at each launch, which start() takes for a
+            // first run and would forget the Keychain's passwords for
+            let control = FakeEngineControl(host: nil, profiles: profiles)
+            let engine = AppEngine(
+                passwords: PasswordStore(items: MemorySecrets()), control: control, settings: settings)
+            control.host = engine
+            return engine
+        }
+        let live = LiveEngineControl(configDir: configDir)
+        return AppEngine(
+            passwords: PasswordStore(items: KeychainSecrets()), control: live, settings: settings,
+            startEngine: { host in
+                live.start(host: host)
+                return live.isRunning
+            })
     }
 
-    /// The control's host must be set to the AppEngine before it opens a profile.
+    /// The launch argument `-fakeEngine YES`, in debug builds only: a release build runs the real engine whatever it is
+    /// launched with
+    nonisolated static var launchedWithFakeEngine: Bool {
+        #if DEBUG
+            UserDefaults.standard.bool(forKey: "fakeEngine")
+        #else
+            false
+        #endif
+    }
+
+    /// The `UserDefaults` key that says this install has run with its engine started: a Bool, true once it has
+    static let installRunKey = "installRun"
+
+    /// The control's host must be set to the AppEngine before it opens a profile, or given it by `startEngine`, which
+    /// start() calls.
     init(
         passwords: PasswordStore, control: any IEngineControl,
-        settings: AppSettings, notifications: any GameNotificationPosting = GameNotifications.shared
+        settings: AppSettings, notifications: any GameNotificationPosting = GameNotifications.shared,
+        defaults: UserDefaults = .standard, startEngine: (@MainActor (any IEngineHost) -> Bool)? = nil
     ) {
         self.passwords = passwords
         self.control = control
@@ -79,7 +139,43 @@ final class AppEngine: IEngineHost {
         alerts = GameAlerts(
             games: openGames, poster: notifications,
             withText: { [settings] in settings[AppSetting.gameTextInNotifications] })
+        self.defaults = defaults
+        self.startEngine = startEngine
+        started = startEngine == nil
+        running = startEngine == nil
         profiles = control.profiles()
+    }
+
+    /// Starts the real engine, which waits for Qt to start on its thread: the app calls it once its first frame is up,
+    /// and the profiles fill in as it runs. Then, on this install's first run with the engine running, and with no
+    /// profile, it forgets the passwords the Keychain kept from an earlier install (`PasswordStore.forgetAll`), which
+    /// deleting the app leaves; `UserDefaults`, which it does not leave, says whether this install has run. Once only.
+    func start() {
+        if !started, let startEngine {
+            running = startEngine(self)
+            started = true
+            if !running {
+                // The bridge refuses a start only while another engine of this process runs, as Qt allows one
+                Self.log.error("The engine waits for another engine to stop before it starts")
+            }
+        }
+        guard started, !firstRunChecked else { return }
+        firstRunChecked = true
+        // The engine reads its profiles' folder as it is made, which start(host:) waits for: this is its whole list
+        refresh()
+        forgetAnEarlierInstallsPasswords()
+    }
+
+    private func forgetAnEarlierInstallsPasswords() {
+        // An engine still waiting has listed no profile, which is not this install's first run: profilesChanged()
+        // looks once it runs
+        guard running, !defaults.bool(forKey: Self.installRunKey) else { return }
+        // A Keychain still locked forgets nothing: the next launch tries again
+        if profiles.isEmpty, !passwords.forgetAll() {
+            Self.log.error("Could not forget an earlier install's passwords: trying again at the next launch")
+            return
+        }
+        defaults.set(true, forKey: Self.installRunKey)
     }
 
     func refresh() {
@@ -182,21 +278,43 @@ final class AppEngine: IEngineHost {
         deleted = nil
     }
 
-    /// Opens the profile beside the games open, with its stored passwords, and connects it; returns its game.
+    /// Opens the profile beside the games open, with its stored passwords, and connects it; returns its game if it is
+    /// open by the time this returns. Its game is `shown`, for `window`, once open: the real engine tells profileOpened
+    /// after this returns. The engine refuses a profile while it closes, so one closing is opened once it has closed.
     @discardableResult
-    func connect(_ name: String) throws -> GameSession? {
-        // Open already: brought to the front by the name it opened under, which the switcher matches exactly; its
-        // passwords were given when it opened
-        if let open = game(name) {
-            setFront(open.name)
-            return open
+    func connect(_ name: String, from window: UUID? = nil) throws -> GameSession? {
+        let key = name.lowercased()
+        // A game closing, or a run the app closes unseen (profileOpened), which is no game
+        if closingHere.contains(key) || states[key] == .closing {
+            openings[key] = Opening(name: name, window: window, afterClose: true)
+            return nil
         }
-        try control.openProfile(name, passwords: storedPasswords(name), connect: true, alongside: true)
+        if let existing = game(name) {
+            // Open already: brought to the front, its passwords given when it opened
+            setFront(existing.name)
+            show(existing.name, window: window)
+            return existing
+        }
+        openings[key] = Opening(name: name, window: window, afterClose: false)
+        try open(name)
+        return game(name)
+    }
+
+    private func open(_ name: String) throws {
+        do {
+            try control.openProfile(name, passwords: storedPasswords(name), connect: true, alongside: true)
+        } catch {
+            openings[name.lowercased()] = nil
+            throw error
+        }
         // The engine may tell of the game only later, from its queue, and the open makes it the front all the same
         control.setFront(name)
         openGames.setFront(name)
         refresh()
-        return game(name)
+    }
+
+    private func show(_ name: String, window: UUID?) {
+        shown = ShownGame(name: name, window: window, serial: (shown?.serial ?? 0) + 1)
     }
 
     /// Brings the open game to the front, in the switcher and in the engine; false when it is not open.
@@ -271,7 +389,15 @@ final class AppEngine: IEngineHost {
     }
 
     func close(_ name: String) throws {
-        try control.closeProfile(name)
+        let key = name.lowercased()
+        // Before the engine's profileState closing, which comes later: a connect meanwhile would be refused
+        closingHere.insert(key)
+        do {
+            try control.closeProfile(name)
+        } catch {
+            closingHere.remove(key)
+            throw error
+        }
     }
 
     // MARK: IEngineHost
@@ -310,6 +436,22 @@ final class AppEngine: IEngineHost {
                 return frontend
             }
         #endif
+        let key = name.lowercased()
+        // Neither a game nor shown: closed again, as its restore was. One the engine will not close stays a game, as a
+        // run the player cannot see would go on unseen
+        if openedByPasswords.remove(key) != nil, openings[key] == nil {
+            // Before the close, as close() does: a connect made before its profileClosed waits for it
+            closingHere.insert(key)
+            do {
+                try control.closeProfile(name)
+                return quietFrontend
+            } catch {
+                Self.log.error(
+                    "The engine would not close a run the passwords opened: \(String(describing: error), privacy: .public)"
+                )
+                closingHere.remove(key)
+            }
+        }
         let game = GameSession(
             name: name, engine: session, app: settings, openGames: openGames, notifications: notifications,
             autoReconnect: { [weak self] in self?.profile(named: name)?.autoReconnect == true })
@@ -317,20 +459,86 @@ final class AppEngine: IEngineHost {
         games.removeAll { $0.name == name }
         games.append(game)
         openGames.opened(name, state: state)
-        states[name.lowercased()] = state
+        states[key] = state
+        // A new run: any close of the profile has ended
+        closingHere.remove(key)
+        givenUntold[key] = nil
+        if let opening = openings.removeValue(forKey: key) {
+            show(name, window: opening.window)
+        } else {
+            if !passwordGiven {
+                givePasswords(name)
+            }
+            // The restore opens the profile that was in front first, then the others behind it; the self-test's is no
+            // game, and its screen is the developers' own
+            if state == .restoring, shown == nil, name.caseInsensitiveCompare(SelfTest.profile) != .orderedSame {
+                show(name, window: nil)
+            }
+        }
         tellGamesOnline()
         return game
     }
 
-    func profileState(_ name: String, state: ProfileState) {
-        openGames.stateChanged(name, state: state)
-        states[name.lowercased()] = state
+    /// A profile the app did not open, as one the engine restores after a kill, opens without the passwords the engine
+    /// never keeps: the app gives it those it stores, as it starts, without connecting it.
+    private func givePasswords(_ name: String) {
+        let stored: ProfilePasswords
+        do {
+            stored = try storedPasswords(name)
+        } catch {
+            // A Keychain locked as the engine restores: the game runs on without its password, which a connect would
+            // have refused, so the player is told as a connect tells them
+            Self.log.error(
+                "The Keychain did not give a restored game its passwords: \(String(describing: error), privacy: .public)"
+            )
+            lateRefusal = LateRefusal(
+                text: String(describing: error), window: nil, serial: (lateRefusal?.serial ?? 0) + 1)
+            return
+        }
+        guard !stored.game.isEmpty || !stored.proxy.isEmpty else { return }
+        let key = name.lowercased()
+        // Counted first: the fake engine tells within the call, the real one after it
+        givenUntold[key, default: 0] += 1
+        do {
+            try control.openProfile(name, passwords: stored, connect: false, alongside: true)
+        } catch {
+            givenUntold[key, default: 1] -= 1
+            Self.log.error(
+                "The engine refused a restored game its passwords: \(String(describing: error), privacy: .public)")
+            lateRefusal = LateRefusal(
+                text: String(describing: error), window: nil, serial: (lateRefusal?.serial ?? 0) + 1)
+        }
     }
 
-    func profilePasswordGiven(_ name: String, given: Bool) {}
+    func profileState(_ name: String, state: ProfileState) {
+        let key = name.lowercased()
+        let wasClosing = states[key] == .closing
+        openGames.stateChanged(name, state: state)
+        states[key] = state
+        // Another state before the engine's closing is of a profile the app closes as it loads, which the engine closes
+        // once loaded; after it, of a close the engine was refused (a script running): the profile runs on
+        guard wasClosing, state != .closing else { return }
+        closingHere.remove(key)
+        if let opening = openings[key], opening.afterClose, let game = game(name) {
+            openings[key] = nil
+            setFront(game.name)
+            show(game.name, window: opening.window)
+        }
+    }
+
+    func profilePasswordGiven(_ name: String, given: Bool) {
+        let key = name.lowercased()
+        if let untold = givenUntold[key], untold > 0 {
+            givenUntold[key] = untold - 1
+        }
+    }
 
     func profileClosed(_ name: String) {
+        let key = name.lowercased()
         games.removeAll { $0.name == name }
+        // The self-test's too, which close() marks closing as it marks a game: left, a connect would wait for its close
+        states[key] = nil
+        closingHere.remove(key)
         #if DEBUG
             // Never among the open games: it opened on its own screen
             // Told by its session, not by the profile as stored now, which the editor may have changed since it opened
@@ -340,15 +548,39 @@ final class AppEngine: IEngineHost {
                 return
             }
         #endif
-        states[name.lowercased()] = nil
+        // The engine answers passwords given to a run with profilePasswordGiven before that run's profileClosed: none
+        // yet means the run had closed, and the engine opened a new one with them
+        if (givenUntold.removeValue(forKey: key) ?? 0) > 0 {
+            openedByPasswords.insert(key)
+        }
         alerts.closed(name)
         if let next = openGames.closed(name) {
             control.setFront(next)
         }
         tellGamesOnline()
+        guard let opening = openings[key] else { return }
+        if opening.afterClose {
+            openings[key]?.afterClose = false
+            do {
+                try open(opening.name)
+            } catch {
+                lateRefusal = LateRefusal(
+                    text: String(describing: error), window: opening.window, serial: (lateRefusal?.serial ?? 0) + 1)
+            }
+        } else {
+            // The run a connect opened closed before it was told of
+            openings[key] = nil
+        }
     }
 
-    func profilesChanged() { refresh() }
+    func profilesChanged() {
+        refresh()
+        // A started engine that waited tells this once it runs (LiveEngineControl), having told nothing before
+        if started, !running {
+            running = true
+            forgetAnEarlierInstallsPasswords()
+        }
+    }
     func engineStatus(_ key: String, value: String) {
         #if DEBUG
             selfTest.engineStatus(key, value: value)
@@ -367,6 +599,39 @@ final class AppEngine: IEngineHost {
         for game in games where game.scriptSpeech(text) { return true }
         return false
     }
+}
+
+/// A game to show, each connect's its own, so a second connect to the game already shown shows it again. Only in
+/// `window`, the window that asked, as each of an iPad's windows has a RootView of its own; in any, without one.
+struct ShownGame: Equatable, ForAWindow {
+    let name: String
+    let window: UUID?
+    let serial: Int
+}
+
+/// A refusal for `window` to show, or for any window without one; each its own, so the same refusal twice shows twice
+struct LateRefusal: Equatable, ForAWindow {
+    let text: String
+    let window: UUID?
+    let serial: Int
+}
+
+/// What the window that asked acts on, or every window where none asked
+protocol ForAWindow {
+    var window: UUID? { get }
+}
+
+extension ForAWindow {
+    func isFor(window: UUID) -> Bool {
+        self.window == nil || self.window == window
+    }
+}
+
+/// A connect's profile, whose profileOpened is to show it: once its close has ended, if `afterClose`
+private struct Opening {
+    let name: String
+    let window: UUID?
+    var afterClose: Bool
 }
 
 /// The Keychain did not take the password, let it be removed, or be read; the alerts show its description

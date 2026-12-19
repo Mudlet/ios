@@ -2,17 +2,21 @@ name: App
 
 # The app in App/, built from project.yml: the lint (swift-format, the strings check and Android's translations) on
 # Linux, then the build, the unit tests and the UI tests on an iPhone simulator, and on an iPad one while IPAD_TESTS is
-# "true", on macOS, with MudletCore's tests on the same iPhone (core.yml runs them on Linux). Failures are annotations,
-# readable through the check runs API, and each job writes a summary; the UI tests' screenshots are an artifact, and so
-# is, on main, an unsigned .ipa to sideload onto a device.
+# "true", on macOS, with MudletCore's tests on the same iPhone (core.yml runs them on Linux), with an engine the Engine
+# workflow built from this commit's bridge (scripts/fetch-engine.sh) and the fake game ci-test.sh starts beside the
+# simulator. Failures are annotations, readable through the check runs API, and each job writes a summary; the UI
+# tests' screenshots are an artifact, and so is, on main, an unsigned .ipa to sideload onto a device.
 on:
   push:
     branches: [main]
     paths:
       - App/**
       - Packages/**
+      - Engine/Swift/**
+      - Engine/bridge/**
       - Engine/tests/fake_telnet.py
       - scripts/start-fake-game.sh
+      - scripts/fetch-engine.sh
       - project.yml
       - .swift-format
       - .github/scripts/report-failure.sh
@@ -22,8 +26,11 @@ on:
     paths:
       - App/**
       - Packages/**
+      - Engine/Swift/**
+      - Engine/bridge/**
       - Engine/tests/fake_telnet.py
       - scripts/start-fake-game.sh
+      - scripts/fetch-engine.sh
       - project.yml
       - .swift-format
       # Every workflow and helper, which the lint's actionlint and ShellCheck read: on pull requests alone, where the
@@ -31,11 +38,17 @@ on:
       - .github/scripts/**
       - .github/workflows/**
   workflow_dispatch:
+  # A commit to main that changes Engine/bridge is tested once its own Engine run has built its engine ("when" below)
+  workflow_run:
+    workflows: [Engine]
+    types: [completed]
+    branches: [main]
 
 # A pull request's newer push cancels its older run; main's runs finish, so the .ipa of a recent main is uploaded even
-# while pull requests merge faster than the run takes (GitHub keeps one waiting, the newest)
+# while pull requests merge faster than the run takes (GitHub keeps one waiting, the newest). An Engine run's completion
+# queues in a group of its own, or it would take a waiting push's place
 concurrency:
-  group: app-${{ github.ref }}
+  group: app-${{ github.event_name == 'workflow_run' && 'engine-' || '' }}${{ github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
@@ -59,6 +72,8 @@ env:
 
 jobs:
   lint:
+    # The push it follows has run it
+    if: github.event_name != 'workflow_run'
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
@@ -98,18 +113,207 @@ jobs:
           } >> "$GITHUB_STEP_SUMMARY"
           exit "$status"
 
-  test:
+  # Whether the test job runs, on which commit, and with the engines of which branch. The app builds against an engine
+  # of its own bridge (scripts/fetch-engine.sh), which a commit that changes Engine/bridge, and those after it, have
+  # only once an Engine run of that bridge has passed, hours after the push: until then a push skips the tests, and
+  # the completion of an Engine run on main (workflow_run) tests main's newest commit, if its push skipped them and an
+  # engine of its bridge is there, or else the Engine run's own commit, if its push skipped them. A run by hand takes
+  # its branch's engines, or main's where its branch has none of its bridge. Each skip says why, as a notice and in the
+  # run's summary. A push that no Engine run under way will test fails, as does the completion of one that leaves such a
+  # push untested, and a run by hand with no engine
+  when:
+    # Only the repository's own Engine runs of main, not a fork's pull request from a branch it named main.
     # Not on pull requests while the organization's macOS runners queue for hours: pull requests merge on their Linux
     # checks, and main's run, or one started by hand on a branch, finds what breaks. Once the queue clears, set it back
     # to "|| (github.base_ref == 'main' && !github.event.pull_request.draft)". A stacked pull request retargeted to main
     # then needs a push after it ("Stacked pull requests" in CONTRIBUTING.md): retargeting alone starts no run, so the
     # jobs skipped on the old base read as passed. Not "edited" in the types instead: an edit to the title would cancel
     # a running macOS job, and its own run would skip it
-    if: github.event_name != 'pull_request'
-    runs-on: macos-26
-    timeout-minutes: 60
+    if: >-
+      github.event_name != 'pull_request' && (github.event_name != 'workflow_run'
+        || (github.event.workflow_run.event != 'pull_request' && github.event.workflow_run.conclusion != 'cancelled'
+          && github.event.workflow_run.head_repository.full_name == github.repository))
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      # The Engine runs' artifacts and jobs, and this workflow's runs
+      actions: read
+    outputs:
+      test: ${{ steps.decide.outputs.test }}
+      commit: ${{ steps.decide.outputs.commit }}
+      branch: ${{ steps.decide.outputs.branch }}
     steps:
+      # The whole history: fetch-engine.sh compares each engine's commit's Engine/bridge with the one tested
       - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - id: decide
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EVENT: ${{ github.event_name }}
+          ENGINE_COMMIT: ${{ github.event.workflow_run.head_sha }}
+          REF_NAME: ${{ github.ref_name }}
+        run: |
+          # Whether the push of a commit skipped its tests. Called as an if's condition, where errexit is off: each
+          # failure exits on its own, or a failed call would read as no skip, and the tests would never run. The test
+          # job is marked skipped only some time after "when" ends, and an Engine run that ends just after the push's
+          # "when" found it under way starts a run that can read the push's run before then: so a push's "when" still
+          # running is waited for, and one that failed, or whose "Skip the tests" step ran, skipped them, whatever the
+          # test job reads yet. A "when" yet to start is no skip: it will find this Engine run ended
+          skipped() {
+            local runs run verdict tries
+            runs=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/app.yml/runs?head_sha=$1&event=push" \
+              --jq '.workflow_runs[].id') || exit 1
+            for run in $runs; do
+              tries=0
+              while :; do
+                verdict=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$run/jobs?filter=latest" --jq '
+                  .jobs | map({key: .name, value: .}) | from_entries
+                  | if .test.conclusion == "skipped" then "skipped"
+                    elif .when.status == "in_progress" then "deciding"
+                    elif .when.status != "completed" then "later"
+                    elif .when.conclusion != "success"
+                      or any(.when.steps[]?; .name == "Skip the tests" and .conclusion == "success")
+                    then "skipped"
+                    else "tested" end') || exit 1
+                [ "$verdict" = deciding ] || break
+                tries=$((tries + 1))
+                [ "$tries" -lt 30 ] || fail "The App run $run of $1's push has not decided whether to test it after five minutes: run this one again once it has"
+                sleep 10
+              done
+              [ "$verdict" = skipped ] && return 0
+            done
+            return 1
+          }
+          # Whether an engine of the commit's bridge is kept on the branch: 0 if so, 3 if not, else a failure; a commit
+          # without scripts/fetch-engine.sh skips the tests instead, as nothing finds its engine. With the commit
+          # checked out, as the script compares its bridge. Called before ||, where errexit is off, as skipped()
+          engine() {
+            git checkout -q "$1" || exit 1
+            if [ ! -f scripts/fetch-engine.sh ]; then
+              skip notice "$1 predates scripts/fetch-engine.sh, which finds the engine its tests build against: its tests are not run here" "$1" "$2"
+            fi
+            local status=0
+            scripts/fetch-engine.sh --check "$2" "$1" > /dev/null || status=$?
+            return "$status"
+          }
+          # Whether an Engine run of main still to finish is at a commit of this commit's bridge: its completion tests
+          # this commit then. Any of the repository's own, whether pushed, started by hand or nightly: as "when"'s if,
+          # not a fork's pull request from a branch it named main. Called as skipped()
+          coming() {
+            local shas sha differs
+            shas=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/engine.yml/runs?branch=main&per_page=100" \
+              --jq '.workflow_runs[] | select(.status != "completed" and .event != "pull_request"
+                and .head_repository.full_name == env.GITHUB_REPOSITORY) | .head_sha') || exit 1
+            for sha in $shas; do
+              git cat-file -e "$sha^{commit}" 2> /dev/null || continue
+              differs=0
+              git diff --quiet "$sha" "$1" -- Engine/bridge || differs=$?
+              [ "$differs" = 0 ] && return 0
+              [ "$differs" = 1 ] || exit 1
+            done
+            return 1
+          }
+          decide() {
+            { echo "test=$1"; echo "commit=$2"; echo "branch=$3"; } >> "$GITHUB_OUTPUT"
+            exit 0
+          }
+          # The test job skipped reads as passed: the reason is said where the run's page shows it
+          skip() {
+            echo "::$1::$2"
+            { echo "### The app's tests did not run"; echo; echo "$2"; } >> "$GITHUB_STEP_SUMMARY"
+            decide false "$3" "$4"
+          }
+          fail() {
+            echo "::error::$1"
+            { echo "### The app's tests cannot run"; echo; echo "$1"; } >> "$GITHUB_STEP_SUMMARY"
+            exit 1
+          }
+          case $EVENT in
+            workflow_run)
+              tip=$(git rev-parse HEAD)
+              waiting=()
+              if skipped "$tip"; then
+                status=0
+                engine "$tip" main || status=$?
+                [ "$status" = 0 ] && decide true "$tip" main
+                [ "$status" = 3 ] || exit "$status"
+                waiting+=("$tip")
+              fi
+              if [ "$ENGINE_COMMIT" != "$tip" ] && skipped "$ENGINE_COMMIT"; then
+                status=0
+                engine "$ENGINE_COMMIT" main || status=$?
+                [ "$status" = 0 ] && decide true "$ENGINE_COMMIT" main
+                [ "$status" = 3 ] || exit "$status"
+                waiting+=("$ENGINE_COMMIT")
+              fi
+              if [ ${#waiting[@]} -eq 0 ]; then
+                skip notice "Nothing waited for the Engine run at $ENGINE_COMMIT: main's pushes at $tip and at it ran the app's tests" "$tip" main
+              fi
+              untested=()
+              for commit in "${waiting[@]}"; do
+                coming "$commit" || untested+=("$commit")
+              done
+              if [ ${#untested[@]} -eq 0 ]; then
+                skip notice "No engine yet of the bridge of ${waiting[*]}, whose pushes skipped the app's tests: an Engine run of it under way tests them as it ends" "$tip" main
+              fi
+              fail "The Engine run at $ENGINE_COMMIT kept no engine of the bridge of ${untested[*]}, whose pushes skipped the app's tests, and no Engine run of it is under way: run the Engine workflow on main"
+              ;;
+            *)
+              commit=$(git rev-parse HEAD)
+              branch=main
+              if [ "$EVENT" = workflow_dispatch ] && [ "$REF_NAME" != main ]; then branch=$REF_NAME; fi
+              status=0
+              engine "$commit" "$branch" || status=$?
+              if [ "$status" = 3 ] && [ "$branch" != main ]; then
+                branch=main
+                status=0
+                engine "$commit" main || status=$?
+              fi
+              case $status in
+                0) decide true "$commit" "$branch" ;;
+                3)
+                  if [ "$EVENT" = push ] && coming "$commit"; then
+                    skip notice "No engine of this commit's Engine/bridge yet: the Engine run of it under way tests the app as it ends" "$commit" "$branch"
+                  fi
+                  fail "No engine of this commit's Engine/bridge has been kept, and no Engine run of main of it is under way to build one: run the Engine workflow (Actions, Engine, Run workflow) on main, or on this branch" ;;
+                *) exit "$status" ;;
+              esac
+              ;;
+          esac
+
+      # What skipped() reads in a later run, before this run's test job is marked skipped
+      - name: Skip the tests
+        if: steps.decide.outputs.test == 'false'
+        run: "true"
+
+  test:
+    needs: when
+    if: needs.when.outputs.test == 'true'
+    # Intel: the engine's simulator libraries are x86_64 alone, as Qt for iOS's are, which runs there without Rosetta
+    runs-on: macos-26-intel
+    timeout-minutes: 60
+    permissions:
+      contents: read
+      # scripts/fetch-engine.sh reads the Engine workflow's artifacts
+      actions: read
+    steps:
+      # The whole history, as in "when"
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ needs.when.outputs.commit }}
+          fetch-depth: 0
+
+      # This commit's own Engine run where it has kept its engine; otherwise the branch's newest of this commit's
+      # bridge, which "when" found
+      - name: The engine
+        env:
+          GH_TOKEN: ${{ github.token }}
+          COMMIT: ${{ needs.when.outputs.commit }}
+          BRANCH: ${{ needs.when.outputs.branch }}
+        run: scripts/fetch-engine.sh "$BRANCH" "$COMMIT"
 
       - name: Xcode and XcodeGen
         run: |
@@ -124,13 +328,16 @@ jobs:
       - name: Generate the project
         run: xcodegen generate
 
+      # x86_64 alone, as engine.yml's package job: the engine's simulator slice is x86_64 alone, and project.yml's
+      # EXCLUDED_ARCHS reaches the app's own targets but not the Swift packages', which a generic destination builds for
+      # arm64 too. ci-test.sh gives the tests the same
       - name: Build for testing
         id: build
         run: |
           set -o pipefail
           xcodebuild build-for-testing -project Mudlet.xcodeproj -scheme Mudlet \
             -destination "generic/platform=iOS Simulator" -derivedDataPath build/DerivedData -jobs 2 \
-            2>&1 | tee build.log | xcbeautify --renderer github-actions
+            ARCHS=x86_64 ONLY_ACTIVE_ARCH=NO 2>&1 | tee build.log | xcbeautify --renderer github-actions
 
       - name: Tests on an iPhone
         run: App/Scripts/ci-test.sh iphone "platform=iOS Simulator,name=iPhone 17,OS=$SIMULATOR_OS"

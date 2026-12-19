@@ -11,6 +11,7 @@ import os
 @Observable
 final class ProfileTransfers {
     let engine: AppEngine
+    private let window: UUID?
     let files: ProfileFiles
 
     private(set) var copies: [String: CopyState] = [:]
@@ -49,9 +50,13 @@ final class ProfileTransfers {
 
     private nonisolated static let log = Logger(subsystem: "org.mudlet.mudlet", category: "Transfers")
 
-    /// files: by default a scratch folder of this window's own, as each of an iPad's windows has its transfers
-    init(engine: AppEngine, files: ProfileFiles = AppFiles.profileFiles(scratch: UUID().uuidString)) {
+    /// window: the one a link's game is shown in. files: by default a scratch folder of this window's own, as each of
+    /// an iPad's windows has its transfers
+    init(
+        engine: AppEngine, window: UUID? = nil, files: ProfileFiles = AppFiles.profileFiles(scratch: UUID().uuidString)
+    ) {
         self.engine = engine
+        self.window = window
         self.files = files
     }
 
@@ -160,7 +165,7 @@ final class ProfileTransfers {
     }
 
     /// The question's yes, as the profile list's tap: an open game comes to the front, else it opens beside the others
-    /// and connects. The game shown, if one is.
+    /// and connects. The game shown, or to be shown once open, if one is.
     @discardableResult
     func connectLink(_ question: LinkQuestion) -> String? {
         do {
@@ -192,13 +197,16 @@ final class ProfileTransfers {
                     name = game.name
                 }
             }
-            if engine.game(name) != nil {
+            let wasOpen = engine.game(name) != nil
+            if wasOpen {
                 engine.control.setFront(name)
-            } else if try engine.connect(name) == nil {
-                return nil
+            } else {
+                try engine.connect(name, from: window)
             }
             linkShown += 1
-            show(name)
+            // One it opens is shown in this window once open (`AppEngine.shown`), which the live engine says after the
+            // connect returns, and not as a switch, as the list's tap
+            if wasOpen { show(name) }
             return name
         } catch {
             alert = .refused(Self.why(error))

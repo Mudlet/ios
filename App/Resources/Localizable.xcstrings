@@ -10765,6 +10765,18 @@
         }
       }
     },
+    "profilesWaiting" : {
+      "comment" : "The profile list's text before the engine (the part of the app that runs the game's connection) has started, as on the app's first start",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Starting Mudlet…"
+          }
+        }
+      }
+    },
     "profilesYours" : {
       "comment" : "The heading of the player's own games in the profile list, above More games",
       "extractionState" : "manual",

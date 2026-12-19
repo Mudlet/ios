@@ -9,7 +9,7 @@ final class LaunchUITests: UITestCase {
     @MainActor
     func testNotificationsAreExplainedOnceUntilNotNow() throws {
         let app = XCUIApplication()
-        app.launchArguments += Self.reset
+        app.launchArguments += Self.fakeEngine + Self.reset
         app.launch()
         let alert = app.alerts["Allow notifications?"]
         XCTAssertTrue(
