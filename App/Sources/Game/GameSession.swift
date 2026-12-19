@@ -67,7 +67,7 @@ final class GameSession: IFrontend {
         self.name = name
         self.engine = engine
         self.openGames = openGames
-        mapModel = AppMapModel(engine: engine)
+        mapModel = AppMapModel(engine: engine, profile: name)
     }
 
     /// The player's answer to the secure port's offer: yes moves the game there and connects securely, no connects

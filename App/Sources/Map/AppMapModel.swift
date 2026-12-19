@@ -54,14 +54,18 @@ final class AppMapModel {
     @ObservationIgnored private var asked: (size: Size, scale: Double)?
     @ObservationIgnored private var decoded = 0
 
-    init(engine: any IEngine) {
+    /// profile names the map's folder in the caches, so a profile's files left by a run that ended mid-save are the
+    /// next run's to empty, not left for ever
+    init(engine: any IEngine, profile: String = "") {
         self.engine = engine
         mover = MapMover(target: .app, engine: engine)
         rooms = MapRooms(target: .app, engine: engine, mover: mover)
         download = MapDownloadState(engine: engine)
         files = MapFileRun(engine: engine)
+        // A profile's name may hold a slash or begin with a dot, which a folder's must not
+        let name = profile.lowercased().replacingOccurrences(of: "/", with: "%2F")
         filesFolder = MapFileStaging.folder(caches: URL.cachesDirectory).appending(
-            path: UUID().uuidString, directoryHint: .isDirectory)
+            path: "_" + name, directoryHint: .isDirectory)
     }
 
     /// A frame from IFrontend.appMap. Shown once decoded, with its view, so the picture and the moves drawn over it are
