@@ -102,9 +102,13 @@ struct IDNATests {
         #expect(IDNA.toASCII("\u{628}\u{200C}.example") == nil, "ZWNJ before nothing")
         #expect(IDNA.toASCII("\u{1820}\u{200C}a.example") == nil, "ZWNJ before a letter that joins neither way")
         #expect(IDNA.toASCII("\u{628}\u{200C}\u{621}.example") == nil, "nor a hamza, which Qt takes")
-        #expect(
-            IDNA.toASCII("\u{628}\u{200C}\u{600}\u{628}.example") == nil,
-            "a format character Unicode gives no joining type is no transparent one")
+        for format: UInt32 in [0x0600, 0x0605, 0x0890, 0x0891, 0x08E2, 0x110BD, 0x110CD, 0x2066, 0x2069] {
+            #expect(
+                IDNA.toASCII(scalars([0x628, 0x200C, format, 0x628]) + ".example") == nil,
+                "U+\(String(format, radix: 16)), a format character Unicode gives no joining type, is no transparent one"
+            )
+        }
+        #expect(IDNA.toASCII("\u{628}\u{200C}.\u{628}.example") == nil, "a ZWNJ's letters are in its label")
         #expect(IDNA.toASCII("\u{A840}\u{200C}\u{A872}.example") == nil, "ZWNJ before a left-joining letter")
         #expect(IDNA.toASCII("\u{628}\u{200C}\u{94D}\u{200D}.example") == nil, "a joiner after a ZWNJ, though a virama")
         #expect(IDNA.toASCII("\u{628}\u{200C}\u{94D}\u{200C}\u{628}.example") == nil)

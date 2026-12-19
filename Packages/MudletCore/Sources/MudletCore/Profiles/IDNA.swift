@@ -47,8 +47,8 @@ enum IDNA {
 
     // RFC 3454 table B.2's full case folding, but for ß and final sigma, which UTS #46 nontransitional keeps (and so
     // maps capital sharp s to ß, as it lower-cases). Swift has no case folding mapping, so another character that does
-    // not change when lower-cased but does when folded (a combining ypogegrammeni) folds as its upper case lower-cased
-    // does. Unicode 3.2's unassigned code points, which Java also refuses, are not known here and pass.
+    // not change when lower-cased but does when folded (long s, ﬀ, a combining ypogegrammeni) folds as its upper case
+    // lower-cased does. Unicode 3.2's unassigned code points, which Java also refuses, are not known here and pass.
     private static func caseFolded(_ text: String) -> String {
         var folded = ""
         for scalar in text.unicodeScalars {

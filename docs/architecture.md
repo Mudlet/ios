@@ -1131,7 +1131,7 @@ What a script asks of the device, in `App/Sources/ScriptRequests`, as Android's 
 Android's IDNA2003, as these name another host there and a link should open the game desktop opens: ß and final sigma
 are kept (`straße.de` is `xn--strae-oqa.de`, where Android gives `strasse.de`), and capital sharp s is ß. A zero width
 joiner or non-joiner is kept where RFC 5892's CONTEXTJ rules allow it (after a virama, or a non-joiner between letters
-that join across it, as in Arabic script); elsewhere the host is refused, where Android drops the joiner, and where Qt's
-looser reading of the rules takes a few (`docs/divergences.md`). An IPv6 link matches a profile at the same address
-however it is written, and names a new one with "-" for its ":". Opening a link, on the game screen or the profile list,
-is not wired yet.
+that join across it, as in Arabic script); elsewhere the host is refused. Android drops the joiner instead, and Qt's
+looser reading of the rules takes a few such hosts (`docs/divergences.md`). An IPv6 link matches a profile at the same
+address however it is written, and names a new one with "-" for its ":". Opening a link, on the game screen or the
+profile list, is not wired yet.
