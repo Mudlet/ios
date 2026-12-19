@@ -34,11 +34,12 @@ struct CommandShortcutTests {
     }
 
     @Test func whatTheAppAndTheSystemHoldIsLeftToThem() {
-        // Command is the app's and the system's: copy, paste, undo, reconnect, find; Ctrl+Tab goes to the next game
-        for text in ["Meta+R", "Meta+C", "Meta+Shift+Z", "Ctrl+Meta+F", "Ctrl+Tab", "Ctrl+Shift+Tab"] {
+        // Command is the app's and the system's: copy, paste, undo, reconnect, find; Ctrl+R is the history, Ctrl+Tab
+        // the next game
+        for text in ["Meta+R", "Meta+C", "Meta+Shift+Z", "Ctrl+Meta+F", "Ctrl+R", "Ctrl+Tab", "Ctrl+Shift+Tab"] {
             #expect(CommandShortcut.of(text)?.takenByTheApp == true, "\(text)")
         }
-        for text in ["Ctrl+R", "Ctrl+Shift+M", "Alt+Ctrl+1", "Ctrl+Up"] {
+        for text in ["Ctrl+E", "Ctrl+Shift+M", "Alt+Ctrl+1", "Ctrl+Up"] {
             #expect(CommandShortcut.of(text)?.takenByTheApp == false, "\(text)")
         }
     }

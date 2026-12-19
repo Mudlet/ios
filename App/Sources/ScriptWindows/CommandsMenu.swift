@@ -125,13 +125,21 @@ struct CommandShortcuts: View {
     let session: ScriptWindowsSession
     let enabled: Bool
 
+    /// The commands with a shortcut of their own: the first on each key, where two packages give the same one, so
+    /// that one key runs one command
+    private var keyed: [AddonCommandInfo] {
+        var seen: Set<CommandShortcut> = []
+        return session.commands.filter { command in
+            guard command.onMenu, let shortcut = CommandShortcut.of(command.shortcut), !shortcut.takenByTheApp else {
+                return false
+            }
+            return seen.insert(shortcut).inserted
+        }
+    }
+
     var body: some View {
         ZStack {
-            ForEach(
-                session.commands.filter {
-                    $0.onMenu && CommandShortcut.of($0.shortcut).map { !$0.takenByTheApp } ?? false
-                }, id: \.id
-            ) { command in
+            ForEach(keyed, id: \.id) { command in
                 if let shortcut = CommandShortcut.of(command.shortcut), !shortcut.takenByTheApp {
                     Button {
                         session.activateCommand(command.id)

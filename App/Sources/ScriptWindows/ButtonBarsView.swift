@@ -75,7 +75,9 @@ struct BarRowView: View {
         ScrollView([.horizontal, .vertical]) {
             HStack(alignment: .top, spacing: 8) {
                 ForEach(bars, id: \.bar.id) { bar in
-                    BarGridView(session: session, placed: bar, area: area, enabled: enabled)
+                    BarGridView(
+                        session: session, placed: bar, area: area,
+                        room: CGSize(width: area.width, height: max(maxHeight, BarMetrics.minButton)), enabled: enabled)
                 }
             }
             .onGeometryChange(for: CGFloat.self) {
@@ -104,7 +106,9 @@ struct BarStripView: View {
         ScrollView([.horizontal, .vertical]) {
             VStack(alignment: .leading, spacing: 8) {
                 ForEach(bars, id: \.bar.id) { bar in
-                    BarGridView(session: session, placed: bar, area: area, enabled: enabled)
+                    BarGridView(
+                        session: session, placed: bar, area: area,
+                        room: CGSize(width: max(maxWidth, BarMetrics.minButton), height: area.height), enabled: enabled)
                 }
             }
             .onGeometryChange(for: CGFloat.self) {
@@ -125,18 +129,20 @@ struct BarGridView: View {
     let session: ScriptWindowsSession
     let placed: PlacedBar
     let area: CGSize
+    /// What the bar has of the area: a side strip's width or a row's height, up to which its border is shrunk
+    let room: CGSize
     let enabled: Bool
     @State private var images = EngineImages()
 
     var body: some View {
         let barStyle = MudletCore.ButtonStyle.bar(placed.bar.styleSheet)
         let border = MudletCore.ButtonStyle.barBorder(
-            barStyle, width: Float(area.width - BarMetrics.minButton),
-            height: Float(area.height - BarMetrics.minButton))
-        // The buttons have what the bar's border leaves of the area, so border and buttons together keep within it
+            barStyle, width: Float(room.width - BarMetrics.minButton),
+            height: Float(room.height - BarMetrics.minButton))
+        // The buttons have what the bar's border leaves of its room, so border and buttons together keep within it
         let inner = CGSize(
-            width: max(area.width - 2 * CGFloat(border), BarMetrics.minButton),
-            height: max(area.height - 2 * CGFloat(border), BarMetrics.minButton))
+            width: max(room.width - 2 * CGFloat(border), BarMetrics.minButton),
+            height: max(room.height - 2 * CGFloat(border), BarMetrics.minButton))
         let sheetImages = [barStyle.backgroundImage, barStyle.borderImage].compactMap { $0 }
         let cells = Dictionary(
             placed.cells.map { (GridPlace(row: $0.row, column: $0.column), $0) },

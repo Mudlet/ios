@@ -11,6 +11,7 @@ public struct CommandShortcut: Sendable, Hashable {
         case tab, space, returnKey
     }
 
+
     public let key: Key
     public let held: HardwareKeys.Held
 
@@ -57,7 +58,34 @@ public struct CommandShortcut: Sendable, Hashable {
     }
 
     /// Whether the app or the system holds this key, which a package's command then does not take: Command with any
-    /// key is theirs (copy, paste, undo, the game's Cmd+R, Cmd+D, the map's Cmd+F), and Ctrl+Tab goes to the next game.
-    /// Two of SwiftUI's shortcuts on one key leave which runs to chance
-    public var takenByTheApp: Bool { held.contains(.command) || (held.contains(.control) && key == .tab) }
+    /// key is theirs (copy, paste, undo, and the game screen's own), and so is each of the game screen's other
+    /// shortcuts (GameShortcuts.list), under whichever caret key the player picks, as Control+R for the history. Two of
+    /// SwiftUI's shortcuts on one key leave which runs to chance
+    public var takenByTheApp: Bool {
+        if held.contains(.command) { return true }
+        guard let usage = key.usage else { return false }
+        return CaretKey.allCases.contains { caret in
+            GameShortcuts.list(caretKey: caret).contains { $0.usage == usage && $0.held == held }
+        }
+    }
+}
+
+extension CommandShortcut.Key {
+    /// The key's HID usage, as GameShortcuts names its keys, for those it has one of
+    var usage: Int? {
+        typealias Usage = HardwareKeys.Usage
+        switch self {
+        case .character(let c):
+            guard let ascii = c.asciiValue else { return nil }
+            if (97...122).contains(ascii) { return Usage.a + Int(ascii) - 97 }
+            if (49...57).contains(ascii) { return Usage.one + Int(ascii) - 49 }
+            return nil
+        case .tab: return Usage.tab
+        case .upArrow: return Usage.upArrow
+        case .downArrow: return Usage.downArrow
+        case .leftArrow: return Usage.leftArrow
+        case .rightArrow: return Usage.rightArrow
+        default: return nil
+        }
+    }
 }
