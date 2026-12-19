@@ -65,6 +65,8 @@ final class GameSession: IFrontend {
     /// When the lines not said yet began to come: a game that never pauses is still heard
     private var unannouncedSince: ContinuousClock.Instant?
 
+    private static let log = Logger(subsystem: "org.mudlet.mudlet", category: "GameSession")
+
     /// The profile's own map, which this frontend gives its frames, its offered map's download and its map files
     let mapModel: AppMapModel
 
@@ -102,8 +104,6 @@ final class GameSession: IFrontend {
         if let reason = refused.values.first { throw EngineRefusal(reason) }
         reconnect(to: profile)
     }
-
-    private static let log = Logger(subsystem: "org.mudlet.mudlet", category: "GameSession")
 
     /// The game's "Blinking text": off, its blinking text is drawn still, in italics, as desktop Mudlet draws it
     var blinkText: Bool { settings.value(AppSetting.blinkText) }
@@ -225,24 +225,24 @@ final class GameSession: IFrontend {
         }
     }
 
+    /// As Android's ProfileSession: a game added in the app is given the app's settings as its profile loads
+    private func profileLoaded() {
+        do {
+            // The keys Mudlet refused are not offered again, as on Android; the log keeps why
+            for (setting, why) in try settings.loaded() {
+                Self.log.error(
+                    "\(self.name, privacy: .private) refused \(setting, privacy: .public): \(why, privacy: .private)")
+            }
+        } catch {
+            Self.log.error(
+                "\(self.name, privacy: .private) app's settings not given or read: \(error.reason, privacy: .private)")
+            readSettings()
+        }
+    }
+
     func status(_ key: String, value: String) {
         statuses[key] = value
-        // As Android's ProfileSession: a game added in the app is given the app's settings as its profile loads
-        if key == "profile" && value.hasSuffix(" loaded") {
-            do {
-                // The keys Mudlet refused are not offered again, as on Android; the log keeps why
-                for (setting, why) in try settings.loaded() {
-                    Self.log.error(
-                        "\(self.name, privacy: .private) refused \(setting, privacy: .public): \(why, privacy: .private)"
-                    )
-                }
-            } catch {
-                Self.log.error(
-                    "\(self.name, privacy: .private) app's settings not given or read: \(error.reason, privacy: .private)"
-                )
-                readSettings()
-            }
-        }
+        if key == "profile" && value.hasSuffix(" loaded") { profileLoaded() }
         if key == "connection" {
             openGames?.connectionChanged(name, connection: value)
             readSettings()
