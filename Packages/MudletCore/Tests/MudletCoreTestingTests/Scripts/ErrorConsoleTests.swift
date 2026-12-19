@@ -26,9 +26,10 @@ import Testing
         console.markSeen()
         console.attached(sameInstance: true)
         #expect(console.unseen == 0)
+        engine.clearErrorConsole()
+        engine.addError("after the restart")
         console.attached(sameInstance: false)
-        console.cleared()
-        console.entryAdded(ErrorConsoleEntry(n: 1, message: "after the restart"))
+        #expect(console.entries.map(\.message) == ["after the restart"], "the old instance's entries are gone")
         #expect(console.unseen == 1)
     }
 
