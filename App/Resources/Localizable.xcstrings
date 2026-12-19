@@ -679,6 +679,66 @@
         }
       }
     },
+    "connectionConnected" : {
+      "comment" : "An open game's connection state while the app is connected to the game",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Connected"
+          }
+        }
+      }
+    },
+    "connectionConnecting" : {
+      "comment" : "An open game's connection state while the app connects to the game, when the game's address is not known",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Connecting…"
+          }
+        }
+      }
+    },
+    "connectionConnectingTo" : {
+      "comment" : "An open game's connection state while the app connects to the game; the placeholder is the game's address, as host:port",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Connecting to %@…"
+          }
+        }
+      }
+    },
+    "connectionDisconnected" : {
+      "comment" : "An open game's connection state while it is not connected, by the player's Disconnect or as it has not connected yet",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Disconnected"
+          }
+        }
+      }
+    },
+    "connectionError" : {
+      "comment" : "An open game's connection state when connecting failed; the placeholder is the reason, as the network gives it, untranslated",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Connection error: %@"
+          }
+        }
+      }
+    },
     "editorAutoReconnect" : {
       "comment" : "The profile editor's switch: Mudlet connects again by itself when the game's connection drops",
       "extractionState" : "manual",
@@ -1171,6 +1231,66 @@
         }
       }
     },
+    "gameClose" : {
+      "comment" : "The close button of an open game in the game sheet, read by VoiceOver; the placeholder is the game's (profile's) name",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Close %@"
+          }
+        }
+      }
+    },
+    "gameCloseConfirm" : {
+      "comment" : "The question's button that closes the game",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Close game"
+          }
+        }
+      }
+    },
+    "gameCloseText" : {
+      "comment" : "The question before a connected game closes",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This disconnects from the game and saves the profile."
+          }
+        }
+      }
+    },
+    "gameCloseTitle" : {
+      "comment" : "The title of the question before a connected game closes; the placeholder is the game's (profile's) name",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Close %@?"
+          }
+        }
+      }
+    },
+    "gameClosed" : {
+      "comment" : "What VoiceOver says once a game is closed from the game sheet; the placeholder is the game's (profile's) name",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ closed"
+          }
+        }
+      }
+    },
     "gameConnected" : {
       "comment" : "Under the game's name in the game screen's title while connected",
       "extractionState" : "manual",
@@ -1203,6 +1323,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Connection error"
+          }
+        }
+      }
+    },
+    "gameDescriptionMore" : {
+      "comment" : "Joins what VoiceOver reads for an open game, the first placeholder, and more about it, the second, such as \"12 new lines\"",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@, %2$@"
           }
         }
       }
@@ -1291,6 +1423,102 @@
         }
       }
     },
+    "gameNext" : {
+      "comment" : "The game title's VoiceOver action that brings the next open game to the front; the placeholder is that game's (profile's) name",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Next game: %@"
+          }
+        }
+      }
+    },
+    "gameOpenAnother" : {
+      "comment" : "The game sheet's last row: plays one more game at the same time",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open another game"
+          }
+        }
+      }
+    },
+    "gameOpenAnotherFull" : {
+      "comment" : "Under \"Open another game\" while as many games as the app allows are open; the placeholder is that number",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Close a game to open another (at most %lld)"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Close a game to open another (at most %lld)"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "gameOthersAttention" : {
+      "comment" : "Read by VoiceOver after the game title's description: another open game asked for the player's attention, as a script's alert() or the game's bell does",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "another game wants attention"
+          }
+        }
+      }
+    },
+    "gameOthersUnread" : {
+      "comment" : "Read by VoiceOver after the game title's description: how many lines the other open games have that the player has not seen; the placeholder is that number",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld new line in other games"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld new lines in other games"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "gamePrevious" : {
+      "comment" : "The game title's VoiceOver action that brings the previous open game to the front; the placeholder is that game's (profile's) name",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Previous game: %@"
+          }
+        }
+      }
+    },
     "gameReconnect" : {
       "comment" : "The game screen's menu item, and the connection banner's button after a drop, that connects to the game again",
       "extractionState" : "manual",
@@ -1303,6 +1531,54 @@
         }
       }
     },
+    "gameShow" : {
+      "comment" : "VoiceOver's hint for an open game in the game sheet: activating it brings that game to the front",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Shows this game"
+          }
+        }
+      }
+    },
+    "gameState" : {
+      "comment" : "What VoiceOver reads for an open game; the first placeholder is the game's (profile's) name, the second its connection state, such as \"Connected\"",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@, %2$@"
+          }
+        }
+      }
+    },
+    "gameTitleDescription" : {
+      "comment" : "What VoiceOver reads for the game screen's title; the first placeholder is the game's (profile's) name, the second its connection state, such as \"Connected\", the third which of the open games it is, the fourth how many are open",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@, %2$@, game %3$lld of %4$lld"
+          }
+        }
+      }
+    },
+    "gameTitleShow" : {
+      "comment" : "VoiceOver's hint for the game screen's title: activating it shows the game sheet with every open game",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Shows your open games"
+          }
+        }
+      }
+    },
     "gameTryAgain" : {
       "comment" : "The connection banner's button when connecting failed; keep it the same as in the banner's text",
       "extractionState" : "manual",
@@ -1311,6 +1587,78 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Try again"
+          }
+        }
+      }
+    },
+    "gameUnread" : {
+      "comment" : "Read by VoiceOver for an open game in the game sheet: how many of its lines the player has not seen; the placeholder is that number",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld new line"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld new lines"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "gameUnreadMany" : {
+      "comment" : "The badge of an open game with more unseen lines than it counts; the placeholder is the most it counts, 99. Keep it short",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld+"
+          }
+        }
+      }
+    },
+    "gameWantsAttention" : {
+      "comment" : "Read by VoiceOver for an open game that asked for the player's attention, as a script's alert() or the game's bell does, shown as a bell",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "wants attention"
+          }
+        }
+      }
+    },
+    "gamesClose" : {
+      "comment" : "The game switcher sheet's close button, read by VoiceOver",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Close the game sheet"
+          }
+        }
+      }
+    },
+    "gamesTitle" : {
+      "comment" : "The game switcher sheet's title, above a row for each game open at once",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open games"
           }
         }
       }
