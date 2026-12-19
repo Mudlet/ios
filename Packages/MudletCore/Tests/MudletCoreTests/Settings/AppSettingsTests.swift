@@ -8,8 +8,8 @@ import Testing
     let store = MemorySettingsStore()
 
     @Test func theStoredNamesAreAndroidsAndUnchanged() {
-        // Players' devices keep them: a rename here needs a migration. Android's, but for its wallpaper colours, test
-        // builds and script editor designs, which iOS has not
+        // Players' devices keep them: a rename here needs a migration. Android's, but for its wallpaper colours and test
+        // builds, which iOS has not
         let keys = AppSetting.all.map(\.key)
         #expect(Set(keys).count == keys.count)
         #expect(
@@ -35,7 +35,8 @@ import Testing
                 "mapPlayerRoomStyle", "mapRoomBorderColor", "mapRoomBorderSize", "mapRoomCollisionBorderColor",
                 "mapRoomSize", "mapShowRoomBorders", "mapUpperLevelColor", "movementPad", "movementPadDesign",
                 "movementPadOverText", "movementPadSide", "muteMediaAPI", "muteMediaGame", "notificationGameText",
-                "runAllKeyMatches", "screenReaderOffered", "scriptSpeechThroughTalkBack", "serverEncoding",
+                "runAllKeyMatches", "screenReaderOffered", "scriptEditorDesign", "scriptSpeechThroughTalkBack",
+                "serverEncoding",
                 "serverMayRedefineColors", "showSentText", "specialForceCompressionOff", "specialForceGAOff",
                 "specialForceMXPProcessorOn", "sslIgnoreAll", "sslIgnoreExpired", "sslIgnoreSelfSigned", "textSizeSp",
                 "undoServerWrap", "undoServerWrapWidth", "useMaxConsoleBufferSize", "versionInTTYPE",
@@ -48,6 +49,7 @@ import Testing
             PlayerRoomStyle.allCases.map(\.rawValue) == ["ORIGINAL", "RED_RING", "BLUE_YELLOW_RING", "CUSTOM_RING"])
         #expect(MovementPadSide.allCases.map(\.rawValue) == ["LEFT", "RIGHT"])
         #expect(MovementPadDesign.allCases.map(\.rawValue) == ["CURRENT", "THUMB", "SWIPE", "EXITS"])
+        #expect(ScriptEditorDesign.allCases.map(\.rawValue) == ["CURRENT", "WORKBENCH", "ONE_PAGE", "RECIPES"])
         #expect(LogNameFormat.allCases.map(\.rawValue) == ["DATE_AND_TIME", "DATE_T_TIME", "DAY", "MONTH", "NAMED"])
     }
 
@@ -56,6 +58,7 @@ import Testing
         #expect(settings[AppSetting.mapBehindText] == false)
         #expect(settings[AppSetting.movementPadOverText] == true)
         #expect(settings[AppSetting.textSize] == 14)
+        #expect(settings[AppSetting.scriptEditorDesign] == .current)
         settings[AppSetting.movementPadOverText] = true
         #expect(store.values.isEmpty)
     }
