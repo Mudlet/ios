@@ -42,7 +42,8 @@ final class FeatureCallouts {
         rules = CalloutRules(store: stored)
     }
 
-    /// The player reached feature another way than its callout: it never shows again, and closes if it shows.
+    /// The player dealt with feature, with Got it or by reaching it another way: it never shows again, and closes if it
+    /// shows.
     func dismiss(_ feature: Feature) {
         rules.dismiss(feature.rawValue)
         dismissedNow.insert(feature)

@@ -1250,5 +1250,10 @@ not one made from the uptime, which stops while the device sleeps.
 Feature callouts (`App/Sources/Notices/FeatureCallouts.swift`) point out a control once the player could use it, under
 desktop Mudlet's rules (`CalloutRules`), kept in `UserDefaults` (`StoredCallouts`): a popover at the control, with
 Got it, that VoiceOver moves to as it appears. A screen marks the control with `.featureCallout(_:wanted:)`;
-callouts wait while `calloutsHeld` is set in the environment, as it is while a launch notice shows. Their UI tests show them over a
-stand-in for the game screen (`NoticesGallery`, `-noticesGallery YES`, in debug builds).
+callouts wait while `calloutsHeld` is set in the environment, as it is while a launch notice shows. Their UI tests
+show them over a stand-in for the game screen (`NoticesGallery`, `-noticesGallery YES`, in debug builds).
+
+Unlike Android's, whose callout leaves the input line the keyboard and Back, the popover is modal, as SwiftUI's
+popovers are: it takes the keyboard's focus, a tap elsewhere only hides it, and Return is its Got it. That is fine over
+a control the player is not typing at; before a callout points at a control on the game screen, where the input line
+has the keyboard, it becomes an overlay anchored to the control that takes neither focus nor Return.
