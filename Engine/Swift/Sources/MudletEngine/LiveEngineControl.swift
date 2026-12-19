@@ -237,11 +237,16 @@ public final class LiveEngineControl: IEngineControl {
             // The main queue may be the one waiting, in a block of its own, so the pick is taken here, not from it. Only
             // the picks: this runs inside the main actor's handling of an event (a profileOpened before its frontend is
             // kept), where the events after it would come out of order or find no frontend.
+            // The run loop also drains the main queue when the call came from a control's action or a timer, so the
+            // inbox holds back all but the picks until the call returns, whoever asks it to deliver
+            inbox.awaitingPick += 1
             inbox.deliverFilePicks()
             if !RunLoop.main.run(mode: .default, before: Date(timeIntervalSinceNow: 0.05)) {
                 // A run loop with nothing to run returns at once
                 Thread.sleep(forTimeInterval: 0.05)
             }
+            inbox.awaitingPick -= 1
+            inbox.deliverLater()
             return .init()
         case .openWebPage:
             return .init(flag: URL(string: request.text).map { host.openWebPage($0) } ?? false)
@@ -282,6 +287,8 @@ private let engineStopped: mudlet_bridge.Stopped = { _ in
 /// the LiveEngineControl, which stops the engine before it goes.
 private final class Inbox: @unchecked Sendable {
     @MainActor weak var control: LiveEngineControl?
+    /// While above 0, a pick is awaited in a call of the main actor's: only picks are delivered
+    @MainActor var awaitingPick = 0
     private let lock = NSLock()
     // Under lock: the engine's thread adds, the main actor takes from head
     private var waiting: [BridgedEvent] = []
@@ -291,6 +298,10 @@ private final class Inbox: @unchecked Sendable {
         lock.withLock {
             waiting.append(event)
         }
+        deliverLater()
+    }
+
+    nonisolated func deliverLater() {
         DispatchQueue.main.async {
             MainActor.assumeIsolated {
                 self.deliver()
@@ -302,6 +313,10 @@ private final class Inbox: @unchecked Sendable {
     /// the next. Once it has stopped, they are dropped.
     @MainActor
     func deliver() {
+        guard awaitingPick == 0 else {
+            deliverFilePicks()
+            return
+        }
         while let event = next() {
             control?.handle(event)
         }

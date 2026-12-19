@@ -386,6 +386,16 @@ func runLiveEngineSmoke(host hostName: String, port: Int, configDir: String, rep
         check(wait(seconds: 30) { lines().contains { $0.text == "You said: first []" } },
               "the older got none, not the stale answer")
     }
+    // A pick in a call a timer of the main run loop makes, not a block of the main queue: the run loop turned while
+    // the pick waits drains the main queue too, where the line the script echoed first waits for the call to return
+    let echoedFirst = "echoed before the pick in a timer call"
+    let probe = PickProbe(session: session, recording: host)
+    answering.pickAnswer = (path: "/picked/timer", delay: 1)
+    probe.callFromTimer("echo('\(echoedFirst)\\n'); timerPick = invokeFileDialog(true, 'From a timer')", checking: echoedFirst)
+    check(wait(seconds: 30) { probe.done }, "a pick in a timer's call was answered")
+    answering.pickAnswer = nil
+    check(probe.seenDuringCall == false, "a line echoed before the pick waited for the timer's call to return")
+    check(wait(seconds: 30) { lines().contains { $0.text == echoedFirst } }, "and arrived after it")
     session?.runLua("send('echo opened ' .. tostring(openUrl('https://www.mudlet.org/')))")
     check(wait(seconds: 30) { lines().contains { $0.text == "You said: opened true" } }, "openUrl() had the app's answer")
     check(host.openedPages.contains(URL(string: "https://www.mudlet.org/")!),
@@ -538,6 +548,41 @@ func runLiveEngineSmoke(host hostName: String, port: Int, configDir: String, rep
     check(!wait(seconds: 5) { never.isRunning } && neverHost.events.isEmpty,
           "an engine stopped before start(host:) never starts")
     return failures
+}
+
+/// Makes a call into the engine from a timer of the main run loop and looks, from another timer while that call waits,
+/// whether a line has reached the profile's frontend
+@MainActor
+private final class PickProbe {
+    let session: (any IEngine)?
+    let recording: RecordingEngineHost
+    private(set) var done = false
+    private(set) var seenDuringCall: Bool?
+    private var inCall = false
+
+    init(session: (any IEngine)?, recording: RecordingEngineHost) {
+        self.session = session
+        self.recording = recording
+    }
+
+    func callFromTimer(_ lua: String, checking line: String) {
+        Timer.scheduledTimer(withTimeInterval: 0, repeats: false) { _ in
+            MainActor.assumeIsolated {
+                self.inCall = true
+                Timer.scheduledTimer(withTimeInterval: 0.5, repeats: false) { _ in
+                    MainActor.assumeIsolated {
+                        guard self.inCall else { return }
+                        self.seenDuringCall = (self.recording.frontends["Smoke"]?.events ?? []).contains {
+                            if case let .line(text, _, _, _, _) = $0 { text == line } else { false }
+                        }
+                    }
+                }
+                self.session?.runLua(lua)
+                self.inCall = false
+                self.done = true
+            }
+        }
+    }
 }
 
 /// The recording host, but for its clipboard answer, which first calls into the engine as an app's may: the engine's
