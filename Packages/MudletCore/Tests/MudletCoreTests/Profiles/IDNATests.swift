@@ -108,6 +108,7 @@ struct IDNATests {
         #expect(IDNA.toASCII("\u{200C}.example") == nil)
         #expect(IDNA.toASCII("a\u{200D}b.example") == nil)
         #expect(IDNA.toASCII("\u{628}\u{200D}\u{628}.example") == nil, "a ZWJ between joining letters")
+        #expect(IDNA.toASCII("\u{640}\u{200C}\u{628}.example") == nil, "ZWNJ after a join-causing tatweel")
         #expect(
             IDNA.toASCII("\u{915}\u{94D}\u{AD}\u{200D}\u{937}.example") == "xn--11b2ezcw70k.example",
             "a soft hyphen is dropped before the joiner is judged")
@@ -203,7 +204,9 @@ struct IDNATests {
         #expect(IDNA.toASCII(String(repeating: "a", count: 63) + ".example") != nil)
         #expect(IDNA.toASCII(String(repeating: "a", count: 64) + ".example") == nil)
         #expect(IDNA.toASCII("ü" + String(repeating: "a", count: 56)) == nil, "counted in its ASCII form")
-        #expect(IDNA.toASCII(String(repeating: "é", count: 1001) + ".example") == nil, "past ICU's 1000-unit limit")
+        #expect(
+            IDNA.toASCII(String(repeating: "é", count: 1001) + ".example") == nil,
+            "refused by the label's length, as ICU refuses one over 1000 units")
         let host253 = Array(repeating: "abc", count: 63).joined(separator: ".") + ".a"
         #expect(host253.count == 253)
         #expect(IDNA.toASCII(host253) == host253)

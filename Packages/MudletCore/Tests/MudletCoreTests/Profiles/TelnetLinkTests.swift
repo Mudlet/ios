@@ -216,6 +216,9 @@ struct TelnetLinkTests {
         #expect(try link("telnet://straße.de").profileIn(streets)?.name == "Sharp", "strasse.de is another host")
         #expect(try link("telnet://strasse.de").profileIn(streets)?.name == "Double")
         #expect(try link("telnet://xn--strae-oqa.de").profileIn(streets)?.name == "Sharp")
+        #expect(
+            try link("telnet://bücher.example").profileIn([profile("Joined", "bü\u{200D}cher.example", 23)]) == nil,
+            "a profile at a host CONTEXTJ refuses is at no host a link names")
     }
 
     @Test func aTlsLinkTakesOnlyAProfileThatConnectsSecurely() throws {
