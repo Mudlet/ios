@@ -18,7 +18,9 @@ struct ScriptWebPagesTests {
                 opened.append($0); return true
             }
         }
-        #expect(opened.map(\.absoluteString) == ["https://mudlet.org", "HTTP://mudlet.org", "mailto:a@b.example"])
+        // The scheme lower case, as Android's normalizeScheme() hands it over, which the app iOS picks matches
+        #expect(
+            opened.map(\.absoluteString) == ["https://mudlet.org", "http://mudlet.org", "mailto:a@b.example"])
     }
 
     @Test func onePageOpensEachTimeThePlayerComesBack() throws {

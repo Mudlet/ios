@@ -568,10 +568,10 @@ line, and the UI's read of a line's frame 0.3-0.7 µs and 565 bytes.
 - `ScriptFiles` copies the file a script asked the player for into the game's folder: under its last path part, never
   over a file there (`map (2).dat`, as downloads are named), whole or not at all, and only into a folder within the
   app's own files.
-- `ScriptWebPages` decides a script's openUrl() and openWebPage(), as Android's: only web and mail links, only while
-  the game's screen is in front (the app gives an opener then, and none otherwise), and one page each time the player
-  comes back to the app, so a script in a loop opens one; the script gets false for the rest, as for a page the
-  desktop could not open.
+- `ScriptWebPages` decides a script's openUrl() and openWebPage(), as Android's: only web and mail links, handed over
+  with the scheme in lower case, only while the game's screen is in front (the app gives an opener then, and none
+  otherwise), and one page each time the player comes back to the app, so a script in a loop opens one; the script gets
+  false for the rest, as for a page the desktop could not open.
 
 ## Labels
 
