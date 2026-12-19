@@ -499,7 +499,7 @@ func runLiveEngineSmoke(host hostName: String, port: Int, configDir: String, rep
     check(wait(seconds: 30) { host.events.filter { if case .opened("Smoke", _, _) = $0 { true } else { false } }.count == 2 },
           "the profile opened again")
     host.sessions["Smoke"]?.runLua("tempTimer(0, function() invokeFileDialog(true, 'Never answered') end)")
-    check(wait(seconds: 30) { picks().count == picksBefore + 6 }, "a pick waits as the engine stops")
+    check(wait(seconds: 30) { picks().last?.title == "Never answered" }, "a pick waits as the engine stops")
     _ = try? host.sessions["Smoke"]?.loadMapFile(configDir + "/smoke-map.json") {
         control.stop()
         return true

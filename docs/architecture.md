@@ -197,7 +197,8 @@ thread.
   an empty path once the newer's returns, as its wait is the loop the newer runs in; an answer for an id no longer
   waiting is ignored; `stop()` ends the wait with an empty path. A pick that ends so, unanswered, is told with a
   `filePickEnded` event (`IEngineHost.filePickEnded`), for the app to take down a picker shown for it: the replaced
-  one's ahead of the newer's `filePick`. A close of the profile while its script waits is refused, as while any script
+  one's ahead of the newer's `filePick`; a stopped one's reaches the sink, but `LiveEngineControl.stop()` drops it, as
+  every event after the stop. A close of the profile while its script waits is refused, as while any script
   of it runs, so the script's Lua state outlives the wait. A pick a script asks for during a call the app's thread waits
   in (an alias that `send()` runs) holds that call until answered, so while it waits the bridge hands the app's thread
   `awaitFilePick` requests, at which `LiveEngineControl` delivers the queued `filePick` and `filePickEnded` itself, and
