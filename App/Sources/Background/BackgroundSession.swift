@@ -15,6 +15,8 @@ final class BackgroundSession {
     /// Told the app's phase, not a window's: an iPad window going to the background leaves the app in front
     var alerts: GameAlerts?
     var notifications: GameNotifications?
+    /// Runs after each save of the engine's, which may replace files that were marked as no backup's
+    var saved: () -> Void = {}
 
     private static let log = Logger(subsystem: "org.mudlet.mudlet", category: "Background")
 
@@ -66,6 +68,7 @@ final class BackgroundSession {
                 engine?.setAppState(active: active, minimized: minimized)
             case .save:
                 engine?.save()
+                saved()
             case .askForTime:
                 guard task == nil else { continue }
                 let begun = time.begin { [weak self] in self?.timeRunningOut() }

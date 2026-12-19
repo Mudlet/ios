@@ -115,6 +115,19 @@ struct BackgroundSessionTests {
         #expect(time.savesSeen == [before, before + 1])
     }
 
+    // What marks the files no backup takes runs after each save, which may have replaced a marked file
+    @Test func eachSaveIsFollowedBySaved() {
+        let control = FakeEngineControl(host: nil)
+        let session = BackgroundSession(engine: control, time: time)
+        let before = control.saves
+        var savesSeen: [Int] = []
+        session.saved = { savesSeen.append(control.saves) }
+        session.connectionsChanged(["Achaea"])
+        session.phaseChanged(to: .background)
+        time.expiring?()
+        #expect(savesSeen == [before + 1, before + 2])
+    }
+
     // The alerts are the app's, so they follow the phase of every window together, which is what this is given
     @Test func theAlertsFollowTheAppsPhase() {
         let games = OpenGames(appActive: true)

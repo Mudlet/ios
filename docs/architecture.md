@@ -1237,9 +1237,8 @@ shows, as the engine is the app's.
   marks what no backup takes as it starts, once a launch and before any window makes the engine, and marks again as
   the app leaves active, inactive under the app switcher included, once for all its windows. The suggestions
   (`CommandSuggestions.folder`) mark their own files as they save them, and the log and credential folders keep their
-  marks. A file the engine replaces as it leaves, its session or a new sign-in file, is unmarked until the next start,
-  as nothing marks after the engine's background saves yet; the engine's state is forgotten after a restore in any
-  case.
+  marks. A file the engine replaces as it saves away from the screen, its session or a new sign-in file, is marked
+  again as that save ends (`BackgroundSession.saved`), the save as the time runs out included.
 
 
 ## Backup and moving to a new phone
@@ -1287,8 +1286,8 @@ The app, which is to do it from its first release (a release that adds it later 
   `BackupScope.forgetIfRestored(dataFolder:defaults:)`, then `BackupScope.markExcluded(dataFolder:suggestionsFolder:)`,
   with Qt's AppDataLocation, `UserDefaults.standard` and the suggestions' own folder, which holds nothing else.
 - As it leaves the screen: `markExcluded` again, as a save replaces files. `AppBackup` marks as the app leaves active,
-  just after it asks for the save as it goes to the background; once a live engine saves in the background, a mark
-  after each `.save` of `AwayFromScreen`'s, that one and the one as the time runs out, is still to do.
+  and again after each `.save` of `AwayFromScreen`'s, the one as it goes to the background and the one as the time
+  runs out, through `BackgroundSession.saved`.
 
 Mudlet's credential store, the sign-in tokens and passwords it keeps itself with the key that encrypts them, is in
 `mudlet/credentials/` (`MudletApp::credentialFilesRoot()`), not in QtKeychain: the engine chooses Mudlet's folder, and
