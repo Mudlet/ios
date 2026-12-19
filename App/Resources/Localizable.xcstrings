@@ -4963,6 +4963,54 @@
         }
       }
     },
+    "notificationsExplainContinue" : {
+      "comment" : "The button that goes on to iOS asking whether the app may notify the player",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Continue"
+          }
+        }
+      }
+    },
+    "notificationsExplainNotNow" : {
+      "comment" : "The button that turns down being asked whether the app may notify the player; it is not asked again",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Not now"
+          }
+        }
+      }
+    },
+    "notificationsExplainText" : {
+      "comment" : "Why the app asks to notify the player, before iOS asks: while the player uses other apps, a game's new text and its scripts' messages; iOS soon suspends an app in the background",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "When a game you left has new text for you, such as another player talking to you, Mudlet can let you know, for as long as iOS lets it run."
+          }
+        }
+      }
+    },
+    "notificationsExplainTitle" : {
+      "comment" : "The title of the explanation shown before iOS asks whether the app may notify the player",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Allow notifications?"
+          }
+        }
+      }
+    },
     "notificationsHiddenNewText" : {
       "comment" : "What a game's \"new game text\" notification says on a locked screen whose owner hides notifications' previews",
       "extractionState" : "manual",

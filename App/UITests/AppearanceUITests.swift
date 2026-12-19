@@ -98,7 +98,7 @@ final class AppearanceUITests: XCTestCase {
     private func launch(arguments: [String] = []) -> XCUIApplication {
         let app = XCUIApplication()
         // Each test starts from a new install's colours, as a kept one would carry into the next
-        app.launchArguments += arguments + ["-resetForUITests", "YES"]
+        app.launchArguments += arguments + UITestCase.noNotificationsExplanation + UITestCase.reset
         app.launch()
         let settings = app.buttons["Settings"]
         XCTAssertTrue(settings.waitForExistence(timeout: 30))

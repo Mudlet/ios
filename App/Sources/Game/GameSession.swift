@@ -58,6 +58,8 @@ final class GameSession: IFrontend {
     /// What VoiceOver is to say of the game's new text and scripts' speech: set while the game screen shows, VoiceOver
     /// runs and the app is not in the background
     var announcer: ((String) -> Void)?
+    /// Where its scripts' `showNotification()` goes, the app's notifications; none in a preview
+    let notifications: (any GameNotificationPosting)?
     /// The game's lines not said yet, by their ids, so a script's change to a line changes what is said; past
     /// unannouncedLimit the oldest go, counted in unannouncedDropped
     private var unannounced: [(lineId: Int64, text: String)] = []
@@ -77,10 +79,14 @@ final class GameSession: IFrontend {
 
     /// app is the app's settings, which this game's own fall back on until Mudlet gives them, and which it is given as
     /// it loads if it was added in the app
-    init(name: String, engine: any IEngine, app: AppSettings, openGames: OpenGames? = nil) {
+    init(
+        name: String, engine: any IEngine, app: AppSettings, openGames: OpenGames? = nil,
+        notifications: (any GameNotificationPosting)? = nil
+    ) {
         self.name = name
         self.engine = engine
         self.openGames = openGames
+        self.notifications = notifications
         settings = ProfileSettings(name: name, engine: engine, app: app)
         mapModel = AppMapModel(engine: engine, profile: name)
     }
@@ -295,7 +301,9 @@ final class GameSession: IFrontend {
     func hiddenInput(_ wanted: Bool) { hidesInput = wanted }
     func history(_ lines: [String]) { historyLines = lines }
 
-    func notify(title: String, text: String, expireMs: Int) {}
+    func notify(title: String, text: String, expireMs: Int) {
+        notifications?.postTell(game: name, title: title, text: text, expireMs: expireMs)
+    }
     func commandLine(_ text: String) { if !hidesInput { commandLineRequest = text } }
     func announce(_ text: String, assertive: Bool) {}
     func linksChanged(_ ids: [Int]) {}

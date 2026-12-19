@@ -1,4 +1,4 @@
-import MudletCore
+@testable import MudletCore
 import Testing
 
 // The games open at once: which is in front as they open and close, moving between them, and what each showed while
