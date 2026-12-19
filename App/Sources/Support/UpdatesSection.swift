@@ -25,7 +25,10 @@ struct UpdatesSection: View {
                 Button(.updatesOpenReleases) { openURL(UpdateSource.releases) }
             }
         } header: {
-            Text(.updatesHeading)
+            // No heading over nothing while StoreKit has not said; the section stays, so its task runs
+            if source != nil {
+                Text(.updatesHeading)
+            }
         }
         .task {
             source = await UpdateSource.current()
@@ -48,13 +51,18 @@ enum UpdateSource: Equatable {
         }
     }
 
-    /// Where this copy came from; nil when StoreKit cannot say now, as offline with nothing cached, so that nothing
-    /// wrong is shown
+    /// Where this copy came from: from source wherever it was built for the Simulator or carries a provisioning
+    /// profile, whatever StoreKit says; else StoreKit's word, or nil when StoreKit cannot say now, as offline with
+    /// nothing cached, so that nothing wrong is shown
     static func current() async -> UpdateSource? {
-        // An unverified answer still says where the copy came from, which is all this needs
-        guard let environment = try? await AppTransaction.shared.unsafePayloadValue.environment else { return nil }
-        let profile = Bundle.main.url(forResource: "embedded", withExtension: "mobileprovision") != nil
-        return UpdateSource(environment, hasProvisioningProfile: profile)
+        #if targetEnvironment(simulator)
+            return .fromSource
+        #else
+            if Bundle.main.url(forResource: "embedded", withExtension: "mobileprovision") != nil { return .fromSource }
+            // An unverified answer still says where the copy came from, which is all this needs
+            guard let environment = try? await AppTransaction.shared.unsafePayloadValue.environment else { return nil }
+            return UpdateSource(environment, hasProvisioningProfile: false)
+        #endif
     }
 
     // Constants written here, which a typo would break at once in UpdatesTests
