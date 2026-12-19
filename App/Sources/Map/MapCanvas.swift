@@ -24,7 +24,7 @@ struct MapCanvas: View {
             let fit = model.frame.map { MapFit(frameW: $0.size.width, frameH: $0.size.height, box: box) }
             ZStack(alignment: .topLeading) {
                 Color.clear
-                if let fit, let image = model.image, fit.scale > 0 {
+                if let fit, let image = model.shownImage, fit.scale > 0 {
                     let shift = model.mover.shift
                     let width = fit.drawn.w * shift.scale
                     let height = fit.drawn.h * shift.scale
