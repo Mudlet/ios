@@ -8,11 +8,11 @@ struct MapLayersTests {
 
     func layers(
         width: Double, behind: Bool = false, corner: Bool = true, beside: Bool = true, scriptMapper: Bool = false,
-        placement: MapPlacement = MapPlacement()
+        drawn: Bool = false, placement: MapPlacement = MapPlacement()
     ) -> MapLayers {
         MapLayers(
             width: width, behindText: behind, inCorner: corner, besideText: beside, scriptMapper: scriptMapper,
-            placement: placement)
+            scriptMapperDrawn: drawn, placement: placement)
     }
 
     @Test func onAPhoneTheMapIsInTheCornerUntilBroughtToTheFront() {
@@ -48,9 +48,18 @@ struct MapLayersTests {
     }
 
     @Test func aScriptsMapperIsTheMapThenSoNoneIsInTheCorner() {
-        let script = layers(width: tablet, scriptMapper: true)
+        let script = layers(width: tablet, scriptMapper: true, drawn: true)
         #expect(!script.fits && script.place == MapPlace.none)
         #expect(!script.corner)
+        #expect(!layers(width: phone, behind: true, scriptMapper: true, drawn: true).mapBehind)
+    }
+
+    @Test func aScriptsMapperShownButNotDrawnTakesTheMapFromBesideTheTextAlone() {
+        // As on Android: shown, it leaves the area wide enough to dock it; only drawn is it the map read
+        let page = layers(width: tablet, scriptMapper: true)
+        #expect(!page.fits && page.place == MapPlace.none)
+        #expect(page.corner)
+        #expect(layers(width: phone, behind: true, scriptMapper: true).mapBehind)
     }
 
     @Test func theCornerIsTheSettings() {

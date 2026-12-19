@@ -394,14 +394,15 @@ while there are pages, the window switcher's row, whose tab opens a page in the 
 again. It lays out fitted from 600 points wide (`LayoutMode.auto`) or while the main area is adaptive, at the width of a
 character of the console's monospaced body font at the player's text size, and gives the session the main window's size
 and device (a fine pointer that hovers while `GCMouse` finds a mouse or trackpad) and the user windows' places, laid out
-with every window drawn. It places them from the left in any language, as Mudlet does and as scripts are told; the
-console, what is over it and the switcher keep the player's direction. VoiceOver reads the console, then the windows,
-then the bars, as TalkBack does on Android. What the windows, bars and borders draw round or over the console goes to
-`GameMapLayers` (`WindowsOverConsole`), whose map in the console's corner keeps clear of it, and which, while a script's
-mapper window is drawn (`ScriptMapperDrawn`), is in neither the corner nor beside the text. A label's web link opens in
-the app the system gives it to; a `prompt:` link gives the input line the focus (`GameInputArea`). The packages'
-commands are the title bar's Extensions menu (`CommandsMenu`), before the map's button, as on Android. The start sizes
-(`StartSizes`) are not given yet.
+with every window drawn. In a right-to-left language the area is mirrored, windows and map corner alike, as Android's
+is, while scripts are told their places from the left. VoiceOver reads the console, then the windows, then the bars, as
+TalkBack does on Android. What the windows, bars and borders draw round or over the console goes to `GameMapLayers`
+(`WindowsOverConsole`), whose map in the console's corner keeps clear of it, and which, while a script's mapper window
+is drawn (`ScriptMapperDrawn`), is in neither the corner nor behind the text; one shown, drawn or waiting as a page,
+keeps it from beside the text, as on Android, so the area is wide enough to dock it. A label's web link opens in the app
+the system gives it to; a `prompt:` link gives the input line the focus (`GameInputArea`). The packages' commands are
+the title bar's Extensions menu (`CommandsMenu`), before the map's button, as on Android. The start sizes (`StartSizes`)
+are not given yet.
 
 `Scripts/Packages` is the package manager's logic (Android's `PackagesClient`, `PackageRepositoryClient` and
 `data/PackageRepository.kt`): `PackageManager` lists, installs (a file, or a repository download replacing the

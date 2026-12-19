@@ -27,6 +27,9 @@ struct InputRequestTests {
         #expect(
             Request.taking(line: nil, focus: false, current: .commandLine("look")) == .commandLine("look"),
             "nothing new leaves the request as it is")
+        #expect(
+            Request.taking(line: nil, focus: true, current: .typed("n")) == .typed("n"),
+            "a request that gives the focus already is kept")
     }
 }
 

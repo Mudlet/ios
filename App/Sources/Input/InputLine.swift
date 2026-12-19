@@ -41,8 +41,12 @@ struct InputLine: View {
         static func taking(line: String?, focus: Bool, current: Request?) -> Request? {
             if let line { return focus ? .picked(line) : .commandLine(line) }
             guard focus else { return current }
-            if case .commandLine(let line) = current { return .picked(line) }
-            return .focus
+            switch current {
+            case .commandLine(let line): return .picked(line)
+            // These give the focus already
+            case .picked, .typed: return current
+            case .escape, .focus, nil: return .focus
+            }
         }
     }
 

@@ -69,7 +69,9 @@ struct GameView: View {
                 model: game.mapModel, foreground: colors.foreground.rgb, background: colors.background.rgb,
                 behindText: game.settings.value(AppSetting.mapBehindText),
                 inCorner: game.settings.value(AppSetting.mapInCorner),
-                besideText: game.settings.value(AppSetting.mapBesideText), scriptMapper: scriptMapperDrawn,
+                besideText: game.settings.value(AppSetting.mapBesideText),
+                scriptMapper: MapPlacement.scriptMapperShown(game.scriptWindows.state.windows),
+                scriptMapperDrawn: scriptMapperDrawn,
                 placement: $mapPlacement, windows: windowsOverConsole,
                 hideCorner: {
                     engine.settings.set(AppSetting.mapInCorner, false)
