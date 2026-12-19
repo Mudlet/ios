@@ -20,10 +20,21 @@ struct MapCanvas: View {
 
     @State private var lastPan = CGSize.zero
     @State private var lastMagnification = 1.0
-    // True while a drag or pinch goes on: it resets on the gesture's end and on its cancelling, which calls no onEnded
+    // True while a drag or pinch goes on: it resets on the gesture's end and on its cancelling, which calls no onEnded,
+    // so a room drag cut short leaves no ghost and no room to move at the next pan's end
     @GestureState private var moving = false
     // A hardware keyboard's keys reach the map only while it has the focus, which it takes as it shows
     @FocusState private var focused: Bool
+    /// A drag that began on the room shown of an edited map: where it began, and how many places it has moved the room
+    @State private var roomDrag: RoomDrag?
+
+    struct RoomDrag: Equatable {
+        /// The room dragged, which the drag's end moves, whatever room is shown by then
+        var room: Int
+        var start: MapPoint
+        var east = 0
+        var north = 0
+    }
 
     var body: some View {
         GeometryReader { geometry in
@@ -44,6 +55,13 @@ struct MapCanvas: View {
                             y: fit.drawn.y + shift.y * fit.scale + height / 2
                         )
                         .accessibilityHidden(true)
+                    if let ghost = ghostRect(fit) {
+                        Rectangle()
+                            .strokeBorder(Color.accentColor, style: StrokeStyle(lineWidth: 3, dash: [6, 4]))
+                            .frame(width: ghost.width, height: ghost.height)
+                            .position(x: ghost.midX, y: ghost.midY)
+                            .accessibilityHidden(true)
+                    }
                 }
             }
             .frame(width: geometry.size.width, height: geometry.size.height)
@@ -102,6 +120,8 @@ struct MapCanvas: View {
             lastPan = .zero
             lastMagnification = 1
             model.flushMoves()
+            // After the drag's onEnded, which moves the room, has had its turn: a gesture's state may reset first
+            Task { roomDrag = nil }
         }
     }
 
@@ -109,6 +129,23 @@ struct MapCanvas: View {
         let pan = DragGesture(minimumDistance: 8)
             .onChanged { value in
                 guard let fit, fit.scale > 0 else { return }
+                // Not while a pinch goes on, which zooms the map under where the drag began
+                if lastPan == .zero, roomDrag == nil, lastMagnification == 1,
+                    let start = roomDragStart(value.startLocation, fit),
+                    let shown = model.rooms.room
+                {
+                    roomDrag = RoomDrag(room: shown.id, start: start)
+                }
+                if var drag = roomDrag {
+                    if let at = fit.toMap(value.location.x, value.location.y) {
+                        let moved = model.mover.roomsMoved(from: drag.start, to: at)
+                        drag.east = moved?.east ?? 0
+                        drag.north = moved?.north ?? 0
+                        roomDrag = drag
+                    }
+                    lastPan = value.translation
+                    return
+                }
                 let dx = value.translation.width - lastPan.width
                 let dy = value.translation.height - lastPan.height
                 lastPan = value.translation
@@ -117,18 +154,54 @@ struct MapCanvas: View {
                         dx: dx / fit.scale, dy: dy / fit.scale, zoom: 1, about: fit.centre, middle: fit.centre)
                 }
             }
-            .onEnded { _ in lastPan = .zero }
+            .onEnded { _ in
+                lastPan = .zero
+                if let drag = roomDrag {
+                    roomDrag = nil
+                    guard drag.east != 0 || drag.north != 0, let room = model.rooms.room, room.id == drag.room
+                    else { return }
+                    let place = MapEditing.dragged(room, east: drag.east, north: drag.north)
+                    model.run { () throws(EngineRefusal) in
+                        try model.rooms.edit(room.id, edit: RoomEdit(position: place))
+                    }
+                }
+            }
         let pinch = MagnifyGesture()
             .onChanged { value in
                 guard let fit, let about = fit.toMap(value.startLocation.x, value.startLocation.y) else { return }
                 let zoom = value.magnification / lastMagnification
                 lastMagnification = value.magnification
+                // A room drag that a pinch joins moves no room: its start was on the map at the zoom before
+                roomDrag = nil
                 model.run(repeating: true) { () throws(EngineRefusal) in
                     try model.mover.move(dx: 0, dy: 0, zoom: zoom, about: about, middle: fit.centre)
                 }
             }
             .onEnded { _ in lastMagnification = 1 }
         return pan.simultaneously(with: pinch).updating($moving) { _, moving, _ in moving = true }
+    }
+
+    // Where a drag that begins at location, on the room shown of an edited map, began on the map as shown; nil for a
+    // drag that pans it
+    private func roomDragStart(_ location: CGPoint, _ fit: MapFit) -> MapPoint? {
+        guard model.frame?.viewOnly == false, let shown = model.rooms.room,
+            let at = fit.toMap(location.x, location.y),
+            model.mover.roomAt(at, reach: Self.tapReach / fit.scale)?.id == shown.id
+        else { return nil }
+        return at
+    }
+
+    // Where the room dragged will go, outlined in the view's points while the finger moves
+    private func ghostRect(_ fit: MapFit) -> CGRect? {
+        guard let drag = roomDrag, let view = model.mover.view, let shown = model.rooms.room,
+            let place = view.rooms.first(where: { $0.id == shown.id })
+        else { return nil }
+        let at = model.mover.shown(place)
+        let cell = view.roomSize * model.mover.shift.scale
+        let x = fit.drawn.x + (at.x + Double(drag.east) * cell) * fit.scale
+        let y = fit.drawn.y + (at.y - Double(drag.north) * cell) * fit.scale
+        let side = cell * fit.scale * 0.8
+        return CGRect(x: x - side / 2, y: y - side / 2, width: side, height: side)
     }
 
     private func taps(_ fit: MapFit?) -> some Gesture {
@@ -154,7 +227,7 @@ struct MapCanvas: View {
 
     private func touch(_ kind: PointerEvent.Kind, _ location: CGPoint, _ fit: MapFit?) {
         guard let fit, fit.scale > 0, let at = fit.toMap(location.x, location.y) else { return }
-        model.touch(kind, at: at, reach: Self.tapReach / fit.scale)
+        model.touch(kind, at: at, reach: Self.tapReach / fit.scale, tapped: true)
     }
 }
 

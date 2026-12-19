@@ -97,4 +97,13 @@ struct MapTests {
         model.run {}
         #expect(model.refusal == nil)
     }
+
+    @Test func editingNamesRoomsAndWaysInWords() {
+        #expect(MapWords.name(of: RoomDetails(id: 7)) == "Room 7")
+        #expect(MapWords.name(of: RoomDetails(id: 7, name: "Smithy")) == "Smithy")
+        #expect(MapWords.way("up") == "up")
+        #expect(MapWords.way("climb rope") == "climb rope")
+        #expect(MapWords.destination(of: RoomExitInfo(direction: "n", to: 9)) == "Room 9")
+        #expect(String(localized: .roomEditPosition(1, -2, 0)) == "Place: east 1, north -2, level 0")
+    }
 }
