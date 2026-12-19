@@ -73,6 +73,10 @@ func runLiveEngineSmoke(host hostName: String, port: Int, configDir: String, rep
     // What the app draws the main window on, which the profile starts with
     control.setStartMainWindowSize(width: 1000, height: 700)
     control.setStartMainWindowDevice(MainWindowDevice(coarsePointer: true, hover: false, devicePixelRatio: 3, pixelScale: 2))
+    // A file dialog a script asks for while the host is still taking the profile's opening, before it has given its
+    // frontend: the game's lines that arrive while the player chooses still reach that frontend, after it is given
+    answering.pickAnswer = (path: "/picked/on-open", delay: 3)
+    answering.luaOnOpen = "pickedOnOpen = invokeFileDialog(true, 'On open')"
     do {
         try control.openProfile("Smoke", passwords: ProfilePasswords(), connect: true, alongside: false)
         check(true, "openProfile")
@@ -80,6 +84,7 @@ func runLiveEngineSmoke(host hostName: String, port: Int, configDir: String, rep
         check(false, "openProfile: \(error)")
     }
     check(wait(seconds: 30) { host.frontends["Smoke"] != nil }, "profileOpened reached the host on the main actor")
+    answering.pickAnswer = nil
 
     func lines() -> [(text: String, runs: [ColorRun])] {
         (host.frontends["Smoke"]?.events ?? []).compactMap {
@@ -95,6 +100,9 @@ func runLiveEngineSmoke(host hostName: String, port: Int, configDir: String, rep
         check(runs.first.map { $0.start == 0 && $0.length == 8 && $0.fg != -1 && $0.attributes.contains(.bold) } ?? false,
               "\"Red bold\" is one bold run of a colour")
     }
+    host.sessions["Smoke"]?.runLua("send('echo on open ' .. pickedOnOpen)")
+    check(wait(seconds: 30) { lines().contains { $0.text == "You said: on open /picked/on-open" } },
+          "the script that asked as the profile opened got the path")
 
     host.sessions["Smoke"]?.send("echo smoke")
     check(wait(seconds: 30) { lines().contains { $0.text == "You said: smoke" } }, "the game answered the command")
@@ -332,7 +340,8 @@ func runLiveEngineSmoke(host hostName: String, port: Int, configDir: String, rep
     } catch {
         check(false, "the emergency stop: \(error)")
     }
-    checkMap(session, frontendEvents: frontendEvents, lines: { lines().map(\.text) }, configDir: configDir,
+    checkMap(session, answering: answering, frontendEvents: frontendEvents, lines: { lines().map(\.text) },
+             configDir: configDir,
              check: { check($0, $1) }, wait: { wait(seconds: $0, until: $1) })
 
     // What scripts ask of the app while they wait: the clipboard, whose answer itself calls into the engine first, as
@@ -351,10 +360,128 @@ func runLiveEngineSmoke(host hostName: String, port: Int, configDir: String, rep
     session?.runLua("setClipboardText('second'); send('echo clip2 ' .. getClipboardText())")
     check(wait(seconds: 30) { lines().contains { $0.text == "You said: clip2 second" } },
           "getClipboardText() reads what the script set just before")
-    host.pickedFile = "/picked/file.txt"
+    func picks() -> [(id: Int64, folder: Bool, title: String, location: String)] {
+        host.events.compactMap {
+            if case let .filePick(id, folder, title, location) = $0 { (id, folder, title, location) } else { nil }
+        }
+    }
+    // A file dialog asked during the app's own call, which returns only once the player has answered: the main run
+    // loop runs meanwhile, telling the host and running the timer that answers later than a host request waits
+    let lateAnswer = LiveEngineControl.hostRequestTimeout + 1
+    answering.pickAnswer = (path: "/picked/file.txt", delay: lateAnswer)
+    let picksBefore = picks().count
+    let askedAt = Date()
     session?.runLua("send('echo picked ' .. invokeFileDialog(true, 'Pick a file'))")
-    check(wait(seconds: 30) { lines().contains { $0.text == "You said: picked /picked/file.txt" } },
-          "invokeFileDialog() gave the file the app picked")
+    let took = Date().timeIntervalSince(askedAt)
+    answering.pickAnswer = nil
+    check(picks().count == picksBefore + 1
+              && picks().last.map { !$0.folder && $0.title == "Pick a file" && !$0.location.isEmpty } ?? false,
+          "invokeFileDialog() asked the host for a file: \(picks())")
+    check(wait(seconds: 30) { lines().contains { $0.text == "You said: picked /picked/file.txt" } } && took >= lateAnswer,
+          "the script got the path the app answered \(Int(took)) s later")
+    // Two from timers, while the app waits in no call: the newer replaces the older, whose script gets none
+    session?.runLua("tempTimer(0, function() send('echo first [' .. invokeFileDialog(true, 'First') .. ']') end)")
+    check(wait(seconds: 30) { picks().count == picksBefore + 2 }, "a pick from a timer reached the host")
+    session?.runLua("tempTimer(0, function() send('echo second [' .. invokeFileDialog(false, 'Second') .. ']') end)")
+    if check(wait(seconds: 30) { picks().count == picksBefore + 3 },
+             "a second pick reached the host while the first waited") {
+        let older = picks()[picksBefore + 1].id
+        check(wait(seconds: 30) { host.events.contains(.filePickEnded(id: older)) },
+              "the host was told the older waits no longer")
+        control.answerFilePick(id: older, path: "/stale")
+        control.answerFilePick(id: picks()[picksBefore + 2].id, path: "/second")
+        check(wait(seconds: 30) { lines().contains { $0.text == "You said: second [/second]" } },
+              "the newer got its answer")
+        check(wait(seconds: 30) { lines().contains { $0.text == "You said: first []" } },
+              "the older got none, not the stale answer")
+    }
+    // A pick replaced while the app waits in the call that asked for it: the host is told within the call, as the
+    // newer pick is, not once the call has returned
+    answering.pickAnswer = (path: "/nested", delay: 2)
+    let picksBeforeNested = picks().count
+    session?.runLua("""
+        tempTimer(1, function() nestedPick = invokeFileDialog(false, 'Nested') end)
+        outerPick = invokeFileDialog(true, 'Outer')
+        """)
+    answering.pickAnswer = nil
+    let outer = picks().dropFirst(picksBeforeNested).first { $0.title == "Outer" }
+    check(outer.map { host.events.contains(.filePickEnded(id: $0.id)) } ?? false,
+          "the host was told the outer pick waits no longer before the call returned: "
+              + "\(picks().dropFirst(picksBeforeNested))")
+    session?.runLua("send('echo nested [' .. tostring(outerPick) .. '][' .. tostring(nestedPick) .. ']')")
+    check(wait(seconds: 30) { lines().contains { $0.text == "You said: nested [][/nested]" } },
+          "the outer pick got none, the nested one its answer")
+    // A pick in a call a timer of the main run loop makes, not a block of the main queue: the run loop turned while
+    // the pick waits drains the main queue too, where the line the script echoed first waits for the call to return
+    let echoedFirst = "echoed before the pick in a timer call"
+    let probe = PickProbe(session: session, recording: host)
+    answering.pickAnswer = (path: "/picked/timer", delay: 1)
+    probe.callFromTimer("echo('\(echoedFirst)\\n'); timerPick = invokeFileDialog(true, 'From a timer')",
+                        checking: echoedFirst)
+    check(wait(seconds: 30) { probe.done }, "a pick in a timer's call was answered")
+    answering.pickAnswer = nil
+    check(probe.seenDuringCall == false, "a line echoed before the pick waited for the timer's call to return")
+    check(wait(seconds: 30) { lines().contains { $0.text == echoedFirst } }, "and arrived after it")
+    // A host that answers inside filePick itself, as AppEngine does: during the app's call, and from a timer
+    answering.pickAnswer = (path: "/inline/call", delay: 0)
+    session?.runLua("send('echo inline call [' .. invokeFileDialog(true, 'Inline') .. ']')")
+    check(wait(seconds: 30) { lines().contains { $0.text == "You said: inline call [/inline/call]" } },
+          "a pick answered inside filePick during the app's call got its path")
+    answering.pickAnswer = (path: "/inline/timer", delay: 0)
+    session?.runLua(
+        "tempTimer(0, function() send('echo inline timer [' .. invokeFileDialog(true, 'Inline') .. ']') end)")
+    check(wait(seconds: 30) { lines().contains { $0.text == "You said: inline timer [/inline/timer]" } },
+          "a pick from a timer answered inside filePick got its path")
+    answering.pickAnswer = nil
+    // A close while a script waits for a file is refused, as in EngineSmoke.cpp, the pick waiting on unended: from a
+    // timer's pick, while the app waits in no call, the refusal reaches the host at once
+    func refusedCloses() -> Int {
+        frontendEvents().filter {
+            if case let .status("profile", value) = $0 { value.hasPrefix("Smoke not closed") } else { false }
+        }.count
+    }
+    let refusedBefore = refusedCloses()
+    session?.runLua("tempTimer(0, function() send('echo kept [' .. invokeFileDialog(true, 'Kept') .. ']') end)")
+    if check(wait(seconds: 30) { picks().last?.title == "Kept" }, "a pick waits as the profile is asked to close"),
+       let kept = picks().last?.id {
+        do {
+            try control.closeProfile("Smoke")
+        } catch {
+            check(false, "closeProfile while a pick waits: \(error)")
+        }
+        check(wait(seconds: 30) { refusedCloses() == refusedBefore + 1 },
+              "the close was refused, and the host told so while the pick waits")
+        check(!host.events.contains(.closed("Smoke")) && !host.events.contains(.filePickEnded(id: kept)),
+              "the profile stayed open, its pick unended")
+        control.answerFilePick(id: kept, path: "/kept")
+        check(wait(seconds: 30) { lines().contains { $0.text == "You said: kept [/kept]" } },
+              "the script got its answer in the profile still open")
+    }
+    // The same close asked from the picker while the app's own call waits for the pick: the inbox holds its refusal
+    // back with the other events until the call returns, delivering only the picks meanwhile
+    var refusedWhileAwaited: Int?
+    var closeFromPicker = "not asked"
+    answering.onPick = {
+        do {
+            try control.closeProfile("Smoke")
+            closeFromPicker = "asked"
+        } catch {
+            closeFromPicker = "\(error)"
+        }
+    }
+    answering.beforeTimedAnswer = { refusedWhileAwaited = refusedCloses() }
+    answering.pickAnswer = (path: "/held", delay: 2)
+    let picksBeforeHeld = picks().count
+    session?.runLua("send('echo held [' .. invokeFileDialog(true, 'Held') .. ']')")
+    answering.pickAnswer = nil
+    let held = picks().count == picksBeforeHeld + 1 ? picks().last?.id : nil
+    check(closeFromPicker == "asked", "closeProfile from the picker: \(closeFromPicker)")
+    check(held != nil && refusedWhileAwaited == refusedBefore + 1,
+          "the refusal waited in the inbox while the call awaited the pick: \(String(describing: refusedWhileAwaited))")
+    check(wait(seconds: 30) { refusedCloses() == refusedBefore + 2 }, "and reached the host once the call returned")
+    check(wait(seconds: 30) { lines().contains { $0.text == "You said: held [/held]" } }
+              && !host.events.contains(.closed("Smoke")) && !host.events.contains(.filePickEnded(id: held ?? 0)),
+          "the script got its answer in the profile still open, its pick never told ended")
     session?.runLua("send('echo opened ' .. tostring(openUrl('https://www.mudlet.org/')))")
     check(wait(seconds: 30) { lines().contains { $0.text == "You said: opened true" } }, "openUrl() had the app's answer")
     check(host.openedPages.contains(URL(string: "https://www.mudlet.org/")!),
@@ -430,8 +557,8 @@ func runLiveEngineSmoke(host hostName: String, port: Int, configDir: String, rep
     }
     check(wait(seconds: 30) { host.events.contains(.closed("Smoke")) }, "the profile closed")
 
-    // The app stops the engine from inside a call it made, here a map file's cancelAsked, as it could from inside its
-    // answer to a script's file dialog: the stop waits for the call to return, as the engine's thread waits in it
+    // The app stops the engine from inside a call it made, here a map file's cancelAsked: the stop waits for the call
+    // to return, as the engine's thread waits in it. A script waits for a file meanwhile, which the stop ends.
     do {
         try control.openProfile("Smoke", passwords: ProfilePasswords(), connect: false, alongside: false)
     } catch {
@@ -439,13 +566,23 @@ func runLiveEngineSmoke(host hostName: String, port: Int, configDir: String, rep
     }
     check(wait(seconds: 30) { host.events.filter { if case .opened("Smoke", _, _) = $0 { true } else { false } }.count == 2 },
           "the profile opened again")
+    host.sessions["Smoke"]?.runLua("tempTimer(0, function() invokeFileDialog(true, 'Never answered') end)")
+    let neverAnswered = wait(seconds: 30) { picks().last?.title == "Never answered" } ? picks().last?.id : nil
+    check(neverAnswered != nil, "a pick waits as the engine stops")
     _ = try? host.sessions["Smoke"]?.loadMapFile(configDir + "/smoke-map.json") {
         control.stop()
         return true
     }
     check(control.profiles().isEmpty, "a stop asked inside a call stopped the engine once the call returned")
+    _ = wait(seconds: 1) { false }
+    check(!host.events.contains { if case .filePickEnded(neverAnswered) = $0 { true } else { false } },
+          "the host heard nothing of the pick the stop ended")
     control.stop()
     say("engine stopped")
+    // A picker that answers after the stop, as one still up as the app stops the engine may
+    let toldBeforeLateAnswer = host.events.count
+    control.answerFilePick(id: neverAnswered ?? 0, path: "/late")
+    check(host.events.count == toldBeforeLateAnswer, "an answer after the stop is ignored")
 
     // Another engine once the first has stopped, as LiveEngineControl allows: Qt's application one at a time
     let againHost = RecordingEngineHost()
@@ -467,11 +604,12 @@ func runLiveEngineSmoke(host hostName: String, port: Int, configDir: String, rep
     var during: LiveEngineControl?
     var dropped: LiveEngineControl?
     let duringHost = RecordingEngineHost()
+    let answeringDuring = ReenteringHost(duringHost)
     answeringAgain.onClipboard = {
         again.stop()
         dropped = LiveEngineControl(host: RecordingEngineHost(), configDir: configDir)
         dropped?.stop()
-        during = LiveEngineControl(host: duringHost, configDir: configDir)
+        during = LiveEngineControl(host: answeringDuring, configDir: configDir)
     }
     do {
         try again.openProfile("Smoke", passwords: ProfilePasswords(), connect: false, alongside: false)
@@ -479,6 +617,20 @@ func runLiveEngineSmoke(host hostName: String, port: Int, configDir: String, rep
         check(false, "openProfile on the second engine: \(error)")
     }
     check(wait(seconds: 30) { againHost.sessions["Smoke"] != nil }, "the second engine opened the profile")
+    // Pick ids run on from the first engine's, so that a late answer to one of its picks matches none of this one's
+    againHost.sessions["Smoke"]?.runLua("tempTimer(0, function() invokeFileDialog(true, 'Second engine') end)")
+    var againPick: Int64?
+    check(wait(seconds: 30) {
+        againPick = againHost.events.lazy.compactMap { if case let .filePick(id, _, _, _) = $0 { id } else { nil } }
+            .first
+        return againPick != nil
+    }, "a pick reached the second engine's host")
+    if let againPick {
+        let firstEngines = picks().map(\.id)
+        check(!firstEngines.contains(againPick),
+              "with an id none of the first engine's picks had: \(againPick), not \(firstEngines)")
+        again.answerFilePick(id: againPick, path: "")
+    }
     againHost.sessions["Smoke"]?.runLua("getClipboardText()")
     check(during?.isRunning == false && during?.profiles().isEmpty == true,
           "an engine made during another's stop waits for it")
@@ -494,7 +646,29 @@ func runLiveEngineSmoke(host hostName: String, port: Int, configDir: String, rep
     check(duringHost.events.contains(.profilesChanged) && during?.profiles().contains { $0.name == "Smoke" } == true,
           "and tells its host of the profiles it then reads")
     check(ignoredHost.events.isEmpty, "and tells nothing to the host a second start(host:) gave")
-    during?.stop()
+
+    // The app stops the engine from the picker while its own call waits for the pick, in the run loop awaitFilePick
+    // runs: the call returns, the stop happens as it does, and the host hears nothing of the pick the stop ended
+    answeringDuring.control = during
+    do {
+        try during?.openProfile("Smoke", passwords: ProfilePasswords(), connect: false, alongside: false)
+    } catch {
+        check(false, "openProfile on the engine made during a stop: \(error)")
+    }
+    check(wait(seconds: 30) { duringHost.sessions["Smoke"] != nil }, "it opened the profile")
+    var stoppedFromPicker: Int64?
+    answeringDuring.onPick = {
+        stoppedFromPicker = duringHost.events.lazy
+            .compactMap { if case let .filePick(id, _, _, _) = $0 { id } else { nil } }.last
+        during?.stop()
+    }
+    duringHost.sessions["Smoke"]?.runLua("send('echo stopped [' .. invokeFileDialog(true, 'Stopped') .. ']')")
+    check(stoppedFromPicker != nil, "the call's pick reached the picker, which stopped the engine")
+    check(during?.isRunning == false && during?.profiles().isEmpty == true,
+          "a stop asked from the picker stopped the engine once the call returned")
+    _ = wait(seconds: 1) { false }
+    check(!duringHost.events.contains { if case .filePickEnded = $0 { true } else { false } },
+          "the host heard nothing of the pick the stop ended")
 
     // One stopped before it is started never starts, as the app's would not once stopped
     let neverHost = RecordingEngineHost()
@@ -506,12 +680,56 @@ func runLiveEngineSmoke(host hostName: String, port: Int, configDir: String, rep
     return failures
 }
 
+/// Makes a call into the engine from a timer of the main run loop and looks, from another timer while that call waits,
+/// whether a line has reached the profile's frontend
+@MainActor
+private final class PickProbe {
+    let session: (any IEngine)?
+    let recording: RecordingEngineHost
+    private(set) var done = false
+    private(set) var seenDuringCall: Bool?
+    private var inCall = false
+
+    init(session: (any IEngine)?, recording: RecordingEngineHost) {
+        self.session = session
+        self.recording = recording
+    }
+
+    func callFromTimer(_ lua: String, checking line: String) {
+        Timer.scheduledTimer(withTimeInterval: 0, repeats: false) { _ in
+            MainActor.assumeIsolated {
+                self.inCall = true
+                Timer.scheduledTimer(withTimeInterval: 0.5, repeats: false) { _ in
+                    MainActor.assumeIsolated {
+                        guard self.inCall else { return }
+                        self.seenDuringCall = (self.recording.frontends["Smoke"]?.events ?? []).contains {
+                            if case let .line(text, _, _, _, _) = $0 { text == line } else { false }
+                        }
+                    }
+                }
+                self.session?.runLua(lua)
+                self.inCall = false
+                self.done = true
+            }
+        }
+    }
+}
+
 /// The recording host, but for its clipboard answer, which first calls into the engine as an app's may: the engine's
 /// thread must serve that call while its script waits for the answer
 @MainActor
 private final class ReenteringHost: IEngineHost {
     let recording: RecordingEngineHost
     weak var control: LiveEngineControl?
+    /// While set, what each file pick is answered with, and after how long, by a timer of the main run loop; with no
+    /// delay, inside filePick itself
+    var pickAnswer: (path: String, delay: TimeInterval)?
+    /// Run once, at the next file pick, before it is answered
+    var onPick: (() -> Void)?
+    /// Run once, in the timer that answers a pick, before it answers
+    var beforeTimedAnswer: (() -> Void)?
+    /// Lua that profileOpened runs, once, through the session it is given, before it returns the frontend
+    var luaOnOpen: String?
     /// What profiles() counted from inside each clipboard answer
     private(set) var profilesWhileAnswering: [Int] = []
 
@@ -520,7 +738,12 @@ private final class ReenteringHost: IEngineHost {
     }
 
     func profileOpened(_ name: String, session: any IEngine, state: ProfileState, passwordGiven: Bool) -> any IFrontend {
-        recording.profileOpened(name, session: session, state: state, passwordGiven: passwordGiven)
+        let frontend = recording.profileOpened(name, session: session, state: state, passwordGiven: passwordGiven)
+        if let lua = luaOnOpen {
+            luaOnOpen = nil
+            session.runLua(lua)
+        }
+        return frontend
     }
 
     func profileState(_ name: String, state: ProfileState) { recording.profileState(name, state: state) }
@@ -542,17 +765,41 @@ private final class ReenteringHost: IEngineHost {
         return recording.clipboardText()
     }
 
-    func setClipboardText(_ text: String) { recording.setClipboardText(text) }
-    func pickFile(folder: Bool, title: String, location: String) -> String {
-        recording.pickFile(folder: folder, title: title, location: location)
+    func setClipboardText(_ text: String) {
+        recording.setClipboardText(text)
+        _ = control?.profiles()
     }
 
+    func filePick(id: Int64, folder: Bool, title: String, location: String) {
+        recording.filePick(id: id, folder: folder, title: title, location: location)
+        if let onPick {
+            self.onPick = nil
+            onPick()
+        }
+        guard let (path, delay) = pickAnswer else { return }
+        guard delay > 0 else {
+            control?.answerFilePick(id: id, path: path)
+            return
+        }
+        Timer.scheduledTimer(withTimeInterval: delay, repeats: false) { _ in
+            MainActor.assumeIsolated {
+                if let beforeTimedAnswer = self.beforeTimedAnswer {
+                    self.beforeTimedAnswer = nil
+                    beforeTimedAnswer()
+                }
+                self.control?.answerFilePick(id: id, path: path)
+            }
+        }
+    }
+
+    func filePickEnded(id: Int64) { recording.filePickEnded(id: id) }
     func openWebPage(_ url: URL) -> Bool { recording.openWebPage(url) }
     func speakForScripts(_ text: String) -> Bool { recording.speakForScripts(text) }
 }
 /// The map a script makes, as the app reads, draws, edits, walks, saves and loads it
 @MainActor
-private func checkMap(_ session: (any IEngine)?, frontendEvents: @escaping () -> [FrontendEvent],
+private func checkMap(_ session: (any IEngine)?, answering: ReenteringHost,
+                      frontendEvents: @escaping () -> [FrontendEvent],
                       lines: @escaping () -> [String], configDir: String, check: (Bool, String) -> Void,
                       wait: (TimeInterval, () -> Bool) -> Bool) {
     func appMaps() -> [MapFrame?] {
@@ -665,12 +912,46 @@ private func checkMap(_ session: (any IEngine)?, frontendEvents: @escaping () ->
         }
         check(FileManager.default.fileExists(atPath: path), "saveMapFile() wrote the map")
         check(asked > 0, "saveMapFile() asked whether to stop: \(asked) times")
+        // A script that asks for a file as the map loads holds the load, and the app's call, until the player answers
+        answering.pickAnswer = (path: "/picked/map", delay: 1)
+        session?.runLua("""
+            registerAnonymousEventHandler('sysMapLoaded', function() mapPick = invokeFileDialog(true, 'Map') end, true)
+            """)
+        try session?.loadMapFile(path) { false }
+        answering.pickAnswer = nil
+        session?.runLua("send('echo map pick ' .. tostring(mapPick))")
+        check(wait(30) { lines().contains("You said: map pick /picked/map") },
+              "a pick asked as the map loaded was answered")
         try session?.loadMapFile(path) { true }
         func mapFiles() -> [MapFile] { frontendEvents().compactMap { if case let .mapFile(file) = $0 { file } else { nil } } }
         check(wait(30) {
             mapFiles().contains { $0.operation == .save && $0.state == .done }
+                && mapFiles().contains { $0.operation == .load && $0.state == .done }
                 && mapFiles().contains { $0.operation == .load && $0.state == .cancelled }
-        }, "the save was done and the load stopped: \(mapFiles().map { ($0.operation, $0.state) })")
+        }, "the save and the first load were done and the second load stopped: "
+            + "\(mapFiles().map { ($0.operation, $0.state) })")
+
+        // A script the load runs asks the app while the app's thread waits in the load
+        session?.runLua("""
+            registerAnonymousEventHandler('sysMapLoaded', function()
+              send('echo map loaded [' .. getClipboardText() .. ']')
+            end, true)
+            """)
+        let loading = Date()
+        try session?.loadMapFile(path) { false }
+        let took = Date().timeIntervalSince(loading)
+        check(took < 5, "a script's host request during loadMapFile() was answered without waiting it out: \(took) s")
+        check(wait(30) { lines().contains { $0.hasPrefix("You said: map loaded [") } }, "sysMapLoaded's script ran")
+
+        // A request a timer's script made just before the load, which needs no answer, and whose handling calls into
+        // the engine: the load's wait leaves it for later, as the engine's thread could not serve that call
+        session?.runLua("tempTimer(0, function() setClipboardText('before the load') end)")
+        Thread.sleep(forTimeInterval: 0.5)
+        try session?.loadMapFile(path) { false }
+        session?.runLua("send('echo after the load ' .. getClipboardText())")
+        check(wait(30) { lines().contains("You said: after the load before the load") },
+              "a load began with a script's request waiting, whose handling calls into the engine, and that request "
+                  + "reached the app once the load was over")
 
         try session?.deleteMap()
         check((try session?.mapAreas() ?? []).isEmpty, "deleteMap() emptied the map")

@@ -6,9 +6,11 @@
 // engine's thread: the sink copies what it needs and returns, handing the rest to the app's own thread. It must not
 // call back into the bridge, which would wait for the engine's thread it is running on.
 //
-// A script's calls that need the app's answer (IEngineHost's clipboard, file picker, web pages and speech) wait on the
-// engine's thread for the HostServer to answer on the thread that started the engine, the app's: at once while that
-// thread waits in a call here, else once it calls serveHost() at the hostRequest event.
+// A script's calls that need the app's answer (IEngineHost's clipboard, web pages and speech) wait on the engine's
+// thread for the HostServer to answer on the thread that started the engine, the app's: at once while that thread
+// waits in a call here, else once it calls serveHost() at the hostRequest event. A script's file dialog waits longer,
+// for as long as the player takes: the filePick event asks for it, and answerFilePick() answers it, unless
+// filePickEnded says it waits no longer.
 //
 // A refusal is native/api's: a string that is empty once done, or says why not. The IEngineControl calls take what
 // MudletEngine takes; a profile's session calls name the open profile they are for, or none (an empty name) for
@@ -684,6 +686,11 @@ struct Event
         replay,
         // The engine's: a script waits for the app's answer, which serveHost() gives
         hostRequest,
+        // A script's file dialog waits for answerFilePick(): number (its id), flag (folder), text (the title) and key
+        // (the folder to copy the file into)
+        filePick,
+        // number (a filePick's id): it waits no longer, unanswered, as a newer one replaced it or the engine stopped
+        filePickEnded,
         packagesChanged,
         // key (the path), state (PackageInstallResult's order) and text (the error)
         packageInstalled,
@@ -740,16 +747,18 @@ struct HostRequest
         clipboardText,
         // text; no answer
         setClipboardText,
-        // flag (folder), text (the title) and location; answer: text (the path, empty for none)
-        pickFile,
         // text (the URL, encoded); answer: flag (opened)
         openWebPage,
         // text; answer: flag (the app's screen reader took it)
         speakForScripts,
+        // number (the id of a filePick waiting); no answer. A script asked for a file during the call the app's thread
+        // waits in, which cannot return until the pick is answered: the app runs its own event loop once, briefly,
+        // so that the player can, and is asked again until then.
+        awaitFilePick,
     };
     Kind kind = Kind::clipboardText;
     std::string text;
-    std::string location;
+    int64_t number = 0;
     bool flag = false;
 };
 
@@ -762,25 +771,40 @@ struct HostAnswer
 // Answers request into answer, on the thread that started the engine. It may call into the bridge, as the engine's
 // thread serves calls while it waits.
 using HostServer = void (*)(void* context, const HostRequest* request, HostAnswer* answer);
+// How long a script's host request waits for the app to take it up before the script gets the answer for none: long
+// enough for an app busy drawing, short enough that a script does not seem hung. A file pick waits with no limit. A
+// function, as Swift does not import a constexpr variable of a namespace.
+constexpr int hostRequestTimeoutMs()
+{
+    return 10000;
+}
 
 // The running engine; one per process, as Qt allows one application
 struct Engine;
 
 // Starts Qt and the engine on a thread of their own. configDir empty keeps the engine's files where Android's are, in
 // QStandardPaths::AppDataLocation; else they go under it (tests). sink gets every event, and server every host request,
-// with context; with no server, scripts get the answers for none: an empty clipboard, no file, no page, the engine's own
-// text to speech. Null while another engine runs, as Qt's application is one at a time, also one whose stop waits for
-// the call it was asked in to return: stop()'s stopped tells when it no longer does.
+// with context; with no server, scripts get the answers for none: an empty clipboard, no page, the engine's own text
+// to speech. Null while another engine runs, as Qt's application is one at a time, also one whose stop waits for the
+// call it was asked in to return: stop()'s stopped tells when it no longer does.
 Engine* start(const std::string& configDir, EventSink sink, HostServer server, void* context);
 // Called, with its context, once the engine has stopped and another may start: on the thread whose call stopped it
 using Stopped = void (*)(void* context);
 // Saves and closes the open profiles, then stops Qt and its thread, then calls stopped, if given. A script's request
-// still waiting gets the answer for none. Asked from inside a bridge call or a host answer (a file dialog's own event
-// loop, a map file's cancelAsked), it returns at once and the stop happens as the outermost of them returns; the engine
-// is not to be used after it.
+// still waiting gets the answer for none, as a file pick does an empty path. The sink does get filePickEnded for each
+// pick the stop ends; it is LiveEngineControl that drops it, with every event after its stop(), so that its
+// IEngineHost hears nothing more. Asked from inside a bridge call or a host answer (the event loop the app runs at
+// awaitFilePick, a map file's cancelAsked), it returns at once and the stop happens as the outermost of them returns;
+// the engine is not to be used after it.
 void stop(Engine* engine, Stopped stopped = nullptr, void* context = nullptr);
 // Answers the host requests waiting, through the server; from the thread that started the engine, else does nothing
 void serveHost(Engine* engine);
+// The player's answer to the filePick event id: the path chosen, empty for a cancel or a failure. From any thread until
+// stop() is called, as stop() frees what it reaches, and without waiting for the engine's thread; an id no longer
+// waiting, as one a newer pick replaced, is ignored. A pick asked in a call here waits with that call: with a
+// HostServer, the app's thread is handed awaitFilePick meanwhile to show the picker; without one, only another thread
+// can answer it.
+void answerFilePick(Engine* engine, int64_t id, const std::string& path);
 
 // IEngineControl
 void setAppState(Engine* engine, bool active, bool minimized);

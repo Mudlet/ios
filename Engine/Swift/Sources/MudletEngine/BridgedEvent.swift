@@ -9,6 +9,10 @@ struct BridgedEvent: Sendable {
         case profileOpened, profileState, profilePasswordGiven, profileClosed, profilesChanged, engineStatus
         /// A script waits for the app to answer its host requests, through mudlet_bridge::serveHost()
         case hostRequest
+        /// A script waits for the player to choose a file, which mudlet_bridge::answerFilePick() answers
+        case filePick
+        /// A filePick waits no longer, unanswered
+        case filePickEnded
         case frontend(FrontendCall)
     }
 
@@ -170,6 +174,8 @@ struct BridgedEvent: Sendable {
         case .replayRecording: kind = .frontend(.replayRecording)
         case .replay: kind = .frontend(.replay)
         case .hostRequest: kind = .hostRequest
+        case .filePick: kind = .filePick
+        case .filePickEnded: kind = .filePickEnded
         default: kind = .frontend(.cleared)
         }
         profile = String(event.profile)

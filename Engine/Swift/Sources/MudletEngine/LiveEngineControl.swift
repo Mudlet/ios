@@ -4,12 +4,19 @@ import Foundation
 import MudletCore
 internal import MudletBridge
 
+#if canImport(os)
+    import os
+#endif
+
 /// MudletCore's IEngineControl over the real engine: libmudlet on a thread of its own (Engine/host/EngineThread),
 /// reached through the Qt-free bridge (Engine/bridge/MudletBridge.h). Each call waits for the engine's thread to make
 /// it. What the engine tells comes on the engine's thread, is copied into Swift values there, and reaches the
 /// IEngineHost and the IFrontends it returns on the main actor, in the order the engine told it. A script's host calls
-/// that need an answer (clipboard, file picker, web pages, speech) reach the IEngineHost on the main actor while the
-/// script waits, which they may answer with calls into the engine.
+/// that need an answer (clipboard, web pages, speech) reach the IEngineHost on the main actor while the script waits,
+/// which they may answer with calls into the engine. A script's file pick is a request answered later with
+/// answerFilePick(id:path:). One asked during a call of the main actor's, which waits for it, runs the main run loop
+/// meanwhile and tells the host of it there, ahead of the events before it, which wait for the call to return; so
+/// answer it from the picker's own callback, not from a Task that waits for the main actor.
 ///
 /// One per process, as Qt allows one application: `stop()` it before making another. One started while another runs, as
 /// when a stop asked inside a call to the engine waits for that call to return, starts once that one has stopped
@@ -25,6 +32,12 @@ public final class LiveEngineControl: IEngineControl {
     private var frontends: [String: any IFrontend] = [:]
     private var idle: LiveEngine?
     private var stopped = false
+    /// The file pick a call of the main actor's waits for, since when, and when that wait was last logged
+    private var awaitedPick: (id: Int64, since: Date, logged: Date)?
+
+    /// How long a script's host request (clipboard, web page, speech) waits for the host to take it up before the
+    /// script gets the answer for none. A file pick waits with no limit.
+    public static let hostRequestTimeout = TimeInterval(mudlet_bridge.hostRequestTimeoutMs()) / 1000
 
     /// The controls started while another engine ran, in the order started, to start once it has stopped
     private static var waiting: [WeakControl] = []
@@ -61,8 +74,9 @@ public final class LiveEngineControl: IEngineControl {
     }
 
     /// Saves and closes the open profiles, then stops Qt and its thread. Events still on their way to the main actor
-    /// are dropped. One not started yet, or still waiting to start, neither starts nor tells its host anything from
-    /// then on.
+    /// are dropped, and the host is told nothing after it: a file pick still waiting returns "" to its script, with no
+    /// filePickEnded(id:), and an answerFilePick(id:path:) after it is ignored. One not started yet, or still waiting
+    /// to start, neither starts nor tells its host anything from then on.
     public func stop() {
         stopped = true
         Self.waiting.removeAll { $0.control == nil || $0.control === self }
@@ -180,6 +194,11 @@ public final class LiveEngineControl: IEngineControl {
         mudlet_bridge.setStartMainWindowDevice(running, mudlet_bridge.MainWindowDevice(device))
     }
 
+    public func answerFilePick(id: Int64, path: String) {
+        guard let running else { return }
+        mudlet_bridge.answerFilePick(running, id, std.string(path))
+    }
+
     // MARK: What the engine tells
 
     fileprivate func handle(_ event: BridgedEvent) {
@@ -204,6 +223,10 @@ public final class LiveEngineControl: IEngineControl {
         case .hostRequest:
             guard let running else { return }
             mudlet_bridge.serveHost(running)
+        case .filePick:
+            host.filePick(id: event.number, folder: event.flag, title: event.text, location: event.key)
+        case .filePickEnded:
+            host.filePickEnded(id: event.number)
         case .frontend(let call):
             guard let frontend = event.profile.isEmpty ? host.controlFrontend() : frontends[event.profile] else {
                 return
@@ -219,8 +242,24 @@ public final class LiveEngineControl: IEngineControl {
         case .setClipboardText:
             host.setClipboardText(request.text)
             return .init()
-        case .pickFile:
-            return .init(text: host.pickFile(folder: request.flag, title: request.text, location: request.location))
+        case .awaitFilePick:
+            // The call may have been made from a block of the main queue, which runs no other block until it returns,
+            // so the pick's event is delivered here rather than through the main queue. Only picks, and the ends of
+            // those a newer one replaced, are delivered: the call may come from the handling of an event (a
+            // profileOpened whose frontend is not yet kept), and the events queued after it would run out of order or
+            // find no frontend. When the call came from a timer or a control's action instead, the run loop below also
+            // runs the main queue's blocks, so the inbox holds back all but the picks and their ends until the call
+            // returns, whoever asks it to deliver.
+            noteAwaiting(request.number)
+            inbox.awaitingPick += 1
+            inbox.deliverFilePicks()
+            if !RunLoop.main.run(mode: .default, before: Date(timeIntervalSinceNow: 0.05)) {
+                // A run loop with nothing to run returns at once
+                Thread.sleep(forTimeInterval: 0.05)
+            }
+            inbox.awaitingPick -= 1
+            inbox.deliverLater()
+            return .init()
         case .openWebPage:
             return .init(flag: URL(string: request.text).map { host.openWebPage($0) } ?? false)
         case .speakForScripts:
@@ -228,6 +267,24 @@ public final class LiveEngineControl: IEngineControl {
         @unknown default:
             return .init()
         }
+    }
+
+    /// Logs a call that has waited 30 s for a file pick's answer, and again every 30 s. The player may still be in the
+    /// picker; or the picker sent its answer through the main queue or a main-actor Task, which cannot arrive while the
+    /// call that waits for it was made from a block of the main queue
+    private func noteAwaiting(_ id: Int64) {
+        let now = Date()
+        guard let awaited = awaitedPick, awaited.id == id else {
+            awaitedPick = (id, now, now)
+            return
+        }
+        guard now.timeIntervalSince(awaited.logged) >= 30 else { return }
+        awaitedPick?.logged = now
+        let waited = Int(now.timeIntervalSince(awaited.since))
+        logWarning(
+            "A call into the engine has waited \(waited) s for the answer to file pick \(id): the player may still be "
+                + "picking, or the answer was sent through the main queue or a main-actor Task, which delivers it "
+                + "only after the call returns")
     }
 
     private func refuse(_ refusal: std.string?) throws(EngineRefusal) {
@@ -258,15 +315,82 @@ private let engineStopped: mudlet_bridge.Stopped = { _ in
 
 /// Where the engine's thread leaves events for the main actor. The engine holds it unretained, so it lives as long as
 /// the LiveEngineControl, which stops the engine before it goes.
-private final class Inbox: Sendable {
+private final class Inbox: @unchecked Sendable {
     @MainActor weak var control: LiveEngineControl?
+    /// While above 0, a pick is awaited in a call of the main actor's: only picks and their ends are delivered
+    @MainActor var awaitingPick = 0
+    private let lock = NSLock()
+    // Under lock: the engine's thread adds, the main actor takes from head, and picks out the file picks and their
+    // ends from anywhere after it
+    private var waiting: [BridgedEvent] = []
+    private var head = 0
 
     nonisolated func receive(_ event: BridgedEvent) {
+        lock.withLock {
+            waiting.append(event)
+        }
+        deliverLater()
+    }
+
+    nonisolated func deliverLater() {
         DispatchQueue.main.async {
             MainActor.assumeIsolated {
-                self.control?.handle(event)
+                self.deliver()
             }
         }
+    }
+
+    /// Hands the events waiting to the control, oldest first, one at a time, as one may wait in a call that delivers
+    /// the next. control is weak, and nil once the control has stopped, so they are then dropped.
+    @MainActor
+    func deliver() {
+        guard awaitingPick == 0 else {
+            deliverFilePicks()
+            return
+        }
+        while let event = next() {
+            control?.handle(event)
+        }
+    }
+
+    /// Hands the file picks waiting, and their ends, to the control, leaving the other events waiting in order
+    @MainActor
+    func deliverFilePicks() {
+        while let event = nextFilePick() {
+            control?.handle(event)
+        }
+    }
+
+    private func nextFilePick() -> BridgedEvent? {
+        lock.withLock {
+            waiting[head...].firstIndex(where: {
+                switch $0.kind {
+                case .filePick, .filePickEnded: true
+                default: false
+                }
+            }).map(take)
+        }
+    }
+
+    private func next() -> BridgedEvent? {
+        lock.withLock {
+            head < waiting.count ? take(head) : nil
+        }
+    }
+
+    /// Under lock: removes and returns the event at index at, which is head or after it
+    private func take(_ at: Int) -> BridgedEvent {
+        let event = waiting[at]
+        if at == head {
+            head += 1
+        } else {
+            waiting.remove(at: at)
+        }
+        if head == waiting.count {
+            waiting.removeAll(keepingCapacity: true)
+            head = 0
+        }
+        return event
     }
 }
 
@@ -279,13 +403,13 @@ private struct HostRequest {
 
     var kind: mudlet_bridge.HostRequest.Kind
     var text: String
-    var location: String
+    var number: Int64
     var flag: Bool
 
     init(_ request: mudlet_bridge.HostRequest) {
         kind = request.kind
         text = String(request.text)
-        location = String(request.location)
+        number = request.number
         flag = request.flag
     }
 }
@@ -307,4 +431,12 @@ private let bridgeServer: mudlet_bridge.HostServer = { context, request, answer 
 private let bridgeSink: mudlet_bridge.EventSink = { context, event in
     guard let context, let event else { return }
     Unmanaged<Inbox>.fromOpaque(context).takeUnretainedValue().receive(BridgedEvent(event.pointee))
+}
+
+private func logWarning(_ message: String) {
+    #if canImport(os)
+        Logger(subsystem: "org.mudlet.mudlet", category: "engine").warning("\(message, privacy: .public)")
+    #else
+        FileHandle.standardError.write(Data("MudletEngine: \(message)\n".utf8))
+    #endif
 }

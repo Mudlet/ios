@@ -606,7 +606,15 @@ final class AppEngine: IEngineHost {
     func controlFrontend() -> any IFrontend { quietFrontend }
     func clipboardText() -> String { "" }
     func setClipboardText(_ text: String) {}
-    func pickFile(folder: Bool, title: String, location: String) -> String { "" }
+    /// Cancels the pick at once, as the app shows no picker: the script's invokeFileDialog() returns "", and the
+    /// log says why its dialog never showed
+    func filePick(id: Int64, folder: Bool, title: String, location: String) {
+        Self.log.notice(
+            "A script's file pick \(id) titled \(title, privacy: .private) was cancelled: no picker to show")
+        control.answerFilePick(id: id, path: "")
+    }
+    /// Nothing to take down: filePick answers each pick as it is asked, so no picker is ever showing
+    func filePickEnded(id: Int64) {}
     func openWebPage(_ url: URL) -> Bool { false }
     func speakForScripts(_ text: String) -> Bool {
         for game in games where game.scriptSpeech(text) { return true }

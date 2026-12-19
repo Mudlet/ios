@@ -69,6 +69,14 @@ struct AppEngineTests {
         #expect(posted.tells == ["Fake: Bob hi 5000", ": Mudlet updated 0"])
     }
 
+    // The app shows no picker, so a script's file pick is cancelled as it is asked, rather than left waiting
+    @Test func aScriptsFilePickIsCancelledAtOnce() throws {
+        let made = try makeEngineAndControl()
+        let id = made.control.askForFile(title: "Pick a file")
+        #expect(made.control.pickAnswers == [id: ""])
+        #expect(made.control.pendingPick == nil)
+    }
+
     @Test func aGameAddedInTheAppAwaitsTheAppsSettings_untilItIsDeleted() throws {
         let engine = try makeEngine()
         try engine.save(Profile(name: "Fake", host: "fake.example", port: 4000), password: nil)

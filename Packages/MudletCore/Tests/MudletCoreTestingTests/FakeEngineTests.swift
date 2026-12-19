@@ -288,6 +288,70 @@ import Testing
         #expect(control.profiles().isEmpty)
     }
 
+    @Test func aScriptsFilePickIsAskedAndAnswered() {
+        let id = control.askForFile(folder: true, title: "Pick a folder", location: "/home")
+        #expect(host.events == [.filePick(id: id, folder: true, title: "Pick a folder", location: "/home")])
+        #expect(control.pendingPick == id)
+        control.answerFilePick(id: id, path: "/home/maps")
+        #expect(control.pickAnswers == [id: "/home/maps"])
+        #expect(control.pendingPick == nil)
+    }
+
+    @Test func aNewerPickReplacesTheOlderAndStaleAnswersAreIgnored() {
+        let older = control.askForFile()
+        let newer = control.askForFile()
+        #expect(newer != older)
+        #expect(control.pickAnswers == [older: ""])
+        let ended = host.events.filter { if case .filePickEnded = $0 { true } else { false } }
+        #expect(ended == [.filePickEnded(id: older)])
+        control.answerFilePick(id: older, path: "/late")
+        #expect(control.pickAnswers == [older: ""])
+        #expect(control.pendingPick == newer)
+        control.answerFilePick(id: newer, path: "")
+        #expect(control.pickAnswers == [older: "", newer: ""])
+        control.answerFilePick(id: newer, path: "/again")
+        #expect(control.pickAnswers[newer] == "")
+        #expect(!host.events.contains(.filePickEnded(id: newer)))
+    }
+
+    @Test func aCloseWhileItsScriptWaitsForAFileIsRefused() throws {
+        try control.openProfile("Alpha", passwords: ProfilePasswords(), connect: false, alongside: false)
+        let id = control.askForFile(profile: "Alpha")
+        try control.closeProfile("Alpha")
+        #expect(control.open.map(\.name) == ["Alpha"])
+        #expect(control.pendingPick == id)
+        #expect(host.events.suffix(2) == [.state("Alpha", .closing), .state("Alpha", .loaded)])
+        #expect(host.frontends["Alpha"]?.statuses["profile"]?.hasPrefix("Alpha not closed: ") == true)
+        try control.openProfile("Beta", passwords: ProfilePasswords(), connect: false, alongside: false)
+        #expect(control.open.map(\.name) == ["Alpha"])
+        control.answerFilePick(id: id, path: "/alpha")
+        #expect(control.pickAnswers == [id: "/alpha"])
+        try control.closeProfile("Alpha")
+        #expect(control.open.isEmpty)
+    }
+
+    @Test func aPickOfAnotherProfileLeavesItsCloseAlone() throws {
+        try control.openProfile("Alpha", passwords: ProfilePasswords(), connect: false, alongside: false)
+        try control.openProfile("Beta", passwords: ProfilePasswords(), connect: false, alongside: true)
+        let id = control.askForFile(profile: "Beta")
+        try control.closeProfile("Alpha")
+        #expect(control.open.map(\.name) == ["Beta"])
+        #expect(control.pendingPick == id)
+    }
+
+    @Test func stoppingEndsThePickWithNothingMoreTold() throws {
+        try control.openProfile("Alpha", passwords: ProfilePasswords(), connect: false, alongside: false)
+        let id = control.askForFile(profile: "Alpha")
+        let told = host.events.count
+        control.stop()
+        #expect(control.pickAnswers == [id: ""])
+        #expect(control.pendingPick == nil)
+        #expect(control.open.isEmpty)
+        #expect(host.events.count == told)
+        control.answerFilePick(id: id, path: "/late")
+        #expect(control.pickAnswers == [id: ""], "an answer after the stop is ignored")
+    }
+
     @Test func leavingTheFrontSaves() {
         control.setAppState(active: false, minimized: true)
         control.setAppState(active: false, minimized: false)

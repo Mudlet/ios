@@ -130,6 +130,8 @@ public final class RecordingEngineHost: IEngineHost {
         case closed(String)
         case profilesChanged
         case engineStatus(key: String, value: String)
+        case filePick(id: Int64, folder: Bool, title: String, location: String)
+        case filePickEnded(id: Int64)
     }
 
     public private(set) var events: [Event] = []
@@ -138,8 +140,7 @@ public final class RecordingEngineHost: IEngineHost {
     public private(set) var sessions: [String: any IEngine] = [:]
     public let control = RecordingFrontend()
     public var clipboard = ""
-    /// What pickFile answers, and the URLs and speech scripts asked for
-    public var pickedFile = ""
+    /// The URLs and speech scripts asked for
     public private(set) var openedPages: [URL] = []
     public private(set) var spoken: [String] = []
 
@@ -167,7 +168,14 @@ public final class RecordingEngineHost: IEngineHost {
     public func controlFrontend() -> any IFrontend { control }
     public func clipboardText() -> String { clipboard }
     public func setClipboardText(_ text: String) { clipboard = text }
-    public func pickFile(folder: Bool, title: String, location: String) -> String { pickedFile }
+
+    public func filePick(id: Int64, folder: Bool, title: String, location: String) {
+        events.append(.filePick(id: id, folder: folder, title: title, location: location))
+    }
+
+    public func filePickEnded(id: Int64) {
+        events.append(.filePickEnded(id: id))
+    }
 
     public func openWebPage(_ url: URL) -> Bool {
         openedPages.append(url)
