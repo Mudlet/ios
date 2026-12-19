@@ -43,7 +43,9 @@ struct ProfileEditor: View {
         guard (1...5).contains(scalars.count) else { return 0 }
         var port = 0
         for scalar in scalars {
-            guard scalar.properties.numericType == .decimal, let digit = scalar.properties.numericValue else { return 0 }
+            guard scalar.properties.numericType == .decimal, let digit = scalar.properties.numericValue else {
+                return 0
+            }
             port = port * 10 + Int(digit)
         }
         return port
