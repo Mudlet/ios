@@ -319,14 +319,17 @@ import ZIPFoundation
     // autosave.dat after every dated save, so a file's time has to be the zip's, not the order it was written in
     @Test func keepsEachFilesTimeSoTheNewestSaveAndMapStayTheNewest() throws {
         let saved = Date(timeIntervalSince1970: 1_795_000_000)
+        // ZIPFoundation writes these times as UTC's wall clock, so the zip is read as made where that is the time
+        let utc = try #require(TimeZone(identifier: "UTC"))
         let unpacked = try unpacked(
-            unpack(
-                zipDated(
-                    ("Desk/current/2026-11-27#22-00-00.xml", saved),
-                    ("Desk/current/autosave.xml", saved - 7_200),
-                    ("Desk/map/2026-11-27#22-00-00map.dat", saved),
-                    ("Desk/map/autosave.dat", saved - 300),
-                )))
+            ProfileArchive.unpack(
+                file(
+                    zipDated(
+                        ("Desk/current/2026-11-27#22-00-00.xml", saved),
+                        ("Desk/current/autosave.xml", saved - 7_200),
+                        ("Desk/map/2026-11-27#22-00-00map.dat", saved),
+                        ("Desk/map/autosave.dat", saved - 300),
+                    )), into: staging, timeZone: utc))
         func newest(_ folder: String) throws -> String? {
             let url = unpacked.appendingPathComponent(folder)
             return try FileManager.default.contentsOfDirectory(atPath: url.path)
@@ -337,9 +340,9 @@ import ZIPFoundation
         #expect(try modified(unpacked, "current/2026-11-27#22-00-00.xml") == saved)
 
         let again = root.appendingPathComponent("again.zip")
-        try ProfileArchive.export(unpacked, to: again)
+        try ProfileArchive.export(unpacked, to: again, timeZone: utc)
         try FileManager.default.removeItem(at: staging)
-        let roundTrip = try self.unpacked(ProfileArchive.unpack(again, into: staging))
+        let roundTrip = try self.unpacked(ProfileArchive.unpack(again, into: staging, timeZone: utc))
         #expect(try modified(roundTrip, "current/autosave.xml") == saved - 7_200)
     }
 
