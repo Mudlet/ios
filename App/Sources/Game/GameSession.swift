@@ -59,7 +59,7 @@ final class GameSession: IFrontend {
     /// runs and the app is not in the background
     var announcer: ((String) -> Void)?
     /// Where its scripts' `showNotification()` goes, the app's notifications; none in a preview
-    let notifications: (any GameNotificationPosting)?
+    private let notifications: (any GameNotificationPosting)?
     /// The game's lines not said yet, by their ids, so a script's change to a line changes what is said; past
     /// unannouncedLimit the oldest go, counted in unannouncedDropped
     private var unannounced: [(lineId: Int64, text: String)] = []

@@ -23,7 +23,7 @@ final class AppEngine: IEngineHost {
     /// The "new game text" notifications, from what openGames counts while the app is away
     let alerts: GameAlerts
     /// What posts the notifications: the app's `GameNotifications`, or a test's record
-    let notifications: any GameNotificationPosting
+    private let notifications: any GameNotificationPosting
     private let quietFrontend: QuietFrontend
 
     /// The engine the app runs: FakeEngineControl until the Engine lane's LiveEngine is there to take its place.

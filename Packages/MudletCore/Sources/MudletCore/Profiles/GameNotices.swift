@@ -78,7 +78,9 @@ public protocol GameNotificationPosting: AnyObject {
     /// A tell: a script's `showNotification()` from `game` (empty for the engine's own). It goes after `expireMs`, if
     /// one was given.
     func postTell(game: String, title: String, text: String, expireMs: Int)
+    /// Shows or updates a game's "new game text" notification
     func show(_ show: GameNotices.Show)
+    /// Takes away these games' "new game text" notifications
     func cancelNewText(_ games: [String])
 }
 
@@ -91,7 +93,8 @@ public final class GameAlerts {
     private let poster: any GameNotificationPosting
     private let withText: () -> Bool
 
-    /// withText: whether the player allows game text on notifications, read as each notice is made
+    /// withText: whether the player allows game text on notifications, read as each notice is made. games holds it only
+    /// weakly, so its owner keeps it for as long as the notices are to follow the games.
     public init(games: OpenGames, poster: any GameNotificationPosting, withText: @escaping () -> Bool) {
         self.games = games
         self.poster = poster

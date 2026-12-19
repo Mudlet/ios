@@ -4,7 +4,7 @@ import SwiftUI
 import UserNotifications
 
 /// The app's notifications, as Android's `EngineNotifications`: a script's `showNotification()` as a tell, filed under
-/// its game, and each game's "new game text" while the app is away, which `GameNotices` decides. A tap brings the game
+/// its game, and each game's "new game text" while the app is away, which `GameAlerts` gives it. A tap brings the game
 /// it is about to the front, through `opened`.
 @MainActor
 final class GameNotifications: NSObject, GameNotificationPosting {
@@ -42,7 +42,12 @@ final class GameNotifications: NSObject, GameNotificationPosting {
 
     /// The player tapped a notification about `game`.
     func tapped(_ game: String) {
-        tappedBeforeOpened = opened?(game) == true ? nil : game
+        guard opened?(game) != true else {
+            tappedBeforeOpened = nil
+            return
+        }
+        tappedBeforeOpened = game
+        Self.log.notice("A tapped notification waits for its game to open: \(game, privacy: .private)")
     }
 
     private var center: UNUserNotificationCenter { .current() }
@@ -88,7 +93,8 @@ final class GameNotifications: NSObject, GameNotificationPosting {
         defaults.set(true, forKey: Self.declinedKey)
     }
 
-    /// Asks the player whether the app may notify them; an answer they gave stands.
+    /// Asks the player whether the app may notify them; an answer they gave stands. Should iOS fail to ask, the
+    /// explanation shows again at the next launch, as neither iOS nor the player has answered.
     func askIfNotAsked() async {
         guard await center.notificationSettings().authorizationStatus == .notDetermined else {
             Self.log.info("Notifications not asked for: iOS already has the player's answer")

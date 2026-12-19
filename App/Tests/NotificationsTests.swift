@@ -137,7 +137,9 @@ import UserNotifications
 
     // Not now is the last of the explanation, whatever iOS would say
     @Test func turnedDownIsNotExplainedAgain() async throws {
-        let defaults = try #require(UserDefaults(suiteName: "notifications-test-\(UUID().uuidString)"))
+        let suite = "notifications-test-\(UUID().uuidString)"
+        let defaults = try #require(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
         let notifications = GameNotifications()
         notifications.decline(defaults)
         #expect(defaults.bool(forKey: "notificationsDeclined"), "Android's preference's name, a stored name")

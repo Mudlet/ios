@@ -58,6 +58,7 @@ struct RootView: View {
         .onChange(of: scenePhase, initial: true) {
             // Inactive, as under the app switcher, still shows the game, so its lines count as seen
             engine.alerts.appState(active: scenePhase != .background)
+            // A tell is silent only while the app is active, as Android's is in front
             GameNotifications.shared.appActive = scenePhase == .active
             if scenePhase == .background { GameNotifications.shared.leftForTheBackground() }
         }

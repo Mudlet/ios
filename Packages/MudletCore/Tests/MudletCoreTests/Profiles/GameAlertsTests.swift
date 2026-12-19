@@ -91,6 +91,12 @@ import Testing
         #expect(games.appActive)
     }
 
+    @Test func comingBackWithNoNoticesTakesNothingAway() {
+        alerts.appState(active: false)
+        alerts.appState(active: true)
+        #expect(posted.cancelled.isEmpty)
+    }
+
     @Test func aClosedGameTakesItsNoticeAway() {
         alerts.appState(active: false)
         games.attention("Achaea")
