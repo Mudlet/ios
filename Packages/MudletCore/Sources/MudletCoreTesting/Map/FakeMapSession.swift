@@ -46,7 +46,7 @@ public final class FakeMapSession {
 
     func setAppMapSize(_ size: Size, scale: Double) throws(EngineRefusal) {
         guard scale >= 1, scale <= EngineLimits.maxAppMapScale else { throw EngineRefusal("scale out of range") }
-        let stopping = size.isEmpty && !(views[.app]?.size.isEmpty ?? true)
+        let stopping = size.isEmpty && drawn(.app)
         views[.app]?.size = size.isEmpty ? .zero : size
         views[.app]?.scale = scale
         if stopping {
@@ -59,7 +59,7 @@ public final class FakeMapSession {
     /// A script's mapper window placed at size, in its pixels, as Mudlet shows one; none hides it, which sends no more
     /// of its map
     public func showMapper(_ size: Size?) {
-        let hiding = size == nil && !(views[.mapper]?.size.isEmpty ?? true)
+        let hiding = size == nil && drawn(.mapper)
         views[.mapper]?.size = size ?? .zero
         if hiding {
             frontend()?.map(nil)
@@ -424,9 +424,11 @@ public final class FakeMapSession {
     }
 
     private func draw() {
-        if !(views[.app]?.size.isEmpty ?? true) { frontend()?.appMap(frame(.app)) }
-        if !(views[.mapper]?.size.isEmpty ?? true) { frontend()?.map(frame(.mapper)) }
+        if drawn(.app) { frontend()?.appMap(frame(.app)) }
+        if drawn(.mapper) { frontend()?.map(frame(.mapper)) }
     }
+
+    private func drawn(_ target: MapTarget) -> Bool { !(views[target]?.size.isEmpty ?? true) }
 
     private func png(shown: [FakeRoom], place: (FakeRoom) -> Point, cell: Double, view: View) -> Data {
         let size = view.size
