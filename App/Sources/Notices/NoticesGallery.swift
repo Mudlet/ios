@@ -11,7 +11,9 @@
             switch kind {
             case "tour":
                 // Over the stack, not inside it, so that the tour dims and holds the navigation bar too
-                NavigationStack { tour }.gameTour(held: UserDefaults.standard.bool(forKey: "tourHeld"))
+                NavigationStack { tour }
+                    .gameTour(held: UserDefaults.standard.bool(forKey: "tourHeld"))
+                    .environment(\.tourSpotlightForTests, true)
             default:
                 NavigationStack { callout }
             }

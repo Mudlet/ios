@@ -11,6 +11,8 @@ final class GameTourUITests: XCTestCase {
         "Welcome to Mudlet!", "The game window", "The input line", "Automate your game", "Make Mudlet yours",
         "That's it - have fun!",
     ]
+    // What each spotlit step's ring is around, of the gallery's stand-ins
+    private let lit = [1: "You stand in a forest clearing.", 2: "look", 3: "Scripts", 4: "More"]
 
     @MainActor
     func testEachStepInTurnAndOnceOnly() throws {
@@ -21,6 +23,12 @@ final class GameTourUITests: XCTestCase {
             // The first and last steps point at nothing; each between at its control, the navigation bar's too
             let spotlit = index > 0 && index < titles.count - 1
             XCTAssertEqual(card(app).identifier, spotlit ? "tourCard.spotlit" : "tourCard", title)
+            if let lit = lit[index] {
+                // The ring is where the control is on the screen, toolbar items' frames read in the navigation bar too
+                let ring = app.descendants(matching: .any)["tourSpotlight"].firstMatch
+                let control = app.descendants(matching: .any)[lit].firstMatch
+                XCTAssertTrue(ring.frame.contains(control.frame), "\(title): \(ring.frame) around \(control.frame)")
+            }
             app.buttons[index == titles.count - 1 ? "Finish" : "Next"].tap()
         }
         XCTAssertTrue(app.staticTexts[titles[titles.count - 1]].waitForNonExistence(timeout: 10))

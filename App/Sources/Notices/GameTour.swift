@@ -68,6 +68,8 @@ final class TourTargets {
 
 extension EnvironmentValues {
     @Entry var tourTargets: TourTargets?
+    /// The spotlight's ring as an element the UI tests can find, `tourSpotlight`, where it is hidden from VoiceOver
+    @Entry var tourSpotlightForTests = false
 }
 
 private struct TourTargetMark: ViewModifier {
@@ -154,6 +156,7 @@ private struct TourCard: View {
 
     // VoiceOver moves to each step's title as it comes, and reads on from there
     @AccessibilityFocusState private var titleFocused: Bool
+    @Environment(\.tourSpotlightForTests) private var spotlightForTests
 
     // Desktop's spotlightMargin
     private static let margin: CGFloat = 6
@@ -178,8 +181,11 @@ private struct TourCard: View {
                     // White, over the dimmed screen, in light and dark alike
                     .stroke(Color.white, lineWidth: 3)
                     .frame(width: around.width, height: around.height)
+                    // Before position, which spreads the view over its parent
+                    .accessibilityElement()
+                    .accessibilityIdentifier("tourSpotlight")
+                    .accessibilityHidden(!spotlightForTests)
                     .position(x: around.midX, y: around.midY)
-                    .accessibilityHidden(true)
             }
             card(spotlit: around != nil)
                 .frame(maxWidth: 560, maxHeight: room(around))
