@@ -110,7 +110,9 @@ final class ProfilesUITests: UITestCase {
         let port = app.textFields["Port"]
         // A double tap selects the 23 a new game starts with, wherever the caret would land
         port.doubleTap()
-        port.typeText("4000\n")
+        port.typeText("4000")
+        // A hardware keyboard's Return: the number pad has none
+        app.typeKey(XCUIKeyboardKey.return, modifierFlags: [])
         let row = app.buttons.matching(NSPredicate(format: "label CONTAINS 'fake.example, port 4000'")).firstMatch
         XCTAssertTrue(row.waitForExistence(timeout: 10))
     }
