@@ -300,6 +300,21 @@ import ZIPFoundation
         #expect(try modified(unpacked.appendingPathComponent("current"), "a.xml") == saved)
     }
 
+    // Just after the clocks go forward, the offset at the wall clock read as UTC is still the old one
+    @Test func aTimeJustAfterTheClocksChangeComesBackAsItWas() throws {
+        let newYork = try #require(TimeZone(identifier: "America/New_York"))
+        let saved = Date(timeIntervalSince1970: 1_772_955_000)  // 2026-03-08 07:30 UTC, 03:30 EDT
+        let folder = try profile("Spring")
+        try write(folder, "current/a.xml", "<MudletPackage/>")
+        try FileManager.default.setAttributes(
+            [.modificationDate: saved], ofItemAtPath: folder.appendingPathComponent("current/a.xml").path)
+        let url = root.appendingPathComponent("spring.zip")
+        try ProfileArchive.export(folder, to: url, timeZone: newYork)
+
+        let unpacked = try unpacked(ProfileArchive.unpack(url, into: staging, timeZone: newYork))
+        #expect(try modified(unpacked.appendingPathComponent("current"), "a.xml") == saved)
+    }
+
     // Mudlet loads the newest save and map by their files' times, and a folder zipped by hand lists autosave.xml and
     // autosave.dat after every dated save, so a file's time has to be the zip's, not the order it was written in
     @Test func keepsEachFilesTimeSoTheNewestSaveAndMapStayTheNewest() throws {

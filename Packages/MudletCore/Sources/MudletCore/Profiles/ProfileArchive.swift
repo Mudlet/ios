@@ -304,7 +304,7 @@ public enum ProfileArchive {
             if checksum != entry.checksum { return .refused(.notAZip, detail: "\(name): its checksum does not match") }
             // ZIPFoundation reads a DOS time as UTC; it is the wall clock where the zip was made (wallClock)
             if let target, let clock = entry.fileAttributes[.modificationDate] as? Date {
-                let time = clock - TimeInterval(timeZone.secondsFromGMT(for: clock))
+                let time = moment(clock, timeZone)
                 try out?.close()
                 out = nil
                 try files.setAttributes([.modificationDate: time], ofItemAtPath: target.path)
@@ -423,6 +423,17 @@ public enum ProfileArchive {
     /// where ZIPFoundation writes and reads it as UTC
     static func wallClock(_ date: Date, _ timeZone: TimeZone) -> Date {
         date + TimeInterval(timeZone.secondsFromGMT(for: date))
+    }
+
+    /// The moment a zip's wall clock, as ZIPFoundation reads it, was in timeZone: by the zone's own calendar, as the
+    /// offset at the wall clock read as UTC is another moment's, an hour out by a change of the clocks
+    static func moment(_ wallClock: Date, _ timeZone: TimeZone) -> Date {
+        var utc = Calendar(identifier: .gregorian)
+        utc.timeZone = TimeZone(identifier: "UTC") ?? .gmt
+        var local = Calendar(identifier: .gregorian)
+        local.timeZone = timeZone
+        let parts = utc.dateComponents([.year, .month, .day, .hour, .minute, .second], from: wallClock)
+        return local.date(from: parts) ?? wallClock - TimeInterval(timeZone.secondsFromGMT(for: wallClock))
     }
 
     static func modified(_ url: URL) throws -> Date {
