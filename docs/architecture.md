@@ -497,7 +497,12 @@ which holds here too. The port keeps Android's behaviour where a player could se
   (`ansiColor`), the console's own colours from status `consoleColors` (`ConsoleColors.of`) where a run sets none,
   text in the console's background colour lifted so it shows, reverse and concealed, and blinking text pulsing
   (`blinkOpacity`) or, with blinking off, italic, as on the desktop. The app makes an `AttributedString` of them, and
-  draws its own lines, as a reconnect's, in `ConsoleText.markerColor`.
+  draws its own lines, as a reconnect's, in `ConsoleText.markerColor`. A line pulses only while the game's "Blinking
+  text" (`ProfileSettings.value(AppSetting.blinkText)`) is on and Reduce Motion is off (`ConsoleText.pulses`).
+  `GameSession` owns the game's `ProfileSettings`: it gives a game added in the app the app's settings as its profile
+  loads, and reads them again as the game screen shows and the connection changes. Closed captions for sounds and the
+  echo of sent commands need nothing here: Mudlet writes them into the console itself (`TMedia::printClosedCaption`, the
+  `showSentText` setting) as lines like any other, as on Android.
 - `ConsoleCells.end` counts the grid cells of a row as the desktop's console does, wide characters and emoji as two,
   marks as none, by Swift's graphemes.
 - `ConsoleZoom` keeps the text size the player pinched a script console to against the size its scripts set.

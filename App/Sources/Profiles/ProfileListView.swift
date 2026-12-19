@@ -21,7 +21,6 @@ struct ProfileListView: View {
     @FocusState private var focusedRow: ListRow?
     /// Where the last arrow sent the focus, until it lands, so a key held down goes on from there
     @State private var pendingRow: ListRow?
-    @State private var settings = AppSettings(store: UserDefaults.standard)
     @State private var showingSettings = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
@@ -116,7 +115,7 @@ struct ProfileListView: View {
                 .help(Text(.profilesSettingsButton))
             }
         }
-        .settingsScreen(isPresented: $showingSettings, settings: settings)
+        .settingsScreen(isPresented: $showingSettings, settings: engine.settings)
         .sheet(item: $details) { game in
             ListedGameDetail(game: game)
         }

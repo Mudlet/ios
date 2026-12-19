@@ -86,17 +86,19 @@ enum ConsoleRendering {
     }
 }
 
-/// A console line in its colours. One whose runs blink pulses, redrawn ten times a second; with Reduce Motion on it
-/// stays still, its blinking text italic, as desktop Mudlet draws it with blinking off.
+/// A console line in its colours. One whose runs blink pulses, redrawn ten times a second, while the game's "Blinking
+/// text" is on; with it off, or Reduce Motion on, it stays still, its blinking text italic, as desktop Mudlet draws it
+/// with blinking off (`ConsoleText.pulses`).
 struct ConsoleLineText: View {
     let text: String
     let runs: [ColorRun]
     let colors: ConsoleColors
+    let blinkText: Bool
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
-        if ConsoleText.blinks(runs) && !reduceMotion {
+        if ConsoleText.pulses(runs, blinkText: blinkText, reduceMotion: reduceMotion) {
             TimelineView(.periodic(from: .now, by: 0.1)) { context in
                 drawn(blinkMs: Int64(context.date.timeIntervalSince1970 * 1000))
             }

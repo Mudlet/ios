@@ -1,4 +1,6 @@
+import Foundation
 import MudletCore
+import OSLog
 import Observation
 
 /// One line of the main console as the engine sent it.
@@ -48,6 +50,9 @@ final class GameSession: IFrontend {
     private(set) var refusedCertificate: RefusedCertificate?
     /// The one the player put away unanswered: not asked again until another refusal, as on Android
     private var dismissedCertificate: RefusedCertificate?
+
+    /// This game's own settings, as Mudlet keeps them with its profile; the game screen shows a change to them at once
+    let settings: ProfileSettings
     /// Set by the player's Disconnect, so the connection ending then is no drop
     private var playerDisconnected = false
     /// What VoiceOver is to say of the game's new text: set while the game screen shows, and VoiceOver runs
@@ -63,10 +68,13 @@ final class GameSession: IFrontend {
     /// The profile's own map, which this frontend gives its frames, its offered map's download and its map files
     let mapModel: AppMapModel
 
-    init(name: String, engine: any IEngine, openGames: OpenGames? = nil) {
+    /// app is the app's settings, which this game's own fall back on until Mudlet gives them, and which it is given as
+    /// it loads if it was added in the app
+    init(name: String, engine: any IEngine, app: AppSettings, openGames: OpenGames? = nil) {
         self.name = name
         self.engine = engine
         self.openGames = openGames
+        settings = ProfileSettings(name: name, engine: engine, app: app)
         mapModel = AppMapModel(engine: engine, profile: name)
     }
 
@@ -94,6 +102,11 @@ final class GameSession: IFrontend {
         if let reason = refused.values.first { throw EngineRefusal(reason) }
         reconnect(to: profile)
     }
+
+    private static let log = Logger(subsystem: "org.mudlet.mudlet", category: "GameSession")
+
+    /// The game's "Blinking text": off, its blinking text is drawn still, in italics, as desktop Mudlet draws it
+    var blinkText: Bool { settings.value(AppSetting.blinkText) }
 
     /// The player's Disconnect: the connection ends with no banner
     func disconnect() {
@@ -202,15 +215,43 @@ final class GameSession: IFrontend {
         sayUnannounced()
     }
 
+    /// Reads the game's settings from Mudlet again, as the game screen shows and as the connection changes, where a
+    /// script's setConfig() may have changed one. If Mudlet refuses, the values read last stay.
+    func readSettings() {
+        do {
+            try settings.refresh()
+        } catch {
+            Self.log.error("\(self.name, privacy: .private) settings not read: \(error.reason, privacy: .private)")
+        }
+    }
+
     func status(_ key: String, value: String) {
         statuses[key] = value
+        // As Android's ProfileSession: a game added in the app is given the app's settings as its profile loads
+        if key == "profile" && value.hasSuffix(" loaded") {
+            do {
+                // The keys Mudlet refused are not offered again, as on Android; the log keeps why
+                for (setting, why) in try settings.loaded() {
+                    Self.log.error(
+                        "\(self.name, privacy: .private) refused \(setting, privacy: .public): \(why, privacy: .private)"
+                    )
+                }
+            } catch {
+                Self.log.error(
+                    "\(self.name, privacy: .private) app's settings not given or read: \(error.reason, privacy: .private)"
+                )
+                readSettings()
+            }
+        }
         if key == "connection" {
             openGames?.connectionChanged(name, connection: value)
+            readSettings()
             let new = Connection(status: value)
             banner = ConnectionBanner.after(
                 connection, new, shown: banner, playerDisconnected: playerDisconnected)
             if case .connecting = new { playerDisconnected = false }
             connection = new
+            settings.isConnected = new == .connected
         }
     }
     func hiddenInput(_ wanted: Bool) { hidesInput = wanted }

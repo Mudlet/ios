@@ -110,7 +110,9 @@
 
         static func context() throws -> Context? {
             let control = FakeEngineControl(host: nil, profiles: [Profile(name: "Fake", host: "fake.example")])
-            let engine = AppEngine(passwords: PasswordStore(items: MemorySecrets()), control: control)
+            let engine = AppEngine(
+                passwords: PasswordStore(items: MemorySecrets()), control: control,
+                settings: AppSettings(store: MemorySettingsStore()))
             control.host = engine
             return try engine.connect("Fake").map { Context(engine: engine, game: $0) }
         }

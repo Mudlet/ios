@@ -11,7 +11,7 @@ public final class ProfileSettings {
     @ObservationIgnored private let app: AppSettings
     private var values: [String: Variant] = [:]
 
-    /// Whether the game is connected now, which the game screen keeps up to date from the engine's status. As it ends,
+    /// Whether the game is connected now, which `GameSession` keeps up to date from the engine's status. As it ends,
     /// what waited for the next connection no longer does: Mudlet reads it as the game connects again.
     public var isConnected = false {
         didSet {

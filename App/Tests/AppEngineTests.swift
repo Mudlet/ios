@@ -9,9 +9,35 @@ struct AppEngineTests {
     private func makeEngine() throws -> AppEngine {
         let passwords = PasswordStore(items: MemorySecrets())
         let control = FakeEngineControl(host: nil)
-        let engine = AppEngine(passwords: passwords, control: control)
+        let engine = AppEngine(
+            passwords: passwords, control: control, settings: AppSettings(store: MemorySettingsStore()))
         control.host = engine
         return engine
+    }
+
+    @Test func aGameAddedInTheAppAwaitsTheAppsSettings_untilItIsDeleted() throws {
+        let engine = try makeEngine()
+        try engine.save(Profile(name: "Fake", host: "fake.example", port: 4000), password: nil)
+        #expect(engine.settings.awaitsDefaults("Fake"))
+        engine.settings.setAwaitsDefaults("Fake", false)
+        try engine.save(Profile(name: "Fake", host: "other.example", port: 4000), password: nil)
+        #expect(!engine.settings.awaitsDefaults("Fake"), "an edit is no new game")
+        try engine.save(Profile(name: "fake", host: "other.example", port: 4000), password: nil)
+        #expect(!engine.settings.awaitsDefaults("fake"), "nor is one spelt in another case")
+        engine.settings.setAwaitsDefaults("Fake", true)
+        try engine.delete("Fake")
+        #expect(!engine.settings.awaitsDefaults("Fake"))
+    }
+
+    // Until Mudlet gives a setting, a game falls back on the engine's app settings, the ones the settings screen changes
+    @Test func aGameFallsBackOnTheEnginesAppSettings() throws {
+        let engine = try makeEngine()
+        engine.settings.set(AppSetting.blinkText, true)
+        try engine.save(Profile(name: "Fake", host: "fake.example", port: 4000), password: nil)
+        let game = try #require(try engine.connect("Fake"))
+        #expect(game.blinkText)
+        engine.settings.set(AppSetting.blinkText, false)
+        #expect(!game.blinkText)
     }
 
     @Test func aSavedProfileConnectsAndShowsTheGame() throws {
