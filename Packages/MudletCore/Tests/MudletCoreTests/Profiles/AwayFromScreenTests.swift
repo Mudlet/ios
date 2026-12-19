@@ -147,6 +147,14 @@ import Testing
         #expect(away.connectionsChanged(connected: []) == [.giveBackTime])
     }
 
+    @Test func anEngineStartedInTheBackgroundUnderAGamesTimeAsksForNoMore() {
+        _ = away.engineStopped(connected: ["Achaea"])
+        _ = away.phaseChanged(to: .background, connected: ["Achaea"])
+        #expect(away.engineStarted() == [.appState(active: false, minimized: true)])
+        #expect(away.saveFinished(connected: ["Achaea"]).isEmpty)
+        #expect(away.connectionsChanged(connected: []) == [.giveBackTime])
+    }
+
     @Test func anEngineStartedInFrontIsToldNothing() {
         _ = away.engineStopped(connected: [])
         #expect(away.engineStarted().isEmpty)

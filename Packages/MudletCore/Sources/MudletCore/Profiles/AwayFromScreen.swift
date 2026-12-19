@@ -7,7 +7,7 @@ public final class AwayFromScreen {
     /// What the app is to do, in order
     public enum Step: Sendable, Hashable {
         /// `IEngineControl.setAppState`, which raises Mudlet's `sysApplicationFocusChangeEvent` in each game, and
-        /// saves as the app leaves the front
+        /// saves as the app leaves the front, answered as `save` is
         case appState(active: Bool, minimized: Bool)
         /// `IEngineControl.save`: iOS may end a suspended app without a word. It only starts the save; the app is to
         /// pass each of the engine's statuses `save` to `saveFinished`.
@@ -51,7 +51,7 @@ public final class AwayFromScreen {
         case .inactive:
             return [.appState(active: false, minimized: false)]
         case .background:
-            // The `.save` below
+            // Counts the `.save` both returns below end with
             asked()
             guard engineRunning || !connected.isEmpty else {
                 return [.appState(active: false, minimized: true), .save] + giveBack()
@@ -62,7 +62,8 @@ public final class AwayFromScreen {
     }
 
     /// iOS is about to take the time back, with `connected` the games still connected: saved again, as a script may
-    /// have changed something since, and the player told once a leaving.
+    /// have changed something since, and the player told once a leaving. Time asked for again while away is kept
+    /// until that save is answered too.
     public func timeRunningOut(connected: [String]) -> [Step] {
         guard phase == .background else { return giveBack() }
         asked()
