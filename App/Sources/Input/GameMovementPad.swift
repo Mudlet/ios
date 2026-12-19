@@ -122,6 +122,7 @@ struct MovementPadOverText: View {
     @AppStorage(PadSettings.overTextY) private var storedY = -1.0
     @Environment(\.verticalSizeClass) private var verticalSizeClass
     @Environment(\.accessibilityVoiceOverEnabled) private var voiceOver
+    @Environment(\.layoutDirection) private var direction
     @State private var padSize = CGSize.zero
     @State private var dragStart: PadPlace?
     @State private var touched = false
@@ -149,6 +150,7 @@ struct MovementPadOverText: View {
             {
                 let at = place.offset(area: area, pad: pad)
                 GameMovementPad(game: game) { moveButton(area: area, pad: pad) }
+                    .environment(\.layoutDirection, direction)
                     .padding(4)
                     .background(
                         .regularMaterial.opacity(touched || voiceOver ? 1 : restOpacity), in: .rect(cornerRadius: 12)
@@ -165,6 +167,9 @@ struct MovementPadOverText: View {
                     .offset(x: margin + at.x, y: margin + at.y)
             }
         }
+        // The place is measured from the screen's left, as its side is, in a language written from the right too: an
+        // offset in that language's layout would mirror it
+        .environment(\.layoutDirection, .leftToRight)
     }
 
     private func moveButton(area: Size, pad: Size) -> some View {
@@ -184,7 +189,8 @@ struct MovementPadOverText: View {
             }
         }
         .highPriorityGesture(
-            DragGesture(minimumDistance: 4)
+            // In the window's space, which a language written from the right does not mirror as it does the button's
+            DragGesture(minimumDistance: 4, coordinateSpace: .global)
                 .onChanged { drag in
                     let start = dragStart ?? place
                     dragStart = start

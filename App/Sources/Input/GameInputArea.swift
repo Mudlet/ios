@@ -17,6 +17,7 @@ struct GameInputArea: View {
     @State private var historyShown = false
     @State private var width: CGFloat = 0
     @Environment(\.verticalSizeClass) private var verticalSizeClass
+    @Environment(\.layoutDirection) private var direction
     @Environment(\.scenePhase) private var scenePhase
 
     var body: some View {
@@ -54,8 +55,12 @@ struct GameInputArea: View {
             if !padOverText,
                 movementPadShown(game: game, enabled: padOn, width: width, compactHeight: verticalSizeClass == .compact)
             {
+                // The pad's side is the screen's, in a language written from the right too
                 GameMovementPad(game: game)
-                    .frame(maxWidth: .infinity, alignment: padSide == "LEFT" ? .leading : .trailing)
+                    .frame(
+                        maxWidth: .infinity,
+                        alignment: (padSide == "LEFT") == (direction == .leftToRight) ? .leading : .trailing
+                    )
                     .padding(.horizontal)
             }
         }
