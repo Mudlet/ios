@@ -71,7 +71,10 @@ if(MUDLET_ENGINE_SWIFT)
     # MudletCore's one package dependency, at the revision its Package.resolved pins, so the two cannot drift apart:
     # SwiftPM fetches it for Xcode, and here it is built as MudletCore's sources are. Off Apple's platforms it takes
     # zlib through its CZLib module map, as its Package.swift says
-    file(READ ${CMAKE_CURRENT_SOURCE_DIR}/../Packages/MudletCore/Package.resolved core_resolved)
+    set(core_resolved_file ${CMAKE_CURRENT_SOURCE_DIR}/../Packages/MudletCore/Package.resolved)
+    # A new pin reconfigures a build tree, which would otherwise keep the revision it first fetched
+    set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS ${core_resolved_file})
+    file(READ ${core_resolved_file} core_resolved)
     string(JSON core_pins LENGTH "${core_resolved}" pins)
     math(EXPR core_last_pin "${core_pins} - 1")
     foreach(pin RANGE ${core_last_pin})
