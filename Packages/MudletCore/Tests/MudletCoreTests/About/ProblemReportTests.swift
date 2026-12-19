@@ -161,6 +161,14 @@ struct ProblemReportTests {
         #expect(!reportRedaction(passwords: nil, stored: stored, known: [], proxies: []).complete)
         #expect(!reportRedaction(passwords: [], stored: nil, known: known, proxies: []).complete)
         #expect(reportRedaction(passwords: [], stored: nil, known: known, proxies: []).redactor.redact("Hero") == Redactor.login)
+        #expect(!reportRedaction(passwords: [], stored: stored, known: [], proxies: nil).complete, "an open game's proxy unread")
+        #expect(reportRedaction(passwords: [], stored: stored, known: [], proxies: []).complete)
+    }
+
+    @Test func aLogKeepsItsNewestLines() {
+        #expect(newestLines((1...10).lazy.map(String.init), keeping: 3) == ["8", "9", "10"])
+        #expect(newestLines((1...2).lazy.map(String.init), keeping: 3) == ["1", "2"])
+        #expect(newestLines(EmptyCollection<String>(), keeping: 3).isEmpty)
     }
 
     @Test func keepsTheNewestLinesThatFitAndSaysHowManyAreLeftOut() {

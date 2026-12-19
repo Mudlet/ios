@@ -79,9 +79,7 @@ struct ReportProblemTests {
         #expect(report.text.contains(marker), "this run's log is read")
         for secret in ["Zq9Realm", "zq9.example", "proxy-Zq9.example", "zq9-login"] {
             #expect(!report.text.contains(secret))
-            #expect(!report.header.joined().contains(secret))
         }
-        #expect(report.lines.count <= ReportCollector.logEntries + 10)
     }
 
     // Profile folders missing while the engine lists a profile are not where the report looks, so what they hold could

@@ -233,9 +233,10 @@ private final class HostAttributes: NSObject, XMLParserDelegate {
 /// What a report takes out of its text: every password the app keeps (passwords, nil if any could not be read), and
 /// each profile's name, game host, login, proxy host and proxy login, as the engine's files hold them (stored, nil if
 /// unreadable) and as the engine lists them now (known, and the open profiles' proxies), which holds one changed since
-/// the files were written. A proxy's host goes as a game's address, its login as a login. complete is false where
-/// something could not be read, so could not be taken out, and the report then leaves the log out.
-public func reportRedaction(passwords: [String]?, stored: StoredProfiles?, known: [Profile], proxies: [Proxy]) -> (
+/// the files were written; proxies nil if one could not be read). A proxy's host goes as a game's address, its login as
+/// a login. complete is false where something could not be read, so could not be taken out, and the report then leaves
+/// the log out.
+public func reportRedaction(passwords: [String]?, stored: StoredProfiles?, known: [Profile], proxies: [Proxy]?) -> (
     redactor: Redactor, complete: Bool
 ) {
     func cleaned(_ texts: [String]) -> [String] {
@@ -245,10 +246,20 @@ public func reportRedaction(passwords: [String]?, stored: StoredProfiles?, known
     let redactor = Redactor(
         // A password is taken out as it is: its spaces are part of it
         passwords: (passwords ?? []) + (stored?.passwords ?? []),
-        logins: cleaned((stored?.logins ?? []) + known.map(\.login) + (stored?.proxyLogins ?? []) + proxies.map(\.user)),
+        logins: cleaned((stored?.logins ?? []) + known.map(\.login) + (stored?.proxyLogins ?? []) + (proxies ?? []).map(\.user)),
         names: cleaned((stored?.names ?? []) + known.map(\.name)),
-        hosts: cleaned((stored?.hosts ?? []) + known.map(\.host) + (stored?.proxyHosts ?? []) + proxies.map(\.host)))
-    return (redactor, passwords != nil && stored != nil)
+        hosts: cleaned((stored?.hosts ?? []) + known.map(\.host) + (stored?.proxyHosts ?? []) + (proxies ?? []).map(\.host)))
+    return (redactor, passwords != nil && stored != nil && proxies != nil)
+}
+
+/// The last count of lines, holding no more than twice that meanwhile, as a log can be long
+public func newestLines(_ lines: some Sequence<String>, keeping count: Int) -> [String] {
+    var kept: [String] = []
+    for line in lines {
+        kept.append(line)
+        if kept.count >= count * 2 { kept.removeFirst(kept.count - count) }
+    }
+    return Array(kept.suffix(count))
 }
 
 /// The text of a report: header (the versions, the device, the recent exits) and then as many of log's newest lines
