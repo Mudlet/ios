@@ -525,7 +525,12 @@ final class GameSession: IFrontend {
         mapModel.download.onMapDownload(download)
         mapAutoDownload.onMapDownload(download)
     }
-    func mapFile(_ file: MapFile) { mapModel.files.onMapFile(file) }
+    /// To both maps' files, as a script's mapper shown as a page of the dock has the map files menu too; each takes
+    /// only the frames of a file it runs
+    func mapFile(_ file: MapFile) {
+        mapModel.files.onMapFile(file)
+        mapperModel.files.onMapFile(file)
+    }
     func sounds(_ sounds: Sounds) { self.sounds = sounds }
     func packagesChanged() { packages.packagesChanged() }
     func packageInstalled(_ path: String, result: PackageInstallResult, error: String) {

@@ -8,8 +8,8 @@ import UIKit
 /// decoded off the main thread, its moves (mover) and rooms (rooms), and why the engine last refused one of its
 /// requests, shown until dismissed or the next request goes through, with the map the game offers and its download
 /// (download), and the map's files (files). The profile's GameSession, its IFrontend, gives the app's own each frame
-/// (onFrame), each mapDownload (download.onMapDownload) and each mapFile (files.onMapFile) as its mapModel; the map's
-/// view asks for it at its size (ask).
+/// (onFrame), each mapDownload (download.onMapDownload) and each mapFile (files.onMapFile) as its mapModel, and the
+/// mapper's each mapFile too, for its page of the dock; the map's view asks for it at its size (ask).
 @MainActor
 @Observable
 final class AppMapModel {
