@@ -169,7 +169,8 @@ private struct TourCard: View {
             content
             ScrollView { content }
         }
-        .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 16))
+        // Opaque, so its text keeps its contrast over the dimmed screen
+        .background(Color(.systemBackground), in: RoundedRectangle(cornerRadius: 16))
         .shadow(radius: 6)
         .accessibilityElement(children: .contain)
         .accessibilityLabel(Text(.tourName))
