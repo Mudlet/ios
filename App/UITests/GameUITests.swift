@@ -61,6 +61,22 @@ final class GameUITests: UITestCase {
     }
 
     @MainActor
+    func testTheGameMenuOpensTheGamesSettingsAndTheApps() throws {
+        let app = openGame()
+        app.navigationBars.buttons["Game"].tap()
+        let settings = app.buttons["Settings"]
+        XCTAssertTrue(settings.waitForExistence(timeout: 5))
+        settings.tap()
+        let close = app.buttons["Close"].firstMatch
+        XCTAssertTrue(close.waitForExistence(timeout: 10))
+        XCTAssertTrue(app.staticTexts["Abandoned Realms"].waitForExistence(timeout: 5))
+        XCTAssertFalse(app.staticTexts["New games"].exists, "opened from a game: its settings and the app's")
+        close.tap()
+        XCTAssertTrue(close.waitForNonExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["Welcome to Fake MUD!"].exists)
+    }
+
+    @MainActor
     func testOnAnIPadInLandscapeTheMapIsBesideTheTextAndTheButtonPutsItAway() throws {
         try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .pad, "an iPad's map beside the text")
         XCUIDevice.shared.orientation = .landscapeLeft

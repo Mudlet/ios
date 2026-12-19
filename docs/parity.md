@@ -133,7 +133,7 @@ logic is merged and the screen is in a pull request, the line says both.
 
 | Feature | Android | iOS |
 |---|---|---|
-| Settings pages, per game or for the app | `ui/settings/SettingsScreen.kt`, `data/Settings.kt` | model merged (`Core/Settings/`); screens merged (`App/Sources/Settings/`, #59), opened from the profile list; from the game screen missing |
+| Settings pages, per game or for the app | `ui/settings/SettingsScreen.kt`, `data/Settings.kt` | model merged (`Core/Settings/`); screens merged (`App/Sources/Settings/`, #59), opened from the profile list, and from the game menu with the game's pages and the app's |
 | Settings search | `ui/settings/SettingsSearch.kt` | merged (`App/Sources/Settings/SettingsView.swift`, `SettingsSearch.swift`) |
 | Colour picker with a contrast preview | `ui/settings/ColourDialog.kt`, `ColourPicking.kt` | logic merged (`Core/Appearance/ColourPreview.swift`, #92; `Core/Settings/ColourPicking.swift`, #69); dialog merged (`App/Sources/Appearance/ColourDialog.swift`, #97) |
 | Server encoding | `ui/settings/EncodingLabels.kt` | merged (`Core/Game/ServerEncodings.swift`, `App/Sources/Settings/`) |

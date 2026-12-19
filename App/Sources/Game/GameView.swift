@@ -206,6 +206,15 @@ struct GameView: View {
                     }
                     Section {
                         Button {
+                            settingsShown = true
+                        } label: {
+                            Label {
+                                Text(.settingsTitle)
+                            } icon: {
+                                Image(systemName: "gear")
+                            }
+                        }
+                        Button {
                             aboutShown = true
                         } label: {
                             Label {
