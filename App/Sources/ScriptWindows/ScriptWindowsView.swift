@@ -91,10 +91,14 @@ struct WindowContentView: View {
     }
 }
 
-/// A docked user window's title row, with its close button
+/// A docked user window's title row, with its close button. The title is cut to one line, as the row's height is the
+/// layout's, so at the largest text sizes a long press shows it whole. VoiceOver moves to the title where `focusTitle`
+/// is set, as it is for the pane
 struct DockHeaderView: View {
     let title: String
+    var focusTitle = false
     let close: () -> Void
+    @AccessibilityFocusState private var titleFocused: Bool
 
     var body: some View {
         HStack {
@@ -102,14 +106,31 @@ struct DockHeaderView: View {
                 .font(.subheadline.bold())
                 .lineLimit(1)
                 .accessibilityAddTraits(.isHeader)
+                .accessibilityShowsLargeContentViewer()
+                .accessibilityFocused($titleFocused)
             Spacer()
             Button(action: close) {
                 Image(systemName: "xmark")
+                    .frame(minWidth: 44, minHeight: 44)
+                    .contentShape(.rect)
                     .accessibilityLabel(Text(.windowsClose(title)))
+            }
+            .accessibilityShowsLargeContentViewer {
+                Label {
+                    Text(.windowsClose(title))
+                } icon: {
+                    Image(systemName: "xmark")
+                }
             }
         }
         .padding(.horizontal, 8)
         .background(.bar)
+        .onAppear {
+            if focusTitle { titleFocused = true }
+        }
+        .onChange(of: title) {
+            if focusTitle { titleFocused = true }
+        }
     }
 }
 
@@ -126,10 +147,16 @@ struct FrameTabsView: View {
                     Button {
                         session.selectFrameTab(page)
                     } label: {
+                        let selected = index == strip.tabs.current
+                        // The tab in front is marked by more than its colour: bold, and a bar under it
                         Text(verbatim: title)
+                            .fontWeight(selected ? .bold : .regular)
                             .padding(.horizontal, 12)
                             .frame(maxHeight: .infinity)
-                            .background(index == strip.tabs.current ? Color.accentColor.opacity(0.25) : .clear)
+                            .background(selected ? Color.accentColor.opacity(0.25) : .clear)
+                            .overlay(alignment: .bottom) {
+                                if selected { Rectangle().fill(Color.accentColor).frame(height: 3) }
+                            }
                     }
                     .accessibilityAddTraits(index == strip.tabs.current ? .isSelected : [])
                 }
@@ -139,7 +166,8 @@ struct FrameTabsView: View {
     }
 }
 
-/// The page the window switcher opened, in a pane over the console, under a header with its name and a close button
+/// The page the window switcher opened, in a pane over the console, under a header with its name and a close button.
+/// It is modal to VoiceOver, which moves to its title as it opens, and Escape closes it
 struct PaneView: View {
     let session: ScriptWindowsSession
     let layout: WindowLayout
@@ -152,8 +180,16 @@ struct PaneView: View {
                 session.state.tabTitle(of: $0.window) ?? $0.window.dock?.title ?? $0.window.name
             } ?? ""
         ZStack(alignment: .topLeading) {
+            // For Escape alone: `.hidden()` would take the shortcut away with the button
+            Button(action: close) {
+                Text(.windowsClose(title))
+            }
+            .keyboardShortcut(.cancelAction)
+            .opacity(0)
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
             Rectangle().fill(.background).placed(pane)
-            DockHeaderView(title: title, close: close)
+            DockHeaderView(title: title, focusTitle: true, close: close)
                 .placed(
                     LayoutRect(pane.x, pane.y, pane.w, max((layout.paneWindows.first?.rect.y ?? pane.y) - pane.y, 0)))
             ForEach(DrawnWindow.of(layout.paneWindows), id: \.placed.window.key) { drawn in

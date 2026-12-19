@@ -178,33 +178,46 @@ struct TextBoxView: View {
 
     var body: some View {
         let box = session.state.textBoxes[window.name]
-        TextEditor(text: $text)
-            .font(.body)
-            .disabled(box?.readOnly ?? true)
-            .focused($focused)
-            .overlay(alignment: .topLeading) {
-                if text.isEmpty, let placeholder = box?.placeholder, !placeholder.isEmpty {
-                    Text(verbatim: placeholder).foregroundStyle(.secondary).padding(8).allowsHitTesting(false)
+        let name = Text(verbatim: box.flatMap { $0.placeholder.isEmpty ? nil : $0.placeholder } ?? window.name)
+        Group {
+            if box?.readOnly ?? true {
+                // Text, not a disabled editor, which VoiceOver reads as dimmed and which cannot be selected from
+                ScrollView {
+                    Text(verbatim: text)
+                        .textSelection(.enabled)
+                        .frame(maxWidth: .infinity, alignment: .topLeading)
+                        .padding(8)
                 }
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(name)
+                .accessibilityValue(Text(verbatim: text))
+            } else {
+                TextEditor(text: $text)
+                    .focused($focused)
+                    .accessibilityLabel(name)
             }
-            .accessibilityLabel(
-                Text(verbatim: box.flatMap { $0.placeholder.isEmpty ? nil : $0.placeholder } ?? window.name)
-            )
-            .onChange(of: box?.text, initial: true) { _, script in
-                // A script's text replaces what shows only while the player is not typing in it
-                if let script, !focused { text = script }
+        }
+        .font(.body)
+        .overlay(alignment: .topLeading) {
+            if text.isEmpty, let placeholder = box?.placeholder, !placeholder.isEmpty {
+                Text(verbatim: placeholder).foregroundStyle(.secondary).padding(8).allowsHitTesting(false)
             }
-            .onChange(of: text) { _, typed in
-                if focused { session.typing(window.name, typed) }
-            }
-            .onChange(of: focused) { _, now in
-                if !now { session.flushTyping(window.name) }
-            }
+        }
+        .onChange(of: box?.text, initial: true) { _, script in
+            // A script's text replaces what shows only while the player is not typing in it
+            if let script, !focused { text = script }
+        }
+        .onChange(of: text) { _, typed in
+            if focused { session.typing(window.name, typed) }
+        }
+        .onChange(of: focused) { _, now in
+            if !now { session.flushTyping(window.name) }
+        }
     }
 }
 
 /// VoiceOver reads a gauge once, on its back label, as a progress bar: the accessible value Mudlet has, else the
-/// front's share of the back
+/// front's share of the back. The value is said as Mudlet rounds it, not as the progress bar would
 struct GaugeAccessibility: ViewModifier {
     let gauge: MudletCore.Gauge?
     let window: ScriptWindowInfo
@@ -214,10 +227,13 @@ struct GaugeAccessibility: ViewModifier {
         if let gauge, gauge.back.key == window.key {
             let percent = label?.accessibleValue?.percent ?? gauge.percent
             content
-                .accessibilityElement(children: .ignore)
-                .accessibilityLabel(
-                    Text(verbatim: label.flatMap { $0.accessibleName.isEmpty ? nil : $0.accessibleName } ?? gauge.name)
-                )
+                .accessibilityRepresentation {
+                    ProgressView(value: Double(min(max(percent, 0), 100)), total: 100) {
+                        Text(
+                            verbatim: label.flatMap { $0.accessibleName.isEmpty ? nil : $0.accessibleName }
+                                ?? gauge.name)
+                    }
+                }
                 .accessibilityValue(Text(.windowsGaugePercent(percent)))
         } else if gauge != nil {
             content.accessibilityHidden(true)
