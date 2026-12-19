@@ -31,6 +31,13 @@ struct MovementPad<Move: View>: View {
     var exits: Set<MovementKey>? = nil
     @ViewBuilder var move: Move
 
+    private var roomKeys: Set<MovementKey>? { PlayerExits.roomKeys(exits, diagonals: diagonals) }
+
+    private var allWaysLabel: LocalizedStringResource {
+        if allWays { return .movementExitsRoom }
+        return diagonals.on ? .movementExitsAll : .movementExitsAllEight
+    }
+
     @State private var lastWay: MovementKey?
     @State private var allWays = false
     @AppStorage(PadSettings.overText) private var overText = true
@@ -71,7 +78,7 @@ struct MovementPad<Move: View>: View {
         case .thumb: ClassicKeys(side: keySide, diagonals: diagonals, again: diagonals.kept(lastWay), onWalk: walk)
         case .swipe: SwipeStrip(side: keySide, diagonals: diagonals, onWalk: walk)
         case .exits:
-            let room = allWays ? nil : PlayerExits.roomKeys(exits, diagonals: diagonals)
+            let room = allWays ? nil : roomKeys
             if room?.isEmpty == true {
                 Text(.movementExitsNone)
                     .font(.footnote)
@@ -117,15 +124,12 @@ struct MovementPad<Move: View>: View {
                     Image(systemName: "square.grid.3x3")
                 }
             }
-            if design == .exits, PlayerExits.roomKeys(exits, diagonals: diagonals) != nil {
+            if design == .exits, roomKeys != nil {
                 Button {
                     allWays.toggle()
                 } label: {
                     Label {
-                        Text(
-                            allWays
-                                ? LocalizedStringResource.movementExitsRoom
-                                : diagonals.on ? .movementExitsAll : .movementExitsAllEight)
+                        Text(allWaysLabel)
                     } icon: {
                         Image(systemName: allWays ? "chevron.up" : "chevron.down.circle")
                     }
