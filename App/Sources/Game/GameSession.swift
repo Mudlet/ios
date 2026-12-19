@@ -144,7 +144,7 @@ final class GameSession: IFrontend {
         // A label's web link opens in the app the system gives it to, as Android's does, which logs when none does
         scriptWindows.openWeb = { [log = Self.log] url in
             UIApplication.shared.open(url) { opened in
-                if !opened { log.error("No app opens a label's web link") }
+                if !opened { log.error("No app opens a label's \(url.scheme ?? "", privacy: .public): link") }
             }
         }
     }

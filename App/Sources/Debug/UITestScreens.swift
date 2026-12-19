@@ -58,7 +58,7 @@
             },
             "gameScriptWindows": {
                 // The fake game's chat window and button bar, as it gives them once logged in, and a package's command
-                // for the Extensions menu. Once: the closure runs again as the host's view does
+                // for the Extensions menu, only the first time: the host calls this closure again each time its view updates
                 if let fake = $0.game.engine as? FakeEngine, $0.game.scriptWindows.buttonBars.isEmpty {
                     fake.play(FakeGame.demo.afterPassword)
                     $0.game.commands([

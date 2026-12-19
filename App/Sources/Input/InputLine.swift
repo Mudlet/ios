@@ -35,6 +35,15 @@ struct InputLine: View {
         case escape
         /// The focus, as after a prompt: link in a label
         case focus
+
+        /// The request after a script's line and the focus a label's prompt: link asks for, which can come together:
+        /// handled in one place, the line first, so that neither replaces the other's request
+        static func taking(line: String?, focus: Bool, current: Request?) -> Request? {
+            if let line { return focus ? .picked(line) : .commandLine(line) }
+            guard focus else { return current }
+            if case .commandLine(let line) = current { return .picked(line) }
+            return .focus
+        }
     }
 
     let hiddenInput: Bool

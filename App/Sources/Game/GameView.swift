@@ -37,6 +37,7 @@ struct GameView: View {
     /// What the scripts' windows, bars and borders draw over the console and round it, which the map in its corner
     /// keeps clear of
     @State private var windowsOverConsole: [CGRect] = []
+    @State private var scriptMapperDrawn = false
     private var mapInFront: Bool { mapPlacement.place(fits: mapFits) == .inFront }
     @State private var settingsShown = false
     /// Where the settings open: set by the certificate question's "Game settings", and shown once the question's
@@ -68,7 +69,7 @@ struct GameView: View {
                 model: game.mapModel, foreground: colors.foreground.rgb, background: colors.background.rgb,
                 behindText: game.settings.value(AppSetting.mapBehindText),
                 inCorner: game.settings.value(AppSetting.mapInCorner),
-                besideText: game.settings.value(AppSetting.mapBesideText), scriptMapper: false,
+                besideText: game.settings.value(AppSetting.mapBesideText), scriptMapper: scriptMapperDrawn,
                 placement: $mapPlacement, windows: windowsOverConsole,
                 hideCorner: {
                     engine.settings.set(AppSetting.mapInCorner, false)
@@ -104,6 +105,9 @@ struct GameView: View {
             .onPreferenceChange(MapFitsBeside.self) { fits in MainActor.assumeIsolated { mapFits = fits } }
             .onPreferenceChange(WindowsOverConsole.self) { rects in
                 MainActor.assumeIsolated { windowsOverConsole = rects }
+            }
+            .onPreferenceChange(ScriptMapperDrawn.self) { drawn in
+                MainActor.assumeIsolated { scriptMapperDrawn = drawn }
             }
             Divider()
             GameInputArea(

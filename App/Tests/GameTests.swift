@@ -15,6 +15,21 @@ struct ConnectionTests {
     }
 }
 
+struct InputRequestTests {
+    @Test func aScriptsLineAndALabelsFocusAreTakenTogetherWhicheverComesFirst() {
+        typealias Request = InputLine.Request
+        #expect(Request.taking(line: "look", focus: false, current: nil) == .commandLine("look"))
+        #expect(Request.taking(line: "look", focus: true, current: nil) == .picked("look"))
+        #expect(Request.taking(line: nil, focus: true, current: nil) == .focus)
+        #expect(
+            Request.taking(line: nil, focus: true, current: .commandLine("look")) == .picked("look"),
+            "the focus after the line keeps the line")
+        #expect(
+            Request.taking(line: nil, focus: false, current: .commandLine("look")) == .commandLine("look"),
+            "nothing new leaves the request as it is")
+    }
+}
+
 @MainActor
 struct GameSessionTests {
     private func connectedGame() throws -> (AppEngine, GameSession) {

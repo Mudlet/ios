@@ -31,7 +31,10 @@ struct ScriptWindowsArea<Console: View, OverConsole: View>: View {
                 .auto, width: Double(proxy.size.width), adaptive: session.state.mainArea?.adaptive == true)
             ButtonBarsView(session: session, fitted: fitted) {
                 WindowsArea(
-                    session: session, fitted: fitted, whole: proxy.size, console: console, overConsole: overConsole)
+                    session: session, fitted: fitted, whole: proxy.size, console: console, overConsole: overConsole
+                )
+                // A profile opened again has a session of its own, which is told the sizes and places afresh
+                .id(ObjectIdentifier(session))
             }
         }
         .coordinateSpace(.named(WindowsMetrics.space))
@@ -66,6 +69,7 @@ private struct WindowsArea<Console: View, OverConsole: View>: View {
     @ScaledMetric(relativeTo: .body) private var textSize: CGFloat = 17
     @ScaledMetric(relativeTo: .body) private var switcherHeight = WindowsMetrics.switcher
     @Environment(\.displayScale) private var displayScale
+    @Environment(\.layoutDirection) private var direction
 
     var body: some View {
         GeometryReader { proxy in
@@ -85,23 +89,29 @@ private struct WindowsArea<Console: View, OverConsole: View>: View {
                     Rectangle().fill(Color(rgb: border)).placed(layout.main).accessibilityHidden(true)
                 }
                 console
+                    .environment(\.layoutDirection, direction)
                     .placed(layout.console)
                     .accessibilityHidden(layout.consoleCovered)
                     // Read first, as on Android, the windows after it
                     .accessibilitySortPriority(1)
                 ScriptWindowsView(session: session, layout: layout, closePage: { selected = nil })
-                overConsole.placed(layout.console)
+                overConsole.environment(\.layoutDirection, direction).placed(layout.console)
                 if !layout.pages.isEmpty {
                     WindowSwitcherView(session: session, pages: layout.pages, selected: selected) { page in
                         selected = selected == page ? nil : page
                     }
+                    .environment(\.layoutDirection, direction)
                     .placed(LayoutRect(0, Double(size.height - switcher), Double(size.width), Double(switcher)))
                 }
             }
             .frame(width: size.width, height: size.height, alignment: .topLeading)
+            // Placed from the left, as the engine is told and as WindowsOverConsole's rectangles are, in any language;
+            // what is placed has the player's direction back, but for the windows, which are the desktop's
+            .environment(\.layoutDirection, .leftToRight)
             .clipped()
             .accessibilityElement(children: .contain)
             .preference(key: WindowsOverConsole.self, value: covering(layout, size: size, switcher: switcher))
+            .preference(key: ScriptMapperDrawn.self, value: layout.mapperDrawn)
             .onChange(of: asShown.mainWindowSize, initial: true) { _, mainWindow in
                 if let mainWindow { session.setMainWindowSize(mainWindow) }
             }
@@ -170,6 +180,16 @@ struct WindowsOverConsole: PreferenceKey {
 
     static func reduce(value: inout [CGRect], nextValue: () -> [CGRect]) {
         value += nextValue()
+    }
+}
+
+/// Whether ScriptWindowsArea draws a script's mapper window, for the game screen's map to stay out of the console's
+/// corner and from beside the text while it does, as on Android: never as well as one
+struct ScriptMapperDrawn: PreferenceKey {
+    static let defaultValue = false
+
+    static func reduce(value: inout Bool, nextValue: () -> Bool) {
+        value = value || nextValue()
     }
 }
 
