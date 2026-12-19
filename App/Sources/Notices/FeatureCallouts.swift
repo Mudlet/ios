@@ -123,11 +123,18 @@ struct FeatureCallout: ViewModifier {
                 }
                 .fixedSize(horizontal: false, vertical: true)
                 .padding()
+                .accessibilityElement(children: .contain)
+                .accessibilityIdentifier("featureCallout")
                 .frame(idealWidth: 360, maxWidth: 420)
                 .presentationCompactAdaptation(.popover)
             }
             .onChange(of: presented) { _, isPresented in
                 if !isPresented { callouts.gone(feature) }
+            }
+            // A control that goes while its callout shows takes the popover with it, and no change of presented
+            // follows
+            .onDisappear {
+                if presented { callouts.gone(feature) }
             }
     }
 }

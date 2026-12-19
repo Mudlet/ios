@@ -35,6 +35,8 @@ struct MudletApp: App {
                     RootView()
                 #endif
             }
+            // A notice asks something more urgent of the player, and a callout under it could not show
+            .environment(\.calloutsHeld, LaunchNotices.shared.showing != nil)
             .launchNotices(LaunchNotices.shared)
             .onReceive(NotificationCenter.default.publisher(for: UIApplication.willTerminateNotification)) { _ in
                 LaunchNotices.shared.ending()

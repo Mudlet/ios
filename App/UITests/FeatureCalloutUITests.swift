@@ -17,7 +17,8 @@ final class FeatureCalloutUITests: XCTestCase {
         XCTAssertTrue(title.waitForNonExistence(timeout: 10))
 
         app.terminate()
-        let again = launch()
+        // XCTest ended the last run the way a crash does: as ended cleanly, so that no notice covers the screen
+        let again = launch(["-appRun", "ended"])
         XCTAssertTrue(again.staticTexts["Achaea"].waitForExistence(timeout: 30))
         XCTAssertFalse(again.staticTexts["Switch between your games"].waitForExistence(timeout: 5))
     }
@@ -39,7 +40,7 @@ final class FeatureCalloutUITests: XCTestCase {
             "-NSDoubleLocalizedStrings", "YES", "-AppleTextDirection", "YES", "-NSForceRightToLeftWritingDirection",
             "YES", "-resetForUITests", "YES",
         ])
-        XCTAssertTrue(app.popovers.firstMatch.waitForExistence(timeout: 30))
+        XCTAssertTrue(app.buttons["Got it"].waitForExistence(timeout: 30))
         try check(app, named: "callout-double-length-right-to-left")
     }
 
@@ -58,7 +59,7 @@ final class FeatureCalloutUITests: XCTestCase {
         screenshot.lifetime = .keepAlways
         add(screenshot)
         // The callout alone: the gallery's stand-in under it is no screen of the app's
-        let callout = app.popovers.firstMatch.frame
+        let callout = app.descendants(matching: .any)["featureCallout"].firstMatch.frame
         try app.performAccessibilityAudit { issue in
             let inCallout = issue.element.map { callout.contains(CGPoint(x: $0.frame.midX, y: $0.frame.midY)) }
             let ignored = inCallout != true
