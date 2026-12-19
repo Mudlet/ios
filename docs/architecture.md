@@ -609,9 +609,9 @@ assertive one's at once.
   behind the map, and `MapCornerView` the map in the console's corner, in points as `MapCorner.ofAppMap` places it.
   `GameMapLayers` puts them round the game screen's console as `MapLayers` in MudletCore decides from the three
   settings, the screen's width and `MapPlacement`: one map to read at a time, beside the text on the trailing side,
-  in front of it (Escape or Command-M sends it back), or else behind the text or in its corner; while neither the
-  map in front nor the one beside asks for the map at its size, it asks at the console's, as Android's
-  `BackgroundMap` does. `MapToggleButton` is the title bar's map button.
+  in front of it (Escape, or the title bar's map button, sends it back), or else behind the text or in its corner;
+  while neither the map in front nor the one beside asks for the map at its size, it asks at the console's, as
+  Android's `BackgroundMap` does. `MapToggleButton` is the title bar's map button.
   `AppMapModel` with target `.mapper` is the mapper window's map, which `ScriptMapView` draws wherever it is placed
   (in a corner with its panel on request, as a page of the dock, or under its panel), asking the engine to draw it at
   the scale shown (`setMapScale`), its rooms laid out in points.

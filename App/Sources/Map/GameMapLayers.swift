@@ -112,7 +112,9 @@ struct GameMapLayers<Console: View>: View {
     }
 
     private func inFrontMap(_ layers: MapLayers) -> some View {
-        MapScreen(model: model)
+        MapScreen(model: model, takesFocus: true)
+            // The console under it is hidden from VoiceOver, so it starts again on the map
+            .onAppear { AccessibilityNotification.ScreenChanged().post() }
             .background {
                 if !layers.textBehind { Color.black }
             }
@@ -189,7 +191,6 @@ struct MapToggleButton: View {
         }
         .accessibilityAddTraits(open ? .isSelected : [])
         .help(Text(.appMapShow))
-        // Not desktop's Alt+M: Option+M types "µ" in the input line, which keeps the focus on iOS
-        .keyboardShortcut("m", modifiers: .command)
+        // No key of its own: desktop's Command-M is iPadOS's Minimize, and Alt+M types "µ"; the game menu has the map
     }
 }

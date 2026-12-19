@@ -74,6 +74,7 @@ struct ScriptMapView: View {
                 .background(.regularMaterial, in: Circle())
                 .frame(width: 44, height: 44)
                 .contentShape(Rectangle())
+                .contentShape(.hoverEffect, Circle())
             }
             .buttonStyle(.plain)
             .offset(x: corner.right ? map.right - 44 : map.x, y: map.y)

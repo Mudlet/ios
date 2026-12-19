@@ -123,6 +123,7 @@ struct MapCanvas: View {
             // After the drag's onEnded, which moves the room, has had its turn: a gesture's state may reset first
             Task { roomDrag = nil }
         }
+        .modifier(MapAnnouncements(model: model))
     }
 
     private func moves(_ fit: MapFit?) -> some Gesture {
