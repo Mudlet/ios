@@ -1,0 +1,220 @@
+import SwiftUI
+
+/// What on the game screen the tour points at, marked with `tourTarget(_:)` wherever the control is
+enum TourTarget: Hashable {
+    case console, inputLine, scripts, settings
+}
+
+/// The steps of desktop Mudlet's UI tour (TUiTour.cpp), in its order, each at the game screen's control for it
+enum TourStep: Int, CaseIterable {
+    case welcome, console, inputLine, scripts, settings, done
+
+    var title: LocalizedStringResource {
+        switch self {
+        case .welcome: .tourWelcomeTitle
+        case .console: .tourConsoleTitle
+        case .inputLine: .tourInputTitle
+        case .scripts: .tourScriptsTitle
+        case .settings: .tourSettingsTitle
+        case .done: .tourDoneTitle
+        }
+    }
+
+    var body: LocalizedStringResource {
+        switch self {
+        case .welcome: .tourWelcome
+        case .console: .tourConsole
+        case .inputLine: .tourInput
+        case .scripts: .tourScripts
+        case .settings: .tourSettings
+        case .done: .tourDone
+        }
+    }
+
+    var target: TourTarget? {
+        switch self {
+        case .welcome, .done: nil
+        case .console: .console
+        case .inputLine: .inputLine
+        case .scripts: .scripts
+        case .settings: .settings
+        }
+    }
+}
+
+/// Whether the game screen's tour is still to show: once, the first time the game screen does, and again after Help's
+/// "Take a UI tour" (`takeAgain`). Kept in `UserDefaults` under Android's key, `gameTourShown`: the player's data. A UI
+/// test's run (`-resetForUITests YES`) starts with it due.
+@MainActor
+struct GameTourShown {
+    static let key = "gameTourShown"
+
+    let defaults: UserDefaults
+
+    var due: Bool {
+        !defaults.bool(forKey: Self.key) || defaults.bool(forKey: "resetForUITests")
+    }
+
+    func started() { defaults.set(true, forKey: Self.key) }
+
+    func takeAgain() { defaults.set(false, forKey: Self.key) }
+}
+
+private struct TourTargetsKey: PreferenceKey {
+    static let defaultValue: [TourTarget: Anchor<CGRect>] = [:]
+
+    static func reduce(value: inout [TourTarget: Anchor<CGRect>], nextValue: () -> [TourTarget: Anchor<CGRect>]) {
+        value.merge(nextValue()) { $1 }
+    }
+}
+
+extension View {
+    /// Marks the control the tour's step for target points at, by what it is rather than where it is
+    func tourTarget(_ target: TourTarget) -> some View {
+        anchorPreference(key: TourTargetsKey.self, value: .bounds) { [target: $0] }
+    }
+
+    /// The game screen with its tour over it while the tour is due (`GameTourShown`): a card per step, as desktop's
+    /// tour has, at the other end of the screen from the control the step is about, which is lit through the dimmed
+    /// screen. It waits while held, for a more urgent notice over the screen to be answered. It is marked shown as it
+    /// starts, as desktop's is, so leaving it partway does not bring it back. While it shows, VoiceOver reads the card
+    /// alone, and each step once as it comes. Feature callouts wait while it shows or is held.
+    func gameTour(held: Bool, shown: GameTourShown = GameTourShown(defaults: .standard)) -> some View {
+        modifier(GameTourHost(held: held, shown: shown))
+    }
+}
+
+private struct GameTourHost: ViewModifier {
+    let held: Bool
+    let shown: GameTourShown
+
+    @SceneStorage("gameTourStep") private var step = -1
+
+    private var showing: TourStep? { TourStep(rawValue: step) }
+
+    func body(content: Content) -> some View {
+        content
+            .accessibilityHidden(showing != nil)
+            .environment(\.calloutsHeld, held || showing != nil)
+            .overlayPreferenceValue(TourTargetsKey.self) { anchors in
+                if let showing {
+                    GeometryReader { proxy in
+                        TourCard(
+                            step: showing,
+                            spotlight: showing.target.flatMap { anchors[$0] }.map { proxy[$0] },
+                            height: proxy.size.height,
+                            onStep: { step = $0.rawValue },
+                            onClose: { step = -1 })
+                    }
+                }
+            }
+            .task(id: held) {
+                if !held && showing == nil && shown.due {
+                    shown.started()
+                    step = TourStep.welcome.rawValue
+                }
+            }
+    }
+}
+
+private struct TourCard: View {
+    let step: TourStep
+    let spotlight: CGRect?
+    let height: CGFloat
+    let onStep: (TourStep) -> Void
+    let onClose: () -> Void
+
+    // Desktop's spotlightMargin
+    private static let margin: CGFloat = 6
+    private static let corner: CGFloat = 12
+
+    var body: some View {
+        let around = spotlight?.insetBy(dx: -Self.margin, dy: -Self.margin)
+        ZStack(alignment: place(around)) {
+            Path { path in
+                path.addRect(CGRect(x: -10_000, y: -10_000, width: 20_000, height: 20_000))
+                if let around {
+                    path.addRoundedRect(in: around, cornerSize: CGSize(width: Self.corner, height: Self.corner))
+                }
+            }
+            .fill(Color.black.opacity(0.6), style: FillStyle(eoFill: true))
+            // Nothing under the tour takes a touch while it shows
+            .contentShape(Rectangle())
+            .onTapGesture {}
+            .accessibilityHidden(true)
+            if let around {
+                RoundedRectangle(cornerRadius: Self.corner)
+                    .stroke(Color.accentColor, lineWidth: 2)
+                    .frame(width: around.width, height: around.height)
+                    .position(x: around.midX, y: around.midY)
+                    .accessibilityHidden(true)
+            }
+            card
+                .padding()
+                .frame(maxWidth: 560)
+        }
+        .task(id: step) {
+            AccessibilityNotification.Announcement(
+                String(localized: .tourAnnouncement(String(localized: step.title), String(localized: step.body)))
+            ).post()
+        }
+    }
+
+    private var card: some View {
+        ViewThatFits(in: .vertical) {
+            content
+            ScrollView { content }
+        }
+        .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 16))
+        .shadow(radius: 6)
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel(Text(.tourName))
+        .accessibilityAddTraits(.isModal)
+    }
+
+    private var content: some View {
+        let last = step == TourStep.allCases.last
+        return VStack(alignment: .leading, spacing: 8) {
+            Text(step.title)
+                .font(.headline)
+                .accessibilityAddTraits(.isHeader)
+            Text(step.body)
+            Text(.tourProgress(step.rawValue + 1, TourStep.allCases.count))
+                .font(.footnote)
+                .foregroundStyle(.secondary)
+            ViewThatFits(in: .horizontal) {
+                HStack { buttons(last: last) }
+                VStack(alignment: .trailing) { buttons(last: last) }
+            }
+            .frame(maxWidth: .infinity, alignment: .trailing)
+        }
+        .padding(20)
+    }
+
+    @ViewBuilder private func buttons(last: Bool) -> some View {
+        if !last {
+            Button(action: onClose) { Text(.tourSkip) }
+                .keyboardShortcut(.cancelAction)
+        }
+        if let previous = TourStep(rawValue: step.rawValue - 1) {
+            Button {
+                onStep(previous)
+            } label: {
+                Text(.tourBack)
+            }
+        }
+        Button {
+            if let next = TourStep(rawValue: step.rawValue + 1) { onStep(next) } else { onClose() }
+        } label: {
+            Text(last ? LocalizedStringResource.tourFinish : .tourNext)
+        }
+        .buttonStyle(.borderedProminent)
+        .keyboardShortcut(.defaultAction)
+    }
+
+    /// Where the card goes: the other half of the screen from the spotlight, or the middle without one
+    private func place(_ around: CGRect?) -> Alignment {
+        guard let around else { return .center }
+        return around.midY > height / 2 ? .top : .bottom
+    }
+}

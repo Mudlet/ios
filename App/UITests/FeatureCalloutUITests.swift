@@ -1,6 +1,6 @@
 import XCTest
 
-/// A feature callout over the notices gallery's stand-in for the game's name (`-noticesGallery YES`): shown once its
+/// A feature callout over the notices gallery's stand-in for the game's name (`-noticesGallery callout`): shown once its
 /// control settles, screenshot and audited, and never again once Got it is tapped.
 final class FeatureCalloutUITests: XCTestCase {
     override func setUpWithError() throws {
@@ -63,7 +63,7 @@ final class FeatureCalloutUITests: XCTestCase {
     @MainActor
     private func launch(_ arguments: [String] = []) -> XCUIApplication {
         let app = XCUIApplication()
-        app.launchArguments += ["-noticesGallery", "YES"] + arguments
+        app.launchArguments += ["-noticesGallery", "callout"] + arguments
         app.launch()
         return app
     }

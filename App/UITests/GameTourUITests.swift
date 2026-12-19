@@ -1,0 +1,94 @@
+import XCTest
+
+/// The game screen's tour over the notices gallery's stand-ins for the game screen (`-noticesGallery tour`): each step
+/// in turn, screenshot and audited, and never again once seen.
+final class GameTourUITests: XCTestCase {
+    override func setUpWithError() throws {
+        continueAfterFailure = false
+    }
+
+    private let titles = [
+        "Welcome to Mudlet!", "The game window", "The input line", "Automate your game", "Make Mudlet yours",
+        "That's it - have fun!",
+    ]
+
+    @MainActor
+    func testEachStepInTurnAndOnceOnly() throws {
+        let app = launch(["-resetForUITests", "YES"])
+        for (index, title) in titles.enumerated() {
+            XCTAssertTrue(app.staticTexts[title].waitForExistence(timeout: 30), title)
+            try check(app, named: "tour-\(index + 1)")
+            app.buttons[index == titles.count - 1 ? "Finish" : "Next"].tap()
+        }
+        XCTAssertTrue(app.staticTexts[titles[titles.count - 1]].waitForNonExistence(timeout: 10))
+
+        app.terminate()
+        let again = launch()
+        XCTAssertTrue(again.staticTexts["look"].waitForExistence(timeout: 30))
+        XCTAssertFalse(again.staticTexts[titles[0]].waitForExistence(timeout: 5))
+    }
+
+    @MainActor
+    func testBackAndSkip() throws {
+        let app = launch(["-resetForUITests", "YES"])
+        XCTAssertTrue(app.staticTexts[titles[0]].waitForExistence(timeout: 30))
+        XCTAssertFalse(app.buttons["Back"].exists)
+        app.buttons["Next"].tap()
+        XCTAssertTrue(app.staticTexts[titles[1]].waitForExistence(timeout: 10))
+        app.buttons["Back"].tap()
+        XCTAssertTrue(app.staticTexts[titles[0]].waitForExistence(timeout: 10))
+        app.buttons["Skip tour"].tap()
+        XCTAssertTrue(app.staticTexts[titles[0]].waitForNonExistence(timeout: 10))
+    }
+
+    @MainActor
+    func testAStepAtTheLargestTextSize() throws {
+        let app = launch([
+            "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL", "-resetForUITests",
+            "YES",
+        ])
+        XCTAssertTrue(app.buttons["Next"].waitForExistence(timeout: 30))
+        app.buttons["Next"].tap()
+        XCTAssertTrue(app.staticTexts[titles[1]].waitForExistence(timeout: 10))
+        try check(app, named: "tour-largest-text")
+    }
+
+    @MainActor
+    func testAStepInDoubleLengthStringsAndRightToLeft() throws {
+        let app = launch([
+            "-NSDoubleLocalizedStrings", "YES", "-AppleTextDirection", "YES", "-NSForceRightToLeftWritingDirection",
+            "YES", "-resetForUITests", "YES",
+        ])
+        let next = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Next")).firstMatch
+        XCTAssertTrue(next.waitForExistence(timeout: 30))
+        next.tap()
+        sleep(1)
+        try check(app, named: "tour-double-length-right-to-left")
+    }
+
+    @MainActor
+    private func launch(_ arguments: [String] = []) -> XCUIApplication {
+        let app = XCUIApplication()
+        app.launchArguments += ["-noticesGallery", "tour"] + arguments
+        app.launch()
+        return app
+    }
+
+    @MainActor
+    private func check(_ app: XCUIApplication, named name: String) throws {
+        let screenshot = XCTAttachment(screenshot: app.screenshot())
+        screenshot.name = name
+        screenshot.lifetime = .keepAlways
+        add(screenshot)
+        // The card alone: the gallery's stand-ins under it are no screen of the app's, and VoiceOver skips them
+        let card = app.otherElements["Mudlet interface tour"].frame
+        try app.performAccessibilityAudit { issue in
+            let onCard = issue.element.map { card.contains(CGPoint(x: $0.frame.midX, y: $0.frame.midY)) }
+            let ignored = onCard != true
+            print(
+                "audit: \(ignored ? "ignored" : "FOUND") \(issue.compactDescription) on",
+                issue.element.map { "\($0.elementType.rawValue) '\($0.label)' \($0.frame)" } ?? "no element")
+            return ignored
+        }
+    }
+}
