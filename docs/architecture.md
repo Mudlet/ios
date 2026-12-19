@@ -197,11 +197,12 @@ thread.
   waiting, whose script gets an empty path once the newer's returns, as its wait is the loop the newer runs in; an
   answer for an id no longer waiting is ignored; `stop()` ends the wait with an empty path. A pick a script asks for
   during a call the app's thread waits in (an alias that `send()` runs) holds that call until answered, so while it
-  waits the bridge hands the app's thread `awaitFilePick` requests, at which `LiveEngineControl` delivers the events
-  queued for the main actor itself, the `filePick` among them, and runs the main run loop once: the picker shows and
-  answers as from a modal dialog. It runs from inside whatever main-actor code made the call, so the main queue may
-  be the one waiting: the picker's answer must come from its own callback, not a `Task` or a block on the main queue,
-  which would wait for the call.
+  waits the bridge hands the app's thread `awaitFilePick` requests, at which `LiveEngineControl` delivers the queued
+  `filePick` itself, and runs the main run loop once: the picker shows and answers as from a modal dialog. It runs
+  from inside whatever main-actor code made the call, so the main queue may be the one waiting: the picker's answer
+  must come from its own callback, not a `Task` or a block on the main queue, which would wait for the call. The
+  other events queued stay queued, in order, until the call returns: that code may be the handling of one of them (a
+  `profileOpened` whose frontend is not yet kept), and those after it would find no frontend or run out of order.
 - **Stopping from inside a call.** The app may call `stop()` from inside a bridge call of its own: from the run loop
   `awaitFilePick` runs, or from a map file's `cancelAsked`. The engine's thread may then be waiting in that call, and
   the call still reads the engine as it unwinds, so `stop()` only marks the stop, and the outermost call or answer

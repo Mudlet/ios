@@ -73,6 +73,10 @@ func runLiveEngineSmoke(host hostName: String, port: Int, configDir: String, rep
     // What the app draws the main window on, which the profile starts with
     control.setStartMainWindowSize(width: 1000, height: 700)
     control.setStartMainWindowDevice(MainWindowDevice(coarsePointer: true, hover: false, devicePixelRatio: 3, pixelScale: 2))
+    // A file dialog a script asks for while the host is still taking the profile's opening, before it has given its
+    // frontend: the game's lines that arrive while the player chooses still reach that frontend, after it is given
+    answering.pickAnswer = (path: "/picked/on-open", delay: 3)
+    answering.luaOnOpen = "pickedOnOpen = invokeFileDialog(true, 'On open')"
     do {
         try control.openProfile("Smoke", passwords: ProfilePasswords(), connect: true, alongside: false)
         check(true, "openProfile")
@@ -80,6 +84,7 @@ func runLiveEngineSmoke(host hostName: String, port: Int, configDir: String, rep
         check(false, "openProfile: \(error)")
     }
     check(wait(seconds: 30) { host.frontends["Smoke"] != nil }, "profileOpened reached the host on the main actor")
+    answering.pickAnswer = nil
 
     func lines() -> [(text: String, runs: [ColorRun])] {
         (host.frontends["Smoke"]?.events ?? []).compactMap {
@@ -95,6 +100,9 @@ func runLiveEngineSmoke(host hostName: String, port: Int, configDir: String, rep
         check(runs.first.map { $0.start == 0 && $0.length == 8 && $0.fg != -1 && $0.attributes.contains(.bold) } ?? false,
               "\"Red bold\" is one bold run of a colour")
     }
+    host.sessions["Smoke"]?.runLua("send('echo on open ' .. pickedOnOpen)")
+    check(wait(seconds: 30) { lines().contains { $0.text == "You said: on open /picked/on-open" } },
+          "the script that asked as the profile opened got the path")
 
     host.sessions["Smoke"]?.send("echo smoke")
     check(wait(seconds: 30) { lines().contains { $0.text == "You said: smoke" } }, "the game answered the command")
@@ -358,21 +366,22 @@ func runLiveEngineSmoke(host hostName: String, port: Int, configDir: String, rep
     // loop runs meanwhile, telling the host and running the timer that answers later than a host request waits
     let lateAnswer = LiveEngineControl.hostRequestTimeout + 1
     answering.pickAnswer = (path: "/picked/file.txt", delay: lateAnswer)
+    let picksBefore = picks().count
     let askedAt = Date()
     session?.runLua("send('echo picked ' .. invokeFileDialog(true, 'Pick a file'))")
     let took = Date().timeIntervalSince(askedAt)
     answering.pickAnswer = nil
-    check(picks().first.map { !$0.folder && $0.title == "Pick a file" && !$0.location.isEmpty } ?? false,
+    check(picks().count == picksBefore + 1 && picks().last.map { !$0.folder && $0.title == "Pick a file" && !$0.location.isEmpty } ?? false,
           "invokeFileDialog() asked the host for a file: \(picks())")
     check(wait(seconds: 30) { lines().contains { $0.text == "You said: picked /picked/file.txt" } } && took >= lateAnswer,
           "the script got the path the app answered \(Int(took)) s later")
     // Two from timers, while the app waits in no call: the newer replaces the older, whose script gets none
     session?.runLua("tempTimer(0, function() send('echo first [' .. invokeFileDialog(true, 'First') .. ']') end)")
-    check(wait(seconds: 30) { picks().count == 2 }, "a pick from a timer reached the host")
+    check(wait(seconds: 30) { picks().count == picksBefore + 2 }, "a pick from a timer reached the host")
     session?.runLua("tempTimer(0, function() send('echo second [' .. invokeFileDialog(false, 'Second') .. ']') end)")
-    if check(wait(seconds: 30) { picks().count == 3 }, "a second pick reached the host while the first waited") {
-        control.answerFilePick(id: picks()[1].id, path: "/stale")
-        control.answerFilePick(id: picks()[2].id, path: "/second")
+    if check(wait(seconds: 30) { picks().count == picksBefore + 3 }, "a second pick reached the host while the first waited") {
+        control.answerFilePick(id: picks()[picksBefore + 1].id, path: "/stale")
+        control.answerFilePick(id: picks()[picksBefore + 2].id, path: "/second")
         check(wait(seconds: 30) { lines().contains { $0.text == "You said: second [/second]" } }, "the newer got its answer")
         check(wait(seconds: 30) { lines().contains { $0.text == "You said: first []" } },
               "the older got none, not the stale answer")
@@ -463,7 +472,7 @@ func runLiveEngineSmoke(host hostName: String, port: Int, configDir: String, rep
     check(wait(seconds: 30) { host.events.filter { if case .opened("Smoke", _, _) = $0 { true } else { false } }.count == 2 },
           "the profile opened again")
     host.sessions["Smoke"]?.runLua("tempTimer(0, function() invokeFileDialog(true, 'Never answered') end)")
-    check(wait(seconds: 30) { picks().count == 4 }, "a pick waits as the engine stops")
+    check(wait(seconds: 30) { picks().count == picksBefore + 4 }, "a pick waits as the engine stops")
     _ = try? host.sessions["Smoke"]?.loadMapFile(configDir + "/smoke-map.json") {
         control.stop()
         return true
@@ -539,6 +548,8 @@ private final class ReenteringHost: IEngineHost {
     weak var control: LiveEngineControl?
     /// While set, what each file pick is answered with, and after how long, by a timer of the main run loop
     var pickAnswer: (path: String, delay: TimeInterval)?
+    /// Lua that profileOpened runs, once, through the session it is given, before it returns the frontend
+    var luaOnOpen: String?
     /// What profiles() counted from inside each clipboard answer
     private(set) var profilesWhileAnswering: [Int] = []
 
@@ -547,7 +558,12 @@ private final class ReenteringHost: IEngineHost {
     }
 
     func profileOpened(_ name: String, session: any IEngine, state: ProfileState, passwordGiven: Bool) -> any IFrontend {
-        recording.profileOpened(name, session: session, state: state, passwordGiven: passwordGiven)
+        let frontend = recording.profileOpened(name, session: session, state: state, passwordGiven: passwordGiven)
+        if let lua = luaOnOpen {
+            luaOnOpen = nil
+            session.runLua(lua)
+        }
+        return frontend
     }
 
     func profileState(_ name: String, state: ProfileState) { recording.profileState(name, state: state) }

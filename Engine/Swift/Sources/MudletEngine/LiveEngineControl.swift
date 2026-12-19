@@ -11,8 +11,8 @@ internal import MudletBridge
 /// that need an answer (clipboard, web pages, speech) reach the IEngineHost on the main actor while the script waits,
 /// which they may answer with calls into the engine. A script's file pick is a request answered later with
 /// answerFilePick(id:path:): one asked during a call of the main actor's, which waits for it, runs the main run loop
-/// meanwhile, telling the host of it and of the events before it there, so answer it from the picker's own callback,
-/// not from a Task that waits for the main actor.
+/// meanwhile, telling the host of it there ahead of the events before it, which wait for the call to return, so answer
+/// it from the picker's own callback, not from a Task that waits for the main actor.
 ///
 /// One per process, as Qt allows one application: `stop()` it before making another. One started while another runs, as
 /// when a stop asked inside a call to the engine waits for that call to return, starts once that one has stopped
@@ -234,8 +234,10 @@ public final class LiveEngineControl: IEngineControl {
             host.setClipboardText(request.text)
             return .init()
         case .awaitFilePick:
-            // The main queue may be the one waiting, in a block of its own, so the events are taken here, not from it
-            inbox.deliver()
+            // The main queue may be the one waiting, in a block of its own, so the pick is taken here, not from it. Only
+            // the picks: this runs inside the main actor's handling of an event (a profileOpened before its frontend is
+            // kept), where the events after it would come out of order or find no frontend.
+            inbox.deliverFilePicks()
             if !RunLoop.main.run(mode: .default, before: Date(timeIntervalSinceNow: 0.05)) {
                 // A run loop with nothing to run returns at once
                 Thread.sleep(forTimeInterval: 0.05)
@@ -302,6 +304,28 @@ private final class Inbox: @unchecked Sendable {
     func deliver() {
         while let event = next() {
             control?.handle(event)
+        }
+    }
+
+    /// Hands the file picks waiting to the control, leaving the other events waiting in order
+    @MainActor
+    func deliverFilePicks() {
+        while let event = nextFilePick() {
+            control?.handle(event)
+        }
+    }
+
+    private func nextFilePick() -> BridgedEvent? {
+        lock.withLock {
+            guard let at = waiting[head...].firstIndex(where: { if case .filePick = $0.kind { true } else { false } }) else {
+                return nil
+            }
+            let event = waiting.remove(at: at)
+            if head == waiting.count {
+                waiting.removeAll(keepingCapacity: true)
+                head = 0
+            }
+            return event
         }
     }
 
