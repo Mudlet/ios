@@ -116,4 +116,8 @@ public struct MudletColourScheme: Sendable, Hashable {
         surfaceContainerLowest: 0x120D07,
         surfaceDim: 0x17130B
     )
+
+    /// The tint with iOS's Increase Contrast on: a tone of primary's hue darker in light and lighter in dark, which
+    /// keeps WCAG AAA's 7:1 where primary keeps AA's 4.5:1.
+    public var increasedContrastPrimary: Int { onPrimaryContainer }
 }

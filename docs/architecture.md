@@ -409,8 +409,9 @@ the settings parts of its `ProfileSession` (Android's `docs/architecture.md`, "S
 `Packages/MudletCore/Sources/MudletCore/Appearance` is what the app's look needs that SwiftUI does not decide:
 
 - `MudletColourScheme` is Mudlet's sandstone, light and dark, by Material 3 role, as Android's `ui/theme/Color.kt`.
-  The app follows the system's light or dark, as Android does, and its tint is the scheme's `primary`. Its tests
-  check WCAG AA for each colour drawn on another, the tint on iOS's own backgrounds included.
+  The app follows the system's light or dark, as Android does, and its tint is the scheme's `primary`, or
+  `increasedContrastPrimary` with iOS's Increase Contrast. Its tests check WCAG AA for each colour drawn on another,
+  the tint on iOS's own backgrounds included, and AAA for the increased contrast tint.
 - `ColourPreview` is what the colour dialog previews a colour setting against: the text on its background, or a
   background under its text, as Android's `seenWith`.
 - `AppLanguages` names the languages the app ships, each in itself, in the order of those names, as Android's

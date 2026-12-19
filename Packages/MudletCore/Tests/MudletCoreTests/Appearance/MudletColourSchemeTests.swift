@@ -59,6 +59,15 @@ import Testing
         }
     }
 
+    @Test func theIncreasedContrastTintReachesAAAOnTheSystemsBackgrounds() {
+        for background in [0xFFFFFF, 0xF2F2F7] {
+            #expect(MapBehindText.contrast(MudletColourScheme.light.increasedContrastPrimary, background) >= 7)
+        }
+        for background in [0x000000, 0x1C1C1E, 0x2C2C2E] {
+            #expect(MapBehindText.contrast(MudletColourScheme.dark.increasedContrastPrimary, background) >= 7)
+        }
+    }
+
     // Android's, so the app is the same colour on both
     @Test func theSeedsTonesAreAndroids() {
         #expect(MudletColourScheme.light.primary == 0x7C580D)
