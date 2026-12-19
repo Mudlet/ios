@@ -1088,10 +1088,10 @@ for the app to take:
 
 - Inactive (the app switcher, a call over the app): `setAppState(active: false, minimized: false)`, as desktop's
   window behind another; the games' lines still count as seen.
-- Background: `setAppState(active: false, minimized: true)`, which Mudlet's "Notify on new data" goes by, and with a
-  game open a save under background time, which is kept while a game is connected or the save runs
-  (`IEngineControl.save` only starts it; the engine's status `save` says it ended, which the app passes to
-  `saveFinished`), asked for again when a game connects while away, and given back once neither is.
+- Background: `setAppState(active: false, minimized: true)`, which Mudlet's "Notify on new data" goes by, and a save
+  under background time, which is kept while a game is connected or the save runs (`IEngineControl.save` only starts
+  it; the engine's status `save` says it ended, with no game open too, which the app passes to `saveFinished`), asked
+  for again when a game connects while away, and given back once neither is.
 - The time running out: a save, a warning (`warnOfSuspension`) once a leaving naming the games that may lose their
   connection, and the time given back. Back to active: `setAppState(active: true, minimized: false)`, and the time
   given back.

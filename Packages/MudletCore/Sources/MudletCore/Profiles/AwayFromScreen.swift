@@ -31,10 +31,9 @@ public final class AwayFromScreen {
 
     public init() {}
 
-    /// The scene moved to `phase`, with `open` the games open now and `connected` those of them connected. Inactive is
-    /// the app switcher or a call over it: still on screen, so the games count as seen there, as desktop Mudlet's window
-    /// behind another.
-    public func phaseChanged(to new: Phase, open: [String], connected: [String]) -> [Step] {
+    /// The scene moved to `phase`, with `connected` the games connected now. Inactive is the app switcher or a call
+    /// over it: still on screen, so the games count as seen there, as desktop Mudlet's window behind another.
+    public func phaseChanged(to new: Phase, connected: [String]) -> [Step] {
         guard new != phase else { return [] }
         phase = new
         switch new {
@@ -47,11 +46,6 @@ public final class AwayFromScreen {
         case .background:
             // The time covers the save too, which iOS could otherwise cut off a few seconds in
             var steps: [Step] = [.appState(active: false, minimized: true)]
-            // The engine saves nothing with no game open, and says nothing of it: no `saveFinished` would come
-            guard !open.isEmpty else {
-                saving = false
-                return steps + giveBack()
-            }
             if !hasTime {
                 hasTime = true
                 steps.append(.askForTime)
