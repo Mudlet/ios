@@ -15,6 +15,15 @@ struct SelectedLinesTests {
         #expect(picked.text == "two\nfour")
     }
 
+    @Test func thePromptNotEndedIsTheLineAfterTheLastAdded() {
+        let all = lines([(4, "one"), (5, "two")])
+        let tail = ConsoleLine(id: -1, text: "HP 10>", runs: [], isPrompt: true, lineId: 0)
+        let shown = SelectedLines.shown(all, tail: tail, linesAdded: 7)
+        #expect(shown.map(\.id) == [4, 5, 7])
+        #expect(SelectedLines(shown, LineSelection(5, 7)).text == "two\nHP 10>")
+        #expect(SelectedLines.shown(all, tail: nil, linesAdded: 7).map(\.id) == [4, 5])
+    }
+
     @Test func tooMuchTextIsNotCopied() {
         let long = String(repeating: "x", count: LineSelection.mostCopiedChars)
         let all = lines([(0, long), (1, "y")])

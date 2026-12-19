@@ -4,7 +4,7 @@ import UIKit
 
 /// The game's lines, whole lines picked as Android's selection of the main console's lines picks them
 /// (`ui/game/ConsoleSelection.kt`), then copied, shared or put on the command line. A sheet of its own over
-/// `GameSession.lines`, so it holds whatever draws the console.
+/// `GameSession.lines` and its prompt not ended yet, so it holds whatever draws the console.
 ///
 /// A tap on a line selects it, and once some are selected, takes the selection from the line it began on to that one,
 /// as Android's handles and TalkBack's "Select to here" do. A line's context menu and VoiceOver's actions on it have
@@ -20,15 +20,16 @@ struct SelectLinesSheet: View {
     @State private var tooLong = false
 
     var body: some View {
-        let picked = SelectedLines(game.lines, selection)
+        let rows = shown
+        let picked = SelectedLines(rows, selection)
         NavigationStack {
             ScrollViewReader { proxy in
-                List(game.lines) { line in
+                List(rows) { line in
                     row(line, selected: selection?.contains(Int64(line.id)) == true)
                 }
                 .listStyle(.plain)
                 .onAppear {
-                    if let last = game.lines.last { proxy.scrollTo(last.id, anchor: .bottom) }
+                    if let last = rows.last { proxy.scrollTo(last.id, anchor: .bottom) }
                 }
             }
             .navigationTitle(selection == nil ? Text(.selectLinesTitle) : Text(.selectLinesCount(picked.lines.count)))
@@ -59,7 +60,7 @@ struct SelectLinesSheet: View {
         }
         .onChange(of: selection) { _, now in
             guard now != nil else { return }
-            announce(.selectLinesCount(SelectedLines(game.lines, now).lines.count))
+            announce(.selectLinesCount(SelectedLines(shown, now).lines.count))
         }
         // Lines a script deleted or a clear took leave nothing to select, which ends it, as on Android
         .onChange(of: picked.lines.isEmpty) { _, empty in
@@ -73,6 +74,10 @@ struct SelectLinesSheet: View {
             }
         }
         .accessibilityIdentifier("selectLines")
+    }
+
+    private var shown: [ConsoleLine] {
+        SelectedLines.shown(game.lines, tail: game.tailLine, linesAdded: game.linesAdded)
     }
 
     private func row(_ line: ConsoleLine, selected: Bool) -> some View {
@@ -189,7 +194,7 @@ struct SelectLinesSheet: View {
 
     private func handOver(_ to: (String) -> Void) {
         guard selection != nil else { return }
-        guard let text = SelectedLines(game.lines, selection).text else {
+        guard let text = SelectedLines(shown, selection).text else {
             tooLong = true
             return
         }
@@ -207,6 +212,15 @@ struct SelectedLines {
     let lines: [ConsoleLine]
     private let firstLine: Int64
     private let count: Int
+
+    /// The game's lines, then its prompt not ended yet, numbered as the line it becomes once ended, as Android's
+    /// tail is, so a selection of it stays on that line
+    static func shown(_ lines: [ConsoleLine], tail: ConsoleLine?, linesAdded: Int) -> [ConsoleLine] {
+        guard let tail else { return lines }
+        return lines + [
+            ConsoleLine(id: linesAdded, text: tail.text, runs: tail.runs, isPrompt: tail.isPrompt, lineId: 0)
+        ]
+    }
 
     init(_ all: [ConsoleLine], _ selection: LineSelection?) {
         let first = all.first?.id ?? 0
