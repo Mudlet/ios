@@ -1,3 +1,8 @@
+#if canImport(Darwin)
+    import Darwin
+#elseif canImport(Glibc)
+    import Glibc
+#endif
 import Foundation
 
 /// Copying the file a script asked for into the game's folder, never over a file already there.
@@ -34,8 +39,10 @@ public enum ScriptFiles {
     public static func inside(_ dir: URL, _ root: URL) -> Bool {
         var isDirectory: ObjCBool = false
         guard FileManager.default.fileExists(atPath: dir.path, isDirectory: &isDirectory), isDirectory.boolValue else { return false }
-        let dirParts = canonical(dir).pathComponents
-        let rootParts = canonical(root).pathComponents
+        // Refused where either cannot be resolved: a path's text alone could pass where its links do not
+        guard let dirParts = canonical(dir)?.pathComponents, let rootParts = canonical(root)?.pathComponents else {
+            return false
+        }
         return dirParts.starts(with: rootParts)
     }
 
@@ -59,8 +66,13 @@ public enum ScriptFiles {
         return file
     }
 
-    // java.io.File's canonicalFile: absolute, its links followed and "." and ".." gone
-    private static func canonical(_ url: URL) -> URL { url.standardizedFileURL.resolvingSymlinksInPath().standardizedFileURL }
+    // java.io.File's canonicalFile, which is realpath: each link followed before the ".." after it, where Darwin's
+    // standardizedFileURL takes ".." off the text first, so that root/link/.. would be root wherever link goes
+    private static func canonical(_ url: URL) -> URL? {
+        guard let resolved = realpath(url.path, nil) else { return nil }
+        defer { free(resolved) }
+        return URL(fileURLWithPath: String(cString: resolved))
+    }
 
     // Kotlin's trim(): Char.isWhitespace at either end
     private static func kotlinTrim(_ s: String) -> String {
