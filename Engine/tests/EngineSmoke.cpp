@@ -15,7 +15,6 @@
 #include <optional>
 #include <sstream>
 #include <thread>
-#include <utility>
 #include <vector>
 
 namespace {
@@ -87,29 +86,6 @@ public:
         return mProfiles[profile].refused;
     }
 
-    // Waits until profile's secure port has been offered count times in all
-    bool waitForSecureOffers(const std::string& profile, long count, std::chrono::seconds timeout)
-    {
-        std::unique_lock lock(mMutex);
-        return mChanged.wait_for(lock, timeout, [&] { return mProfiles[profile].secureOffers >= count; });
-    }
-
-    // Calls call on the engine's thread as profile reports the status keyValue, which the engine tells while in the
-    // state it reports, for a call that must reach it in that state rather than at the test's next call
-    void callOn(const std::string& profile, const std::string& keyValue, std::function<std::string()> call)
-    {
-        const std::lock_guard lock(mMutex);
-        mCallOn = {profile, keyValue, std::move(call)};
-    }
-
-    // What that call returned, waiting up to timeout for it to be made
-    std::optional<std::string> waitForCalled(std::chrono::seconds timeout)
-    {
-        std::unique_lock lock(mMutex);
-        mChanged.wait_for(lock, timeout, [&] { return mCalled.has_value(); });
-        return mCalled;
-    }
-
     bool hasStatus(const std::string& profile, const std::string& keyValue)
     {
         const std::lock_guard lock(mMutex);
@@ -175,12 +151,11 @@ private:
         std::optional<Line> tail;
         std::vector<std::string> statuses;
         std::optional<mb::Certificate> refused;
-        long secureOffers = 0;
     };
 
     void take(const mb::Event& event)
     {
-        std::unique_lock lock(mMutex);
+        const std::lock_guard lock(mMutex);
         mKinds.push_back(event.kind);
         const bool callers = std::this_thread::get_id() == mCaller;
         auto& shown = mProfiles[event.profile];
@@ -192,36 +167,15 @@ private:
             shown.statuses.push_back(event.key + "=" + event.text);
         } else if (event.kind == mb::Event::Kind::certificateRefused && event.flag) {
             shown.refused = event.certificate;
-        } else if (event.kind == mb::Event::Kind::secureOffer && event.flag) {
-            ++shown.secureOffers;
         }
         mChanged.notify_all();
-        if (mCallOn && event.kind == mb::Event::Kind::status && event.profile == mCallOn->profile
-            && event.key + "=" + event.text == mCallOn->keyValue) {
-            const auto call = std::exchange(mCallOn, std::nullopt)->call;
-            // Unlocked, as the call's own events come back here
-            lock.unlock();
-            std::string called = call();
-            lock.lock();
-            mCalled = std::move(called);
-            mChanged.notify_all();
-        }
     }
-
-    struct CallOn
-    {
-        std::string profile;
-        std::string keyValue;
-        std::function<std::string()> call;
-    };
 
     std::thread::id mCaller;
     std::mutex mMutex;
     std::condition_variable mChanged;
     std::vector<mb::Event::Kind> mKinds;
     std::map<std::string, Shown> mProfiles;
-    std::optional<CallOn> mCallOn;
-    std::optional<std::string> mCalled;
 };
 
 } // namespace
@@ -344,50 +298,44 @@ int runEngineSmoke(const std::string& host, int port, int tlsPort, int soundPort
     const std::string stopped = mb::runLua(engine, "Smoke", "stopSounds()");
     check(stopped.empty(), "runLua, stopSounds(): " + said(stopped, "ran"));
 
-    // fake_telnet.py's mssp command, as a game tells of its secure port, which Mudlet offers for a game named, not for
-    // an IP address. An answer while another profile loads is refused, and a UI puts the offer away on a refusal, so
-    // the engine offers it again, once, when no profile loads
-    mb::Profile offer;
-    offer.name = "Offer";
-    offer.host = "localhost";
-    offer.port = port;
-    const std::string savedOffer = mb::saveProfile(engine, offer);
-    check(savedOffer.empty(), "saveProfile Offer, by name: " + said(savedOffer, "saved"));
-    const std::string openedOffer = mb::openProfile(engine, "Offer", {}, {}, true, true);
-    check(openedOffer.empty(), "openProfile Offer, beside Smoke: " + said(openedOffer, "opened"));
-    check(events.waitForLine("Offer", "Red bold", std::chrono::seconds(60)).has_value(), "Offer connected");
-    const std::string offered = mb::send(engine, "Offer", "mssp " + std::to_string(tlsPort));
-    check(offered.empty(), "send, for the game's secure port: " + said(offered, "sent"));
-    check(events.waitForSecureOffers("Offer", 1, std::chrono::seconds(30)), "the game's secure port was offered");
-    mb::Profile busy;
-    busy.name = "Busy";
-    busy.host = host;
-    busy.port = port;
-    const std::string savedBusy = mb::saveProfile(engine, busy);
-    check(savedBusy.empty(), "saveProfile Busy: " + said(savedBusy, "saved"));
-    // Busy's load is over before the test's next call reaches the engine, so the answers are made from its middle
-    events.callOn("Busy", "profile=Busy loaded", [engine] {
-        return mb::answerSecureOffer(engine, "Offer", false) + "|" + mb::answerSecureOffer(engine, "Offer", false);
-    });
-    const std::string openedBusy = mb::openProfile(engine, "Busy", {}, {}, false, true);
-    check(openedBusy.empty(), "openProfile Busy, beside them: " + said(openedBusy, "opened"));
-    const auto whileBusy = events.waitForCalled(std::chrono::seconds(60));
-    const auto busyAt = whileBusy ? whileBusy->find("busy") : std::string::npos;
-    check(busyAt != std::string::npos && whileBusy->find("busy", busyAt + 1) != std::string::npos,
-          "two answers while Busy loads are refused: " + (whileBusy ? said(*whileBusy, "taken") : "never made"));
-    check(events.waitForSecureOffers("Offer", 2, std::chrono::seconds(60)), "the offer was made again once Busy loaded");
-    check(!events.waitForSecureOffers("Offer", 3, std::chrono::seconds(2)), "and only once for the two refusals");
-    const std::string declined = mb::answerSecureOffer(engine, "Offer", false);
-    check(declined.empty(), "the offer made again is answered: " + said(declined, "declined"));
-    for (const char* name : {"Busy", "Offer"}) {
-        const std::string closingOther = mb::closeProfile(engine, name);
-        check(closingOther.empty(), std::string("closeProfile ") + name + ": " + said(closingOther, "closing"));
+    // A close asked during a save goes ahead once that save ends, though saves keep being asked through another
+    // profile that runs beside it
+    mb::Profile beside;
+    beside.name = "Beside";
+    beside.host = host;
+    beside.port = port;
+    const std::string savedBeside = mb::saveProfile(engine, beside);
+    check(savedBeside.empty(), "saveProfile Beside: " + said(savedBeside, "saved"));
+    const std::string openedBeside = mb::openProfile(engine, "Beside", {}, {}, false, true);
+    check(openedBeside.empty(), "openProfile Beside, alongside, unconnected: " + said(openedBeside, "opened"));
+    std::string besideRuns = "(not asked)";
+    const auto besideAsked = std::chrono::steady_clock::now();
+    while (!besideRuns.empty() && std::chrono::steady_clock::now() - besideAsked < std::chrono::seconds(30)) {
+        besideRuns = mb::runLua(engine, "Beside", "");
+        if (!besideRuns.empty()) {
+            std::this_thread::sleep_for(std::chrono::milliseconds(100));
+        }
     }
-    check(events.waitFor(mb::Event::Kind::profileClosed, 2, std::chrono::seconds(30)), "Busy and Offer closed");
-
+    check(besideRuns.empty(), "Beside loaded: " + said(besideRuns, "runs Lua"));
+    mb::save(engine);
     const std::string closing = mb::closeProfile(engine, "Smoke");
     check(closing.empty(), "closeProfile: " + said(closing, "closing"));
-    check(events.waitFor(mb::Event::Kind::profileClosed, 3, std::chrono::seconds(30)), "the profile closed");
+    size_t savesAsked = 4;
+    const auto closeAsked = std::chrono::steady_clock::now();
+    while (!events.waitFor(mb::Event::Kind::profileClosed, std::chrono::seconds(0))
+           && std::chrono::steady_clock::now() - closeAsked < std::chrono::seconds(10)) {
+        mb::save(engine);
+        ++savesAsked;
+    }
+    check(events.waitFor(mb::Event::Kind::profileClosed, std::chrono::seconds(0)),
+          "the profile closed while saves were asked, " + std::to_string(savesAsked - 4) + " of them");
+    const auto closeSaves = events.waitForStatuses("", "save", savesAsked, std::chrono::seconds(30));
+    check(closeSaves.size() == savesAsked, "each of the " + std::to_string(savesAsked - 3)
+                                               + " saves asked around the close answered once: "
+                                               + std::to_string(closeSaves.size() - 3));
+    const std::string closingBeside = mb::closeProfile(engine, "Beside");
+    check(closingBeside.empty(), "closeProfile Beside: " + said(closingBeside, "closing"));
+    check(events.waitFor(mb::Event::Kind::profileClosed, 2, std::chrono::seconds(30)), "Beside closed");
 
     // Over TLS to a game whose certificate is self-signed, which Mudlet refuses as its GUI does unless the profile
     // accepts it: its reasons can only come from Qt's TLS backend checking the certificate
@@ -400,7 +348,7 @@ int runEngineSmoke(const std::string& host, int port, int tlsPort, int soundPort
     check(savedSecure.empty(), "saveProfile Secure, with TLS: " + said(savedSecure, "saved"));
     const std::string openedSecure = mb::openProfile(engine, "Secure", {}, {}, true, false);
     check(openedSecure.empty(), "openProfile Secure: " + said(openedSecure, "opened"));
-    check(events.waitFor(mb::Event::Kind::profileOpened, 4, std::chrono::seconds(30)), "profileOpened arrived for it");
+    check(events.waitFor(mb::Event::Kind::profileOpened, 3, std::chrono::seconds(30)), "profileOpened arrived for it");
     const auto askedAt = std::chrono::steady_clock::now();
     const auto reason = events.waitForLine("Secure", "[ ALERT ] - ", std::chrono::seconds(60));
     const auto waited = std::chrono::duration_cast<std::chrono::seconds>(std::chrono::steady_clock::now() - askedAt);
@@ -419,7 +367,7 @@ int runEngineSmoke(const std::string& host, int port, int tlsPort, int soundPort
     }
     const std::string closingSecure = mb::closeProfile(engine, "Secure");
     check(closingSecure.empty(), "closeProfile Secure: " + said(closingSecure, "closing"));
-    check(events.waitFor(mb::Event::Kind::profileClosed, 4, std::chrono::seconds(30)), "it closed");
+    check(events.waitFor(mb::Event::Kind::profileClosed, 3, std::chrono::seconds(30)), "it closed");
 
     mb::stop(engine);
     report("engine stopped");

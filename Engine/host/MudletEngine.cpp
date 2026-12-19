@@ -513,7 +513,6 @@ void MudletEngine::profileClosed(MudletProfile* profile)
     if (mSaver == profile) {
         mSaver = nullptr;
         answerSaves(mSavesRunning, QStringLiteral("not saved: %1 closed during the save").arg(profile->name()));
-        startSave();
     }
     const QString name = profile->name();
     // The last to close takes a version 13 UI's requests, unless the one a restore waits for does
@@ -539,6 +538,7 @@ void MudletEngine::profileClosed(MudletProfile* profile)
     for (MudletProfile* open : std::as_const(mOpen)) {
         open->continueClose();
     }
+    startSave();
 }
 
 void MudletEngine::setAppState(bool active, bool minimized)
@@ -585,11 +585,12 @@ void MudletEngine::applyMainWindowDevices()
 // running one may have written a profile before a change made since.
 void MudletEngine::save()
 {
-    if (mClosing) {
-        mHost->engineStatus(QStringLiteral("save"), QStringLiteral("not saved: closing"));
+    ++mSavesWaiting;
+    // After the calls a running save answers, which the destructor waits for
+    if (mClosing && !mSaver) {
+        answerSaves(mSavesWaiting, QStringLiteral("not saved: closing"));
         return;
     }
-    ++mSavesWaiting;
     startSave();
 }
 
@@ -636,11 +637,11 @@ void MudletEngine::saveFinished(MudletProfile* profile, bool saved, const QStrin
     if (mClosing) {
         return;
     }
-    startSave();
-    // Closes asked for during the save
+    // Closes asked for during the save, before the save after it, which they would wait for
     for (MudletProfile* open : std::as_const(mOpen)) {
         open->continueClose();
     }
+    startSave();
 }
 
 void MudletEngine::onHeartbeat()
