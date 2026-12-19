@@ -36,17 +36,7 @@ public final class PlayerExits {
         room = now
         if !watching { return }
         // The last room's exits stay until this one's are read, so the pad does not flicker between them
-        if room == 0 {
-            change(nil)
-        } else if !asking {
-            // Frames that come before it is asked are of the room it then asks of
-            asking = true
-            later { [weak self] in
-                guard let self else { return }
-                asking = false
-                if watching && room > 0 { ask() }
-            }
-        }
+        if room > 0 { askLater() } else { change(nil) }
     }
 
     /// Whether the Room exits pad is on the screen and wants the exits
@@ -57,14 +47,20 @@ public final class PlayerExits {
     }
 
     /// A map's edit of a room, as IEngine.editRoom and the exits' calls answer it: the player's room's changes the
-    /// exits, and another's may, by an exit made or taken away both ways, so the player's room is asked for again; a
-    /// refusal of that keeps the exits, as the edit was not of the player's room
+    /// exits, and another's may, by an exit made or taken away both ways, so the player's room is asked for again
     public func roomEdited(_ details: RoomDetails) {
         guard watching, room > 0 else { return }
-        if details.id == room {
-            change(Self.ways(details))
-        } else if let now = try? roomInfo(room) {
-            change(Self.ways(now))
+        if details.id == room { change(Self.ways(details)) } else { askLater() }
+    }
+
+    // Once for all that come before it is asked, of the room the player is in then
+    private func askLater() {
+        if asking { return }
+        asking = true
+        later { [weak self] in
+            guard let self else { return }
+            asking = false
+            if watching && room > 0 { ask() }
         }
     }
 

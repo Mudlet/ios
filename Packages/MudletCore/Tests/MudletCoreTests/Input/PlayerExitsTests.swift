@@ -165,7 +165,7 @@ import Testing
         #expect(exits.exits == [.north, .east])
         engine.rooms[7] = nil
         exits.roomEdited(room(8))
-        #expect(exits.exits == [.north, .east], "a refusal then is no news of the player's room")
+        #expect(exits.exits == nil, "a room the map no longer has, as for a frame's")
     }
 
     @Test func aRefusalLeavesTheRoomUnknown() {
