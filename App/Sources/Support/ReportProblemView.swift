@@ -5,12 +5,11 @@ import UIKit
 
 /// What a problem report holds, shown whole before the player sends it, and the ways to send it: the share sheet, the
 /// clipboard, or a new GitHub issue in the browser. The app itself sends nothing. As Android's `ReportProblemScreen`.
-/// known and proxies are what the engine lists now, of its profiles and the open ones' proxies, which may hold one
-/// changed since the engine's files were written.
+/// engine is the app's: its profiles and the open games' proxies are read as the report is collected, as what only it
+/// knows, a name changed since its files were written, is taken out too.
 struct ReportProblemView: View {
-    // Required, so no caller leaves out what the engine knows of names and proxies changed since its files
-    let known: [Profile]
-    let proxies: [Proxy]
+    // Required, so no caller leaves out what only the engine knows; nil where there is none, as in a preview
+    let engine: AppEngine?
 
     @State private var report: CollectedReport?
     @State private var copied = false
@@ -73,7 +72,8 @@ struct ReportProblemView: View {
         .readableWidth()
         .navigationTitle(Text(.reportTitle))
         .task {
-            let collected = await ReportCollector.collect(known: known, proxies: proxies)
+            let knows = ReportCollector.engineKnows(engine)
+            let collected = await ReportCollector.collect(known: knows.known, proxies: knows.proxies)
             report = collected
             // Said once, as the buttons above come on
             AccessibilityNotification.Announcement(String(localized: .reportReady)).post()
@@ -105,7 +105,21 @@ enum ReportCollector {
 
     // The reads and the redaction are detached, as a nonisolated async function runs on its caller's actor where
     // approachable concurrency is on
-    static func collect(known: [Profile], proxies: [Proxy]) async -> CollectedReport {
+    /// What the engine lists now: its profiles, and each open game's proxy; proxies nil where one could not be read, so
+    /// could not be taken out
+    @MainActor
+    static func engineKnows(_ engine: AppEngine?) -> (known: [Profile], proxies: [Proxy]?) {
+        guard let engine else { return ([], []) }
+        var proxies: [Proxy] = []
+        for game in engine.games {
+            guard let proxy = try? game.engine.proxy() else { return (engine.profiles, nil) }
+            proxies.append(proxy)
+        }
+        return (engine.profiles, proxies)
+    }
+
+    /// proxies nil, as one could not be read, leaves the log out, as a secret that could not be read does
+    static func collect(known: [Profile], proxies: [Proxy]?) async -> CollectedReport {
         let now = Date()
         // StoreKit may wait on the App Store's servers, so the secrets and the log are read meanwhile
         async let source = UpdateSource.current()
@@ -113,8 +127,8 @@ enum ReportCollector {
         let read = Task.detached(priority: .userInitiated) { () -> (Redactor, [String]?) in
             let (redactor, complete) = reportRedaction(
                 passwords: try? KeychainSecrets.everySecret(), stored: StoredProfiles.read(profilesFolder),
-                known: known, proxies: proxies)
-            return (redactor, complete ? readLog() : nil)
+                known: known, proxies: proxies ?? [])
+            return (redactor, complete && proxies != nil ? readLog() : nil)
         }
         let (redactor, log) = await read.value
         let top = header(now: now, info: Bundle.main.infoDictionary ?? [:], source: await source, device: device)
@@ -187,6 +201,6 @@ enum ReportCollector {
 
 #Preview {
     NavigationStack {
-        ReportProblemView(known: [], proxies: [])
+        ReportProblemView(engine: nil)
     }
 }

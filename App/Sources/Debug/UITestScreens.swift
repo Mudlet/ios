@@ -20,7 +20,7 @@
 
         static let screens: [String: @MainActor (Context) -> AnyView] = [
             "about": { AnyView(NavigationStack { AboutView(engine: $0.engine) }) },
-            "report": { AnyView(NavigationStack { ReportProblemView(known: $0.engine.profiles, proxies: []) }) },
+            "report": { AnyView(NavigationStack { ReportProblemView(engine: $0.engine) }) },
             "game": { AnyView(NavigationStack { GameView(game: $0.game, profile: $0.engine.profiles.first) }) },
             "profileEditor": { AnyView(ProfileEditor(engine: $0.engine, profile: $0.engine.profiles.first)) },
             "newProfile": { AnyView(ProfileEditor(engine: $0.engine, profile: nil)) },

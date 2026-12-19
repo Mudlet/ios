@@ -41,4 +41,12 @@ struct ReportProblemTests {
         #expect(complete)
         #expect(redactor.redact("sent engine-kept-Zq9") == "sent \(Redactor.password)")
     }
+
+    // A proxy the engine could not give now could not be taken out, so the log is left out
+    @MainActor
+    @Test func anOpenGamesProxyThatCannotBeReadLeavesTheLogOut() async {
+        #expect(ReportCollector.engineKnows(nil).proxies == [])
+        let report = await ReportCollector.collect(known: [], proxies: nil)
+        #expect(report.text.contains(logWithheld))
+    }
 }
