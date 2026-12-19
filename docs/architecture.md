@@ -1047,12 +1047,12 @@ only as long as the app runs, and every game is the fake one.
   `GameSession.roomExits`, every key while the map does not know the room, knows only ways the pad lacks or the player
   shows them all, and "no way out" for a room with none) is over the console's text by default (`MovementPadOverText`),
   where the player drags it or puts it with its move button's list or VoiceOver actions, kept as a share of the room the
-  console leaves it (`PadPlace`), see-through at rest, with the jump to the newest line kept clear of it (`JumpSpot`);
-  or under the quick bar with "Movement pad over the text" off, or while the console is too small to hold it whole. It
-  hides while a hardware keyboard is attached, the on-screen keyboard is up, the game hides input or the window is too
-  low (`PadConditions`). The Thumb pad folds into a walking figure under the input line until it is tapped, while the
-  app runs. Each game's "Diagonal directions" is in the pad's design list; Game options has the pad's two switches, as
-  the settings will.
+  console leaves it (`PadPlace`), see-through at rest unless Increase Contrast or Reduce Transparency is on, with the
+  jump to the newest line kept clear of it (`JumpSpot`); or under the quick bar with "Movement pad over the text" off,
+  or while the console is too small to hold it whole. It hides while a hardware keyboard is attached, the on-screen
+  keyboard is up, the game hides input or the window is too low (`PadConditions`). The Thumb pad folds into a walking
+  figure under the input line until it is tapped, while the app runs. Each game's "Diagonal directions" is in the pad's
+  design list; Game options has the pad's two switches, as the settings will.
 - The game screen's menu opens the search bar (⌘F, `ConsoleSearchBar`), which finds lines of the main console as
   desktop's search box does (`ConsoleSearch`), scrolls to each and says what it found to VoiceOver, and "Game options"
   (`GameExtrasSheet`): the lag as desktop's latency box shows it, the emergency stop, replay recording, "Play a replay"

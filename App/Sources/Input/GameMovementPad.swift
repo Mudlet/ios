@@ -149,8 +149,9 @@ func movementPadShown(game: GameSession, enabled: Bool, width: CGFloat, compactH
 }
 
 /// The movement pad over the game's text, where the player put it (`PadPlace`), kept inside the console's area less a
-/// margin. At rest it lets the text show through; a finger on it, or VoiceOver, makes it opaque. Its move button is
-/// dragged to move it, or lists the moves, which VoiceOver has as actions and after which it says where the pad is.
+/// margin. At rest it lets the text show through; a finger on it, VoiceOver, Increase Contrast or Reduce Transparency
+/// makes it opaque. Its move button is dragged to move it, or lists the moves, which VoiceOver has as actions and after
+/// which it says where the pad is.
 /// Where the console, with the `spare` height the pad under the input line takes from it, is too small to hold it
 /// whole, it is not drawn, and `fits` says so, for the pad under the input line to take its place; `placed` is where
 /// it is drawn, in the console's space from its left, for the jump to the newest line to keep clear of.
@@ -170,6 +171,8 @@ struct MovementPadOverText: View {
     @Environment(\.accessibilityVoiceOverEnabled) private var voiceOver
     @Environment(\.layoutDirection) private var direction
     @Environment(\.dynamicTypeSize) private var typeSize
+    @Environment(\.colorSchemeContrast) private var contrast
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
     // The size it had when last drawn, kept while it is not, to tell when it fits again: until its design, the text
     // size or the console's width changes it
     @State private var padSize = CGSize.zero
@@ -180,6 +183,11 @@ struct MovementPadOverText: View {
     private let margin = 8.0
     // At rest, the fill lets the text show through, as on Android
     private let restOpacity = 0.55
+
+    // Increase Contrast and Reduce Transparency ask for no text showing through the keys
+    private var opaque: Bool {
+        touched || voiceOver || contrast == .increased || reduceTransparency
+    }
 
     private var padSide: MovementPadSide { side == "LEFT" ? .left : .right }
 
@@ -208,8 +216,7 @@ struct MovementPadOverText: View {
                         .environment(\.layoutDirection, direction)
                         .padding(4)
                         .background(
-                            .regularMaterial.opacity(touched || voiceOver ? 1 : restOpacity),
-                            in: .rect(cornerRadius: 12)
+                            .regularMaterial.opacity(opaque ? 1 : restOpacity), in: .rect(cornerRadius: 12)
                         )
                         .onGeometryChange(for: CGSize.self) {
                             $0.size
