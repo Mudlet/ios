@@ -15,7 +15,7 @@ extension AppLanguageChoice {
     /// The name, marked as in its language, so VoiceOver reads it in that language's voice.
     var inItself: AttributedString {
         var name = AttributedString(self.name)
-        name.accessibilitySpeechLanguage = tag
+        name[AttributeScopes.AccessibilityAttributes.SpeechLanguageAttribute.self] = tag
         return name
     }
 }
