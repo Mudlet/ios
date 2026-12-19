@@ -41,18 +41,21 @@ public final class ScriptWindowsSession {
     /// Opens a web link of a label, which is the app's to follow, not the engine's
     public var openWeb: (URL) -> Void = { _ in }
 
-    // The images the engine had none of, by the label that asked and the change of the windows it asked at; the
-    // change each label last drew at; and the last change at which each label was to draw again for one, decided at
-    // each change and not as a label draws: one session draws a label in each of an iPad's windows, and each copy must
-    // be told the same. It never goes back to nil: a copy not drawn at that change also drew without the image, and
-    // must see a change once another copy has found it
-    @ObservationIgnored private var missing: [String: (since: Int, keys: Set<ImageKey>)] = [:]
+    // The last change of the windows at which a copy of each label missed an image, and the change each last drew
+    // at; and the last change at which each label was to draw again for one, decided at each change and not as a
+    // label draws: one session draws a label in each of an iPad's windows, and each copy must be told the same. A
+    // miss is kept though another copy finds the image, as the copy that missed it must still draw again; the
+    // misses and retries of a label that leaves the windows are kept, as an iPad's window not drawn while it was
+    // gone may still hold a copy drawn without it, so they are as many as the names of the labels that missed one.
+    // Ignored, as is the count of changes, which a label reads as it draws: Observation would draw it again at each
+    // change whatever its retry says
+    @ObservationIgnored private var missedAt: [String: Int] = [:]
     @ObservationIgnored private var drawnAt: [String: Int] = [:]
     @ObservationIgnored private var retriedAt: [String: Int] = [:]
-    private var windowsChanges = 0
+    @ObservationIgnored private var windowsChanges = 0
 
-    /// Asked as the label draws: the last change of the windows at which an image the label asked for as it last drew
-    /// was missing, which differs from what a copy drawn before it was given, so that the label, drawn from its own
+    /// Asked as the label draws: the last change of the windows after a copy of the label missed an image as it drew,
+    /// which differs from what a copy drawn before it was given, so that the label, drawn from its own
     /// info alone, draws again and asks for it once more, as a QLabel asks for a missing image each time it paints;
     /// nil if it never missed one. The same for every copy of the label until such a change; it notes the change the
     /// label drew at, so that one that no longer asks for an image it missed is not drawn again for it
@@ -88,12 +91,10 @@ public final class ScriptWindowsSession {
         state.windowsChanged(windows, labels: labels, textBoxes: textBoxes)
         windowsChanges &+= 1
         let names = Set(windows.map(\.name))
-        missing = missing.filter { names.contains($0.key) }
         drawnAt = drawnAt.filter { names.contains($0.key) }
-        retriedAt = retriedAt.filter { names.contains($0.key) }
-        // A label not drawn since it missed one is still to ask: the windows can change more than once before
+        // A label not drawn since a copy missed one is still to ask: the windows can change more than once before
         // SwiftUI draws it again
-        for (name, missed) in missing where missed.since >= drawnAt[name, default: -1] {
+        for (name, missed) in missedAt where names.contains(name) && missed >= drawnAt[name, default: -1] {
             retriedAt[name] = windowsChanges
         }
         let consoles = Set(windows.filter { $0.console != nil }.map(\.name))
@@ -233,15 +234,9 @@ public final class ScriptWindowsSession {
             imageOrder.append(key)
             return kept
         }
-        // A label asks for all its images as it draws, so what it missed at an earlier change is forgotten
-        if let label, missing[label]?.since != windowsChanges { missing[label] = (windowsChanges, []) }
         guard let image = try? engine.image(path: path, size: size, frame: frame) else {
-            if let label { missing[label]?.keys.insert(key) }
+            if let label { missedAt[label] = windowsChanges }
             return nil
-        }
-        if let label {
-            missing[label]?.keys.remove(key)
-            if missing[label]?.keys.isEmpty == true { missing[label] = nil }
         }
         images[key] = image
         imageOrder.append(key)

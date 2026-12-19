@@ -108,7 +108,11 @@ import Testing
         engine.images["hp.png"] = PngImage(size: Size(width: 1, height: 1))
         #expect(session.image("hp.png", for: "hp") != nil)
         session.windows([label("hp")], labels: [], textBoxes: [])
-        #expect(session.retryImages(for: "hp") == second, "nothing missing, so it draws again no more")
+        let third = session.retryImages(for: "hp")
+        #expect(third != second, "once more, as another copy may have missed it at that change")
+        #expect(session.image("hp.png", for: "hp") != nil)
+        session.windows([label("hp")], labels: [], textBoxes: [])
+        #expect(session.retryImages(for: "hp") == third, "nothing missed since, so it draws again no more")
     }
 
     @Test func aLabelStillMissingAnImageDrawsAgainAfterTwoChangesBeforeItRedraws() {
@@ -150,6 +154,31 @@ import Testing
         #expect(
             session.retryImages(for: "hp") != otherWindows,
             "an iPad's other window, not drawn at the retry, last drew without it")
+    }
+
+    @Test func aWindowThatMissedWhatAnotherFoundAtTheSameChangeDrawsAgain() {
+        session.windows([label("hp")], labels: [], textBoxes: [])
+        let missed = session.retryImages(for: "hp")
+        #expect(session.image("hp.png", for: "hp") == nil)
+        _ = session.retryImages(for: "hp")
+        engine.images["hp.png"] = PngImage(size: Size(width: 1, height: 1))
+        #expect(session.image("hp.png", for: "hp") != nil, "an iPad's other window, drawn later, finds it")
+        session.windows([label("hp")], labels: [], textBoxes: [])
+        #expect(session.retryImages(for: "hp") != missed, "the window that missed it draws again")
+    }
+
+    @Test func aLabelThatLeavesAndComesBackStillDrawsAgainForWhatItMissed() {
+        session.windows([label("hp")], labels: [], textBoxes: [])
+        let missed = session.retryImages(for: "hp")
+        #expect(session.image("hp.png", for: "hp") == nil)
+        session.windows([], labels: [], textBoxes: [])
+        session.windows([label("hp")], labels: [], textBoxes: [])
+        _ = session.retryImages(for: "hp")
+        engine.images["hp.png"] = PngImage(size: Size(width: 1, height: 1))
+        #expect(session.image("hp.png", for: "hp") != nil, "an iPad's other window finds it")
+        session.windows([label("hp")], labels: [], textBoxes: [])
+        #expect(
+            session.retryImages(for: "hp") != missed, "a window not drawn while it was gone last drew without it")
     }
 
     @Test func onlyTheLabelMissingAnImageDrawsAgainForIt() {
