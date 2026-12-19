@@ -55,8 +55,6 @@ Status is "not started", "in progress", "done" or "not on iOS" (with why).
 | Copying the file a script asked for into the game's folder | `:app` `ui/game/ScriptRequests.kt` `ScriptFiles` | done | 9e9427083c |
 | Settings model | `:app` `data/Settings.kt` | not started | |
 
-| Console zoom and cells | `:protocol` `ConsoleZoom`, `ConsoleCells` | not started | |
-| ANSI colours and runs for the console renderer | `:app` `ui/AnsiText.kt` | not started | |
 | Settings model, a game's own settings and the defaults a new game is given | `:app` `data/Settings.kt`, `ui/ProfileSession.kt` (settings) | done: not Android's wallpaper colours, test builds or script editor designs, which iOS has not, nor its note of the games from before the input line could keep a command, as iOS has no such players | 9e9427083c |
 | Profile list logic | `:app` `ui/profiles/` | not started | |
 | Which "new game text" notifications show while the app is away, and the notifications' names | `:protocol` `GameNotices.kt`, `:engine-service` `EngineNotifications.kt` (channels) | done: posting them is not started | 9e9427083c |
