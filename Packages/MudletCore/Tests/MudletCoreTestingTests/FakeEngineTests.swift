@@ -302,7 +302,8 @@ import Testing
         let newer = control.askForFile()
         #expect(newer != older)
         #expect(control.pickAnswers == [older: ""])
-        #expect(host.events.filter { if case .filePickEnded = $0 { true } else { false } } == [.filePickEnded(id: older)])
+        let ended = host.events.filter { if case .filePickEnded = $0 { true } else { false } }
+        #expect(ended == [.filePickEnded(id: older)])
         control.answerFilePick(id: older, path: "/late")
         #expect(control.pickAnswers == [older: ""])
         #expect(control.pendingPick == newer)

@@ -340,7 +340,8 @@ func runLiveEngineSmoke(host hostName: String, port: Int, configDir: String, rep
     } catch {
         check(false, "the emergency stop: \(error)")
     }
-    checkMap(session, answering: answering, frontendEvents: frontendEvents, lines: { lines().map(\.text) }, configDir: configDir,
+    checkMap(session, answering: answering, frontendEvents: frontendEvents, lines: { lines().map(\.text) },
+             configDir: configDir,
              check: { check($0, $1) }, wait: { wait(seconds: $0, until: $1) })
 
     // What scripts ask of the app while they wait: the clipboard, whose answer itself calls into the engine first, as
@@ -360,7 +361,9 @@ func runLiveEngineSmoke(host hostName: String, port: Int, configDir: String, rep
     check(wait(seconds: 30) { lines().contains { $0.text == "You said: clip2 second" } },
           "getClipboardText() reads what the script set just before")
     func picks() -> [(id: Int64, folder: Bool, title: String, location: String)] {
-        host.events.compactMap { if case let .filePick(id, folder, title, location) = $0 { (id, folder, title, location) } else { nil } }
+        host.events.compactMap {
+            if case let .filePick(id, folder, title, location) = $0 { (id, folder, title, location) } else { nil }
+        }
     }
     // A file dialog asked during the app's own call, which returns only once the player has answered: the main run
     // loop runs meanwhile, telling the host and running the timer that answers later than a host request waits
@@ -371,7 +374,8 @@ func runLiveEngineSmoke(host hostName: String, port: Int, configDir: String, rep
     session?.runLua("send('echo picked ' .. invokeFileDialog(true, 'Pick a file'))")
     let took = Date().timeIntervalSince(askedAt)
     answering.pickAnswer = nil
-    check(picks().count == picksBefore + 1 && picks().last.map { !$0.folder && $0.title == "Pick a file" && !$0.location.isEmpty } ?? false,
+    check(picks().count == picksBefore + 1
+              && picks().last.map { !$0.folder && $0.title == "Pick a file" && !$0.location.isEmpty } ?? false,
           "invokeFileDialog() asked the host for a file: \(picks())")
     check(wait(seconds: 30) { lines().contains { $0.text == "You said: picked /picked/file.txt" } } && took >= lateAnswer,
           "the script got the path the app answered \(Int(took)) s later")
@@ -379,12 +383,15 @@ func runLiveEngineSmoke(host hostName: String, port: Int, configDir: String, rep
     session?.runLua("tempTimer(0, function() send('echo first [' .. invokeFileDialog(true, 'First') .. ']') end)")
     check(wait(seconds: 30) { picks().count == picksBefore + 2 }, "a pick from a timer reached the host")
     session?.runLua("tempTimer(0, function() send('echo second [' .. invokeFileDialog(false, 'Second') .. ']') end)")
-    if check(wait(seconds: 30) { picks().count == picksBefore + 3 }, "a second pick reached the host while the first waited") {
+    if check(wait(seconds: 30) { picks().count == picksBefore + 3 },
+             "a second pick reached the host while the first waited") {
         let older = picks()[picksBefore + 1].id
-        check(wait(seconds: 30) { host.events.contains(.filePickEnded(id: older)) }, "the host was told the older waits no longer")
+        check(wait(seconds: 30) { host.events.contains(.filePickEnded(id: older)) },
+              "the host was told the older waits no longer")
         control.answerFilePick(id: older, path: "/stale")
         control.answerFilePick(id: picks()[picksBefore + 2].id, path: "/second")
-        check(wait(seconds: 30) { lines().contains { $0.text == "You said: second [/second]" } }, "the newer got its answer")
+        check(wait(seconds: 30) { lines().contains { $0.text == "You said: second [/second]" } },
+              "the newer got its answer")
         check(wait(seconds: 30) { lines().contains { $0.text == "You said: first []" } },
               "the older got none, not the stale answer")
     }
@@ -399,7 +406,8 @@ func runLiveEngineSmoke(host hostName: String, port: Int, configDir: String, rep
     answering.pickAnswer = nil
     let outer = picks().dropFirst(picksBeforeNested).first { $0.title == "Outer" }
     check(outer.map { host.events.contains(.filePickEnded(id: $0.id)) } ?? false,
-          "the host was told the outer pick waits no longer before the call returned: \(picks().dropFirst(picksBeforeNested))")
+          "the host was told the outer pick waits no longer before the call returned: "
+              + "\(picks().dropFirst(picksBeforeNested))")
     session?.runLua("send('echo nested [' .. tostring(outerPick) .. '][' .. tostring(nestedPick) .. ']')")
     check(wait(seconds: 30) { lines().contains { $0.text == "You said: nested [][/nested]" } },
           "the outer pick got none, the nested one its answer")
@@ -408,7 +416,8 @@ func runLiveEngineSmoke(host hostName: String, port: Int, configDir: String, rep
     let echoedFirst = "echoed before the pick in a timer call"
     let probe = PickProbe(session: session, recording: host)
     answering.pickAnswer = (path: "/picked/timer", delay: 1)
-    probe.callFromTimer("echo('\(echoedFirst)\\n'); timerPick = invokeFileDialog(true, 'From a timer')", checking: echoedFirst)
+    probe.callFromTimer("echo('\(echoedFirst)\\n'); timerPick = invokeFileDialog(true, 'From a timer')",
+                        checking: echoedFirst)
     check(wait(seconds: 30) { probe.done }, "a pick in a timer's call was answered")
     answering.pickAnswer = nil
     check(probe.seenDuringCall == false, "a line echoed before the pick waited for the timer's call to return")
@@ -419,7 +428,8 @@ func runLiveEngineSmoke(host hostName: String, port: Int, configDir: String, rep
     check(wait(seconds: 30) { lines().contains { $0.text == "You said: inline call [/inline/call]" } },
           "a pick answered inside filePick during the app's call got its path")
     answering.pickAnswer = (path: "/inline/timer", delay: 0)
-    session?.runLua("tempTimer(0, function() send('echo inline timer [' .. invokeFileDialog(true, 'Inline') .. ']') end)")
+    session?.runLua(
+        "tempTimer(0, function() send('echo inline timer [' .. invokeFileDialog(true, 'Inline') .. ']') end)")
     check(wait(seconds: 30) { lines().contains { $0.text == "You said: inline timer [/inline/timer]" } },
           "a pick from a timer answered inside filePick got its path")
     answering.pickAnswer = nil
@@ -687,7 +697,8 @@ private final class ReenteringHost: IEngineHost {
 }
 /// The map a script makes, as the app reads, draws, edits, walks, saves and loads it
 @MainActor
-private func checkMap(_ session: (any IEngine)?, answering: ReenteringHost, frontendEvents: @escaping () -> [FrontendEvent],
+private func checkMap(_ session: (any IEngine)?, answering: ReenteringHost,
+                      frontendEvents: @escaping () -> [FrontendEvent],
                       lines: @escaping () -> [String], configDir: String, check: (Bool, String) -> Void,
                       wait: (TimeInterval, () -> Bool) -> Bool) {
     func appMaps() -> [MapFrame?] {
@@ -808,14 +819,16 @@ private func checkMap(_ session: (any IEngine)?, answering: ReenteringHost, fron
         try session?.loadMapFile(path) { false }
         answering.pickAnswer = nil
         session?.runLua("send('echo map pick ' .. tostring(mapPick))")
-        check(wait(30) { lines().contains("You said: map pick /picked/map") }, "a pick asked as the map loaded was answered")
+        check(wait(30) { lines().contains("You said: map pick /picked/map") },
+              "a pick asked as the map loaded was answered")
         try session?.loadMapFile(path) { true }
         func mapFiles() -> [MapFile] { frontendEvents().compactMap { if case let .mapFile(file) = $0 { file } else { nil } } }
         check(wait(30) {
             mapFiles().contains { $0.operation == .save && $0.state == .done }
                 && mapFiles().contains { $0.operation == .load && $0.state == .done }
                 && mapFiles().contains { $0.operation == .load && $0.state == .cancelled }
-        }, "the save and the first load were done and the second load stopped: \(mapFiles().map { ($0.operation, $0.state) })")
+        }, "the save and the first load were done and the second load stopped: "
+            + "\(mapFiles().map { ($0.operation, $0.state) })")
 
         // A script the load runs asks the app while the app's thread waits in the load
         session?.runLua("""
