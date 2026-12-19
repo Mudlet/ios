@@ -129,6 +129,19 @@ struct ProblemReportTests {
         #expect(StoredProfiles.read(profiles) == nil, "its proxy could not be taken out of the log")
     }
 
+    @Test func aSavesHostTagIsReadWholeHoweverTheFileComesInChunks() throws {
+        let file = FileManager.default.temporaryDirectory.appendingPathComponent("save-\(UUID().uuidString).xml")
+        let save = hostFile(proxyUser: "user", proxyHost: "proxy.example.net", proxyPassword: "pw")
+        try save.write(to: file)
+        defer { try? FileManager.default.removeItem(at: file) }
+        for chunk in [1, 7, 64, 1 << 16] where chunk < save.count || chunk == 1 << 16 {
+            let head = try #require(StoredProfiles.hostHead(file, chunk: chunk))
+            let text = String(decoding: head, as: UTF8.self)
+            #expect(text.contains(#"mProxyPassword="pw">"#), "chunk \(chunk)")
+            if chunk < 64 { #expect(head.count < save.count, "stops after the Host tag, chunk \(chunk)") }
+        }
+    }
+
     @Test func aReportTakesOutEverySecretTheAppAndTheEngineHold() {
         let stored = StoredProfiles(
             names: ["Dark Realm"], hosts: ["realm.example.org"], logins: ["Heroine"],
