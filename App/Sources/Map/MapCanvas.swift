@@ -194,6 +194,7 @@ private struct MapRightClick: UIGestureRecognizerRepresentable {
 private struct MapAccessibility: ViewModifier {
     let model: AppMapModel
     let fit: MapFit?
+    @Environment(\.layoutDirection) private var layoutDirection
 
     func body(content: Content) -> some View {
         let view = model.frame != nil ? model.mover.view : nil
@@ -211,11 +212,14 @@ private struct MapAccessibility: ViewModifier {
             }
             .accessibilityScrollAction { edge in
                 guard let fit else { return }
+                // The map runs left to right in every language, while the edges follow the app's: leading is east
+                // right to left
+                let west: Double = layoutDirection == .rightToLeft ? -1 : 1
                 switch edge {
                 case .top: model.pan(x: 0, y: 1, centre: fit.centre)
                 case .bottom: model.pan(x: 0, y: -1, centre: fit.centre)
-                case .leading: model.pan(x: 1, y: 0, centre: fit.centre)
-                case .trailing: model.pan(x: -1, y: 0, centre: fit.centre)
+                case .leading: model.pan(x: west, y: 0, centre: fit.centre)
+                case .trailing: model.pan(x: -west, y: 0, centre: fit.centre)
                 }
             }
             .accessibilityActions {

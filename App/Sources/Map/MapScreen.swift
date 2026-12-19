@@ -137,6 +137,8 @@ private struct MapSearchBar: View {
 private struct RoomResults: View {
     let model: AppMapModel
     let search: MapRooms.Search
+    // Grows with the text, so that as many rooms show at the largest sizes
+    @ScaledMetric(relativeTo: .body) private var maxHeight = 360.0
 
     var body: some View {
         List {
@@ -176,7 +178,7 @@ private struct RoomResults: View {
             }
         }
         .listStyle(.plain)
-        .frame(maxHeight: 360)
+        .frame(maxHeight: maxHeight)
         .background(.regularMaterial)
     }
 
@@ -197,7 +199,9 @@ private struct RoomResults: View {
             let start = AttributedString.Index(range.lowerBound, within: text),
             let end = AttributedString.Index(range.upperBound, within: text)
         {
+            // Underlined too, as a colour alone marks nothing for some players
             text[start..<end].backgroundColor = .yellow.opacity(0.4)
+            text[start..<end].underlineStyle = .single
         }
         return text
     }

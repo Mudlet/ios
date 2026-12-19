@@ -7,6 +7,7 @@ import SwiftUI
 struct RoomCard: View {
     let room: RoomDetails
     let model: AppMapModel
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     var body: some View {
         ScrollView {
@@ -47,19 +48,15 @@ struct RoomCard: View {
                     .buttonStyle(.plain)
                 }
                 if !room.exits.isEmpty {
-                    ScrollView(.horizontal) {
-                        HStack {
-                            ForEach(room.exits, id: \.direction) { exit in
-                                Button {
-                                    model.run { () throws(EngineRefusal) in try model.rooms.ask(exit.to) }
-                                } label: {
-                                    Text(exitLabel(exit))
-                                }
-                                .buttonStyle(.bordered)
-                            }
+                    // At the accessibility sizes the exits go one under another, as a row would hide most of them
+                    if dynamicTypeSize.isAccessibilitySize {
+                        VStack(alignment: .leading) { exitButtons }
+                    } else {
+                        ScrollView(.horizontal) {
+                            HStack { exitButtons }
                         }
+                        .scrollIndicators(.hidden)
                     }
-                    .scrollIndicators(.hidden)
                 }
                 Button {
                     model.walk(room.id)
@@ -80,6 +77,17 @@ struct RoomCard: View {
         .id(room.id)
         .scrollBounceBehavior(.basedOnSize)
         .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 16))
+    }
+
+    private var exitButtons: some View {
+        ForEach(room.exits, id: \.direction) { exit in
+            Button {
+                model.run { () throws(EngineRefusal) in try model.rooms.ask(exit.to) }
+            } label: {
+                Text(exitLabel(exit))
+            }
+            .buttonStyle(.bordered)
+        }
     }
 
     private var distance: LocalizedStringResource {
