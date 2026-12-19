@@ -9,11 +9,14 @@ struct IdentifiedCertificate: Identifiable {
 
 /// Why a secure connection was refused: the certificate's names, expiry, serial number and Qt's reasons, in its
 /// English. "Accept and connect" turns on the game's setting for each error and connects again; a certificate only
-/// "Ignore all certificate errors" lets through gets no such button, so ignoring every error is never one tap away.
+/// "Ignore all certificate errors" lets through gets no such button, only "Game settings", which opens the game's
+/// settings at that switch (`RefusedCertificate.settingsRow`), so ignoring every error is never one tap away.
 struct CertificateQuestion: View {
     let certificate: RefusedCertificate
     /// Accepts it; the engine's refusal, or nil once done
     let accept: () -> String?
+    /// Asks for the game's settings at the row given; the caller puts the question away
+    let openSettings: (SettingsRow) -> Void
     let cancel: () -> Void
 
     @Environment(\.dismiss) private var dismiss
@@ -21,8 +24,6 @@ struct CertificateQuestion: View {
     @State private var answered = false
     /// Shown on the sheet, which stays to be answered again
     @State private var refusal: String?
-
-    private var acceptable: Bool { !certificate.switches.isEmpty }
 
     var body: some View {
         NavigationStack {
@@ -45,7 +46,17 @@ struct CertificateQuestion: View {
                         .textSelection(.enabled)
                 }
                 Section {
-                    if acceptable {
+                    if certificate.switches.isEmpty {
+                        Text(.certificateOnlyIgnoreAll)
+                        if let row = certificate.settingsRow {
+                            Button {
+                                answered = true
+                                openSettings(row)
+                            } label: {
+                                Text(.certificateOpenSettings)
+                            }
+                        }
+                    } else {
                         if certificate.expired { Text(.certificateTurnsOnExpired) }
                         if certificate.selfSigned { Text(.certificateTurnsOnSelfSigned) }
                         Text(.certificateRisk)
@@ -58,8 +69,6 @@ struct CertificateQuestion: View {
                         } label: {
                             Text(.certificateAccept)
                         }
-                    } else {
-                        Text(.certificateOnlyIgnoreAll)
                     }
                 }
             }

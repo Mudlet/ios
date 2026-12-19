@@ -5,21 +5,29 @@ import SwiftUI
 /// the app's own. A search lists every row it finds with where it lives: a switch turns where it is found, any other
 /// opens its page at it. Command-F goes to the search. At compact width the pages are pushed on a stack of its own; at
 /// regular width they are a sidebar beside the page chosen. The page chosen and the search outlive a change of width.
-/// `close`, in a toolbar whatever the width, and Escape put it away. `settingsScreen` presents it.
+/// `close`, in a toolbar whatever the width, and Escape put it away. `settingsScreen` presents it. Opened from a game,
+/// it has that game's pages and the app's own, without "New games", as Android's opened from a game, and may open at a
+/// page's row.
 struct SettingsView: View {
     let settings: AppSettings
     let games: [ProfileSettings]
+    let newGames: Bool
     let close: () -> Void
 
     @Environment(\.horizontalSizeClass) private var sizeClass
     @State private var query = ""
-    @State private var navigation = SettingsNavigation()
+    @State private var navigation: SettingsNavigation
     @FocusState private var searchFocused: Bool
 
-    init(settings: AppSettings, games: [ProfileSettings] = [], close: @escaping () -> Void) {
+    init(
+        settings: AppSettings, games: [ProfileSettings] = [], newGames: Bool = true,
+        opening: SettingsDestination? = nil, close: @escaping () -> Void
+    ) {
         self.settings = settings
         self.games = games
+        self.newGames = newGames
         self.close = close
+        _navigation = State(initialValue: SettingsNavigation(opening: opening))
     }
 
     var body: some View {
@@ -110,11 +118,12 @@ struct SettingsView: View {
     }
 
     private var sections: [HubSection] {
-        games.map { HubSection(owner: $0, gameName: $0.name, forGame: true) }
-            + [
-                HubSection(owner: settings, gameName: nil, forGame: true),
-                HubSection(owner: settings, gameName: nil, forGame: false),
-            ]
+        var sections = games.map { HubSection(owner: $0, gameName: $0.name, forGame: true) }
+        if newGames {
+            sections.append(HubSection(owner: settings, gameName: nil, forGame: true))
+        }
+        sections.append(HubSection(owner: settings, gameName: nil, forGame: false))
+        return sections
     }
 }
 
@@ -125,11 +134,25 @@ struct SettingsDestination: Hashable {
     var highlight: String?
 }
 
+extension SettingsDestination {
+    /// The open game `game`'s own settings, at `row` on its page
+    init(game: String, row: SettingsRow) {
+        self.init(section: Self.gameSection(game), page: row.page, highlight: row.id)
+    }
+
+    static func gameSection(_ game: String) -> String { "game:" + game }
+}
+
 /// Where the settings are, kept whatever the width: the pages pushed at compact width, the last of them the page
 /// chosen beside the sidebar at regular width. With none pushed, regular width shows its first page without pushing
 /// it, so that narrowing the window shows the list.
 struct SettingsNavigation: Equatable {
-    var path: [SettingsDestination] = []
+    var path: [SettingsDestination]
+
+    /// Opened at `opening`, pushed over the list of pages, so Back goes to the list
+    init(opening: SettingsDestination? = nil) {
+        path = opening.map { [$0] } ?? []
+    }
 
     func selection(default first: SettingsDestination?) -> SettingsDestination? {
         path.last ?? first
@@ -147,7 +170,7 @@ private struct HubSection: Identifiable {
     let gameName: String?
     let forGame: Bool
 
-    var id: String { gameName.map { "game:" + $0 } ?? (forGame ? "new" : "app") }
+    var id: String { gameName.map(SettingsDestination.gameSection) ?? (forGame ? "new" : "app") }
 
     var pages: [SettingsPage] {
         if gameName != nil { return SettingsPage.gamePages }
@@ -285,9 +308,15 @@ private struct ResultRow: View {
 extension View {
     /// Opens the settings over the whole screen while `isPresented`, whatever the width: they adapt to it inside, and
     /// a size class change neither closes them nor starts them again. Not a sheet, whose iPad form sheet is compact.
-    func settingsScreen(isPresented: Binding<Bool>, settings: AppSettings) -> some View {
+    /// With `game`, they are that game's and the app's; with `opening`, they open at that row.
+    func settingsScreen(
+        isPresented: Binding<Bool>, settings: AppSettings, game: ProfileSettings? = nil,
+        opening: SettingsDestination? = nil
+    ) -> some View {
         fullScreenCover(isPresented: isPresented) {
-            SettingsView(settings: settings, close: { isPresented.wrappedValue = false })
+            SettingsView(
+                settings: settings, games: game.map { [$0] } ?? [], newGames: game == nil, opening: opening,
+                close: { isPresented.wrappedValue = false })
         }
     }
 }

@@ -18,4 +18,13 @@ struct CertificateFactsTests {
         #expect(keys(RefusedCertificate(others: true)).isEmpty)
         #expect(keys(RefusedCertificate()).isEmpty)
     }
+
+    @Test func gameSettingsOpenAtIgnoreAllOnlyForACertificateNoNarrowerSwitchLetsThrough() {
+        let row = RefusedCertificate(expired: true, others: true).settingsRow
+        #expect(row?.id == "sslIgnoreAll")
+        #expect(row?.page == .security)
+        #expect(RefusedCertificate(others: true).settingsRow?.id == "sslIgnoreAll")
+        #expect(RefusedCertificate(expired: true).settingsRow == nil)
+        #expect(RefusedCertificate(selfSigned: true).settingsRow == nil)
+    }
 }

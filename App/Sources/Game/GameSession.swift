@@ -156,6 +156,9 @@ final class GameSession: IFrontend {
             throw error
         }
         refusedCertificate = nil
+        // Remembered as put away, as on Android: refused again with its switches already on, asking again would offer
+        // nothing new
+        dismissedCertificate = certificate
         reconnect(to: profile)
     }
 

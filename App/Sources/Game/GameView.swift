@@ -31,6 +31,10 @@ struct GameView: View {
     /// Whether the map fits beside the text, as the map's layers measure it (MapFitsBeside)
     @State private var mapFits = false
     private var mapInFront: Bool { mapPlacement.place(fits: mapFits) == .inFront }
+    @State private var settingsShown = false
+    /// Where the settings open: set by the certificate question's "Game settings", and shown once the question's
+    /// sheet has gone
+    @State private var settingsOpening: SettingsDestination?
     @AccessibilityFocusState private var bannerFocused: Bool
     @Environment(\.accessibilityVoiceOverEnabled) private var voiceOver
     @Environment(AppEngine.self) private var engine
@@ -258,7 +262,10 @@ struct GameView: View {
             Text(.secureOfferText)
         }
         .sheet(
-            item: Binding(get: { game.refusedCertificate.map(IdentifiedCertificate.init) }, set: { _ in })
+            item: Binding(get: { game.refusedCertificate.map(IdentifiedCertificate.init) }, set: { _ in }),
+            // The settings wait for the question to go: a full-screen cover presented while a sheet leaves is not
+            // shown
+            onDismiss: { settingsShown = settingsOpening != nil }
         ) { item in
             CertificateQuestion(
                 certificate: item.certificate,
@@ -270,8 +277,16 @@ struct GameView: View {
                         return String(describing: error)
                     }
                 },
+                openSettings: { row in
+                    settingsOpening = SettingsDestination(game: game.name, row: row)
+                    game.dismissCertificate(item.certificate)
+                },
                 cancel: { game.dismissCertificate(item.certificate) })
         }
+        .settingsScreen(
+            isPresented: $settingsShown, settings: engine.settings, game: game.settings, opening: settingsOpening
+        )
+        .onChange(of: settingsShown) { if !settingsShown { settingsOpening = nil } }
         .refusalAlert($refusal)
     }
 

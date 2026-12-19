@@ -26,6 +26,12 @@
                     NavigationStack { GameView(game: $0.game, profile: $0.engine.profiles.first) }.environment(
                         $0.engine))
             },
+            "gameRefusedCertificate": {
+                $0.game.certificateRefused(RefusedCertificate(issuedTo: "other.example", serial: "02", others: true))
+                return AnyView(
+                    NavigationStack { GameView(game: $0.game, profile: $0.engine.profiles.first) }.environment(
+                        $0.engine))
+            },
             "profileEditor": { AnyView(ProfileEditor(engine: $0.engine, profile: $0.engine.profiles.first)) },
             "newProfile": { AnyView(ProfileEditor(engine: $0.engine, profile: nil)) },
             "changelog": { _ in AnyView(NavigationStack { ChangelogView() }) },
@@ -90,7 +96,15 @@
                         certificate: RefusedCertificate(
                             issuedTo: "fake.example", issuer: "Fake CA", serial: "01", expired: true,
                             selfSigned: true),
-                        accept: { nil }, cancel: {}))
+                        accept: { nil }, openSettings: { _ in }, cancel: {}))
+            },
+            "certificateOthers": { _ in
+                AnyView(
+                    CertificateQuestion(
+                        certificate: RefusedCertificate(
+                            issuedTo: "other.example", issuer: "Fake CA", serial: "02", others: true,
+                            errors: ["The host name did not match any of the valid hosts for this certificate"]),
+                        accept: { nil }, openSettings: { _ in }, cancel: {}))
             },
             "selfTest": { context in
                 AnyView(

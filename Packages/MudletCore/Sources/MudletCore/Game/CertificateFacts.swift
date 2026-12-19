@@ -8,4 +8,10 @@ extension RefusedCertificate {
         return (expired ? [AppSetting.acceptExpiredCertificate] : [])
             + (selfSigned ? [AppSetting.acceptSelfSignedCertificate] : [])
     }
+
+    /// Where the certificate question's "Game settings" opens the game's settings: "Ignore all certificate errors"
+    /// while `switches` is empty, as then there is no "Accept and connect"; nil otherwise.
+    public var settingsRow: SettingsRow? {
+        switches.isEmpty ? SettingsCatalogue.row(AppSetting.acceptAnyCertificate.key) : nil
+    }
 }

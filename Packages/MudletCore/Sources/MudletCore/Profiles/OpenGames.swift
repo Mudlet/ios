@@ -213,3 +213,8 @@ public final class OpenGames {
         change(&games[i])
     }
 }
+
+extension OpenGame {
+    /// Whether closing it asks the player first: it would end a connection, or one on its way.
+    public var closeAsksFirst: Bool { ConnectionState(openGame: self).live }
+}

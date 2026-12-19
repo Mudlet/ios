@@ -164,4 +164,16 @@ import Testing
         #expect(open.game("Achaea")?.connection == "connected")
         #expect(open.game("Achaea")?.state == .closing)
     }
+
+    @Test func closingAsksFirstOnlyWhileTheGameIsConnectedOrOnTheWay() {
+        #expect(open.game("Achaea")?.closeAsksFirst == false, "no connection status yet")
+        open.connectionChanged("Achaea", connection: "connecting fake.example:23")
+        #expect(open.game("Achaea")?.closeAsksFirst == true)
+        open.connectionChanged("Achaea", connection: "connected")
+        #expect(open.game("Achaea")?.closeAsksFirst == true)
+        open.connectionChanged("Achaea", connection: "disconnected")
+        #expect(open.game("Achaea")?.closeAsksFirst == false)
+        open.connectionChanged("Achaea", connection: "error: Connection refused")
+        #expect(open.game("Achaea")?.closeAsksFirst == false)
+    }
 }

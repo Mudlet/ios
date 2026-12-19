@@ -2,9 +2,10 @@ import MudletCore
 import SwiftUI
 
 /// A profile's editor, as a sheet: a new game's name, its address, port and TLS, the character and password it logs
-/// in with, Reconnect automatically, the proxy, and for a saved game, Open offline and Delete. A password, the game's
-/// or the proxy's, is never shown: a new one replaces the stored one, and its Forget button removes it. The proxy is
-/// Mudlet's setting, read and changed only while the game is loaded, as desktop's profile preferences are.
+/// in with, Reconnect automatically, the proxy, and for a saved game, Open offline and Delete, with Close game while it
+/// is open. A password, the game's or the proxy's, is never shown: a new one replaces the stored one, and its Forget
+/// button removes it; while TLS is off, the game's says it goes unencrypted. The proxy is Mudlet's setting, read and
+/// changed only while the game is loaded, as desktop's profile preferences are.
 struct ProfileEditor: View {
     let engine: AppEngine
     /// nil for a new game
@@ -23,6 +24,9 @@ struct ProfileEditor: View {
     @State private var proxyHeld: Proxy?
     @State private var proxyPassword = ""
     @State private var forgetProxyPassword = false
+    /// The open game whose close waits for the player to confirm it
+    @State private var closing: String?
+    @AccessibilityFocusState private var deleteFocused: Bool
     @Environment(\.dismiss) private var dismiss
 
     init(engine: AppEngine, profile: Profile?, onOpenGame: @escaping (String) -> Void = { _ in }) {
@@ -164,8 +168,17 @@ struct ProfileEditor: View {
                     Text(.editorLoginSection)
                         .sectionHeading()
                 } footer: {
-                    if hasStoredPassword {
-                        Text(.editorPasswordStored)
+                    if hasStoredPassword || !profile.tls {
+                        VStack(alignment: .leading, spacing: 4) {
+                            if hasStoredPassword {
+                                Text(.editorPasswordStored)
+                            }
+                            if !profile.tls {
+                                Text(.editorPasswordUnencrypted)
+                            }
+                        }
+                        // As the address's footer: a footer's grey falls short of the audit's contrast
+                        .foregroundStyle(.primary)
                     }
                 }
                 Section {
@@ -186,15 +199,30 @@ struct ProfileEditor: View {
                     }
                 }
                 if let original {
+                    let open = engine.game(original.name)
                     Section {
+                        if let open {
+                            Button {
+                                // engine.game can know the game before openGames has its status: with none, ask,
+                                // rather than end a connection unasked
+                                if engine.openGames.game(open.name)?.closeAsksFirst ?? true {
+                                    closing = open.name
+                                } else {
+                                    close(open.name)
+                                }
+                            } label: {
+                                Text(.profileCloseGame)
+                            }
+                        }
                         Button(role: .destructive) {
                             askingDelete = true
                         } label: {
                             Text(.profileDelete)
                         }
-                        .disabled(engine.game(original.name) != nil)
+                        .disabled(open != nil)
+                        .accessibilityFocused($deleteFocused)
                     } footer: {
-                        if engine.game(original.name) != nil {
+                        if open != nil {
                             Text(.profileDeleteWhileOpen)
                         }
                     }
@@ -255,7 +283,21 @@ struct ProfileEditor: View {
             } message: {
                 Text(.profileDeleteMessage)
             }
+            .closeGameQuestion($closing, close: close)
         }
+    }
+
+    /// Closes the open game, as the game switcher does, then gives VoiceOver's focus to Delete, which takes the place
+    /// of the button that went, and says the game closed over what it reads
+    private func close(_ name: String) {
+        do {
+            try engine.close(name)
+        } catch {
+            refusal = String(describing: error)
+            return
+        }
+        deleteFocused = true
+        announceGameClosed(name)
     }
 
     @ViewBuilder private var proxySection: some View {

@@ -1007,8 +1007,11 @@ only as long as the app runs, and every game is the fake one.
   (`Profile.newNameProblem`) and a refusal shows the engine's reason, in its English, as on Android. While Save is off,
   why is under the address and in Save's VoiceOver hint, and Return in a field saves, or says why it cannot. A stored
   password is never shown: a new one replaces it, Forget password removes it, and deleting the profile forgets it and
-  its proxy's. Delete is off while the game is open, as the engine would refuse it. A Keychain that will not save,
-  remove or read a password is said in an alert, and a game whose password cannot be read does not connect without it.
+  its proxy's. While Secure connection (TLS) is off, a line under the password says it goes to the game unencrypted, as
+  on Android. Delete is off while the game is open, as the engine would refuse it; Close game above it closes the game,
+  asking first while it is connected or connecting (`OpenGame.closeAsksFirst`, as the switcher asks), then VoiceOver
+  goes to Delete. A Keychain that will not save, remove or read a password is said in an alert, and a game whose
+  password cannot be read does not connect without it.
 - The editor's Proxy section is Mudlet's setting, which the engine reads and changes only while the game is open and
   loaded (`AppEngine.proxy(for:)` and `setProxy(_:for:password:)`, through the game's `IEngine`), as desktop's profile
   preferences do; while it is not, the section says so instead of its fields. The proxy's password, kept in
@@ -1046,11 +1049,13 @@ only as long as the app runs, and every game is the fake one.
   (`certificateRefused`) shows its names, expiry, serial number and Qt's reasons in a sheet (`CertificateQuestion`).
   "Accept and connect" turns on the game's setting for each error, `sslIgnoreExpired` and `sslIgnoreSelfSigned`
   (`RefusedCertificate.switches`, MudletCore's, Android's keys), and connects again; a certificate with any other error
-  gets no such button, only where "Ignore all certificate errors" is, so ignoring every error is never one tap away. A
-  certificate put away unanswered is not asked about again until a later connection is refused, as on Android. An answer
+  gets no such button, only "Game settings", which puts the question away and, once its sheet has gone, opens that
+  game's settings and the app's (as Android's opened from a game) at the Security page's "Ignore all certificate
+  errors" row (`RefusedCertificate.settingsRow`), so ignoring every error is never one tap away. A certificate put
+  away, unanswered or accepted, is not asked about again until a later connection is refused, as on Android. An answer
   to the offer the engine refuses puts the offer away, as asked again at once a refusal that does not clear would loop;
   when the profile is busy as a profile loads, the engine offers it again once no profile loads. An "Accept
-  and connect" it refuses leaves its question to be answered again.
+  and connect" it refuses leaves its question to be answered again, and is not put away.
 - VoiceOver says the game's new text as it comes (`GameSession.announcer`, set while the game screen shows, VoiceOver
   runs and the app is not in the background), as Android's `Announcer` has TalkBack say it: the lines of a burst are
   said together once the game pauses for 300 ms, and a game that never pauses every 2 s, so one is not cut off by the
@@ -1182,12 +1187,13 @@ games"), and each `SettingsRow` with its kind (a switch, one of a few options, a
 a colour, one of many, an action, the app's language), its setting, whether only a game's page has it and when it shows.
 A row's `id` is its setting's key, or Android's key for an action and for the app's language (`appLanguage`). Its tests
 hold each of Mudlet's settings to exactly one game page. `App/Sources/Settings` renders it: `SettingsView`, the pages in
-sections (each open game's, "New games", the app's) with a search over each row's label, hint, keywords and options;
-`SettingsPageView`, one page's rows in a `Form`; and `SettingsText`, the app's strings for each row by its `id`. A
-`SettingsOwner` is whose values a page changes: `AppSettings` for "New games" and the app's own pages, `ProfileSettings`
-for an open game's. The profile list's navigation bar opens `SettingsView` with the app's values; nothing opens a game's
-pages yet, and nothing reads the app's values yet: the game screen does not follow them, and no game added in the app is
-given the "New games" ones (`ProfileSettings.loaded`).
+sections (each open game's, "New games" unless opened from a game, the app's) with a search over each row's label, hint,
+keywords and options; `SettingsPageView`, one page's rows in a `Form`; and `SettingsText`, the app's strings for each
+row by its `id`. A `SettingsOwner` is whose values a page changes: `AppSettings` for "New games" and the app's own
+pages, `ProfileSettings` for an open game's. The profile list's navigation bar opens `SettingsView` with the app's
+values; only the refused certificate question's "Game settings" opens a game's pages, and nothing reads the app's values
+yet: the game screen does not follow them, and no game added in the app is given the "New games" ones
+(`ProfileSettings.loaded`).
 
 `settingsScreen` always presents `SettingsView` as a full-screen cover, never on the caller's stack: the profile list is
 a split view's sidebar, whose size class is not the window's, and an iPad sheet is a compact form sheet. Inside, the

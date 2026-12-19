@@ -2,12 +2,6 @@ import Foundation
 import MudletCore
 
 extension ConnectionState {
-    /// An open game's connection from its last `connection` status, empty until the first, as Android's
-    /// `ConnectionState.of` reads a status
-    init(openGame game: OpenGame) {
-        self = .of(engineAttached: true, connection: game.connection.isEmpty ? nil : game.connection)
-    }
-
     /// The state in words, as the switcher shows it and VoiceOver reads it (Android's `ConnectionState.text()`)
     var words: String {
         switch self {

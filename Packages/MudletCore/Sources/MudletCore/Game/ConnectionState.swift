@@ -46,6 +46,12 @@ public enum ConnectionState: Sendable, Hashable {
         return .other(value: connection)
     }
 
+    /// An open game's connection from its last `connection` status, empty until the first, as Android's
+    /// `ConnectionState.of` reads a status.
+    public init(openGame game: OpenGame) {
+        self = .of(engineAttached: true, connection: game.connection.isEmpty ? nil : game.connection)
+    }
+
     private static func ended(dropped: Bool, unreachable: Bool) -> ConnectionState {
         if dropped { return .lost }
         if unreachable { return .unreachable }
