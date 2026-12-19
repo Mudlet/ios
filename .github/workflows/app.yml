@@ -33,8 +33,8 @@ on:
       - scripts/fetch-engine.sh
       - project.yml
       - .swift-format
-      # Every workflow and helper, which the lint's actionlint and ShellCheck read: on pull requests alone, where the
-      # macOS jobs do not run, so an edit to another workflow costs the lint and no more
+      # Every workflow and helper, which the lint's actionlint and ShellCheck read: on pull requests alone. A ready
+      # one's macOS jobs run too, a cost taken for the few pull requests that change only another workflow
       - .github/scripts/**
       - .github/workflows/**
   workflow_dispatch:
@@ -117,22 +117,22 @@ jobs:
   # of its own bridge (scripts/fetch-engine.sh), which a commit that changes Engine/bridge, and those after it, have
   # only once an Engine run of that bridge has passed, hours after the push: until then a push skips the tests, and
   # the completion of an Engine run on main (workflow_run) tests main's newest commit, if its push skipped them and an
-  # engine of its bridge is there, or else the Engine run's own commit, if its push skipped them. A run by hand takes
-  # its branch's engines, or main's where its branch has none of its bridge. Each skip says why, as a notice and in the
-  # run's summary. A push that no Engine run under way will test fails, as does the completion of one that leaves such a
-  # push untested, and a run by hand with no engine
+  # engine of its bridge is there, or else the Engine run's own commit, if its push skipped them. A run by hand, or a
+  # pull request's, takes its branch's engines, or main's where its branch has none of its bridge. Each skip says why,
+  # as a notice and in the run's summary. A push that no Engine run under way will test fails, as does the completion
+  # of one that leaves such a push untested, and a run by hand or a pull request's with no engine
   when:
-    # Only the repository's own Engine runs of main, not a fork's pull request from a branch it named main.
-    # Not on pull requests while the organization's macOS runners queue for hours: pull requests merge on their Linux
-    # checks, and main's run, or one started by hand on a branch, finds what breaks. Once the queue clears, set it back
-    # to "|| (github.base_ref == 'main' && !github.event.pull_request.draft)". A stacked pull request retargeted to main
-    # then needs a push after it ("Stacked pull requests" in CONTRIBUTING.md): retargeting alone starts no run, so the
-    # jobs skipped on the old base read as passed. Not "edited" in the types instead: an edit to the title would cancel
-    # a running macOS job, and its own run would skip it
+    # Only the repository's own Engine runs of main, not a fork's pull request from a branch it named main. A pull
+    # request only once it is ready and based on main: a draft's or a stacked one's would spend the scarce macOS
+    # runners on what changes before it merges. A stacked pull request retargeted to main then needs a push after it
+    # ("Stacked pull requests" in CONTRIBUTING.md): retargeting alone starts no run, so the jobs skipped on the old base
+    # read as passed. Not "edited" in the types instead: an edit to the title would cancel a running macOS job, and its
+    # own run would skip it
     if: >-
-      github.event_name != 'pull_request' && (github.event_name != 'workflow_run'
+      (github.event_name == 'pull_request' && github.base_ref == 'main' && !github.event.pull_request.draft)
+      || (github.event_name != 'pull_request' && (github.event_name != 'workflow_run'
         || (github.event.workflow_run.event != 'pull_request' && github.event.workflow_run.conclusion != 'cancelled'
-          && github.event.workflow_run.head_repository.full_name == github.repository))
+          && github.event.workflow_run.head_repository.full_name == github.repository)))
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     permissions:
@@ -155,6 +155,7 @@ jobs:
           EVENT: ${{ github.event_name }}
           ENGINE_COMMIT: ${{ github.event.workflow_run.head_sha }}
           REF_NAME: ${{ github.ref_name }}
+          HEAD_REF: ${{ github.head_ref }}
         run: |
           # Whether the push of a commit skipped its tests. Called as an if's condition, where errexit is off: each
           # failure exits on its own, or a failed call would read as no skip, and the tests would never run. The test
@@ -265,6 +266,8 @@ jobs:
               commit=$(git rev-parse HEAD)
               branch=main
               if [ "$EVENT" = workflow_dispatch ] && [ "$REF_NAME" != main ]; then branch=$REF_NAME; fi
+              # A pull request's ref is refs/pull/<n>/merge: its engines are on the branch it comes from
+              if [ "$EVENT" = pull_request ] && [ -n "$HEAD_REF" ]; then branch=$HEAD_REF; fi
               status=0
               engine "$commit" "$branch" || status=$?
               if [ "$status" = 3 ] && [ "$branch" != main ]; then
