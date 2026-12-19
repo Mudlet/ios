@@ -45,6 +45,7 @@ struct GameInputArea: View {
                 onComplete: { game.engine.complete($0, fromHistory: false) },
                 ghost: { suggestions?.ghost(input: $0, cursor: $1) },
                 onInputChanged: { suggestions?.inputChanged($0, cursor: $1) },
+                clearAfterSend: game.settings.value(AppSetting.clearInputAfterSend),
                 onHistory: game.hidesInput || suggestions == nil ? nil : { historyShown = true },
                 onJumpToNewest: onJumpToNewest,
                 // A binding on its key comes first, as on Android

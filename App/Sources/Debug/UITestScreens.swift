@@ -26,6 +26,16 @@
                     NavigationStack { GameView(game: context.game, profile: context.engine.profiles.first) }
                         .environment(context.engine))
             },
+            "gameKeepsSentLine": { context in
+                // The game's Mudlet setting, which the app's own does not override
+                if let fake = context.game.engine as? FakeEngine {
+                    fake.configValues[AppSetting.clearInputAfterSend.key] = .bool(false)
+                    try? context.game.settings.refresh()
+                }
+                return AnyView(
+                    NavigationStack { GameView(game: context.game, profile: context.engine.profiles.first) }
+                        .environment(context.engine))
+            },
             "gameRefusedCertificate": { context in
                 context.game.certificateRefused(
                     RefusedCertificate(issuedTo: "other.example", serial: "02", others: true))
