@@ -25,9 +25,21 @@ final class LaunchNotices {
     /// A UI test's run (`-resetForUITests YES`) starts as after a clean ending, as XCTest ends each run the way a
     /// crash does
     init(defaults: UserDefaults) {
-        runs = AppRuns(store: defaults, bootedAt: Date().timeIntervalSince1970 - ProcessInfo.processInfo.systemUptime)
+        runs = AppRuns(store: defaults, bootedAt: Self.bootedAt)
         let ending = runs.started()
         showing = defaults.bool(forKey: "resetForUITests") ? nil : runs.notice(after: ending)
+    }
+
+    /// When the device last started, in seconds since 1970: the kernel's boot time, as the uptime ProcessInfo gives
+    /// stops while the device sleeps, which would move a boot time made from it by each sleep
+    static var bootedAt: TimeInterval {
+        var mib: [Int32] = [CTL_KERN, KERN_BOOTTIME]
+        var booted = timeval()
+        var size = MemoryLayout<timeval>.size
+        guard sysctl(&mib, u_int(mib.count), &booted, &size, nil, 0) == 0 else {
+            return Date().timeIntervalSince1970 - ProcessInfo.processInfo.systemUptime
+        }
+        return TimeInterval(booted.tv_sec) + TimeInterval(booted.tv_usec) / 1_000_000
     }
 
     func moved(to phase: ScenePhase) {

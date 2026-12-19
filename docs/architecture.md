@@ -1199,8 +1199,11 @@ iOS tells an app nothing as it ends a suspended one, nor as the app crashes, so 
 when the device started (`Packages/MudletCore/Sources/MudletCore/Game/AppRuns.swift`): in front, away with games
 connected or not, or ended, as the scene moves and as iOS sends `willTerminate`. The next run reads it as it starts
 (`App/Sources/Notices`). One that ended away with games connected was stopped by iOS, or closed from the app switcher
-once away, which iOS does the same way, and the app explains it once, as Android's `EngineStoppedExplanation`. One
-that ended in front since the device last started crashed, and the app offers to report it, on a new GitHub issue with
+once away, which iOS does the same way, and the app explains it once, as Android's `EngineStoppedExplanation`; a crash
+while away ends the run the same way, and reads as this too, until a crash leaves a mark of its own. One that ended in
+front since the device last started crashed, and the app offers to report it, on a new GitHub issue with
 the versions filled in until Report a problem has a screen. The game screen is to give the count of games connected
 (`LaunchNotices.connectedGames`); until it does, none are, and the first notice never shows. A UI test's run
-(`-resetForUITests YES`) shows neither, as XCTest ends each run the way a crash does.
+(`-resetForUITests YES`) shows neither, as XCTest ends each run the way a crash does, nor does a UI test's relaunch
+keeping the app's state (`-appRun ended`). The device's start is the kernel's boot time (`LaunchNotices.bootedAt`),
+not one made from the uptime, which stops while the device sleeps.
