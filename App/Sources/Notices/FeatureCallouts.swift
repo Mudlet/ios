@@ -106,29 +106,16 @@ struct FeatureCallout: ViewModifier {
                 if !isDue && presented { presented = false }
             }
             .popover(isPresented: $presented) {
-                VStack(alignment: .leading, spacing: 8) {
-                    Text(feature.title)
-                        .font(.headline)
-                        .accessibilityAddTraits(.isHeader)
-                    Text(feature.body)
-                    HStack {
-                        Spacer()
-                        Button {
-                            callouts.dismiss(feature)
-                            presented = false
-                        } label: {
-                            Text(.calloutGotIt)
-                        }
-                        .buttonStyle(.borderedProminent)
-                    }
+                // At the largest text sizes the callout is taller than the room a popover has, so it scrolls there
+                ViewThatFits(in: .vertical) {
+                    callout
+                    ScrollView { callout }
                 }
-                .fixedSize(horizontal: false, vertical: true)
-                .padding()
+                .frame(idealWidth: 360, maxWidth: 420)
                 // Opaque under the text, as the popover's own background lets what is behind it show through
                 .background(Color(.systemBackground))
                 .accessibilityElement(children: .contain)
                 .accessibilityIdentifier("featureCallout")
-                .frame(idealWidth: 360, maxWidth: 420)
                 .presentationCompactAdaptation(.popover)
             }
             .onChange(of: presented) { _, isPresented in
@@ -139,6 +126,27 @@ struct FeatureCallout: ViewModifier {
             .onDisappear {
                 if presented { callouts.gone(feature) }
             }
+    }
+
+    private var callout: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text(feature.title)
+                .font(.headline)
+                .accessibilityAddTraits(.isHeader)
+            Text(feature.body)
+            HStack {
+                Spacer()
+                Button {
+                    callouts.dismiss(feature)
+                    presented = false
+                } label: {
+                    Text(.calloutGotIt)
+                }
+                .buttonStyle(.borderedProminent)
+            }
+        }
+        .fixedSize(horizontal: false, vertical: true)
+        .padding()
     }
 }
 
