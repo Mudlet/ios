@@ -200,7 +200,8 @@ struct TelnetLinkTests {
     @Test func encodesToTheSameLink() throws {
         for text in [
             "telnet://achaea.com:23", "telnets://hëro%3Ax@achaea.com", "telnet://[2001:db8::1]:4000",
-            "telnet://bücher.example", "telnet://H%C3%ABro%20x@achaea.com",
+            "telnet://bücher.example", "telnet://H%C3%ABro%20x@achaea.com", "telnet://hero_1@my_game.example:4000",
+            "telnets://bü_cher.example",
         ] {
             let l = try link(text)
             #expect(try link(l.encode()) == l, "\(text)")
@@ -243,6 +244,9 @@ struct TelnetLinkTests {
         #expect(try link("telnet://my_game.example.com").profileIn(profiles)?.name == "Mine")
         #expect(try link("telnet://mygame.example.com").profileIn(profiles)?.name == "Other")
         #expect(try link("telnet://bü_cher.example").profileIn([profile("Books", "BÜ_cher.example", 23)]) != nil)
+        #expect(
+            try link("telnet://bü_cher.example").profileIn([profile("Ace", "xn--b_cher-3ya.example", 23)]) != nil,
+            "a profile at the host's ASCII form")
         #expect(try link("telnet://my-game.example.com").profileIn(profiles) == nil)
     }
 

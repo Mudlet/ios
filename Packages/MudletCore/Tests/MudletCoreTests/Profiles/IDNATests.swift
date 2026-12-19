@@ -190,8 +190,8 @@ struct IDNATests {
         #expect(IDNA.toASCII("bü\u{FFFD}cher.example") == nil, "a replacement character")
     }
 
-    // As desktop opens a game at such a host (`IDNA.isLabelCharacter`); Python's punycode codec gives the Unicode
-    // labels' forms
+    // As desktop opens a game at such a host (`docs/architecture.md`, "Telnet links"); Python's punycode codec gives
+    // the Unicode labels' forms
     @Test func takesAnUnderscoreAsQtsToAceDoes() {
         #expect(IDNA.toASCII("my_game.example.com") == "my_game.example.com")
         #expect(IDNA.toASCII("My_Game.Example") == "my_game.example")

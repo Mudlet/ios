@@ -204,9 +204,8 @@ enum IDNA {
         return lower.utf8.count <= maxLabel ? lower : nil
     }
 
-    // STD3's letters, digits and hyphen, and "_", which Qt's isValidInNormalizedAsciiLabel (qurlidna.cpp) adds and its
-    // Unicode tables make valid (util/unicode/main.cpp, resolveIdnaStatus, QTBUG-7434), on the ASCII and Unicode paths
-    // alike.
+    // STD3's letters, digits and hyphen, and "_", which Qt's toAce takes in ASCII and Unicode labels alike: qurlidna.cpp's
+    // isValidInNormalizedAsciiLabel, and util/unicode/main.cpp's resolveIdnaStatus (QTBUG-7434).
     private static func isLabelCharacter(_ scalar: Unicode.Scalar) -> Bool {
         switch scalar {
         case "a"..."z", "A"..."Z", "0"..."9", "-", "_": true
