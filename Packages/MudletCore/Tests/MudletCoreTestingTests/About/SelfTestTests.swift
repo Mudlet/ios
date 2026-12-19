@@ -60,6 +60,7 @@ struct SelfTestTests {
         for n in 1...(SelfTest.maxLines + 5) { selfTest.line("line \(n)") }
         #expect(selfTest.lines.count == SelfTest.maxLines)
         #expect(selfTest.lines.first == "line 6")
+        #expect(selfTest.received == SelfTest.maxLines + 5, "still counting once the lines are full")
         selfTest.tail("HP: 10")
         #expect(selfTest.tail == "HP: 10")
         selfTest.line("HP: 10>")

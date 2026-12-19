@@ -20,6 +20,8 @@ public final class SelfTest {
     public private(set) var lines: [String] = []
     /// The line the game is still sending, as a prompt, or nil
     public private(set) var tail: String?
+    /// How many lines have come, which keeps growing once lines is full, for the console to follow the newest
+    public private(set) var received = 0
     private var engineStatuses: [String: String] = [:]
     private var profileStatuses: [String: String] = [:]
 
@@ -53,6 +55,7 @@ public final class SelfTest {
 
     public func line(_ text: String) {
         lines.append(text)
+        received += 1
         if lines.count > Self.maxLines { lines.removeFirst(lines.count - Self.maxLines) }
         tail = nil
     }
