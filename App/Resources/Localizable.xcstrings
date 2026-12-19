@@ -967,6 +967,18 @@
         }
       }
     },
+    "certificateSettingsLeft" : {
+      "comment" : "In an alert when Accept and connect for a refused certificate failed and the settings it changed could not be put back; %@ is the engine's reason, in its English",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ “Accept an expired certificate” or “Accept a self-signed certificate” may have been left on: check them in this game's Security settings."
+          }
+        }
+      }
+    },
     "certificateTurnsOnExpired" : {
       "comment" : "What Accept and connect does for an expired certificate; keep the setting's name as the game's Security settings show it",
       "extractionState" : "manual",
