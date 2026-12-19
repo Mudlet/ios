@@ -5,7 +5,8 @@ import Foundation
 /// where the player sees the window the script runs in; otherwise the script gets false, as for a page the desktop
 /// could not open. Only web and mail links: a file link, another app's scheme or a game's own is refused. One page
 /// opens each time the player comes back to the app, so a script in a loop opens one, not one per call. The link is
-/// the script's: it is never logged.
+/// the script's: it is never logged. The app keeps one, and calls it on the main actor, as Android's is one object
+/// called on the main thread: each copy would let a page of its own open.
 public struct ScriptWebPages: Sendable {
     public static let schemes: Set<String> = ["http", "https", "mailto"]
 
@@ -25,7 +26,10 @@ public struct ScriptWebPages: Sendable {
         guard let scheme = url.scheme?.lowercased(), Self.schemes.contains(scheme), !openedSinceResumed,
             let opener
         else { return false }
-        let opened = opener(url)
+        // Handed over with the scheme lower case, as Android's normalizeScheme() does: an app matches its scheme
+        var parts = URLComponents(url: url, resolvingAgainstBaseURL: false)
+        parts?.scheme = scheme
+        let opened = opener(parts?.url ?? url)
         if opened { openedSinceResumed = true }
         return opened
     }
