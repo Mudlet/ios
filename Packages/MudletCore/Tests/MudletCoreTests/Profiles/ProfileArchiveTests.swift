@@ -218,6 +218,56 @@ import ZIPFoundation
         try expectRefused(.unsafePath, zip(("D/current/a.xml", "1"), ("D/current/a.xml", "2")))
     }
 
+    // createDirectory and createFile would throw a file system error over it, where check found nothing wrong
+    @Test func refusesAPathThatIsBothAFileAndAFolder() throws {
+        try expectRefused(.unsafePath, zip(("P/current/a.xml", "x"), ("P/maps", "m"), ("P/maps/m.dat", "d")))
+        try expectRefused(.unsafePath, zip(("P/current/a.xml", "x"), ("P/maps/m.dat", "d"), ("P/maps", "m")))
+        try expectRefused(.unsafePath, zip(("P/current/a.xml", "x"), ("P/maps/", ""), ("P/Maps", "m")))
+    }
+
+    // As an export leaves a link out: unpacked, a link would be a file holding its target's path
+    @Test func leavesOutALink() throws {
+        let bytes = try zip([
+            ("P/current/a.xml", Data("save".utf8), Date(), .file),
+            ("P/current/latest.xml", Data("a.xml".utf8), Date(), .symlink),
+        ])
+        let folder = try unpacked(unpack(bytes))
+        #expect(tree(folder) == ["current/", "current/a.xml"])
+        try expectRefused(.noSave, zip([("P/current/latest.xml", Data("../../x.xml".utf8), Date(), .symlink)]))
+    }
+
+    // ZIPFoundation ends its entries at the first central directory record it cannot read, as if the archive ended there
+    @Test func refusesAnArchiveWhoseEntriesEndBeforeItsCentralDirectoryDoes() throws {
+        var bytes = try zip(("P/current/a.xml", "x"), ("P/map.dat", "m"), ("P/scripts.lua", "s"), deflated: false)
+        let record = Data([0x50, 0x4B, 0x01, 0x02])
+        let first = try #require(bytes.range(of: record))
+        let second = try #require(bytes.range(of: record, in: first.upperBound..<bytes.endIndex))
+        bytes[second.lowerBound] = 0
+        try expectRefused(.notAZip, bytes)
+    }
+
+    // Python's zipfile with its ZIP64 end records, the end of central directory record's counts then set to 0xFFFF as
+    // a zip of more than 65535 entries has them: the count is the ZIP64 record's
+    @Test func countsTheEntriesAZip64RecordLists() throws {
+        var bytes = try #require(
+            Data(
+                base64Encoded: """
+                    UEsDBBQAAAAAAMlOk12DFtyMAQAAAAEAAAAPAAAAWi9jdXJyZW50L2EueG1seFBLAwQUAAAAAADJTpNdaPIB4QEAAAABAAAACQAAAFov\
+                    bWFwLmRhdG1QSwECFAMUAAAAAADJTpNdgxbcjAEAAAABAAAADwAAAAAAAAAAAAAAgAEAAAAAWi9jdXJyZW50L2EueG1sUEsBAhQDFAAA\
+                    AAAAyU6TXWjyAeEBAAAAAQAAAAkAAAAAAAAAAAAAAIABLgAAAFovbWFwLmRhdFBLBgYsAAAAAAAAAC0ALQAAAAAAAAAAAAIAAAAAAAAA\
+                    AgAAAAAAAAB0AAAAAAAAAFYAAAAAAAAAUEsGBwAAAADKAAAAAAAAAAEAAABQSwUGAAAAAAIAAgB0AAAAVgAAAAAA
+                    """))
+        let end = try #require(bytes.range(of: Data([0x50, 0x4B, 0x05, 0x06]))).lowerBound
+        bytes.replaceSubrange(end + 8..<end + 12, with: [0xFF, 0xFF, 0xFF, 0xFF])
+        #expect(try ProfileArchive.check(file(bytes)) == .profile(.init(name: "Z", files: 2, bytes: 2)))
+    }
+
+    // ZIPFoundation finds the end of central directory record further back than a zip's comment could put it
+    @Test func countsTheEntriesOfAZipWithMoreAfterItThanACommentHolds() throws {
+        let bytes = try zip(("T/current/a.xml", "x"), ("T/map.dat", "m")) + Data(count: 150_000)
+        #expect(try ProfileArchive.check(file(bytes)) == .profile(.init(name: "T", files: 2, bytes: 2)))
+    }
+
     @Test func refusesAFileAtTheTop() throws {
         try expectRefused(.notOneFolder, zip(("A/current/a.xml", "x"), ("loose.txt", "y")))
         try expectRefused(.notOneFolder, zip(("loose.txt", "y"), ("A/current/a.xml", "x")))
@@ -372,11 +422,15 @@ import ZIPFoundation
     }
 
     private func zip(_ entries: [(String, Data, Date)], deflated: Bool) throws -> Data {
+        try zip(entries.map { ($0.0, $0.1, $0.2, $0.0.hasSuffix("/") ? .directory : .file) }, deflated: deflated)
+    }
+
+    private func zip(_ entries: [(String, Data, Date, Entry.EntryType)], deflated: Bool = true) throws -> Data {
         let archive = try Archive(accessMode: .create)
-        for (name, data, date) in entries {
+        for (name, data, date, type) in entries {
             try archive.addEntry(
-                with: name, type: name.hasSuffix("/") ? .directory : .file, uncompressedSize: Int64(data.count),
-                modificationDate: date, compressionMethod: deflated ? .deflate : .none,
+                with: name, type: type, uncompressedSize: Int64(data.count),
+                modificationDate: date, compressionMethod: deflated && type == .file ? .deflate : .none,
                 provider: { position, size in data.subdata(in: Int(position)..<Int(position) + size) })
         }
         return try #require(archive.data)

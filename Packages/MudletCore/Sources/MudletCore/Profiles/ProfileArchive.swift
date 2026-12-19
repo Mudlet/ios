@@ -210,7 +210,12 @@ public enum ProfileArchive {
         var bytes: Int64 = 0
         var hasSave = false
         var seen = Set<String>()
+        // Lower case, as seen: a path can be a file or a folder, not both
+        var filePaths = Set<String>()
+        var folderPaths = Set<String>()
+        var read: UInt64 = 0
         for entry in zip {
+            read += 1
             // Android reads every name as UTF-8, where ZIPFoundation would take code page 437 for one not marked as
             // UTF-8, and so read any bytes as some name. Latin-1 reads any bytes, so it says whether there were any.
             let name = entry.path(using: .utf8)
@@ -235,7 +240,17 @@ public enum ProfileArchive {
             if segments.count >= 2 && credential(segments[1], isDirectory: isDirectory || segments.count > 2) {
                 continue
             }
+            // As an export leaves a link out; written, it would be a file holding the path it leads to
+            if entry.type == .symlink { continue }
             let path = segments.joined(separator: "/")
+            let folders = segments.indices.dropLast().map { segments[...$0].joined(separator: "/").lowercased() }
+            let lowered = path.lowercased()
+            let clash =
+                folders.contains { filePaths.contains($0) }
+                || (isDirectory ? filePaths.contains(lowered) : folderPaths.contains(lowered))
+            if clash { return .refused(.unsafePath, detail: name) }
+            folderPaths.formUnion(folders)
+            if isDirectory { folderPaths.insert(lowered) } else { filePaths.insert(lowered) }
             var target: URL?
             if let root {
                 let resolved = root.appendingPathComponent(path).resolvingSymlinksInPath().standardizedFileURL
@@ -286,9 +301,60 @@ public enum ProfileArchive {
                 try files.setAttributes([.modificationDate: time], ofItemAtPath: target.path)
             }
         }
+        // ZIPFoundation ends the entries at the first it cannot read, as if the archive ended there
+        let listed = try declaredEntries(zip.url)
+        if listed != read {
+            return .refused(.notAZip, detail: "\(read) of the \(listed.map(String.init) ?? "?") entries it lists")
+        }
         guard let top else { return .refused(.notAZip, detail: "no files in it") }
         guard hasSave else { return .refused(.noSave, detail: "\(top)/current/") }
         return .profile(Contents(name: top, files: fileCount, bytes: bytes))
+    }
+
+    /// How many entries the archive at url lists, found as ZIPFoundation finds them: in the last end of central
+    /// directory record, or the ZIP64 record just before its locator, where there is one. Nil for no record.
+    static func declaredEntries(_ url: URL) throws -> UInt64? {
+        let handle = try FileHandle(forReadingFrom: url)
+        defer { try? handle.close() }
+        let length = try handle.seekToEnd()
+        func bytes(at offset: UInt64, _ count: Int) throws -> Data? {
+            guard offset <= length, UInt64(count) <= length - offset else { return nil }
+            try handle.seek(toOffset: offset)
+            let data = try handle.read(upToCount: count) ?? Data()
+            return data.count == count ? Data(data) : nil
+        }
+        func number(_ data: Data, at offset: Int, size: Int) -> UInt64 {
+            (0..<size).reduce(0) { $0 | UInt64(data[offset + $1]) << (8 * $1) }
+        }
+        let recordSize: UInt64 = 22
+        guard length >= recordSize else { return nil }
+        let signature = Data([0x50, 0x4B, 0x05, 0x06])
+        // Backwards by the chunk, each overlapping the one after it by a signature's length less one
+        var end = length - recordSize + 4
+        var found: UInt64?
+        while found == nil {
+            let start = end > 65_536 ? end - 65_536 : 0
+            guard let chunk = try bytes(at: start, Int(end - start)) else { return nil }
+            if let at = chunk.range(of: signature, options: .backwards) {
+                found = start + UInt64(at.lowerBound)
+            } else if start == 0 {
+                return nil
+            } else {
+                end = start + 3
+            }
+        }
+        guard let found, let record = try bytes(at: found, Int(recordSize)) else { return nil }
+        let locatorSize: UInt64 = 20
+        let zip64Size: UInt64 = 56
+        if found > locatorSize + zip64Size,
+            let locator = try bytes(at: found - locatorSize, Int(locatorSize)),
+            number(locator, at: 0, size: 4) == 0x0706_4B50,
+            let zip64 = try bytes(at: found - locatorSize - zip64Size, Int(zip64Size)),
+            number(zip64, at: 0, size: 4) == 0x0606_4B50
+        {
+            return number(zip64, at: 32, size: 8)
+        }
+        return number(record, at: 10, size: 2)
     }
 
     /// Whether name is one Mudlet makes a profile folder of (`Profile.newNameProblem`): the letters A to Z, digits,
