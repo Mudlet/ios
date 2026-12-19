@@ -22,21 +22,54 @@ final class GameSession: IFrontend {
     private(set) var statuses: [String: String] = [:]
     private(set) var hidesInput = false
     private(set) var historyLines: [String] = []
+    private(set) var connection = Connection.disconnected
+    private(set) var banner: ConnectionBanner?
+    /// Set by the player's Disconnect, so the connection ending then is no drop
+    private var playerDisconnected = false
     private var nextLine = 0
+    /// What VoiceOver is to say of the game's new text: set while the game screen shows, and VoiceOver runs
+    var announcer: ((String) -> Void)?
+    private var unannounced: [String] = []
+    private var announcing: Task<Void, Never>?
 
     init(name: String, engine: any IEngine) {
         self.name = name
         self.engine = engine
     }
 
-    /// The connection's state, as the status "connection" gives it: "connecting host:port", "connected",
-    /// "disconnected", or "error: …"
-    var connection: String { statuses["connection"] ?? "disconnected" }
+    /// The player's Disconnect: the connection ends with no banner
+    func disconnect() {
+        playerDisconnected = true
+        engine.disconnectFromGame()
+    }
+
+    /// Reconnect and Try again: connects to the profile's address again
+    func reconnect(to profile: Profile?) {
+        playerDisconnected = false
+        banner = nil
+        guard let profile else { return }
+        engine.connectTo(host: profile.host, port: profile.port, tls: profile.tls)
+    }
 
     func line(_ text: String, runs: [ColorRun], isPrompt: Bool, time: Int64, lineId: Int64) {
         tailLine = nil
         lines.append(ConsoleLine(id: nextLine, text: text, runs: runs, isPrompt: isPrompt, lineId: lineId))
         nextLine += 1
+        speak(text)
+    }
+
+    /// VoiceOver says the game's new text a moment after it stops coming, as one announcement, so a burst of lines
+    /// is not cut off line by line.
+    private func speak(_ text: String) {
+        guard announcer != nil, !text.trimmingCharacters(in: .whitespaces).isEmpty else { return }
+        unannounced.append(text)
+        announcing?.cancel()
+        announcing = Task { [weak self] in
+            try? await Task.sleep(for: .milliseconds(150))
+            guard !Task.isCancelled, let self, !self.unannounced.isEmpty else { return }
+            self.announcer?(self.unannounced.joined(separator: "\n"))
+            self.unannounced.removeAll()
+        }
     }
 
     func lineUpdated(_ lineId: Int64, text: String, runs: [ColorRun], isPrompt: Bool, deleted: Bool) {
@@ -59,7 +92,16 @@ final class GameSession: IFrontend {
         tailLine = nil
     }
 
-    func status(_ key: String, value: String) { statuses[key] = value }
+    func status(_ key: String, value: String) {
+        statuses[key] = value
+        if key == "connection" {
+            let new = Connection(status: value)
+            banner = ConnectionBanner.after(
+                connection, new, shown: banner, playerDisconnected: playerDisconnected)
+            if case .connecting = new { playerDisconnected = false }
+            connection = new
+        }
+    }
     func hiddenInput(_ wanted: Bool) { hidesInput = wanted }
     func history(_ lines: [String]) { historyLines = lines }
 

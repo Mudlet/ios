@@ -631,6 +631,102 @@
         }
       }
     },
+    "gameBannerDropped" : {
+      "comment" : "The banner under the game screen's title after the connection dropped without the player's Disconnect; %@ is the game's name. Its button is Reconnect",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Connection to %@ lost."
+          }
+        }
+      }
+    },
+    "gameBannerError" : {
+      "comment" : "The banner under the game screen's title when connecting failed; %1$@ is the game's name, %2$@ the engine's reason, in English",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Could not connect to %1$@: %2$@"
+          }
+        }
+      }
+    },
+    "gameBannerFailed" : {
+      "comment" : "The banner under the game screen's title when Mudlet tried to connect to the game and could not, written for players new to these games; %@ is the game's name. Its button is Try again: keep the two the same",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Could not connect to %@. The game may be down, its address may be wrong, or this device may be offline. Try again in a few minutes, or go back and pick another game."
+          }
+        }
+      }
+    },
+    "gameConnected" : {
+      "comment" : "Under the game's name in the game screen's title while connected",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Connected"
+          }
+        }
+      }
+    },
+    "gameConnecting" : {
+      "comment" : "Under the game's name in the game screen's title while Mudlet connects",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Connecting…"
+          }
+        }
+      }
+    },
+    "gameConnectionError" : {
+      "comment" : "Under the game's name in the game screen's title after connecting failed",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Connection error"
+          }
+        }
+      }
+    },
+    "gameDisconnect" : {
+      "comment" : "The game screen's menu item that closes the connection to the game",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Disconnect"
+          }
+        }
+      }
+    },
+    "gameDisconnected" : {
+      "comment" : "Under the game's name in the game screen's title while not connected",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Disconnected"
+          }
+        }
+      }
+    },
     "gameInput" : {
       "comment" : "The game screen's input line while it is empty: what the player types is sent to the game",
       "extractionState" : "manual",
@@ -639,6 +735,78 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Command"
+          }
+        }
+      }
+    },
+    "gameJumpToNewest" : {
+      "comment" : "The button over the game's text, shown while the player has scrolled back, that scrolls to the newest line",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jump to newest"
+          }
+        }
+      }
+    },
+    "gameJumpToNewestCount" : {
+      "comment" : "The same button once new lines came while the player was scrolled back; %lld is how many",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld new line"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld new lines"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "gameMenu" : {
+      "comment" : "VoiceOver's label for the game screen's menu button, which holds Reconnect and Disconnect",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Game"
+          }
+        }
+      }
+    },
+    "gameReconnect" : {
+      "comment" : "The game screen's menu item, and the connection banner's button after a drop, that connects to the game again",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reconnect"
+          }
+        }
+      }
+    },
+    "gameTryAgain" : {
+      "comment" : "The connection banner's button when connecting failed; keep it the same as in the banner's text",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Try again"
           }
         }
       }

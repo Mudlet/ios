@@ -1,0 +1,101 @@
+import XCTest
+
+final class GameUITests: UITestCase {
+    @MainActor
+    private func openGame(_ arguments: [String] = []) -> XCUIApplication {
+        let app = launch(arguments)
+        let game = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Abandoned Realms'")).firstMatch
+        scrollTo(game, in: app)
+        XCTAssertTrue(game.waitForExistence(timeout: 10))
+        game.tap()
+        XCTAssertTrue(app.staticTexts["Welcome to Fake MUD!"].waitForExistence(timeout: 10))
+        return app
+    }
+
+    /// The title's element, whatever its type: its name and state are read as one
+    @MainActor
+    private func title(_ app: XCUIApplication, saying state: String) -> XCUIElement {
+        app.navigationBars.firstMatch.descendants(matching: .any)
+            .matching(NSPredicate(format: "label CONTAINS %@", state)).firstMatch
+    }
+
+    @MainActor
+    private func send(_ app: XCUIApplication, _ line: String) {
+        let input = app.textFields["Command"].exists ? app.textFields["Command"] : app.secureTextFields["Command"]
+        input.tap()
+        input.typeText(line + "\n")
+    }
+
+    @MainActor
+    func testTheGamesTextAndAnswers() throws {
+        let app = openGame()
+        send(app, "Ann")
+        send(app, "secret")
+        send(app, "look")
+        XCTAssertTrue(app.staticTexts["The Square"].waitForExistence(timeout: 10))
+        XCTAssertTrue(title(app, saying: "Connected").exists)
+        screenshot(app, named: "game-screen")
+        try audit(app)
+    }
+
+    @MainActor
+    func testADropShowsTheBannerAndReconnectTakesItAway() throws {
+        let app = openGame()
+        send(app, "Ann")
+        send(app, "secret")
+        send(app, "quit")
+        let banner = app.staticTexts["Connection to Abandoned Realms lost."]
+        XCTAssertTrue(banner.waitForExistence(timeout: 10))
+        screenshot(app, named: "game-screen-dropped")
+        try audit(app)
+
+        app.buttons["Reconnect"].firstMatch.tap()
+        XCTAssertFalse(banner.waitForExistence(timeout: 2))
+        XCTAssertEqual(app.staticTexts.matching(identifier: "Welcome to Fake MUD!").count, 2)
+    }
+
+    @MainActor
+    func testThePlayersDisconnectShowsNoBanner() throws {
+        let app = openGame()
+        app.buttons["Game"].tap()
+        app.buttons["Disconnect"].tap()
+        XCTAssertTrue(title(app, saying: "Disconnected").waitForExistence(timeout: 10))
+        XCTAssertFalse(app.staticTexts["Connection to Abandoned Realms lost."].exists)
+    }
+
+    @MainActor
+    func testCommandDAndCommandRDisconnectAndReconnectWithTheMenuClosed() throws {
+        let app = openGame()
+        app.typeKey("d", modifierFlags: .command)
+        XCTAssertTrue(title(app, saying: "Disconnected").waitForExistence(timeout: 10))
+        app.typeKey("r", modifierFlags: .command)
+        XCTAssertTrue(title(app, saying: "Connected").waitForExistence(timeout: 10))
+        XCTAssertEqual(app.staticTexts.matching(identifier: "Welcome to Fake MUD!").count, 2)
+    }
+
+    @MainActor
+    func testScrolledBackNewLinesAreCountedAndJumpedTo() throws {
+        let app = openGame()
+        send(app, "Ann")
+        send(app, "secret")
+        for _ in 0..<8 { send(app, "look") }
+        app.scrollViews.firstMatch.swipeDown()
+        app.scrollViews.firstMatch.swipeDown()
+        send(app, "look")
+        let jump = app.buttons.matching(NSPredicate(format: "label ENDSWITH 'new lines'")).firstMatch
+        XCTAssertTrue(jump.waitForExistence(timeout: 10))
+        screenshot(app, named: "game-screen-scrolled-back")
+        jump.tap()
+        XCTAssertFalse(jump.waitForExistence(timeout: 2))
+    }
+
+    @MainActor
+    func testTheGameScreenAtTheLargestTextSizeAndRightToLeft() throws {
+        for (name, arguments) in [("largest-text", Self.largestText), ("right-to-left", Self.rightToLeft)] {
+            let app = openGame(arguments)
+            send(app, "Ann")
+            screenshot(app, named: "game-screen-" + name)
+            try audit(app)
+        }
+    }
+}
