@@ -67,6 +67,10 @@ struct MovementPad<Move: View>: View {
         }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("movementPad")
+        // The Room exits pad's keys change with the room, under VoiceOver's cursor
+        .onChange(of: design == .exits ? PlayerExits.roomKeys(exits, diagonals: diagonals) : nil) {
+            AccessibilityNotification.LayoutChanged().post()
+        }
     }
 
     @ViewBuilder private func keys(_ keySide: Double) -> some View {
