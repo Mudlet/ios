@@ -19,6 +19,8 @@ struct ProfileListView: View {
     @State private var deleting: Profile?
     @State private var refusal: String?
     @FocusState private var focusedRow: ListRow?
+    /// Where the last arrow sent the focus, until it lands, so a key held down goes on from there
+    @State private var pendingRow: ListRow?
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     private var addresses: [ProfileAddress] {
@@ -81,23 +83,12 @@ struct ProfileListView: View {
         // and Return or Space opens the one focused, as on a list of Android's with a keyboard. With a modifier held
         // the arrow is left to the keys it makes, as ⌘↓ for the game's Jump to newest
         .onKeyPress(.downArrow) { press in
-            press.modifiers.isEmpty ? moveFocus(by: 1, proxy) : .ignored
+            press.modifiers.isDisjoint(with: Self.heldKeys) ? moveFocus(by: 1, proxy) : .ignored
         }
         .onKeyPress(.upArrow) { press in
-            press.modifiers.isEmpty ? moveFocus(by: -1, proxy) : .ignored
+            press.modifiers.isDisjoint(with: Self.heldKeys) ? moveFocus(by: -1, proxy) : .ignored
         }
-        // The focused row gone (hidden, deleted, or a listed game made a profile by Return), the focus goes to the
-        // game's profile, or else to the row that took its place, so the next arrow goes on from there
-        .onChange(of: keyRows) { old, new in
-            guard let now = focusedRow, !new.contains(now), let at = old.firstIndex(of: now), !new.isEmpty else {
-                return
-            }
-            if case .listed(let name) = now, new.contains(.profile(name)) {
-                focusedRow = .profile(name)
-            } else {
-                focusedRow = new[min(at, new.count - 1)]
-            }
-        }
+        .onChange(of: focusedRow) { pendingRow = nil }
         .navigationTitle(Text(.profilesTitle))
         .toolbar {
             ToolbarItem(placement: .primaryAction) {
@@ -125,16 +116,22 @@ struct ProfileListView: View {
         }
     }
 
-    /// Moves from the focused game; with the focus on another control (a game's ⓘ, Show hidden games), the arrow is
-    /// left to the system
+    /// The modifiers a player holds: an arrow key also carries `.numericPad`, as UIKit marks it
+    private static let heldKeys: EventModifiers = [.command, .option, .control, .shift]
+
+    /// Moves from the focused game; with the focus on another control (a game's ⓘ, Show hidden games), or none, the
+    /// arrow is left to the system
     private func moveFocus(by step: Int, _ proxy: ScrollViewProxy) -> KeyPress.Result {
         let rows = keyRows
-        guard let now = focusedRow, let at = rows.firstIndex(of: now), rows.indices.contains(at + step) else {
+        guard let now = [pendingRow, focusedRow].compactMap({ $0 }).first(where: rows.contains),
+            let at = rows.firstIndex(of: now), rows.indices.contains(at + step)
+        else {
             return .ignored
         }
         let next = rows[at + step]
         // A list makes its rows as they scroll into view, and focus cannot go to a row not made yet
         proxy.scrollTo(next)
+        pendingRow = next
         Task { focusedRow = next }
         return .handled
     }
