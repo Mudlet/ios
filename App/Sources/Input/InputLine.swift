@@ -54,6 +54,7 @@ struct InputLine: View {
     @State private var kept: String?
     @FocusState private var focused: Bool
     @FocusState private var secretFocused: Bool
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
         HStack(spacing: 4) {
@@ -85,118 +86,133 @@ struct InputLine: View {
         ghost(text, cursor)
     }
 
+    // At the accessibility sizes the buttons beside the field would leave it no room, so they go on a row of their own
     private var commandField: some View {
-        Group {
-            let suggestion = shownGhost
-            TextField(text: $text) {
-                Text(.gameInput)
-            }
-            // A text field's label is only its placeholder: VoiceOver's name for it is its own
-            .accessibilityLabel(Text(.gameInput))
-            .focused($focused)
-            .textInputAutocapitalization(.never)
-            .autocorrectionDisabled()
-            .submitLabel(.send)
-            .onSubmit(submit)
-            .overlay(alignment: .leading) {
-                if let suggestion {
-                    GhostText(typed: text, ghost: suggestion) { accept(suggestion) }
+        let layout =
+            typeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .trailing, spacing: 4)) : AnyLayout(HStackLayout(spacing: 4))
+        return layout {
+            field
+            HStack(spacing: 4) {
+                if noCompletion {
+                    Text(.inputNoCompletion)
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .accessibilityAddTraits(.updatesFrequently)
                 }
+                lineButtons
             }
-            // The line's own text first, which a value of the modifier's would otherwise replace, then the suggestion
-            .accessibilityValue(
-                suggestion.map { Text(verbatim: text + ", ") + Text(.inputSuggestion(text + $0)) }
-                    ?? Text(verbatim: text)
-            )
-            .accessibilityActions {
-                if let suggestion {
-                    Button {
-                        accept(suggestion)
-                    } label: {
-                        Text(.inputAcceptSuggestion(text + suggestion))
-                    }
-                }
-            }
-            .onKeyPress(.upArrow) {
-                guard at.canGoBack(history) else { return .ignored }
-                back()
-                return .handled
-            }
-            .onKeyPress(.downArrow) {
-                guard at.canGoForward else { return .ignored }
-                move(at.forward())
-                return .handled
-            }
-            .onKeyPress(.tab) {
-                complete()
-                return .handled
-            }
-            .onKeyPress(.rightArrow) {
-                guard let suggestion else { return .ignored }
-                accept(suggestion)
-                return .handled
-            }
-            .onChange(of: text) {
-                noCompletion = false
-                inputChanged()
-            }
-            .onAppear(perform: inputChanged)
-            if noCompletion {
-                Text(.inputNoCompletion)
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-                    .accessibilityAddTraits(.updatesFrequently)
-            }
-            Button(action: complete) {
-                Label {
-                    Text(.inputComplete)
-                } icon: {
-                    Image(systemName: "arrow.right.to.line")
-                }
-            }
-            .labelStyle(.iconTarget)
-            if let onHistory {
-                Button(action: onHistory) {
-                    Label {
-                        Text(.historyOpen)
-                    } icon: {
-                        Image(systemName: "clock.arrow.circlepath")
-                    }
-                }
-                .labelStyle(.iconTarget)
-                .keyboardShortcut("r", modifiers: .control)
-            }
-            Button(action: back) {
-                Label {
-                    Text(.inputHistoryPrevious)
-                } icon: {
-                    Image(systemName: "arrow.up")
-                }
-            }
-            .labelStyle(.iconTarget)
-            .disabled(!at.canGoBack(history))
-            Button {
-                move(at.forward())
-            } label: {
-                Label {
-                    Text(.inputHistoryNext)
-                } icon: {
-                    Image(systemName: "arrow.down")
-                }
-            }
-            .labelStyle(.iconTarget)
-            .disabled(!at.canGoForward)
-            Button(action: submit) {
-                Label {
-                    Text(.inputSend)
-                } icon: {
-                    Image(systemName: "paperplane.fill")
-                }
-            }
-            .labelStyle(.iconTarget)
         }
         .buttonStyle(.borderless)
         .frame(minHeight: 44)
+    }
+
+    private var field: some View {
+        let suggestion = shownGhost
+        return TextField(text: $text) {
+            Text(.gameInput)
+        }
+        // A text field's label is only its placeholder: VoiceOver's name for it is its own
+        .accessibilityLabel(Text(.gameInput))
+        .focused($focused)
+        .textInputAutocapitalization(.never)
+        .autocorrectionDisabled()
+        .submitLabel(.send)
+        .onSubmit(submit)
+        .overlay(alignment: .leading) {
+            if let suggestion {
+                GhostText(typed: text, ghost: suggestion) { accept(suggestion) }
+            }
+        }
+        // The line's own text first, which a value of the modifier's would otherwise replace, then the suggestion
+        .accessibilityValue(
+            suggestion.map { Text(verbatim: text + ", ") + Text(.inputSuggestion(text + $0)) }
+                ?? Text(verbatim: text)
+        )
+        .accessibilityActions {
+            if let suggestion {
+                Button {
+                    accept(suggestion)
+                } label: {
+                    Text(.inputAcceptSuggestion(text + suggestion))
+                }
+            }
+        }
+        .onKeyPress(.upArrow) {
+            guard at.canGoBack(history) else { return .ignored }
+            back()
+            return .handled
+        }
+        .onKeyPress(.downArrow) {
+            guard at.canGoForward else { return .ignored }
+            move(at.forward())
+            return .handled
+        }
+        .onKeyPress(.tab) {
+            complete()
+            return .handled
+        }
+        .onKeyPress(.rightArrow) {
+            guard let suggestion else { return .ignored }
+            accept(suggestion)
+            return .handled
+        }
+        .onChange(of: text) {
+            noCompletion = false
+            inputChanged()
+        }
+        .onAppear(perform: inputChanged)
+    }
+
+    @ViewBuilder private var lineButtons: some View {
+        Button(action: complete) {
+            Label {
+                Text(.inputComplete)
+            } icon: {
+                Image(systemName: "arrow.right.to.line")
+                    .flipsForRightToLeftLayoutDirection(true)
+            }
+        }
+        .labelStyle(.iconTarget)
+        if let onHistory {
+            Button(action: onHistory) {
+                Label {
+                    Text(.historyOpen)
+                } icon: {
+                    Image(systemName: "clock.arrow.circlepath")
+                }
+            }
+            .labelStyle(.iconTarget)
+            .keyboardShortcut("r", modifiers: .control)
+        }
+        Button(action: back) {
+            Label {
+                Text(.inputHistoryPrevious)
+            } icon: {
+                Image(systemName: "arrow.up")
+            }
+        }
+        .labelStyle(.iconTarget)
+        .disabled(!at.canGoBack(history))
+        Button {
+            move(at.forward())
+        } label: {
+            Label {
+                Text(.inputHistoryNext)
+            } icon: {
+                Image(systemName: "arrow.down")
+            }
+        }
+        .labelStyle(.iconTarget)
+        .disabled(!at.canGoForward)
+        Button(action: submit) {
+            Label {
+                Text(.inputSend)
+            } icon: {
+                Image(systemName: "paperplane.fill")
+            }
+        }
+        .labelStyle(.iconTarget)
     }
 
     private var hiddenField: some View {

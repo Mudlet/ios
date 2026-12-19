@@ -135,6 +135,8 @@ final class InputUITests: UITestCase {
         for (name, arguments) in [("largest-text", Self.largestText), ("right-to-left", Self.rightToLeft)] {
             let app = openGame(arguments)
             logIn(app)
+            let window = app.windows.firstMatch.frame
+            XCTAssertGreaterThan(input(app).frame.width, window.width / 2, "the line's buttons leave the field room")
             send(app, "look")
             app.buttons["History"].tap()
             XCTAssertTrue(app.navigationBars["Command history"].waitForExistence(timeout: 10))
