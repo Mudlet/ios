@@ -383,6 +383,10 @@ text, and `FontKind.of` the device's kind of font nearest to a family a script n
   taken out, cut to fit a GitHub issue; `StoredProfiles` and `readQString` what is taken out, read from the engine's
   profile folders; `PtbUpdateCheck` at most one ask a day for a newer test build, through a `Store` and a fetch the
   app gives it, so nothing here touches the network.
+- `SelfTest` is the developers' self-test, Android's `SelfTestScreen`'s logic: it saves and opens a profile of its own
+  (`Self-test`, a stored name) connected to any game, keeps the game's newest lines, sends commands and `lua ` code,
+  and lists every status the engine and the profile give. The app's IFrontend passes on the self-test profile's lines
+  and statuses, and its IEngineHost the engine's.
 
 ## Settings
 

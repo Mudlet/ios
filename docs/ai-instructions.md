@@ -116,6 +116,7 @@ release) becomes a skill of its own, added to this list.
     lists them), holding a `Bool`, an `Int` (a colour as `0xRRGGBB`), a `String`, or for a `SettingChoice` its raw
     value, Android's constant name; and `gamesAwaitingDefaults`, the names of the games added in the app not yet given
     the app's settings, as an array of strings.
+  - The self-test's profile, `Self-test` (`SelfTest.profile`), Android's name, in debug builds.
   - Keychain: the profiles' passwords are generic passwords under the service `org.mudlet.mudlet.profiles`, each
     account the profile's name in lower case, `proxy:` before it for the proxy's (`PasswordStore.account`, Android's
     keys), kept on this device only (`kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly`).
