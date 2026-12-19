@@ -68,7 +68,11 @@ private final class BoundKeysController: UIViewController {
         hosted.didMove(toParent: self)
     }
 
-    override var keyCommands: [UIKeyCommand]? { keys }
+    // A sheet the content shows, such as the history, passes its keys up the responder chain to this, but has them to
+    // itself, as Android's dialogs do
+    override var keyCommands: [UIKeyCommand]? {
+        hosted.presentedViewController == nil && presentedViewController == nil ? keys : []
+    }
 
     @objc private func pressBound(_ sender: UIKeyCommand) {
         guard let pair = sender.propertyList as? [Int], pair.count == 2,
