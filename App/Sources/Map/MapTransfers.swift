@@ -302,10 +302,9 @@ struct MapFilesMenu: View {
                 )
                 .accessibilityHidden(true)
         }
-        .onChange(of: model.files.saved) { _, saved in moving = saved != nil }
-        // A saved map the mover never came up for, the map gone first, is given up, or the menu would wait for ever
-        .onDisappear {
-            if model.files.saved != nil { model.files.moveCancelled() }
+        // Once the menu has gone: a mover asked for while the menu closes may not come up
+        .onChange(of: model.files.saved) { _, saved in
+            Task { moving = saved != nil }
         }
     }
 }

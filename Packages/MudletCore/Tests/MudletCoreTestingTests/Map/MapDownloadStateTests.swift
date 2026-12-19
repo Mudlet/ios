@@ -52,6 +52,15 @@ import Testing
         #expect(state.ended == nil)
     }
 
+    @Test func aDownloadThatFailsBeforeItRunsIsToldAsOneThatFailedRunning() throws {
+        session.offer(host: "example.org")
+        session.downloadHeard = nil
+        try state.start()
+        // Mudlet fails it at once, never having said it was downloading
+        state.onMapDownload(MapDownload(offered: true, host: "example.org", state: .failed, error: "host not found"))
+        #expect(state.ended?.readOut == true)
+    }
+
     @Test func aRefusedDownloadThrowsAndCanBeAskedAgain() throws {
         session.offer(host: "example.org")
         try state.start()

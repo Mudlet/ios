@@ -599,7 +599,8 @@ assertive one's at once.
   ([architecture.md, "Downloading the map" and "Map files"](https://github.com/Mudlet/android/blob/main/docs/architecture.md#downloading-the-map)):
   the offer, the progress, Cancel while Mudlet can stop it, and how it ended, kept until dismissed or the next, with
   a `seq` that tells one end from the next. A download's end is read out once, as it comes after the download was
-  seen running; the first one heard is shown unread, and not at all if the map loaded. `downloadMap` is asked once
+  seen running or asked for, where Android's says nothing of one Mudlet failed before it ran; the first one heard is
+  shown unread, and not at all if the map loaded. `downloadMap` is asked once
   until the engine next says anything (`asked`), so a second tap sends nothing, and its refusal shows as the map's
   others do. A map file runs within `loadMapFile` or `saveMapFile`, its progress and end coming from inside the call,
   so it ends as the call returns, failed as `unanswered` where the engine said no end; Cancel sets what the call's

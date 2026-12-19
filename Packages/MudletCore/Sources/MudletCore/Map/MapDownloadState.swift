@@ -60,6 +60,9 @@ public final class MapDownloadState {
     /// A new IFrontend.mapDownload
     public func onMapDownload(_ next: MapDownload) {
         let was = heard ? download.state : nil
+        // One the player asked for and Mudlet ended before saying it ran is told as one that ran, where Android's
+        // shows nothing
+        let wasAsked = asked
         heard = true
         download = next
         asked = false
@@ -67,7 +70,7 @@ public final class MapDownloadState {
             ended = nil
             return
         }
-        if was == .downloading {
+        if was == .downloading || wasAsked {
             show(ending, readOut: true)
         } else if was == nil, next.state != .loaded {
             show(ending, readOut: false)
