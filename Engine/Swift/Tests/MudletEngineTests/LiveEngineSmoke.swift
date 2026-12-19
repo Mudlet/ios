@@ -458,6 +458,13 @@ func runLiveEngineSmoke(host hostName: String, port: Int, configDir: String, rep
     againHost.sessions["Smoke"]?.runLua("getClipboardText()")
     check(during?.isRunning == false && during?.profiles().isEmpty == true,
           "an engine made during another's stop waits for it")
+    var refusedWhileWaiting = ""
+    do {
+        try during?.deleteProfile("No such game", onlyUnused: true)
+    } catch {
+        refusedWhileWaiting = error.reason
+    }
+    check(refusedWhileWaiting.contains("waits"), "and refuses a call saying so: \(refusedWhileWaiting)")
     check(wait(seconds: 30) { during?.isRunning == true }, "and starts once that stop is over")
     check(duringHost.events.contains(.profilesChanged) && during?.profiles().contains { $0.name == "Smoke" } == true,
           "and tells its host of the profiles it then reads")

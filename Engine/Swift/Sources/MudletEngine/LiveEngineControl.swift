@@ -215,7 +215,8 @@ public final class LiveEngineControl: IEngineControl {
 
     private func refuse(_ refusal: std.string?) throws(EngineRefusal) {
         guard let refusal else {
-            throw EngineRefusal("the engine has stopped")
+            let waits = Self.waiting.contains { $0.control === self }
+            throw EngineRefusal(waits ? "the engine waits for the last one to stop" : "the engine has stopped")
         }
         try EngineRefusal.check(String(refusal))
     }
@@ -229,8 +230,7 @@ private struct WeakControl {
     }
 }
 
-// On the main thread, in the call that stopped the engine, which may still be unwinding: the controls waiting start
-// once it has returned
+// In the call that stopped the engine, which may still be unwinding: the controls waiting start once it has returned
 private let engineStopped: mudlet_bridge.Stopped = { _ in
     DispatchQueue.main.async {
         MainActor.assumeIsolated {
