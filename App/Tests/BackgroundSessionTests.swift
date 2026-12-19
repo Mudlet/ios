@@ -36,10 +36,17 @@ private final class FakeBackgroundTime: BackgroundTime {
 }
 
 /// The AppEngines a test makes, held until the test ends: the fake engine holds its host weakly and a session only the
-/// control, so an engine the test does not use again would be freed, and the fake's answers to the saves lost
+/// control, so an engine the test does not use again would be freed, and the fake's answers to the saves lost. Their
+/// defaults are the test's own, forgotten as it ends: an engine that comes to run records in them that this install
+/// has run
 @MainActor
 private final class KeptEngines {
     var engines: [AppEngine] = []
+    let suite = "BackgroundSessionTests-\(UUID().uuidString)"
+
+    deinit {
+        UserDefaults(suiteName: suite)?.removePersistentDomain(forName: suite)
+    }
 }
 
 @MainActor
@@ -56,8 +63,7 @@ struct BackgroundSessionTests {
     private func appEngine(
         startEngine: (@MainActor (any IEngineHost) -> Bool)? = nil, running: Bool = true
     ) throws -> (control: FakeEngineControl, engine: AppEngine) {
-        // Its own: an engine that comes to run records in them that this install has run
-        let defaults = try #require(UserDefaults(suiteName: "BackgroundSessionTests"))
+        let defaults = try #require(UserDefaults(suiteName: kept.suite))
         let control = FakeEngineControl(host: nil)
         control.running = running
         let engine = AppEngine(

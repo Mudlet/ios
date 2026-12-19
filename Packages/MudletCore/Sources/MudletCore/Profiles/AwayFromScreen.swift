@@ -133,14 +133,13 @@ public final class AwayFromScreen {
     public func engineStarted() -> [Step] {
         guard !engineRunning else { return [] }
         engineRunning = true
+        if phase != .active { asked() }
         switch phase {
         case .active:
             return []
         case .inactive:
-            asked()
             return [.appState(active: false, minimized: false)]
         case .background:
-            asked()
             // Before setAppState, as it saves
             return askForTime() + [.appState(active: false, minimized: true)]
         }

@@ -81,7 +81,7 @@ final class BackgroundSession {
 
     private func timeRunningOut() {
         guard task != nil else { return }
-        // The saves still owed kept the time until now: slow ones, or ones never answered (IEngineControl.save)
+        // A game connected, or saves slow or never answered (IEngineControl.save), kept the time until now
         let (games, owed) = (connected.count, away.savesOwed)
         Self.log.notice("Background time ran out with \(games) games connected and \(owed) saves unanswered")
         perform(away.timeRunningOut(connected: connected))
