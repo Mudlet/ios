@@ -79,9 +79,10 @@ public struct TriggerFromLine: Sendable, Hashable {
         self.wideCaptures = wideCaptures
     }
 
-    // Letters and digits, with the apostrophes and hyphens inside them: "goblin's" and "well-known" are each one word
+    // Letters and digits, with the marks on them and the apostrophes and hyphens inside them: "goblin's" and
+    // "well-known" are each one word, and so is a word of a script written with vowel signs, or an accent decomposed
     private static func wordRanges(_ line: String) -> [NSRange] {
-        let word = try? NSRegularExpression(pattern: #"[\p{L}\p{N}_]+(?:['’-][\p{L}\p{N}_]+)*"#)
+        let word = try? NSRegularExpression(pattern: #"[\p{L}\p{M}\p{N}_]+(?:['’-][\p{L}\p{M}\p{N}_]+)*"#)
         return word?.matches(in: line, range: NSRange(location: 0, length: line.utf16.count)).map(\.range) ?? []
     }
 

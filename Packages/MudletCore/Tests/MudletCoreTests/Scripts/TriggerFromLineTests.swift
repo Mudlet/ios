@@ -19,6 +19,8 @@ import Testing
         #expect(TriggerFromLine(hit).words == ["You", "hit", "the", "goblin", "for", "12", "damage"])
         #expect(TriggerFromLine("The goblin's well-known über axe!").words == ["The", "goblin's", "well-known", "über", "axe"])
         #expect(TriggerFromLine("--- ***").words.isEmpty)
+        #expect(TriggerFromLine("नमस्ते goblin").words == ["नमस्ते", "goblin"], "vowel signs are marks within a word")
+        #expect(TriggerFromLine("cafe\u{301} au lait").words == ["cafe\u{301}", "au", "lait"], "as is an accent decomposed")
         #expect(TriggerFromLine(hit, roles: [.fixed]) == nil, "a role for each word")
     }
 

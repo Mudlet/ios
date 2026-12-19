@@ -239,6 +239,12 @@ import Testing
         #expect(found[0].places.map(\.field) == [.lua], "its Lua, not its name, which its row shows")
     }
 
+    @Test func aTriggerMadeFromALineGoesLastThoughTheTriggersWereNeverListed() {
+        library.addTrigger(name: "You hit the goblin", pattern: TriggerPattern("You hit the goblin", .substring))
+        let top = engine.scripts.items[.trigger]?.filter { $0.parent == 0 }.map(\.name)
+        #expect(top == ["Combat", "You hit the goblin"])
+    }
+
     @Test func aTriggerMadeFromALineRunsAtOnceWithItsPattern() {
         library.ask(.trigger)
         let pattern = TriggerPattern(#"You hit the (\w+)"#, .regex)

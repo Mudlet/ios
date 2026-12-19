@@ -163,7 +163,8 @@ public final class ScriptLibrary {
     /// engine refused to make it
     @discardableResult
     public func addTrigger(name: String, pattern: TriggerPattern) -> ScriptItemKey? {
-        let position = (listed[.trigger] ?? []).filter { $0.parent == 0 }.count
+        // Past the end, which the engine takes as last: the triggers may not have been listed, or Lua added more since
+        let position = Int(Int32.max)
         let id: Int
         do throws(EngineRefusal) {
             id = try engine.addScriptItem(.trigger, parent: 0, position: position, folder: false, name: name)
