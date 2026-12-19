@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
 """Runs the engine smoke test against the fake game server (fake_telnet.py), which it starts on a free port of this
 machine, and again over TLS with a self-signed certificate made for the run (which needs the openssl command) on
-another, and checks both sides: the test's own report and its exit, that the game received the command it sent, and,
-when the test tried TLS, that the engine refused the secure game's certificate: OpenSSL fails the handshake, while
+another, with Engine/tests/sounds served over HTTP on a third for the game's sound, and checks both sides: the test's
+own report and its exit, that the game received the command it sent, that the engine fetched the sound the game sent,
+and, when the test tried TLS, that the engine refused the secure game's certificate: OpenSSL fails the handshake, while
 Apple's Secure Transport completes it and then closes without sending anything.
 
 usage: run_engine_smoke.py program <engine_smoke>      the test as a program of this machine (Linux)
@@ -11,18 +12,28 @@ usage: run_engine_smoke.py program <engine_smoke>      the test as a program of 
                                                         iPhone of the newest iOS installed
 Exits 0 when everything passed. In GitHub Actions a failure is also an ::error:: annotation with the end of the report.
 """
+import functools
+import http.server
 import json
 import ssl
 import os
 import subprocess
 import sys
 import tempfile
+import threading
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import fake_telnet  # noqa: E402
 
 TIMEOUT_S = 240
 BUNDLE_ID = "org.mudlet.engine-smoke"
+# tone.ogg there is Mudlet/android's native/tests/sounds/tone.ogg, one second of a 440 Hz tone, the same bytes as
+# ffmpeg -f lavfi -i sine=frequency=440:sample_rate=22050:duration=1 -ac 1 -map_metadata -1 -fflags +bitexact
+#     -flags:a +bitexact -c:a libvorbis -q:a 0 tone.ogg
+# makes, so that no runner needs ffmpeg
+SOUNDS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "sounds")
+# Every path the engine fetched from SOUNDS
+FETCHED = []
 
 
 def run(cmd, **kwargs):
@@ -61,6 +72,19 @@ def self_signed_context(folder):
     return ctx
 
 
+class SoundHandler(http.server.SimpleHTTPRequestHandler):
+    def do_GET(self):
+        FETCHED.append(self.path)
+        super().do_GET()
+
+
+def serve_sounds():
+    """Serves SOUNDS on a free port of this machine, which the simulator shares, and returns the port."""
+    server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), functools.partial(SoundHandler, directory=SOUNDS))
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    return server.server_address[1]
+
+
 def main():
     if len(sys.argv) != 3 or sys.argv[1] not in ("program", "simulator"):
         sys.exit(__doc__)
@@ -70,15 +94,17 @@ def main():
     with tempfile.TemporaryDirectory() as keys:
         tls_port = fake_telnet.start_in_thread(tls=self_signed_context(keys))
     print(f"fake game over TLS, its certificate self-signed, on 127.0.0.1:{tls_port}", flush=True)
+    sound_port = serve_sounds()
+    print(f"the game's sounds on http://127.0.0.1:{sound_port}", flush=True)
     with tempfile.TemporaryDirectory() as config:
         if kind == "program":
-            cmd = [target, "127.0.0.1", str(port), config, str(tls_port)]
+            cmd = [target, "127.0.0.1", str(port), config, str(tls_port), str(sound_port)]
         else:
             ensure_booted()
             run(["xcrun", "simctl", "install", "booted", target], check=True)
             # --console waits for the app to exit, giving its standard output; its own status is not the app's
             cmd = ["xcrun", "simctl", "launch", "--console", "--terminate-running-process", "booted", BUNDLE_ID,
-                   "127.0.0.1", str(port), str(tls_port)]
+                   "127.0.0.1", str(port), str(tls_port), str(sound_port)]
         try:
             result = run(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, timeout=TIMEOUT_S)
             output, status = result.stdout, result.returncode
@@ -98,6 +124,9 @@ def main():
         problems.append("the app did not report \"EngineSmoke: passed\"")
     if "echo smoke" not in fake_telnet.RECEIVED:
         problems.append(f"the game never received \"echo smoke\"; it received {fake_telnet.RECEIVED!r}")
+    # LiveEngineSmoke plays no sound; EngineSmoke asks the game for one, which the engine then fetches
+    if any("Client.Media.Play" in line for line in fake_telnet.RECEIVED) and "/tone.ogg" not in FETCHED:
+        problems.append(f"the game sent its sound, but the engine never fetched it; it fetched {FETCHED!r}")
     # LiveEngineSmoke takes the TLS port but makes no TLS checks; EngineSmoke reports opening its secure profile
     tried_tls = "openProfile Secure" in output
     refused = [h for h in fake_telnet.TLS_HANDSHAKES if h[0] == "failed" or h[2] == 0]

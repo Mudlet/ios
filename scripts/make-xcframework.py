@@ -4,6 +4,9 @@ MudletEngineCore.xcframework, which Engine/Swift/Package.swift takes as a binary
 Info.plist itself, as xcodebuild -create-xcframework would, so this runs on Linux too. The two platforms must need the
 same system frameworks and libraries, which go into the XCFramework's link.json.
 
+The dynamic XCFrameworks the engine links (Qt for iOS's FFmpeg; link.json's "embedded_frameworks") go beside it, as
+Package.swift takes them: each must have a slice for both platforms.
+
 usage: make-xcframework.py <device-out> <simulator-out> <MudletEngineCore.xcframework>
 """
 import json
@@ -40,16 +43,29 @@ def main():
         if variant:
             entry["SupportedPlatformVariant"] = variant
         libraries.append(entry)
-        links[identifier] = {"frameworks": link["frameworks"], "libraries": link["libraries"]}
+        links[identifier] = {"frameworks": link["frameworks"], "libraries": link["libraries"],
+                             "embedded_frameworks": link.get("embedded_frameworks", [])}
     first, second = links.values()
     if first != second:
-        sys.exit(f"make-xcframework.py: the platforms link different system libraries: {links}")
+        sys.exit(f"make-xcframework.py: the platforms link different libraries: {links}")
+    for name in first["embedded_frameworks"]:
+        source = os.path.join(device, f"{name}.xcframework")
+        with open(os.path.join(source, "Info.plist"), "rb") as f:
+            slices = {entry["LibraryIdentifier"] for entry in plistlib.load(f)["AvailableLibraries"]}
+        missing = sorted(set(links) - slices)
+        if missing:
+            sys.exit(f"make-xcframework.py: {source} has no slice {', '.join(missing)}")
+        target = os.path.join(os.path.dirname(out), f"{name}.xcframework")
+        shutil.rmtree(target, ignore_errors=True)
+        shutil.copytree(source, target, symlinks=True)
     with open(os.path.join(out, "Info.plist"), "wb") as f:
         plistlib.dump({"AvailableLibraries": libraries, "CFBundlePackageType": "XFWK", "XCFrameworkFormatVersion": "1.0"},
                       f)
     with open(os.path.join(out, "link.json"), "w") as f:
         json.dump(first, f, indent=2)
     print(f"wrote {out}: {', '.join(links)}")
+    for name in first["embedded_frameworks"]:
+        print(f"wrote {os.path.join(os.path.dirname(out), name)}.xcframework")
 
 
 if __name__ == "__main__":

@@ -144,7 +144,7 @@ takes Qt's private `QEventDispatcherCoreFoundation`. And Lua on the main thread 
   `-Wl,-e,_qt_main_wrapper` takes the program's `main()` for Qt's own `UIApplicationMain`. `scripts/build-engine.sh`
   fails if `EngineSmoke.app` carries Qt's iOS platform.
   The engine imports the others it uses the same way, each of which that part of Qt finds no backend without: TLS
-  (`QSecureTransportBackend`), sound (`QDarwinMediaPlugin`), scripts' speech (`QTextToSpeechDarwinPlugin`) and
+  (`QSecureTransportBackend`), sound (`QFFmpegMediaPlugin`), scripts' speech (`QTextToSpeechDarwinPlugin`) and
   labels' JPEG, GIF and SVG images. `scripts/build-engine.sh` fails if the smoke test app lacks one.
 - **TLS** is Qt for iOS's Secure Transport backend (`plugins/tls`), built into Qt; Android needs OpenSSL as Qt for
   Android has none.
@@ -202,12 +202,13 @@ thread.
   Objective-C Interoperability" set to C++ (`SWIFT_OBJC_INTEROP_MODE = objcxx`).
 
 The package takes the engine as `MudletEngineCore.xcframework`, a binary target: per platform one static library of
-everything the engine links, merged by `scripts/merge-engine-lib.py` from the link of the smoke test app, with
-`MudletBridge.h`; `scripts/make-xcframework.py` puts the two together. Qt's resource initialisers for its GUI's
-shaders and PDF writer and Qt Multimedia's video shaders are left out of it, as loose objects a static library cannot
-carry: the engine draws with the raster paint engine and shows no video, so none is read. `Package.swift` lists the
-system frameworks and libraries the engine's link needs, which `scripts/check-package-links.py` holds to the
-XCFramework's `link.json`.
+everything the engine links but FFmpeg, merged by `scripts/merge-engine-lib.py` from the link of the smoke test app,
+with `MudletBridge.h`; `scripts/make-xcframework.py` puts the two together, and Qt's FFmpeg XCFrameworks beside it,
+which the package takes as binary targets of their own ("Sound"). Qt's resource initialisers for its GUI's shaders and
+PDF writer and Qt Multimedia's video shaders are left out of it, as loose objects a static library cannot carry: the
+engine draws with the raster paint engine and shows no video, so none is read. `Package.swift` lists the system
+frameworks and libraries the engine's link needs, and FFmpeg's XCFrameworks, which `scripts/check-package-links.py`
+holds to the XCFramework's `link.json`.
 
 `Engine/tests/EngineSmoke` drives the engine through the bridge alone, built without Qt's headers, which shows the
 header needs none; `Engine/Swift/Tests/MudletEngineTests/LiveEngineSmoke.swift` makes the same checks through
@@ -274,14 +275,31 @@ restore nothing. It runs on Linux (`docs/ai-instructions.md`, Commands). The res
 
 ### Sound
 
-Qt Multimedia plays the engine's sounds through Qt for iOS's Darwin backend (`QDarwinMediaPlugin`, AVFoundation),
-which `EngineThread` imports. It plays MP3, AAC (`.m4a`), WAV, AIFF and FLAC, but not Ogg Vorbis, Opus, WebM or WMA,
-which Android plays through FFmpeg (Mudlet/android's "Sound: FFmpeg") and games send. Closing that gap means Qt's
-FFmpeg backend instead (`QFFmpegMediaPlugin`): Qt for iOS ships it, with FFmpeg itself as five dynamic XCFrameworks in
-`lib/ffmpeg` (17 MB for a device), which the app must link and embed (Qt's `qt_add_ios_ffmpeg_libraries()` does it for a
-CMake app; here `Engine/Swift/Package.swift` would take them as binary targets), and its CMake package finds FFmpeg
-through a `FFMPEG_DIR` the engine's build must point at `lib/ffmpeg`. Until then a game's Ogg sound does not play on
-iOS.
+Qt Multimedia plays the engine's sounds through Qt's FFmpeg backend (`QFFmpegMediaPlugin`), which `EngineThread`
+imports, as Android does (Mudlet/android's "Sound: FFmpeg"): Ogg Vorbis, Opus, WebM and WMA, which games send, play as
+there, besides MP3, AAC, WAV, AIFF and FLAC. Qt for iOS's own Darwin backend (`QDarwinMediaPlugin`, AVFoundation) plays
+none of the first four, so it is not linked.
+
+The engine smoke test plays a game's sound in Ogg Vorbis: the fake game sends MCMP's `Client.Media.Play` of
+`Engine/tests/sounds/tone.ogg` (one second, looped), which `run_engine_smoke.py` serves over HTTP, and `EngineSmoke`
+waits for Mudlet's `sysMediaStarted` twice. The first comes as Qt reports the player playing, which takes only the
+file's headers; the second only once the first pass reached its end, which takes FFmpeg demuxing and decoding all of
+it, into Mudlet's mixer (`TAudioMixer`, through a `QAudioBufferOutput`), which needs no sound device: on Linux, with
+none, the output stays silent and the passes go on. Without the FFmpeg plugin, or with a file it cannot read, no second
+pass starts and the test fails. The bridge's `sounds` event says only that a sound was asked for.
+
+FFmpeg itself comes with Qt for iOS as five dynamic XCFrameworks in `lib/ffmpeg` (`libavcodec`, `libavformat`,
+`libavutil`, `libswresample`, `libswscale`; 17 MB for a device), the only dynamic code the engine has. Neither the
+plugin's CMake package nor its `.prl` links them: Qt leaves that to the app (`qt_add_ios_ffmpeg_libraries()`), whose
+embedding works with the Xcode generator alone. So:
+
+- `Engine/CMakeLists.txt` links the slice of each for the build's platform into `mudlet_enginehost`, and
+  `mudlet_engine_target()` copies them into an app's `Frameworks/` with an rpath to it; `scripts/build-engine.sh`
+  signs each and fails if the smoke test app lacks one, does not load one, or has no such rpath.
+- `scripts/merge-engine-lib.py` cannot merge a dynamic library: it copies each XCFramework the link takes a slice of
+  into its `<out>` and lists it in `link.json` (`embedded_frameworks`), `scripts/make-xcframework.py` puts them beside
+  `MudletEngineCore.xcframework`, and `Engine/Swift/Package.swift` takes each as a binary target of its own, which
+  Xcode embeds in the app and signs with it. `scripts/check-package-links.py` holds the package to that list.
 
 ### The engine's files
 

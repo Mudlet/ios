@@ -48,6 +48,18 @@ public:
         return waitForMatch(profile, timeout, [&](const std::string& text) { return text.find(part) != std::string::npos; });
     }
 
+    // Waits until count lines of profile hold part
+    bool waitForLines(const std::string& profile, const std::string& part, long count, std::chrono::seconds timeout)
+    {
+        std::unique_lock lock(mMutex);
+        return mChanged.wait_for(lock, timeout, [&] {
+            const auto& lines = mProfiles[profile].lines;
+            return std::count_if(lines.cbegin(), lines.cend(), [&](const Line& line) {
+                return line.text.find(part) != std::string::npos;
+            }) >= count;
+        });
+    }
+
     bool waitFor(mb::Event::Kind kind, std::chrono::seconds timeout)
     {
         std::unique_lock lock(mMutex);
@@ -147,7 +159,7 @@ private:
 
 } // namespace
 
-int runEngineSmoke(const std::string& host, int port, int tlsPort, const std::string& configDir,
+int runEngineSmoke(const std::string& host, int port, int tlsPort, int soundPort, const std::string& configDir,
                    const std::function<void(const std::string&)>& report)
 {
     int failures = 0;
@@ -208,6 +220,29 @@ int runEngineSmoke(const std::string& host, int port, int tlsPort, const std::st
         report("the lines shown: " + events.shown("Smoke"));
     }
     check(events.hasStatus("Smoke", "connection=connected"), "the connection reported connected");
+
+    // A game's sound in Ogg Vorbis, looped: Mudlet raises sysMediaStarted as Qt reports the player playing, which
+    // takes only the file's headers, and again for the next pass only once the first reached its end, which takes
+    // FFmpeg demuxing and decoding all of it. The purge makes the engine fetch it from the game every run
+    const std::string handlers = mb::runLua(engine, "Smoke",
+            "purgeMediaCache() "
+            "for _, e in ipairs({'sysMediaStarted', 'sysMediaFinished'}) do "
+            "registerAnonymousEventHandler(e, function(name, file) "
+            "echo('[sound] ' .. name .. ' ' .. tostring(file) .. '\\n') end) "
+            "end");
+    check(handlers.empty(), "runLua, the sound's event handlers: " + said(handlers, "ran"));
+    // fake_telnet.py's gmcp command, as a game sends MCMP's Client.Media.Play
+    const std::string asked = mb::send(engine, "Smoke",
+            "gmcp Client.Media.Play {\"name\": \"tone.ogg\", \"url\": \"http://" + host + ":"
+                + std::to_string(soundPort) + "/\", \"type\": \"sound\", \"key\": \"smoke\", \"loops\": -1}");
+    check(asked.empty(), "send, for the game's sound: " + said(asked, "sent"));
+    const bool passed = events.waitForLines("Smoke", "[sound] sysMediaStarted tone.ogg", 2, std::chrono::seconds(30));
+    check(passed, "the game's tone.ogg played one pass to its end and started the next");
+    if (!passed) {
+        report("the lines shown: " + events.shown("Smoke"));
+    }
+    const std::string stopped = mb::runLua(engine, "Smoke", "stopSounds()");
+    check(stopped.empty(), "runLua, stopSounds(): " + said(stopped, "ran"));
 
     const std::string closing = mb::closeProfile(engine, "Smoke");
     check(closing.empty(), "closeProfile: " + said(closing, "closing"));

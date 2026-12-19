@@ -14,9 +14,10 @@ Q_IMPORT_PLUGIN(QOffscreenIntegrationPlugin)
 #endif
 #ifdef Q_OS_IOS
 // The rest of Qt for iOS's plugins the engine uses, each of which Qt finds by its static import alone: TLS for games
-// and https, sound, scripts' text to speech, and the image formats labels show beyond PNG
+// and https, sound (FFmpeg's, which plays the Ogg, Opus and WebM that Darwin's cannot), scripts' text to speech, and the
+// image formats labels show beyond PNG
 Q_IMPORT_PLUGIN(QSecureTransportBackend)
-Q_IMPORT_PLUGIN(QDarwinMediaPlugin)
+Q_IMPORT_PLUGIN(QFFmpegMediaPlugin)
 Q_IMPORT_PLUGIN(QTextToSpeechDarwinPlugin)
 Q_IMPORT_PLUGIN(QJpegPlugin)
 Q_IMPORT_PLUGIN(QGifPlugin)

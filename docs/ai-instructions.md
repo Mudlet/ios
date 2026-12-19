@@ -174,3 +174,9 @@ removal.
   that does read one (Qt Quick, video) needs them linked as objects into the app.
 - `scripts/build-mudlet-deps.sh` builds PCRE2 10.47, not the newest: it is the one Qt 6.12.0 bundles, and a static
   link keeps one of the `_pcre2_ckd_smul` both define. Move it with Qt.
+- FFmpeg is five dynamic XCFrameworks beside `MudletEngineCore.xcframework`, not merged into it, and
+  `Engine/CMakeLists.txt` links their slices by path rather than with Qt's `qt_add_ios_ffmpeg_libraries()`: Qt for
+  iOS ships FFmpeg only as dynamic frameworks, which a static library cannot hold, and that function embeds them only
+  with the Xcode generator, not this Ninja build. An app without them in its `Frameworks/` fails to launch.
+  `scripts/build-engine.sh` fails if the smoke test app lacks one, and `scripts/check-package-links.py` if
+  `Package.swift` does. `docs/architecture.md`, "Sound".
