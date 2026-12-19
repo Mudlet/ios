@@ -474,18 +474,25 @@ struct GameView: View {
                             text: line.text.isEmpty ? " " : line.text, runs: line.runs, colors: colors,
                             blinkText: blinkText
                         )
+                        .consoleLineMenu(line.text) {
+                            searching = true
+                            searchFocusRequests += 1
+                        }
                         .id(line.id)
                         .accessibilityIdentifier(AccessibilityIDs.consoleLine)
                         .accessibilityHidden(line.text.trimmingCharacters(in: .whitespaces).isEmpty)
                     }
                     if let tail = game.tailLine {
                         ConsoleLineText(text: tail.text, runs: tail.runs, colors: colors, blinkText: blinkText)
+                            .consoleLineMenu(tail.text) {
+                                searching = true
+                                searchFocusRequests += 1
+                            }
                             .id(tail.id)
                             .accessibilityIdentifier(AccessibilityIDs.consoleLine)
                     }
                 }
                 .font(.system(.body, design: .monospaced))
-                .textSelection(.enabled)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(.horizontal)
             }
