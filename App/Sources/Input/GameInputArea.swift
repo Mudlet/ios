@@ -9,6 +9,8 @@ struct GameInputArea: View {
     var onJumpToNewest: (() -> Void)?
     /// Whether the console holds the pad over the text whole; where it does not, the pad is here instead
     var padFitsOverText = true
+    /// The height of the pad here, 0 while it is not
+    @Binding var padHeight: CGFloat
 
     @AppStorage(PadSettings.shown) private var padOn = true
     @AppStorage(PadSettings.overText) private var padOverText = true
@@ -64,6 +66,12 @@ struct GameInputArea: View {
                         alignment: (padSide == "LEFT") == (direction == .leftToRight) ? .leading : .trailing
                     )
                     .padding(.horizontal)
+                    .onGeometryChange(for: CGFloat.self) {
+                        $0.size.height
+                    } action: {
+                        padHeight = $0
+                    }
+                    .onDisappear { padHeight = 0 }
             }
         }
         .onGeometryChange(for: CGFloat.self) {

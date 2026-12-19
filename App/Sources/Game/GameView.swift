@@ -21,6 +21,7 @@ struct GameView: View {
     @State private var jumpRequests = 0
     @State private var padFitsOverText = true
     @State private var padOverText: PxRect?
+    @State private var padUnderLine: CGFloat = 0
     @State private var refusal: String?
     @AccessibilityFocusState private var bannerFocused: Bool
     @Environment(\.accessibilityVoiceOverEnabled) private var voiceOver
@@ -44,10 +45,14 @@ struct GameView: View {
                     }, onClose: { searching = false }, focusRequests: searchFocusRequests)
             }
             console
-                .overlay { MovementPadOverText(game: game, fits: $padFitsOverText, placed: $padOverText) }
+                .overlay {
+                    MovementPadOverText(
+                        game: game, spare: padUnderLine, fits: $padFitsOverText, placed: $padOverText)
+                }
             Divider()
             GameInputArea(
-                game: game, onJumpToNewest: atBottom ? nil : { jumpRequests += 1 }, padFitsOverText: padFitsOverText)
+                game: game, onJumpToNewest: atBottom ? nil : { jumpRequests += 1 }, padFitsOverText: padFitsOverText,
+                padHeight: $padUnderLine)
         }
         .navigationTitle(Text(verbatim: game.name))
         .navigationBarTitleDisplayMode(.inline)

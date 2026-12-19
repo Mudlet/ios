@@ -114,11 +114,12 @@ func movementPadShown(game: GameSession, enabled: Bool, width: CGFloat, compactH
 /// The movement pad over the game's text, where the player put it (`PadPlace`), kept inside the console's area less a
 /// margin. At rest it lets the text show through; a finger on it, or VoiceOver, makes it opaque. Its move button is
 /// dragged to move it, or lists the moves, which VoiceOver has as actions and after which it says where the pad is.
-/// Where the console is too small to hold it whole it is not drawn, and `fits` says so, for the pad under the input
-/// line to take its place; `placed` is where it is drawn, in the console's space from its left, for the jump to the
-/// newest line to keep clear of.
+/// Where the console, with the `spare` height the pad under the input line takes from it, is too small to hold it
+/// whole, it is not drawn, and `fits` says so, for the pad under the input line to take its place; `placed` is where
+/// it is drawn, in the console's space from its left, for the jump to the newest line to keep clear of.
 struct MovementPadOverText: View {
     let game: GameSession
+    let spare: CGFloat
     @Binding var fits: Bool
     @Binding var placed: PxRect?
 
@@ -154,12 +155,14 @@ struct MovementPadOverText: View {
             let area = Size(
                 width: Int(geometry.size.width - 2 * margin), height: Int(geometry.size.height - 2 * margin))
             let pad = Size(width: Int(padSize.width), height: Int(padSize.height))
-            let fitting = PadPlace.fits(area: area, pad: pad)
-            let shown =
-                overText && fitting
+            // As if the pad under the line were not there, or the console it shrinks would keep it there for good
+            let fitting = PadPlace.fits(area: Size(width: area.width, height: area.height + Int(spare)), pad: pad)
+            let wanted =
+                overText
                 && movementPadShown(
                     game: game, enabled: padOn, width: geometry.size.width, compactHeight: verticalSizeClass == .compact
                 )
+            let shown = wanted && fitting
             let at = (dragged ?? place).offset(area: area, pad: pad)
             ZStack(alignment: .topLeading) {
                 Color.clear.allowsHitTesting(false)
@@ -184,7 +187,7 @@ struct MovementPadOverText: View {
                         .offset(x: margin + at.x, y: margin + at.y)
                 }
             }
-            .onChange(of: fitting, initial: true) { fits = fitting }
+            .onChange(of: !wanted || fitting, initial: true) { fits = !wanted || fitting }
             // Drawn again to be measured: not on a change of the console's height, which its move under the line makes
             .onChange(of: design) { if !fitting { padSize = .zero } }
             .onChange(of: typeSize) { if !fitting { padSize = .zero } }
