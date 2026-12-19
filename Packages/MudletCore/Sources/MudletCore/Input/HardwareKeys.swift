@@ -86,7 +86,7 @@ public enum HardwareKeys {
 
     private static let keypadSigns: [Int: Int] = [
         Usage.keypadSlash: 0x2F, Usage.keypadAsterisk: 0x2A, Usage.keypadHyphen: 0x2D, Usage.keypadPlus: 0x2B,
-        Usage.keypadComma: 0x2C, Usage.keypadEqualSign: 0x3D, Usage.keypadOpenParenthesis: 0x28,
+        Usage.keypadEqualSign: 0x3D, Usage.keypadOpenParenthesis: 0x28,
         Usage.keypadCloseParenthesis: 0x29, Usage.keypadEnter: QtKeys.enter,
     ]
 
@@ -110,10 +110,12 @@ public enum HardwareKeys {
             // The keypad's usages run 1 to 9, then 0
             let digit = usage == Usage.keypad0 ? 0 : usage - Usage.keypad1 + 1
             return KeyBinding(key: numLock ? 0x30 + digit : keypadWithoutNumLock[digit], modifiers: keypad)
-        // Qt names it by what it types, which is a comma on some layouts
+        // Qt names them by what they type: a comma and a point change places on some layouts, as Brazil's
         case Usage.keypadPeriod:
             let typed = printable(shifted).map { Int($0.value) } ?? 0x2E
             return KeyBinding(key: numLock ? typed : QtKeys.delete, modifiers: keypad)
+        case Usage.keypadComma:
+            return KeyBinding(key: printable(shifted).map { Int($0.value) } ?? 0x2C, modifiers: keypad)
         case let sign where keypadSigns[sign] != nil:
             return KeyBinding(key: keypadSigns[sign]!, modifiers: keypad)
         case Usage.f1...Usage.f12:

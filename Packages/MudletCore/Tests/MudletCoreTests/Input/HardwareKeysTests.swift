@@ -48,6 +48,9 @@ import Testing
         // A German or French layout's keypad types a comma there, which Qt names Key_Comma with the keypad bit
         #expect(key(Usage.keypadPeriod, [], ",") == KeyBinding(key: 0x2C, modifiers: keypad))
         #expect(key(Usage.keypadPeriod) == KeyBinding(key: 0x2E, modifiers: keypad), "a point where it says nothing")
+        // Brazil's ABNT2 keypad has both, the other way round
+        #expect(key(Usage.keypadComma, [], ".") == KeyBinding(key: 0x2E, modifiers: keypad))
+        #expect(key(Usage.keypadComma) == KeyBinding(key: 0x2C, modifiers: keypad), "a comma where it says nothing")
     }
 
     @Test func aFunctionKeysCharacterIsNoCharacterKey() {
