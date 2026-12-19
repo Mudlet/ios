@@ -7,6 +7,7 @@ final class InputUITests: UITestCase {
     private func openGame(_ arguments: [String] = []) -> XCUIApplication {
         let app = launch(arguments)
         let game = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Abandoned Realms'")).firstMatch
+        scrollTo(game, in: app)
         XCTAssertTrue(game.waitForExistence(timeout: 10))
         game.tap()
         XCTAssertTrue(app.staticTexts["Welcome to Fake MUD!"].waitForExistence(timeout: 10))
@@ -93,7 +94,7 @@ final class InputUITests: UITestCase {
         XCTAssertTrue(row.waitForExistence(timeout: 10))
         screenshot(app, named: "history-sheet")
         noteUnlabelled(app, named: "history-sheet")
-        try audit(app)
+        try auditOverKeyboard(app)
 
         row.press(forDuration: 1)
         app.buttons["Pin look"].tap()
@@ -120,7 +121,7 @@ final class InputUITests: UITestCase {
             throw XCTSkip("The pad does not show with a hardware keyboard, which this simulator has attached")
         }
         screenshot(app, named: "movement-pad-swipe")
-        try audit(app)
+        try auditOverKeyboard(app)
         app.buttons["Movement pad design"].tap()
         app.buttons["Classic"].tap()
         app.buttons["Go north"].tap()
@@ -138,7 +139,7 @@ final class InputUITests: UITestCase {
             app.buttons["History"].tap()
             XCTAssertTrue(app.navigationBars["Command history"].waitForExistence(timeout: 10))
             screenshot(app, named: "history-sheet-" + name)
-            try audit(app)
+            try auditOverKeyboard(app)
         }
     }
 }

@@ -78,8 +78,7 @@ struct InputLine: View {
         }
     }
 
-    // A text field bound to a selection does not show text set while it has the focus (iOS 18), so the line has no
-    // selection binding: the cursor is taken to be at the end, where a recall, a completion and a suggestion put it
+    // The cursor is taken to be at the end, where a recall, a completion and a suggestion put it
     private var cursor: Int { text.utf16.count }
 
     private var shownGhost: String? {
@@ -102,7 +101,11 @@ struct InputLine: View {
                     GhostText(typed: text, ghost: suggestion) { accept(suggestion) }
                 }
             }
-            .accessibilityValue(suggestion.map { Text(.inputSuggestion(text + $0)) } ?? Text(verbatim: ""))
+            // The line's own text first, which a value of the modifier's would otherwise replace, then the suggestion
+            .accessibilityValue(
+                suggestion.map { Text(verbatim: text + ", ") + Text(.inputSuggestion(text + $0)) }
+                    ?? Text(verbatim: text)
+            )
             .accessibilityActions {
                 if let suggestion {
                     Button {

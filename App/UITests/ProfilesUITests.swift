@@ -24,7 +24,7 @@ final class ProfilesUITests: UITestCase {
         let input = app.textFields["Command"]
         input.tap()
         input.typeText("Ann\n")
-        XCTAssertTrue(app.secureTextFields["Command"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.secureTextFields["Password"].waitForExistence(timeout: 10))
         screenshot(app, named: "game-screen-password")
         try audit(app)
 
