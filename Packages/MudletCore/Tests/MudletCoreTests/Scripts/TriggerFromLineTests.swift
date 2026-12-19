@@ -19,6 +19,10 @@ import Testing
         #expect(TriggerFromLine(hit).words == ["You", "hit", "the", "goblin", "for", "12", "damage"])
         #expect(TriggerFromLine("The goblin's well-known über axe!").words == ["The", "goblin's", "well-known", "über", "axe"])
         #expect(TriggerFromLine("--- ***").words.isEmpty)
+        #expect(TriggerFromLine("नमस्ते goblin").words == ["नमस्ते", "goblin"], "vowel signs are marks within a word")
+        #expect(TriggerFromLine("cafe\u{301} au lait").words == ["cafe\u{301}", "au", "lait"], "as is an accent decomposed")
+        #expect(TriggerFromLine("I \u{2764}\u{FE0F} you").words == ["I", "you"], "a mark alone is no word")
+        #expect(TriggerFromLine("من می\u{200C}خواهم بروم").words == ["من", "می\u{200C}خواهم", "بروم"], "a joiner within one")
         #expect(TriggerFromLine(hit, roles: [.fixed]) == nil, "a role for each word")
     }
 
@@ -54,6 +58,9 @@ import Testing
         #expect(wide.pattern.text == #"You hit the (.+) for (.+) damage\."#)
         #expect(wide.captures("You hit the cave troll for 7 damage.") == ["cave troll", "7"])
         #expect(with(TriggerFromLine("The goblin's axe"), ["goblin's": .capture]).pattern.text == #"The (\S+) axe"#)
+        let keycap = with(TriggerFromLine("You find 1\u{FE0F}\u{20E3} coin"), ["1\u{FE0F}\u{20E3}": .capture])
+        #expect(keycap.pattern.text == #"You find (\S+) coin"#, "its marks are no digits")
+        #expect(keycap.captures("You find 1\u{FE0F}\u{20E3} coin") == ["1\u{FE0F}\u{20E3}"])
     }
 
     @Test func anOptionalWordGoesWithTheGapBesideIt() {
