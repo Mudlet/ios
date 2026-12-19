@@ -220,7 +220,7 @@ private struct MapBottom: View {
                     Text(.mapRefused(refusal))
                         .frame(maxWidth: .infinity, alignment: .leading)
                     Button {
-                        model.refusal = nil
+                        model.dismissRefusal()
                     } label: {
                         Label {
                             Text(.mapRefusalDismiss)

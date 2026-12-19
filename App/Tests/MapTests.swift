@@ -72,6 +72,17 @@ struct MapTests {
         #expect(model.refusal == "busy")
     }
 
+    @MainActor @Test func dismissingARefusedSizeAsksForItAgain() {
+        let frontend = RecordingFrontend()
+        let engine = FakeEngine(frontend: frontend)
+        let model = AppMapModel(engine: engine)
+        model.ask(size: CGSize(width: 300, height: 200), scale: 2)
+        engine.map = FakeMapSession()
+        model.dismissRefusal()
+        #expect(frontend.events.contains { if case .appMap = $0 { true } else { false } })
+        #expect(model.refusal == nil)
+    }
+
     @MainActor @Test func eachRefusalIsCountedSoTheSameReasonIsToldAgain() {
         let model = AppMapModel(engine: FakeEngine())
         model.run { () throws(EngineRefusal) in throw EngineRefusal("no") }
