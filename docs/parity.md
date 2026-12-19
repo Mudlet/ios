@@ -26,20 +26,20 @@ logic is merged and the screen is in a pull request, the line says both.
 | Copy a profile, or its settings only | `ui/profiles/ProfileCopy.kt`, `data/ProfileFolderCopy.kt` | logic merged (`Core/Profiles/ProfileFolderCopy.swift`); screen PR #98 |
 | Export and import a profile as desktop's .zip, with a preview | `ui/profiles/ProfileExport.kt`, `ProfileImport.kt`, `data/ProfileArchive.kt` | logic merged (`Core/Profiles/ProfileArchive.swift`); screens PR #98 |
 | Delete a profile | `ui/profiles/ProfileEditor.kt` | merged (`App/Sources/Profiles/ProfileEditor.swift`) |
-| Profile editor: a warning under the password that it goes unencrypted while TLS is off | `ui/profiles/ProfileEditor.kt` | PR #200 |
-| Profile editor: Close game, where deleting needs the game closed, asking first while it is connected or connecting | `ui/profiles/ProfileEditor.kt`, `ui/game/CloseGame.kt` | PR #200 |
+| Profile editor: a warning under the password that it goes unencrypted while TLS is off | `ui/profiles/ProfileEditor.kt` | merged (#200) |
+| Profile editor: Close game, where deleting needs the game closed, asking first while it is connected or connecting | `ui/profiles/ProfileEditor.kt`, `ui/game/CloseGame.kt` | merged (#200) |
 | telnet:// and telnets:// links from other apps | `ui/profiles/TelnetLink.kt`, `GameLinkPrompt.kt` | logic merged (`Core/Profiles/TelnetLink.swift`), a host's ß, ς, joiners and "_" read as desktop's Qt reads them, not as Android does (`docs/architecture.md`, "Telnet links"); opened from other apps PR #98 |
-| A profile's logs: view, share, delete | `ui/profiles/ProfileLogs.kt`, `data/LogFiles.kt` | names merged (`Core/Game/LogNaming.swift`); files merged (`Core/Input/LogFiles.swift`); the list merged in Game options (#52), and in the profile editor, with delete, which Android lacks, PR #212 (`App/Sources/GameExtras/LogList.swift`) |
+| A profile's logs: view, share, delete | `ui/profiles/ProfileLogs.kt`, `data/LogFiles.kt` | names merged (`Core/Game/LogNaming.swift`); files merged (`Core/Input/LogFiles.swift`); the list merged in Game options (#52), and in the profile editor, with delete, which Android lacks (#212, `App/Sources/GameExtras/LogList.swift`) |
 
 ## Connection
 
 | Feature | Android | iOS |
 |---|---|---|
-| Connect, reconnect, disconnect, stop connecting | `ui/game/GameMenu.kt`, `GameSheet.kt` | merged (`App/Sources/Game/Connection.swift`, `GameView.swift`); the game menu's "Stop connecting to …" while a connect is under way, PR #206 |
-| Connection banner and state | `ui/game/ConnectionBanner.kt`, `ConnectionState.kt` | state merged (`Core/Game/ConnectionState.swift`), with the banner for a dropped or failed connection (`App/Sources/Game/GameView.swift`); the banner while Mudlet reconnects or retries by itself, with Stop and Reconnect now, PR #206 (`Core/Game/ConnectionWatch.swift`, `App/Sources/Game/GameView.swift`) |
+| Connect, reconnect, disconnect, stop connecting | `ui/game/GameMenu.kt`, `GameSheet.kt` | merged (`App/Sources/Game/Connection.swift`, `GameView.swift`); the game menu's "Stop connecting to …" while a connect is under way, merged (#206) |
+| Connection banner and state | `ui/game/ConnectionBanner.kt`, `ConnectionState.kt` | state merged (`Core/Game/ConnectionState.swift`), with the banner for a dropped or failed connection (`App/Sources/Game/GameView.swift`); the banner while Mudlet reconnects or retries by itself, with "Stop" and "Reconnect now", merged (#206, `Core/Game/ConnectionWatch.swift`, `App/Sources/Game/GameView.swift`) |
 | A refused certificate's facts, and the switches that would let it through | `ui/CertificateFacts.kt` | logic merged (`Core/Game/CertificateFacts.swift`); question merged (`App/Sources/Game/CertificateQuestion.swift`) |
 | The game's offer of a secure port | `ui/game/GameScreen.kt` | merged (`App/Sources/Game/GameView.swift`) |
-| The refused certificate question's Game settings, for a certificate only "Ignore all certificate errors" lets through | `ui/game/GameScreen.kt` | PR #200 |
+| The refused certificate question's Game settings, for a certificate only "Ignore all certificate errors" lets through | `ui/game/GameScreen.kt` | merged (#200) |
 | Lag | `ui/game/GameSheet.kt` | merged (`Core/Game/TimeStamps.swift`, `App/Sources/GameExtras/GameControls.swift`) |
 | A notice that a changed game's details apply at the next connection | `ui/settings/SettingsNotices.kt` | PR #81 |
 
@@ -57,7 +57,7 @@ logic is merged and the screen is in a pull request, the line says both.
 | Main console: ANSI colours, styles, scrollback, scroll thumb | `ui/game/Console.kt`, `ui/AnsiText.kt` | logic merged (`Core/Console/`: `ConsoleText`, `ConsoleCells`, `ConsoleLine`, `LineUpdates`, `ScrollThumb`, `ScrollbackBudget`); the game screen, its colours and scrollback merged (`App/Sources/Game/GameView.swift`, `ConsoleRendering.swift`); the main console's own view PR #135 |
 | The screen keeps the game's Scrollback length, up to what the device's memory allows | `ui/ProfileSession.kt` | merged (`Core/Console/ScrollbackTrim.swift`, `App/Sources/Game/GameSession.swift`): `ScrollbackBudget.maxLines` caps it, as the engine runs in the app's process, where Android's UI has a Java heap of its own (Android's `ScrollbackBudget.screenLines`) |
 | Jump to the newest line, with a count of new lines | `ui/game/JumpToNewest.kt` | spot merged (`Core/Console/JumpSpot.swift`); button merged (`App/Sources/Game/GameView.swift`) |
-| Select, copy and share the game's text | `ui/game/ConsoleSelection.kt` | logic merged (`Core/Console/LineSelection.swift`); sheet PR #88 |
+| Select, copy and share the game's text | `ui/game/ConsoleSelection.kt` | logic merged (`Core/Console/LineSelection.swift`); sheet merged (#88) |
 | Links in the game's text: tap, menus, hover tips | `ui/game/ConsoleLine.kt`, `ui/ConsoleLinksClient.kt` | logic merged (`Core/Console/ConsoleLinks.swift`, `Core/Input/MainConsoleLinks.swift`); screen PR #135 |
 | Search the game's text | `ui/game/ConsoleSearch.kt` | logic merged (`Core/Console/ScrollbackSearch.swift`, `Core/Input/ConsoleSearch.swift`); bar merged (`App/Sources/GameExtras/ConsoleSearchBar.swift`) |
 | Pinch to zoom the text | `ui/ConsoleZoomClient.kt` | logic merged (`Core/Console/ConsoleZoom.swift`), sizes kept (`Core/Console/ConsoleZooms.swift`, #109); gesture PR #135 |
@@ -73,7 +73,7 @@ logic is merged and the screen is in a pull request, the line says both.
 | Command history, with its sheet | `ui/game/HistorySheet.kt` | logic merged (`Core/Input/HistoryPosition.swift`); sheet merged (`App/Sources/Input/HistorySheet.swift`) |
 | Command suggestions with ghost text | `ui/game/CommandSuggestions.kt`, `GhostText.kt`, `:suggest` | logic merged (`Suggest/`); screen merged (`App/Sources/Input/`) |
 | Pinned commands on the quick bar | `ui/game/QuickBar.kt` | logic merged (`Suggest/PinnedCommands.swift`); bar merged (`App/Sources/Input/QuickBar.swift`) |
-| Movement pad: designs, diagonals, side, over the text | `ui/game/MovementPad.kt`, `PadPlace.kt`, `ui/PlayerExits.kt` | logic merged (`Core/Input/`: `MovementKeys`, `PadDiagonals`, `PadPlace`, `MapperDirections`, `PlayerExits`); pad merged (`App/Sources/Input/MovementPad.swift`, `GameInputArea.swift`), with the Classic, Thumb and Swipe designs, each game's diagonals and the pad over the text (`GameMovementPad.swift`, #39); the Room exits design merged (`App/Sources/Input/MovementPad.swift`, `Core/Input/PlayerExits.swift`), the Thumb pad's fold PR #53 |
+| Movement pad: designs, diagonals, side, over the text | `ui/game/MovementPad.kt`, `PadPlace.kt`, `ui/PlayerExits.kt` | logic merged (`Core/Input/`: `MovementKeys`, `PadDiagonals`, `PadPlace`, `MapperDirections`, `PlayerExits`); pad merged (`App/Sources/Input/MovementPad.swift`, `GameInputArea.swift`), with the Classic, Thumb and Swipe designs, each game's diagonals and the pad over the text (`GameMovementPad.swift`, #39); the Room exits design merged (`App/Sources/Input/MovementPad.swift`, `Core/Input/PlayerExits.swift`), the Thumb pad's fold merged (#53) |
 | Hardware keyboard keys to the profile's Mudlet keys, and the caret's keys | `ui/game/HardwareKeys.kt` | logic merged (`Core/Input/HardwareKeys.swift`); key handling PR #96 |
 | Keyboard shortcuts (Alt+E, Alt+P, Alt+M, Alt+C, Alt+R, Alt+W) | `ui/game/KeyboardShortcuts.kt` | logic merged, with desktop's macOS keys (Cmd+E, Cmd+P, Cmd+Opt+C, Cmd+R, Cmd+D), as an iPad's keyboard is a Mac's, less Cmd+M and Cmd+W, which iPadOS keeps; Cmd+R and Cmd+D merged in the Game menu (`App/Sources/Game/GameCommands.swift`); Cmd+E, Cmd+P and Cmd+Opt+C PR #96 |
 | Mouse and trackpad: hover, right click, wheel | `ui/game/MouseConnected.kt` | logic merged (`Core/Input/Mouse.swift`); right click PR #99; hover and the wheel missing, the Input lane's |
@@ -126,8 +126,8 @@ logic is merged and the screen is in a pull request, the line says both.
 
 | Feature | Android | iOS |
 |---|---|---|
-| Logging: HTML or text, timestamps, file names | `data/LogNaming.kt`, `LogFiles.kt` | names merged (`Core/Game/LogNaming.swift`); files merged (`Core/Input/LogFiles.swift`); screen PR #52 |
-| Record, share and play a replay | `ui/game/ReplayRecording.kt`, `ReplayPlayback.kt` | record and play merged (`App/Sources/GameExtras/ReplayBar.swift`, `GameControls.swift`); share PR #90 |
+| Logging: HTML or text, timestamps, file names | `data/LogNaming.kt`, `LogFiles.kt` | names merged (`Core/Game/LogNaming.swift`); files merged (`Core/Input/LogFiles.swift`); options merged in Settings (#59); the logs list merged in Game options (#52) |
+| Record, share and play a replay | `ui/game/ReplayRecording.kt`, `ReplayPlayback.kt` | record and play merged (`App/Sources/GameExtras/ReplayBar.swift`, `GameControls.swift`); share merged (#90) |
 
 ## Settings
 
@@ -145,16 +145,16 @@ logic is merged and the screen is in a pull request, the line says both.
 | Feature | Android | iOS |
 |---|---|---|
 | Staying connected away from the screen | `:engine-service` `EngineService.kt` | logic merged (`Core/Profiles/AwayFromScreen.swift`); the app's part PR #85 |
-| "New game text" and tells notifications | `:engine-service` `EngineNotifications.kt` | PR #187 (`Core/Profiles/GameNotices.swift`, `App/Sources/Notifications`): tells, each game's new text while away, a tap opening the game |
-| Asking to notify, explained first | `ui/MainActivity.kt` (`NotificationsExplanation`) | PR #187, as the app starts; iOS asks only once, so not again after a refusal as Android may |
-| Notice that the system stopped the engine | `ui/EngineStopped.kt` | PR #72, with how the last run ended (`Core/Game/AppRuns.swift`), without Android's Battery settings, which iOS has nothing like |
-| Offer to report a problem after a crash | `ui/EngineCrash.kt` | PR #72: to a new issue on GitHub until Report a problem has a screen |
+| "New game text" and tells notifications | `:engine-service` `EngineNotifications.kt` | merged (#187, `Core/Profiles/GameNotices.swift`, `App/Sources/Notifications`): tells, each game's new text while away, a tap opening the game |
+| Asking to notify, explained first | `ui/MainActivity.kt` (`NotificationsExplanation`) | merged (#187), as the app starts; iOS asks only once, so not again after a refusal as Android may |
+| Notice that the system stopped the engine | `ui/EngineStopped.kt` | merged (#72), with how the last run ended (`Core/Game/AppRuns.swift`), without Android's Battery settings, which iOS has nothing like |
+| Offer to report a problem after a crash | `ui/EngineCrash.kt` | merged (#72): to a new issue on GitHub until Report a problem has a screen |
 
 ## Accessibility and first steps
 
 | Feature | Android | iOS |
 |---|---|---|
-| The screen reader reads new text, scripts' speech and their `announce()`, a background game's with its name | `ui/game/Announcer.kt`, `ui/ProfileSession.kt` | logic merged (`Core/Game/SpeechEchoes.swift`); new text merged (`App/Sources/Game/GameView.swift`); scripts' speech merged (#43); `announce()` PR #188 (`Core/Game/ScriptAnnouncement.swift`) |
+| The screen reader reads new text, scripts' speech and their `announce()`, a background game's with its name | `ui/game/Announcer.kt`, `ui/ProfileSession.kt` | logic merged (`Core/Game/SpeechEchoes.swift`); new text merged (`App/Sources/Game/GameView.swift`); scripts' speech merged (#43); `announce()` merged (#188, `Core/Game/ScriptAnnouncement.swift`) |
 | Asked on the first run with a screen reader whether to tell games | `ui/AppNavigation.kt` | merged (`App/Sources/Profiles/ScreenReaderOffer.swift`) |
 | A new connection state, and the game after a switch, said by the screen reader | `ui/game/GameScreen.kt` | merged (`App/Sources/Game/GameView.swift`, `App/Sources/Games/GameSwitcherText.swift`) |
 | "New activity in" a game behind that asks for the player, said by the screen reader | `ui/ProfileSession.kt` | merged (`App/Sources/Game/GameSession.swift`) |
