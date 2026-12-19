@@ -9,6 +9,9 @@ extension EnvironmentValues {
     /// (the search bar's close, the app's map in front sending it back), which a mapper's panel and its exit's Cancel
     /// (ExitLinkBanner) then leave to it
     @Entry var escapeTaken = false
+    /// Whether the app's map is in front of the script windows, which are then only hidden, so a mapper's page of the
+    /// dock still under them would share the map's key commands (zoom, search, centre) with it
+    @Entry var appMapInFront = false
 }
 
 /// A script's mapper window as the script windows' host shows it: the profile's mapper map (scriptMapper), told the

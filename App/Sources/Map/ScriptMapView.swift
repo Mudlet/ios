@@ -16,6 +16,7 @@ struct ScriptMapView: View {
 
     @State private var controls = false
     @Environment(\.escapeTaken) private var escapeTaken
+    @Environment(\.appMapInFront) private var appMapInFront
 
     var body: some View {
         Group {
@@ -23,6 +24,8 @@ struct ScriptMapView: View {
                 cornered(corner)
             } else if page {
                 MapScreen(model: model)
+                    // Two owners of a key command leave which one runs to chance
+                    .disabled(appMapInFront)
                     .frame(width: rect.width, height: rect.height)
                     .background(Color.black)
                     .offset(x: rect.minX, y: rect.minY)

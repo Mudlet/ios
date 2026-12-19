@@ -754,7 +754,8 @@ copy draws once more after a change at which one missed what another found.
   against the map, and Escape, VoiceOver's escape or a touch elsewhere puts it away, while a refusal, the exit waiting
   for its room and the room card stay over the map's bottom (docs/divergences.md, "A script's small mapper"). While
   the console's search or the app's map in front is up, Escape is theirs, and neither the panel nor the exit's Cancel
-  takes it (`escapeTaken`). A mapper that is a page of the dock fills the pane under the map's own search and buttons;
+  takes it (`escapeTaken`); a mapper's page of the dock takes no key while the app's map is in front of it
+  (`appMapInFront`). A mapper that is a page of the dock fills the pane under the map's own search and buttons;
   any other is drawn where it is, under its panel.
 - `MapDownloadState` and `MapFileRun` are the map's download and its map files for SwiftUI, as `AppMapClient`'s
   download and `MapFileClient` are on Android
