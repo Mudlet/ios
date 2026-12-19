@@ -23,6 +23,16 @@ import UserNotifications
         #expect(content.threadIdentifier.isEmpty)
     }
 
+    @Test func theSuspensionWarningNamesEveryGameUnderNoneAndGoesAsTheAppIsBack() {
+        let now = Date()
+        let content = GameNotifications.suspensionWarning(["Achaea", "Aardwolf"], at: now)
+        #expect(content.body.contains("Achaea") && content.body.contains("Aardwolf"))
+        #expect(content.categoryIdentifier == GameNotificationNames.awayCategory)
+        #expect(content.userInfo[GameNotificationNames.profileKey] == nil)
+        let posted = UNNotificationRequest(identifier: "tells.warning", content: content, trigger: nil)
+        #expect(GameNotifications.expiredTells([posted], at: now) == ["tells.warning"])
+    }
+
     @Test func newTextShowsTheLineOnlyWhenGiven() {
         let withLine = GameNotifications.newText(game: "Achaea", unread: 3, latest: "A dragon lands.")
         #expect(withLine.title == "Achaea")

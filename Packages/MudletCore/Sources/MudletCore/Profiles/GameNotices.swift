@@ -61,6 +61,8 @@ public enum GameNotificationNames {
     public static let tellsCategory = "tells"
     /// A game's unread lines while the app is away, as Android's "newText" channel
     public static let newTextCategory = "newText"
+    /// The warning that iOS is about to pause the app, which Android, with its foreground service, has no need of
+    public static let awayCategory = "away"
     /// The key of a notification's `userInfo` naming the game its tap brings to the front
     public static let profileKey = "profile"
     /// The key of a tell's `userInfo` holding when it goes, in seconds since 1970, which outlives the app

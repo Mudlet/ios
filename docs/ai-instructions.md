@@ -121,9 +121,10 @@ release) becomes a skill of its own, added to this list.
   - `on-this-device` beside them (`BackupScope.markerName`), empty and in no backup: a start that finds it missing
     forgets this device's state (`BackupScope.forgetIfRestored`). Renamed, every device forgets its state once.
   - The bundle id, `org.mudlet.mudlet` (`project.yml`), as Android's application id.
-  - Notification categories `tells` and `newText`, a game's "new game text" notification's identifier
-    `newText.<the game's name>`, the `profile` key of a notification's `userInfo`, and its `expires` key, when a tell
-    goes, in seconds since 1970 as a `Double` (`GameNotificationNames`).
+  - Notification categories `tells`, `newText` and `away` (the warning that iOS is about to pause the app), a game's
+    "new game text" notification's identifier `newText.<the game's name>`, the `profile` key of a notification's
+    `userInfo`, and its `expires` key, when a tell or the warning goes, in seconds since 1970 as a `Double`
+    (`GameNotificationNames`).
   - `UserDefaults` `notificationsDeclined`, true once the player turned down the notifications' explanation with Not
     now (`GameNotifications.declinedKey`), Android's preference of the name.
   - `UserDefaults` "packageUiShown:" + a profile's name in lower case: the names of the packages whose interface the

@@ -74,6 +74,9 @@ final class GameNotifications: NSObject, GameNotificationPosting {
             UNNotificationCategory(
                 identifier: GameNotificationNames.newTextCategory, actions: [], intentIdentifiers: [],
                 hiddenPreviewsBodyPlaceholder: String(localized: .notificationsHiddenNewText), options: []),
+            UNNotificationCategory(
+                identifier: GameNotificationNames.awayCategory, actions: [], intentIdentifiers: [],
+                hiddenPreviewsBodyPlaceholder: String(localized: .notificationsHiddenAway), options: []),
         ])
         removeExpiredTells()
     }
@@ -122,6 +125,15 @@ final class GameNotifications: NSObject, GameNotificationPosting {
             try? await Task.sleep(for: .milliseconds(expireMs))
             Self.remove([identifier], from: center)
         }
+    }
+
+    /// Tells the player that these games may lose their connection, as iOS is about to suspend the app
+    func warnOfSuspension(_ games: [String]) {
+        center.add(
+            UNNotificationRequest(
+                identifier: "\(GameNotificationNames.awayCategory).\(UUID().uuidString)",
+                content: Self.suspensionWarning(games, at: Date()), trigger: nil),
+            withCompletionHandler: Self.added)
     }
 
     // The deadline is in the tell itself, as iOS ends a suspended app without a word and keeps what it delivered
@@ -178,6 +190,17 @@ final class GameNotifications: NSObject, GameNotificationPosting {
         return content
     }
 
+    /// As the engine's own tell, under no game, as it is about all of them, in a category of its own for what a locked
+    /// screen hiding previews shows. It expires as it is posted, so the app takes it away as it is next in front, when
+    /// it no longer holds, also after iOS ended the app.
+    static func suspensionWarning(_ games: [String], at now: Date) -> UNMutableNotificationContent {
+        let content = tell(
+            game: "", title: String(localized: .notificationsSuspensionTitle),
+            text: String(localized: .notificationsSuspensionText(games.formatted(.list(type: .and)))), expires: now)
+        content.categoryIdentifier = GameNotificationNames.awayCategory
+        return content
+    }
+
     /// The game's name over its newest line, with the count under it; or the count alone, which is also all a locked
     /// screen hiding previews shows, never the game's text.
     static func newText(_ show: GameNotices.Show) -> UNMutableNotificationContent {
@@ -217,7 +240,7 @@ extension GameNotifications: UNUserNotificationCenterDelegate {
     /// How a notification shows while the app is in the foreground, which includes inactive, with Notification Center
     /// or a call over it.
     nonisolated static func presentation(category: String, active: Bool) -> UNNotificationPresentationOptions {
-        if category == GameNotificationNames.tellsCategory {
+        if category == GameNotificationNames.tellsCategory || category == GameNotificationNames.awayCategory {
             return active ? [.banner, .list] : [.banner, .list, .sound]
         }
         // A game's new text is for while the player is away; while active, the game screen shows it. Passive, it goes
