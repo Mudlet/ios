@@ -31,6 +31,14 @@ struct AboutTests {
         }
     }
 
+    // As Android's: the source of the exact Mudlet the engine was built from, the repository where that is not known
+    @Test func theMudletSourceIsTheEnginesCommit() {
+        let commit = "1a2b3c4d5e6f7a8b9c0d1e2f3a4b5c6d7e8f9a0b"
+        #expect(
+            HelpLink.mudletSource(commit: commit).absoluteString == "https://github.com/Mudlet/Mudlet/tree/" + commit)
+        #expect(HelpLink.mudletSource(commit: "") == HelpLink.mudletSource)
+    }
+
     @Test func aLicenceKeepsAReadableColumnOnAWideScreen() {
         #expect(LicenceView.margin(width: 1024, readable: 672) == 176)
     }
