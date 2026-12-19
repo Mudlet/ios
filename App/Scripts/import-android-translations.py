@@ -5,7 +5,7 @@ Usage: App/Scripts/import-android-translations.py <Mudlet/android checkout> [--c
 
 Mudlet for Android translates its strings on Crowdin (its docs/translations.md) and keeps them in
 app/src/main/res/values-<code>/strings.xml and engine-service/src/main/res/values-<code>/strings.xml. Where a string of
-App/Resources/Localizable.xcstrings has the same English as one of Android's, word for word once each side's escapes
+App/Resources/Localizable.xcstrings, or of a table in App/Resources/Strings, has the same English as one of Android's, word for word once each side's escapes
 and format specifiers are read, this writes Android's translation into the catalog for that language. It never guesses:
 an iOS string with no Android twin stays untranslated, and so does one whose English Android has under several names
 translated differently, as the same words then mean different things there. App/Scripts/android-translations.json says
@@ -27,6 +27,8 @@ import xml.etree.ElementTree as ElementTree
 from pathlib import Path
 
 CATALOG = Path("App/Resources/Localizable.xcstrings")
+# The tables of the app's parts, beside Localizable (split-strings.py); a key is in one of them
+TABLES = Path("App/Resources/Strings")
 CONFIG = Path("App/Scripts/android-translations.json")
 IMPORTED_FILE = Path("App/Scripts/android-translations-imported.json")
 SOURCES = [Path("app/src/main/res"), Path("engine-service/src/main/res")]
@@ -173,23 +175,28 @@ def main(argv):
         print(__doc__.strip().splitlines()[2], file=sys.stderr)
         return 2
     android = Path(args[0])
-    catalog_text = CATALOG.read_text(encoding="utf-8")
-    catalog = json.loads(catalog_text)
+    paths = [CATALOG] + sorted(TABLES.glob("*.xcstrings"))
+    texts = {path: path.read_text(encoding="utf-8") for path in paths}
+    tables = {path: json.loads(text) for path, text in texts.items()}
+    # One catalog of every table's entries, the same objects, so a translation written to it is written to its table
+    catalog = {"strings": {key: entry for table in tables.values() for key, entry in table["strings"].items()}}
     config = json.loads(CONFIG.read_text(encoding="utf-8")) if CONFIG.exists() else {}
     imported_text = IMPORTED_FILE.read_text(encoding="utf-8") if IMPORTED_FILE.exists() else "{}\n"
     imported = json.loads(imported_text)
     english, translations = load_android(android)
     writes = plan(catalog, english, translations, config, imported)
     apply(catalog, writes, imported)
-    new_text = dump(catalog)
+    new_texts = {path: dump(table) for path, table in tables.items()}
+    changed = [path for path in paths if new_texts[path] != texts[path]]
     new_imported = json.dumps(imported, indent=2, sort_keys=True, ensure_ascii=False) + "\n"
     if "--check" in argv:
-        if new_text != catalog_text or new_imported != imported_text:
-            print(f"{CATALOG}: out of date with Android's translations; run {argv[0]} {android}")
+        if changed or new_imported != imported_text:
+            for path in changed or [CATALOG]:
+                print(f"{path}: out of date with Android's translations; run {argv[0]} {android}")
             return 1
         return 0
-    if new_text != catalog_text:
-        CATALOG.write_text(new_text, encoding="utf-8")
+    for path in changed:
+        path.write_text(new_texts[path], encoding="utf-8")
     if new_imported != imported_text:
         IMPORTED_FILE.write_text(new_imported, encoding="utf-8")
     keys = len({key for key, _ in writes})

@@ -160,6 +160,19 @@ class ImportTest(unittest.TestCase):
         self.run_script()
         self.assertEqual((self.ios / "App/Resources/Localizable.xcstrings").read_bytes(), before)
 
+    def test_a_tables_strings_are_translated_in_their_table(self):
+        self.catalog({"other": entry("Other")})
+        table = self.ios / "App/Resources/Strings/Settings.xcstrings"
+        table.parent.mkdir(parents=True, exist_ok=True)
+        table.write_text(script.dump({"sourceLanguage": "en", "strings": {"settingsTitle": entry("Settings")}, "version": "1.0"}))
+        self.android_strings("values", {"settings_title": "Settings"})
+        self.android_strings("values-de-rDE", {"settings_title": "Einstellungen"})
+        self.run_script()
+        written = json.loads(table.read_text(encoding="utf-8"))["strings"]["settingsTitle"]["localizations"]
+        self.assertEqual(written["de"]["stringUnit"]["value"], "Einstellungen")
+        self.assertNotIn("settingsTitle", self.catalog()["strings"])
+        self.assertEqual(self.run_script("--check"), 0)
+
 
 if __name__ == "__main__":
     unittest.main()
