@@ -1075,7 +1075,8 @@ only as long as the app runs, and every game is the fake one.
 - Files, links and text dragged onto the main console from another app (`ConsoleFileDrop`, `ConsoleDrop`) are given to
   `dropOnMainConsole`, the files copied where the engine reads them and the first link or text as the drop's text, for
   `sysDropEvent` and `sysDropUrlEvent`, as desktop's console does; an alert says a drop was not read, or why the
-  engine refused it.
+  engine refused it. The game menu's "Drop files on the game…" picks files and drops them the same way at the
+  console's middle, for a player who cannot drag.
 
 
 ## Backup and moving to a new phone

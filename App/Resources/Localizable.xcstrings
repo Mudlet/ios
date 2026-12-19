@@ -2419,6 +2419,18 @@
         }
       }
     },
+    "gameDropFiles" : {
+      "comment" : "An item in the game screen's menu that picks files and drops them on the game's text, as dragging them there does, for the game's scripts to take",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Drop files on the game…"
+          }
+        }
+      }
+    },
     "gameDropRefused" : {
       "comment" : "An alert when Mudlet does not take what was dragged onto the game's text; %@ is why, in Mudlet's words",
       "extractionState" : "manual",
