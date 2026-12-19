@@ -332,6 +332,7 @@ private struct GhostText: View {
             Text(verbatim: typed).hidden()
             Text(verbatim: ghost)
                 .foregroundStyle(.secondary)
+                .hoverEffect()
                 .onTapGesture(perform: onTap)
         }
         .lineLimit(1)

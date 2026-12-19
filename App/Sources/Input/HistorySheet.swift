@@ -71,6 +71,7 @@ struct HistorySheet: View {
                             Image(systemName: "xmark")
                         }
                     }
+                    .keyboardShortcut(.cancelAction)
                 }
             }
         }
@@ -92,6 +93,7 @@ struct HistorySheet: View {
                     .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
+            .hoverEffect()
             .accessibilityHint(Text(.historyPutOnLine))
             // Pin, unpin and forget are the command's own actions, as its swipes and context menu are
             .accessibilityAction(
