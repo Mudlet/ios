@@ -33,12 +33,16 @@ struct AppEngineTests {
         let control = FakeEngineControl(host: nil)
         let engine = AppEngine(passwords: PasswordStore(items: secrets), control: control)
         control.host = engine
-        try engine.save(Profile(name: "Fake", host: "fake.example"), password: "secret")
+        try engine.save(Profile(name: "Fake", host: "fake.example", login: "Ann"), password: "secret")
+        try engine.save(Profile(name: "Open", host: "fake.example"), password: nil)
         secrets.failing = SecretItemsError(status: -25308)
         #expect(throws: PasswordNotKept.self) { try engine.connect("Fake") }
         #expect(engine.game("Fake") == nil)
+        // A game with no character to log in connects with no password to read
+        #expect(try engine.connect("Open") != nil)
+        // The profile stays till its passwords go, so none is left for the next of its name
         #expect(throws: PasswordNotKept.self) { try engine.delete("Fake") }
-        #expect(engine.profiles.isEmpty)
+        #expect(engine.profiles.map(\.name).contains("Fake"))
         #expect(String(describing: PasswordNotKept()) == String(localized: .passwordNotKept))
     }
 

@@ -62,26 +62,30 @@ final class AppEngine: IEngineHost {
 
     /// Deletes the profile and forgets its passwords, command suggestions and pinned commands.
     func delete(_ name: String) throws {
-        try control.deleteProfile(name, onlyUnused: false)
-        CommandSuggestions.forget(name)
-        // Both tried, whatever the first gives: a password left behind would be given to the next profile of the name
+        // The passwords first, both tried whatever the first gives: one left behind would be given to the next profile
+        // of the name, so the profile stays till they go
         let game = passwords.forget(name)
         let proxy = passwords.forget(name, .proxy)
-        refresh()
         if !game || !proxy { throw PasswordNotKept() }
+        try control.deleteProfile(name, onlyUnused: false)
+        CommandSuggestions.forget(name)
+        refresh()
     }
 
     /// Opens the profile beside the games open, with its stored passwords, and connects it; returns its game.
     @discardableResult
     func connect(_ name: String) throws -> GameSession? {
-        // A Keychain that cannot be read is not one with no password: connecting would log in with none, unsaid
-        let stored: ProfilePasswords
+        // A Keychain that cannot be read is not one with no password: a profile that logs in would connect with none,
+        // unsaid. One with no character to log in needs none
+        let logsIn = profiles.first { $0.name.caseInsensitiveCompare(name) == .orderedSame }?.login.isEmpty == false
+        let game: String
         do {
-            stored = ProfilePasswords(
-                game: try passwords.password(name) ?? "", proxy: try passwords.password(name, .proxy) ?? "")
+            game = try passwords.password(name) ?? ""
         } catch {
-            throw PasswordNotKept()
+            if logsIn { throw PasswordNotKept() }
+            game = ""
         }
+        let stored = ProfilePasswords(game: game, proxy: (try? passwords.password(name, .proxy)) ?? "")
         try control.openProfile(name, passwords: stored, connect: true, alongside: true)
         // The engine may tell of the game only later, from its queue, and the open makes it the front all the same
         control.setFront(name)
