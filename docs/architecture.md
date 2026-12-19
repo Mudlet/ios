@@ -81,7 +81,8 @@ shipped app:
   and `size`.
 
   The fake game is Mudlet/android's `native/tests/fake_telnet.py`, and the copy here is never edited: a change, a new
-  command among them, goes to Android first, and comes here unchanged with the Android commit `docs/parity.md` pins.
+  command among them, goes to Android first, and comes here unchanged with the Android commit `docs/parity.md` pins:
+  `scripts/check-fake-game.py`, in `core.yml`, fails on any difference, with the command that refreshes the copy.
   One server serves both apps' tests, so a test written against one reads the same against the other.
 
 - `FakeEngineControl` keeps profiles in memory and opens each as a `FakeEngine`, telling its `IEngineHost` as the

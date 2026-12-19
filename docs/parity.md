@@ -6,9 +6,11 @@ release build shows), **built, not reachable** (on `main`, but nothing in a rele
 cannot see it yet; the debug build's `-uiTestScreen` harness, `App/Sources/Debug/UITestScreens.swift`, shows some of
 these to the tests), **PR #n** (open), **missing**, or **not on iOS** (with why). Until PR #114, the app on `main` runs
 the fake engine, so a merged screen shows the fake game's text. The ports were taken from commit 9e9427083c; this list
-was last checked against Android's `main` at 64abf64b52, whose changes since are a Gradle dependency bump alone.
-Android's later changes, to keep this up to date, are
-`git log 64abf64b52..main -- app/ protocol/ suggest/ engine-service/ native/` there.
+was last checked against Android's `main` at 0d6a1be, whose changes since 64abf64b52 are the scrollback's length
+(Android #361) and the fake game's TLS timings and new commands (Android #362). Android's later changes, to keep this
+up to date, are `git log 0d6a1be..main -- app/ protocol/ suggest/ engine-service/ native/` there. The fake game,
+`Engine/tests/fake_telnet.py`, is Android's at that commit, and moves with it: `scripts/check-fake-game.py` gives the
+command that refreshes it.
 
 Paths: Android's are under `app/src/main/kotlin/org/mudlet/android/` unless they name a module. `Core/` is
 `Packages/MudletCore/Sources/MudletCore/` and `Suggest/` is `Packages/MudletCore/Sources/MudletSuggest/`. Where the
@@ -20,7 +22,7 @@ logic is merged and the screen is in a pull request, the line says both.
 |---|---|---|
 | Start screen: open games, then profiles, last used first, with Connect and Edit | `ui/profiles/ProfileListScreen.kt` | merged (`App/Sources/Profiles/ProfileListView.swift`), beside the game on an iPad (#76), its profiles in the engine's order; last used first, and the open games at the top of the list (on iOS only in the game sheet), missing |
 | More games: Mudlet's listed games, a tap connects, hidden by a swipe and shown again | `ui/profiles/DefaultGames.kt`, `HiddenGames.kt` | merged (`App/Sources/Profiles/ListedGames.swift`, `ListedGameDetail.swift`, `HiddenGames.swift`) |
-| Profile editor: host, port, TLS, encoding, auto-login, proxy | `ui/profiles/ProfileEditor.kt` | merged (`App/Sources/Profiles/ProfileEditor.swift`, `Core/Profiles/PasswordStore.swift`, `Core/Game/ServerEncodings.swift`); a proxy while open, and Open offline, PR #118 |
+| Profile editor: host, port, TLS, encoding, auto-login, proxy | `ui/profiles/ProfileEditor.kt` | merged (`App/Sources/Profiles/ProfileEditor.swift`, `Core/Profiles/PasswordStore.swift`, `Core/Game/ServerEncodings.swift`); a proxy while open, and Open offline, merged (`App/Sources/Profiles/ProxyForm.swift`) |
 | Copy a profile, or its settings only | `ui/profiles/ProfileCopy.kt`, `data/ProfileFolderCopy.kt` | logic merged (`Core/Profiles/ProfileFolderCopy.swift`); screen PR #98 |
 | Export and import a profile as desktop's .zip, with a preview | `ui/profiles/ProfileExport.kt`, `ProfileImport.kt`, `data/ProfileArchive.kt` | logic merged (`Core/Profiles/ProfileArchive.swift`); screens PR #98 |
 | Delete a profile | `ui/profiles/ProfileEditor.kt` | merged (`App/Sources/Profiles/ProfileEditor.swift`) |
@@ -57,7 +59,7 @@ logic is merged and the screen is in a pull request, the line says both.
 | Search the game's text | `ui/game/ConsoleSearch.kt` | logic merged (`Core/Console/ScrollbackSearch.swift`, `Core/Input/ConsoleSearch.swift`); bar merged (`App/Sources/GameExtras/ConsoleSearchBar.swift`) |
 | Pinch to zoom the text | `ui/ConsoleZoomClient.kt` | logic merged (`Core/Console/ConsoleZoom.swift`), sizes kept (`Core/Console/ConsoleZooms.swift`, #109); gesture PR #135 |
 | Timestamps | `ui/game/TimeStamps.kt` | merged (`Core/Game/TimeStamps.swift`); switch merged (`App/Sources/GameExtras/GameControls.swift`) |
-| Files and links dropped on the text | `ui/game/ConsoleFileDrop.kt` | PR #43 |
+| Files and links dropped on the text | `ui/game/ConsoleFileDrop.kt` | merged (`Core/Input/ConsoleDrop.swift`, `App/Sources/GameExtras/ConsoleFileDrop.swift`) |
 | Blinking text, captions, echo of sent commands | `ui/game/Console.kt` | merged (`App/Sources/Game/ConsoleRendering.swift`, #126; captions and the echo are the engine's own lines; an open game's own switch waits for the game's settings pages) |
 
 ## Input
@@ -68,7 +70,7 @@ logic is merged and the screen is in a pull request, the line says both.
 | Command history, with its sheet | `ui/game/HistorySheet.kt` | logic merged (`Core/Input/HistoryPosition.swift`); sheet merged (`App/Sources/Input/HistorySheet.swift`) |
 | Command suggestions with ghost text | `ui/game/CommandSuggestions.kt`, `GhostText.kt`, `:suggest` | logic merged (`Suggest/`); screen merged (`App/Sources/Input/`) |
 | Pinned commands on the quick bar | `ui/game/QuickBar.kt` | logic merged (`Suggest/PinnedCommands.swift`); bar merged (`App/Sources/Input/QuickBar.swift`) |
-| Movement pad: designs, diagonals, side, over the text | `ui/game/MovementPad.kt`, `PadPlace.kt`, `ui/PlayerExits.kt` | logic merged (`Core/Input/`: `MovementKeys`, `PadDiagonals`, `PadPlace`, `MapperDirections`, `PlayerExits`); pad merged (`App/Sources/Input/MovementPad.swift`, `GameInputArea.swift`), with the Classic, Thumb and Swipe designs, each game's diagonals and the pad over the text (`GameMovementPad.swift`, #39); the Room exits design PR #49, the Thumb pad's fold PR #53 |
+| Movement pad: designs, diagonals, side, over the text | `ui/game/MovementPad.kt`, `PadPlace.kt`, `ui/PlayerExits.kt` | logic merged (`Core/Input/`: `MovementKeys`, `PadDiagonals`, `PadPlace`, `MapperDirections`, `PlayerExits`); pad merged (`App/Sources/Input/MovementPad.swift`, `GameInputArea.swift`), with the Classic, Thumb and Swipe designs, each game's diagonals and the pad over the text (`GameMovementPad.swift`, #39); the Room exits design merged (`App/Sources/Input/MovementPad.swift`, `Core/Input/PlayerExits.swift`), the Thumb pad's fold PR #53 |
 | Hardware keyboard keys to the profile's Mudlet keys, and the caret's keys | `ui/game/HardwareKeys.kt` | logic merged (`Core/Input/HardwareKeys.swift`); key handling PR #96 |
 | Keyboard shortcuts (Alt+E, Alt+P, Alt+M, Alt+C, Alt+R, Alt+W) | `ui/game/KeyboardShortcuts.kt` | logic merged, with desktop's macOS keys (Cmd+E, Cmd+P, Cmd+Opt+C, Cmd+R, Cmd+D), as an iPad's keyboard is a Mac's, less Cmd+M and Cmd+W, which iPadOS keeps; Cmd+R and Cmd+D merged in the Game menu (`App/Sources/Game/GameCommands.swift`); Cmd+E, Cmd+P and Cmd+Opt+C PR #96 |
 | Mouse and trackpad: hover, right click, wheel | `ui/game/MouseConnected.kt` | logic merged (`Core/Input/Mouse.swift`); right click PR #99; hover and the wheel missing, the Input lane's |
@@ -155,7 +157,7 @@ logic is merged and the screen is in a pull request, the line says both.
 | "New activity in" a game behind that asks for the player, said by the screen reader | `ui/ProfileSession.kt` | merged (`App/Sources/Game/GameSession.swift`) |
 | The game title's Reconnect and Disconnect for the screen reader | `ui/game/GameTitle.kt` | merged (`App/Sources/Games/GameSwitcherTitle.swift`) |
 | First game's tour | `ui/game/GameTour.kt` | PR #74, the game screen to mark its controls and Help and about to take it again |
-| Feature callouts, shown once | `ui/FeatureCallout.kt` | rules merged (`Core/Game/CalloutRules.swift`); callouts PR #73, the game's name to wear one in the game screen |
+| Feature callouts, shown once | `ui/FeatureCallout.kt` | rules merged (`Core/Game/CalloutRules.swift`); callouts merged (`App/Sources/Notices/FeatureCallouts.swift`), the game's name to wear one in the game screen |
 
 ## Help, about, reports and updates
 
@@ -168,6 +170,15 @@ logic is merged and the screen is in a pull request, the line says both.
 | Test build updates | `ui/about/UpdateCheck.kt`, `update/PtbUpdates.kt` | check merged (`Core/About/PtbUpdateCheck.swift`); where updates come from merged (`App/Sources/Support/UpdatesSection.swift`), in Help and about |
 | Self-test | `ui/selftest/SelfTestScreen.kt` | logic merged (`Core/About/SelfTest.swift`); screen built, debug builds only, not reachable (`App/Sources/Support/SelfTestView.swift`); opened from the profile list PR #152 |
 | Backup and moving to a new phone | `data/MudletBackupAgent.kt` | logic merged (`Core/Profiles/BackupScope.swift`, #100); the app's part PR #101 |
+
+## Gaps with desktop, the same on Android
+
+What desktop Mudlet shows a game's text with and both phone apps do not; each to close on both together.
+
+| Gap | Android | iOS |
+|---|---|---|
+| Overlined text (SGR 53) is drawn without its line | `ui/AnsiText.kt` | the same: `ConsoleSpan.overline` (`Core/Console/ConsoleText.swift`, #214) marks it, and the app does not draw it yet, as SwiftUI's text has no overline |
+| Text in the console's own background colour is lifted to grey, which desktop does not do, and the lift ignores a console background that is itself that grey | `ui/AnsiText.kt`, which also lifts before reverse swaps the colours, so reversed black draws grey cells | the same, before reverse for a run with no background of its own; reverse otherwise as desktop's (`Core/Console/ConsoleText.swift`, `spans`, #214) |
 
 ## Not features
 

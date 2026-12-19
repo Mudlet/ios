@@ -202,6 +202,31 @@ struct FakeGameServerTests {
         #expect(identify.contains([Telnet.iac, Telnet.willCommand, Telnet.msdp]))
     }
 
+    @Test func truecolourRoomInfoAndMsdp() throws {
+        let server = try FakeGameServer()
+        defer { server.stop() }
+        let client = try Client(port: server.port)
+        _ = client.read(until: Banner.prompt)
+        client.send("truecolour")
+        #expect(
+            client.read(until: "\r\n")
+                == "\u{1b}[38;2;255;128;0morange 24-bit\u{1b}[0m \u{1b}[48;2;0;64;128mon deep blue\u{1b}[0m\r\n")
+        client.send("room")
+        let room = try #require(client.read(until: Array("You are in the Town Square.\r\n".utf8)))
+        let start: [UInt8] = [Telnet.iac, Telnet.sb, Telnet.gmcp] + Array("Room.Info ".utf8)
+        #expect(room.starts(with: start))
+        let end = try #require(room.indices.first { room[$0...].starts(with: [Telnet.iac, Telnet.se]) })
+        let info = try #require(
+            try JSONSerialization.jsonObject(with: Data(room[start.count..<end])) as? [String: Any])
+        #expect(info["num"] as? Int == 1001)
+        #expect(info["name"] as? String == "Town Square")
+        #expect((info["exits"] as? [String: Int]) == ["n": 1002, "e": 1003])
+        client.send("msdp")
+        var msdp: [UInt8] = [Telnet.iac, Telnet.willCommand, Telnet.msdp, Telnet.iac, Telnet.sb, Telnet.msdp, 1]
+        msdp += Array("HEALTH".utf8) + [2] + Array("100".utf8) + [Telnet.iac, Telnet.se] + Array("MSDP sent\r\n".utf8)
+        #expect(client.read(until: Array("MSDP sent\r\n".utf8)) == msdp)
+    }
+
     @Test(.enabled(if: FakeGameServer.canStartOne))
     func anotherBannerAndStopEndingTheConnection() throws {
         let server = try FakeGameServer(banner: .promptLate, bannerPause: 0.01)
