@@ -40,6 +40,9 @@ import Testing
         try write("mudlet/profiles/My Game/mypackage/log/notes.txt", "a package's")
         try write("mudlet/profiles/Other/log/20261117.txt", "text")
         try write("mudlet/profiles/a file", "not a profile")
+        // MudletApp::credentialFilesRoot() under a root the app chose, which it keeps passwords in off Android
+        try write("mudlet/credentials/profiles/My Game/encryption_key", "key")
+        try write("mudlet/credentials/profiles/My Game/passwords/reconnect", "token")
         try write("engine-session.json", "{}")
         try write("engine-stopped", "")
         try write(BackupScope.markerName, "")
@@ -55,7 +58,7 @@ import Testing
                 "data/mudlet/profiles/My Game/log", "data/mudlet/profiles/My Game/Password",
                 "data/mudlet/profiles/My Game/irc_password", "data/mudlet/profiles/My Game/encryption_key",
                 "data/mudlet/profiles/My Game/reconnect", "data/mudlet/profiles/My Game/passwords",
-                "data/mudlet/profiles/Other/log",
+                "data/mudlet/profiles/Other/log", "data/mudlet/credentials",
                 "suggest/My+Game.txt", "suggest/My+Game.txt.tmp",
             ])
     }

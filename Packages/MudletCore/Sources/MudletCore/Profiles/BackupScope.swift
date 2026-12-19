@@ -28,18 +28,24 @@ public enum BackupScope {
     // profileReplayAndLogFilesPath: the logs and replays
     private static let logFolder = "log"
 
+    // MudletApp::credentialFilesRoot() in Mudlet's folder: its credential store, the key with what it encrypts. A root
+    // the app chooses keeps its passwords there off Android (chosenRootKeepsPasswords), not in QtKeychain
+    private static let credentialsFolder = "credentials"
+
     /// Whether the `UserDefaults` key is this device's alone. Any other the app keeps travels, as Android's `settings`.
     public static func deviceOnly(_ key: String) -> Bool {
         deviceOnlyKeys.contains(key) || deviceOnlyKeyPrefixes.contains { key.hasPrefix($0) }
     }
 
     /// What is there of what no backup takes: in the engine's `dataFolder` (Qt's AppDataLocation), the marker, the
-    /// engine's state and each profile's logs, secrets and sign-ins; in `suggestionsFolder`, the suggestions' own,
-    /// everything but the pinned commands (`*.pins`).
+    /// engine's state, Mudlet's credential store and each profile's logs, secrets and sign-ins; in `suggestionsFolder`,
+    /// the suggestions' own, everything but the pinned commands (`*.pins`).
     public static func excluded(dataFolder: URL, suggestionsFolder: URL, fileManager: FileManager = .default) -> [URL] {
-        var urls = ([markerName] + engineStateNames).map { dataFolder.appendingPathComponent($0) }
-            .filter { fileManager.fileExists(atPath: $0.path) }
-        let profiles = items(in: ProfileArchive.profilesFolder(in: dataFolder), fileManager)
+        let profilesFolder = ProfileArchive.profilesFolder(in: dataFolder)
+        let credentials = profilesFolder.deletingLastPathComponent().appendingPathComponent(credentialsFolder)
+        var urls = ([markerName] + engineStateNames).map { dataFolder.appendingPathComponent($0) } + [credentials]
+        urls = urls.filter { fileManager.fileExists(atPath: $0.path) }
+        let profiles = items(in: profilesFolder, fileManager)
         for profile in profiles where isDirectory(profile) {
             urls += items(in: profile, fileManager).filter {
                 $0.lastPathComponent == logFolder
@@ -51,8 +57,8 @@ public enum BackupScope {
     }
 
     /// Forgets what is this device's alone when the marker is missing, as after a restore from a backup, on a new
-    /// phone, or at a first start, then writes the marker; true when it was missing. The marker goes in no backup once
-    /// `markExcluded` has run. To run before the engine starts and before anything reads the device-only keys.
+    /// phone, or at a first start, then writes the marker, marked as no backup's; true when it was missing. To run
+    /// before the engine starts and before anything reads the device-only keys.
     @discardableResult
     public static func forgetIfRestored(dataFolder: URL, defaults: UserDefaults, fileManager: FileManager = .default)
         throws -> Bool
@@ -68,6 +74,10 @@ public enum BackupScope {
         }
         try fileManager.createDirectory(at: dataFolder, withIntermediateDirectories: true)
         try Data().write(to: marker)
+        // Marked at once: a marker in a backup would keep a phone restored from it from forgetting
+        #if canImport(Darwin)
+            try excludeFromBackup(marker)
+        #endif
         return true
     }
 
@@ -76,14 +86,19 @@ public enum BackupScope {
         /// one, as the engine and the suggestions save theirs, loses it, so the app marks them again at each start and
         /// each time it leaves the screen. Throws the first failure, once it has marked the rest.
         public static func markExcluded(dataFolder: URL, suggestionsFolder: URL) throws {
-            var values = URLResourceValues()
-            values.isExcludedFromBackup = true
             var failure: (any Error)?
-            for var url in excluded(dataFolder: dataFolder, suggestionsFolder: suggestionsFolder) {
+            for url in excluded(dataFolder: dataFolder, suggestionsFolder: suggestionsFolder) {
                 // The engine may replace or remove one of its files as this runs
-                do { try url.setResourceValues(values) } catch { failure = failure ?? error }
+                do { try excludeFromBackup(url) } catch { failure = failure ?? error }
             }
             if let failure { throw failure }
+        }
+
+        private static func excludeFromBackup(_ url: URL) throws {
+            var values = URLResourceValues()
+            values.isExcludedFromBackup = true
+            var url = url
+            try url.setResourceValues(values)
         }
     #endif
 

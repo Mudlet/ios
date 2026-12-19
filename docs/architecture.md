@@ -285,10 +285,10 @@ iOS.
 ### The engine's files
 
 The engine keeps, as on Android, under `QStandardPaths::AppDataLocation` in the app's container:
-`mudlet/` (`MUDLET_CONFIG_DIR`: the profiles and `Mudlet.ini`), `engine-session.json` (`MUDLET_ENGINE_STATE`: what a
-restart brings back) and `engine-stopped` (`MUDLET_ENGINE_STOPPED`), and QtKeychain's passwords in the iOS keychain.
-They are the player's data ("Stored names" in `docs/ai-instructions.md`). The app keeps `on-this-device` beside them ("Backup and
-moving to a new phone").
+`mudlet/` (`MUDLET_CONFIG_DIR`: the profiles, `Mudlet.ini` and Mudlet's credential store in `credentials/`),
+`engine-session.json` (`MUDLET_ENGINE_STATE`: what a restart brings back) and `engine-stopped`
+(`MUDLET_ENGINE_STOPPED`). They are the player's data ("Stored names" in `docs/ai-instructions.md`). The app keeps
+`on-this-device` beside them ("Backup and moving to a new phone").
 
 ## The script library's logic
 
@@ -789,7 +789,7 @@ cloud backup from a transfer to a new phone and sends some data to the new phone
 | `UserDefaults`: `startSizes`, `packageUiShown:<profile>` | forgotten | no / no | this device's screen and engine: Android's `engine` |
 | `UserDefaults`: `ptbLastCheck`, `ptbNewestVersion`, `ptbDismissedVersion` | forgotten | no / no | what this device asked: Android's `ui` |
 | Keychain `org.mudlet.mudlet.profiles` (`PasswordStore`) | no | no / no | kept on this device only |
-| QtKeychain's items: Mudlet's sign-in tokens | yes, a gap | no / no | see below |
+| `mudlet/credentials/`: Mudlet's own sign-in tokens and passwords, and their key | no | no / no | see below |
 | `profiles/<name>/password`, `irc_password`, `encryption_key`, `passwords/`, `reconnect` | no | no / no | desktop's secrets and sign-ins (`ProfileArchive.credential`) |
 | `engine-session.json`, `engine-stopped` | no, and forgotten | no / no | this device's engine runs: restored, a new phone would reopen and reconnect games at its first start, or keep the engine stopped |
 | `on-this-device` | no | (none) | its absence tells a restore |
@@ -808,13 +808,16 @@ The app, which is to do it from its first release (a release that adds it later 
 - At each start, before the engine starts and anything reads those keys:
   `BackupScope.forgetIfRestored(dataFolder:defaults:)`, then `BackupScope.markExcluded(dataFolder:suggestionsFolder:)`,
   with Qt's AppDataLocation, `UserDefaults.standard` and the suggestions' own folder, which holds nothing else.
-- As it leaves the screen (`AwayFromScreen`'s background step), after the save: `markExcluded` again.
+- As it leaves the screen: `markExcluded` again after each `.save` of `AwayFromScreen`'s, the one as it goes to the
+  background and the one as the time runs out, as a save replaces files.
 
-Mudlet's sign-in tokens are QtKeychain's, in the iOS Keychain. QtKeychain (Mudlet's submodule, `keychain_apple.mm`)
-sets no `kSecAttrAccessible`, so its items have iOS's default, `kSecAttrAccessibleWhenUnlocked`, which an encrypted
-backup, as iCloud's always is, and a new phone take. Android leaves them out. Closing it is a patch carried in
-`scripts/mudlet-patches/` that writes them `kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly`, sent to QtKeychain
-through Mudlet/Mudlet.
+Mudlet's credential store, the sign-in tokens and passwords it keeps itself with the key that encrypts them, is in
+`mudlet/credentials/` (`MudletApp::credentialFilesRoot()`), not in QtKeychain: the engine chooses Mudlet's folder, and
+off Android a chosen folder keeps its passwords in files (`chosenRootKeepsPasswords`). Android's engine gives them to
+QtKeychain and its KeyStore, which its backup leaves out. QtKeychain would be no better here: its Apple backend
+(`keychain_apple.mm`, at Mudlet's submodule) sets no `kSecAttrAccessible`, so its items would have iOS's default,
+`kSecAttrAccessibleWhenUnlocked`, which an encrypted backup, as iCloud's always is, and a new phone take; a Mudlet that
+used it here would need a patch writing them `kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly`.
 
 After a restore no profile has a stored password, as on Android: the game's own prompt asks, and the player types it
 in.
