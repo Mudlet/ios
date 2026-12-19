@@ -1265,8 +1265,9 @@ The app, which is to do it from its first release (a release that adds it later 
 - At each start, before the engine starts and anything reads those keys:
   `BackupScope.forgetIfRestored(dataFolder:defaults:)`, then `BackupScope.markExcluded(dataFolder:suggestionsFolder:)`,
   with Qt's AppDataLocation, `UserDefaults.standard` and the suggestions' own folder, which holds nothing else.
-- As it leaves the screen: `markExcluded` again after each `.save` of `AwayFromScreen`'s, the one as it goes to the
-  background and the one as the time runs out, as a save replaces files.
+- As it leaves the screen: `markExcluded` again, as a save replaces files. `AppBackup` marks as the app leaves active,
+  just after it asks for the save as it goes to the background; once a live engine saves in the background, a mark
+  after each `.save` of `AwayFromScreen`'s, that one and the one as the time runs out, is still to do.
 
 Mudlet's credential store, the sign-in tokens and passwords it keeps itself with the key that encrypts them, is in
 `mudlet/credentials/` (`MudletApp::credentialFilesRoot()`), not in QtKeychain: the engine chooses Mudlet's folder, and
