@@ -117,7 +117,7 @@ import Testing
         #expect(away.saveFinished(connected: []) == [.giveBackTime])
     }
 
-    // An answer with none waited for, as a stopped engine's last, does not end a later wait early
+    // An answer when none is waited for does not end a later wait early
     @Test func anAnswerNotWaitedForIsDropped() {
         _ = away.phaseChanged(to: .inactive, connected: [])
         _ = away.saveFinished(connected: [])

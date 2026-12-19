@@ -390,6 +390,7 @@ import Testing
     // from its own thread.
     nonisolated static let leavings: [(phases: [AwayFromScreen.Phase], saves: Int)] = [
         ([.inactive, .background], 2), ([.background], 2), ([.inactive, .background, .inactive, .background], 3),
+        ([.inactive, .active, .background], 3),
     ]
 
     @Test(arguments: leavings)

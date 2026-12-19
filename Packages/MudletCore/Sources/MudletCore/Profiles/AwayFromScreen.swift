@@ -51,7 +51,7 @@ public final class AwayFromScreen {
         case .inactive:
             return [.appState(active: false, minimized: false)]
         case .background:
-            // Counts the `.save` both returns below end with
+            // The `.save` both returns below carry, counted if an engine runs
             asked()
             guard engineRunning || !connected.isEmpty else {
                 return [.appState(active: false, minimized: true), .save] + giveBack()
@@ -62,8 +62,8 @@ public final class AwayFromScreen {
     }
 
     /// iOS is about to take the time back, with `connected` the games still connected: saved again, as a script may
-    /// have changed something since, and the player told once a leaving. Time asked for again while away is kept
-    /// until that save is answered too.
+    /// have changed something since, and the player told once a leaving. The time is given back now; time a game asks
+    /// for later while away is kept until this save is answered too.
     public func timeRunningOut(connected: [String]) -> [Step] {
         guard phase == .background else { return giveBack() }
         asked()
