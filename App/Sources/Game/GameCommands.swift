@@ -13,6 +13,8 @@ struct GameScreenActions {
     /// Brings an open game to the front, its title coming in from the side it lies on
     var switchTo: (String) -> Void = { _ in }
     var openScripts: () -> Void = {}
+    /// The game's settings and the app's
+    var openSettings: () -> Void = {}
     /// Whether something is presented over the game screen (`CoverProbe`), read as an item's action runs
     var covered: () -> Bool = { false }
 }
@@ -83,13 +85,20 @@ struct GameCommands: Commands {
             }
             .keyboardShortcut("e", modifiers: .command)
             .disabled(shown == nil)
+            Button {
+                acting?.openSettings()
+            } label: {
+                Text(.settingsTitle)
+            }
+            .keyboardShortcut("p", modifiers: .command)
+            .disabled(shown == nil)
             Divider()
-            // No key: desktop's Option+Command+C is left to the game screen's own keys (`GameShortcuts.desktop`)
             Button {
                 acting?.showGames()
             } label: {
                 Text(.gamesMenu)
             }
+            .keyboardShortcut("c", modifiers: [.command, .option])
             .disabled(shown == nil)
             switches
         }

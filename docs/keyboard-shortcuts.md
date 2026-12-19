@@ -18,7 +18,7 @@ not taken; the game sheet and the map are reached from the game menu instead.
 
 | Keys | What they do | Where |
 |---|---|---|
-| A key the profile binds | The binding (`pressKey`), before any key below but ⌘R and ⌘D, as on desktop, where its main window's keys (also ⌘E, ⌘P and ⌥⌘C) beat a binding: binding ↑ gives up the history's step | `BoundKeys` |
+| A key the profile binds | The binding (`pressKey`), before any key below but ⌘E, ⌘P, ⌥⌘C, ⌘R and ⌘D, as on desktop, where its main window's keys beat a binding: binding ↑ gives up the history's step | `BoundKeys` |
 | ⌘F | Search the game's text, or back to the search field | the app's Game menu (`GameCommands`) |
 | ⌘G, ⇧⌘G | The next and previous match, while the search bar is open | search bar |
 | Esc | Close the search bar, a sheet or the history | search bar, sheets |
@@ -26,6 +26,9 @@ not taken; the game sheet and the map are reached from the game menu instead.
 | ⌃R | The command history, unless the profile binds ⌃R | input line |
 | ⌘R | Reconnect | the app's Game menu |
 | ⌘D | Disconnect | the app's Game menu |
+| ⌘E | The scripts | the app's Game menu |
+| ⌘P | The game's settings and the app's | the app's Game menu |
+| ⌥⌘C | The open games | the app's Game menu |
 | ⌃Tab, ⌃⇧Tab | The next and previous game, none past either end | the app's Game menu |
 | ⌘1 to ⌘9 | The open game of that number | the app's Game menu |
 | ⌘↓ | Jump to the newest line, while scrolled back | console, and the input line, which passes it on |
@@ -34,8 +37,7 @@ not taken; the game sheet and the map are reached from the game menu instead.
 | → at the end of the line | Take the suggestion | input line |
 | Return | Send | input line |
 
-Not taken yet: desktop's ⌘E (scripts), ⌘P (settings) and ⌥⌘C (the games, which the Game menu has without a key),
-and the caret key (Tab, ⌃Tab or F6, the profile's choice).
+Not taken yet: the caret key (Tab, ⌃Tab or F6, the profile's choice).
 
 ## Elsewhere
 

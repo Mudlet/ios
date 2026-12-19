@@ -348,7 +348,8 @@ struct GameView: View {
                     game: game, profile: profile,
                     search: openSearch,
                     games: engine.openGames.names, showGames: navigation.showGames, switchTo: { switchTo($0) },
-                    openScripts: { openScripts() }, covered: { cover.covered })
+                    openScripts: { openScripts() }, openSettings: { settingsShown = true },
+                    covered: { cover.covered })
         )
         .coverProbe(cover)
         // The whole screen, as Android's: the Lua field wants the room, and the library has a Done of its own
