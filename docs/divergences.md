@@ -93,8 +93,11 @@ On the desktop a wheel's or a trackpad's scroll over the map zooms it about the 
 and on Android a mouse's or trackpad's scroll does the same (`ScriptMap.kt`, `mapWheel`). On an iPad a trackpad's
 two-finger scroll pans the map instead, and a pinch on it zooms (`MapCanvas`, `MapScroll`), as every iPad scroll view
 and Maps do. A trackpad sends many small scrolls, so one that zoomed would leave the trackpad no way to pan but a
-click and drag, while its pinch already zooms. A mouse's wheel, which only zooms on the desktop, is not taken yet
-(`docs/parity.md`, "Mouse and trackpad").
+click and drag, while its pinch already zooms. A mouse's wheel, whose notches iOS sends as a scroll of its own kind,
+zooms about the pointer as on the desktop (`MapWheelScroll`, MudletCore's `MapWheel`). Which way follows the iPad's
+Natural Scrolling, as on desktop Mudlet for macOS, so with that setting on, its default, a turn toward the player zooms
+in, where Android's and desktop's on Windows and Linux zoom out: UIKit gives the scroll as the setting turned it, with
+nothing to tell the wheel's own turn.
 
 ## A test build does not look for a newer one itself, yet
 

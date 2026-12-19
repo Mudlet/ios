@@ -17,4 +17,10 @@ struct MapWheelTests {
         #expect(MapWheel.wheelY(notches: 0.1, control: false) == -12)
         #expect(MapWheel.wheelY(notches: -1, control: true) == 600)
     }
+
+    @Test func aMousesScrollTowardThePlayerIsNotchesTowardThem() {
+        #expect(MapWheel.notches(scrolledY: -MapWheel.pointsANotch) == 1)
+        #expect(MapWheel.notches(scrolledY: MapWheel.pointsANotch * 2) == -2)
+        #expect(MapWheel.notches(scrolledY: 0) == 0)
+    }
 }

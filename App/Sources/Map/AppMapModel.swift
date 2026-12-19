@@ -228,6 +228,26 @@ final class AppMapModel {
         }
     }
 
+    /// A mouse wheel's turn of notches, positive toward the player, at, a point of the map as shown: it zooms about it
+    /// as desktop's map does (MapWheel), five times as far with control, at once while there is a view to move, and
+    /// else by the engine, as Android's mapWheel does
+    func wheel(notches: Double, control: Bool, at: MapPoint, centre: MapPoint) {
+        guard notches != 0 else { return }
+        run { () throws(EngineRefusal) in
+            if try mover.move(
+                dx: 0, dy: 0, zoom: MapWheel.zoom(notches: notches, control: control), about: at, middle: centre,
+                now: true)
+            {
+                return
+            }
+            let point = mover.shift.invert(at)
+            let event = PointerEvent(
+                kind: .wheel, position: Point(x: point.x, y: point.y),
+                wheelY: MapWheel.wheelY(notches: notches, control: control))
+            if target == .mapper { try engine.mapPointer(event) } else { try engine.appMapPointer(event) }
+        }
+    }
+
     /// Moves the map a third of its narrow side, as VoiceOver's scrolls and the arrow keys do
     func pan(x: Double, y: Double, centre: MapPoint) {
         guard let frame else { return }
