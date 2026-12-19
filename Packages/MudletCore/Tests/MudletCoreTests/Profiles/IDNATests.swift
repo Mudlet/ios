@@ -3,8 +3,9 @@ import Testing
 @testable import MudletCore
 
 // A host's ASCII form as Java's IDN.toASCII with STD3 rules gives it, but for UTS #46's deviation characters, which
-// are kept as Qt's QUrl::toAce keeps them by default; and RFC 3492's Punycode under it. The deviation characters' and
-// joiners' expected forms are Python's idna package's, with uts46=True and transitional=False.
+// are kept as Qt's QUrl::toAce keeps them by default, and "_", which it takes; and RFC 3492's Punycode under it. The
+// deviation characters' and joiners' expected forms are Python's idna package's, with uts46=True and
+// transitional=False.
 struct IDNATests {
     private func scalars(_ values: [UInt32]) -> String {
         var view = String.UnicodeScalarView()
