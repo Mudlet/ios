@@ -8,7 +8,8 @@ extension ListedGame: TelnetLinkGame {}
 extension View {
     /// What the app does with what other apps open with it (`ProfileTransfers.opened`): a `telnet://` or `telnets://`
     /// link (the game link prompt) and a `.zip` of a profile (the import sheet), shown with the list's Import's sheet
-    /// in a window of the transfers' own (`TransferWindow`). `open` shows a game once it is connected, in whichever layout the app has.
+    /// in a window of the transfers' own (`TransferWindow`). `open` shows a game once it is connected, in whichever
+    /// layout the app has.
     func profileTransfers(_ transfers: ProfileTransfers, games: [ListedGame], open: @escaping (String) -> Void)
         -> some View
     {
@@ -54,6 +55,8 @@ final class TransferWindow {
     private let transfers: ProfileTransfers
     private let window: UIWindow
     private weak var sceneWindow: UIWindow?
+    /// Whether the last check found nothing up and made it afresh
+    private var retried = false
 
     init?(transfers: ProfileTransfers, over sceneWindow: UIWindow) {
         guard let windowScene = sceneWindow.windowScene else {
@@ -85,9 +88,19 @@ final class TransferWindow {
                 // SwiftUI drops a presentation UIKit refuses, as one made while another is dismissed, which would
                 // leave the window up over the app with nothing on it
                 try? await Task.sleep(for: .seconds(2))
-                guard let self, transfers.presenting, !window.isHidden,
+                guard let self else { return }
+                guard transfers.presenting, !window.isHidden,
                     window.rootViewController?.presentedViewController == nil
-                else { return }
+                else {
+                    retried = false
+                    return
+                }
+                if !retried {
+                    retried = true
+                    transfers.hold()
+                    return
+                }
+                retried = false
                 Self.log.error("The transfers' window had nothing up; dropped what it held")
                 window.isHidden = true
                 sceneWindow?.makeKey()
@@ -150,12 +163,12 @@ private struct TransferHost: ViewModifier {
     @State private var id = UUID()
 
     func body(content: Content) -> some View {
-        let front = isHost(transfers.hosts.last)
+        let front = isHost(transfers.hosts.last) && !transfers.holding
         let alert = front ? transfers.alert : nil
         content
             .onAppear { transfers.hostAppeared(id) }
             .onDisappear { transfers.hostGone(id) }
-            .profileImportSheet(transfers, shown: isHost(transfers.importHost))
+            .profileImportSheet(transfers, shown: isHost(transfers.importHost) && !transfers.holding)
             .alert(
                 title(alert),
                 isPresented: Binding(get: { alert != nil }, set: { if !$0 { transfers.alert = nil } }),
@@ -196,7 +209,7 @@ private struct TransferHost: ViewModifier {
             }
             .sheet(
                 item: Binding(
-                    get: { isHost(transfers.linkDraftHost) ? transfers.linkDraft : nil },
+                    get: { isHost(transfers.linkDraftHost) && !transfers.holding ? transfers.linkDraft : nil },
                     set: { if $0 == nil { transfers.linkDraftClosed() } })
             ) { draft in
                 ProfileEditor(engine: transfers.engine, profile: nil, draft: draft.profile)

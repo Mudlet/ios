@@ -1207,8 +1207,9 @@ shows, as the engine is the app's.
   up: a sheet, cover or alert already up in the scene's window, from any screen, would cover what the app's screens
   presented. In that window the root, the import's sheet and a link's editor each present while in front
   (`transferHost`). A game a link shows closes the profile list's sheets and covers (`linkShown`), which would hide it,
-  and the editor when nothing in it is unsaved. A sheet raised replaces an alert showing; the window lets a touch
-  outside what it presents through, and drops what it holds but could not show (`dropUnshown`).
+  and the editor when nothing in it is unsaved. A sheet raised replaces an alert showing, after a moment with nothing
+  presented (`hold`), as SwiftUI drops a presentation made while another goes; the window lets a touch outside what it
+  presents through, and what it holds but could not show it presents afresh once, then drops (`dropUnshown`).
 
 
 ## Backup and moving to a new phone

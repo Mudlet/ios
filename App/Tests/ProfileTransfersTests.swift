@@ -238,10 +238,13 @@ import Testing
     }
 
     // Its screen cannot present a sheet over an alert, which would hold the window up with nothing on it
-    @Test func aSheetRaisedReplacesTheAlertShowing() throws {
+    @Test func aSheetRaisedReplacesTheAlertShowing() async throws {
         transfers.opened(try #require(URL(string: "telnet://")), games: [])
         transfers.opened(try #require(URL(string: "telnet://elsewhere.example:4000")), games: [])
         #expect(transfers.alert == nil)
+        // Not in the update that dismisses the alert, which SwiftUI would drop it from
+        #expect(transfers.holding)
+        try await settled { !self.transfers.holding }
         transfers.linkDraftClosed()
 
         transfers.opened(try #require(URL(string: "telnet://")), games: [])

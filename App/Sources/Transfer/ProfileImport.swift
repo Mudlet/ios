@@ -32,9 +32,10 @@ extension View {
         modifier(ProfileImporter(isPresented: isPresented))
     }
 
-    /// The import's sheet, over the transfers' window's screen in front (`transferHost`): how reading the file goes, the name to import it under, and
-    /// how it ended. A file another app opened with Mudlet shows here too, as the list's Import may be out of sight;
-    /// nothing of it is written until the player confirms. shown: whether this screen is the one it shows over.
+    /// The import's sheet, over the transfers' window's screen in front (`transferHost`): how reading the file goes,
+    /// the name to import it under, and how it ended. A file another app opened with Mudlet shows here too, as the
+    /// list's Import may be out of sight; nothing of it is written until the player confirms. shown: whether this
+    /// screen is the one it shows over.
     func profileImportSheet(_ transfers: ProfileTransfers, shown: Bool) -> some View {
         sheet(
             isPresented: Binding(

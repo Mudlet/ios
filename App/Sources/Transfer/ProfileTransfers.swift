@@ -37,6 +37,10 @@ final class ProfileTransfers {
     /// Shows a game a link connected, in whichever layout the app has
     @ObservationIgnored var show: (String) -> Void = { _ in }
 
+    /// While an alert goes, or a presentation SwiftUI dropped is made afresh, nothing is presented: SwiftUI drops one
+    /// made while another is dismissed, and makes one again only once its binding was false
+    private(set) var holding = false
+
     /// Whether the transfers' window has anything to show (`TransferWindow`)
     var presenting: Bool { importState != nil || alert != nil || linkDraft != nil }
 
@@ -86,8 +90,24 @@ final class ProfileTransfers {
         case .checking, .offered: dismissOpened()
         case .ready(let folder, _): cancel(folder)
         case let state? where state.ended: forgetEndedImport()
-        default: break
+        default: hold()
         }
+    }
+
+    /// Presents nothing for a moment, then all that is held again
+    func hold() {
+        holding = true
+        Task {
+            try? await Task.sleep(for: .milliseconds(500))
+            holding = false
+        }
+    }
+
+    /// A sheet's screen cannot present it over an alert: the newer replaces the alert, once that has gone
+    private func replaceAlert() {
+        guard alert != nil else { return }
+        alert = nil
+        hold()
     }
 
     // MARK: Links
@@ -119,7 +139,7 @@ final class ProfileTransfers {
                 profile
                 ?? Profile(name: "", host: link.host, port: link.port, tls: link.tls, login: link.login)
             if linkDraft == nil { linkDraftHost = hosts.last }
-            alert = nil
+            replaceAlert()
             linkDraft = LinkDraft(profile: draft)
         }
     }
@@ -399,8 +419,7 @@ final class ProfileTransfers {
     private func raiseImport(_ state: ImportState) {
         if importState == nil {
             importHost = hosts.last
-            // Its screen cannot present the sheet over an alert: the newer replaces it
-            alert = nil
+            replaceAlert()
         }
         importState = state
     }
