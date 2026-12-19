@@ -19,7 +19,7 @@ extension FocusedValues {
     @Entry var gameScreen: GameScreenActions?
     /// Opens Help and about over the profile list or the game screen, whichever has the focus: each presents its own
     @Entry var openAbout: (() -> Void)?
-    /// True while the game screen that gives openAbout has something presented over it, where About cannot show
+    /// True while the game screen that gives openAbout has the script library over it, where About cannot show
     @Entry var aboutBlocked: Bool?
 }
 

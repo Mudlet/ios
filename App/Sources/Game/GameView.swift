@@ -303,11 +303,11 @@ struct GameView: View {
             search.queryChanged(search.query)
             searchFound = nil
         }
-        // None while something is presented over the screen: the menu's keys would act on the game behind it, and a
-        // second presentation asked for then is not shown, its flag left set
+        // None while the library is up: the menu's keys would act on the game behind it, and a presentation asked for
+        // then is not shown, its flag left set
         .focusedSceneValue(
             \.gameScreen,
-            presenting
+            scriptsUp
                 ? nil
                 : GameScreenActions(
                     game: game, profile: profile,
@@ -326,10 +326,10 @@ struct GameView: View {
         }
         .sheet(isPresented: $extrasShown) { GameExtrasSheet(game: game) }
         .aboutScreen(isPresented: $aboutShown, engine: engine)
-        // Not nil while covered, which would leave the key to the profile list's, whose About cannot show over this:
-        // blocked instead, so the menu's item is disabled
+        // Not nil while the library is up, which would leave the key to the profile list's, whose About cannot show
+        // over it: blocked instead, so the menu's item is disabled
         .focusedSceneValue(\.openAbout, { aboutShown = true })
-        .focusedSceneValue(\.aboutBlocked, presenting)
+        .focusedSceneValue(\.aboutBlocked, scriptsUp)
         .sheet(isPresented: $selectingLines) { SelectLinesSheet(game: game) }
         .onDisappear { game.setAnnouncer(nil, screen: screen) }
         .alert(
@@ -398,11 +398,6 @@ struct GameView: View {
         }
         scriptsShown = false
         Task { scriptsShown = true }
-    }
-
-    private var presenting: Bool {
-        scriptsUp || extrasShown || aboutShown || selectingLines || filesPicking || settingsShown
-            || refusal != nil || game.secureOffered || game.refusedCertificate != nil || navigation.covered
     }
 
     /// Brings an open game to the front from the keyboard, its title coming in from the side the swipe would bring it

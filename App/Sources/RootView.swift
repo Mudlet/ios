@@ -60,8 +60,7 @@ struct RootView: View {
             GameNavigation(
                 show: { show($0, fromRight: $1) }, showProfiles: { showProfiles() }, showGames: { showingGames = true },
                 arrival: arrival,
-                arrived: { arrival = nil },
-                covered: showingGames || closeRefusal != nil || explainNotifications)
+                arrived: { arrival = nil })
         )
         .onChange(of: engine.openGames.front) { _, next in
             follow(next)

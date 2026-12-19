@@ -125,12 +125,15 @@ final class InputUITests: UITestCase {
         let scripts = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Scripts of")).firstMatch
         XCTAssertTrue(scripts.waitForExistence(timeout: 10))
         let triggers = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Triggers")).firstMatch
-        if !triggers.exists {
-            app.typeKey("e", modifierFlags: .command)
-            XCTAssertTrue(triggers.waitForExistence(timeout: 10), "the key, the swallowed ask leaving the menu live")
+        // The cover may come once the sheet has gone; the key and the button must each show it after
+        if triggers.waitForExistence(timeout: 2) {
             app.typeKey(.escape, modifierFlags: [])
             XCTAssertTrue(triggers.waitForNonExistence(timeout: 10))
         }
+        app.typeKey("e", modifierFlags: .command)
+        XCTAssertTrue(triggers.waitForExistence(timeout: 10), "the key, the swallowed ask leaving the menu live")
+        app.typeKey(.escape, modifierFlags: [])
+        XCTAssertTrue(triggers.waitForNonExistence(timeout: 10))
         scripts.tap()
         XCTAssertTrue(triggers.waitForExistence(timeout: 10), "the button")
     }

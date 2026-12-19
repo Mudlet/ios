@@ -14,8 +14,6 @@ struct GameNavigation {
     /// The game a key last brought, until its title has slid in
     var arrival: GameArrival?
     var arrived: () -> Void = {}
-    /// Whether the game switcher, its refusal to close a game or the notifications' explanation is over the game screen
-    var covered = false
 }
 
 extension EnvironmentValues {
