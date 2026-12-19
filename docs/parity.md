@@ -75,8 +75,8 @@ logic is merged and the screen is in a pull request, the line says both.
 | Feature | Android | iOS |
 |---|---|---|
 | User windows and mini consoles, docked and floating, borders | `ui/game/ScriptWindowsArea.kt` | logic merged (`Core/Scripts/Windows/`, `Core/Game/StartSizes.swift`); screen PR #80 |
-| Labels: style sheets, rich text, links, images | `ui/game/ScriptLabel.kt` | logic merged (`Core/Labels/`, including what VoiceOver reads (`LabelReading.swift`), `Core/Scripts/Windows/`, `Core/Game/FontFamily.swift`, `Core/Game/MediaCache.swift`); screen missing |
-| Gauges | `ui/game/ScriptWindowsArea.kt` | logic merged (`Core/Scripts/Windows/`); screen missing |
+| Labels: style sheets, rich text, links, images | `ui/game/ScriptLabel.kt` | logic merged (`Core/Labels/`, including what VoiceOver reads (`LabelReading.swift`), `Core/Scripts/Windows/`, `Core/Game/FontFamily.swift`, `Core/Game/MediaCache.swift`); screen PR #103 |
+| Gauges | `ui/game/ScriptWindowsArea.kt` | logic merged (`Core/Scripts/Windows/`); screen PR #103 |
 | A script's text boxes and command lines | `ui/game/ScriptTextBox.kt` | screen PR #80 |
 | Tabbed frames, see-through windows | `ui/game/ScriptFrameTabs.kt`, `SeeThrough.kt` | tabbed frames PR #80; see-through windows missing |
 | Button bars | `ui/game/ScriptButtonBars.kt` | logic merged (`Core/Buttons/ButtonBarLayout.swift`, `Core/Labels/ButtonStyle.swift`); screen PR #102 |

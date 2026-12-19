@@ -471,6 +471,15 @@ or nothing for one of only a colour or an image; `LiveRegion.announcement` what 
 `LabelInfo.raster` is the image or movie frame shown in place of a label's text, `LabelInfo.fontPx` the size of its
 text, and `FontKind.of` the device's kind of font nearest to a family a script names.
 
+The app's `App/Sources/ScriptWindows/LabelView.swift` draws a label as Qt's `QLabel` does at its scale: the colour
+`setBackgroundColor()` gave it where its sheet draws no box, the sheet's fill or gradient, `background-image` tiled and
+`border-image` stretched, border, radius, margin and padding, then its raster image at its own size, or its SVG fitted,
+tinted, sheared and turned under its rich text, unwrapped, a line for each block in its alignment, with its images in
+the line. A tapped link goes to `ScriptWindowsSession.followLabelLink`, and each link is a VoiceOver action, but a
+click-through label's, which takes no touches. Its text is sized in the script's pixels at the label's scale, not by
+Dynamic Type, as on Android: the script laid the label out for that size. A live label's new text is announced, an
+assertive one's at once.
+
 ## Maps and button bars
 
 - `MudletCore/Map` places and reads the map: `MapFit` where a map frame is drawn in a `PxRect` and which `MapPoint`
