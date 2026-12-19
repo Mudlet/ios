@@ -21,7 +21,7 @@ struct ProfileEditor: View {
         self.engine = engine
         original = profile
         _profile = State(initialValue: profile ?? Profile())
-        _portText = State(initialValue: (profile ?? Profile()).port.formatted(Self.portFormat))
+        _portText = State(initialValue: String((profile ?? Profile()).port))
     }
 
     private var nameProblem: String {
@@ -36,15 +36,18 @@ struct ProfileEditor: View {
         return nil
     }
 
-    /// The port as typed, in the digits of the player's region as the field shows them; 0 for no port
+    /// The port as typed, in any script's decimal digits, as the region's keyboard gives them; 0 for anything else.
+    /// Read digit by digit: a number parse takes the number at the start of "4000x" or "23.9" and drops the rest
     private var typedPort: Int {
-        let typed = portText.trimmingCharacters(in: .whitespaces)
-        // Digits alone: the parse would take the number at the start of "4000x" or "23.9" and drop the rest
-        guard !typed.isEmpty, typed.allSatisfy(\.isNumber) else { return 0 }
-        return (try? Self.portFormat.parseStrategy.parse(typed)) ?? 0
+        let scalars = portText.trimmingCharacters(in: .whitespaces).unicodeScalars
+        guard (1...5).contains(scalars.count) else { return 0 }
+        var port = 0
+        for scalar in scalars {
+            guard scalar.properties.numericType == .decimal, let digit = scalar.properties.numericValue else { return 0 }
+            port = port * 10 + Int(digit)
+        }
+        return port
     }
-
-    private static let portFormat = IntegerFormatStyle<Int>().grouping(.never)
 
     private var canSave: Bool { saveProblem == nil }
 
