@@ -10,12 +10,13 @@ and format specifiers are read, each specifier a number or a text alike on both 
 an iOS string with no Android twin stays untranslated, and so does one whose English Android has under several names
 translated differently, as the same words then mean different things there. App/Scripts/android-translations.json says
 which iOS strings to leave out though their English matches (`skip`), or which Android string one means where its
-English differs only in form (`match`).
+English differs only in form (`match`), and the commit of Mudlet/android the catalog is up to date with (`android`),
+which CI's lint checks out to run this with --check; this does not read it.
 
 A language already in the catalog for a string is left as it is, so a translation made for iOS is never overwritten,
 unless it is what this wrote before: App/Scripts/android-translations-imported.json keeps that, by key and language, so
 that Android's changed translation replaces it. With --check it changes nothing and exits 1 if it would change either
-file.
+file. A checkout missing either res folder's English is refused (exit 2).
 
 The catalog is written as Xcode writes it, so a run with nothing to add leaves the file byte for byte as it was.
 """
@@ -184,6 +185,12 @@ def main(argv):
         print(__doc__.strip().splitlines()[2], file=sys.stderr)
         return 2
     android = Path(args[0])
+    # A wrong path, or a res folder Android moved, would otherwise pass --check with its strings unread
+    missing = [str(source / "values" / "strings.xml") for source in SOURCES
+               if not (android / source / "values" / "strings.xml").is_file()]
+    if missing:
+        print(f"{android}: no {' or '.join(missing)}", file=sys.stderr)
+        return 2
     catalog_text = CATALOG.read_text(encoding="utf-8")
     catalog = json.loads(catalog_text)
     config = json.loads(CONFIG.read_text(encoding="utf-8")) if CONFIG.exists() else {}
@@ -191,6 +198,10 @@ def main(argv):
     imported = json.loads(imported_text)
     english, translations = load_android(android)
     writes = plan(catalog, english, translations, config, imported)
+    # plan() also returns what an earlier run wrote, unchanged; count only what this run adds or changes
+    new = {(key, language) for (key, language), value in writes.items()
+           if catalog["strings"][key].get("localizations", {}).get(language, {}).get("stringUnit", {}).get("value")
+           != value}
     apply(catalog, writes, imported)
     new_text = dump(catalog)
     new_imported = json.dumps(imported, indent=2, sort_keys=True, ensure_ascii=False) + "\n"
@@ -203,8 +214,8 @@ def main(argv):
         CATALOG.write_text(new_text, encoding="utf-8")
     if new_imported != imported_text:
         IMPORTED_FILE.write_text(new_imported, encoding="utf-8")
-    keys = len({key for key, _ in writes})
-    print(f"{len(writes)} translations of {keys} strings from {android}")
+    keys = len({key for key, _ in new})
+    print(f"{len(new)} new translations of {keys} strings from {android} ({len(writes)} in all)")
     return 0
 
 

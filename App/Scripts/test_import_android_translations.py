@@ -6,6 +6,7 @@ import importlib.util
 import io
 import json
 import os
+import shutil
 import tempfile
 import unittest
 from pathlib import Path
@@ -39,6 +40,9 @@ class ImportTest(unittest.TestCase):
         (self.ios / "App/Scripts").mkdir(parents=True)
         self.cwd = os.getcwd()
         os.chdir(self.ios)
+        # Both of Android's res folders hold English; each test adds to them what it needs
+        self.android_strings("values", {})
+        self.android_strings("values", {}, source="engine-service")
 
     def tearDown(self):
         os.chdir(self.cwd)
@@ -165,6 +169,29 @@ class ImportTest(unittest.TestCase):
         self.run_script()
         self.assertEqual(self.value("newText", "de"), "Neuer Spieltext")
         self.assertIsNone(self.value("selfTest", "de"))
+
+    def test_the_count_is_of_what_a_run_adds_or_changes_not_of_what_it_already_holds(self):
+        self.catalog({"settingsTitle": entry("Settings"), "undo": entry("Undo")})
+        self.android_strings("values", {"settings_title": "Settings", "undo": "Undo"})
+        self.android_strings("values-de-rDE", {"settings_title": "Einstellungen"})
+        self.run_script()
+        self.android_strings("values-de-rDE", {"settings_title": "Einstellungen", "undo": "Rückgängig"})
+        said = io.StringIO()
+        with contextlib.redirect_stdout(said):
+            script.main(["import", str(self.android)])
+        self.assertTrue(said.getvalue().startswith("1 new translations of 1 strings"), said.getvalue())
+
+    def test_a_folder_with_none_of_androids_english_is_refused_not_taken_as_up_to_date(self):
+        self.catalog({"settingsTitle": entry("Settings")})
+        shutil.rmtree(self.android)
+        with contextlib.redirect_stderr(io.StringIO()):
+            self.assertEqual(self.run_script("--check"), 2)
+
+    def test_a_folder_missing_one_of_androids_two_res_folders_is_refused_too(self):
+        self.catalog({"settingsTitle": entry("Settings")})
+        (self.android / "engine-service/src/main/res/values/strings.xml").unlink()
+        with contextlib.redirect_stderr(io.StringIO()):
+            self.assertEqual(self.run_script("--check"), 2)
 
     def test_check_fails_where_a_run_would_change_the_catalog_and_a_run_leaves_it_whole(self):
         self.catalog({"settingsTitle": entry("Settings"), "other": entry("Other")})
