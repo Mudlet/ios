@@ -3,6 +3,9 @@ import OSLog
 import SwiftUI
 import UIKit
 
+// At file scope: a generic type cannot hold a static stored property
+private let boundKeysLog = Logger(subsystem: "org.mudlet.mudlet", category: "BoundKeys")
+
 /// The game screen's `content`, under a view controller that sends a hardware key the profile binds to the binding
 /// (`IEngine.pressKey`), as Android's game screen does, before the input line or the search bar types it or the input
 /// line takes it for the history or Tab's completion. A key no binding takes types as before.
@@ -10,15 +13,14 @@ struct BoundKeys<Content: View>: View {
     let game: GameSession
     @ViewBuilder var content: Content
 
-    private static let log = Logger(subsystem: "org.mudlet.mudlet", category: "BoundKeys")
-
     var body: some View {
         BoundKeysHost(commands: BoundKeyCommand.all(game.keyBindings), content: AnyView(content)) { command in
-            do {
+            // Typed, as a closure's `do` does not infer the error type its `try` throws
+            do throws(EngineRefusal) {
                 _ = try game.engine.pressKey(
                     command.binding.key, modifiers: command.binding.modifiers, text: command.text)
             } catch {
-                Self.log.notice("the engine refused a bound key: \(error.reason, privacy: .private)")
+                boundKeysLog.notice("the engine refused a bound key: \(error.reason, privacy: .private)")
             }
         }
     }
@@ -106,9 +108,8 @@ private final class BoundKeysController: UIViewController {
     }
 
     private static let functionKeys = [
-        UIKeyCommand.inputF1, UIKeyCommand.inputF2, UIKeyCommand.inputF3, UIKeyCommand.inputF4, UIKeyCommand.inputF5,
-        UIKeyCommand.inputF6, UIKeyCommand.inputF7, UIKeyCommand.inputF8, UIKeyCommand.inputF9, UIKeyCommand.inputF10,
-        UIKeyCommand.inputF11, UIKeyCommand.inputF12,
+        UIKeyCommand.f1, UIKeyCommand.f2, UIKeyCommand.f3, UIKeyCommand.f4, UIKeyCommand.f5, UIKeyCommand.f6,
+        UIKeyCommand.f7, UIKeyCommand.f8, UIKeyCommand.f9, UIKeyCommand.f10, UIKeyCommand.f11, UIKeyCommand.f12,
     ]
 
     private static func input(_ input: BoundKeyCommand.Input) -> String {
