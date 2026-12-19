@@ -21,7 +21,8 @@ public struct ConsoleColor: Sendable, Hashable {
 
     public var rgb: Int { Int(red) << 16 | Int(green) << 8 | Int(blue) }
 
-    /// HSL lightness, 0 to 255, as Qt's QColor::lightness(), which rounds: a full colour, as 0xFF0000, is 128
+    /// HSL lightness, 0 to 255, rounded, as Qt's QColor::lightness() is on either side of 128, where desktop's reverse
+    /// rule divides: a full colour, as 0xFF0000, is 128
     public var lightness: Int { (Int(max(red, green, blue)) + Int(min(red, green, blue)) + 1) / 2 }
 
     public static let transparent = ConsoleColor(red: 0, green: 0, blue: 0, alpha: 0)
@@ -152,8 +153,9 @@ public enum ConsoleText {
             // Text in the console's own background colour, as black on the default black, would not show
             if bg == nil && fg == colors.background { fg = ansi[0] }
             // As desktop's TTextEdit::resolveRunColors: reversed text in its background's colour keeps its colour, on
-            // white, or black where that colour is light. A run with no background of its own was lifted above, so it
-            // is swapped instead: black on the black console reversed is black on the grey, where desktop's is on white
+            // white, or black where that colour is light. A run with no background of its own, in the console's background
+            // colour, was lifted above, so it no longer matches and is swapped instead: black on the black console
+            // reversed is black on the grey, where desktop's is on white
             if attributes.contains(.reverse) {
                 let background = bg ?? colors.background
                 if fg == background {
