@@ -16,9 +16,9 @@ import SwiftUI
 /// suggestion for the line as it is, shown greyed after it. A tap on it, a hardware right arrow at the end of the
 /// line, or VoiceOver's action puts it on the line without sending it. There is none while input is hidden.
 ///
-/// A line that was sent is emptied, or with `clearAfterSend` off it stays, selected whole, as desktop Mudlet's does:
-/// typing replaces it, Send sends it again and the up button goes to the command before it. With `highlightHistory`,
-/// as desktop's option of that name, a command the up and down buttons bring back is selected whole too.
+/// A line that was sent is emptied, or with `clearAfterSend` off it stays, as desktop Mudlet's does: Send sends it
+/// again and the up button goes to the command before it. Desktop's selecting it whole, and its "Highlight history"
+/// selecting a recalled command, wait for a text field that takes a selection set with its text.
 struct InputLine: View {
     enum Request: Equatable {
         /// A script's sendCmdLine or a link's prompt: the line, replaced
@@ -44,11 +44,9 @@ struct InputLine: View {
     var ghost: (_ input: String, _ cursor: Int) -> String? = { _, _ in nil }
     var onInputChanged: (_ input: String, _ cursor: Int) -> Void = { _, _ in }
     var clearAfterSend = true
-    var highlightHistory = true
     var onHistory: (() -> Void)?
 
     @State private var text = ""
-    @State private var selection: TextSelection?
     @State private var secret = ""
     @State private var at = HistoryPosition()
     @State private var noCompletion = false
@@ -80,22 +78,18 @@ struct InputLine: View {
         }
     }
 
-    private var cursor: Int? {
-        guard case .selection(let range) = selection?.indices, range.isEmpty, range.lowerBound <= text.endIndex else {
-            return selection == nil ? text.utf16.count : nil
-        }
-        return text.utf16.distance(from: text.startIndex, to: range.lowerBound)
-    }
+    // A text field bound to a selection does not show text set while it has the focus (iOS 18), so the line has no
+    // selection binding: the cursor is taken to be at the end, where a recall, a completion and a suggestion put it
+    private var cursor: Int { text.utf16.count }
 
     private var shownGhost: String? {
-        guard let cursor, cursor == text.utf16.count else { return nil }
-        return ghost(text, cursor)
+        ghost(text, cursor)
     }
 
     private var commandField: some View {
         Group {
             let suggestion = shownGhost
-            TextField(text: $text, selection: $selection) {
+            TextField(text: $text) {
                 Text(.gameInput)
             }
             .focused($focused)
@@ -141,7 +135,6 @@ struct InputLine: View {
                 noCompletion = false
                 inputChanged()
             }
-            .onChange(of: selection) { inputChanged() }
             .onAppear(perform: inputChanged)
             if noCompletion {
                 Text(.inputNoCompletion)
@@ -235,27 +228,18 @@ struct InputLine: View {
 
     private func inputChanged() {
         if hiddenInput { return }
-        onInputChanged(text, cursor ?? text.utf16.count)
+        onInputChanged(text, cursor)
     }
 
-    private func show(_ line: String, selectedWhole: Bool = false) {
+    private func show(_ line: String) {
         text = line
         noCompletion = false
         kept = nil
-        select(whole: selectedWhole)
-    }
-
-    // A selection set with the text it is in is lost: the field takes the new text after the binding's update, and with
-    // it a selection of its own, so the selection follows on the next turn of the run loop, over the text as it is then
-    private func select(whole: Bool) {
-        Task { @MainActor in
-            selection = TextSelection(range: whole ? text.startIndex..<text.endIndex : text.endIndex..<text.endIndex)
-        }
     }
 
     private func move(_ moved: HistoryPosition) {
         at = moved
-        show(moved.shown(history), selectedWhole: highlightHistory && moved.position >= 0)
+        show(moved.shown(history))
     }
 
     // A kept line is the history's newest already, so the way back from it starts at the command before
@@ -270,11 +254,9 @@ struct InputLine: View {
         at = HistoryPosition()
         if clearAfterSend || line.isEmpty {
             text = ""
-            selection = nil
             kept = nil
         } else {
             kept = line
-            select(whole: true)
         }
         // Sending the same line again leaves it as it was, so it is asked for again
         inputChanged()
@@ -314,12 +296,7 @@ struct InputLine: View {
                 secret += typed
                 secretFocused = true
             } else {
-                let range = selectedRange ?? text.endIndex..<text.endIndex
-                // In UTF-16 units: what is typed can join the character before it, as a combining accent does
-                let at = text.utf16.distance(from: text.startIndex, to: range.lowerBound) + typed.utf16.count
-                text.replaceSubrange(range, with: typed)
-                let end = text.utf16.index(text.startIndex, offsetBy: min(at, text.utf16.count))
-                selection = TextSelection(range: end..<end)
+                text += typed
                 focused = true
             }
         case .escape:
@@ -329,16 +306,10 @@ struct InputLine: View {
             } else {
                 focused = true
                 at = HistoryPosition()
-                selection = TextSelection(range: text.startIndex..<text.endIndex)
             }
         case .focus:
             if !hiddenInput { focused = true }
         }
-    }
-
-    private var selectedRange: Range<String.Index>? {
-        guard case .selection(let range) = selection?.indices, range.upperBound <= text.endIndex else { return nil }
-        return range
     }
 }
 

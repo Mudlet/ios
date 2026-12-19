@@ -92,6 +92,22 @@ struct HistorySheet: View {
                     .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
+            .accessibilityHint(Text(.historyPutOnLine))
+            // Pin, unpin and forget are the command's own actions, as its swipes and context menu are
+            .accessibilityAction(
+                named: Text(pinned ? LocalizedStringResource.historyUnpin(command) : .historyPin(command))
+            ) {
+                pinned ? unpin(command) : pin(command)
+            }
+            .accessibilityActions {
+                if !pinned {
+                    Button {
+                        forget(command)
+                    } label: {
+                        Text(.historyForget(command))
+                    }
+                }
+            }
             Button {
                 onSend(command)
                 dismiss()
@@ -131,32 +147,6 @@ struct HistorySheet: View {
                     } icon: {
                         Image(systemName: "trash")
                     }
-                }
-            }
-        }
-        // One element, as a row of the list: its text, which puts the command on the line, then its buttons as actions
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(Text(verbatim: command))
-        .accessibilityHint(Text(.historyPutOnLine))
-        .accessibilityAddTraits(.isButton)
-        .accessibilityAction {
-            onPick(command)
-            dismiss()
-        }
-        .accessibilityAction(named: Text(.historySend(command))) {
-            onSend(command)
-            dismiss()
-        }
-        .accessibilityAction(named: Text(pinned ? LocalizedStringResource.historyUnpin(command) : .historyPin(command)))
-        {
-            pinned ? unpin(command) : pin(command)
-        }
-        .accessibilityActions {
-            if !pinned {
-                Button {
-                    forget(command)
-                } label: {
-                    Text(.historyForget(command))
                 }
             }
         }
