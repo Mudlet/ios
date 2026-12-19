@@ -387,12 +387,12 @@ import Testing
 
     // AwayFromScreen counts the engine's saves by MudletEngine's rule, which the fake keeps: the time is given back with
     // the last answer, not before. The answers come after the steps, as the engine's come from its own thread.
-    nonisolated static let leavings: [[AwayFromScreen.Phase]] = [
-        [.inactive, .background], [.background], [.inactive, .background, .inactive, .background],
+    nonisolated static let leavings: [(phases: [AwayFromScreen.Phase], saves: Int)] = [
+        ([.inactive, .background], 2), ([.background], 2), ([.inactive, .background, .inactive, .background], 3),
     ]
 
     @Test(arguments: leavings)
-    func awayFromScreenWaitsForTheEnginesLastAnswer(phases: [AwayFromScreen.Phase]) {
+    func awayFromScreenWaitsForTheEnginesLastAnswer(phases: [AwayFromScreen.Phase], saves: Int) {
         let away = AwayFromScreen()
         for phase in phases {
             for step in away.phaseChanged(to: phase, connected: []) {
@@ -404,7 +404,7 @@ import Testing
             }
         }
         let answers = host.events.filter { $0 == .engineStatus(key: "save", value: "saved") }.count
-        #expect(answers > 1)
+        #expect(answers == saves)
         for answer in 1...answers {
             #expect(away.saveFinished(connected: []) == (answer == answers ? [.giveBackTime] : []))
         }

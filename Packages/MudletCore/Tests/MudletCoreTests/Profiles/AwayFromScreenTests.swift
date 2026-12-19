@@ -78,6 +78,45 @@ import Testing
         #expect(away.saveFinished(connected: []) == [.giveBackTime])
     }
 
+    // A stopped engine answers no save: LiveEngineControl drops what it tells after stop(), and saves nothing after
+    @Test func aStoppedEnginesSavesAreNotWaitedFor() {
+        _ = away.phaseChanged(to: .inactive, connected: [])
+        _ = away.phaseChanged(to: .background, connected: [])
+        #expect(away.engineStopped(connected: []) == [.giveBackTime])
+        _ = away.phaseChanged(to: .active, connected: [])
+        _ = away.phaseChanged(to: .inactive, connected: [])
+        #expect(
+            away.phaseChanged(to: .background, connected: []) == [.appState(active: false, minimized: true), .save])
+    }
+
+    @Test func aStoppedEngineLeavesTheTimeToTheGamesConnected() {
+        _ = away.phaseChanged(to: .background, connected: ["Achaea"])
+        #expect(away.engineStopped(connected: ["Achaea"]).isEmpty)
+        #expect(away.connectionsChanged(connected: []) == [.giveBackTime])
+    }
+
+    // An engine starts in front, as MudletEngine: started away, it is told so, which saves
+    @Test func anEngineStartedAwayIsToldSoAndItsSaveWaitedFor() {
+        _ = away.engineStopped(connected: [])
+        _ = away.phaseChanged(to: .inactive, connected: [])
+        #expect(away.engineStarted() == [.appState(active: false, minimized: false)])
+        #expect(
+            away.phaseChanged(to: .background, connected: []) == [
+                .appState(active: false, minimized: true), .askForTime, .save,
+            ])
+        #expect(away.saveFinished(connected: []).isEmpty)
+        #expect(away.saveFinished(connected: []) == [.giveBackTime])
+    }
+
+    @Test func anEngineStartedInFrontIsToldNothing() {
+        _ = away.engineStopped(connected: [])
+        #expect(away.engineStarted().isEmpty)
+        _ = away.phaseChanged(to: .inactive, connected: [])
+        _ = away.phaseChanged(to: .background, connected: [])
+        #expect(away.saveFinished(connected: []).isEmpty)
+        #expect(away.saveFinished(connected: []) == [.giveBackTime])
+    }
+
     @Test func comingBackGivesTheTimeBack() {
         _ = away.phaseChanged(to: .background, connected: ["Achaea"])
         // Back on screen behind the app switcher or a call: no longer minimized
