@@ -143,6 +143,24 @@ public:
         return mPicks[count - 1];
     }
 
+    // The first status of profile, as "key=text", that starts with prefix, waiting up to timeout for it
+    std::optional<std::string> waitForStatus(const std::string& profile, const std::string& prefix,
+                                             std::chrono::seconds timeout)
+    {
+        std::unique_lock lock(mMutex);
+        std::optional<std::string> found;
+        mChanged.wait_for(lock, timeout, [&] {
+            for (const auto& status : mProfiles[profile].statuses) {
+                if (status.rfind(prefix, 0) == 0) {
+                    found = status;
+                    return true;
+                }
+            }
+            return false;
+        });
+        return found;
+    }
+
     bool hasStatus(const std::string& profile, const std::string& keyValue)
     {
         const std::lock_guard lock(mMutex);
@@ -791,6 +809,21 @@ int runEngineSmoke(const std::string& host, int port, int tlsPort, int soundPort
               "the older got none, not the stale answer: \"" + (first ? first->text : std::string()) + "\"");
     }
 
+    // A close while a script waits for a file is refused, as desktop's modal dialog leaves no way to close the
+    // profile: closing it would delete the Lua state the script's wait returns into
+    mb::runLua(engine, "Smoke", "tempTimer(0, function() send('echo kept [' .. invokeFileDialog(true, 'Kept') .. ']') end)");
+    const auto kept = events.waitForPick(4, std::chrono::seconds(30));
+    if (check(kept.has_value(), "a pick waits as the profile is asked to close")) {
+        const std::string closingPicking = mb::closeProfile(engine, "Smoke");
+        check(closingPicking.empty(), "closeProfile while it waits: " + said(closingPicking, "asked"));
+        const auto notClosed = events.waitForStatus("Smoke", "profile=Smoke not closed", std::chrono::seconds(30));
+        check(notClosed.has_value(), "the close was refused: \"" + notClosed.value_or(std::string()) + "\"");
+        mb::answerFilePick(engine, kept->id, "/kept");
+        const auto keptLine = events.waitForLine("Smoke", "You said: kept", std::chrono::seconds(30));
+        check(keptLine && keptLine->text == "You said: kept [/kept]",
+              "the script got its answer in the profile still open: \"" + (keptLine ? keptLine->text : std::string()) + "\"");
+    }
+
     const std::string closing = mb::closeProfile(engine, "Smoke");
     check(closing.empty(), "closeProfile: " + said(closing, "closing"));
     const auto closeAsked = std::chrono::steady_clock::now();
@@ -926,7 +959,7 @@ int runEngineSmoke(const std::string& host, int port, int tlsPort, int soundPort
     const std::string reopened = mb::openProfile(engine, "Smoke", {}, {}, false, false);
     check(reopened.empty(), "openProfile Smoke again: " + said(reopened, "opened"));
     mb::runLua(engine, "Smoke", "tempTimer(0, function() invokeFileDialog(true, 'Never answered') end)");
-    check(events.waitForPick(4, std::chrono::seconds(30)).has_value(), "a pick waits as the engine stops");
+    check(events.waitForPick(5, std::chrono::seconds(30)).has_value(), "a pick waits as the engine stops");
 
     mb::stop(engine);
     const auto atStop = events.waitForStatuses("", "save", saves, std::chrono::seconds(0));

@@ -195,7 +195,8 @@ thread.
   waits in a `QEventLoop` of its own, with no time limit, so the game runs on while the player chooses, until
   `answerFilePick()` gives that id's path (empty for a cancel), from any thread. A newer pick replaces the one
   waiting, whose script gets an empty path once the newer's returns, as its wait is the loop the newer runs in; an
-  answer for an id no longer waiting is ignored; `stop()` ends the wait with an empty path. A pick a script asks for
+  answer for an id no longer waiting is ignored; `stop()` ends the wait with an empty path. A close of the profile
+  while its script waits is refused, as while any script of it runs, so the script's Lua state outlives the wait. A pick a script asks for
   during a call the app's thread waits in (an alias that `send()` runs) holds that call until answered, so while it
   waits the bridge hands the app's thread `awaitFilePick` requests, at which `LiveEngineControl` delivers the queued
   `filePick` itself, and runs the main run loop once: the picker shows and answers as from a modal dialog. It runs
