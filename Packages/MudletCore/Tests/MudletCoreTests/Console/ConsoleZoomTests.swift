@@ -19,6 +19,10 @@ struct ConsoleZoomTests {
         #expect(ConsoleZoom.points(10.5) == 11)
         #expect(ConsoleZoom.points(0.0) == 0)
         #expect(ConsoleZoom.points(-1.0) == 0)
+        // Swift traps where Kotlin's roundToInt() saturates
+        #expect(ConsoleZoom.points(.infinity) == Int.max)
+        #expect(ConsoleZoom.points(1e30) == Int.max)
+        #expect(ConsoleZoom.points(.nan) == 0)
     }
 
     @Test func aSizeAScriptSetsLaterIsSetBackToThePlayers() {
