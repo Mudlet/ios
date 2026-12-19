@@ -998,6 +998,13 @@ int runEngineSmoke(const std::string& host, int port, int tlsPort, int soundPort
     mb::runLua(engine, "Smoke", "tempTimer(0, function() invokeFileDialog(true, 'Never answered') end)");
     const auto stopped = events.waitForPick(5, std::chrono::seconds(30));
     check(stopped.has_value(), "a pick waits as the engine stops");
+    // A pick asked once the stop has begun, by the sysExitEvent the stop's close sends, returns none at once, asking
+    // the app nothing
+    const std::string onExit = mb::runLua(
+        engine, "Smoke",
+        "registerAnonymousEventHandler('sysExitEvent', function() "
+        "echo('picked at exit [' .. invokeFileDialog(true, 'At exit') .. ']\\n') end)");
+    check(onExit.empty(), "runLua, a pick at exit: " + said(onExit, "ran"));
 
     mb::stop(engine);
     const auto atStop = events.waitForStatuses("", "save", saves, std::chrono::seconds(0));
@@ -1012,7 +1019,14 @@ int runEngineSmoke(const std::string& host, int port, int tlsPort, int soundPort
     }
     report("engine stopped");
     const auto ended = events.endedPicks();
-    check(stopped && !ended.empty() && ended.back() == stopped->id, "the app was told the stop ended its wait");
+    check(stopped && std::find(ended.begin(), ended.end(), stopped->id) != ended.end(),
+          "the app was told the stop ended its wait");
+    const auto atExit = events.waitForPick(6, std::chrono::seconds(0));
+    check(!atExit, "a pick asked as the engine stopped never reached the app: \""
+                       + (atExit ? atExit->title : std::string()) + "\"");
+    const auto pickedAtExit = events.waitForLine("Smoke", "picked at exit", std::chrono::seconds(0));
+    check(pickedAtExit && pickedAtExit->text == "picked at exit []",
+          "and its script got none: \"" + (pickedAtExit ? pickedAtExit->text : std::string()) + "\"");
     report(failures ? "engine smoke test FAILED" : "engine smoke test passed");
     return failures ? 1 : 0;
 }

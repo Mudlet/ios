@@ -531,6 +531,10 @@ func runLiveEngineSmoke(host hostName: String, port: Int, configDir: String, rep
           "the host heard nothing of the pick the stop ended")
     control.stop()
     say("engine stopped")
+    // A picker that answers after the stop, as one still up as the app stops the engine may
+    let toldBeforeLateAnswer = host.events.count
+    control.answerFilePick(id: neverAnswered ?? 0, path: "/late")
+    check(host.events.count == toldBeforeLateAnswer, "an answer after the stop is ignored")
 
     // Another engine once the first has stopped, as LiveEngineControl allows: Qt's application one at a time
     let againHost = RecordingEngineHost()

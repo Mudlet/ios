@@ -348,6 +348,8 @@ import Testing
         #expect(control.pendingPick == nil)
         #expect(control.open.isEmpty)
         #expect(host.events.count == told)
+        control.answerFilePick(id: id, path: "/late")
+        #expect(control.pickAnswers == [id: ""], "an answer after the stop is ignored")
     }
 
     @Test func leavingTheFrontSaves() {
