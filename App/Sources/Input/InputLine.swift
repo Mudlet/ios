@@ -135,13 +135,14 @@ struct InputLine: View {
                 }
             }
         }
-        .onKeyPress(.upArrow) {
-            guard at.canGoBack(history) else { return .ignored }
+        // A held modifier leaves the arrow to the keys it makes, as ⌘↓ for Jump to newest
+        .onKeyPress(.upArrow) { press in
+            guard press.modifiers.isEmpty, at.canGoBack(history) else { return .ignored }
             back()
             return .handled
         }
-        .onKeyPress(.downArrow) {
-            guard at.canGoForward else { return .ignored }
+        .onKeyPress(.downArrow) { press in
+            guard press.modifiers.isEmpty, at.canGoForward else { return .ignored }
             move(at.forward())
             return .handled
         }
