@@ -961,9 +961,8 @@ engine and saves, holds one `beginBackgroundTask` at a time and ends it once, ta
 and asks again as the games change, and gives the warning to its `warn`: `GameNotifications.warnOfSuspension`, a
 notification in a category of its own (`away`), with a sound, which expires as it is posted, so it goes as the app is
 next in front, as an expired tell does, also after iOS ended the app. The UIKit calls go through `BackgroundTime`, which
-the tests fake. It logs the time begun, given back, refused
-and run out, and `AppEngine` a save the engine reports it could not do (`engineStatus` "save"), under the subsystem
-`org.mudlet.mudlet`.
+the tests fake. It logs the time begun, given back, refused and run out, and `AppEngine` a save the engine reports it
+could not do (`engineStatus` "save"), under the subsystem `org.mudlet.mudlet`.
 
 ## Profiles' backup and transfer
 
