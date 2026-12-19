@@ -441,9 +441,11 @@ public enum ProfileArchive {
         }
         // A wall clock in the hour the clocks skip, from a zip made where they did not, has no moment of its own:
         // any offset puts it among times on one side of the change. It is squeezed into the last second before the
-        // change, in order, so it stays after every DOS time before the change (two seconds apart) and before it.
+        // change, in order, so it stays after every DOS time before the change (two seconds apart) and before it. An
+        // export writes them all as one DOS time again, as no clock here could have written them.
         if local.dateComponents(fields, from: moment) != parts,
-            let change = timeZone.nextDaylightSavingTimeTransition(after: moment - 3 * 3600), change <= moment + 3600
+            // A day back, as a zone can skip one whole (Samoa's 30 December 2011)
+            let change = timeZone.nextDaylightSavingTimeTransition(after: moment - 26 * 3600), change <= moment + 3600
         {
             let skip = TimeInterval(timeZone.secondsFromGMT(for: change) - timeZone.secondsFromGMT(for: change - 1))
             var before = local

@@ -321,6 +321,15 @@ import ZIPFoundation
         #expect(times[6] == (try wall(7, 0)), "the change, as it was")
     }
 
+    @Test func aWallClockInADayAZoneSkippedIsBeforeTheDayAfter() throws {
+        let apia = try #require(TimeZone(identifier: "Pacific/Apia"))
+        var utc = Calendar(identifier: .gregorian)
+        utc.timeZone = try #require(TimeZone(identifier: "UTC"))
+        let skipped = try #require(utc.date(from: DateComponents(year: 2011, month: 12, day: 30, hour: 12)))
+        let next = try #require(utc.date(from: DateComponents(year: 2011, month: 12, day: 31, hour: 1)))
+        #expect(ProfileArchive.moment(skipped, apia) < ProfileArchive.moment(next, apia))
+    }
+
     // Just after the clocks go forward, the offset at the wall clock read as UTC is still the old one
     @Test func aTimeJustAfterTheClocksChangeComesBackAsItWas() throws {
         let newYork = try #require(TimeZone(identifier: "America/New_York"))
