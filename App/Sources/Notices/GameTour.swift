@@ -99,6 +99,8 @@ private struct GameTourHost: ViewModifier {
     func body(content: Content) -> some View {
         content
             .accessibilityHidden(showing != nil)
+            // Nor do keys reach it, such as the input line's, while the tour shows
+            .disabled(showing != nil)
             .environment(\.calloutsHeld, held || heldAbove || showing != nil)
             .overlayPreferenceValue(TourTargetsKey.self) { anchors in
                 if let showing {
@@ -128,6 +130,9 @@ private struct TourCard: View {
     let onStep: (TourStep) -> Void
     let onClose: () -> Void
 
+    // VoiceOver moves to each step's title as it comes, and reads on from there
+    @AccessibilityFocusState private var titleFocused: Bool
+
     // Desktop's spotlightMargin
     private static let margin: CGFloat = 6
     private static let corner: CGFloat = 12
@@ -148,7 +153,8 @@ private struct TourCard: View {
             .accessibilityHidden(true)
             if let around {
                 RoundedRectangle(cornerRadius: Self.corner)
-                    .stroke(Color.accentColor, lineWidth: 2)
+                    // White, over the dimmed screen, in light and dark alike
+                    .stroke(Color.white, lineWidth: 3)
                     .frame(width: around.width, height: around.height)
                     .position(x: around.midX, y: around.midY)
                     .accessibilityHidden(true)
@@ -158,9 +164,7 @@ private struct TourCard: View {
                 .padding()
         }
         .task(id: step) {
-            AccessibilityNotification.Announcement(
-                String(localized: .tourAnnouncement(String(localized: step.title), String(localized: step.body)))
-            ).post()
+            titleFocused = true
         }
     }
 
@@ -187,6 +191,7 @@ private struct TourCard: View {
             Text(step.title)
                 .font(.headline)
                 .accessibilityAddTraits(.isHeader)
+                .accessibilityFocused($titleFocused)
             Text(step.body)
             Text(.tourProgress(step.rawValue + 1, TourStep.allCases.count))
                 .font(.footnote)
@@ -210,6 +215,7 @@ private struct TourCard: View {
             } label: {
                 Text(.tourBack)
             }
+            .keyboardShortcut(.leftArrow, modifiers: [])
         }
         Button {
             if let next = TourStep(rawValue: step.rawValue + 1) { onStep(next) } else { onClose() }
@@ -217,7 +223,8 @@ private struct TourCard: View {
             Text(last ? LocalizedStringResource.tourFinish : .tourNext)
         }
         .buttonStyle(.borderedProminent)
-        .keyboardShortcut(.defaultAction)
+        // Return goes on; on the last step, where Skip tour is not, Escape finishes too
+        .keyboardShortcut(last ? .cancelAction : .defaultAction)
     }
 
     /// How tall the card may be: the room on its side of the spotlight, or, where the spotlight leaves little, as a

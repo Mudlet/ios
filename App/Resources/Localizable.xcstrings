@@ -20059,18 +20059,6 @@
         }
       }
     },
-    "tourAnnouncement" : {
-      "comment" : "What VoiceOver says as a step of the tour shows: the first value is its title (such as tourWelcomeTitle), the second its text",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@. %2$@"
-          }
-        }
-      }
-    },
     "tourBack" : {
       "comment" : "A button on the tour that goes back to the previous step",
       "extractionState" : "manual",
@@ -20198,7 +20186,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$lld of %2$lld"
+            "value" : "Step %1$lld of %2$lld"
           }
         }
       }
