@@ -35,12 +35,13 @@ EngineThread::EngineThread(const std::function<Owned()>& setUp)
     std::promise<void> ready;
     auto started = ready.get_future();
     mThread = std::thread([this, &setUp, &ready] {
-        // QGuiApplication keeps references to both for its whole life
-        static int argc = 3;
-        static char arg0[] = "Mudlet";
-        static char arg1[] = "-platform";
-        static char arg2[] = "offscreen";
-        static char* argv[] = {arg0, arg1, arg2, nullptr};
+        // QGuiApplication keeps references to both for its whole life, and takes the arguments it reads out of them,
+        // so each start has its own
+        char arg0[] = "Mudlet";
+        char arg1[] = "-platform";
+        char arg2[] = "offscreen";
+        int argc = 3;
+        char* argv[] = {arg0, arg1, arg2, nullptr};
         mId = std::this_thread::get_id();
         QGuiApplication app(argc, argv);
         d->app = &app;

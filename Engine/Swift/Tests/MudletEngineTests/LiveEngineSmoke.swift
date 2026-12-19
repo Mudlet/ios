@@ -430,6 +430,49 @@ func runLiveEngineSmoke(host hostName: String, port: Int, configDir: String, rep
     check(control.profiles().isEmpty, "a stop asked inside a call stopped the engine once the call returned")
     control.stop()
     say("engine stopped")
+
+    // Another engine once the first has stopped, as LiveEngineControl allows: Qt's application one at a time
+    let againHost = RecordingEngineHost()
+    let answeringAgain = ReenteringHost(againHost)
+    let again = LiveEngineControl(host: answeringAgain, configDir: configDir)
+    answeringAgain.control = again
+    check(wait(seconds: 30) {
+        againHost.events.contains { if case .engineStatus("platform", "offscreen") = $0 { true } else { false } }
+    }, "a second engine started once the first had stopped")
+    check(again.profiles().contains { $0.name == "Smoke" }, "and reads the first's profiles")
+
+    // One made while the last one's stop still waits for the call it was asked in, as from a host answer, waits, as
+    // Qt's application is still the last one's, and starts once that stop is over
+    var during: LiveEngineControl?
+    var dropped: LiveEngineControl?
+    let duringHost = RecordingEngineHost()
+    answeringAgain.onClipboard = {
+        again.stop()
+        dropped = LiveEngineControl(host: RecordingEngineHost(), configDir: configDir)
+        dropped?.stop()
+        during = LiveEngineControl(host: duringHost, configDir: configDir)
+    }
+    do {
+        try again.openProfile("Smoke", passwords: ProfilePasswords(), connect: false, alongside: false)
+    } catch {
+        check(false, "openProfile on the second engine: \(error)")
+    }
+    check(wait(seconds: 30) { againHost.sessions["Smoke"] != nil }, "the second engine opened the profile")
+    againHost.sessions["Smoke"]?.runLua("getClipboardText()")
+    check(during?.isRunning == false && during?.profiles().isEmpty == true,
+          "an engine made during another's stop waits for it")
+    var refusedWhileWaiting = ""
+    do {
+        try during?.deleteProfile("No such game", onlyUnused: true)
+    } catch {
+        refusedWhileWaiting = error.reason
+    }
+    check(refusedWhileWaiting.contains("waits"), "and refuses a call saying so: \(refusedWhileWaiting)")
+    check(wait(seconds: 30) { during?.isRunning == true }, "and starts once that stop is over")
+    check(dropped?.isRunning == false, "but not one stopped as it waited")
+    check(duringHost.events.contains(.profilesChanged) && during?.profiles().contains { $0.name == "Smoke" } == true,
+          "and tells its host of the profiles it then reads")
+    during?.stop()
     return failures
 }
 
@@ -457,7 +500,14 @@ private final class ReenteringHost: IEngineHost {
     func engineStatus(_ key: String, value: String) { recording.engineStatus(key, value: value) }
     func controlFrontend() -> any IFrontend { recording.controlFrontend() }
 
+    /// Run once, at the next clipboard answer
+    var onClipboard: (() -> Void)?
+
     func clipboardText() -> String {
+        if let onClipboard {
+            self.onClipboard = nil
+            onClipboard()
+        }
         profilesWhileAnswering.append(control?.profiles().count ?? -1)
         return recording.clipboardText()
     }
