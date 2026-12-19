@@ -1,10 +1,10 @@
 name: App
 
-# The app in App/, built from project.yml: the lint (swift-format and the strings check) on Linux, then the build, the
-# unit tests and the UI tests on an iPhone simulator, and on an iPad one while IPAD_TESTS is "true", on macOS, with
-# MudletCore's tests on the same iPhone (core.yml runs them on Linux). Failures are annotations, readable through the
-# check runs API, and each job writes a summary; the UI tests' screenshots are an artifact, and so is, on main, an
-# unsigned .ipa to sideload onto a device.
+# The app in App/, built from project.yml: the lint (swift-format, the strings check and Android's translations) on
+# Linux, then the build, the unit tests and the UI tests on an iPhone simulator, and on an iPad one while IPAD_TESTS is
+# "true", on macOS, with MudletCore's tests on the same iPhone (core.yml runs them on Linux). Failures are annotations,
+# readable through the check runs API, and each job writes a summary; the UI tests' screenshots are an artifact, and so
+# is, on main, an unsigned .ipa to sideload onto a device.
 on:
   push:
     branches: [main]
@@ -64,8 +64,8 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      # The commit App/Scripts/android-translations.json names, so a newer Android translation fails no pull request
-      # until one imports it and moves the commit
+      # Android is pinned to the commit App/Scripts/android-translations.json names, so a newer Android translation
+      # fails no pull request until one imports it and moves the commit
       - name: Android's commit for the translations
         id: android
         run: |
@@ -93,7 +93,7 @@ jobs:
           App/Scripts/lint.sh 2>&1 | tee lint.log
           status=${PIPESTATUS[0]}
           {
-            echo "### Lint (swift-format from $SWIFT_IMAGE, the strings check, Android's translations, ShellCheck, actionlint, pyflakes)"
+            echo "### Lint (swift-format from $SWIFT_IMAGE, strings, Android's translations, ShellCheck, actionlint, pyflakes)"
             if [ "$status" = 0 ]; then echo "No findings."; else echo '```'; cat lint.log; echo '```'; fi
           } >> "$GITHUB_STEP_SUMMARY"
           exit "$status"

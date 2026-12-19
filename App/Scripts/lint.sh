@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
-# The app's lint, as CI runs it: swift-format over App/, the strings check, its tests and the translation import's,
-# ShellCheck over App/Scripts and .github/scripts, actionlint over every workflow and pyflakes over .github/scripts,
-# and, with ANDROID_TRANSLATIONS set to a Mudlet/android checkout, that the import of its translations is up to date.
-# Exits 1 if any finds a problem.
+# The app's lint, as CI runs it: swift-format over App/, the strings check and its tests, the translation import's
+# tests, ShellCheck over App/Scripts and .github/scripts, actionlint over every workflow and pyflakes over
+# .github/scripts, and, with ANDROID_TRANSLATIONS set to a Mudlet/android checkout, that the import of its translations
+# is up to date. Exits 1 if any finds a problem.
 #
 # Needs Python 3 with App/Scripts/lint-requirements.txt installed, and swift-format: with SWIFT_IMAGE set (CI sets
 # swift:<version>), the one in that Docker image; else `swift format` from Xcode or a Swift 6 toolchain.

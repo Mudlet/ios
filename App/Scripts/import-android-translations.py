@@ -11,7 +11,7 @@ an iOS string with no Android twin stays untranslated, and so does one whose Eng
 translated differently, as the same words then mean different things there. App/Scripts/android-translations.json says
 which iOS strings to leave out though their English matches (`skip`), or which Android string one means where its
 English differs only in form (`match`), and the commit of Mudlet/android the catalog is up to date with (`android`),
-which CI's lint checks out to run this with --check.
+which CI's lint checks out to run this with --check; this does not read it.
 
 A language already in the catalog for a string is left as it is, so a translation made for iOS is never overwritten,
 unless it is what this wrote before: App/Scripts/android-translations-imported.json keeps that, by key and language, so
@@ -185,17 +185,17 @@ def main(argv):
         print(__doc__.strip().splitlines()[2], file=sys.stderr)
         return 2
     android = Path(args[0])
-    catalog_text = CATALOG.read_text(encoding="utf-8")
-    catalog = json.loads(catalog_text)
-    config = json.loads(CONFIG.read_text(encoding="utf-8")) if CONFIG.exists() else {}
-    imported_text = IMPORTED_FILE.read_text(encoding="utf-8") if IMPORTED_FILE.exists() else "{}\n"
-    imported = json.loads(imported_text)
     # A wrong path, or a res folder Android moved, would otherwise pass --check with its strings unread
     missing = [str(source / "values" / "strings.xml") for source in SOURCES
                if not (android / source / "values" / "strings.xml").is_file()]
     if missing:
         print(f"{android}: no {' or '.join(missing)}", file=sys.stderr)
         return 2
+    catalog_text = CATALOG.read_text(encoding="utf-8")
+    catalog = json.loads(catalog_text)
+    config = json.loads(CONFIG.read_text(encoding="utf-8")) if CONFIG.exists() else {}
+    imported_text = IMPORTED_FILE.read_text(encoding="utf-8") if IMPORTED_FILE.exists() else "{}\n"
+    imported = json.loads(imported_text)
     english, translations = load_android(android)
     writes = plan(catalog, english, translations, config, imported)
     # plan() also returns what an earlier run wrote, unchanged; count only what this run adds or changes

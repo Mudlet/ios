@@ -189,7 +189,6 @@ class ImportTest(unittest.TestCase):
 
     def test_a_folder_missing_one_of_androids_two_res_folders_is_refused_too(self):
         self.catalog({"settingsTitle": entry("Settings")})
-        self.android_strings("values", {"settings_title": "Settings"})
         (self.android / "engine-service/src/main/res/values/strings.xml").unlink()
         with contextlib.redirect_stderr(io.StringIO()):
             self.assertEqual(self.run_script("--check"), 2)

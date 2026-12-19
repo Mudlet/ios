@@ -179,14 +179,14 @@ Android has under several names translated differently. `App/Scripts/android-tra
 leave out though their English matches (`skip`), or which Android string one means where the English differs only in
 form (`match`). It never overwrites a translation made for iOS; what it wrote is kept in
 `App/Scripts/android-translations-imported.json`, so a run updates its own to Android's. Its `android` is the commit
-of Mudlet/android the catalog is up to date with: CI's lint checks that commit out and fails while a string's English
-has a translation there not yet imported, or a run would otherwise change the catalog or
-`android-translations-imported.json`. So a pull request adding strings runs it, and one moving to Android's newer
+of Mudlet/android the catalog is up to date with, which only CI's lint enforces: it checks that commit out and fails
+while a run there would change the catalog or `android-translations-imported.json`, as it does for a new string whose
+English Android has translated. So a pull request adding strings runs it, and one moving to Android's newer
 translations runs it on a newer checkout and sets `android` to that commit (`git -C ../android rev-parse HEAD`); commit
 what it changes in a commit of its own:
 
 ```sh
-git clone https://github.com/Mudlet/android ../android   # or: git -C ../android fetch
+git clone https://github.com/Mudlet/android ../android             # or: git -C ../android fetch
 git -C ../android checkout "$(jq -r .android App/Scripts/android-translations.json)"
 App/Scripts/import-android-translations.py ../android              # --check: exit 1 if it would change anything
 ANDROID_TRANSLATIONS=../android App/Scripts/lint.sh                # the lint as CI runs it
