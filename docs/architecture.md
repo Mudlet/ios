@@ -325,8 +325,9 @@ time), `ScriptItemView` an item's page (`ScriptKindFields`, `LuaField`), with Ap
 button that asks before a draft is lost, `TriggerFromLineView` a trigger made from a line of the game (a button for
 each word, `WrappingLayout` laying them out in rows), and `ScriptNoticeBar` the notices with their Undo, read out by
 VoiceOver.
-The Lua field's completions come from `LuaFunctions.json`, Android's copy of Mudlet's `lua-function-list.json`. The
-game screen presents the library.
+The Lua field's completions come from `LuaFunctions.json`, Android's copy of Mudlet's `lua-function-list.json`.
+Nothing opens these screens yet: the game screen is to present the library, and a line of the game's text the trigger
+page.
 
 `Scripts/Windows` is the script windows' logic the game screen draws them by, from Android's `:protocol`
 `ScriptWindows.kt`, `Gauge.kt`, `LabelLink.kt` and `PackageUi.kt`: `ScriptWindows` holds what `IFrontend.windows` and

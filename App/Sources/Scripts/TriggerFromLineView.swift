@@ -100,6 +100,8 @@ struct TriggerFromLineView: View {
         .safeAreaInset(edge: .bottom) {
             ScriptNoticeBar(library: library, path: .constant([]))
         }
+        // Back from the page of the trigger made, Make is for another
+        .onAppear { making = false }
         .navigationTitle(Text(.lineTriggerTitle))
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
