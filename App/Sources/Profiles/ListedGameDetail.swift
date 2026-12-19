@@ -1,8 +1,10 @@
 import SwiftUI
 
-/// What a listed game is: its logo, address, description and links, as its info in Mudlet's connection dialog.
+/// What a listed game is: its logo, address, description and links, as its info in Mudlet's connection dialog, with a
+/// Connect that adds and connects it, as the list's row does.
 struct ListedGameDetail: View {
     let game: ListedGame
+    var connect: () -> Void
 
     @Environment(\.dismiss) private var dismiss
 
@@ -63,6 +65,15 @@ struct ListedGameDetail: View {
                     }
                     .keyboardShortcut(.cancelAction)
                 }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button {
+                        dismiss()
+                        connect()
+                    } label: {
+                        Text(.listedGameConnect)
+                    }
+                    .keyboardShortcut(.defaultAction)
+                }
             }
         }
     }
@@ -88,4 +99,6 @@ enum AccessibilityIDs {
     /// The game menu's Settings item, which the profile list's settings button, beside it in a split view, shares its
     /// label with
     static let gameMenuSettings = "gameMenuSettings"
+    /// The game switcher's list, so a test tells its rows from the profile list's Open games, which read the same
+    static let gameSwitcher = "gameSwitcher"
 }

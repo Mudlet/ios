@@ -36,10 +36,17 @@ final class GameSwitcherUITests: UITestCase {
     /// A game's row in the switcher, read as its name and state, then what it has unseen
     @MainActor
     private func row(_ app: XCUIApplication, _ name: String) -> XCUIElement {
-        // Not the title, which reads the same and then its place
-        app.buttons.matching(
+        // Not the title, which reads the same and then its place, nor the profile list's row beside the game on an
+        // iPad, hence the switcher's list
+        switcher(app).buttons.matching(
             NSPredicate(format: "label BEGINSWITH %@ AND NOT label CONTAINS ', game '", "\(name), Connected")
         ).firstMatch
+    }
+
+    /// The switcher's own list, apart from the profile list's open games
+    @MainActor
+    private func switcher(_ app: XCUIApplication) -> XCUIElement {
+        app.collectionViews["gameSwitcher"]
     }
 
     @MainActor
@@ -96,14 +103,14 @@ final class GameSwitcherUITests: UITestCase {
         app.buttons["Games…"].tap()
         XCTAssertTrue(sheet.waitForExistence(timeout: 10))
         // Connected, so the switcher asks first
-        app.buttons["Close Achaea"].tap()
+        switcher(app).buttons["Close Achaea"].tap()
         let close = app.buttons["Close game"]
         XCTAssertTrue(close.waitForExistence(timeout: 10))
         close.tap()
         XCTAssertTrue(row(app, "Achaea").waitForNonExistence(timeout: 10))
 
         // The game in front closed: the one to its right takes over, and the switcher stays
-        app.buttons["Close Abandoned Realms"].tap()
+        switcher(app).buttons["Close Abandoned Realms"].tap()
         XCTAssertTrue(close.waitForExistence(timeout: 10))
         close.tap()
         XCTAssertTrue(row(app, "Abandoned Realms").waitForNonExistence(timeout: 10))

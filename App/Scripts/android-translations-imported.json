@@ -41,6 +41,27 @@
     "zh-Hans": "取消",
     "zh-Hant": "取消"
   },
+  "listedGameHiddenUndo": {
+    "ar": "تراجع",
+    "cs": "Zpět",
+    "de": "Rückgängig",
+    "el": "Αναίρεση",
+    "es": "Deshacer",
+    "fi": "Kumoa",
+    "fr": "Annuler",
+    "he": "ביטול פעולה",
+    "it": "Annulla",
+    "ko": "실행 취소",
+    "nl": "Ongedaan maken",
+    "pl": "Cofnij",
+    "pt-BR": "Desfazer",
+    "pt-PT": "Desfazer",
+    "ru": "Отменить",
+    "sv": "Ångra",
+    "tr": "Geri al",
+    "zh-Hans": "撤消",
+    "zh-Hant": "復原"
+  },
   "mapCornerUndo": {
     "ar": "تراجع",
     "cs": "Zpět",

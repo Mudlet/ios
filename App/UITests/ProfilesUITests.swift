@@ -17,7 +17,7 @@ final class ProfilesUITests: UITestCase {
         try audit(app)
         app.buttons["Save"].tap()
 
-        let row = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Test Game'")).firstMatch
+        let row = profileRow(app, "Test Game")
         XCTAssertTrue(row.waitForExistence(timeout: 10))
         row.tap()
         XCTAssertTrue(app.staticTexts["Welcome to Fake MUD!"].waitForExistence(timeout: 10))
@@ -52,7 +52,7 @@ final class ProfilesUITests: UITestCase {
         app.textFields["Address"].typeText("fake.example")
         app.buttons["Save"].tap()
 
-        let row = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Test Game'")).firstMatch
+        let row = profileRow(app, "Test Game")
         XCTAssertTrue(row.waitForExistence(timeout: 10))
         row.swipeLeft()
         app.buttons["Delete"].firstMatch.tap()
@@ -95,7 +95,7 @@ final class ProfilesUITests: UITestCase {
 
         app.textFields["Address"].tap()
         app.textFields["Address"].typeText("fake.example\n")
-        let row = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Test Game'")).firstMatch
+        let row = profileRow(app, "Test Game")
         XCTAssertTrue(row.waitForExistence(timeout: 10))
     }
 
@@ -143,7 +143,7 @@ final class ProfilesUITests: UITestCase {
             app.textFields["Address"].typeText("fake.example")
             app.buttons["Save"].tap()
 
-            let row = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Test Game'")).firstMatch
+            let row = profileRow(app, "Test Game")
             XCTAssertTrue(row.waitForExistence(timeout: 10))
             row.swipeLeft()
             app.buttons["Edit"].tap()

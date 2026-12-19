@@ -25,6 +25,20 @@ struct ListedGamesTests {
         #expect(game.alternateHosts.isEmpty)
     }
 
+    @Test func aDeletedProfileStaysAsTheListedGameOfItsName() throws {
+        let json = """
+            {"games": [{"name": "Game", "host": "game.org", "port": 4000, "tls": false, "links": [],
+              "description": "", "icon": "g.webp"}]}
+            """
+        let games = try ListedGames.parse(Data(json.utf8))
+        #expect(ListedGames.stays(deleted: "game", games: games, profiles: [])?.name == "Game")
+        #expect(ListedGames.stays(deleted: "Mine", games: games, profiles: []) == nil, "a game of another name")
+        let atItsAddress = ProfileAddress(name: "Other", host: "game.org", port: 4000)
+        #expect(
+            ListedGames.stays(deleted: "Game", games: games, profiles: [atItsAddress]) == nil,
+            "a profile at its address is the game still, so it is not offered")
+    }
+
     @Test func aProfileIsTheGameByNameOrByAddress() throws {
         let json = """
             {"games": [{"name": "Game", "host": "game.org", "port": 4000, "tls": false, "links": [],

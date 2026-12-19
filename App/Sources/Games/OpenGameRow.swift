@@ -1,0 +1,128 @@
+import MudletCore
+import SwiftUI
+
+/// An open game, in the switcher and atop the profile list: its name, state and badges, which brings it to the front,
+/// marked while it is; then its close button
+struct OpenGameRow: View {
+    let game: OpenGame
+    /// Its connection as its banner shows it (`AppEngine.connectionState(of:)`)
+    let state: ConnectionState
+    let isFront: Bool
+    var bringToFront: () -> Void
+    var close: () -> Void
+    var focus: AccessibilityFocusState<OpenGameFocus?>.Binding
+    /// The profile list's arrow-key focus; nil in the switcher, which has none
+    var keyFocus: FocusState<ListRow?>.Binding?
+
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
+    var body: some View {
+        let words = state.words
+        HStack(spacing: 12) {
+            Button(action: bringToFront) {
+                HStack(spacing: 12) {
+                    Image(systemName: "checkmark")
+                        .foregroundStyle(.tint)
+                        .opacity(isFront ? 1 : 0)
+                        .accessibilityHidden(true)
+                    // At the accessibility sizes the badges go under the name, which then has the row's width
+                    let layout =
+                        dynamicTypeSize.isAccessibilitySize
+                        ? AnyLayout(VStackLayout(alignment: .leading, spacing: 4))
+                        : AnyLayout(HStackLayout(spacing: 12))
+                    layout {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(verbatim: game.name)
+                                .font(.body)
+                                .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 1)
+                            Text(verbatim: words)
+                                .font(.footnote)
+                                .foregroundStyle(.secondary)
+                        }
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        GameBadges(unread: game.unread, attention: game.attention)
+                    }
+                }
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .contentShape(.hoverEffect, RoundedRectangle(cornerRadius: 8))
+            .hoverEffect(.highlight)
+            .accessibilityLabel(
+                Text(
+                    verbatim: GameSwitcherText.description(
+                        name: game.name, state: words, unread: game.unread, attention: game.attention)
+                )
+            )
+            .accessibilityHint(Text(.gameShow))
+            .accessibilityAddTraits(isFront ? .isSelected : [])
+            .accessibilityFocused(focus, equals: .game(game.name))
+            .keyFocused(keyFocus, equals: .open(game.name))
+
+            Button(action: close) {
+                Label {
+                    Text(.gameClose(game.name))
+                } icon: {
+                    Image(systemName: "xmark.circle")
+                }
+                .labelStyle(.iconOnly)
+                .font(.title3)
+            }
+            .buttonStyle(.borderless)
+        }
+        // A trackpad's or mouse's right click, or a long press
+        .contextMenu {
+            Button(role: .destructive, action: close) {
+                Label {
+                    Text(.gameClose(game.name))
+                } icon: {
+                    Image(systemName: "xmark.circle")
+                }
+            }
+        }
+    }
+
+    /// Asks first, through `closing`, while closing would end a connection, one on its way, or Mudlet's reconnecting
+    /// and retrying (`ConnectionState.live`); else closes it
+    static func close(
+        _ name: String, live: Bool, asking closing: Binding<String?>, now closeNow: (String) -> Void
+    ) {
+        if live {
+            closing.wrappedValue = name
+        } else {
+            closeNow(name)
+        }
+    }
+
+    /// The game whose row takes the focus once `name`'s closes: the one after it, else the one before, else none
+    static func focusAfterClosing(_ name: String, in names: [String]) -> String? {
+        guard let index = names.firstIndex(of: name) else { return nil }
+        if names.indices.contains(index + 1) { return names[index + 1] }
+        return index > 0 ? names[index - 1] : nil
+    }
+
+    /// Says it at once, over what VoiceOver is reading
+    static func announce(_ text: String) {
+        var announcement = AttributedString(text)
+        announcement.accessibilitySpeechAnnouncementPriority = .high
+        AccessibilityNotification.Announcement(announcement).post()
+    }
+}
+
+/// Where VoiceOver's focus goes once an open game closes
+enum OpenGameFocus: Hashable {
+    case game(String)
+    /// The switcher's Open another game
+    case openAnother
+}
+
+extension View {
+    @ViewBuilder fileprivate func keyFocused(_ binding: FocusState<ListRow?>.Binding?, equals row: ListRow) -> some View
+    {
+        if let binding {
+            focused(binding, equals: row)
+        } else {
+            self
+        }
+    }
+}

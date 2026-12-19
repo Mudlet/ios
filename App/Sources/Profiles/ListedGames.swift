@@ -94,6 +94,12 @@ enum ListedGames {
         games.filter { profile(for: $0, in: profiles) == nil }
     }
 
+    /// The listed game the list offers again now that the profile `name` is deleted: only a game of that name, as
+    /// Android says so only of a profile named after its game
+    static func stays(deleted name: String, games: [ListedGame], profiles: [ProfileAddress]) -> ListedGame? {
+        offered(games, profiles: profiles).first { $0.name.caseInsensitiveCompare(name) == .orderedSame }
+    }
+
     /// The names in `hidden` whose game the player now has a profile for, which `HiddenGames` forgets: hiding is only
     /// about the offer, so a game whose profile is deleted later is offered again in view.
     static func hiddenWithProfile(

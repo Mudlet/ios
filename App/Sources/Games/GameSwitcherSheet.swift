@@ -19,7 +19,7 @@ struct GameSwitcherSheet: View {
     @Environment(\.dismiss) private var dismiss
     /// The game whose close waits for the player to confirm it
     @State private var closing: String?
-    @AccessibilityFocusState private var focus: SwitcherFocus?
+    @AccessibilityFocusState private var focus: OpenGameFocus?
 
     var body: some View {
         NavigationStack {
@@ -27,7 +27,7 @@ struct GameSwitcherSheet: View {
                 Section {
                     ForEach(games.games) { game in
                         let state = stateOf(game)
-                        GameSwitcherRow(
+                        OpenGameRow(
                             game: game,
                             state: state,
                             isFront: game.name == games.front,
@@ -35,13 +35,7 @@ struct GameSwitcherSheet: View {
                                 bringToFront(game.name)
                                 dismiss()
                             },
-                            close: {
-                                if state.live {
-                                    closing = game.name
-                                } else {
-                                    closeNow(game.name)
-                                }
-                            },
+                            close: { OpenGameRow.close(game.name, live: state.live, asking: $closing, now: closeNow) },
                             focus: $focus
                         )
                     }
@@ -54,6 +48,7 @@ struct GameSwitcherSheet: View {
                     .accessibilityFocused($focus, equals: .openAnother)
                 }
             }
+            .accessibilityIdentifier(AccessibilityIDs.gameSwitcher)
             .navigationTitle(Text(.gamesTitle))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -80,26 +75,13 @@ struct GameSwitcherSheet: View {
     private func closeNow(_ name: String) {
         let names = games.games.map(\.name)
         guard close(name) else { return }
-        if let after = Self.focusAfterClosing(name, in: names) {
+        if let after = OpenGameRow.focusAfterClosing(name, in: names) {
             focus = .game(after)
         } else {
             focus = .openAnother
         }
         announceGameClosed(name)
     }
-
-    /// The game whose row takes the focus once `name`'s closes: the one after it, else the one before, else none
-    static func focusAfterClosing(_ name: String, in names: [String]) -> String? {
-        guard let index = names.firstIndex(of: name) else { return nil }
-        if names.indices.contains(index + 1) { return names[index + 1] }
-        return index > 0 ? names[index - 1] : nil
-    }
-}
-
-/// Where VoiceOver's focus goes in the switcher once a game closes
-private enum SwitcherFocus: Hashable {
-    case game(String)
-    case openAnother
 }
 
 extension View {
@@ -124,83 +106,6 @@ extension View {
             // A popover takes its content's ideal size, which a List has none of
             .frame(idealWidth: 400, idealHeight: 540)
             .presentationCompactAdaptation(.sheet)
-        }
-    }
-}
-
-/// An open game: its name, state and badges, which brings it to the front, marked while it is; then its close button
-private struct GameSwitcherRow: View {
-    let game: OpenGame
-    let state: ConnectionState
-    let isFront: Bool
-    var bringToFront: () -> Void
-    var close: () -> Void
-    var focus: AccessibilityFocusState<SwitcherFocus?>.Binding
-
-    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
-
-    var body: some View {
-        let words = state.words
-        HStack(spacing: 12) {
-            Button(action: bringToFront) {
-                HStack(spacing: 12) {
-                    Image(systemName: "checkmark")
-                        .foregroundStyle(.tint)
-                        .opacity(isFront ? 1 : 0)
-                        .accessibilityHidden(true)
-                    // At the accessibility sizes the badges go under the name, which then has the row's width
-                    let layout =
-                        dynamicTypeSize.isAccessibilitySize
-                        ? AnyLayout(VStackLayout(alignment: .leading, spacing: 4))
-                        : AnyLayout(HStackLayout(spacing: 12))
-                    layout {
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text(verbatim: game.name)
-                                .font(.body)
-                                .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 1)
-                            Text(verbatim: words)
-                                .font(.footnote)
-                                .foregroundStyle(.secondary)
-                        }
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        GameBadges(unread: game.unread, attention: game.attention)
-                    }
-                }
-                .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
-            .contentShape(.hoverEffect, RoundedRectangle(cornerRadius: 8))
-            .hoverEffect(.highlight)
-            .accessibilityLabel(
-                Text(
-                    verbatim: GameSwitcherText.description(
-                        name: game.name, state: words, unread: game.unread, attention: game.attention)
-                )
-            )
-            .accessibilityHint(Text(.gameShow))
-            .accessibilityAddTraits(isFront ? .isSelected : [])
-            .accessibilityFocused(focus, equals: .game(game.name))
-
-            Button(action: close) {
-                Label {
-                    Text(.gameClose(game.name))
-                } icon: {
-                    Image(systemName: "xmark.circle")
-                }
-                .labelStyle(.iconOnly)
-                .font(.title3)
-            }
-            .buttonStyle(.borderless)
-        }
-        // A trackpad's or mouse's right click, or a long press
-        .contextMenu {
-            Button(role: .destructive, action: close) {
-                Label {
-                    Text(.gameClose(game.name))
-                } icon: {
-                    Image(systemName: "xmark.circle")
-                }
-            }
         }
     }
 }

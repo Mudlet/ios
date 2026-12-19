@@ -3434,7 +3434,7 @@
       }
     },
     "gamesTitle" : {
-      "comment" : "The game switcher sheet's title, above a row for each game open at once",
+      "comment" : "The game switcher sheet's title, above a row for each game open at once, and the heading of the profile list's section of them",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
@@ -4305,6 +4305,156 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%1$@:%2$@, secure connection"
+          }
+        }
+      }
+    },
+    "listedGameConnect" : {
+      "comment" : "The button in a game's details, opened from \"More games\", that adds the game to the player's games and connects to it",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Connect"
+          }
+        }
+      }
+    },
+    "listedGameHidden" : {
+      "comment" : "Below the profile list after the player hid a game from \"More games\", beside or above Undo, until the player next uses the list or the game is shown again; %@ is the game's name. VoiceOver also reads it",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ hidden"
+          }
+        }
+      }
+    },
+    "listedGameHiddenUndo" : {
+      "comment" : "Beside or below \"%@ hidden\" at the bottom of the profile list: shows the game just hidden in \"More games\" again",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "تراجع"
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zpět"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rückgängig"
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Αναίρεση"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Undo"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deshacer"
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kumoa"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Annuler"
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ביטול פעולה"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Annulla"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "실행 취소"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ongedaan maken"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cofnij"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Desfazer"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Desfazer"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Отменить"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ångra"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Geri al"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "撤消"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "復原"
           }
         }
       }
@@ -9993,6 +10143,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Close the game before deleting it."
+          }
+        }
+      }
+    },
+    "profileDeletedGameStays" : {
+      "comment" : "Atop the profile list after the player deleted a profile named after a game Mudlet lists; %@ is the game's name. The game is offered again under \"More games\". VoiceOver also reads it",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Removed everything saved for %@. The game itself stays in the list, ready to play again."
           }
         }
       }

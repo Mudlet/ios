@@ -134,10 +134,10 @@ struct GameSwitcherTests {
 
     @Test func closingAGameFocusesTheOneAfterElseTheOneBefore() {
         let names = ["Achaea", "Aardwolf", "Imperian"]
-        #expect(GameSwitcherSheet.focusAfterClosing("Achaea", in: names) == "Aardwolf")
-        #expect(GameSwitcherSheet.focusAfterClosing("Aardwolf", in: names) == "Imperian")
-        #expect(GameSwitcherSheet.focusAfterClosing("Imperian", in: names) == "Aardwolf")
-        #expect(GameSwitcherSheet.focusAfterClosing("Achaea", in: ["Achaea"]) == nil)
-        #expect(GameSwitcherSheet.focusAfterClosing("Lusternia", in: names) == nil)
+        #expect(OpenGameRow.focusAfterClosing("Achaea", in: names) == "Aardwolf")
+        #expect(OpenGameRow.focusAfterClosing("Aardwolf", in: names) == "Imperian")
+        #expect(OpenGameRow.focusAfterClosing("Imperian", in: names) == "Aardwolf")
+        #expect(OpenGameRow.focusAfterClosing("Achaea", in: ["Achaea"]) == nil)
+        #expect(OpenGameRow.focusAfterClosing("Lusternia", in: names) == nil)
     }
 }

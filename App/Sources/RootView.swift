@@ -28,7 +28,8 @@ struct RootView: View {
 
     var body: some View {
         NavigationSplitView(columnVisibility: $columns, preferredCompactColumn: $compactColumn) {
-            ProfileListView(engine: engine, games: games, front: front, open: { showGame($0) })
+            ProfileListView(
+                engine: engine, games: games, front: front, open: { showGame($0) }, close: { try closeShowing($0) })
         } detail: {
             NavigationStack {
                 if let front, let game = engine.game(front) {
@@ -103,14 +104,23 @@ struct RootView: View {
 
     private func close(_ name: String) -> Bool {
         do {
-            // Only a front the close moves: the engine's can differ from the game shown
-            closingShown = front == name && engine.openGames.front == name ? name : nil
-            try engine.close(name)
+            try closeShowing(name)
             return true
         } catch {
-            closingShown = nil
             closeRefusal = String(describing: error)
             return false
+        }
+    }
+
+    /// Closes the game, marking it as the one shown when it is, so the game the engine moves to is a switch (`follow`)
+    private func closeShowing(_ name: String) throws {
+        // Only a front the close moves: the engine's can differ from the game shown
+        closingShown = front == name && engine.openGames.front == name ? name : nil
+        do {
+            try engine.close(name)
+        } catch {
+            closingShown = nil
+            throw error
         }
     }
 

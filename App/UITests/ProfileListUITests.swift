@@ -78,4 +78,123 @@ final class ProfileListUITests: UITestCase {
         XCTAssertTrue(app.staticTexts["Welcome to Fake MUD!"].waitForExistence(timeout: 10))
         XCTAssertFalse(app.navigationBars["Abandoned Realms"].exists)
     }
+
+    @MainActor
+    func testHidingAGameOffersUndo() throws {
+        for (name, arguments) in [
+            ("", [String]()), ("-largest-text", Self.largestText), ("-right-to-left", Self.rightToLeft),
+        ] {
+            let app = launch(arguments)
+            let game = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Abandoned Realms'")).firstMatch
+            XCTAssertTrue(game.waitForExistence(timeout: 10))
+            game.swipeLeft()
+            app.buttons["Hide"].tap()
+            XCTAssertTrue(app.staticTexts["Abandoned Realms hidden"].waitForExistence(timeout: 5))
+            screenshot(app, named: "profile-list-hidden-undo" + name)
+            try audit(app)
+            app.buttons["Undo"].tap()
+            XCTAssertTrue(game.waitForExistence(timeout: 5))
+            XCTAssertFalse(app.staticTexts["Abandoned Realms hidden"].exists)
+        }
+    }
+
+    // No time limit: Undo goes as the list is used, or as the game is shown again another way
+    @MainActor
+    func testUndoStaysUntilTheListIsUsed() throws {
+        let app = launch()
+        let first = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Abandoned Realms'")).firstMatch
+        XCTAssertTrue(first.waitForExistence(timeout: 10))
+        first.swipeLeft()
+        app.buttons["Hide"].tap()
+        let hidden = app.staticTexts["Abandoned Realms hidden"]
+        XCTAssertTrue(hidden.waitForExistence(timeout: 5))
+        XCTAssertFalse(hidden.waitForNonExistence(timeout: 12))
+
+        let second = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Achaea'")).firstMatch
+        second.swipeLeft()
+        app.buttons["Hide"].tap()
+        XCTAssertTrue(app.staticTexts["Achaea hidden"].waitForExistence(timeout: 5))
+        XCTAssertFalse(hidden.exists)
+
+        let showHidden = app.buttons["Show 2 hidden games"]
+        scrollTo(showHidden, in: app)
+        showHidden.tap()
+        let achaea = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Achaea'")).firstMatch
+        scrollTo(achaea, in: app)
+        achaea.swipeLeft()
+        app.buttons["Show"].tap()
+        XCTAssertTrue(app.staticTexts["Achaea hidden"].waitForNonExistence(timeout: 5))
+    }
+
+    @MainActor
+    func testAListedGamesDetailsConnectIt_andCloseDoesNot() throws {
+        let app = launch()
+        let about = app.buttons["About Abandoned Realms"]
+        XCTAssertTrue(about.waitForExistence(timeout: 10))
+        about.tap()
+        let close = app.buttons["Close"]
+        XCTAssertTrue(close.waitForExistence(timeout: 10))
+        close.tap()
+        XCTAssertTrue(close.waitForNonExistence(timeout: 10))
+        XCTAssertFalse(app.navigationBars["Abandoned Realms"].waitForExistence(timeout: 2))
+        XCTAssertFalse(profileRow(app, "Abandoned Realms").exists)
+
+        about.tap()
+        let connect = app.buttons["Connect"]
+        XCTAssertTrue(connect.waitForExistence(timeout: 10))
+        connect.tap()
+        XCTAssertTrue(app.navigationBars["Abandoned Realms"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.staticTexts["Welcome to Fake MUD!"].waitForExistence(timeout: 10))
+        backToList(app)
+        XCTAssertTrue(profileRow(app, "Abandoned Realms").waitForExistence(timeout: 10))
+    }
+
+    // An open game atop the list shows it and closes after asking; its profile deleted, the game is offered again
+    @MainActor
+    func testOpenGamesAtopTheList_andADeletedGameStays() throws {
+        let app = launch()
+        let listed = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Abandoned Realms'")).firstMatch
+        XCTAssertTrue(listed.waitForExistence(timeout: 10))
+        listed.tap()
+        XCTAssertTrue(app.staticTexts["Welcome to Fake MUD!"].waitForExistence(timeout: 10))
+
+        backToList(app)
+        let open = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Abandoned Realms, Connected'"))
+            .firstMatch
+        XCTAssertTrue(open.waitForExistence(timeout: 10))
+        XCTAssertTrue(app.staticTexts["Open games"].exists)
+        XCTAssertTrue(open.isSelected)
+        screenshot(app, named: "profile-list-open-games")
+        try audit(app)
+        open.tap()
+        XCTAssertTrue(app.navigationBars["Abandoned Realms"].waitForExistence(timeout: 10))
+
+        backToList(app)
+        app.buttons["Close Abandoned Realms"].tap()
+        let close = app.buttons["Close game"]
+        XCTAssertTrue(close.waitForExistence(timeout: 10))
+        close.tap()
+        XCTAssertTrue(open.waitForNonExistence(timeout: 10))
+        XCTAssertFalse(app.staticTexts["Open games"].exists)
+
+        let row = profileRow(app, "Abandoned Realms")
+        row.swipeLeft()
+        app.buttons["Delete"].firstMatch.tap()
+        // An action sheet on an iPhone, a popover on an iPad
+        let onSheet = app.sheets.firstMatch.waitForExistence(timeout: 5)
+        let confirm = onSheet ? app.sheets.buttons["Delete"] : app.popovers.buttons["Delete"]
+        XCTAssertTrue(confirm.waitForExistence(timeout: 10))
+        confirm.tap()
+        let stays = NSPredicate(format: "label BEGINSWITH 'Removed everything saved for Abandoned Realms.'")
+        XCTAssertTrue(app.staticTexts.matching(stays).firstMatch.waitForExistence(timeout: 10))
+        XCTAssertTrue(listed.exists)
+        XCTAssertFalse(profileRow(app, "Abandoned Realms").exists)
+        screenshot(app, named: "profile-list-deleted-game-stays")
+        try audit(app)
+
+        listed.tap()
+        XCTAssertTrue(app.staticTexts["Welcome to Fake MUD!"].waitForExistence(timeout: 10))
+        backToList(app)
+        XCTAssertFalse(app.staticTexts.matching(stays).firstMatch.exists)
+    }
 }

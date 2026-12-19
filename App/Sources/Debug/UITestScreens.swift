@@ -41,7 +41,7 @@
                 AnyView(ProfileEditor(engine: $0.engine, profile: nil).environment(ProfileTransfers(engine: $0.engine)))
             },
             "changelog": { _ in AnyView(NavigationStack { ChangelogView() }) },
-            "listedGame": { _ in AnyView(ListedGameDetail(game: ListedGames.load()[0])) },
+            "listedGame": { _ in AnyView(ListedGameDetail(game: ListedGames.load()[0], connect: {})) },
             "mapAutoDownload": {
                 // A profile with no map, whose game offers one: it downloads it by itself, the notice over the text.
                 // Once: the closure runs again as the host's view does
