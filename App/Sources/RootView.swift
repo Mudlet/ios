@@ -122,7 +122,9 @@ struct RootView: View {
     /// Shows the game the engine has in front, which a close or the engine's own open may move, in the column shown;
     /// the list once none is open
     private func follow(_ next: String?) {
-        let closed = closingShown
+        // Only once the closed game has gone: a close the engine refused later, or another game's open landing first,
+        // moves the front for another reason
+        let closed = closingShown.flatMap { engine.openGames.game($0) == nil ? $0 : nil }
         closingShown = nil
         if let next {
             // The game shown next after a close of the one shown is a switch, as on Android, where the screen stays
