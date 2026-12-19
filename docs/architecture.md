@@ -799,7 +799,9 @@ only as long as the app runs, and every game is the fake one.
   input line, the row of the Sound button and the pinned commands, and the movement pad. The input line
   (`InputLine`) steps through the engine's history with its buttons and a hardware keyboard's arrows
   (`HistoryPosition`), completes with Tab or its button (`complete(_:fromHistory: false)`), a Tab with nothing to
-  complete moving the focus on as Full Keyboard Access needs, and shows the rest of the
+  complete moving the focus on as Full Keyboard Access needs; with Shift, Control, Option or Command held these keys
+  are left to what they make, such as a selection or Jump to newest, while the number pad's flag UIKit puts on every
+  arrow does not count. It shows the rest of the
   best suggestion greyed after the cursor, drawn over the field rather than put in its text, so the keyboard and
   VoiceOver read only what was typed; the right arrow, a tap on it or VoiceOver's action accepts it. The History
   button or Control-R opens `HistorySheet`: the pinned commands and the history's, searched as typed; a row puts its
