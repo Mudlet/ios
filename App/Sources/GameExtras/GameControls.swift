@@ -23,11 +23,14 @@ struct GameControls: View {
         Section {
             Toggle(isOn: Binding(get: { scriptsStopped }, set: { onScriptsStopped($0) })) {
                 Text(.gameEmergencyStop)
+                // In the primary colour: the secondary one a switch's second line takes falls short of the contrast asked
                 Text(scriptsStopped ? LocalizedStringResource.gameEmergencyStopOn : .gameEmergencyStopOff)
+                    .foregroundStyle(.primary)
             }
             Toggle(isOn: Binding(get: { recording }, set: { onRecording($0) })) {
                 Text(.gameRecordReplay)
                 Text(recording ? LocalizedStringResource.gameRecordReplayOn : .gameRecordReplayOff)
+                    .foregroundStyle(.primary)
             }
             if !replayPlaying {
                 Button {
