@@ -26,8 +26,10 @@ on:
       - scripts/start-fake-game.sh
       - project.yml
       - .swift-format
-      - .github/scripts/report-failure.sh
-      - .github/workflows/app.yml
+      # Every workflow and helper, which the lint's actionlint and ShellCheck read: on pull requests alone, where the
+      # macOS jobs do not run, so an edit to another workflow costs the lint and no more
+      - .github/scripts/**
+      - .github/workflows/**
   workflow_dispatch:
 
 # A pull request's newer push cancels its older run; main's runs finish, so the .ipa of a recent main is uploaded even
