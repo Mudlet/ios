@@ -118,7 +118,13 @@ struct ColourDialog: View {
             .textInputAutocapitalization(.never)
             .autocorrectionDisabled()
             .submitLabel(.done)
-            .accessibilityValue(parseColourName(typed) == nil ? Text(.colourDialogNameRefused) : Text(verbatim: ""))
+            .onSubmit {
+                // Return in the field is OK's, as the field takes it from the default action
+                if let picked = parseColourName(typed) {
+                    onPick(picked)
+                    dismiss()
+                }
+            }
             if parseColourName(typed) == nil {
                 Label {
                     Text(.colourDialogNameRefused)
@@ -126,7 +132,6 @@ struct ColourDialog: View {
                     Image(systemName: "exclamationmark.triangle")
                 }
                 .font(.footnote)
-                .accessibilityHidden(true)
             }
         }
     }
@@ -148,8 +153,12 @@ struct ColourDialog: View {
 /// black, grey, silver and white, after `mudlets` where it is none of them.
 enum ColourDialogPicks {
     static let palette: [(rgb: Int, name: LocalizedStringResource?)] =
-        AppSetting.ansiColours.map { (rgb: $0.defaultValue, name: SettingsText.label($0.key)) }
-        + [(0x404040, .colourDialogDarkGrey), (0xD3D3D3, .colourDialogLightGrey)]
+        AppSetting.ansiColours.map { setting -> (rgb: Int, name: LocalizedStringResource?) in
+            (rgb: setting.defaultValue, name: SettingsText.label(setting.key))
+        } + [
+            (rgb: 0x404040, name: LocalizedStringResource.colourDialogDarkGrey),
+            (rgb: 0xD3D3D3, name: LocalizedStringResource.colourDialogLightGrey),
+        ]
 
     static func picks(mudlets: Int) -> [Int] {
         ColourPicking.quickPicks(palette: palette.map(\.rgb), mudlets: mudlets)
@@ -262,7 +271,8 @@ private struct Thumb: View {
 }
 
 /// Saturation across, brightness down, for the hue `hsb` has. VoiceOver, which cannot follow a finger over a square,
-/// reads both values and has actions to step each; a hardware keyboard's arrows step them too.
+/// reads both values and has actions to step each; a hardware keyboard's arrows step them too, where iOS moves focus
+/// by keyboard (an iPad's, or Full Keyboard Access).
 private struct SaturationBrightness: View {
     let hsb: Hsb
     let onChange: (Hsb) -> Void
@@ -320,7 +330,8 @@ private struct SaturationBrightness: View {
     }
 }
 
-/// A bar of every hue, which VoiceOver reads and adjusts as a slider, as do a hardware keyboard's arrows.
+/// A bar of every hue, which VoiceOver reads and adjusts as a slider, as do a hardware keyboard's arrows where iOS
+/// moves focus by keyboard.
 private struct HueBar: View {
     let hsb: Hsb
     let onHue: (Float) -> Void
@@ -411,7 +422,7 @@ private struct ChannelSlider: View {
             ) {
                 Text(channel.name)
             }
-            .accessibilityValue(Text(verbatim: String(amount)))
+            .accessibilityValue(Text(amount, format: .number))
         }
     }
 }

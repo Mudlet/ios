@@ -2,7 +2,7 @@ import MudletCore
 import SwiftUI
 
 /// A colour setting's row: its label beside its "#rrggbb" and a swatch, which opens the colour dialog. What the dialog
-/// gives on OK is kept, once, as a game's is sent to the engine.
+/// gives on OK is kept as it closes, once, as a game's is sent to the engine.
 struct ColourSettingRow: View {
     let row: SettingsRow
     let setting: Setting<Int>
@@ -10,6 +10,8 @@ struct ColourSettingRow: View {
     let refused: @MainActor (EngineRefusal) -> Void
 
     @State private var picking = false
+    // Kept as the sheet closes, not while it does, so a refusal's alert is not lost with it
+    @State private var picked: Int?
 
     var body: some View {
         let rgb = owner.value(setting)
@@ -28,16 +30,20 @@ struct ColourSettingRow: View {
             .foregroundStyle(.primary)
         }
         .settingsHint(row)
-        .sheet(isPresented: $picking) {
+        .sheet(isPresented: $picking, onDismiss: keep) {
             let preview = ColourPreview.of(setting)
             ColourDialog(
                 title: SettingsText.label(row.id).map { Text($0) } ?? Text(verbatim: row.id), initial: rgb,
                 mudlets: setting.mudletDefault, preview: preview, otherRgb: owner.value(preview.other)
-            ) { picked in
-                if picked != owner.value(setting) {
-                    SettingsBinding.change(setting, to: picked, of: owner, refused: refused)
-                }
-            }
+            ) { picked = $0 }
+        }
+    }
+
+    private func keep() {
+        guard let rgb = picked else { return }
+        picked = nil
+        if rgb != owner.value(setting) {
+            SettingsBinding.change(setting, to: rgb, of: owner, refused: refused)
         }
     }
 }
