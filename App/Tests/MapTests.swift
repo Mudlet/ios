@@ -222,3 +222,22 @@ struct MapAutoDownloadSessionTests {
         #expect(game.mapAutoDownload.notice?.ending == .failed(reason: "no route to host"))
     }
 }
+
+/// The profile's session gives a script's mapper window's frames to the mapper's own map, apart from the app's
+@MainActor
+struct ScriptMapperSessionTests {
+    @Test func theMapperWindowsFramesReachTheMappersMapNotTheAppsMap() async throws {
+        let engine = FakeEngine()
+        let game = GameSession(name: "Fake", engine: engine, app: AppSettings(store: MemorySettingsStore()))
+        engine.frontend = game
+        engine.map = FakeMapSession(map: .demo)
+        engine.map?.showMapper(Size(width: 300, height: 200))
+        let clock = ContinuousClock()
+        let until = clock.now + .seconds(5)
+        while game.mapperModel.image == nil && clock.now < until { try await Task.sleep(for: .milliseconds(20)) }
+        #expect(game.mapperModel.frame?.size == Size(width: 300, height: 200))
+        game.mapperModel.windowSize = Size(width: 300, height: 200)
+        #expect(game.mapperModel.shownImage != nil)
+        #expect(game.mapModel.frame == nil, "the app's map is not the mapper window's")
+    }
+}
