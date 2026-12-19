@@ -19,6 +19,7 @@ AuthKey_*.p8
 CLAUDE.local.md
 # XcodeGen makes it from project.yml
 Mudlet.xcodeproj/
+App/Info.plist
 # Python
 __pycache__/
 # Claude Code agents' worktrees

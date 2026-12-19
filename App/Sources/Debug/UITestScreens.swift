@@ -32,8 +32,14 @@
                     NavigationStack { GameView(game: $0.game, profile: $0.engine.profiles.first) }.environment(
                         $0.engine))
             },
-            "profileEditor": { AnyView(ProfileEditor(engine: $0.engine, profile: $0.engine.profiles.first)) },
-            "newProfile": { AnyView(ProfileEditor(engine: $0.engine, profile: nil)) },
+            "profileEditor": {
+                AnyView(
+                    ProfileEditor(engine: $0.engine, profile: $0.engine.profiles.first)
+                        .environment(ProfileTransfers(engine: $0.engine)))
+            },
+            "newProfile": {
+                AnyView(ProfileEditor(engine: $0.engine, profile: nil).environment(ProfileTransfers(engine: $0.engine)))
+            },
             "changelog": { _ in AnyView(NavigationStack { ChangelogView() }) },
             "listedGame": { _ in AnyView(ListedGameDetail(game: ListedGames.load()[0])) },
             "mapAutoDownload": {

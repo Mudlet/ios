@@ -987,6 +987,10 @@ ported from Android's `data/ProfileArchive.kt` and `data/ProfileFolderCopy.kt`:
   connection details and the `Host` settings of the newest save, written as the copy's only save. Foundation's
   `XMLParser` does not keep an element's attributes in order, so that save has them by name, where desktop keeps
   the order they were in.
+- `ProfileFiles` is what the screens do with these on the engine's folders: a copy or an import is made in a staging
+  folder of its own in the caches and moved in whole, under a name no profile or folder has in any case
+  (`NameProblem`), so the engine never lists half a profile; an export is written to the caches, the last one
+  removed first.
 
 ## Help, reports and updates
 
@@ -1178,6 +1182,27 @@ shows, as the engine is the app's.
   `sysDropEvent` and `sysDropUrlEvent`, as desktop's console does; an alert says a drop was not read, or why the
   engine refused it. The game menu's "Drop files on the game…" picks files and drops them the same way at the
   console's middle, for a player who cannot drag.
+- Copy, Export and Import (`App/Sources/Transfer`, Android's `ProfileCopy.kt`, `ProfileExport.kt` and
+  `ProfileImport.kt`) work on the engine's files through `ProfileFiles` ("Profiles' backup and transfer" above), off the
+  main actor, and `ProfileTransfers` keeps each one's state for the app, so the editor's sheet can close while a large
+  profile is still written. The engine's data folder is Qt's AppDataLocation, Application Support's `Mudlet/Mudlet`
+  (`AppFiles.engineData`); staging goes in a folder of the caches for each window, as an iPad's windows each have their
+  transfers. The editor's Copy and "Copy settings only" ask the copy's name first, offering desktop's, and copy the
+  stored password only when asked, never the proxy's. Export writes `<name>-<yyyy-MM-dd>.zip` to the caches, then offers
+  the share sheet or Files (`fileMover`), so the app needs no access to the player's folders. Import picks a `.zip` in
+  Files (`fileImporter`), unpacks it, and asks the name. Copy and Export are off while the game is open, as it is still
+  writing its profile. Until the live engine is there, the fake engine keeps its profiles in memory, with no folders to
+  copy or export. An import, and a game a link adds, forget any password a profile of the same name left in the
+  Keychain, as a copy does, before its folder is in place, and refuse when that fails.
+- What other apps open with Mudlet (`ProfileTransfersModifier`, on the root view): `project.yml` registers the `telnet`
+  and `telnets` schemes and `.zip` files (`public.zip-archive`, as an alternate handler). A `.zip`, shared or opened
+  from Files or Mail, is moved out of `Documents/Inbox`, which backups would take (`AppFiles.adopt`), read through with
+  the import's checks, writing nothing, and offered for its name in the import's sheet. A link goes as desktop's
+  handleTelnetUri (`TelnetLink.parse(_:)` reading a host iOS may hand over percent-encoded, then `TelnetLink.target`):
+  to the player's profile at its address, else to one of Mudlet's games they have not added, each after a question that
+  names the address; else to a new game's editor filled in from the link, which says so; one that is no game's address
+  opens nothing and says so.
+
 
 
 ## Backup and moving to a new phone
@@ -1303,8 +1328,8 @@ rather than Android's IDNA2003: ß and final sigma are kept (`straße.de` is `xn
 it (after a virama, or a non-joiner between Arabic-type letters that join across it) and refuses the host elsewhere,
 where Android drops it. Qt's looser reading of those rules takes a few such hosts the app refuses
 (`docs/divergences.md`, "A telnet link's host with a joiner Qt takes but RFC 5892 does not"). An IPv6 link matches a
-profile at the same address however it is written, and names a new one with "-" for its ":". Opening a link, on the game
-screen or the profile list, is not wired yet.
+profile at the same address however it is written, and names a new one with "-" for its ":". What a link opened from
+another app does is under "The app".
 
 ## A script's requests
 

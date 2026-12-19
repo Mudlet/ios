@@ -8,6 +8,7 @@ import SwiftUI
 /// between the open games shows the game in place of the one shown, the way the list opens one.
 struct RootView: View {
     let engine: AppEngine
+    @State private var transfers: ProfileTransfers
     @State private var games = ListedGames.load()
     @State private var front: String?
     @State private var compactColumn = NavigationSplitViewColumn.sidebar
@@ -19,6 +20,11 @@ struct RootView: View {
     /// The game shown that the player is closing, until the engine moves its front off it: the game it moves to is a
     /// switch. The live engine closes after `close` returns, so `follow` sees the move, not `close`.
     @State private var closingShown: String?
+
+    init(engine: AppEngine) {
+        self.engine = engine
+        _transfers = State(initialValue: ProfileTransfers(engine: engine))
+    }
 
     var body: some View {
         NavigationSplitView(columnVisibility: $columns, preferredCompactColumn: $compactColumn) {
@@ -77,6 +83,9 @@ struct RootView: View {
             }
         } message: {
             Text(.notificationsExplainText)
+        }
+        .profileTransfers(transfers, games: games) { name in
+            _ = show(name, fromRight: nil)
         }
     }
 

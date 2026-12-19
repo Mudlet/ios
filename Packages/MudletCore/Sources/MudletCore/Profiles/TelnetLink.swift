@@ -294,3 +294,41 @@ public struct TelnetLink: Sendable, Hashable, CustomStringConvertible {
 extension Character {
     fileprivate var isASCIIDigit: Bool { isASCII && ("0"..."9").contains(self) }
 }
+
+/// What a link opened from outside the app leads to, as desktop's handleTelnetUri: the player's profile at its
+/// address, else the game of Mudlet's there they have no profile for yet, each connected once the player says yes;
+/// else a new profile for the editor, nil when no name for it is free.
+public enum GameLinkTarget<Game: TelnetLinkGame> {
+    case profile(Profile)
+    case game(Game)
+    case newProfile(Profile?)
+}
+
+extension TelnetLink {
+    /// Where the link leads among `profiles` and `offered`, Mudlet's games the player has no profile for. A new
+    /// profile takes a name none of the profiles nor `gameNames`, all of Mudlet's games, has.
+    public func target<Game: TelnetLinkGame>(profiles: [Profile], offered: [Game], gameNames: [String])
+        -> GameLinkTarget<Game>
+    {
+        if let profile = profileIn(profiles) { return .profile(profile) }
+        if let game = gameIn(offered) { return .game(game) }
+        return .newProfile(newProfile(taken: profiles.map(\.name) + gameNames))
+    }
+}
+
+extension TelnetLink {
+    /// A link another app opened with Mudlet, as iOS hands it over.
+    public static func parse(_ url: URL) -> TelnetLink? {
+        if let link = parse(url.absoluteString) { return link }
+        // A URL may hold a Unicode host percent-encoded, which parse refuses as no host's characters. A delimiter
+        // decoded into the host would be read as a port, a login or the authority's end: another address than the
+        // link spells, which desktop refuses.
+        guard let parts = URLComponents(url: url, resolvingAgainstBaseURL: false), let scheme = parts.scheme,
+            let host = parts.host, host != parts.percentEncodedHost,
+            !host.unicodeScalars.contains(where: { ":@/?#[]%\\".unicodeScalars.contains($0) })
+        else { return nil }
+        let user = parts.percentEncodedUser.map { $0 + "@" } ?? ""
+        let port = parts.port.map { ":\($0)" } ?? ""
+        return parse("\(scheme)://\(user)\(host)\(port)")
+    }
+}

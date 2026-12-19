@@ -27,6 +27,8 @@ struct ProfileListView: View {
     @State private var showingSettings = false
     @State private var showingAbout = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var importing = false
+    @Environment(ProfileTransfers.self) private var transfers
 
     private var addresses: [ProfileAddress] {
         engine.profiles.map { ProfileAddress(name: $0.name, host: $0.host, port: $0.port) }
@@ -111,6 +113,9 @@ struct ProfileListView: View {
         }
         .navigationTitle(Text(.profilesTitle))
         .toolbar {
+            ToolbarItem(placement: .topBarLeading) {
+                ProfileImportButton(picking: $importing)
+            }
             ToolbarItem(placement: .primaryAction) {
                 Button {
                     editing = EditorTarget(profile: nil)
@@ -171,6 +176,7 @@ struct ProfileListView: View {
             Text(.profileDeleteMessage)
         }
         .refusalAlert($refusal)
+        .profileImporter(isPresented: $importing)
         #if DEBUG
             // The self-test's profile closes with its screen, as nothing else shows it, and the list takes in the
             // profile its Connect saved
@@ -366,6 +372,16 @@ struct ProfileListView: View {
     /// Saves a profile of the game's name, so Mudlet treats it as that game, as one made from its dialog, and
     /// connects it.
     private func add(_ game: ListedGame) {
+        // A folder the engine has not listed yet, as an import's, which a save would write over
+        if let taken = ProfileArchive.taken(transfers.takenNames(), game.name) {
+            refusal = String(localized: .profileNameTaken(taken))
+            return
+        }
+        // Its passwords are none, never one an earlier profile of the game's name left behind
+        guard transfers.forgetLeftPasswords(game.name) else {
+            refusal = String(localized: .profileNewPasswordNotCleared(game.name))
+            return
+        }
         var saved = false
         attempt {
             try engine.save(Profile(name: game.name, host: game.host, port: game.port, tls: game.tls), password: nil)

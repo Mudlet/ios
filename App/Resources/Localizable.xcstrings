@@ -2845,6 +2845,102 @@
         }
       }
     },
+    "gameLinkChanged" : {
+      "comment" : "Said when the profile a game's link was going to add was meanwhile added at another address; %@ is the link's address",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A profile of this game's name was added meanwhile at another address, so nothing was connected to %@. Open the link again."
+          }
+        }
+      }
+    },
+    "gameLinkCheck" : {
+      "comment" : "Under the new game's name in the editor a link filled in",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A link filled this in. Check the address before you save it."
+          }
+        }
+      }
+    },
+    "gameLinkConnect" : {
+      "comment" : "The button that connects to the game a link names",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Connect"
+          }
+        }
+      }
+    },
+    "gameLinkQuestionGame" : {
+      "comment" : "Asked of a link to one of Mudlet's games the player has no profile for; %1$@ is the address, %2$@ the game's name",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Connect to %2$@ at %1$@?"
+          }
+        }
+      }
+    },
+    "gameLinkQuestionProfile" : {
+      "comment" : "Asked of a link to a game the player has a profile for; %1$@ is the address, %2$@ the profile's name",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Connect to %1$@ with your profile %2$@? It will log in with your saved details."
+          }
+        }
+      }
+    },
+    "gameLinkRefusedText" : {
+      "comment" : "Said of a link that is no game's address",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This link has no game's address Mudlet can connect to, so nothing was opened."
+          }
+        }
+      }
+    },
+    "gameLinkRefusedTitle" : {
+      "comment" : "The title of what is said of a link that is no game's address",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Not a game's address"
+          }
+        }
+      }
+    },
+    "gameLinkTitle" : {
+      "comment" : "The title of the question a game's link from another app asks",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Connect to a game"
+          }
+        }
+      }
+    },
     "gameMenu" : {
       "comment" : "VoiceOver's label for the game screen's menu button, which holds the game's actions, the open games, Settings and Help and about; also the name of the app's Game menu",
       "extractionState" : "manual",
@@ -9637,6 +9733,174 @@
         }
       }
     },
+    "profileCopied" : {
+      "comment" : "Said once a copy is made; %@ is the new profile's name",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Copied as %@."
+          }
+        }
+      }
+    },
+    "profileCopiedPasswordNotCopied" : {
+      "comment" : "Said once a copy is made but its password was not; %@ is the new profile's name",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Copied as %@. Its password could not be copied: type it in again in the new profile's editor."
+          }
+        }
+      }
+    },
+    "profileCopiedSettingsUnreadable" : {
+      "comment" : "Said once a copy of the settings is made without them; %@ is the new profile's name",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Copied as %@. Only its connection details were copied: the profile's saved settings could not be read."
+          }
+        }
+      }
+    },
+    "profileCopy" : {
+      "comment" : "The button that copies a profile with all it holds, and the copy sheet's button that makes the copy",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Copy"
+          }
+        }
+      }
+    },
+    "profileCopyFailed" : {
+      "comment" : "Said when a copy fails; %@ is why, from the system",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Could not copy the profile: %@"
+          }
+        }
+      }
+    },
+    "profileCopyPassword" : {
+      "comment" : "The switch in the copy sheet that copies the profile's stored password too",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Copy the stored password too"
+          }
+        }
+      }
+    },
+    "profileCopySettings" : {
+      "comment" : "The button that copies only a profile's connection details and settings, as desktop Mudlet's button of that name",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Copy settings only"
+          }
+        }
+      }
+    },
+    "profileCopySettingsText" : {
+      "comment" : "In the sheet naming a copy of the settings",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The new profile gets this one's connection details and settings. Its triggers, aliases, scripts, packages, map and logs are not copied."
+          }
+        }
+      }
+    },
+    "profileCopySettingsTitle" : {
+      "comment" : "The title of the sheet naming a copy of the settings; %@ is the profile copied",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Copy the settings of %@"
+          }
+        }
+      }
+    },
+    "profileCopyText" : {
+      "comment" : "Under the profile editor's Copy heading",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Makes a new profile from this one, with all it holds or with its settings only."
+          }
+        }
+      }
+    },
+    "profileCopyTitle" : {
+      "comment" : "The heading of the profile editor's section that copies the profile",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Copy"
+          }
+        }
+      }
+    },
+    "profileCopyWholeText" : {
+      "comment" : "In the sheet naming a whole copy",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The new profile gets all this one holds: its settings, triggers, aliases, scripts, packages, map and logs."
+          }
+        }
+      }
+    },
+    "profileCopyWholeTitle" : {
+      "comment" : "The title of the sheet naming a whole copy; %@ is the profile copied",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Copy %@"
+          }
+        }
+      }
+    },
+    "profileCopying" : {
+      "comment" : "Said while a profile is being copied",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Copying…"
+          }
+        }
+      }
+    },
     "profileDelete" : {
       "comment" : "The action, and the editor's button, that deletes one of the player's games",
       "extractionState" : "manual",
@@ -9697,6 +9961,390 @@
         }
       }
     },
+    "profileExport" : {
+      "comment" : "The button that writes the profile to a .zip file",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Export to a file"
+          }
+        }
+      }
+    },
+    "profileExportFailed" : {
+      "comment" : "Said when an export fails; %@ is why, from the system",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Could not export the profile: %@"
+          }
+        }
+      }
+    },
+    "profileExportSave" : {
+      "comment" : "The button that saves the exported .zip where the player picks in Files",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Save to Files"
+          }
+        }
+      }
+    },
+    "profileExportSaved" : {
+      "comment" : "Said once the exported .zip is saved in Files",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Saved."
+          }
+        }
+      }
+    },
+    "profileExportShare" : {
+      "comment" : "The button that opens the share sheet with the exported .zip",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Share the file"
+          }
+        }
+      }
+    },
+    "profileExportText" : {
+      "comment" : "Under the profile editor's Export heading",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Saves this profile's settings, scripts, map and logs to a .zip file to share or keep in Files. Desktop Mudlet opens it once it is unzipped into its profiles folder. Passwords are left out: type them in again where you use the file."
+          }
+        }
+      }
+    },
+    "profileExportTitle" : {
+      "comment" : "The heading of the profile editor's section that exports the profile",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Export"
+          }
+        }
+      }
+    },
+    "profileExported" : {
+      "comment" : "Said once the export's .zip is written, for the player to share or save",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Exported. Share the file, or save it in Files."
+          }
+        }
+      }
+    },
+    "profileExporting" : {
+      "comment" : "Said while a profile is being exported",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Exporting…"
+          }
+        }
+      }
+    },
+    "profileFileBusy" : {
+      "comment" : "Said when another app opens a .zip while an import is under way",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Another profile is being imported. Open the file again once that has ended."
+          }
+        }
+      }
+    },
+    "profileFileContents" : {
+      "comment" : "In the sheet naming an imported profile: how much it unpacks to; %@ is a size such as 2 MB",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Unpacks to %@."
+          }
+        }
+      }
+    },
+    "profileFileTitle" : {
+      "comment" : "The title of the sheet saying how an import is going",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Import a profile"
+          }
+        }
+      }
+    },
+    "profileImport" : {
+      "comment" : "The import sheet's button that adds the profile",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Import"
+          }
+        }
+      }
+    },
+    "profileImportFailed" : {
+      "comment" : "Said when an import fails; %@ is why, from the system",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Could not import the profile: %@"
+          }
+        }
+      }
+    },
+    "profileImportNoSave" : {
+      "comment" : "Why an import was refused",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The .zip holds no saved profile: its folder has no current folder with an .xml file in it."
+          }
+        }
+      }
+    },
+    "profileImportNotAZip" : {
+      "comment" : "Why an import was refused",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This is not a .zip file, or it is damaged or empty."
+          }
+        }
+      }
+    },
+    "profileImportNotOneFolder" : {
+      "comment" : "Why an import was refused",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The .zip must hold one profile's folder, as Export writes it, and nothing beside it."
+          }
+        }
+      }
+    },
+    "profileImportPasswordNotCleared" : {
+      "comment" : "Why an import was not made: a password an earlier profile of its name left could not be removed; %@ is the name",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A password stored earlier under the name %@ could not be removed, so the profile was not imported. Try again."
+          }
+        }
+      }
+    },
+    "profileImportSeveralFolders" : {
+      "comment" : "Why an import was refused",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The .zip holds several profiles. Import one at a time: zip each profile's folder on its own."
+          }
+        }
+      }
+    },
+    "profileImportText" : {
+      "comment" : "In the sheet naming an imported profile",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Adds this profile's settings, scripts, map and logs as a new profile. Passwords are not imported: type them in again in its editor."
+          }
+        }
+      }
+    },
+    "profileImportTitle" : {
+      "comment" : "The title of the sheet naming an imported profile; %@ is the name the .zip gave it",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Import %@"
+          }
+        }
+      }
+    },
+    "profileImportTooLarge" : {
+      "comment" : "Why an import was refused",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The .zip is too large to import."
+          }
+        }
+      }
+    },
+    "profileImportUnpacking" : {
+      "comment" : "Said while a .zip is read and checked",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reading the file…"
+          }
+        }
+      }
+    },
+    "profileImportUnreadableName" : {
+      "comment" : "Why an import was refused",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A file name in the .zip cannot be read. Zip the folder again with a tool that writes names as UTF-8."
+          }
+        }
+      }
+    },
+    "profileImportUnsafePath" : {
+      "comment" : "Why an import was refused",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The .zip has a file whose path leads out of its folder, so it was not opened."
+          }
+        }
+      }
+    },
+    "profileImported" : {
+      "comment" : "Said once a profile is imported; %@ is its name",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Imported %@."
+          }
+        }
+      }
+    },
+    "profileImporting" : {
+      "comment" : "Said while an unpacked profile is added",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Importing…"
+          }
+        }
+      }
+    },
+    "profileLinkPasswordNotCleared" : {
+      "comment" : "Said when a game's link would connect with a password an earlier profile of its name left; %@ is the game's name",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A password stored earlier under the name %@ could not be removed, so the game was not added. Try the link again."
+          }
+        }
+      }
+    },
+    "profileNameRules" : {
+      "comment" : "Under a name Mudlet cannot make a profile of",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Use only the letters A to Z, digits, spaces and . _ ( ) - # &, with no space at either end and no two dots together."
+          }
+        }
+      }
+    },
+    "profileNameTaken" : {
+      "comment" : "Under the name of a copy or an import that a profile has; %@ is that profile's name",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "There is already a profile named %@. Pick another name: a copy or an import never replaces a profile."
+          }
+        }
+      }
+    },
+    "profileNewPasswordNotCleared" : {
+      "comment" : "Said when a new game is saved but a password an earlier profile of its name left could not be removed; %@ is its name",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A password stored earlier under the name %@ could not be removed, so the game was not saved. Try saving again."
+          }
+        }
+      }
+    },
+    "profileTransferWhileOpen" : {
+      "comment" : "Under the Copy and Export headings while the profile's game is open",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Close this game first: it is still saving its profile."
+          }
+        }
+      }
+    },
     "profilesEmpty" : {
       "comment" : "The profile list's text while the player has no games of their own yet, above the games Mudlet knows (More games), as on the app's first start. Written for players who have never played a MUD",
       "extractionState" : "manual",
@@ -9705,6 +10353,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "No games of your own yet. Each game below is a world made of text that you play together with other people."
+          }
+        }
+      }
+    },
+    "profilesImport" : {
+      "comment" : "The profile list's button that imports a profile from a .zip file",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Import a profile"
           }
         }
       }
