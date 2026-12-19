@@ -72,6 +72,18 @@ import Testing
         #expect(notices.reportIn == nil)
     }
 
+    @Test func aReportGoesWithItsWindow() {
+        LaunchNotices(defaults: defaults).moved(to: .active)
+        let notices = LaunchNotices(defaults: defaults)
+        let window = UUID()
+        notices.claim(for: window)
+        notices.report(in: window)
+        notices.release(from: UUID())
+        #expect(notices.reportIn == window)
+        notices.release(from: window)
+        #expect(notices.reportIn == nil)
+    }
+
     @Test func oneWindowShowsTheNoticeUntilItGoes() {
         let notices = LaunchNotices(defaults: defaults)
         let first = UUID()

@@ -10,7 +10,7 @@ extension View {
 
 private struct CrashReport: ViewModifier {
     let engine: AppEngine
-    @Environment(\.launchNoticesWindow) private var window
+    @Environment(\.launchNotices) private var place
 
     func body(content: Content) -> some View {
         content.sheet(isPresented: shown) {
@@ -19,7 +19,7 @@ private struct CrashReport: ViewModifier {
                     .toolbar {
                         ToolbarItem(placement: .confirmationAction) {
                             Button {
-                                LaunchNotices.shared.reportClosed()
+                                place?.notices.reportClosed()
                             } label: {
                                 Text(.close)
                             }
@@ -32,7 +32,7 @@ private struct CrashReport: ViewModifier {
 
     private var shown: Binding<Bool> {
         Binding(
-            get: { window != nil && LaunchNotices.shared.reportIn == window },
-            set: { if !$0 { LaunchNotices.shared.reportClosed() } })
+            get: { place.map { $0.notices.reportIn == $0.window } ?? false },
+            set: { if !$0 { place?.notices.reportClosed() } })
     }
 }

@@ -61,6 +61,7 @@ final class LaunchNotices {
     /// window goes, and another may claim the notice
     func release(from window: UUID) {
         if shownIn == window { shownIn = nil }
+        if reportIn == window { reportIn = nil }
     }
 
     func ending() {
@@ -116,7 +117,7 @@ struct LaunchNoticeAlerts: ViewModifier {
             } message: {
                 Text(.crashOfferMessage)
             }
-            .environment(\.launchNoticesWindow, window)
+            .environment(\.launchNotices, LaunchNoticesPlace(notices: notices, window: window))
             .onAppear { notices.claim(for: window) }
             .onDisappear { notices.release(from: window) }
     }
@@ -129,9 +130,14 @@ struct LaunchNoticeAlerts: ViewModifier {
     }
 }
 
+/// The launch notices and the window they know a view's by, so what a notice's answer opens shows in that window
+struct LaunchNoticesPlace {
+    let notices: LaunchNotices
+    let window: UUID
+}
+
 extension EnvironmentValues {
-    /// The window the launch notices know this view's by, for what a notice's answer opens in that window
-    @Entry var launchNoticesWindow: UUID?
+    @Entry var launchNotices: LaunchNoticesPlace?
 }
 
 extension View {
