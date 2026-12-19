@@ -372,7 +372,7 @@ private struct Builder {
         // An MXP frame's tabs go above the page in front, as tall as Mudlet's scaled but never less than a header, and
         // no higher than the page may show
         let headerHeight = area.headerHeight
-        // clips, as the windows were placed: the pane's add its windows' to the rest
+        // Clips read only once the pane's windows are placed: a tab strip in a page is held under what the page shows
         func tabsAbove(_ p: PlacedWindow, _ clips: [WindowKey: LayoutRect]) -> FrameTabStrip? {
             guard let (frame, tabs) = headerShowing(p.window) else { return nil }
             let height = Double(p.window.geometry.height)

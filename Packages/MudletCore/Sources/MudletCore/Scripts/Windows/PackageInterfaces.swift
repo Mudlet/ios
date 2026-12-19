@@ -47,7 +47,8 @@ extension ScriptWindows {
         let byKey = Dictionary(windows.map { ($0.key, $0) }, uniquingKeysWith: { first, _ in first })
         func parent(_ window: ScriptWindowInfo) -> ScriptWindowInfo? { window.parentKey.flatMap { byKey[$0] } }
 
-        // A mapper, and a window drawn for its own package, keep what holds them, but for the starter UI standing aside
+        // A mapper stays, and it and a window drawn for its own package keep what holds them, but for the starter UI
+        // standing aside
         var holders: Set<WindowKey> = []
         for window in windows {
             let anchor =
