@@ -11,7 +11,8 @@ struct ScriptSpeechTests {
     private func connectedGames(_ names: [String] = ["Fake"]) throws -> (AppEngine, [GameSession]) {
         let passwords = PasswordStore(items: MemorySecrets())
         let control = FakeEngineControl(host: nil, profiles: names.map { Profile(name: $0, host: "fake.example") })
-        let engine = AppEngine(passwords: passwords, control: control)
+        let engine = AppEngine(
+            passwords: passwords, control: control, settings: AppSettings(store: MemorySettingsStore()))
         control.host = engine
         let games = try names.map { name in
             let game = try #require(try engine.connect(name))

@@ -47,7 +47,9 @@ struct ReportProblemTests {
     @MainActor
     private func engineWithAGame(proxy: Proxy?) throws -> AppEngine {
         let control = FakeEngineControl(host: nil, profiles: [Profile(name: "Zq9Realm", host: "zq9.example")])
-        let engine = AppEngine(passwords: PasswordStore(items: MemorySecrets()), control: control)
+        let engine = AppEngine(
+            passwords: PasswordStore(items: MemorySecrets()), control: control,
+            settings: AppSettings(store: MemorySettingsStore()))
         control.host = engine
         let game = try #require(try engine.connect("Zq9Realm"))
         let fake = try #require(game.engine as? FakeEngine)
