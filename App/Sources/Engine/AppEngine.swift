@@ -33,9 +33,17 @@ final class AppEngine: IEngineHost {
         /// Kept here, as an engine holds its frontend weakly
         private var selfTestFrontend: SelfTestFrontend?
 
-        /// Whether the profile is the self-test's: the engine's names ignore case
-        static func isSelfTest(_ name: String) -> Bool {
-            name.caseInsensitiveCompare(SelfTest.profile) == .orderedSame
+        /// Set while the self-test's screen shows: its profile opening at any other time (the engine's restore after
+        /// a kill, Open offline, a Connect whose open came after the screen went) is closed at once, as nothing would
+        /// show it
+        var selfTestShown = false
+
+        /// Whether the profile is the self-test's, as SelfTest.connect tells it: spelt as it spells it, with no login
+        /// and no reconnecting; any other is the player's own, a game like the others
+        func isSelfTest(_ name: String) -> Bool {
+            guard name == SelfTest.profile else { return false }
+            guard let stored = profiles.first(where: { $0.name == name }) else { return true }
+            return stored.login.isEmpty && !stored.autoReconnect
         }
     #endif
 
@@ -163,6 +171,10 @@ final class AppEngine: IEngineHost {
     /// settings or map; one open already only comes to the front, connected or not. Returns its game.
     @discardableResult
     func openOffline(_ name: String) throws -> GameSession? {
+        #if DEBUG
+            // Its screen is the self-test's, from the list
+            if isSelfTest(name) { return nil }
+        #endif
         if game(name) == nil {
             try control.openProfile(name, passwords: storedPasswords(name), connect: false, alongside: true)
         }
@@ -227,10 +239,14 @@ final class AppEngine: IEngineHost {
     {
         #if DEBUG
             // The self-test's profile shows on its own screen, not as a game
-            if Self.isSelfTest(name) {
+            if isSelfTest(name) {
                 let frontend = SelfTestFrontend(selfTest: selfTest, notifications: notifications)
                 selfTestSession = session
                 selfTestFrontend = frontend
+                if !selfTestShown {
+                    // After this call returns: the engine is still opening it
+                    Task { try? self.control.closeProfile(name) }
+                }
                 return frontend
             }
         #endif
@@ -255,7 +271,7 @@ final class AppEngine: IEngineHost {
         games.removeAll { $0.name == name }
         #if DEBUG
             // Never among the open games: it opened on its own screen
-            if Self.isSelfTest(name) {
+            if isSelfTest(name) {
                 selfTestSession = nil
                 selfTestFrontend = nil
                 return
@@ -370,5 +386,8 @@ private class QuietFrontend: IFrontend {
         override func status(_ key: String, value: String) {
             selfTest.status(key, value: value)
         }
+
+        // A tell from the self-test's game is the self-test's, not the player's: none is posted
+        override func notify(title: String, text: String, expireMs: Int) {}
     }
 #endif

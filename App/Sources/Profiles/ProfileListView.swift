@@ -172,6 +172,7 @@ struct ProfileListView: View {
             .sheet(isPresented: $showingSelfTest, onDismiss: closeSelfTest) {
                 NavigationStack {
                     SelfTestView(selfTest: engine.selfTest, control: engine.control) { engine.selfTestSession }
+                        .onAppear { engine.selfTestShown = true }
                         .toolbar {
                             ToolbarItem(placement: .cancellationAction) {
                                 Button {
@@ -371,7 +372,10 @@ struct ProfileListView: View {
 
     #if DEBUG
         private func closeSelfTest() {
-            if engine.selfTestSession != nil { try? engine.close(SelfTest.profile) }
+            engine.selfTestShown = false
+            // By name, whether or not its open has come yet: one that comes later is closed as it opens. Not being
+            // open is the one refusal there is to pass over
+            try? engine.close(SelfTest.profile)
             // Its Connect made it the engine's front; the game shown is again
             if let front { engine.control.setFront(front) }
             engine.refresh()
@@ -381,7 +385,7 @@ struct ProfileListView: View {
     private func connect(_ name: String) {
         #if DEBUG
             // Its profile shows on the self-test's screen, not as a game
-            if AppEngine.isSelfTest(name) {
+            if engine.isSelfTest(name) {
                 showingSelfTest = true
                 return
             }
