@@ -68,5 +68,9 @@ import Testing
         #expect(
             RecipeCard.then(item(.button(clicked))) == [.send("crouch")],
             "a button that is only clicked sends no release")
+        let silentRelease = ScriptItemDetails.Button(commandDown: "crouch", pushDown: true)
+        #expect(RecipeCard.then(item(.button(silentRelease))) == [.send("crouch")])
+        let releaseOnly = ScriptItemDetails.Button(commandUp: "stand", pushDown: true)
+        #expect(RecipeCard.then(item(.button(releaseOnly))) == [.sendUp("stand")])
     }
 }
