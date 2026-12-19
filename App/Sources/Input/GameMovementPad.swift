@@ -31,6 +31,12 @@ final class PadConditions {
     }
 }
 
+/// Whether the pad of `design` is the Thumb pad folded into its walking figure, so not drawn
+@MainActor
+func thumbPadFolded(design: String) -> Bool {
+    PadConditions.shared.thumbFolded && design == MovementPadDesign.thumb.rawValue
+}
+
 /// The movement pad's settings, kept in `UserDefaults` under Android's names for them, which are stored names
 enum PadSettings {
     static let shown = "movementPad"
@@ -70,7 +76,7 @@ struct GameMovementPad<Move: View>: View {
     @State private var watcher = UUID()
 
     var body: some View {
-        if !(PadConditions.shared.thumbFolded && design == MovementPadDesign.thumb.rawValue) { pad }
+        if !thumbPadFolded(design: design) { pad }
     }
 
     private var pad: some View {
@@ -120,7 +126,7 @@ struct UnfoldPadButton: View {
     @AppStorage(PadSettings.design) private var design = MovementPadDesign.swipe.rawValue
 
     var body: some View {
-        if PadConditions.shared.thumbFolded && design == MovementPadDesign.thumb.rawValue {
+        if thumbPadFolded(design: design) {
             Button {
                 PadConditions.shared.thumbFolded = false
             } label: {
@@ -154,7 +160,8 @@ func movementPadShown(game: GameSession, enabled: Bool, width: CGFloat, compactH
 /// which it says where the pad is.
 /// Where the console, with the `spare` height the pad under the input line takes from it, is too small to hold it
 /// whole, it is not drawn, and `fits` says so, for the pad under the input line to take its place; `placed` is where
-/// it is drawn, in the console's space from its left, for the jump to the newest line to keep clear of.
+/// it is drawn, in the console's space from its left, for the jump to the newest line to keep clear of: nil while it is
+/// not, the folded Thumb pad among them.
 struct MovementPadOverText: View {
     let game: GameSession
     let spare: CGFloat
@@ -203,7 +210,7 @@ struct MovementPadOverText: View {
             // As if the pad under the line were not there, or the console it shrinks would keep it there for good
             let fitting = PadPlace.fits(area: Size(width: area.width, height: area.height + Int(spare)), pad: pad)
             let wanted =
-                overText
+                overText && !thumbPadFolded(design: design)
                 && movementPadShown(
                     game: game, enabled: padOn, width: geometry.size.width, compactHeight: verticalSizeClass == .compact
                 )

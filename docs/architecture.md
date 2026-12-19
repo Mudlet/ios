@@ -1031,28 +1031,29 @@ only as long as the app runs, and every game is the fake one.
   rewrites before it is said is said as it now reads, if at all. A prompt with no line's end is said once it ends, as
   on Android.
 - The bottom of the game screen is `GameInputArea` (`App/Sources/Input`): the replay bar while a replay plays, the input
-  line, the row of the Sound button and the pinned commands, and the movement pad. The input line's buttons go beside
-  its field while they leave it half the line, else on a row of their own under it (MudletCore's `InputLineRow`), as on
-  a phone held upright. The input line (`InputLine`) steps through the engine's history with its buttons and a hardware
-  keyboard's arrows (`HistoryPosition`), completes with Tab or its button (`complete(_:fromHistory: false)`), a Tab with
-  nothing to complete moving the focus on as Full Keyboard Access needs; with Shift, Control, Option or Command held
-  these keys are left to what they make, such as a selection, the number pad's flag UIKit puts on every arrow not
-  counting; ⌘↓ is Jump to newest while there is newer text. It shows the rest of the best suggestion greyed after the
-  cursor, drawn over the field rather than put in its text, so the keyboard and VoiceOver read only what was typed; the
-  right arrow, a tap on it or VoiceOver's action accepts it. The History button or Control-R opens `HistorySheet`: the
-  pinned commands and the history's, searched as typed; a row puts its command on the line, its button sends it, and its
-  swipes, context menu and VoiceOver actions pin, unpin or forget it. `CommandSuggestions` keeps one `SuggestionSession`
-  and `PinnedCommands` per profile, in `Application Support/suggest`, saved as the app goes to the background. The
-  movement pad (`MovementPad`: Swipe, Thumb, Classic, or Room exits, whose keys are the ways out of the player's room,
-  `GameSession.roomExits`, every key while the map does not know the room, knows only ways the pad lacks or the player
-  shows them all, and "no way out" for a room with none) is over the console's text by default (`MovementPadOverText`),
-  where the player drags it or puts it with its move button's list or VoiceOver actions, kept as a share of the room the
-  console leaves it (`PadPlace`), see-through at rest unless Increase Contrast or Reduce Transparency is on, with the
-  jump to the newest line kept clear of it (`JumpSpot`); or under the quick bar with "Movement pad over the text" off,
-  or while the console is too small to hold it whole. It hides while a hardware keyboard is attached, the on-screen
-  keyboard is up, the game hides input or the window is too low (`PadConditions`). The Thumb pad folds into a walking
-  figure under the input line until it is tapped, while the app runs. Each game's "Diagonal directions" is in the pad's
-  design list; Game options has the pad's two switches, as the settings will.
+  line, the row of the folded Thumb pad's walking figure, the Sound button and the pinned commands, and the movement
+  pad. The input line's buttons go beside its field while they leave it half the line, else on a row of their own under
+  it (MudletCore's `InputLineRow`), as on a phone held upright. The input line (`InputLine`) steps through the engine's
+  history with its buttons and a hardware keyboard's arrows (`HistoryPosition`), completes with Tab or its button
+  (`complete(_:fromHistory: false)`), a Tab with nothing to complete moving the focus on as Full Keyboard Access needs;
+  with Shift, Control, Option or Command held these keys are left to what they make, such as a selection, the number
+  pad's flag UIKit puts on every arrow not counting; ⌘↓ is Jump to newest while there is newer text. It shows the rest
+  of the best suggestion greyed after the cursor, drawn over the field rather than put in its text, so the keyboard and
+  VoiceOver read only what was typed; the right arrow, a tap on it or VoiceOver's action accepts it. The History button
+  or Control-R opens `HistorySheet`: the pinned commands and the history's, searched as typed; a row puts its command on
+  the line, its button sends it, and its swipes, context menu and VoiceOver actions pin, unpin or forget it.
+  `CommandSuggestions` keeps one `SuggestionSession` and `PinnedCommands` per profile, in `Application Support/suggest`,
+  saved as the app goes to the background. The movement pad (`MovementPad`: Swipe, Thumb, Classic, or Room exits, whose
+  keys are the ways out of the player's room, `GameSession.roomExits`, every key while the map does not know the room,
+  knows only ways the pad lacks or the player shows them all, and "no way out" for a room with none) is over the
+  console's text by default (`MovementPadOverText`), where the player drags it or puts it with its move button's list or
+  VoiceOver actions, kept as a share of the room the console leaves it (`PadPlace`), see-through at rest unless Increase
+  Contrast or Reduce Transparency is on, with the jump to the newest line kept clear of it (`JumpSpot`); or under the
+  quick bar with "Movement pad over the text" off, or while the console is too small to hold it whole. It hides while a
+  hardware keyboard is attached, the on-screen keyboard is up, the game hides input or the window is too low
+  (`PadConditions`). The Thumb pad folds into a walking figure under the input line until it is tapped, while the app
+  runs. Each game's "Diagonal directions" is in the pad's design list; Game options has the pad's two switches, as the
+  settings will.
 - The game screen's menu opens the search bar (⌘F, `ConsoleSearchBar`), which finds lines of the main console as
   desktop's search box does (`ConsoleSearch`; ⌘G and ⇧⌘G step, Esc closes it), scrolls to each and says what it found to
   VoiceOver, and "Game options" (`GameExtrasSheet`): the lag as desktop's latency box shows it, the emergency stop,
