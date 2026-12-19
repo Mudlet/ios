@@ -56,6 +56,10 @@ public final class FakeEngineControl: IEngineControl {
 
     public func save() {
         saves += 1
+        // MudletEngine saves through a running profile, and says nothing with none
+        if !open.isEmpty {
+            host?.engineStatus("save", value: "saved")
+        }
     }
 
     public func profiles() -> [Profile] { profileList }

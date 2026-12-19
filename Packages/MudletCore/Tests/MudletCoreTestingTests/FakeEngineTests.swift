@@ -370,4 +370,15 @@ import Testing
         control.setAppState(active: false, minimized: false)
         #expect(control.saves == 1)
     }
+
+    // As MudletEngine: a save with a game open ends with the status `save`, which AwayFromScreen waits for; with none
+    // open, nothing is saved or said
+    @Test func aSaveEndsWithItsStatus() throws {
+        control.save()
+        #expect(host.events.isEmpty)
+        try control.openProfile("Alpha", passwords: ProfilePasswords(), connect: false, alongside: false)
+        let before = host.events.count
+        control.save()
+        #expect(host.events.dropFirst(before) == [.engineStatus(key: "save", value: "saved")])
+    }
 }
