@@ -43,18 +43,22 @@ struct LicenceView: View {
             licence
                 .contentMargins(
                     .horizontal,
-                    sizeClass == .regular ? Self.margin(width: geometry.size.width, readable: readableWidth) : 0,
+                    sizeClass == .regular ? Self.margin(width: geometry.size.width, readable: readableWidth) : nil,
                     for: .scrollContent)
         }
         .navigationTitle(Text(verbatim: component.name))
         .navigationBarTitleDisplayMode(.inline)
     }
 
-    /// The margin on each side that leaves a column `readable` wide in the middle of `width`, or none if it is
-    /// narrower.
-    static func margin(width: CGFloat, readable: CGFloat) -> CGFloat {
-        max(0, (width - readable) / 2)
+    /// The margin on each side that leaves a column `readable` wide in the middle of `width`; nil, the list's own, where
+    /// that would be narrower than the list's own, since any length replaces it.
+    static func margin(width: CGFloat, readable: CGFloat) -> CGFloat? {
+        let margin = (width - readable) / 2
+        return margin > listMargin ? margin : nil
     }
+
+    // An inset grouped list's side margin at regular width
+    private static let listMargin: CGFloat = 20
 
     private var licence: some View {
         List {

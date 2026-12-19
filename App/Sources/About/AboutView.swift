@@ -25,9 +25,7 @@ struct AboutView: View {
                 Link(destination: HelpLink.appSource) { Text(.aboutSourceApp) }
                 Link(destination: HelpLink.mudletSource) { Text(.aboutSourceMudlet) }
                 Text(.aboutQtNotice)
-                if let qt = licences.components.first(where: { $0.id == "qt" }), let source = URL(string: qt.source) {
-                    Link(destination: source) { Text(.aboutQtSource(qt.version)) }
-                }
+                Link(destination: HelpLink.qtSource) { Text(.aboutQtSource(HelpLink.qtVersion)) }
             } header: {
                 Text(.aboutFreeSoftwareHeading)
             }
@@ -122,6 +120,11 @@ struct HelpLink: Identifiable {
 
     static let appSource = page("https://github.com/Mudlet/ios")
     static let mudletSource = page("https://github.com/Mudlet/Mudlet")
+
+    // The LGPL notice's, here rather than from the licence list, so that no list it fails to read takes it away; the
+    // list's Qt entry is held to them by AboutTests
+    static let qtVersion = "6.12.0"
+    static let qtSource = page("https://download.qt.io/archive/qt/6.12/6.12.0/single/")
 }
 
 extension LicenceGroup {

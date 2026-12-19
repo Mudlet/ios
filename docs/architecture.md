@@ -994,5 +994,7 @@ list as the engine lands.
 
 Every row that opens a web page is a `Link`, so VoiceOver says it leaves the app. At regular width a licence's text
 keeps to UIKit's readable width (672 points at the default text size, scaled with Dynamic Type), centred by
-`.contentMargins`. `AboutView` pushes `LicenceView` onto whatever navigation stack presents it, and does not make one
-of its own.
+`.contentMargins` where that leaves more than the list's own margin, which any length would replace. Qt's LGPL notice
+and the link to Qt's source are constants of `HelpLink`, so no list the app fails to read takes them away; `AboutTests`
+holds the list's Qt entry to them. `AboutView` pushes `LicenceView` onto whatever navigation stack presents it, and
+does not make one of its own.
