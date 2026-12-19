@@ -1,0 +1,53 @@
+import Testing
+
+@testable import MudletCore
+
+// A drag on the game title between games: the decisions in Android's GameSwipe, without its animations
+@Suite struct GameSwipeTests {
+    @Test func aDragFollowsTheFingerAsAShareOfTheWidth() {
+        var swipe = GameSwipe()
+        swipe.startDrag()
+        swipe.drag(-0.25, canLeft: true, canRight: true)
+        swipe.drag(-0.1, canLeft: true, canRight: true)
+        #expect(abs(swipe.offset + 0.35) < 1e-9)
+        swipe.drag(-2, canLeft: true, canRight: true)
+        #expect(swipe.offset == -1, "never past the whole width")
+    }
+
+    @Test func towardASideWithNoGameItGivesOnlyALittle() {
+        var swipe = GameSwipe()
+        swipe.startDrag()
+        swipe.drag(0.5, canLeft: true, canRight: false)
+        #expect(swipe.offset > 0 && swipe.offset < GameSwipe.band)
+        swipe.drag(100, canLeft: true, canRight: false)
+        #expect(swipe.offset < GameSwipe.band, "the band's give is bounded")
+        #expect(swipe.offset > 0.14)
+    }
+
+    @Test func aReleasePastTheCommitSwitchesAndShortOfItSpringsBack() {
+        var swipe = GameSwipe()
+        swipe.startDrag()
+        swipe.drag(-0.39, canLeft: true, canRight: true)
+        #expect(swipe.direction(fling: 0) == 0)
+        swipe.drag(-0.02, canLeft: true, canRight: true)
+        #expect(swipe.direction(fling: 0) == -1)
+        swipe.drag(0.9, canLeft: true, canRight: true)
+        #expect(swipe.direction(fling: 0) == 1)
+    }
+
+    @Test func aFlingSwitchesHoweverShortOnlyTheWayTheGameWasDragged() {
+        var swipe = GameSwipe()
+        swipe.startDrag()
+        swipe.drag(0.05, canLeft: true, canRight: true)
+        #expect(swipe.direction(fling: 1) == 1)
+        #expect(swipe.direction(fling: -1) == 0, "a fling back against the drag springs back")
+    }
+
+    @Test func aDragTakesOverFromWhereASlideHadGot() {
+        var swipe = GameSwipe()
+        swipe.slid(to: 0.3)
+        swipe.startDrag()
+        swipe.drag(0.2, canLeft: true, canRight: true)
+        #expect(abs(swipe.offset - 0.5) < 1e-9)
+    }
+}
