@@ -22,6 +22,7 @@ import Testing
         #expect(TriggerFromLine("नमस्ते goblin").words == ["नमस्ते", "goblin"], "vowel signs are marks within a word")
         #expect(TriggerFromLine("cafe\u{301} au lait").words == ["cafe\u{301}", "au", "lait"], "as is an accent decomposed")
         #expect(TriggerFromLine("I \u{2764}\u{FE0F} you").words == ["I", "you"], "a mark alone is no word")
+        #expect(TriggerFromLine("من می\u{200C}خواهم بروم").words == ["من", "می\u{200C}خواهم", "بروم"], "a joiner within one")
         #expect(TriggerFromLine(hit, roles: [.fixed]) == nil, "a role for each word")
     }
 
