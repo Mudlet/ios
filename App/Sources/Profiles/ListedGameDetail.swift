@@ -59,6 +59,7 @@ struct ListedGameDetail: View {
                     } label: {
                         Text(.close)
                     }
+                    .keyboardShortcut(.cancelAction)
                 }
             }
         }

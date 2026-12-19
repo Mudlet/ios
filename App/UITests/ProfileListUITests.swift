@@ -39,4 +39,27 @@ final class ProfileListUITests: UITestCase {
         XCTAssertTrue(app.navigationBars.firstMatch.waitForExistence(timeout: 30))
         XCTAssertFalse(game.waitForExistence(timeout: 2))
     }
+
+    // The way a trackpad or mouse reaches it, by a right click, which a long press stands in for here
+    @MainActor
+    func testAGameIsHiddenAndShownFromItsContextMenu() throws {
+        let app = launch()
+        let game = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Abandoned Realms'")).firstMatch
+        XCTAssertTrue(game.waitForExistence(timeout: 10))
+        game.press(forDuration: 1.5)
+        let hide = app.buttons["Hide"]
+        XCTAssertTrue(hide.waitForExistence(timeout: 5))
+        hide.tap()
+        XCTAssertFalse(game.waitForExistence(timeout: 2))
+
+        let showHidden = app.buttons["Show 1 hidden game"]
+        scrollTo(showHidden, in: app)
+        showHidden.tap()
+        scrollTo(game, in: app)
+        game.press(forDuration: 1.5)
+        let show = app.buttons["Show"]
+        XCTAssertTrue(show.waitForExistence(timeout: 5))
+        show.tap()
+        XCTAssertFalse(showHidden.waitForExistence(timeout: 2))
+    }
 }

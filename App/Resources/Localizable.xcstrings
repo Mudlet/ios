@@ -62,7 +62,7 @@
       }
     },
     "listedGameHide" : {
-      "comment" : "The swipe action, and VoiceOver's action, on one of Mudlet's known games in the More games list that takes it out of the list",
+      "comment" : "The swipe action, the context menu's item (a long press, or a right click with a trackpad or mouse) and VoiceOver's action on one of Mudlet's known games in the More games list that takes it out of the list",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
@@ -86,7 +86,7 @@
       }
     },
     "listedGameShow" : {
-      "comment" : "The swipe action on a hidden game, listed below Show … hidden games, that puts it back into the More games list",
+      "comment" : "The swipe action and the context menu's item (a long press, or a right click with a trackpad or mouse) on a hidden game, listed below Show … hidden games, that puts it back into the More games list",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {

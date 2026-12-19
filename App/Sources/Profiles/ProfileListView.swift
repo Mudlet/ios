@@ -24,15 +24,11 @@ struct ProfileListView: View {
                     ForEach(offered.filter { !hidden.names.contains($0.name) }) { game in
                         ListedGameRow(game: game) { details = game }
                             .swipeActions {
-                                Button {
-                                    hidden.hide(game.name)
-                                } label: {
-                                    Label {
-                                        Text(.listedGameHide)
-                                    } icon: {
-                                        Image(systemName: "eye.slash")
-                                    }
-                                }
+                                hideButton(game)
+                            }
+                            // A trackpad's or mouse's right click, where a swipe is a finger's
+                            .contextMenu {
+                                hideButton(game)
                             }
                     }
                     hiddenGames
@@ -69,12 +65,27 @@ struct ProfileListView: View {
                         .swipeActions {
                             showButton(game)
                         }
+                        .contextMenu {
+                            showButton(game)
+                        }
                         .accessibilityAction {
                             hidden.show([game.name])
                         } label: {
                             Text(.listedGameShowLabel(game.name))
                         }
                 }
+            }
+        }
+    }
+
+    private func hideButton(_ game: ListedGame) -> some View {
+        Button {
+            hidden.hide(game.name)
+        } label: {
+            Label {
+                Text(.listedGameHide)
+            } icon: {
+                Image(systemName: "eye.slash")
             }
         }
     }
@@ -122,6 +133,9 @@ struct ListedGameRow: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+        // A plain button draws no pointer hover of its own
+        .contentShape(.hoverEffect, RoundedRectangle(cornerRadius: 8))
+        .hoverEffect(.highlight)
     }
 }
 
