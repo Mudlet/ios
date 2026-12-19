@@ -228,7 +228,8 @@ struct ProfileEditor: View {
                             Button {
                                 // openGames may not list it yet, or any more: with no entry, ask, rather than end a
                                 // connection unasked
-                                if engine.openGames.game(open.name)?.closeAsksFirst ?? true {
+                                let entry = engine.openGames.game(open.name)
+                                if entry.map(engine.connectionState(of:))?.live ?? true {
                                     closing = open.name
                                 } else {
                                     close(open.name)

@@ -871,7 +871,8 @@ game in the same column, or the list once none is open.
 
 `App/Sources/Games` shows them, as Android's `GameSheet` and `GameTitle` do.
 
-- `GameSwitcherTitle`, the game screen's title, is the front game's name and state, with a chip counting the games and a
+- `GameSwitcherTitle`, the game screen's title, is the front game's name and state, the state in a few words
+  ("Reconnecting…", `ConnectionState.short`) and red while the banner shows, with a chip counting the games and a
   mark while another waits, and a red stop sign while the emergency stop holds the game's scripts. VoiceOver reads
   "Aardwolf, Connected, game 2 of 3, scripts stopped, 5 new lines in other games" as a heading, and offers Reconnect,
   Disconnect while there is a connection to end, and the next and previous games as actions, with no wrap-around, as
@@ -879,19 +880,18 @@ game in the same column, or the list once none is open.
   tap shows the switcher. A sideways drag is `GameSwipe`'s: the name follows the finger, the next game's name comes in
   from the right, or from the left right to left (`GameSides`), and a switch ticks. A key's switch slides the new game's
   name in from the side a swipe would have, unless Reduce Motion is on.
-- `GameSwitcherSheet`, from the title or Games… in the game screen's menu and the app's Game menu, lists the open
-  games, each with its state in words (MudletCore's `ConnectionState` from its `connection` status, a status it does
-  not know as the engine sent it), its unread lines ("99+" past 99) and a bell for `attention`, which VoiceOver hears
-  in the row's label rather than from the badges; a row brings its game to the front, its close button closes it,
-  asking first while it is connected, and "Open another game" shows the profile list, or says why not at the cap.
+- `GameSwitcherSheet`, from the title or Games… in the game screen's menu and the app's Game menu, lists the open games,
+  each with its state in words as its banner has it (`AppEngine.connectionState(of:)`: its session's `connectionState`,
+  through Mudlet's reconnecting and retrying, and from its `connection` status alone while it has no session; a status
+  it does not know as the engine sent it), its unread lines ("99+" past 99) and a bell for `attention`, which VoiceOver
+  hears in the row's label rather than from the badges; a row brings its game to the front, its close button closes it,
+  asking first while that would end a connection, one on its way, or Mudlet's reconnecting and retrying
+  (`ConnectionState.live`), and "Open another game" shows the profile list, or says why not at the cap.
   RootView presents it with `.gameSwitcher` on the game's column, not on the game screen, which a close of the game in
   front replaces with the next: a popover pointing at the title at regular width and a sheet at compact width
-  (`presentationCompactAdaptation(.sheet)`), saying over itself why the engine refused a close. From the status
-  alone, a game that Mudlet reconnects on its own reads as disconnected between attempts and closes without the
-  question; Android's sheet reads the session's dropped and retrying flags as well, which `OpenGame` does not carry
-  yet.
+  (`presentationCompactAdaptation(.sheet)`), saying over itself why the engine refused a close.
 - A row closes its game from its close button or its context menu (a right click or a long press), both through the
-  same question while it is connected. Once it closes, VoiceOver hears "Achaea closed" and its focus moves to the next
+  same question when it asks. Once it closes, VoiceOver hears "Achaea closed" and its focus moves to the next
   row, else the one before, else "Open another game" (`GameSwitcherSheet.focusAfterClosing`). The badges and the chip
   are bold numbers in white on the accent in light mode and black on it in dark mode, where the accent is light gold;
   the chip's mark that another game waits is an asterisk in a red disc, a shape as well as a colour.
@@ -1057,9 +1057,9 @@ shows, as the engine is the app's.
   password is never shown: a new one replaces it, Forget password removes it, and deleting the profile forgets it and
   its proxy's. While Secure connection (TLS) is off, a line under the password says it goes to the game unencrypted, as
   on Android. Delete is off while the game is open, as the engine would refuse it; Close game above it closes the game,
-  asking first while it is connected or connecting (`OpenGame.closeAsksFirst`, as the switcher asks), then VoiceOver
-  goes to Delete. A Keychain that will not save, remove or read a password is said in an alert, and a game whose
-  password cannot be read does not connect without it.
+  asking first while closing it would end a connection or Mudlet's retries (`AppEngine.connectionState(of:)`, as the
+  switcher asks), or while the switcher does not list it, then VoiceOver goes to Delete. A Keychain that will not save,
+  remove or read a password is said in an alert, and a game whose password cannot be read does not connect without it.
 - The editor's Proxy section is Mudlet's setting, which the engine reads and changes only while the game is open and
   loaded (`AppEngine.proxy(for:)` and `setProxy(_:for:password:)`, through the game's `IEngine`), as desktop's profile
   preferences do; while it is not, the section says so instead of its fields. The proxy's password, kept in
