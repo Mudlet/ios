@@ -1247,10 +1247,8 @@ the versions filled in until Report a problem has a screen. The game screen is t
 keeping the app's state (`-appRun ended`). The device's start is the kernel's boot time (`LaunchNotices.bootedAt`),
 not one made from the uptime, which stops while the device sleeps.
 
-(`-resetForUITests YES`) shows neither, as XCTest ends each run the way a crash does.
-
 Feature callouts (`App/Sources/Notices/FeatureCallouts.swift`) point out a control once the player could use it, under
 desktop Mudlet's rules (`CalloutRules`), kept in `UserDefaults` (`StoredCallouts`): a popover at the control, with
 Got it, that VoiceOver moves to as it appears. A screen marks the control with `.featureCallout(_:wanted:)`;
-callouts wait while `calloutsHeld` is set in the environment, as the tour sets it. Their UI tests show them over a
+callouts wait while `calloutsHeld` is set in the environment, as it is while a launch notice shows. Their UI tests show them over a
 stand-in for the game screen (`NoticesGallery`, `-noticesGallery YES`, in debug builds).

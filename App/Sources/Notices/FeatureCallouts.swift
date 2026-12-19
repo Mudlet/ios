@@ -3,7 +3,7 @@ import SwiftUI
 
 /// A part of the UI a callout points out. The raw value names what is stored of it, so it is never renamed.
 enum Feature: String, CaseIterable {
-    /// Swiping the game's name, or Ctrl+Tab, to switch games, once two are open
+    /// Tapping the game's name, or Ctrl+Tab, to switch games, once two are open
     case gameSwitching
 
     var title: LocalizedStringResource {
@@ -53,7 +53,8 @@ final class FeatureCallouts {
     /// Whether nothing else shows, so that feature's callout may
     func free(for feature: Feature) -> Bool { showing == nil || showing == feature }
 
-    /// feature's callout appears, if the rules let it: an appearance is spent only once it is on the screen
+    /// feature's callout appears, if the rules let it: an appearance is spent once its control has settled, not while
+    /// it waits
     func appear(_ feature: Feature) -> Bool {
         guard rules.appear(feature.rawValue) else { return false }
         showing = feature
@@ -67,7 +68,7 @@ final class FeatureCallouts {
 }
 
 extension EnvironmentValues {
-    /// Whether callouts wait: while the game screen's tour, or something more urgent over the screen, shows
+    /// Whether callouts wait: while something more urgent shows over the screen, as a launch notice
     @Entry var calloutsHeld = false
 }
 

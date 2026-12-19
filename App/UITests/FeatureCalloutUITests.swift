@@ -17,7 +17,21 @@ final class FeatureCalloutUITests: XCTestCase {
         XCTAssertTrue(title.waitForNonExistence(timeout: 10))
 
         app.terminate()
-        // XCTest ended the last run the way a crash does: as ended cleanly, so that no notice covers the screen
+        // XCTest ends a run the way a crash does: relaunched as after a clean ending (-appRun ended), so that no launch
+        // notice covers the screen
+        let again = launch(["-appRun", "ended"])
+        XCTAssertTrue(again.staticTexts["Achaea"].waitForExistence(timeout: 30))
+        XCTAssertFalse(again.staticTexts["Switch between your games"].waitForExistence(timeout: 5))
+    }
+
+    @MainActor
+    func testReturnIsGotIt() throws {
+        let app = launch(["-resetForUITests", "YES"])
+        let title = app.staticTexts["Switch between your games"]
+        XCTAssertTrue(title.waitForExistence(timeout: 30))
+        app.typeKey(.return, modifierFlags: [])
+        XCTAssertTrue(title.waitForNonExistence(timeout: 10))
+        app.terminate()
         let again = launch(["-appRun", "ended"])
         XCTAssertTrue(again.staticTexts["Achaea"].waitForExistence(timeout: 30))
         XCTAssertFalse(again.staticTexts["Switch between your games"].waitForExistence(timeout: 5))
