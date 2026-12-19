@@ -98,12 +98,16 @@ extension LabelInfo {
 /// What a screen reader is told of a label that is no gauge's (`GaugeAccessibility` reads those), as Android's
 /// docs/phase-f.md, "Touch and TalkBack", has it: a button by its accessible name, else its text, else its tool tip,
 /// else its window's name; a label with an accessible value as a progress bar, its text after its name where the name
-/// does not say it; a live or named one by its name and, live, its text; one whose text has images by its text without
-/// them, else its tool tip, else, where they are links, an image's `alt`, else the link's target; one with text by its
-/// text; and one with only a colour or an image not at all. Its links are actions but for a click-through label's,
+/// does not say it; a live or named one by its name and, live, its text; one with text by its text, images left out;
+/// one with links by its tool tip, else an image's `alt`, else the link's target, else its window's name; a picture, in
+/// its text or of its own, by its tool tip, as desktop reads a `QLabel` showing one, where Android reads nothing of a
+/// picture of its own; and one of only a colour, white space or a picture with no tool tip, not live and with no link,
+/// not at all. A raster image or movie is drawn in place of the text, which is then not read, nor its links followed,
+/// as with desktop's `QLabel`, where Android still reads them. Its links are actions but for a click-through label's,
 /// which the desktop's screen readers cannot reach either.
 public struct LabelReading: Sendable, Hashable {
-    /// Nothing is read: only a colour or an image
+    /// Nothing is read: no button, value or name, not live, no link to follow, and only a colour, white space, or a
+    /// picture with no tool tip
     public var hidden: Bool
     /// What it is read as
     public var name: String
@@ -131,7 +135,8 @@ public struct LabelReading: Sendable, Hashable {
     /// The label named window, showing label, its text read as rich, its tool tip's text as toolTip
     public static func of(window: String, label: LabelInfo?, rich: RichText?, toolTip: String) -> LabelReading {
         guard let label else { return .decoration }
-        // A raster image or movie frame is drawn in place of the text, as a QLabel given a pixmap or movie drops it
+        // A raster image or movie frame is drawn in place of the text, as a QLabel given a pixmap or movie drops it:
+        // its links go with it
         let rich = label.raster == nil ? rich : nil
         let plain = rich?.plain ?? ""
         let images = rich?.images ?? []
@@ -164,11 +169,10 @@ public struct LabelReading: Sendable, Hashable {
                 let alt = images.lazy.compactMap { some($0.alt) }.first
                 return LabelReading(name: some(toolTip) ?? alt ?? some(first.href) ?? window, links: links)
             }
-            // A picture in its text, or one of its own, as desktop reads a QLabel showing a pixmap or movie by its
-            // tool tip
+            // A picture, in its text or of its own, is read by its tool tip, as desktop reads a QLabel showing one
             let pictured = !images.isEmpty || !label.image.isEmpty || !label.movie.isEmpty
             if pictured, let tip = some(toolTip) { return LabelReading(name: tip) }
-            // Blank or not, so that its first text is a change VoiceOver hears
+            // Though blank, so that its first text is a change VoiceOver hears
             if live { return LabelReading(name: plain) }
             return .decoration
         }

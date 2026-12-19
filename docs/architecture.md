@@ -613,11 +613,13 @@ Simulator in CI is far slower than Linux. On a Linux x86_64 runner (Swift 6.1, a
 text reads at 0.21 ms a KB (Geyser's echo, repeated to 132 KB) and a gauge's 56 bytes in 9 µs; the tests' debug build
 takes 1.1 ms a KB. Android gives no figures for its own.
 
-`LabelReading.of` is what a screen reader is told of a label that is no gauge's, as Android's `ScriptLabel.kt` reads
-it: a button, a progress bar (`LabelInfo.AccessibleValue.percent`), a named or live label, text with images or links,
-or nothing for one of only a colour, white space, or a picture with no tool tip; a link always stays, to be followed.
-A picture of its own is read by its tool tip, as desktop reads a `QLabel` showing one, where Android reads nothing,
-and a raster image or movie, drawn in place of the text, leaves the text unread.
+`LabelReading.of` is what a screen reader is told of a label that is no gauge's, as Android's `ScriptLabel.kt` reads it:
+a button, a progress bar (`LabelInfo.AccessibleValue.percent`), a named or live label, text with images or links, or
+nothing for one with no button, value or name, not live, no link to follow, and only a colour, white space, or a picture
+with no tool tip; a link stays, to be followed, but for a click-through label's. A picture of its own is read by its
+tool tip, as desktop reads a `QLabel` showing one, where Android reads nothing, and a raster image or movie, drawn in
+place of the text, leaves its text unread and its links not followed, as desktop's `QLabel` does, where Android still
+reads them.
 `LiveRegion.announcement` is what a live label's new text announces.
 `LabelInfo.raster` is the image or movie frame shown in place of a label's text, `LabelInfo.fontPx` the size of its
 text, and `FontKind.of` the device's kind of font nearest to a family a script names.
