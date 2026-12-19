@@ -3,13 +3,14 @@ import SwiftUI
 
 /// The game screen's title (Android's `docs/multi-profile.md`, "The switcher"): the front game's name with its state
 /// under it as its banner has it, red while the banner shows, and how many games are open when more than one, with a
-/// mark while another has unread lines or asks for the player, and a red stop sign while desktop Mudlet's emergency stop holds the game's scripts. It shows the switcher
-/// (`showGames`). VoiceOver reads it as "Aardwolf, Connected, game 2 of 3, scripts stopped, 5 new lines in other games"
-/// and offers Reconnect, Disconnect while there is a connection to end, and the next and previous games as actions, as
-/// Android's `GameTitle` does; the games are the Game menu's Ctrl+Tab and Ctrl+Shift+Tab too (`GameCommands`), so the
-/// sheet is never the only way, and neither wraps around. A sideways drag on it is `GameSwipe`'s, as Android's
-/// `GameTitle`: the name slides with the finger, the name of the game beside it comes in, and a release far enough, or
-/// a fling, switches to that game with a tick; otherwise it springs back.
+/// mark while another has unread lines or asks for the player, and a red stop sign while desktop Mudlet's emergency
+/// stop holds the game's scripts. It shows the switcher (`showGames`). VoiceOver reads it as "Aardwolf, Connected, game
+/// 2 of 3, scripts stopped, 5 new lines in other games" and offers Reconnect, Disconnect while there is a connection to
+/// end, and the next and previous games as actions, as Android's `GameTitle` does; the games are the Game menu's
+/// Ctrl+Tab and Ctrl+Shift+Tab too (`GameCommands`), so the sheet is never the only way, and neither wraps around. A
+/// sideways drag on it is `GameSwipe`'s, as Android's `GameTitle`: the name slides with the finger, the name of the
+/// game beside it comes in, and a release far enough, or a fling, switches to that game with a tick; otherwise it
+/// springs back.
 struct GameSwitcherTitle: View {
     let games: OpenGames
     /// An open game's connection as its banner shows it (`AppEngine.connectionState(of:)`)

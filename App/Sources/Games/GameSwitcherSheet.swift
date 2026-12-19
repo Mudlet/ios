@@ -3,10 +3,10 @@ import SwiftUI
 
 /// The game switcher (Android's `docs/multi-profile.md`, "The switcher"): a row for each open game in the order opened,
 /// with its state as its banner has it (`stateOf`), its unread lines and whether it asks for the player, which brings
-/// it to the front (`bringToFront`) or closes it (`close`), after asking while that would end a connection or Mudlet's
-/// reconnecting; then "Open another game" (`openAnother`), which says why not once `OpenGames.most` are open. Choosing
-/// a game or another closes the sheet. RootView presents it with `gameSwitcher(isPresented:games:stateOf:...)` over
-/// the game screen, pointing at its title.
+/// it to the front (`bringToFront`) or closes it (`close`), after asking while that would end a connection, one on its
+/// way, or Mudlet's reconnecting and retrying (`ConnectionState.live`); then "Open another game" (`openAnother`), which
+/// says why not once `OpenGames.most` are open. Choosing a game or another closes the sheet. RootView presents it with
+/// `gameSwitcher(isPresented:games:stateOf:...)` over the game screen, pointing at its title.
 struct GameSwitcherSheet: View {
     let games: OpenGames
     /// An open game's connection as its banner shows it (`AppEngine.connectionState(of:)`)
