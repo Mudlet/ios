@@ -41,6 +41,15 @@
                     NavigationStack { GameView(game: $0.game, profile: $0.engine.profiles.first) }.environment(
                         $0.engine))
             },
+            "mapCorner": {
+                // A profile with a map, drawn small in the corner of the text, as by default
+                if let fake = $0.game.engine as? FakeEngine, fake.map == nil {
+                    fake.map = FakeMapSession(map: .demo)
+                }
+                return AnyView(
+                    NavigationStack { GameView(game: $0.game, profile: $0.engine.profiles.first) }.environment(
+                        $0.engine))
+            },
             "map": {
                 AnyView(NavigationStack { MapScreen(model: $0.game.mapModel, takesFocus: true) })
             },

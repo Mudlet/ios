@@ -4165,6 +4165,42 @@
         }
       }
     },
+    "mapCornerDismiss" : {
+      "comment" : "VoiceOver's name for the button that puts away the notice that the small map in the corner was hidden",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dismiss"
+          }
+        }
+      }
+    },
+    "mapCornerHidden" : {
+      "comment" : "Over the game's text after the player hid the small map in its corner; the argument is the name of the setting that shows it again, as Settings names it",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Small map hidden. Turn on “%@” in Settings to show it again."
+          }
+        }
+      }
+    },
+    "mapCornerUndo" : {
+      "comment" : "The button on the notice that the small map in the corner was hidden: shows it again",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Undo"
+          }
+        }
+      }
+    },
     "mapDescription" : {
       "comment" : "What VoiceOver reads the map in front of the game's text as",
       "extractionState" : "manual",

@@ -30,6 +30,7 @@ struct GameView: View {
     @State private var mapPlacement = MapPlacement()
     /// Whether the map fits beside the text, as the map's layers measure it (MapFitsBeside)
     @State private var mapFits = false
+    @State private var cornerHidden = false
     private var mapInFront: Bool { mapPlacement.place(fits: mapFits) == .inFront }
     @AccessibilityFocusState private var bannerFocused: Bool
     @Environment(\.accessibilityVoiceOverEnabled) private var voiceOver
@@ -58,7 +59,11 @@ struct GameView: View {
                 behindText: game.settings.value(AppSetting.mapBehindText),
                 inCorner: game.settings.value(AppSetting.mapInCorner),
                 besideText: game.settings.value(AppSetting.mapBesideText), scriptMapper: false,
-                placement: $mapPlacement, hideCorner: { engine.settings.set(AppSetting.mapInCorner, false) }
+                placement: $mapPlacement,
+                hideCorner: {
+                    engine.settings.set(AppSetting.mapInCorner, false)
+                    cornerHidden = true
+                }
             ) {
                 console
                     .overlay {
@@ -74,7 +79,12 @@ struct GameView: View {
                     // Android's is at the bottom: the pad over the text and the jump to the newest line are there
                     .overlay(alignment: .top) {
                         if mapPlacement.place(fits: mapFits) == .none {
-                            MapAutoDownloadNotice(auto: game.mapAutoDownload, model: game.mapModel)
+                            VStack(spacing: 0) {
+                                MapAutoDownloadNotice(auto: game.mapAutoDownload, model: game.mapModel)
+                                MapCornerHiddenNotice(shown: $cornerHidden) {
+                                    engine.settings.set(AppSetting.mapInCorner, true)
+                                }
+                            }
                         }
                     }
             }
