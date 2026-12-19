@@ -1,0 +1,203 @@
+import Foundation
+import MudletCore
+import MudletCoreTesting
+import Testing
+
+/// A map file loaded or saved through the app's caches, against the fake engine's map
+@MainActor
+@Suite struct MapFileRunTests {
+    let engine = FakeEngine(game: .demo)
+    let session = FakeMapSession()
+    let run: MapFileRun
+    let root = FileManager.default.temporaryDirectory.appendingPathComponent("map-file-run-\(UUID().uuidString)")
+    var folder: URL { MapFileStaging.folder(caches: root) }
+
+    init() {
+        engine.map = session
+        run = MapFileRun(engine: engine)
+        session.fileHeard = { [run] in run.onMapFile($0) }
+    }
+
+    /// A file the player picked, outside the app's folder
+    func picked(_ name: String, _ text: String) throws -> URL {
+        let file = root.appendingPathComponent("picked").appendingPathComponent(name)
+        try FileManager.default.createDirectory(at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try Data(text.utf8).write(to: file)
+        return file
+    }
+
+    func load(_ file: URL) {
+        #expect(run.beginLoad())
+        run.staged(MapFileRun.stage(file, folder: folder))
+    }
+
+    @Test func aPickedFileIsLoadedFromTheCachesAndThenDeleted() throws {
+        defer { try? FileManager.default.removeItem(at: root) }
+        load(try picked("Achaea.dat", "binary map"))
+        #expect(session.loadedFiles == [MapFileStaging.file(folder: folder, format: .dat).path])
+        #expect(run.ended?.job == .load)
+        #expect(run.ended?.outcome == .done)
+        #expect(!run.busy)
+        #expect(try FileManager.default.contentsOfDirectory(atPath: folder.path).isEmpty)
+    }
+
+    @Test func anEndThatComesAfterTheCallReturnsEndsItAsTheEngineSays() throws {
+        defer { try? FileManager.default.removeItem(at: root) }
+        // The live engine's frames reach the main thread after its call returns, as the bridge posts them there
+        var later: [MapFile] = []
+        session.fileHeard = { later.append($0) }
+        load(try picked("Achaea.dat", "binary map"))
+        #expect(run.busy)
+        #expect(run.ended == nil)
+        later.forEach { run.onMapFile($0) }
+        #expect(run.ended?.outcome == .done)
+        #expect(!run.busy)
+        later = []
+        run.save(.json, folder: folder)
+        #expect(run.saved == nil)
+        later.forEach { run.onMapFile($0) }
+        #expect(run.saved == MapFileStaging.file(folder: folder, format: .json))
+    }
+
+    @Test func anEndBeforeTheCallBeginsIsAnEarlierRunsAndIgnored() throws {
+        defer { try? FileManager.default.removeItem(at: root) }
+        let file = try picked("Achaea.dat", "binary map")
+        #expect(run.beginLoad())
+        // A given-up load's end, late, while this one's file is staged in
+        run.onMapFile(MapFile(operation: .load, state: .failed, error: "old"))
+        run.staged(MapFileRun.stage(file, folder: folder))
+        #expect(run.ended?.outcome == .done)
+    }
+
+    @Test func oneWhoseEndNeverComesIsGivenUpUnanswered() throws {
+        defer { try? FileManager.default.removeItem(at: root) }
+        session.fileHeard = { _ in }
+        load(try picked("Achaea.dat", "binary map"))
+        #expect(run.waiting)
+        run.giveUpWaiting()
+        #expect(run.ended?.outcome == .failed(.unanswered))
+        #expect(!run.busy)
+    }
+
+    @Test func aSecondAsksNothingWhileOneRuns() throws {
+        defer { try? FileManager.default.removeItem(at: root) }
+        #expect(run.beginLoad())
+        #expect(!run.beginLoad())
+        run.save(.dat, folder: folder)
+        #expect(session.savedFiles.isEmpty)
+        #expect(run.job == .load)
+    }
+
+    @Test func theEnginesFailureAndRefusalEndItWithTheirWords() throws {
+        defer { try? FileManager.default.removeItem(at: root) }
+        load(try picked("empty.dat", ""))
+        #expect(run.ended?.outcome == .failed(.engine("the file is empty")))
+        #expect(run.beginLoad())
+        run.staged(.success(folder.appendingPathComponent("gone.dat")))
+        #expect(run.ended?.outcome == .failed(.engine("no file at \(folder.appendingPathComponent("gone.dat").path)")))
+    }
+
+    @Test func aFileTooLargeOrUnreadableEndsItWithoutTheEngine() throws {
+        defer { try? FileManager.default.removeItem(at: root) }
+        #expect(run.beginLoad())
+        run.staged(.failure(.tooLarge(mebibytes: 256)))
+        #expect(run.ended?.outcome == .failed(.tooLarge(mebibytes: 256)))
+        #expect(session.loadedFiles.isEmpty)
+        #expect(MapFileRun.stage(root.appendingPathComponent("nowhere.dat"), folder: folder).isFailure)
+        let huge = try picked("huge.dat", String(repeating: "x", count: 1024 * 1024 + 1))
+        #expect(MapFileRun.stage(huge, folder: folder, max: 1024 * 1024) == .failure(.tooLarge(mebibytes: 1)))
+    }
+
+    @Test func aJSONMapsProgressShowsAndCanBeStopped() throws {
+        defer { try? FileManager.default.removeItem(at: root) }
+        var seen: [Double?] = []
+        var stopped = false
+        session.fileHeard = { [run] frame in
+            run.onMapFile(frame)
+            seen.append(run.fraction)
+            if run.cancelable, run.progress?.value == 1, !stopped {
+                stopped = true
+                run.cancel()
+                #expect(!run.cancelable)
+            }
+        }
+        load(try picked("map", "{\"areas\": []}"))
+        // Typed apart, as an array literal of optionals inside #expect takes Xcode's type checker too long
+        let third = 1.0 / 3
+        let expected: [Double?] = [0, third, third]
+        #expect(seen == expected)
+        #expect(run.ended?.outcome == .cancelled)
+        #expect(session.loadedFiles.isEmpty)
+        #expect(run.progress == nil)
+        #expect(!run.cancelAsked)
+    }
+
+    @Test func aSavedMapWaitsInTheCachesForWhereThePlayerChooses() throws {
+        defer { try? FileManager.default.removeItem(at: root) }
+        run.save(.json, folder: folder)
+        let saved = try #require(run.saved)
+        #expect(saved == MapFileStaging.file(folder: folder, format: .json))
+        #expect(FileManager.default.fileExists(atPath: saved.path))
+        #expect(run.busy)
+        #expect(run.ended == nil)
+        try FileManager.default.removeItem(at: saved)
+        run.moved()
+        #expect(run.ended?.job == .save(.json))
+        #expect(run.ended?.outcome == .done)
+        #expect(!run.busy)
+    }
+
+    @Test func aSaveWithNowhereChosenOrThatCannotGoThereIsDeleted() throws {
+        defer { try? FileManager.default.removeItem(at: root) }
+        run.save(.dat, folder: folder)
+        let first = try #require(run.saved)
+        run.moveCancelled()
+        #expect(run.ended?.outcome == .cancelled)
+        #expect(!FileManager.default.fileExists(atPath: first.path))
+
+        run.save(.dat, folder: folder)
+        let second = try #require(run.saved)
+        run.moveFailed("no space")
+        #expect(run.ended?.outcome == .failed(.io("no space")))
+        #expect(!FileManager.default.fileExists(atPath: second.path))
+    }
+
+    @Test func aRefusedSaveLeavesNothingToMove() throws {
+        defer { try? FileManager.default.removeItem(at: root) }
+        session.map = FakeMap()
+        run.save(.dat, folder: folder)
+        #expect(run.saved == nil)
+        #expect(run.ended?.outcome == .failed(.engine("the map has no rooms")))
+    }
+
+    @Test func anEndingStaysUntilDismissedOrTheNextBegins() throws {
+        defer { try? FileManager.default.removeItem(at: root) }
+        #expect(run.beginLoad())
+        run.staged(.failure(.io("unreadable")))
+        let first = try #require(run.ended)
+        #expect(run.beginLoad())
+        #expect(run.ended == nil)
+        run.staged(.failure(.io("unreadable")))
+        let second = try #require(run.ended)
+        #expect(second.seq != first.seq)
+        run.dismiss(first)
+        #expect(run.ended == second)
+        run.dismiss(second)
+        #expect(run.ended == nil)
+    }
+
+    @Test func onlyThisOperationsFramesCountAndOnlyAStoppableOneIsStopped() {
+        #expect(run.beginLoad())
+        // Nothing to stop until the engine says it can be
+        run.cancel()
+        #expect(!run.cancelAsked)
+        run.onMapFile(MapFile(operation: .save, state: .running, value: 1, maximum: 2, cancelable: true))
+        #expect(run.progress == nil)
+    }
+}
+
+extension Result {
+    fileprivate var isFailure: Bool {
+        if case .failure = self { true } else { false }
+    }
+}

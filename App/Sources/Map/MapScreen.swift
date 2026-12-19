@@ -1,12 +1,14 @@
 import MudletCore
 import SwiftUI
 
-/// The app's map in front of the console: a search for rooms with the zoom buttons beside it, the map (MapCanvas) with
-/// its map info over its top, and at its bottom why the engine refused a request, the area and level shown with the
-/// button that centres the map on the player while it does not follow them, and the room picked (RoomCard). It asks
-/// the engine for the map at its own size, at the screen's scale. With takesFocus the map takes the keyboard's focus
-/// as it shows (MapCanvas). Command-F goes to the search, Command-= and Command-- zoom, and Command-L centres the map on
-/// the player. At regular width the search's results and the room card keep to the leading side, as Maps' cards do.
+/// The app's map in front of the console: a search for rooms with the zoom buttons and the map files menu beside it,
+/// the map's download and map file under way or how they ended (MapTransfers), the map (MapCanvas) with its map info
+/// over its top and, while no map is drawn, the map the game offers in its middle (MapOffer), and at its bottom why the
+/// engine refused a request, the area and level shown with the button that centres the map on the player while it does
+/// not follow them, and the room picked (RoomCard). It asks the engine for the map at its own size, at the screen's
+/// scale. With takesFocus the map takes the keyboard's focus as it shows (MapCanvas). Command-F goes to the search,
+/// Command-= and Command-- zoom, and Command-L centres the map on the player. At regular width the search's results and
+/// the room card keep to the leading side, as Maps' cards do.
 struct MapScreen: View {
     let model: AppMapModel
     var takesFocus = false
@@ -19,12 +21,18 @@ struct MapScreen: View {
         let cardWidth: CGFloat? = sizeClass == .regular ? 420 : nil
         VStack(spacing: 0) {
             MapSearchBar(model: model, text: $searchText)
+            MapTransfers(model: model)
             ZStack(alignment: .topLeading) {
                 GeometryReader { geometry in
                     MapCanvas(model: model, takesFocus: takesFocus)
                         .onAppear { model.ask(size: geometry.size, scale: displayScale) }
                         .onChange(of: geometry.size) { _, size in model.ask(size: size, scale: displayScale) }
                         .onChange(of: displayScale) { _, scale in model.ask(size: geometry.size, scale: scale) }
+                        .overlay {
+                            if model.frame == nil, model.download.canDownload {
+                                MapOffer(model: model)
+                            }
+                        }
                         .overlay(alignment: .bottom) {
                             MapBottom(model: model, maxCardHeight: geometry.size.height / 2, cardWidth: cardWidth)
                         }
@@ -63,10 +71,11 @@ struct MapScreen: View {
             let name = room.name.isEmpty ? String(localized: .roomUnnamed(room.id)) : room.name
             AccessibilityNotification.Announcement(name).post()
         }
+        .modifier(MapTransferAnnouncements(model: model))
     }
 }
 
-/// The search for rooms, and the zoom buttons beside it
+/// The search for rooms, and the zoom buttons and the map files menu beside it
 private struct MapSearchBar: View {
     let model: AppMapModel
     @Binding var text: String
@@ -128,6 +137,7 @@ private struct MapSearchBar: View {
             .labelStyle(.iconOnly)
             .frame(minWidth: 44, minHeight: 44)
             .disabled(model.frame == nil)
+            MapFilesMenu(model: model)
         }
         .padding(8)
         .background {

@@ -3,8 +3,8 @@ import MudletCore
 
 /// What a FakeEngine does with its FakeMap: the app's own map (IEngine.setAppMapSize, IFrontend.appMap), drawn as a
 /// PNG of squares and lines with the MapViewInfo Mudlet would give it, moved, zoomed and centred as asked, and the
-/// rooms' queries and edits. The mapper window's map is not modelled: what asks for it throws, as the fake's other
-/// unmodelled calls do.
+/// rooms' queries and edits, the map the game offers and its download, and map files loaded and saved. The mapper
+/// window's map is not modelled: what asks for it throws, as the fake's other unmodelled calls do.
 @MainActor
 public final class FakeMapSession {
     public var map: FakeMap
@@ -226,6 +226,108 @@ public final class FakeMapSession {
         guard !name.trimmingCharacters(in: .whitespaces).isEmpty else { throw EngineRefusal("an area needs a name") }
         map.areas[area] = name
         draw()
+    }
+
+    // MARK: The offered map and map files
+
+    /// The map the game offers and its download, as IFrontend.mapDownload last said it
+    public private(set) var download = MapDownload()
+    /// The paths loadMapFile loaded, and saveMapFile saved to, in order
+    public private(set) var loadedFiles: [String] = []
+    public private(set) var savedFiles: [String] = []
+    /// How many steps a JSON map file's progress goes through, each a chance to stop it; an XML or binary map shows none
+    public var fileSteps = 3
+    /// Given each IFrontend.mapDownload and mapFile as the frontend is, for a test to hand them on as the app's session
+    /// hands them to its map, from inside the engine's call
+    public var downloadHeard: (@MainActor (MapDownload) -> Void)?
+    public var fileHeard: (@MainActor (MapFile) -> Void)?
+
+    /// The game offers its map from host (GMCP's Client.Map), or no longer does with none
+    public func offer(host: String?) {
+        tell(MapDownload(offered: host != nil, host: host ?? ""))
+    }
+
+    /// The download goes on: value bytes of maximum have come; cancelable false once it has all come and loads
+    public func downloadProgress(value: Int, maximum: Int = 4_000_000, cancelable: Bool = true) {
+        var next = download
+        next.state = .downloading
+        next.value = value
+        next.maximum = maximum
+        next.cancelable = cancelable
+        tell(next)
+    }
+
+    /// The download ends: loaded, the map replaced by loaded and drawn, or failed for error
+    public func endDownload(loaded: FakeMap?, error: String = "") {
+        var next = download
+        next.state = loaded == nil ? .failed : .loaded
+        next.label = ""
+        next.cancelable = false
+        next.error = loaded == nil ? error : ""
+        if let loaded { map = loaded }
+        tell(next)
+        if loaded != nil { draw() }
+    }
+
+    func downloadMap() throws(EngineRefusal) {
+        guard download.offered else { throw EngineRefusal("the game offers no map") }
+        guard download.state != .downloading else { throw EngineRefusal("the map is already downloading") }
+        tell(MapDownload(offered: true, host: download.host, state: .downloading, cancelable: true))
+    }
+
+    func cancelMapDownload() throws(EngineRefusal) {
+        guard download.state == .downloading, download.cancelable else { throw EngineRefusal("no download can be stopped") }
+        var next = download
+        next.state = .cancelled
+        next.cancelable = false
+        tell(next)
+    }
+
+    func loadMapFile(_ path: String, cancelAsked: () -> Bool) throws(EngineRefusal) {
+        guard let data = FileManager.default.contents(atPath: path) else { throw EngineRefusal("no file at \(path)") }
+        guard file(.load, path: path, cancelAsked: cancelAsked) else { return }
+        guard !data.isEmpty else {
+            tellFile(MapFile(operation: .load, state: .failed, error: "the file is empty"))
+            return
+        }
+        loadedFiles.append(path)
+        tellFile(MapFile(operation: .load, state: .done))
+        draw()
+    }
+
+    func saveMapFile(_ path: String, cancelAsked: () -> Bool) throws(EngineRefusal) {
+        guard !map.rooms.isEmpty else { throw EngineRefusal("the map has no rooms") }
+        guard file(.save, path: path, cancelAsked: cancelAsked) else { return }
+        guard FileManager.default.createFile(atPath: path, contents: Data("fake map: \(map.rooms.count) rooms".utf8)) else {
+            tellFile(MapFile(operation: .save, state: .failed, error: "could not write \(path)"))
+            return
+        }
+        savedFiles.append(path)
+        tellFile(MapFile(operation: .save, state: .done))
+    }
+
+    // A JSON map's progress, which can be stopped at each step; false once stopped, having said so
+    private func file(_ operation: MapFile.Operation, path: String, cancelAsked: () -> Bool) -> Bool {
+        guard path.lowercased().hasSuffix(".json") else { return true }
+        for step in 0..<fileSteps {
+            tellFile(MapFile(operation: operation, label: "Rooms", value: step, maximum: fileSteps, cancelable: true))
+            if cancelAsked() {
+                tellFile(MapFile(operation: operation, state: .cancelled))
+                return false
+            }
+        }
+        return true
+    }
+
+    private func tell(_ next: MapDownload) {
+        download = next
+        frontend()?.mapDownload(next)
+        downloadHeard?(next)
+    }
+
+    private func tellFile(_ file: MapFile) {
+        frontend()?.mapFile(file)
+        fileHeard?(file)
     }
 
     // MARK: Drawing

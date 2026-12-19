@@ -585,7 +585,7 @@ assertive one's at once.
   points here.
 - `MapFileStaging` copies a map file the player picked into the caches' `map-files` folder under the app's own
   name (`map.dat`, `map.json` or `map.xml`, by its extension, else how it begins), at most 256 MiB, as the engine
-  reads and writes only a whole path; a saved map is written there and copied out.
+  reads and writes only a whole path; a saved map is written there and moved out.
 - `MapEditing` is what editing a room by touch needs of the ways (the compass of places and exits, a place's step)
   and what it sends: the details' one `editRoom` of what changed, a room moved or dragged by whole places.
 - `MapMover` and `MapRooms` are one map's state for SwiftUI (`@Observable`, on the main actor), as Android's
@@ -598,11 +598,39 @@ assertive one's at once.
   and while the text shows behind the map in front its background cut out, from a `CGContext`'s red-first bytes),
   `MapScreen` is the map in front, `MapBehindTextView` the map behind the text and `TextBehindMapStyle` the text
   behind the map, and `MapCornerView` the map in the console's corner, in points as `MapCorner.ofAppMap` places it.
+- `MapDownloadState` and `MapFileRun` are the map's download and its map files for SwiftUI, as `AppMapClient`'s
+  download and `MapFileClient` are on Android
+  ([architecture.md, "Downloading the map" and "Map files"](https://github.com/Mudlet/android/blob/main/docs/architecture.md#downloading-the-map)):
+  the offer, the progress, Cancel while Mudlet can stop it, and how it ended, kept until dismissed or the next, with
+  a `seq` that tells one end from the next. A download's end is read out once, as it comes after the download was seen
+  running; the first one heard is shown unread, and not at all if the map loaded. `downloadMap` is asked once until
+  the engine next says anything (`asked`), so a second tap sends nothing, and its refusal shows as the map's others
+  do. A map file runs within `loadMapFile` or `saveMapFile`, its progress and end coming from inside the call from the
+  fake engine and after it returns from the live one, whose frames reach the main thread then: one whose end has not
+  come as the call returns waits for it (`awaiting`); Cancel sets what the call's `cancelAsked` reads at its next
+  step, while a JSON map's progress says it can stop. The call blocks the main thread while it runs, so the bar and
+  Cancel show only what the engine reported once it returns: a large map's load or save wants the engine's calls off
+  the main thread, which waits for the bridge. Each map stages its files in a folder of its own under the caches'
+  `map-files`, so one profile's save empties none of another's. A picked file is staged in off the main thread
+  (`MapFileRun.stage`) and deleted once loaded; a saved map waits in the caches (`saved`) until the player chooses
+  where it goes, and is deleted if they choose nowhere or it cannot go there.
+- The map screen (`App/Sources/Map`) shows them as Android's does: with no map drawn and a map offered, its middle
+  says so with "Download the map from <host>" (`MapOffer`), scrolling where it has no room; under the search, the
+  download's and the map file's bars (`MapTransfers`), each with Mudlet's progress label or the app's own, a progress
+  bar VoiceOver reads as "Map download" or "Map file progress", Cancel, then how it ended, a failure in red, with its
+  own dismiss button; "Map downloaded" goes by itself 5 s after it shows. VoiceOver reads each end out as it comes
+  (`MapTransferAnnouncements`), a failure too without interrupting what it is saying, where Android's interrupts
+  TalkBack. The folder menu beside the zoom buttons (`MapFilesMenu`) loads a map through `.fileImporter` and
+  saves one as Mudlet's format or JSON through `.fileMover`, so the app asks for no storage permission; it waits while
+  one runs. Android's Share is not ported: the mover saves to any file provider. The download by itself
+  (`MapAutoDownload`) and the game screen's notice of it wait for the profile's session, which keeps whether a
+  profile has decided its offer.
 - `MudletCoreTesting`'s `FakeMap` is a map of rooms, exits and areas, with the player's room, and `FakeMapSession`
   answers the engine's map calls from it, as Mudlet would closely enough for tests and previews: the shortest walk
   through no locked room or exit, `findRooms`' order, the edits, and the app's map (`setAppMapSize`, `appMap`) drawn
-  as a PNG of squares and lines with its `MapViewInfo`, moved, zoomed and centred as asked. `FakeEngine.map` turns it
-  on; the mapper window's map is not modelled.
+  as a PNG of squares and lines with its `MapViewInfo`, moved, zoomed and centred as asked, the map the game offers
+  and its download (`offer`, `downloadProgress`, `endDownload`), and map files loaded and saved, a JSON one's in steps
+  that can be stopped. `FakeEngine.map` turns it on; the mapper window's map is not modelled.
 - Big MUDs' maps have 20,000 to 50,000 rooms. libmudlet lays them out, draws them and searches them; what of them
   comes here takes only as long as there are rooms, which `MapScaleTests` and `FakeMapScaleTests` hold at 10,000 rooms
   and 80,000 by the ratio of the thread's CPU time (under 24 for 8 times the rooms, where their square is 64), as

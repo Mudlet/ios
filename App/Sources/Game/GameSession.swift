@@ -60,10 +60,14 @@ final class GameSession: IFrontend {
     /// When the lines not said yet began to come: a game that never pauses is still heard
     private var unannouncedSince: ContinuousClock.Instant?
 
+    /// The profile's own map, which this frontend gives its frames, its offered map's download and its map files
+    let mapModel: AppMapModel
+
     init(name: String, engine: any IEngine, openGames: OpenGames? = nil) {
         self.name = name
         self.engine = engine
         self.openGames = openGames
+        mapModel = AppMapModel(engine: engine, profile: name)
     }
 
     /// The player's answer to the secure port's offer: yes moves the game there and connects securely, no connects
@@ -228,9 +232,9 @@ final class GameSession: IFrontend {
     func commands(_ commands: [AddonCommandInfo]) {}
     func keyBindings(_ bindings: [KeyBinding]) { keyBindings = Set(bindings) }
     func map(_ frame: MapFrame?) {}
-    func appMap(_ frame: MapFrame?) {}
-    func mapDownload(_ download: MapDownload) {}
-    func mapFile(_ file: MapFile) {}
+    func appMap(_ frame: MapFrame?) { mapModel.onFrame(frame) }
+    func mapDownload(_ download: MapDownload) { mapModel.download.onMapDownload(download) }
+    func mapFile(_ file: MapFile) { mapModel.files.onMapFile(file) }
     func sounds(_ sounds: Sounds) { self.sounds = sounds }
     func packagesChanged() {}
     func packageInstalled(_ path: String, result: PackageInstallResult, error: String) {}
