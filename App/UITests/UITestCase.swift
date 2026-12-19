@@ -18,17 +18,20 @@ class UITestCase: XCTestCase {
     static let noNotificationsExplanation = ["-notificationsDeclined", "YES"]
     /// The game screen's tour, which a new install's first game shows over everything, likewise held back
     static let noGameTour = ["-gameTourShown", "YES"]
+    /// And the feature callouts, such as the one on the game's title once two games are open
+    static let noCallouts = ["-calloutsDismissed", "YES"]
 
     /// The fake engine and its games (MudletCoreTesting's FakeEngineControl), rather than the real one
     static let fakeEngine = ["-fakeEngine", "YES"]
 
-    /// Launches the app as a new install, on the fake engine unless `realEngine`
+    /// Launches the app as a new install, on the fake engine unless `realEngine`, with the feature callouts only if
+    /// `callouts`
     @MainActor
-    func launch(_ arguments: [String] = [], realEngine: Bool = false) -> XCUIApplication {
+    func launch(_ arguments: [String] = [], realEngine: Bool = false, callouts: Bool = false) -> XCUIApplication {
         let app = XCUIApplication()
         app.launchArguments +=
             arguments + (realEngine ? [] : Self.fakeEngine) + Self.noNotificationsExplanation + Self.noGameTour
-            + Self.reset
+            + (callouts ? [] : Self.noCallouts) + Self.reset
         app.launch()
         XCTAssertTrue(app.navigationBars.firstMatch.waitForExistence(timeout: 30))
         return app
@@ -156,7 +159,7 @@ class UITestCase: XCTestCase {
         ]
         for (variant, arguments) in variants {
             let app = XCUIApplication()
-            app.launchArguments += arguments + ["-uiTestScreen", name] + Self.noGameTour + Self.reset
+            app.launchArguments += arguments + ["-uiTestScreen", name] + Self.noGameTour + Self.noCallouts + Self.reset
             app.launch()
             let element = app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH %@", ready))
                 .firstMatch
