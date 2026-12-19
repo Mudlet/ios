@@ -57,10 +57,10 @@ final class GameSession: IFrontend {
     }
 
     /// "Accept and connect": turns on the game's setting for each of the certificate's errors, as its Security settings
-    /// would, and connects again. Only for a certificate those settings let through (`CertificateTrust`).
+    /// would, and connects again. Only for a certificate those settings let through (`RefusedCertificate.switches`).
     func acceptCertificate(reconnectingTo profile: Profile?) throws {
         guard let certificate = refusedCertificate else { return }
-        let keys = CertificateTrust.settings(for: certificate)
+        let keys = certificate.switches.map(\.key)
         let values = Dictionary(uniqueKeysWithValues: keys.map { ($0, Variant.bool(true)) })
         refusedCertificate = nil
         let refused = try engine.setSettings(values)

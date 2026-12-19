@@ -4,17 +4,6 @@ import Testing
 
 @testable import Mudlet
 
-struct CertificateTrustTests {
-    @Test func eachErrorTurnsOnItsOwnSettingAndAnyOtherNone() {
-        #expect(CertificateTrust.settings(for: RefusedCertificate(expired: true)) == ["sslIgnoreExpired"])
-        #expect(CertificateTrust.settings(for: RefusedCertificate(selfSigned: true)) == ["sslIgnoreSelfSigned"])
-        #expect(
-            CertificateTrust.settings(for: RefusedCertificate(expired: true, selfSigned: true))
-                == ["sslIgnoreExpired", "sslIgnoreSelfSigned"])
-        #expect(CertificateTrust.settings(for: RefusedCertificate(selfSigned: true, others: true)).isEmpty)
-    }
-}
-
 @MainActor
 struct ConnectionPromptsTests {
     private func game() -> GameSession {

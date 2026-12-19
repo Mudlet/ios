@@ -742,7 +742,7 @@ only as long as the app runs, and every game is the fake one.
   answers neither, and the game asks again with its next offer. A certificate a secure connection was refused for
   (`certificateRefused`) shows its names, expiry, serial number and Qt's reasons in a sheet (`CertificateQuestion`).
   "Accept and connect" turns on the game's setting for each error, `sslIgnoreExpired` and `sslIgnoreSelfSigned`
-  (`CertificateTrust`, Android's keys), and connects again; a certificate with any other error gets no such button,
+  (`RefusedCertificate.switches`, MudletCore's, Android's keys), and connects again; a certificate with any other error gets no such button,
   only where "Ignore all certificate errors" is, so ignoring every error is never one tap away. A certificate put away
   unanswered is not asked about again until a later connection is refused, as on Android.
 - VoiceOver says the game's new text as it comes (`GameSession.announcer`, set while the game screen shows and

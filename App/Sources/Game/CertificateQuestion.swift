@@ -17,7 +17,7 @@ struct CertificateQuestion: View {
 
     @Environment(\.dismiss) private var dismiss
 
-    private var acceptable: Bool { !CertificateTrust.settings(for: certificate).isEmpty }
+    private var acceptable: Bool { !certificate.switches.isEmpty }
 
     var body: some View {
         NavigationStack {
