@@ -4,7 +4,7 @@
 
     /// The notices that need a control of the game screen's to point at, over stand-ins for them, for the UI tests
     /// while the game screen is in another branch: `-noticesGallery callout`, `tour` or `connection`, the tour held
-    /// with `-tourHeld YES`
+    /// with `-tourHeld YES`, the toast kept until Close with `-toastStays YES`
     struct NoticesGallery: View {
         let kind: String
 
@@ -17,6 +17,7 @@
                     .environment(\.tourSpotlightForTests, true)
             case "connection":
                 NavigationStack { ConnectionGallery() }
+                    .environment(\.toastStaysForTests, UserDefaults.standard.bool(forKey: "toastStays"))
             default:
                 NavigationStack { callout }
             }

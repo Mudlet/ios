@@ -7,6 +7,7 @@ struct ToastNotice: ViewModifier {
     @Binding var message: String?
 
     @Environment(\.accessibilityVoiceOverEnabled) private var voiceOver
+    @Environment(\.toastStaysForTests) private var staysForTests
 
     func body(content: Content) -> some View {
         content
@@ -34,7 +35,7 @@ struct ToastNotice: ViewModifier {
                         // Android's snackbar goes after 4 seconds, longer where its accessibility settings ask for
                         // more time; iOS has no such setting, so the toast stays twice as long, and until Close for
                         // VoiceOver, which would lose its place in the toast as it went
-                        guard !voiceOver else { return }
+                        guard !voiceOver && !staysForTests else { return }
                         try? await Task.sleep(for: .seconds(8))
                         if !Task.isCancelled { self.message = nil }
                     }
@@ -48,6 +49,11 @@ struct ToastNotice: ViewModifier {
             .frame(maxWidth: .infinity, alignment: .leading)
         Button(.noticeClose) { self.message = nil }
     }
+}
+
+extension EnvironmentValues {
+    /// The toast stays until Close, as for VoiceOver, which a UI test cannot turn on
+    @Entry var toastStaysForTests = false
 }
 
 extension View {

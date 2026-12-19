@@ -1356,5 +1356,6 @@ tour`): the game screen is to take it and mark its controls, and Help and about 
 
 That a changed setting waits for the next connection (`App/Sources/Notices/ConnectionNotices.swift`), as Android's
 `SettingsNotices`, is shown by a settings screen with `.nextConnectionNotice(_:)` over its games' `ProfileSettings`, in
-a toast (`.toastNotice`): a message at the bottom that VoiceOver reads, with Close, gone after eight seconds. Its UI
-tests use `-noticesGallery connection`.
+a toast (`.toastNotice`): a message at the bottom that VoiceOver reads, with Close, gone after eight seconds, or
+only by Close while VoiceOver is on. Its UI tests use `-noticesGallery connection`, with `-toastStays YES` for a toast
+that stays as for VoiceOver.

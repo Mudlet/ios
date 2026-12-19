@@ -1,7 +1,7 @@
 import XCTest
 
 /// That a changed setting waits for the next connection, over the notices gallery (`-noticesGallery connection`): said
-/// in a toast, which Close takes away.
+/// in a toast, which Close takes away, and which goes by itself unless it stays for VoiceOver.
 final class ConnectionNoticesUITests: XCTestCase {
     override func setUpWithError() throws {
         continueAfterFailure = false
@@ -9,12 +9,28 @@ final class ConnectionNoticesUITests: XCTestCase {
 
     @MainActor
     func testASettingWaitingForTheNextConnectionIsSaid() throws {
-        let app = launch(["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"])
+        // Staying, so that it does not go while the audit runs
+        let app = launch([
+            "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL", "-toastStays", "YES",
+        ])
         let toast = showToast(app)
         XCTAssertTrue(app.staticTexts["This takes effect the next time you connect."].exists)
         try check(app, named: "next-connection", within: toast)
+    }
+
+    @MainActor
+    func testCloseTakesItAway() throws {
+        let toast = showToast(launch())
         toast.buttons["Close"].tap()
         // Well before the toast would go by itself
+        XCTAssertTrue(toast.waitForNonExistence(timeout: 2))
+    }
+
+    @MainActor
+    func testForVoiceOverItStaysUntilClose() throws {
+        let toast = showToast(launch(["-toastStays", "YES"]))
+        XCTAssertFalse(toast.waitForNonExistence(timeout: 12))
+        toast.buttons["Close"].tap()
         XCTAssertTrue(toast.waitForNonExistence(timeout: 2))
     }
 
@@ -29,7 +45,7 @@ final class ConnectionNoticesUITests: XCTestCase {
     func testItInDoubleLengthStringsAndRightToLeft() throws {
         let app = launch([
             "-NSDoubleLocalizedStrings", "YES", "-AppleTextDirection", "YES", "-NSForceRightToLeftWritingDirection",
-            "YES",
+            "YES", "-toastStays", "YES",
         ])
         try check(app, named: "next-connection-double-length-right-to-left", within: showToast(app))
     }
