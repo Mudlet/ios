@@ -319,12 +319,7 @@ final class ProfileTransfers {
     /// a drop's .zips come here, so one .zip dropped with other files is taken, where Android takes none.
     @discardableResult
     func dropped(_ files: [URL]) -> Bool {
-        if files.count == 1 {
-            if importOpened(files[0]) { return true }
-            alert = .dropWhileImporting
-        }
-        files.forEach(AppFiles.removeCopy)
-        return false
+        false
     }
 
     /// Unpacks a file the player picked, for them to name
