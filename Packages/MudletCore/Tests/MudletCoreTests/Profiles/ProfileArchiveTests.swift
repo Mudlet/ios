@@ -319,6 +319,10 @@ import ZIPFoundation
         #expect(times == times.sorted() && Set(times).count == times.count, "\(times)")
         #expect(times[1] == (try wall(6, 59, 58)), "before the change, as it was")
         #expect(times[6] == (try wall(7, 0)), "the change, as it was")
+        // Qt's file times and QDir::Time sort by the millisecond, so each DOS time in the gap keeps one of its own
+        let saves = try [wall(2, 0), wall(2, 0, 2)].map { ProfileArchive.moment($0, newYork) }
+        let milliseconds = saves.map { ($0.timeIntervalSince1970 * 1000).rounded(.down) }
+        #expect(milliseconds[0] < milliseconds[1], "\(saves)")
     }
 
     @Test func aWallClockInADayAZoneSkippedIsBeforeTheDayAfter() throws {

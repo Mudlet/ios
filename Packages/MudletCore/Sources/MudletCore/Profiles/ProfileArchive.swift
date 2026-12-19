@@ -443,7 +443,7 @@ public enum ProfileArchive {
             return wallClock - TimeInterval(timeZone.secondsFromGMT(for: wallClock))
         }
         // A wall clock in the hour the clocks skip, from a zip made where they did not, has no moment of its own:
-        // any offset puts it among times on one side of the change. It is squeezed into the last second before the
+        // any offset puts it among times on one side of the change. It is squeezed into the last two seconds before the
         // change, in order, so it stays after every DOS time before the change (two seconds apart) and before it. An
         // export writes them all as one DOS time again, as no clock here could have written them.
         if local.dateComponents(fields, from: moment) != parts {
@@ -454,7 +454,14 @@ public enum ProfileArchive {
                 let old = timeZone.secondsFromGMT(for: change - 1)
                 let skip = TimeInterval(timeZone.secondsFromGMT(for: change) - old)
                 let into = wallClock.timeIntervalSince(change + TimeInterval(old))
-                if skip > 0 && into >= 0 && into < skip { return change - 1 + into / skip }
+                if skip > 0 && into >= 0 && into < skip {
+                    // A millisecond for each two-second DOS time, as Qt sorts file times by the millisecond, in the
+                    // two seconds after the last DOS time before the change; spread thinner for a gap over 66 minutes
+                    let slots = (skip / 2).rounded(.up)
+                    let millisecond = 1 + ((into / 2).rounded(.down) * min(1, 1998 / slots)).rounded(.down)
+                    // Mid-millisecond, so a time cut to the millisecond, as Qt's is, falls in it
+                    return change - 2 + (millisecond + 0.5) / 1000
+                }
                 from = change
             }
         }
