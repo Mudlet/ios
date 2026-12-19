@@ -1,0 +1,96 @@
+import MudletCore
+import Testing
+
+@testable import Mudlet
+
+// The settings screens: every row of the catalogue has the app's words, and a control changes the value its owner
+// keeps
+@MainActor struct SettingsTests {
+    @Test func eachRowHasALabelAndKeywords() {
+        for row in SettingsCatalogue.rows {
+            #expect(SettingsText.label(row.id) != nil, "\(row.id)")
+            #expect(SettingsText.keywords(row.id) != nil, "\(row.id)")
+            if case .choice(let setting) = row.kind {
+                for choice in setting.choiceValues {
+                    #expect(SettingsText.choiceLabel(row.id, choice) != nil, "\(row.id) \(choice)")
+                }
+            }
+            if case .number = row.kind {
+                #expect(SettingsText.value(row.id, 1) != nil, "\(row.id)")
+            }
+        }
+        for name in SettingsCatalogue.serverEncodings {
+            #expect(SettingsText.encoding(name) != nil, "\(name)")
+        }
+        #expect(String(localized: SettingsText.label("consoleBufferSize") ?? .settingsTitle) == "Scrollback length")
+    }
+
+    @Test func aToggleThroughTheAppOwnerStoresTheValue() {
+        let store = MemorySettingsStore()
+        let settings = AppSettings(store: store)
+        let binding = SettingsBinding.value(AppSetting.mapBehindText, of: settings) {
+            Issue.record("refused: \($0)")
+        }
+        #expect(binding.wrappedValue == false)
+        binding.wrappedValue = true
+        #expect(settings[AppSetting.mapBehindText])
+        #expect(store.values["mapBehindText"] as? Bool == true)
+    }
+
+    @Test func aColourKeepsItsRgbThroughAColor() {
+        for rgb in [0x000000, 0xFFFFFF, 0x717100, 0xC0C0C0, 0x0000FF] {
+            #expect(SettingsBinding.rgb(SettingsBinding.colour(rgb)) == rgb)
+        }
+    }
+
+    @Test func searchFindsEachWordWhateverItsCaseAndAccents() {
+        #expect(SettingsSearch.matches("scroll LINES", ["Scrollback length", "lines, memory"]))
+        #expect(SettingsSearch.matches("ecran", ["Écran"]))
+        #expect(!SettingsSearch.matches("scroll colour", ["Scrollback length"]))
+        #expect(!SettingsSearch.matches("  ", ["Scrollback length"]))
+        let row = SettingsCatalogue.row("blankLinesBehaviour")
+        #expect(row.map { SettingsSearch.matches("replace space", SettingsSearch.texts(of: $0)) } == true)
+    }
+
+    @Test func anExperimentalRowSaysSoToVoiceOver() {
+        let row = SettingsCatalogue.row("undoServerWrap")
+        #expect(row?.experimental == true)
+        #expect(row.map { SettingsRowLabel.spoken($0) } == "Undo the game's own wrapping, experimental")
+        let plain = SettingsCatalogue.row("consoleBufferSize")
+        #expect(plain.map { SettingsRowLabel.spoken($0) } == "Scrollback length")
+    }
+
+    @Test func aTypedNumberRefusedSaysWhyInItsValue() {
+        #expect(SettingsTyped.wholeNumber(" 12 ", in: 0...100) == 12)
+        #expect(SettingsTyped.wholeNumber("101", in: 0...100) == nil)
+        #expect(SettingsTyped.wholeNumber("1.5", in: 0...100) == nil)
+        #expect(SettingsTyped.spokenValue("101", refusal: nil) == "101")
+        #expect(
+            SettingsTyped.spokenValue("101", refusal: "A whole number from 0 to 100")
+                == "101, A whole number from 0 to 100")
+        #expect(
+            SettingsTyped.spokenValue("", refusal: "A whole number from 0 to 100") == "A whole number from 0 to 100")
+    }
+
+    @Test func aRefusedFieldSaysSoOnlyAsTheFocusLeaves() {
+        #expect(SettingsTyped.announcesNotKept(.unfocused, draft: "a/b", announced: nil))
+        #expect(SettingsTyped.announcesNotKept(.submitted, draft: "a/b", announced: nil))
+        #expect(!SettingsTyped.announcesNotKept(.gone, draft: "a/b", announced: nil), "scrolled off")
+        #expect(!SettingsTyped.announcesNotKept(.unfocused, draft: "a/b", announced: "a/b"), "said on return")
+        #expect(SettingsTyped.announcesNotKept(.unfocused, draft: "c/d", announced: "a/b"))
+    }
+
+    @Test func thePageChosenOutlivesAChangeOfWidth() {
+        let first = SettingsDestination(section: "new", page: .display)
+        let found = SettingsDestination(section: "app", page: .appearance, highlight: "textSizeSp")
+        var navigation = SettingsNavigation()
+        #expect(navigation.selection(default: first) == first)
+        #expect(navigation.path.isEmpty, "regular width's first page, not pushed for compact")
+        navigation.select(found)
+        #expect(navigation.path == [found], "pushed when narrowed")
+        navigation.path.append(first)
+        #expect(navigation.selection(default: nil) == first, "the page on top, chosen when widened")
+        navigation.select(nil)
+        #expect(navigation.path.isEmpty)
+    }
+}
