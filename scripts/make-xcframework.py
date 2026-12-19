@@ -5,9 +5,10 @@ Info.plist itself, as xcodebuild -create-xcframework would, so this runs on Linu
 same system frameworks and libraries, which go into the XCFramework's link.json.
 
 The dynamic XCFrameworks the engine links (Qt for iOS's FFmpeg; link.json's "embedded_frameworks") go beside it, as
-Package.swift takes them: each must have a slice for both platforms. So does MudletEngineInfo.plist, the Mudlet version
-and commit the app bundles, which must be the same for both, and, when the XCFramework is this checkout's
-Engine/Swift's, the one the app builds against, it replaces Engine/Info's, where project.yml takes it from.
+Package.swift takes them: each must have a slice for both platforms, with its library, and the debug symbols its
+Info.plist names but it lacks are left out of it. MudletEngineInfo.plist goes beside it too: the Mudlet version and
+commit the app bundles, which must be the same for both, and, when the XCFramework is this checkout's Engine/Swift's,
+the one the app builds against, it replaces Engine/Info's, where project.yml takes it from.
 
 usage: make-xcframework.py <device-out> <simulator-out> <MudletEngineCore.xcframework>
 """
@@ -18,6 +19,32 @@ import shutil
 import sys
 
 INFO = "MudletEngineInfo.plist"
+
+
+def has_files(folder):
+    return any(files for _, _, files in os.walk(folder))
+
+
+def checked(xcframework):
+    """Fails unless each slice's library is there, and leaves out the debug symbols a slice names but does not have:
+    Qt for iOS's FFmpeg names a dSYMs folder in each, empty, which an Actions artifact does not keep, and Xcode refuses
+    an XCFramework whose DebugSymbolsPath is missing"""
+    path = os.path.join(xcframework, "Info.plist")
+    with open(path, "rb") as f:
+        info = plistlib.load(f)
+    for entry in info["AvailableLibraries"]:
+        slice_folder = os.path.join(xcframework, entry["LibraryIdentifier"])
+        for key in ("LibraryPath", "BinaryPath"):
+            if key in entry and not os.path.exists(os.path.join(slice_folder, entry[key])):
+                sys.exit(f"make-xcframework.py: {xcframework} has no {entry[key]} in {entry['LibraryIdentifier']}, "
+                         f"which its {key} names")
+        if "DebugSymbolsPath" in entry:
+            symbols = os.path.join(slice_folder, entry["DebugSymbolsPath"])
+            if not has_files(symbols):
+                del entry["DebugSymbolsPath"]
+                shutil.rmtree(symbols, ignore_errors=True)
+    with open(path, "wb") as f:
+        plistlib.dump(info, f)
 
 
 def main():
@@ -82,6 +109,7 @@ def main():
         target = os.path.join(os.path.dirname(out), f"{name}.xcframework")
         shutil.rmtree(target, ignore_errors=True)
         shutil.copytree(source, target, symlinks=True)
+        checked(target)
     for path in info_paths:
         os.makedirs(os.path.dirname(path), exist_ok=True)
         with open(path, "wb") as f:
