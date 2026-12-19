@@ -80,3 +80,12 @@ a computer's backup and a new phone take the same files, by one mark (`docs/arch
 new phone"). So they go to none, keeping the game's text and the player's typing out of a backup, as on Android, at
 the cost of leaving them behind on a new phone. A player who wants a log on the new phone shares it first
 (`LogFiles`), and the suggestions learn again; the pinned commands go.
+
+## A trackpad's two-finger scroll pans the map
+
+On the desktop a wheel's or a trackpad's scroll over the map zooms it about the pointer (`TMapPainter::zoomAtPoint()`),
+and on Android a mouse's or trackpad's scroll does the same (`ScriptMap.kt`, `mapWheel`). On an iPad a trackpad's
+two-finger scroll pans the map instead, and a pinch on it zooms (`MapCanvas`, `MapScroll`), as every iPad scroll view
+and Maps do. A trackpad sends many small scrolls, so one that zoomed would leave the trackpad no way to pan but a
+click and drag, while its pinch already zooms. A mouse's wheel, which only zooms on the desktop, is not taken yet
+(`docs/parity.md`, "Mouse and trackpad").

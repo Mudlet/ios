@@ -9,8 +9,8 @@ import UIKit
 /// the level above or below, and centre it on the player. A hardware keyboard's arrows scroll it, + and - zoom it, Page
 /// Up and Page Down show the level above or below, Return shows the room in its middle and Shift-Return walks there.
 /// It takes the keyboard's focus as it shows only with takesFocus, as the map in front does, so that a map beside the
-/// text leaves the keys to the input line. A trackpad's two-finger scroll pans it, and a right click on a room shows it,
-/// as Android's map does.
+/// text leaves the keys to the input line. A trackpad's two-finger scroll pans it, where the desktop's and Android's
+/// zoom it (docs/divergences.md), and a right click on a room shows it, as Android's map does.
 struct MapCanvas: View {
     let model: AppMapModel
     var takesFocus = false
