@@ -63,11 +63,19 @@ final class AppEngine: IEngineHost {
     /// Deletes the profile and forgets its passwords, command suggestions and pinned commands.
     func delete(_ name: String) throws {
         // The passwords first, both tried whatever the first gives: one left behind would be given to the next profile
-        // of the name, so the profile stays till they go
-        let game = passwords.forget(name)
-        let proxy = passwords.forget(name, .proxy)
-        if !game || !proxy { throw PasswordNotKept() }
-        try control.deleteProfile(name, onlyUnused: false)
+        // of the name, so the profile stays till they go; put back if the engine then refuses the delete
+        let gamePassword = try? passwords.password(name)
+        let proxyPassword = try? passwords.password(name, .proxy)
+        let forgotGame = passwords.forget(name)
+        let forgotProxy = passwords.forget(name, .proxy)
+        if !forgotGame || !forgotProxy { throw PasswordNotKept() }
+        do {
+            try control.deleteProfile(name, onlyUnused: false)
+        } catch {
+            if let gamePassword = gamePassword ?? nil { _ = passwords.set(name, gamePassword) }
+            if let proxyPassword = proxyPassword ?? nil { _ = passwords.set(name, proxyPassword, .proxy) }
+            throw error
+        }
         CommandSuggestions.forget(name)
         refresh()
     }
@@ -75,17 +83,22 @@ final class AppEngine: IEngineHost {
     /// Opens the profile beside the games open, with its stored passwords, and connects it; returns its game.
     @discardableResult
     func connect(_ name: String) throws -> GameSession? {
+        // Open already: brought to the front, its passwords given when it opened
+        if game(name) != nil {
+            control.setFront(name)
+            return game(name)
+        }
         // A Keychain that cannot be read is not one with no password: a profile that logs in would connect with none,
         // unsaid. One with no character to log in needs none
         let logsIn = profiles.first { $0.name.caseInsensitiveCompare(name) == .orderedSame }?.login.isEmpty == false
-        let game: String
+        let gamePassword: String
         do {
-            game = try passwords.password(name) ?? ""
+            gamePassword = try passwords.password(name) ?? ""
         } catch {
             if logsIn { throw PasswordNotKept() }
-            game = ""
+            gamePassword = ""
         }
-        let stored = ProfilePasswords(game: game, proxy: (try? passwords.password(name, .proxy)) ?? "")
+        let stored = ProfilePasswords(game: gamePassword, proxy: (try? passwords.password(name, .proxy)) ?? "")
         try control.openProfile(name, passwords: stored, connect: true, alongside: true)
         // The engine may tell of the game only later, from its queue, and the open makes it the front all the same
         control.setFront(name)
