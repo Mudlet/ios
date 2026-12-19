@@ -9,6 +9,11 @@ final class ScreensUITests: UITestCase {
     }
 
     @MainActor
+    func testReportAProblem() throws {
+        try checkScreen(uiTestScreen: "report", ready: "Below is everything a report holds")
+    }
+
+    @MainActor
     func testTheGameScreen() throws {
         try checkScreen(uiTestScreen: "game", ready: "Welcome to Fake MUD!")
     }

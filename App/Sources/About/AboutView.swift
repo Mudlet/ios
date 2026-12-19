@@ -4,6 +4,8 @@ import SwiftUI
 /// "Help and about": the app's version, Mudlet's help pages, where the source code is, and the licence of everything
 /// the app bundles, as Android's About screen.
 struct AboutView: View {
+    /// The app's engine, for Report a problem; nil where there is none, as in a preview
+    let engine: AppEngine?
     @State private var licences = LicenceListState.load()
 
     var body: some View {
@@ -12,6 +14,17 @@ struct AboutView: View {
                 Text(.aboutVersion(Self.version, Self.build))
             }
             UpdatesSection()
+            Section {
+                NavigationLink {
+                    ReportProblemView(engine: engine)
+                } label: {
+                    Label {
+                        Text(.aboutReport)
+                    } icon: {
+                        Image(systemName: "exclamationmark.bubble")
+                    }
+                }
+            }
             Section {
                 ForEach(HelpLink.all) { link in
                     Link(destination: link.url) {
@@ -141,6 +154,6 @@ extension LicenceGroup {
 
 #Preview {
     NavigationStack {
-        AboutView()
+        AboutView(engine: nil)
     }
 }
