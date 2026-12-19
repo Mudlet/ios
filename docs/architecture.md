@@ -1275,10 +1275,10 @@ its `IFrontend`, and keeps the passwords the engine does not (`PasswordStore`, i
   name with its connection's state under it, read as one heading, kept to the bar's height at the largest text sizes
   with a long press showing it large, and switches games ("Several games at once"). Its menu has Reconnect, Disconnect
   and Games…, and so does the app's Game menu (`GameCommands`), beside Scripts and Settings, with desktop Mudlet's
-  macOS keys ⌘R, ⌘D, ⌥⌘C, ⌘E and ⌘P (MudletCore's `GameShortcuts`) and the switcher's: a key on an item of the toolbar's menu works only while that menu
-  is open. The Game menu's items do nothing while anything is presented over the game screen, its own sheets or the
-  history's, a pad's, a launch notice's or the transfers' window's (`CoverProbe`, which asks UIKit as the item runs, as
-  UIKit tells no one of a presentation): the keys are then for what is in front.
+  macOS keys ⌘R, ⌘D, ⌥⌘C, ⌘E and ⌘P (MudletCore's `GameShortcuts`) and the switcher's: a key on an item of the toolbar's
+  menu works only while that menu is open. The Game menu's items do nothing while anything is presented over the game
+  screen, its own sheets or the history's, a pad's, a launch notice's or the transfers' window's (`CoverProbe`, which
+  asks UIKit as the item runs, as UIKit tells no one of a presentation): the keys are then for what is in front.
 - A hardware key the profile binds goes to the binding (`pressKey`) before the input line, the search bar or the
   input line's arrows and Tab take it, as on Android (`App/Sources/Input/BoundKeys.swift`): each binding is a
   `UIKeyCommand` (`BoundKeyCommand`) on a view controller above the game screen's content, which has a hosting
