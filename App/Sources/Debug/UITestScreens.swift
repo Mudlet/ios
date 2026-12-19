@@ -23,7 +23,9 @@
             "profileEditor": { AnyView(ProfileEditor(engine: $0.engine, profile: $0.engine.profiles.first)) },
             "newProfile": { AnyView(ProfileEditor(engine: $0.engine, profile: nil)) },
             "listedGame": { _ in AnyView(ListedGameDetail(game: ListedGames.load()[0])) },
-            "map": { AnyView(NavigationStack { MapScreen(model: AppMapModel(engine: $0.game.engine)) }) },
+            "map": {
+                AnyView(NavigationStack { MapScreen(model: AppMapModel(engine: $0.game.engine), takesFocus: true) })
+            },
             "scripts": {
                 let engine = $0.game.engine
                 return AnyView(
