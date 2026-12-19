@@ -201,12 +201,12 @@ thread.
   `LiveEngineControl.stop()` drops it, as every event after the stop, so the app takes down any picker itself as it
   stops the engine (`LiveEngineSmoke` checks the host hears nothing of it). A close of the profile
   while its script waits is refused, as while any script of it runs, so the script's Lua state outlives the wait
-  (`EngineSmoke` asks for one and checks it). A pick a script asks for during a call the app's thread waits in (an alias
-  that `send()` runs) holds that call until answered, so while it waits the bridge hands the app's thread
-  `awaitFilePick` requests, at which `LiveEngineControl` delivers the queued `filePick` and `filePickEnded` itself, and
-  runs the main run loop once: the picker shows and answers as from a modal dialog. It runs from inside whatever
-  main-actor code made the call, so the main queue may be the one waiting: the picker's answer must come from its own
-  callback, not a `Task` or a block on the main queue, which would wait for the call, and so for good.
+  (`EngineSmoke` and `LiveEngineSmoke` ask for one and check it). A pick a script asks for during a call the app's
+  thread waits in (an alias that `send()` runs) holds that call until answered, so while it waits the bridge hands the
+  app's thread `awaitFilePick` requests, at which `LiveEngineControl` delivers the queued `filePick` and `filePickEnded`
+  itself, and runs the main run loop once: the picker shows and answers as from a modal dialog. It runs from inside
+  whatever main-actor code made the call, so the main queue may be the one waiting: the picker's answer must come from
+  its own callback, not a `Task` or a block on the main queue, which would wait for the call, and so for good.
   `LiveEngineControl` logs a call that has waited 30 seconds for a pick, and again every 30. The other events queued
   stay queued, in order, until the call returns: that code may be the handling of one of them (a `profileOpened` whose
   frontend is not yet kept), and those after it would find no frontend or run out of order.

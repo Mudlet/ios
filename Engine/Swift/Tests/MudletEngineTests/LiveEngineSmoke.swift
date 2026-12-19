@@ -433,6 +433,55 @@ func runLiveEngineSmoke(host hostName: String, port: Int, configDir: String, rep
     check(wait(seconds: 30) { lines().contains { $0.text == "You said: inline timer [/inline/timer]" } },
           "a pick from a timer answered inside filePick got its path")
     answering.pickAnswer = nil
+    // A close while a script waits for a file is refused, as in EngineSmoke.cpp, the pick waiting on unended: from a
+    // timer's pick, while the app waits in no call, the refusal reaches the host at once
+    func refusedCloses() -> Int {
+        frontendEvents().filter {
+            if case let .status("profile", value) = $0 { value.hasPrefix("Smoke not closed") } else { false }
+        }.count
+    }
+    let refusedBefore = refusedCloses()
+    session?.runLua("tempTimer(0, function() send('echo kept [' .. invokeFileDialog(true, 'Kept') .. ']') end)")
+    if check(wait(seconds: 30) { picks().last?.title == "Kept" }, "a pick waits as the profile is asked to close"),
+       let kept = picks().last?.id {
+        do {
+            try control.closeProfile("Smoke")
+        } catch {
+            check(false, "closeProfile while a pick waits: \(error)")
+        }
+        check(wait(seconds: 30) { refusedCloses() == refusedBefore + 1 },
+              "the close was refused, and the host told so while the pick waits")
+        check(!host.events.contains(.closed("Smoke")) && !host.events.contains(.filePickEnded(id: kept)),
+              "the profile stayed open, its pick unended")
+        control.answerFilePick(id: kept, path: "/kept")
+        check(wait(seconds: 30) { lines().contains { $0.text == "You said: kept [/kept]" } },
+              "the script got its answer in the profile still open")
+    }
+    // The same close asked from the picker while the app's own call waits for the pick: the inbox holds its refusal
+    // back with the other events until the call returns, delivering only the picks meanwhile
+    var refusedWhileAwaited: Int?
+    var closeFromPicker = "not asked"
+    answering.onPick = {
+        do {
+            try control.closeProfile("Smoke")
+            closeFromPicker = "asked"
+        } catch {
+            closeFromPicker = "\(error)"
+        }
+    }
+    answering.beforeTimedAnswer = { refusedWhileAwaited = refusedCloses() }
+    answering.pickAnswer = (path: "/held", delay: 2)
+    let picksBeforeHeld = picks().count
+    session?.runLua("send('echo held [' .. invokeFileDialog(true, 'Held') .. ']')")
+    answering.pickAnswer = nil
+    let held = picks().count == picksBeforeHeld + 1 ? picks().last?.id : nil
+    check(closeFromPicker == "asked", "closeProfile from the picker: \(closeFromPicker)")
+    check(held != nil && refusedWhileAwaited == refusedBefore + 1,
+          "the refusal waited in the inbox while the call awaited the pick: \(String(describing: refusedWhileAwaited))")
+    check(wait(seconds: 30) { refusedCloses() == refusedBefore + 2 }, "and reached the host once the call returned")
+    check(wait(seconds: 30) { lines().contains { $0.text == "You said: held [/held]" } }
+              && !host.events.contains(.closed("Smoke")) && !host.events.contains(.filePickEnded(id: held ?? 0)),
+          "the script got its answer in the profile still open, its pick never told ended")
     session?.runLua("send('echo opened ' .. tostring(openUrl('https://www.mudlet.org/')))")
     check(wait(seconds: 30) { lines().contains { $0.text == "You said: opened true" } }, "openUrl() had the app's answer")
     check(host.openedPages.contains(URL(string: "https://www.mudlet.org/")!),
@@ -653,6 +702,10 @@ private final class ReenteringHost: IEngineHost {
     /// While set, what each file pick is answered with, and after how long, by a timer of the main run loop; with no
     /// delay, inside filePick itself
     var pickAnswer: (path: String, delay: TimeInterval)?
+    /// Run once, at the next file pick, before it is answered
+    var onPick: (() -> Void)?
+    /// Run once, in the timer that answers a pick, before it answers
+    var beforeTimedAnswer: (() -> Void)?
     /// Lua that profileOpened runs, once, through the session it is given, before it returns the frontend
     var luaOnOpen: String?
     /// What profiles() counted from inside each clipboard answer
@@ -697,6 +750,10 @@ private final class ReenteringHost: IEngineHost {
 
     func filePick(id: Int64, folder: Bool, title: String, location: String) {
         recording.filePick(id: id, folder: folder, title: title, location: location)
+        if let onPick {
+            self.onPick = nil
+            onPick()
+        }
         guard let (path, delay) = pickAnswer else { return }
         guard delay > 0 else {
             control?.answerFilePick(id: id, path: path)
@@ -704,6 +761,10 @@ private final class ReenteringHost: IEngineHost {
         }
         Timer.scheduledTimer(withTimeInterval: delay, repeats: false) { _ in
             MainActor.assumeIsolated {
+                if let beforeTimedAnswer = self.beforeTimedAnswer {
+                    self.beforeTimedAnswer = nil
+                    beforeTimedAnswer()
+                }
                 self.control?.answerFilePick(id: id, path: path)
             }
         }
