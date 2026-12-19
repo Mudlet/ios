@@ -68,7 +68,6 @@ final class BackgroundSession {
                 engine?.setAppState(active: active, minimized: minimized)
             case .save:
                 engine?.save()
-                saved()
             case .askForTime:
                 guard task == nil else { continue }
                 let begun = time.begin { [weak self] in self?.timeRunningOut() }
