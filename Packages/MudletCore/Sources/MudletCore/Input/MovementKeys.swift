@@ -80,6 +80,8 @@ extension MovementKey {
     /// the word.
     @MainActor
     public func walk(_ engine: any IEngine, bindings: Set<KeyBinding>, send: (String) -> Void) throws(EngineRefusal) {
+        // keyKept is not one: the engine gives it only while the game hides input, when the word would go as the
+        // password
         if case let .binding(key, text) = press(bindings),
             try engine.pressKey(key.key, modifiers: key.modifiers, text: text) != .noBinding
         {
