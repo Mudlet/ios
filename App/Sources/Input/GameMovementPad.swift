@@ -18,10 +18,12 @@ final class PadConditions {
         center.addObserver(forName: UIResponder.keyboardWillHideNotification, object: nil, queue: .main) { _ in
             MainActor.assumeIsolated { PadConditions.shared.keyboardUp = false }
         }
-        for name in [Notification.Name.GCKeyboardDidConnect, .GCKeyboardDidDisconnect] {
-            center.addObserver(forName: name, object: nil, queue: .main) { _ in
-                MainActor.assumeIsolated { PadConditions.shared.hardwareKeyboard = GCKeyboard.coalesced != nil }
-            }
+        center.addObserver(forName: .GCKeyboardDidConnect, object: nil, queue: .main) { _ in
+            MainActor.assumeIsolated { PadConditions.shared.hardwareKeyboard = true }
+        }
+        // Another keyboard may still be attached
+        center.addObserver(forName: .GCKeyboardDidDisconnect, object: nil, queue: .main) { _ in
+            MainActor.assumeIsolated { PadConditions.shared.hardwareKeyboard = GCKeyboard.coalesced != nil }
         }
     }
 }
