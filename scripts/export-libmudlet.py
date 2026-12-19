@@ -22,6 +22,7 @@ usage: export-libmudlet.py --query <build-dir>          before the configure: as
 import json
 import os
 import re
+import shlex
 import shutil
 import sys
 
@@ -71,7 +72,8 @@ def link_items(target):
     for fragment in target.get("link", {}).get("commandFragments", []):
         if fragment.get("role") != "libraries":
             continue
-        tokens = fragment["fragment"].split()
+        # CMake quotes a path with a space in it for the shell
+        tokens = shlex.split(fragment["fragment"])
         i = 0
         while i < len(tokens):
             if tokens[i] == "-framework" and i + 1 < len(tokens):

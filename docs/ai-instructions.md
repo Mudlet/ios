@@ -24,6 +24,8 @@ From the repository's top; `CONTRIBUTING.md` says what to install first. CI runs
 - Engine scripts' lint, on Linux or a Mac (`pip install shellcheck-py pyflakes`):
   `shellcheck -x scripts/*.sh && python3 -m pyflakes scripts/*.py Engine/tests/run_engine_smoke.py
   Engine/tests/run_engine_restore.py`
+- The scripts' own tests, on Linux or a Mac with cmake and ninja: `python3 scripts/test-export-libmudlet.py`. CI
+  runs them in `engine.yml`'s lint job.
 - The engine's sources, fetched and checked against their sha256s, on Linux or a Mac:
   `FETCH_ONLY=1 scripts/build-mudlet-deps.sh /tmp/deps`
 - libmudlet for iOS, on a Mac with Xcode 26 only: the four commands in `CONTRIBUTING.md`, "Building the engine"; CI
