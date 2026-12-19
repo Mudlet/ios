@@ -40,7 +40,9 @@ final class FeatureCalloutUITests: XCTestCase {
             "-NSDoubleLocalizedStrings", "YES", "-AppleTextDirection", "YES", "-NSForceRightToLeftWritingDirection",
             "YES", "-resetForUITests", "YES",
         ])
-        XCTAssertTrue(app.buttons["Got it"].waitForExistence(timeout: 30))
+        // The pseudolanguage doubles each string
+        let gotIt = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Got it")).firstMatch
+        XCTAssertTrue(gotIt.waitForExistence(timeout: 30))
         try check(app, named: "callout-double-length-right-to-left")
     }
 
