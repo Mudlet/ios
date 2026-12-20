@@ -58,6 +58,9 @@ struct HistorySheet: View {
                 text: $query, isPresented: $searching, placement: .navigationBarDrawer(displayMode: .always),
                 prompt: Text(.historySearch)
             )
+            // iOS 26 gives an active search the whole bar, and the history opens searching: without this its title and
+            // Close go until the search ends, and the sheet has neither a heading nor a one-tap way out
+            .searchPresentationToolbarBehavior(.avoidHidingContent)
             .textInputAutocapitalization(.never)
             .autocorrectionDisabled()
             .toolbar {
