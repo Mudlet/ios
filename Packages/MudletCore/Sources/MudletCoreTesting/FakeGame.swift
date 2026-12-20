@@ -19,6 +19,8 @@ public enum FakeOutput: Sendable, Hashable {
     case clear
     /// The game closes the connection
     case disconnect
+    /// Steps played that many milliseconds later, as a real game's answer comes a round trip after what asked for it
+    case later(milliseconds: Int, [FakeOutput])
 }
 
 /// A link a fake game's lines name, as MXP's `<send>` makes one: what IEngine.link says of it, and the command each
@@ -99,6 +101,11 @@ public struct FakeGame: Sendable {
                 .line(FakeText("You say, \"hello\"", fg: 13)),
                 .windowLine(window: "chat", FakeText("You say: ", fg: 13).plus("hello")),
                 prompt,
+            ],
+            // A password asked for while playing, its echo off a moment after the prompt, as a real game's comes
+            "sudo": [
+                .prompt("Password: "),
+                .later(milliseconds: 300, [.hiddenInput(true)]),
             ],
             "quit": [
                 .line(FakeText("Goodbye!", fg: 11)),

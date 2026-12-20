@@ -91,6 +91,20 @@ final class InputUITests: UITestCase {
         XCTAssertEqual(XCTWaiter().wait(for: [focused], timeout: 5), .completed, "the password field has the focus")
     }
 
+    // A real game's echo off comes a round trip after the line that asked for it, once the line has its focus back
+    @MainActor
+    func testAPasswordAskedForLaterHasTheFocus() throws {
+        let app = openGame()
+        logIn(app)
+        let command = app.textFields["Command"]
+        command.typeText("sudo\n")
+        let password = app.secureTextFields["Password"]
+        XCTAssertTrue(password.waitForExistence(timeout: 10))
+        let focused = XCTNSPredicateExpectation(
+            predicate: NSPredicate(format: "hasKeyboardFocus == true"), object: password)
+        XCTAssertEqual(XCTWaiter().wait(for: [focused], timeout: 5), .completed, "the password field has the focus")
+    }
+
     // Return ends a field's editing: the line that follows the password must take the focus back
     @MainActor
     func testReturnAfterThePasswordLeavesTheCommandLineFocused() throws {
