@@ -76,6 +76,26 @@ class UITestCase: XCTestCase {
     }
 
     @MainActor
+    func probeBars(_ app: XCUIApplication, _ when: String) {
+        let whole = XCTAttachment(screenshot: app.screenshot())
+        whole.name = "probe-\(when)-screen"
+        whole.lifetime = .keepAlways
+        add(whole)
+        for (index, bar) in app.navigationBars.allElementsBoundByIndex.enumerated() {
+            print("probe \(when): bar \(index) '\(bar.identifier)' \(bar.frame)")
+            for text in bar.descendants(matching: .any).allElementsBoundByIndex where !text.label.isEmpty {
+                print(
+                    "probe \(when):   \(text.elementType.rawValue) '\(text.label)' \(text.frame)",
+                    "hittable=\(text.isHittable)")
+            }
+            let shot = XCTAttachment(screenshot: bar.screenshot())
+            shot.name = "probe-\(when)-bar-\(index)"
+            shot.lifetime = .keepAlways
+            add(shot)
+        }
+    }
+
+    @MainActor
     func screenshot(_ app: XCUIApplication, named name: String) {
         let screenshot = XCTAttachment(screenshot: app.screenshot())
         screenshot.name = name
@@ -102,6 +122,8 @@ class UITestCase: XCTestCase {
     /// Each finding is logged with its element, as the audit's own message does not name it.
     @MainActor
     func audit(_ app: XCUIApplication) throws {
+        probeBars(app, "before")
+        defer { probeBars(app, "after") }
         let bars = app.navigationBars.allElementsBoundByIndex.map(\.frame)
         let keyboard = app.keyboards.firstMatch
         let covers = bars + (keyboard.exists ? [keyboard.frame] : [])
@@ -153,6 +175,12 @@ class UITestCase: XCTestCase {
                 }
             } else {
                 ignored = true
+            }
+            if issue.auditType == .textClipped, let element = issue.element, element.exists {
+                let shot = XCTAttachment(screenshot: element.screenshot())
+                shot.name = "probe-clipped-\(element.label.prefix(30))"
+                shot.lifetime = .keepAlways
+                add(shot)
             }
             print(
                 "audit: \(ignored ? "ignored" : "FOUND") \(issue.compactDescription) on",
