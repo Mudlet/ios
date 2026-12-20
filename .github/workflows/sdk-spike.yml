@@ -1,0 +1,58 @@
+# Spike only, never merged: the iOS Simulator SDK, encrypted to a key only the spike holds, for a Linux type-check
+name: SDK spike
+on:
+  push:
+    branches: [spike/linux-app-build-sdk]
+permissions:
+  contents: read
+jobs:
+  sdk:
+    runs-on: macos-26
+    steps:
+      - name: Pack
+        run: |
+          sudo xcode-select -s /Applications/Xcode_26.5.app || ls /Applications
+          xcodebuild -version; swift --version
+          SDK=$(xcrun --sdk iphonesimulator --show-sdk-path); echo "$SDK"
+          TC=$(dirname "$(dirname "$(xcrun -f swiftc)")")
+          DEV=$(xcode-select -p)
+          mkdir -p out
+          { xcodebuild -version; swift --version; echo "$SDK"; echo "$TC";
+            ls -la "$TC/usr/lib/swift/host/plugins" || true;
+            find "$DEV" -name '*Macros*' -maxdepth 9 2>/dev/null | head -50;
+            xcrun --find xcstringstool; xcrun xcstringstool --help; xcrun xcstringstool generate-symbols --help; } > out/info.txt 2>&1 || true
+          cat out/info.txt
+          echo '{"sourceLanguage":"en","strings":{"profilesTitle":{"comment":"c","localizations":{"en":{"stringUnit":{"state":"translated","value":"Profiles %@ %lld"}}}}},"version":"1.0"}' > Localizable.xcstrings
+          (xcrun xcstringstool generate-symbols --language swift --output-directory out Localizable.xcstrings || xcrun xcstringstool generate-symbols Localizable.xcstrings -o out) >> out/info.txt 2>&1 || true
+          ls out
+          tar -C "$(dirname "$SDK")" -cf - "$(basename "$SDK")" | zstd -T0 -10 > out/sdk.tar.zst
+          tar -C "$TC/usr/lib/swift" -cf - iphonesimulator 2>/dev/null | zstd > out/toolchain-lib.tar.zst || true
+          ls -la out
+          cat > pub.pem <<'KEY'
+          -----BEGIN PUBLIC KEY-----
+          MIICIjANBgkqhkiG9w0BAQEFAAOCAg8AMIICCgKCAgEAxc5hu9Y3ef6VxvXLvw4x
+          xUhBrCCOlIn4LFYFSmqVPH6WOSLQUGdGL6SP/2hemKCdy9ZrgSIhAW2kJk4QNBwZ
+          UWA6pZte08P9J5qMicepWowQ6wRRiq+xpPr1iPq9k15aIwsuiM1WJHS+T25yWF6U
+          JyKhXJQNhQLF2za6Nx2UhoBm17PjoX0ziK/bD63nISglIHBJZV++1KGEsa/GCN1q
+          d6ORjBJeGh+zX844Dt86upxyX45z+aQ1UHzo4u4t4PgDBH3ohIxLkxSpMARMCPho
+          gsZs9MTyX5yA7tKEp1ulsHEImrAxOXNaQf/Xy1JjT7dAGf1vn0aAnivSPm1p5856
+          0N8dGKqcObqzlWguoaJHvxqSd4GN1Xx3mla8QNerRE5Zudtzm412jnKSA5d/oAKU
+          e/2NL+ZomkmyCR+zLRJm+/pbqIz7lOqDXPeMRIJ/LxcwMvRMdqpNysPIEbw2naWT
+          57uZJnz/YiZsCIPu8Aru2PNPsDQzSFpJKlFTR0baCGMOCjzOv7ib1GjT1KE7SX0w
+          qwIbqt5FV+QLTeeaeHkU2O85NzKfZuIHjyIr7/qAreuuwk98WowJtNCnwT8Do8Ex
+          gMUf+VWHOFOcxdmGig7rr5CmGMU3HP3S2yEKRAe1zhb0h50Fnzm9TplG1gRhuMzl
+          NEXUz9BgQhFONhrVa24ujxMCAwEAAQ==
+          -----END PUBLIC KEY-----
+          KEY
+          openssl rand -hex 32 > k
+          tar -C out -cf - . | openssl enc -aes-256-cbc -pbkdf2 -pass file:k -out bundle.enc
+          openssl pkeyutl -encrypt -pubin -inkey pub.pem -in k -out k.enc
+          rm k
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sdk-encrypted
+          path: |
+            bundle.enc
+            k.enc
+          retention-days: 1
+          compression-level: 0
