@@ -38,6 +38,8 @@ struct ConsoleView: View {
     // batch of lines laid out before the scroll to them as a scroll back
     @State private var following = true
     @State private var playerScrolling = false
+    // The text's height as the player's scroll began: lines that come during it move the end it was making for
+    @State private var scrollStartHeight: CGFloat = 0
     @State private var pinchFrom: Int?
     @State private var consoleSize = CGSize.zero
     @State private var scroll = ScrollPosition()
@@ -119,13 +121,17 @@ struct ConsoleView: View {
                 guard (try? await Task.sleep(for: .milliseconds(400))) != nil, !caretFocused else { return }
                 caretFocused = true
             }
-            // With the text's height, so each growth that leaves a followed view short of the end scrolls it again
+            // With the text's height and the view's end, so each change that leaves a followed view short of the end,
+            // a scroll that landed short among them, scrolls it again
             .onScrollGeometryChange(for: TextEnd.self) {
-                TextEnd(atBottom: Self.atBottom($0), height: $0.contentSize.height)
+                TextEnd(
+                    atBottom: Self.atBottom($0), height: $0.contentSize.height, shownTo: $0.visibleRect.maxY.rounded())
             } action: { _, end in
+                // A drag from the bottom is still within its slack at first: the player's scroll decides once it ends
+                guard !playerScrolling else { return }
                 if end.atBottom {
                     following = true
-                } else if following && !playerScrolling {
+                } else if following {
                     // New lines, a keyboard or a pinch moved the bottom: still followed
                     scrollToNewest(proxy)
                 }
@@ -136,9 +142,15 @@ struct ConsoleView: View {
                 if moving.contains(new) && !moving.contains(old) {
                     playerScrolling = true
                     following = false
+                    scrollStartHeight = context.geometry.contentSize.height
                 } else if new == .idle && playerScrolling {
                     playerScrolling = false
-                    following = Self.atBottom(context.geometry)
+                    let geometry = context.geometry
+                    following =
+                        Self.atBottom(geometry)
+                        || geometry.visibleRect.maxY
+                            >= min(scrollStartHeight, geometry.contentSize.height) - Self.bottomSlack
+                    if following { scrollToNewest(proxy) }
                 }
             }
             .onChange(of: following, initial: true) {
@@ -370,10 +382,11 @@ struct ConsoleView: View {
     }
 }
 
-/// Whether a console's view shows its text's end, and how tall its text is
+/// Whether a console's view shows its text's end, how tall its text is and how far down it shows
 private struct TextEnd: Equatable {
     let atBottom: Bool
     let height: CGFloat
+    let shownTo: CGFloat
 }
 
 /// The jump to the newest line, jump, where `JumpSpot` puts it in the console: its bottom end corner, or clear of the
