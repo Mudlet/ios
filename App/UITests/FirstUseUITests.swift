@@ -196,10 +196,11 @@ final class FirstUseUITests: UITestCase {
             (["colou?r", "ansi"], "y"),
             (["subclass"], "soldier"),
             (["choose.*class", "select.*class", "class\\?", "class:"], "warrior"),
-            (["choose.*race", "select.*race", "race\\?", "race:"], "human"),
+            // Before the race: Aardwolf asks for the gender "or 'back' to race selection"
             (["sex", "gender"], "male"),
+            (["choose.*race", "select.*race", "race\\?", "race:"], "human"),
             (["alignment"], "good"),
-            (["experience", "played.*mud", "mud.*before"], "1"),
+            (["experience", "advice", "played.*mud", "mud.*before"], "1"),
             (["e-?mail"], ""),
             (["accept", "keep th(ese|is)", "reroll"], "y"),
             (["press (enter|return)", "hit (enter|return)", "continue", "\\[more", "<return>"], ""),
