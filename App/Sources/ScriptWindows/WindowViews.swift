@@ -1,9 +1,14 @@
 import MudletCore
 import SwiftUI
+import UIKit
 
 /// A mini console, user window or MXP frame: its rows in their colours, following new ones while scrolled to the end,
 /// and the command line along its bottom where it has one. A mouse wheel scrolls it as far as desktop's console scrolls
 /// (`ConsoleWheel`), as the main console's does. VoiceOver reads each row as a line of text.
+///
+/// A two-finger pinch, or VoiceOver's actions, set the console's font size, in the points scripts give `setFontSize()`
+/// (`ConsoleZooms`), as Android's: the text is drawn at the size reached while the fingers move, and at the engine's
+/// once it reports it. A two-finger double tap, or VoiceOver's reset action, gives back the scripts' size.
 struct ConsoleWindowView: View {
     let session: ScriptWindowsSession
     let window: ScriptWindowInfo
@@ -16,10 +21,22 @@ struct ConsoleWindowView: View {
     /// Whether a wheel's turn down is scrolling the view, until the view next moves, for the end it reaches to be the
     /// wheel's: else a clear, a trim or the view growing would follow new rows again, as none does on Android
     @State private var wheelMoved = false
+    /// The size a pinch has reached, drawn until the engine reports the console's new size, and the size it started at
+    /// while the fingers are down
+    @State private var pinched: Int?
+    @State private var pinchFrom: Int?
+    /// Whether the fingers are down, which a cancelled pinch also ends, as it calls no onEnded
+    @GestureState private var pinching = false
+
+    /// How long the size a pinch reached is drawn after the fingers lift, should the engine not report a new one (a
+    /// style sheet's font holds)
+    private static let pinchHeld = Duration.seconds(2)
 
     var body: some View {
         let text = session.texts[window.name] ?? WindowText()
         let scrolledBackTo = window.console?.scrolledBackTo
+        let reported = ConsoleZoom.points(window.fontSize)
+        let actions = zoomActions(reported: reported)
         VStack(spacing: 0) {
             ScrollViewReader { reader in
                 ScrollView {
@@ -29,6 +46,7 @@ struct ConsoleWindowView: View {
                             ConsoleRowView(session: session, window: window.name, row: text.row(id))
                                 .font(.system(size: points, design: .monospaced))
                                 .accessibilityIdentifier(AccessibilityIDs.windowLine)
+                                .modifier(actions)
                                 .frame(maxWidth: .infinity, alignment: .leading)
                                 .id(id)
                         }
@@ -111,6 +129,16 @@ struct ConsoleWindowView: View {
                 .onChange(of: text.rowID(scrolledBackTo: scrolledBackTo)) { _, row in
                     if let row, follow.showsScriptsRow { scroll(reader, to: row, anchor: .bottom) }
                 }
+                .simultaneousGesture(
+                    pinch(reported: reported),
+                    including: ConsoleZooms.zoomable(window.name, reported: reported) ? .all : .subviews
+                )
+                .gesture(
+                    TwoFingerDoubleTap {
+                        pinchFrom = nil
+                        pinched = nil
+                        session.zooms.reset(window.name, reported: reported)
+                    })
             }
             if let line = session.state.commandLine(of: window) {
                 WindowCommandLineView(session: session, name: line.name)
@@ -119,9 +147,42 @@ struct ConsoleWindowView: View {
         .background(Color(argb: window.backgroundArgb) ?? .black)
         .accessibilityElement(children: .contain)
         .accessibilityLabel(Text(verbatim: session.state.tabTitle(of: window) ?? window.dock?.title ?? window.name))
+        .modifier(actions)
+        .onChange(of: window.fontSize) { pinched = nil }
+        .onChange(of: pinching) { _, down in
+            if !down { pinchFrom = nil }
+        }
+        // Not kept for long once the fingers lift
+        .task(id: pinching ? nil : pinched) {
+            guard !pinching, pinched != nil else { return }
+            try? await Task.sleep(for: Self.pinchHeld)
+            if !Task.isCancelled { pinched = nil }
+        }
     }
 
-    private var points: CGFloat { window.fontSize > 0 ? window.fontSize : 13 }
+    // On each row as well as the window, as VoiceOver offers the actions of the element it is on, a row
+    private func zoomActions(reported: Int) -> ZoomActions {
+        ZoomActions(
+            zooms: session.zooms, name: window.name,
+            steps: session.zooms.steps(window.name, current: pinched ?? reported, reported: reported),
+            reported: reported)
+    }
+
+    private func pinch(reported: Int) -> some Gesture {
+        MagnifyGesture()
+            .updating($pinching) { _, down, _ in down = true }
+            .onChanged { value in
+                let from = pinchFrom ?? pinched ?? reported
+                pinchFrom = from
+                pinched = ConsoleZoom.clamp(
+                    ConsoleMetrics.pinched(from: from, magnification: value.magnification), start: from)
+            }
+            .onEnded { _ in
+                if let pinched { session.zooms.choose(window.name, size: pinched, reported: reported) }
+            }
+    }
+
+    private var points: CGFloat { pinched.map(CGFloat.init) ?? (window.fontSize > 0 ? window.fontSize : 13) }
 
     /// A mouse wheel's turn scrolls by the rows desktop's console does, as many as fit the view counting as its screen
     /// for Control's half a screen
@@ -363,4 +424,43 @@ struct TextBoxView: View {
 private struct ScrollEnd: Equatable {
     let offset: Double
     let atEnd: Bool
+}
+
+/// A two-finger double tap, which SwiftUI's gestures cannot count fingers for
+private struct TwoFingerDoubleTap: UIGestureRecognizerRepresentable {
+    let action: () -> Void
+
+    func makeUIGestureRecognizer(context: Context) -> UITapGestureRecognizer {
+        let recognizer = UITapGestureRecognizer()
+        recognizer.numberOfTouchesRequired = 2
+        recognizer.numberOfTapsRequired = 2
+        return recognizer
+    }
+
+    func handleUIGestureRecognizerAction(_ recognizer: UITapGestureRecognizer, context: Context) {
+        if recognizer.state == .ended { action() }
+    }
+}
+
+/// VoiceOver's actions on a console the player may zoom, as Android's TalkBack ones: a point larger or smaller, and a
+/// reset to its scripts' size once the player chose one
+private struct ZoomActions: ViewModifier {
+    let zooms: ConsoleZooms
+    let name: String
+    let steps: ConsoleZooms.Steps?
+    let reported: Int
+
+    func body(content: Content) -> some View {
+        content.accessibilityActions {
+            if let larger = steps?.larger {
+                Button(.windowsTextLarger) { zooms.choose(name, size: larger, reported: reported) }
+            }
+            if let smaller = steps?.smaller {
+                Button(.windowsTextSmaller) { zooms.choose(name, size: smaller, reported: reported) }
+            }
+            if steps?.resets == true {
+                Button(.windowsTextReset) { zooms.reset(name, reported: reported) }
+            }
+        }
+    }
 }

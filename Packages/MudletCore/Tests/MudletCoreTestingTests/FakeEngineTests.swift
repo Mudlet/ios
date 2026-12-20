@@ -34,6 +34,22 @@ import Testing
         #expect(!isPrompt && time == 1000 && lineId == 1)
     }
 
+    // A console's size the app sets, as a pinch does, comes back in the windows, as the engine reports it
+    @Test func aConsolesFontSizeComesBackInTheWindows() {
+        engine.connectTo(host: "h", port: 23, tls: nil)
+        engine.send("ann")
+        engine.send("secret")
+        #expect(engine.runLua(ConsoleZoom.setFontSizeLua("chat", size: 14)))
+        guard case let .windows(windows, _, _) = frontend.events.last else {
+            Issue.record("no windows")
+            return
+        }
+        #expect(windows.first { $0.name == "chat" }?.fontSize == 14)
+        engine.luaReaches = false
+        #expect(!engine.runLua(ConsoleZoom.setFontSizeLua("chat", size: 16)))
+        #expect(frontend.events.last == .status(key: "luaResult", value: ""))
+    }
+
     @Test func loginHidesThePassword() {
         engine.connectTo(host: "h", port: 23, tls: nil)
         engine.send("ann")
