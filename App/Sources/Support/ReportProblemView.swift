@@ -66,7 +66,7 @@ struct ReportProblemView: View {
                     }
                 }
             } header: {
-                Text(.reportContentsHeading)
+                Text(.reportContentsHeading).sectionHeading()
             }
         }
         .textSelection(.enabled)

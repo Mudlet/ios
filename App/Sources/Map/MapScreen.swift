@@ -132,13 +132,16 @@ private struct MapSearchBar: View {
         }
         .padding(8)
         .background {
-            // Command-F, as a search field takes it in Apple's apps: a button no one sees, for its key command alone
+            // Command-F, as a search field takes it in Apple's apps: a button no one sees, for its key command alone. No
+            // label, and no size: the background would centre a label across the bar, where the accessibility audit
+            // still reads it, unseen, as text that fails the contrast it asks.
             Button {
                 searching = true
             } label: {
-                Text(.mapSearchPlaceholder)
+                EmptyView()
             }
             .keyboardShortcut("f", modifiers: .command)
+            .frame(width: 0, height: 0)
             .opacity(0)
             .accessibilityHidden(true)
         }

@@ -36,6 +36,10 @@ struct MapAutoDownloadNotice: View {
             Text(notice.ending.map(MapTransfers.text) ?? .mapAutoDownloadRunning(notice.host))
                 .foregroundStyle(failed ? Color.red : Color.primary)
                 .frame(maxWidth: .infinity, alignment: .leading)
+                // As tall as its lines need, and first to the width: over the console, the bar is offered less height
+                // than a long language's lines take, and the buttons beside it would squeeze it a word a line
+                .fixedSize(horizontal: false, vertical: true)
+                .layoutPriority(1)
             HStack {
                 if notice.running && model.download.cancelable {
                     Button {

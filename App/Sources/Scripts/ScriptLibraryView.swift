@@ -129,7 +129,9 @@ struct ScriptLibraryView: View {
                     NavigationLink(value: ScriptRoute.folder(kind, 0)) {
                         LabeledContent {
                             if let items = library.lists[kind] {
+                                // LabeledContent's secondary value falls short of the contrast the audit asks
                                 Text(verbatim: items.filter { !$0.folder }.count.formatted())
+                                    .foregroundStyle(.primary)
                             }
                         } label: {
                             Label {

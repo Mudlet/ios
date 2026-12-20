@@ -222,7 +222,8 @@ struct PackagesView: View {
             }
         }
         if manager.packages?.isEmpty == true && manager.installing.isEmpty {
-            Text(.packagesNone).foregroundStyle(.secondary)
+            // In the primary colour: the secondary one falls short of the contrast the accessibility audit asks
+            Text(.packagesNone)
         }
     }
 
@@ -360,9 +361,9 @@ struct PackageRow: View {
             }
             VStack(alignment: .leading, spacing: 2) {
                 Text(verbatim: title).font(.headline)
+                // In the primary colour: the secondary one, at this size, falls short of the contrast the audit asks
                 Text(verbatim: [name, version, author].filter { !$0.isEmpty }.joined(separator: " · "))
                     .font(.footnote)
-                    .foregroundStyle(.secondary)
                 if !description.isEmpty {
                     Text(verbatim: description).font(.footnote).lineLimit(3)
                 }
