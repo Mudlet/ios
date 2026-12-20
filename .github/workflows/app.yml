@@ -1,9 +1,10 @@
 name: App
 
 # The app in App/, built from project.yml: the lint (swift-format, the strings check and Android's translations) on
-# Linux, then on macOS the build, the unit tests, and MudletCore's tests on the same iPhone simulator (core.yml runs
-# them on Linux), with an engine the Engine workflow built from this commit's bridge (scripts/fetch-engine.sh) and the
-# fake game ci-test.sh starts beside the simulator. A pull request stops there; main's runs and a run by hand go on to
+# Linux, then on macOS the build (the build job, minutes with main's build restored) and, with what it built, the
+# unit tests and MudletCore's tests on the same iPhone simulator (core.yml runs them on Linux), with an engine the
+# Engine workflow built from this commit's bridge (scripts/fetch-engine.sh) and the fake game ci-test.sh starts beside
+# the simulator. A pull request stops there; main's runs and a run by hand go on to
 # the UI tests, on the iPhone and, while IPAD_TESTS is "true", on an iPad, which take hours on CI's simulator: a pull
 # request that changes what they cover dispatches them for its branch, naming the tests in only-testing. Failures are
 # annotations, readable through the check runs API, and each job writes a summary; the UI tests' screenshots are an
@@ -301,12 +302,122 @@ jobs:
         if: steps.decide.outputs.test == 'false'
         run: "true"
 
-  test:
+  # The app and its tests compiled, nothing run: minutes, where the test job takes most of an hour, so a change that
+  # breaks the build is caught before others build on it. Its own check run, which merging can require. The test job
+  # runs what it built, so the two take one macOS runner's time, one after the other
+  build:
     needs: when
+    if: needs.when.outputs.test == 'true'
+    # Intel, as the test job: the engine's simulator libraries are x86_64 alone
+    runs-on: macos-26-intel
+    timeout-minutes: 45
+    permissions:
+      contents: read
+      # scripts/fetch-engine.sh reads the Engine workflow's artifacts
+      actions: read
+    steps:
+      # The whole history, as in "when", and for restore-mtimes.py
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ needs.when.outputs.commit }}
+          fetch-depth: 0
+
+      - name: The engine
+        id: engine
+        env:
+          GH_TOKEN: ${{ github.token }}
+          COMMIT: ${{ needs.when.outputs.commit }}
+          BRANCH: ${{ needs.when.outputs.branch }}
+        run: |
+          set -o pipefail
+          scripts/fetch-engine.sh "$BRANCH" "$COMMIT" | tee "$RUNNER_TEMP/engine.txt"
+          sha=$(sed -nE 's/^From .* Engine run at ([0-9a-f]+) on .*/\1/p' "$RUNNER_TEMP/engine.txt")
+          [ -n "$sha" ] || { echo "::error::fetch-engine.sh named no Engine run's commit"; exit 1; }
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+
+      - name: Xcode and XcodeGen
+        id: xcode
+        run: |
+          sudo xcode-select -s "$XCODE"
+          xcodebuild -version
+          echo "build=$(xcodebuild -version | awk '/Build version/ {print $3}')" >> "$GITHUB_OUTPUT"
+          curl -fsSL -o "$RUNNER_TEMP/xcodegen.zip" \
+            "https://github.com/yonaskolb/XcodeGen/releases/download/$XCODEGEN_VERSION/xcodegen.zip"
+          echo "$XCODEGEN_SHA256  $RUNNER_TEMP/xcodegen.zip" | shasum -a 256 -c -
+          unzip -q "$RUNNER_TEMP/xcodegen.zip" -d "$RUNNER_TEMP"
+          echo "$RUNNER_TEMP/xcodegen/bin" >> "$GITHUB_PATH"
+
+      - name: Generate the project
+        run: xcodegen generate
+
+      # Each file stamped with its last commit's time, not the checkout's, so that the build restored below compiles
+      # only what changed since
+      - name: The files' times
+        run: python3 .github/scripts/restore-mtimes.py
+
+      # Main's newest build of the same Xcode, packages and engine. Saved by main's runs alone: a pull request's would
+      # crowd the repository's cache, which the Engine workflow's builds share, and it restores main's
+      - name: Restore the build
+        id: cache
+        uses: actions/cache/restore@v6
+        with:
+          path: |
+            build/DerivedData
+            !build/DerivedData/Logs
+            !build/DerivedData/Index.noindex
+          key: app-build-${{ steps.xcode.outputs.build }}-${{ hashFiles('Packages/*/Package.resolved') }}-${{ steps.engine.outputs.sha }}-${{ needs.when.outputs.commit }}
+          restore-keys: app-build-${{ steps.xcode.outputs.build }}-${{ hashFiles('Packages/*/Package.resolved') }}-${{ steps.engine.outputs.sha }}-
+
+      # x86_64 alone, as engine.yml's package job: the engine's simulator slice is x86_64 alone, and project.yml's
+      # EXCLUDED_ARCHS reaches the app's own targets but not the Swift packages', which a generic destination builds for
+      # arm64 too. ci-test.sh gives the tests the same. Inodes ignored: Xcode's build system takes a file's new one,
+      # which every checkout gives it, for a change
+      - name: Build
+        run: |
+          set -o pipefail
+          defaults write com.apple.dt.XCBuild IgnoreFileSystemDeviceInodeChanges -bool YES
+          xcodebuild build-for-testing -project Mudlet.xcodeproj -scheme Mudlet \
+            -destination "generic/platform=iOS Simulator" -derivedDataPath build/DerivedData -jobs 2 \
+            ARCHS=x86_64 ONLY_ACTIVE_ARCH=NO 2>&1 | tee build.log | xcbeautify --renderer github-actions
+
+      - name: Save the build
+        if: github.event_name != 'pull_request' && steps.cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v6
+        with:
+          path: |
+            build/DerivedData
+            !build/DerivedData/Logs
+            !build/DerivedData/Index.noindex
+          key: ${{ steps.cache.outputs.cache-primary-key }}
+
+      # A tar, as an artifact keeps no file's mode, and the app's and the tests' executables need theirs
+      - name: Pack the build
+        run: tar -cf "$RUNNER_TEMP/products.tar" -C build/DerivedData Build/Products
+
+      - name: Upload the build
+        uses: actions/upload-artifact@v7
+        with:
+          name: app-build-for-testing
+          path: ${{ runner.temp }}/products.tar
+          if-no-files-found: error
+          retention-days: 1
+          # Mostly compiled code, which compresses little
+          compression-level: 0
+
+      - name: Upload the log
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: app-build-log
+          path: build.log
+          if-no-files-found: ignore
+
+  test:
+    needs: [when, build]
     if: needs.when.outputs.test == 'true'
     # Intel: the engine's simulator libraries are x86_64 alone, as Qt for iOS's are, which runs there without Rosetta
     runs-on: macos-26-intel
-    # A pull request's build, unit tests and MudletCore take about 40 minutes; the UI tests on the iPhone, as measured
+    # A pull request's unit tests and MudletCore take about half an hour; the UI tests on the iPhone, as measured
     # in December 2026, nearly three hours
     timeout-minutes: ${{ github.event_name == 'pull_request' && 75 || 240 }}
     permissions:
@@ -342,16 +453,16 @@ jobs:
       - name: Generate the project
         run: xcodegen generate
 
-      # x86_64 alone, as engine.yml's package job: the engine's simulator slice is x86_64 alone, and project.yml's
-      # EXCLUDED_ARCHS reaches the app's own targets but not the Swift packages', which a generic destination builds for
-      # arm64 too. ci-test.sh gives the tests the same
-      - name: Build for testing
+      # What the build job built for testing, which ci-test.sh runs from build/DerivedData
+      - name: The build
+        uses: actions/download-artifact@v7
+        with:
+          name: app-build-for-testing
+          path: ${{ runner.temp }}
+
+      - name: Unpack the build
         id: build
-        run: |
-          set -o pipefail
-          xcodebuild build-for-testing -project Mudlet.xcodeproj -scheme Mudlet \
-            -destination "generic/platform=iOS Simulator" -derivedDataPath build/DerivedData -jobs 2 \
-            ARCHS=x86_64 ONLY_ACTIVE_ARCH=NO 2>&1 | tee build.log | xcbeautify --renderer github-actions
+        run: mkdir -p build/DerivedData && tar -xf "$RUNNER_TEMP/products.tar" -C build/DerivedData
 
       # On main and by hand only: a tester installs main's, not each pull request's. In this job rather than one of its
       # own, so it costs no second wait in the macOS queue, and before the UI tests, so it waits for none of their hours
