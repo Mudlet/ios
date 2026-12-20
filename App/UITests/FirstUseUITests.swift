@@ -371,8 +371,25 @@ final class FirstUseUITests: UITestCase {
             shot(app, "left-the-newest")
             jump.tap()
         }
-        let labels = app.staticTexts.matching(identifier: "consoleLine").allElementsBoundByIndex.map(\.label)
-        return labels.suffix(lines).joined(separator: "\n")
+        let written = consoleLines(app).filter { !$0.trimmingCharacters(in: .whitespaces).isEmpty }
+        return written.suffix(lines).joined(separator: "\n")
+    }
+
+    /// The console's lines on screen, read in one snapshot: asked for one by one, a line the game pushes away while
+    /// they are read fails the test, and each takes a third of a second
+    @MainActor
+    private func consoleLines(_ app: XCUIApplication) -> [String] {
+        guard let screen = try? app.snapshot() else { return [] }
+        var lines: [String] = []
+        func collect(_ element: XCUIElementSnapshot) {
+            if element.identifier == "consoleLine" {
+                lines.append(element.label)
+            } else {
+                element.children.forEach(collect)
+            }
+        }
+        collect(screen)
+        return lines
     }
 
     @MainActor
@@ -406,7 +423,7 @@ final class FirstUseUITests: UITestCase {
 
     @MainActor
     private func keepText(_ app: XCUIApplication, _ name: String) {
-        let lines = app.staticTexts.matching(identifier: "consoleLine").allElementsBoundByIndex.map(\.label)
+        let lines = consoleLines(app)
         guard !lines.isEmpty else { return }
         let text = XCTAttachment(string: lines.joined(separator: "\n"))
         text.name = name + ".txt"
