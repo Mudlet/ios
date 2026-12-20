@@ -24,6 +24,8 @@ extension UITestCase {
                     && element.map { found in bars.contains { $0.contains(found.frame) } } == true)
                 || (issue.auditType == .sufficientElementDescription
                     && element.map { keyboardFrame.contains($0.frame) } == true)
+                || (issue.auditType == .hitRegion
+                    && element.map { UITestCase.gameText.contains($0.identifier) } == true)
                 || (issue.auditType == .hitRegion && element?.elementType == .button
                     && element.map { button in searchFields.contains { $0.contains(button.frame) } } == true)
             print(

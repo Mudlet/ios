@@ -230,9 +230,14 @@ final class GameUITests: UITestCase {
         send(app, "Ann")
         send(app, "secret")
         for _ in 0..<8 { send(app, "look") }
+        probe(app, named: "probe-scroll-0-before")
         console(app).swipeDown()
         console(app).swipeDown()
+        sleep(2)
+        probe(app, named: "probe-scroll-1-swiped")
         send(app, "look")
+        sleep(3)
+        probe(app, named: "probe-scroll-2-sent")
         let jump = app.buttons.matching(NSPredicate(format: "label ENDSWITH 'new lines'")).firstMatch
         XCTAssertTrue(jump.waitForExistence(timeout: 10))
         screenshot(app, named: "game-screen-scrolled-back")
@@ -269,8 +274,8 @@ final class GameUITests: UITestCase {
 
     @MainActor
     func testProbeLinkVariants() throws {
-        for variant in [0, 1, 2, 3] {
-            let app = openGame(["-probeA11y", "\(variant)"])
+        for variant in [0, 1, 2, 3, 4, 5, 6] {
+            let app = openGame(["-probeLink", "\(variant)"])
             send(app, "Ann")
             send(app, "secret")
             send(app, "look")

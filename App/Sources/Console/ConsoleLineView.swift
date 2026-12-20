@@ -52,18 +52,42 @@ struct ConsoleLineView: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             .accessibilityHidden(true)
             .overlay(alignment: .topLeading) {
-                Text(
-                    ConsoleRendering.linkLayer(
-                        text, runs: runs, colors: colors,
-                        blinkMs: ConsoleText.pulses(runs, blinkText: blinkText, reduceMotion: reduceMotion) ? 0 : nil,
-                        stamp: stamp, links: followable)
+                probeOverlay(
+                    text: text, runs: runs, followable: followable, reachable: reachable, answers: answers, menus: menus
                 )
-                .tint(.clear)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .contentShape(Rectangle())
-                .accessibilityIdentifier(AccessibilityIDs.consoleLine)
-                .accessibilityHidden(Self.isBlank(text))
-                .accessibilityActions {
+            }
+            .task(id: links.changes) {
+                for span in spans {
+                    links.request(span.link)
+                }
+            }
+    }
+
+    private func probeOverlay(
+        text: String, runs: [ColorRun], followable: [LinkSpan], reachable: [LinkSpan], answers: [Int: ConsoleLink],
+        menus: [LinkMenu]
+    ) -> AnyView {
+        let v = UserDefaults.standard.integer(forKey: "probeLink")
+        let blank = Self.isBlank(text)
+        var view = AnyView(
+            Text(
+                ConsoleRendering.linkLayer(
+                    text, runs: runs, colors: colors,
+                    blinkMs: ConsoleText.pulses(runs, blinkText: blinkText, reduceMotion: reduceMotion) ? 0 : nil,
+                    stamp: stamp, links: followable)
+            )
+            .tint(.clear))
+        if v == 3 {
+            view = AnyView(view.accessibilityIdentifier(AccessibilityIDs.consoleLine).accessibilityHidden(blank))
+        }
+        view = AnyView(view.frame(maxWidth: .infinity, alignment: .leading))
+        if v != 6 { view = AnyView(view.contentShape(Rectangle())) }
+        if v != 3 {
+            view = AnyView(view.accessibilityIdentifier(AccessibilityIDs.consoleLine).accessibilityHidden(blank))
+        }
+        if v != 2 {
+            view = AnyView(
+                view.accessibilityActions {
                     if ConsoleLineMenu.offered(for: line.text) {
                         Button {
                             ConsoleLineMenu.copy(line.text)
@@ -83,15 +107,14 @@ struct ConsoleLineView: View {
                             Text(verbatim: action.label)
                         }
                     }
-                }
-                .linkMenus(menus, line: line.text, actions: actions) { links.follow($0, item: $1) }
-                .linkHint(Self.hint(reachable, answers: answers))
-            }
-            .task(id: links.changes) {
-                for span in spans {
-                    links.request(span.link)
-                }
-            }
+                })
+        }
+        if v != 5 {
+            view = AnyView(view.linkMenus(menus, line: line.text, actions: actions) { links.follow($0, item: $1) })
+        }
+        if v != 1 { view = AnyView(view.linkHint(Self.hint(reachable, answers: answers))) }
+        if v == 4 { view = AnyView(view.accessibilityElement(children: .contain)) }
+        return view
     }
 
     private static func drawn(_ text: String) -> String {
