@@ -486,10 +486,11 @@ struct GameView: View {
     private var console: some View {
         ConsoleView(
             game: game, atBottom: $atBottom, jumpRequests: jumpRequests, searchFound: searchFound,
-            searchSteps: searchSteps, padOverText: padOverText, caret: caret, onCaretLeft: leaveCaret,
+            searchSteps: searchSteps, padOverText: padOverText,
             lineActions: ConsoleLineActions(
                 search: openSearch,
-                makeTrigger: { openScripts([.triggerFromLine($0, recent: game.lines.map(\.text))]) }))
+                makeTrigger: { openScripts([.triggerFromLine($0, recent: game.lines.map(\.text))]) }),
+            caret: caret, onCaretLeft: leaveCaret)
     }
 
     /// The console's own colours, where a run sets none; the screen around it keeps the system's, as on Android
