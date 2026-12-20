@@ -180,7 +180,7 @@ class UITestCase: XCTestCase {
                 let shot = XCTAttachment(screenshot: element.screenshot())
                 shot.name = "probe-clipped-\(element.label.prefix(30))"
                 shot.lifetime = .keepAlways
-                add(shot)
+                self.add(shot)
             }
             print(
                 "audit: \(ignored ? "ignored" : "FOUND") \(issue.compactDescription) on",
