@@ -60,6 +60,7 @@ struct LogList: View {
             }
         } header: {
             Text(.logsTitle)
+                .sectionHeading()
         } footer: {
             Text(.logsFooter)
         }

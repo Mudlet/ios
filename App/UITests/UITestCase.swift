@@ -88,9 +88,9 @@ class UITestCase: XCTestCase {
     ///   scrolls in its one-line field, or that runs on past the edge of its scrolling list;
     /// - the contrast of a disabled control, which WCAG exempts, of a button, whose glass the system draws, of a list
     ///   section's heading, which iOS 26 lays on a sheet's glass, of the game's own text and its links, in the colours
-    ///   the game and Mudlet chose, and of text under or just below a translucent bar or the keyboard, or partly
-    ///   scrolled out of its list, which the audit measures against the blur of the edge's effect or against what lies
-    ///   beyond;
+    ///   the game and Mudlet chose, of an alert's text, which the system draws in its own grey on its own glass, and of
+    ///   text under or just below a translucent bar or the keyboard, or partly scrolled out of its list, which the
+    ///   audit measures against the blur of the edge's effect or against what lies beyond;
     /// - the text size of a navigation bar, which UIKit caps, and text that grows but is "partially" unsupported (the
     ///   screenshots at the largest size show it);
     /// - the system's unnamed elements, such as the keyboard's, a game's own name the audit takes for an address
@@ -106,6 +106,10 @@ class UITestCase: XCTestCase {
             bars.contains { $0.contains(CGPoint(x: element.frame.midX, y: element.frame.midY)) }
         }
         // iOS 26 blurs scrolled content a little way past a bar's edge
+        let alerts = app.alerts.allElementsBoundByIndex.map(\.frame)
+        func inAnAlert(_ element: XCUIElement) -> Bool {
+            alerts.contains { $0.contains(CGPoint(x: element.frame.midX, y: element.frame.midY)) }
+        }
         func underACover(_ element: XCUIElement) -> Bool {
             covers.contains { $0.insetBy(dx: 0, dy: -60).intersects(element.frame) }
         }
@@ -125,6 +129,7 @@ class UITestCase: XCTestCase {
                 case .contrast:
                     ignored =
                         !element.isEnabled || [.button, .link].contains(element.elementType) || underACover(element)
+                        || inAnAlert(element)
                         || partlyScrolledOut(element) || Self.ownColours.contains(element.identifier)
                 case .dynamicType:
                     ignored = inABar(element) || issue.compactDescription.contains("partially")
