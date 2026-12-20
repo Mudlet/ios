@@ -100,6 +100,11 @@ public struct FakeGame: Sendable {
                 .windowLine(window: "chat", FakeText("You say: ", fg: 13).plus("hello")),
                 prompt,
             ],
+            // As Aardwolf's answer to "y": a screen's worth of blank lines in one batch, then a question
+            "burst": Array(repeating: FakeOutput.line(""), count: 55) + [
+                .line(FakeText("Do you want to continue? (y/n)", fg: 11)),
+                prompt,
+            ],
             "quit": [
                 .line(FakeText("Goodbye!", fg: 11)),
                 .disconnect,

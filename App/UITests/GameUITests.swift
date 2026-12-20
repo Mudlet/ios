@@ -226,6 +226,23 @@ final class GameUITests: UITestCase {
     }
 
     @MainActor
+    func testABurstOfLinesAtTheBottomIsFollowedToItsEnd() throws {
+        let app = openGame()
+        send(app, "Ann")
+        send(app, "secret")
+        send(app, "burst")
+        let question = app.staticTexts["Do you want to continue? (y/n)"]
+        XCTAssertTrue(question.waitForExistence(timeout: 10))
+        let console = app.scrollViews.containing(.staticText, identifier: "consoleLine").firstMatch
+        let shown = XCTNSPredicateExpectation(
+            predicate: NSPredicate { _, _ in console.frame.contains(question.frame) }, object: nil)
+        XCTAssertEqual(XCTWaiter().wait(for: [shown], timeout: 5), .completed, "the question is in view")
+        let jump = app.buttons.matching(NSPredicate(format: "label ENDSWITH 'new lines'")).firstMatch
+        XCTAssertFalse(jump.exists, "the console still follows the newest line")
+        screenshot(app, named: "game-screen-burst")
+    }
+
+    @MainActor
     func testScrolledBackNewLinesAreCountedAndJumpedTo() throws {
         let app = openGame()
         send(app, "Ann")
