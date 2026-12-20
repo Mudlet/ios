@@ -230,6 +230,10 @@ public enum AppSetting {
     /// "Show game text in notifications": a game's newest line on its "new game text" notification, not only the count.
     public static let gameTextInNotifications = Setting<Bool>.bool("notificationGameText", default: false)
 
+    /// "Script editor design": the script editor the library opens as, the current one or one of the three Android tries
+    /// beside it. Stored by Android's constant names, so those are stored names.
+    public static let scriptEditorDesign = Setting<ScriptEditorDesign>.choice("scriptEditorDesign", default: .current)
+
     public static let all: [any AnySetting] =
         [
             textSize, readNewText, advertiseScreenReader, blankLines, caretKey, undoWrap, undoWrapWidth,
@@ -249,6 +253,7 @@ public enum AppSetting {
         + [
             screenReaderOffered, scriptSpeechThroughScreenReader, mapBehindText, mapInCorner, movementPad,
             movementPadDesign, movementPadSide, movementPadOverText, mapBesideText, gameTextInNotifications,
+            scriptEditorDesign,
         ]
 
     /// The settings Mudlet keeps with each profile, whose app values a game added in the app is given.
@@ -350,6 +355,14 @@ public enum MovementPadDesign: String, SettingChoice {
     case thumb = "THUMB"
     case swipe = "SWIPE"
     case exits = "EXITS"
+}
+
+/// The script editor's designs, in the order the setting lists them.
+public enum ScriptEditorDesign: String, SettingChoice {
+    case current = "CURRENT"
+    case workbench = "WORKBENCH"
+    case onePage = "ONE_PAGE"
+    case recipes = "RECIPES"
 }
 
 /// The edges of the screen, left and right whatever the language's direction, as a thumb is.

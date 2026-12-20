@@ -205,7 +205,8 @@ extension ChoiceSetting {
 
 /// Every row of the settings screen, in the order its pages show them, as Android's `settingsCatalogue`. A game page's
 /// rows are each game's own settings, and actions. Android's rows that iOS has not: the app's language, which iOS
-/// sets in its own Settings app, the wallpaper colours, the test builds and the script editor designs. The movement
+/// sets in its own Settings app, the wallpaper colours, the test builds and the script editor's design, whose setting
+/// iOS keeps but does not offer while it has the current design alone (`leftOut`). The movement
 /// pad's design and side, on Android's Experimental page, are on Appearance under the pad's switches.
 public enum SettingsCatalogue {
     /// The names Mudlet reads a game's text in, as Lua's `getServerEncodingsList()` gives them and in its order, which
@@ -219,8 +220,9 @@ public enum SettingsCatalogue {
         "WINDOWS-1256", "WINDOWS-1257", "WINDOWS-1258",
     ]
 
-    /// The settings no page has, with why: none of Mudlet's, and of the app's only its own record of a question asked.
-    public static let leftOut: [any AnySetting] = [AppSetting.screenReaderOffered]
+    /// The settings no page has, with why: none of Mudlet's, and of the app's its own record of a question asked, and
+    /// the script editor's design, which has nothing to choose until iOS has more than the current one.
+    public static let leftOut: [any AnySetting] = [AppSetting.screenReaderOffered, AppSetting.scriptEditorDesign]
 
     public static let rows: [SettingsRow] =
         display + colours + map + accessibility + input + connection + sound

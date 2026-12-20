@@ -14,7 +14,7 @@ import Testing
         let onAppPages = SettingsCatalogue.rows.filter { !$0.page.forGame }.compactMap(\.setting?.key)
         let own = AppSetting.all.filter { !$0.isMudlet }.map(\.key)
         let leftOut = SettingsCatalogue.leftOut.map(\.key)
-        #expect(leftOut == ["screenReaderOffered"])
+        #expect(leftOut == ["screenReaderOffered", "scriptEditorDesign"])
         #expect(Set(onAppPages).count == onAppPages.count)
         #expect(Set(onAppPages) == Set(own).subtracting(leftOut))
     }
