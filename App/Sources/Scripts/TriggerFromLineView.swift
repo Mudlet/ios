@@ -54,9 +54,10 @@ struct TriggerFromLineView: View {
                     }
                 }
             } header: {
-                Text(.lineTriggerWords)
+                Text(.lineTriggerWords).sectionHeading()
             } footer: {
-                Text(.lineTriggerWordsFooter)
+                // In the primary colour: a footer's grey falls short of the contrast the accessibility audit asks
+                Text(.lineTriggerWordsFooter).foregroundStyle(.primary)
             }
             Section {
                 Toggle(isOn: $draft.wholeLine) {
@@ -79,7 +80,7 @@ struct TriggerFromLineView: View {
                         .font(.body.monospaced())
                         .textSelection(.enabled)
                 } header: {
-                    Text(.scriptsPatterns)
+                    Text(.scriptsPatterns).sectionHeading()
                 }
                 Section {
                     if let captures = draft.captures(draft.line) {
@@ -93,7 +94,7 @@ struct TriggerFromLineView: View {
                     }
                     Text(.lineTriggerMatchesRecent(matched, recent.count))
                 } header: {
-                    Text(.lineTriggerTry)
+                    Text(.lineTriggerTry).sectionHeading()
                 }
             } else {
                 Text(.lineTriggerUnusable).foregroundStyle(.red)

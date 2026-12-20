@@ -120,8 +120,8 @@ struct VariablesView: View {
                         Text(preview)
                     }
                 }
+                // In the primary colour: the secondary one, at this size, falls short of the contrast the audit asks
                 .font(.footnote)
-                .foregroundStyle(.secondary)
             }
         }
     }

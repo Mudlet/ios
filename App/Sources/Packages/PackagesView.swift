@@ -68,6 +68,15 @@ struct PackagesView: View {
             }
             .onChange(of: view) { query = "" }
             .toolbar {
+                // The title bar's own title cuts a long game's name, or a long language's words, to one line
+                ToolbarItem(placement: .principal) {
+                    Text(.packagesTitle(game))
+                        .font(.headline)
+                        .lineLimit(2)
+                        .minimumScaleFactor(0.7)
+                        .multilineTextAlignment(.center)
+                        .accessibilityAddTraits(.isHeader)
+                }
                 ToolbarItem(placement: .cancellationAction) {
                     Button {
                         dismiss()
@@ -222,7 +231,8 @@ struct PackagesView: View {
             }
         }
         if manager.packages?.isEmpty == true && manager.installing.isEmpty {
-            Text(.packagesNone).foregroundStyle(.secondary)
+            // In the primary colour: the secondary one falls short of the contrast the accessibility audit asks
+            Text(.packagesNone)
         }
     }
 
@@ -360,9 +370,9 @@ struct PackageRow: View {
             }
             VStack(alignment: .leading, spacing: 2) {
                 Text(verbatim: title).font(.headline)
+                // In the primary colour: the secondary one, at this size, falls short of the contrast the audit asks
                 Text(verbatim: [name, version, author].filter { !$0.isEmpty }.joined(separator: " · "))
                     .font(.footnote)
-                    .foregroundStyle(.secondary)
                 if !description.isEmpty {
                     Text(verbatim: description).font(.footnote).lineLimit(3)
                 }
