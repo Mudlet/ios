@@ -124,7 +124,7 @@ final class AppearanceUITests: XCTestCase {
         let button = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", row)).firstMatch
         _ = button.waitForExistence(timeout: 5)
         scrollTo(button, in: app)
-        XCTAssertTrue(button.exists, "no row \(row)")
+        XCTAssertTrue(button.exists, "no row \(row) in \(app.debugDescription)")
         button.tap()
     }
 

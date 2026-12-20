@@ -60,7 +60,7 @@ struct AboutView: View {
                 }
                 ChangelogLink()
             } header: {
-                Text(.aboutHelpHeading)
+                Text(.aboutHelpHeading).sectionHeading()
             }
             Section {
                 Text(.aboutFreeSoftware)
@@ -70,7 +70,7 @@ struct AboutView: View {
                 Link(destination: HelpLink.qtSource) { Text(.aboutQtSource(HelpLink.qtVersion)) }
                 Link(destination: HelpLink.qtRelink) { Text(.aboutQtRelink) }
             } header: {
-                Text(.aboutFreeSoftwareHeading)
+                Text(.aboutFreeSoftwareHeading).sectionHeading()
             }
             switch licences {
             case .loaded(let components):
@@ -87,7 +87,7 @@ struct AboutView: View {
                                 .accessibilityHint(Text(.aboutOpenLicence))
                             }
                         } header: {
-                            Text(group.heading)
+                            Text(group.heading).sectionHeading()
                         }
                     }
                 }
@@ -95,13 +95,13 @@ struct AboutView: View {
                 Section {
                     Text(.aboutLicencesMissing)
                 } header: {
-                    Text(.aboutLicencesHeading)
+                    Text(.aboutLicencesHeading).sectionHeading()
                 }
             case .failed(let reason):
                 Section {
                     Text(.aboutLoadFailed(reason))
                 } header: {
-                    Text(.aboutLicencesHeading)
+                    Text(.aboutLicencesHeading).sectionHeading()
                 }
             }
         }

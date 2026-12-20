@@ -25,25 +25,6 @@ TEST_RUNNER_MUDLET_FAKE_GAME_PORT=$(scripts/start-fake-game.sh "build/$name-fake
 export TEST_RUNNER_MUDLET_FAKE_GAME_PORT
 trap 'kill "$(cat "build/$name-fake-game.log.pid")" 2> /dev/null || true' EXIT
 
-# On CI, the simulator opened in Simulator with its hardware keyboard connected, as on a Mac at a desk: without it the
-# keys the tests press (typeKey: Command-?, Escape, Return) reach no app
-if [ "${CI:-}" = true ]; then
-  simulator=$(sed -n 's/.*name=\([^,]*\).*/\1/p' <<< "$destination")
-  os=$(sed -n 's/.*OS=\([^,]*\).*/\1/p' <<< "$destination")
-  udid=$(xcrun simctl list devices available -j | python3 -c '
-import json, sys
-name, os = sys.argv[1], sys.argv[2].replace(".", "-")
-for runtime, devices in json.load(sys.stdin)["devices"].items():
-    if runtime.endswith("iOS-" + os):
-        print(next(d["udid"] for d in devices if d["name"] == name))
-        break
-' "$simulator" "$os")
-  defaults write com.apple.iphonesimulator ConnectHardwareKeyboard -bool true
-  xcrun simctl boot "$udid" 2> /dev/null || true
-  open -a Simulator --args -CurrentDeviceUDID "$udid"
-  xcrun simctl bootstatus "$udid" -b > /dev/null
-fi
-
 status=0
 # The architecture build-for-testing was given: the engine's simulator slice is x86_64 alone
 xcodebuild test-without-building -project Mudlet.xcodeproj -scheme Mudlet -destination "$destination" \

@@ -84,7 +84,7 @@ struct LicenceView: View {
                         Text(.aboutLicenceTextMissing(id))
                     }
                 } header: {
-                    Text(verbatim: id)
+                    Text(verbatim: id).sectionHeading()
                 }
             }
         }

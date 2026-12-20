@@ -45,14 +45,14 @@ struct ColourDialog: View {
                 Section {
                     QuickPicks(rgb: rgb, mudlets: mudlets, onPick: take)
                 } header: {
-                    Text(.colourDialogQuickPicks).accessibilityAddTraits(.isHeader)
+                    Text(.colourDialogQuickPicks).sectionHeading().accessibilityAddTraits(.isHeader)
                 }
                 Section {
                     SaturationBrightness(hsb: hsb, onChange: takeHsb)
                     HueBar(hsb: hsb) { takeHsb(Hsb(hue: $0, saturation: hsb.saturation, brightness: hsb.brightness)) }
                     typedName
                 } header: {
-                    Text(.colourDialogCustom).accessibilityAddTraits(.isHeader)
+                    Text(.colourDialogCustom).sectionHeading().accessibilityAddTraits(.isHeader)
                 } footer: {
                     Text(.colourDialogNameHint)
                 }

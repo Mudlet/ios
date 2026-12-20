@@ -187,8 +187,10 @@ class UITestCase: XCTestCase {
 
 extension XCUIApplication {
     /// The audit types, each audited on its own
-    static let auditTypes: [XCUIAccessibilityAuditType] = [
-        .contrast, .elementDetection, .hitRegion, .sufficientElementDescription, .dynamicType, .textClipped, .trait,
+    static let auditTypes: [(name: String, type: XCUIAccessibilityAuditType)] = [
+        ("contrast", .contrast), ("element detection", .elementDetection), ("hit region", .hitRegion),
+        ("element description", .sufficientElementDescription), ("Dynamic Type", .dynamicType),
+        ("clipped text", .textClipped), ("traits", .trait),
     ]
 
     /// The whole accessibility audit, one type at a time: XCTest gives each audit about 15 seconds, which a whole
@@ -196,9 +198,12 @@ extension XCUIApplication {
     /// not. Any type XCTest adds to `.all` is audited last, with the others left out.
     @MainActor
     func performAccessibilityAuditByType(_ handler: ((XCUIAccessibilityAuditIssue) throws -> Bool)? = nil) throws {
-        let rest = XCUIAccessibilityAuditType.all.subtracting(XCUIAccessibilityAuditType(Self.auditTypes))
-        for type in Self.auditTypes + (rest.isEmpty ? [] : [rest]) {
-            try performAccessibilityAudit(for: type, handler)
+        let rest = XCUIAccessibilityAuditType.all.subtracting(XCUIAccessibilityAuditType(Self.auditTypes.map(\.type)))
+        for (name, type) in Self.auditTypes + (rest.isEmpty ? [] : [("the rest", rest)]) {
+            // Named in the log, which says which type ran out of time
+            try XCTContext.runActivity(named: "Audit: \(name)") { _ in
+                try performAccessibilityAudit(for: type, handler)
+            }
         }
     }
 }

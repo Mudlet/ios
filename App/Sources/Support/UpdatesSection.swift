@@ -38,7 +38,7 @@ struct UpdatesSection: View {
                     Button(.updatesOpenReleases) { openURL(UpdateSource.releases) }
                 }
             } header: {
-                Text(.updatesHeading)
+                Text(.updatesHeading).sectionHeading()
             }
         }
     }
