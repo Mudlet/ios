@@ -99,6 +99,11 @@ func runLiveEngineSmoke(host hostName: String, port: Int, configDir: String, rep
         let runs = lines().first { $0.text == "Red bold normal green" }!.runs
         check(runs.first.map { $0.start == 0 && $0.length == 8 && $0.fg != -1 && $0.attributes.contains(.bold) } ?? false,
               "\"Red bold\" is one bold run of a colour")
+    } else {
+        // The banner can go missing on the simulator while every later check passes: the console's lines and statuses
+        // here tell a connect that never started from one that stalled
+        say("  the console's first lines: \(lines().prefix(20).map { $0.text })")
+        say("  its statuses: \(host.frontends["Smoke"]?.statuses ?? [:])")
     }
     host.sessions["Smoke"]?.runLua("send('echo on open ' .. pickedOnOpen)")
     check(wait(seconds: 30) { lines().contains { $0.text == "You said: on open /picked/on-open" } },
