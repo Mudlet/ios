@@ -53,7 +53,8 @@ struct ConsoleLineView: View {
             .accessibilityHidden(true)
             .overlay(alignment: .topLeading) {
                 probeOverlay(
-                    text: text, runs: runs, followable: followable, reachable: reachable, answers: answers, menus: menus
+                    text: text, runs: runs, stamp: stamp, followable: followable, reachable: reachable,
+                    answers: answers, menus: menus
                 )
             }
             .task(id: links.changes) {
@@ -64,7 +65,8 @@ struct ConsoleLineView: View {
     }
 
     private func probeOverlay(
-        text: String, runs: [ColorRun], followable: [LinkSpan], reachable: [LinkSpan], answers: [Int: ConsoleLink],
+        text: String, runs: [ColorRun], stamp: String?, followable: [LinkSpan], reachable: [LinkSpan],
+        answers: [Int: ConsoleLink],
         menus: [LinkMenu]
     ) -> AnyView {
         let v = UserDefaults.standard.integer(forKey: "probeLink")
