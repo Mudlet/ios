@@ -370,7 +370,9 @@ jobs:
 
       # A pull request's the unit tests alone (MudletTests); main's and a run by hand's every test, or the ones named.
       # A step's timeout fails the step, where the job's cancels it: the logs and results are uploaded after either
+      # After the .ipa, whose failure leaves the tests to run
       - name: Tests on an iPhone
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
         timeout-minutes: ${{ github.event_name == 'pull_request' && 25 || 200 }}
         env:
           ONLY_TESTING: ${{ github.event_name == 'pull_request' && 'MudletTests' || inputs.only-testing }}

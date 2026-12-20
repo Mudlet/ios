@@ -20,6 +20,8 @@ final class EngineUITests: UITestCase {
         // the caret after what is there, left to right as this test runs, which deletes then clear: not Command-A,
         // which a field may not have taken focus for yet
         let portField = app.textFields["Port"]
+        // Scrolled into view first, which a tap at a coordinate does not do: below the keyboard it would land on a key
+        portField.tap()
         portField.coordinate(withNormalizedOffset: CGVector(dx: 0.98, dy: 0.5)).tap()
         let shown = portField.value as? String ?? ""
         portField.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: shown.count) + port)
