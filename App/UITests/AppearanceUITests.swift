@@ -155,14 +155,14 @@ final class AppearanceUITests: XCTestCase {
         _ = button.waitForExistence(timeout: 5)
         scrollTo(button, in: app)
         XCTAssertTrue(button.exists, "no row \(row) in \(app.debugDescription)")
-        button.tap()
+        app.tapUncovered(button)
     }
 
     /// Swipes up until the element is on screen
     @MainActor
     private func scrollTo(_ element: XCUIElement, in app: XCUIApplication) {
         var swipes = 0
-        while swipes < 10 && !(element.exists && element.isHittable) {
+        while swipes < 10 && app.uncovered(element) == nil {
             app.swipeUp()
             swipes += 1
         }

@@ -69,7 +69,7 @@ class UITestCase: XCTestCase {
     @MainActor
     func scrollTo(_ element: XCUIElement, in app: XCUIApplication) {
         var swipes = 0
-        while swipes < 20 && !(element.exists && element.isHittable) {
+        while swipes < 20 && app.uncovered(element) == nil {
             app.swipeUp()
             swipes += 1
         }
@@ -211,6 +211,31 @@ class UITestCase: XCTestCase {
 }
 
 extension XCUIApplication {
+    /// The part of the element a finger can reach: on the screen, above what floats over a list's foot, as iOS 26's
+    /// search field, which XCTest counts as covering nothing, so a row under it is "hittable" and a tap on it goes to
+    /// the field. Nil while less than a finger's height of it is out, or of all of it, for a smaller one
+    @MainActor
+    func uncovered(_ element: XCUIElement) -> CGRect? {
+        guard element.exists, element.isHittable else { return nil }
+        let window = windows.firstMatch.frame
+        let floating = (searchFields.allElementsBoundByIndex + toolbars.allElementsBoundByIndex)
+            .map(\.frame).filter { $0.minY > window.midY }
+        let foot = floating.map(\.minY).min() ?? window.maxY
+        let part = element.frame.intersection(
+            CGRect(x: window.minX, y: window.minY, width: window.width, height: foot - window.minY))
+        return !part.isNull && part.height > 0 && part.height >= min(44, element.frame.height) ? part : nil
+    }
+
+    /// A tap in the middle of the element's uncovered part, where `tap()` takes the middle of all of it on the screen
+    @MainActor
+    func tapUncovered(_ element: XCUIElement) {
+        guard let part = uncovered(element) else {
+            element.tap()
+            return
+        }
+        coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: part.midX, dy: part.midY)).tap()
+    }
+
     /// The audit types, each audited on its own
     static let auditTypes: [(name: String, type: XCUIAccessibilityAuditType)] = [
         ("contrast", .contrast), ("element detection", .elementDetection), ("hit region", .hitRegion),
