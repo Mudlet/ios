@@ -25,6 +25,23 @@ TEST_RUNNER_MUDLET_FAKE_GAME_PORT=$(scripts/start-fake-game.sh "build/$name-fake
 export TEST_RUNNER_MUDLET_FAKE_GAME_PORT
 trap 'kill "$(cat "build/$name-fake-game.log.pid")" 2> /dev/null || true' EXIT
 
+# The simulator booted before the tests: a run of UI tests alone would otherwise boot it in its first launch, which
+# XCTest gives up on after about a minute ("Timed out while launching application")
+simulator=$(python3 -c '
+import json, subprocess, sys
+fields = dict(f.split("=", 1) for f in sys.argv[1].split(",") if "=" in f)
+listed = json.loads(subprocess.check_output(["xcrun", "simctl", "list", "devices", "available", "-j"]))
+for runtime, devices in listed["devices"].items():
+    if "OS" in fields and not runtime.endswith("iOS-" + fields["OS"].replace(".", "-")):
+        continue
+    for device in devices:
+        if device["name"] == fields.get("name"):
+            print(device["udid"]); sys.exit()
+' "$destination")
+if [ -n "$simulator" ]; then
+  xcrun simctl bootstatus "$simulator" -b > /dev/null
+fi
+
 status=0
 # The architecture build-for-testing was given: the engine's simulator slice is x86_64 alone
 xcodebuild test-without-building -project Mudlet.xcodeproj -scheme Mudlet -destination "$destination" \
