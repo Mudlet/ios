@@ -489,6 +489,9 @@ jobs:
         timeout-minutes: ${{ inputs.only-testing != '' && 200 || 25 }}
         env:
           ONLY_TESTING: ${{ inputs.only-testing || 'MudletTests' }}
+          # FirstUseUITests plays real games over the internet, making a character each run: only when a run names it,
+          # never in one that names all of MudletUITests
+          TEST_RUNNER_MUDLET_REAL_GAMES: ${{ contains(inputs.only-testing, 'FirstUseUITests') && '1' || '' }}
         run: |
           # Unquoted, to split the identifiers
           # shellcheck disable=SC2086
