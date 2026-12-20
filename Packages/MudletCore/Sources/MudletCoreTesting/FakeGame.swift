@@ -102,8 +102,9 @@ public struct FakeGame: Sendable {
                 .windowLine(window: "chat", FakeText("You say: ", fg: 13).plus("hello")),
                 prompt,
             ],
-            // A password asked for while playing, its echo off a moment after the prompt, as a real game's comes
-            "sudo": [
+            // A password asked for while playing, after a screen of blank lines in one batch and its echo off a moment
+            // after the prompt, as Aardwolf asks for a new character's
+            "sudo": Array(repeating: FakeOutput.line(""), count: 55) + [
                 .prompt("Password: "),
                 .later(milliseconds: 300, [.hiddenInput(true)]),
             ],
