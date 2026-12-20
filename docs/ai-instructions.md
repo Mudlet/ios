@@ -59,8 +59,7 @@ ANDROID_TRANSLATIONS=../android App/Scripts/lint.sh
                                        # and Android's translations imported, as CI: CONTRIBUTING.md
 xcodegen generate                      # Mudlet.xcodeproj from project.yml, after any change to it or to App/'s files
 xcodebuild build-for-testing -project Mudlet.xcodeproj -scheme Mudlet \
-  -destination "generic/platform=iOS Simulator" -derivedDataPath build/DerivedData -jobs 2 \
-  ARCHS=x86_64 ONLY_ACTIVE_ARCH=NO
+  -destination "generic/platform=iOS Simulator" -derivedDataPath build/DerivedData -jobs 2
 App/Scripts/ci-test.sh iphone "platform=iOS Simulator,name=iPhone 17,OS=26.5"   # after build-for-testing
 App/Scripts/ci-test.sh ipad "platform=iOS Simulator,name=iPad (A16),OS=26.5"
 App/Scripts/build-ipa.sh               # build/Mudlet-unsigned.ipa for devices, unsigned, to sideload
@@ -206,11 +205,10 @@ removal.
 - Qt for the arm64 simulator is built with `-no-feature-libresolv`, as Qt for iOS's own build is: with libresolv,
   QtNetwork links `-lresolv`, which `Engine/Swift/Package.swift` does not, and `scripts/check-package-links.py` fails
   the package job.
-- The app's simulator build leaves arm64 out, so on Apple silicon the simulator runs the app under Rosetta, as the
-  app's CI builds and tests x86_64 on Intel (`app.yml`, `ci-test.sh`): an engine fetched from before the simulator
-  slice had arm64 fails an arm64 link. `project.yml`'s `EXCLUDED_ARCHS[sdk=iphonesimulator*]` does it for Xcode's own
-  build of the app's targets; it does not reach the Swift packages, so `xcodebuild` for a generic simulator is given
-  `ARCHS=x86_64 ONLY_ACTIVE_ARCH=NO` as well. Nothing in CI catches its removal, as CI's builds pass `ARCHS=x86_64`.
+- The app's CI builds for the simulator with `ARCHS=arm64 ONLY_ACTIVE_ARCH=NO` (`app.yml`'s build job), though the
+  engine's simulator slice has x86_64 too: its runners are Apple silicon, and a generic simulator destination
+  otherwise builds both, for twice the time, x86_64 for nothing. Nothing fails without it; the build takes longer. An
+  engine fetched from before the simulator slice had arm64 fails the arm64 link: `scripts/fetch-engine.sh` again.
 - The engine deploys to iOS 18.0, not lower: Qt 6.12.0's objects are built for iOS 18.0 (their `LC_BUILD_VERSION`),
   and a link for 17 only warns, then fails on a device running 17 where Qt calls what 17 lacks.
 - Qt runs on a thread of its own (`Engine/host/EngineThread`), with `-platform offscreen`, though iOS has a platform

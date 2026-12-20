@@ -48,16 +48,14 @@ scripts/fetch-engine.sh                 # main's newest Engine run of this bridg
 Its header says which engine it takes. It fails while no engine of the checkout's bridge has been kept, as until
 `main`'s Engine run of a change to the bridge has passed: wait for that run, or build the engine.
 
-The app's simulator build is x86_64 alone, as its CI's, and on an Apple silicon Mac the simulator runs it under
-Rosetta, which needs Xcode's universal iOS platform:
-`xcodebuild -downloadPlatform iOS -architectureVariant universal`. Build it from the command line, as CI does, with
-`ARCHS=x86_64`: `project.yml`'s `EXCLUDED_ARCHS` reaches the app's own targets but not the Swift packages'.
+The engine's simulator slice is arm64 and x86_64, so the app builds and runs natively on the simulator of an Apple
+silicon Mac or an Intel one. A generic simulator destination builds both; CI, on Apple silicon, adds
+`ARCHS=arm64 ONLY_ACTIVE_ARCH=NO` to build only its own.
 
 ```sh
 xcodegen generate     # again after changing project.yml, or adding or removing a file in App/
 xcodebuild build-for-testing -project Mudlet.xcodeproj -scheme Mudlet \
-  -destination "generic/platform=iOS Simulator" -derivedDataPath build/DerivedData -jobs 2 \
-  ARCHS=x86_64 ONLY_ACTIVE_ARCH=NO
+  -destination "generic/platform=iOS Simulator" -derivedDataPath build/DerivedData -jobs 2
 ```
 
 ## Test
