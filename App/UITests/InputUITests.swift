@@ -97,7 +97,10 @@ final class InputUITests: UITestCase {
         let app = openGame()
         logIn(app)
         let command = app.textFields["Command"]
-        command.typeText("sudo\n")
+        // A screen of art a phone wraps first, then Aardwolf's answer for a new character, its password last
+        command.typeText("burst\n")
+        XCTAssertTrue(app.staticTexts["Do you want to continue? (y/n)"].waitForExistence(timeout: 10))
+        command.typeText("newchar\n")
         let password = app.secureTextFields["Password"]
         XCTAssertTrue(password.waitForExistence(timeout: 10))
         let focused = XCTNSPredicateExpectation(

@@ -117,6 +117,18 @@ public struct FakeGame: Sendable {
                 .prompt("Password: "),
                 .later(milliseconds: 300, [.hiddenInput(true)]),
             ],
+            // Aardwolf's answer to "y" for a new character, as it came in one batch: 55 lines, the password asked for
+            // last, its echo off a moment after
+            "newchar": Array(repeating: FakeOutput.line(""), count: 48) + [
+                .line("Welcome to Aardwolf, Mugamibu."),
+                .line(" "),
+                .line("We need to ask a few questions to help you create your character, then"),
+                .line("you will be placed into the game and ready to explore."),
+                .line("---------------------------------------------------------------------------"),
+                .line(" "),
+                .prompt("Please choose a password for Mugamibu or 'Q' to quit: "),
+                .later(milliseconds: 300, [.hiddenInput(true)]),
+            ],
             "quit": [
                 .line(FakeText("Goodbye!", fg: 11)),
                 .disconnect,
