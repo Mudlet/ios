@@ -94,7 +94,8 @@ class UITestCase: XCTestCase {
     /// - the text size of a navigation bar, which UIKit caps, and text that grows but is "partially" unsupported (the
     ///   screenshots at the largest size show it);
     /// - the system's unnamed elements, such as the keyboard's, a game's own name the audit takes for an address
-    ///   ("Avalon.de"), and findings that name no element, which leave nothing to fix.
+    ///   ("Avalon.de"), and findings that name no element, which leave nothing to fix;
+    /// - the hit region of the game's own lines, whose links sit inline in its text.
     /// Each finding is logged with its element, as the audit's own message does not name it.
     @MainActor
     func audit(_ app: XCUIApplication) throws {
@@ -127,6 +128,8 @@ class UITestCase: XCTestCase {
                         || partlyScrolledOut(element) || Self.ownColours.contains(element.identifier)
                 case .dynamicType:
                     ignored = inABar(element) || issue.compactDescription.contains("partially")
+                case .hitRegion:
+                    ignored = Self.gameText.contains(element.identifier)
                 case .sufficientElementDescription:
                     ignored =
                         Self.gameNames.contains(element.label) || underACover(element)
@@ -147,6 +150,10 @@ class UITestCase: XCTestCase {
     /// Text whose contrast is not the app's to choose: a section heading on a sheet's glass, the game's own text, in
     /// the console and in its scripts' windows
     static let ownColours: Set<String> = ["sectionHeading", "consoleLine", "windowLine"]
+
+    /// The game's own lines, whose links are inline in its text, as WCAG 2.5.8 exempts from a target's least size:
+    /// the line is as tall as the game's font, which the player pinches to their size
+    static let gameText: Set<String> = ["consoleLine", "windowLine"]
 
     /// Games' own names the audit reads as not human-readable
     static let gameNames: Set<String> = ["Avalon.de"]

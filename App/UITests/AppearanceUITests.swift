@@ -116,6 +116,7 @@ final class AppearanceUITests: XCTestCase {
     @MainActor
     private func open(_ app: XCUIApplication, page: String) {
         tap(app, row: page)
+        XCTAssertTrue(app.navigationBars[page].waitForExistence(timeout: 10), "\(page) did not open")
     }
 
     // A list makes its rows only as they scroll into view, and at the largest text size most are below the fold
@@ -147,8 +148,10 @@ final class AppearanceUITests: XCTestCase {
         // As the first screen's: a navigation bar's text is UIKit's, which caps its size
         let bars = app.navigationBars.allElementsBoundByIndex.map(\.frame)
         try app.performAccessibilityAuditByType { issue in
-            var ignored = false
+            // As the first screen's, findings that name no element leave nothing to fix
+            var ignored = true
             if let element = issue.element {
+                ignored = false
                 let inABar = bars.contains { $0.contains(CGPoint(x: element.frame.midX, y: element.frame.midY)) }
                 switch issue.auditType {
                 case .dynamicType:
