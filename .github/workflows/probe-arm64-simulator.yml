@@ -61,8 +61,8 @@ jobs:
       - name: What was built
         run: |
           du -sh qt-sim; ls qt-sim/lib/ffmpeg
-          find qt-sim/lib -maxdepth 1 -name '*.a' | head -n 40
-          lipo -info qt-sim/lib/libQt6Core.a
+          find qt-sim/lib -maxdepth 1 -name '*.framework' | head -n 40
+          lipo -info qt-sim/lib/QtCore.framework/QtCore
           for x in qt-sim/lib/ffmpeg/*.xcframework; do plutil -extract AvailableLibraries xml1 -o - "$x/Info.plist" \
             | grep -A1 LibraryIdentifier | grep string; done
           ls qt-sim/plugins/multimedia || true
@@ -118,6 +118,7 @@ jobs:
           echo "QT_IOS=$RUNNER_TEMP/qt-sim" >> "$GITHUB_ENV"
 
       - name: Dependencies, libmudlet and the engine
+        shell: bash
         run: |
           start=$SECONDS
           scripts/build-mudlet-deps.sh deps 2>&1 | tee "$RUNNER_TEMP/deps.log" | tail -n 3
