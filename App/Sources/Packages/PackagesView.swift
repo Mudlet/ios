@@ -61,6 +61,12 @@ struct PackagesView: View {
             }
             .navigationTitle(Text(.packagesTitle(game)))
             .navigationBarTitleDisplayMode(.inline)
+            .searchable(text: $query, prompt: Text(.packagesSearchPrompt))
+            .refreshable {
+                await manager.ask()
+                await repository.refresh()
+            }
+            .onChange(of: view) { query = "" }
             .toolbar {
                 // The title bar's own title cuts a long game's name, or a long language's words, to one line
                 ToolbarItem(placement: .principal) {
@@ -71,14 +77,6 @@ struct PackagesView: View {
                         .multilineTextAlignment(.center)
                         .accessibilityAddTraits(.isHeader)
                 }
-            }
-            .searchable(text: $query, prompt: Text(.packagesSearchPrompt))
-            .refreshable {
-                await manager.ask()
-                await repository.refresh()
-            }
-            .onChange(of: view) { query = "" }
-            .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button {
                         dismiss()
