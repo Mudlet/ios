@@ -161,11 +161,7 @@ final class AppearanceUITests: XCTestCase {
     /// Swipes up until the element is on screen
     @MainActor
     private func scrollTo(_ element: XCUIElement, in app: XCUIApplication) {
-        var swipes = 0
-        while swipes < 10 && app.uncovered(element) == nil {
-            app.swipeUp()
-            swipes += 1
-        }
+        app.scrollUncovered(element, swipes: 10)
     }
 
     @MainActor
