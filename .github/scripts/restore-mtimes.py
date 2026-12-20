@@ -16,7 +16,10 @@ tracked = set(
 )
 tracked.discard("")
 log = subprocess.run(
-    ["git", "-C", root, "log", "--format=%x01%ct", "--name-only", "--no-renames", "-z"],
+    # First parents alone, a merge's changes under its own time: a pull request's merge commit, which CI builds, would
+    # otherwise give its files the times of the branch's older commits, which a build of main may have recorded
+    ["git", "-C", root, "log", "--first-parent", "--diff-merges=first-parent", "--format=%x01%ct", "--name-only",
+     "--no-renames", "-z"],
     check=True,
     capture_output=True,
 ).stdout.decode()
