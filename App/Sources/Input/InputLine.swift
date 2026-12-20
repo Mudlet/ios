@@ -301,7 +301,10 @@ struct InputLine: View {
         move(from.back(history, typed: text))
     }
 
+    // Return ends the field's editing, so the focus is given back before the send, as the game may start hidden input
+    // within it and the password field takes the focus the line has then
     private func submit() {
+        focused = true
         let line = text
         onSend(line)
         at = HistoryPosition()
@@ -313,7 +316,6 @@ struct InputLine: View {
         }
         // Sending the same line again leaves it as it was, so it is asked for again
         inputChanged()
-        focused = true
     }
 
     // Return ends the field's editing, so the focus is given back for the field that follows, as `submit` does; before
