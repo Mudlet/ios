@@ -55,12 +55,12 @@ if [ -d "$result" ]; then
   xcrun xcresulttool get test-results summary --path "$result" --compact > "build/$name-summary.json" || true
 fi
 
-python3 - "$name" "$destination" "build/screenshots/$name" "build/$name-summary.json" "${#only[@]}" <<'PY'
+python3 - "$name" "$destination" "build/screenshots/$name" "build/$name-summary.json" "$@" <<'PY'
 import json, os, re, sys
 from pathlib import Path
 
 name, destination, shots, summary_path = sys.argv[1], sys.argv[2], Path(sys.argv[3]), Path(sys.argv[4])
-named = int(sys.argv[5])
+named = sorted(set(sys.argv[5:]))
 artifacts = os.environ.get("ARTIFACTS", "app-")
 unmatched = False
 
@@ -98,11 +98,15 @@ if summary_path.exists() and summary_path.stat().st_size:
         text = failure.get("failureText", "").replace("\n", " ")
         lines.append(f"- `{failure.get('testIdentifierString', failure.get('testName', '?'))}`: {text}")
         print(f"::error title={name}: {failure.get('testName', '?')}::{text}")
-    # xcodebuild passes over an identifier that matches no test, as one misspelled: each that matches runs one or more
-    unmatched = named > 0 and summary.get("totalTestCount", 0) < named
+    # xcodebuild passes over an identifier that matches no test, as one misspelled. Where each names a test method,
+    # each runs one test, so one short is one unmatched; a class or a bundle runs an unknown number, so then only a run
+    # of none shows it
+    ran = summary.get("totalTestCount", 0)
+    methods = all(identifier.count("/") == 2 for identifier in named)
+    unmatched = bool(named) and (ran < len(named) if methods else ran == 0)
     if unmatched:
-        lines.append("Fewer tests ran than identifiers were given: one matched no test.")
-        print(f"::error title={name}::Fewer tests ran than identifiers were given: one matched no test")
+        lines.append(f"{ran} tests ran for the {len(named)} identifiers given: one or more matched no test.")
+        print(f"::error title={name}::{lines[-1]}")
 else:
     lines.append(f"No test results: see the log above, or the {artifacts}test-results artifact.")
 lines.append(f"Screenshots: {len(list(shots.glob('*.png')))}, in the {artifacts}screenshots artifact")
