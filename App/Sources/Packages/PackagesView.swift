@@ -46,11 +46,17 @@ struct PackagesView: View {
         NavigationStack(path: $path) {
             List {
                 Section {
-                    // Segments truncate "Updates (n)" at the accessibility sizes, where a menu has the room
+                    // A menu where the segments would truncate their words (the accessibility sizes, a long
+                    // language's words), as a menu has the room. It shows only its value, which names the view shown:
+                    // "View" beside it is cut. VoiceOver still reads "View" as its label
                     if typeSize.isAccessibilitySize {
-                        viewPicker.pickerStyle(.menu)
+                        viewPicker.pickerStyle(.menu).labelsHidden()
                     } else {
-                        viewPicker.pickerStyle(.segmented).listRowBackground(Color.clear)
+                        ViewThatFits(in: .horizontal) {
+                            viewPicker.pickerStyle(.segmented).frame(maxWidth: .infinity)
+                            viewPicker.pickerStyle(.menu).labelsHidden()
+                        }
+                        .listRowBackground(Color.clear)
                     }
                 }
                 switch view {
@@ -353,6 +359,7 @@ struct PackageRow: View {
     let author: String
     let description: String
     let icon: UIImage?
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
         HStack(alignment: .top, spacing: 12) {
@@ -365,7 +372,8 @@ struct PackageRow: View {
                 Text(verbatim: [name, version, author].filter { !$0.isEmpty }.joined(separator: " · "))
                     .font(.footnote)
                 if !description.isEmpty {
-                    Text(verbatim: description).font(.footnote).lineLimit(3)
+                    // Whole at the accessibility sizes, where three lines hold a few words
+                    Text(verbatim: description).font(.footnote).lineLimit(typeSize.isAccessibilitySize ? nil : 3)
                 }
             }
         }
