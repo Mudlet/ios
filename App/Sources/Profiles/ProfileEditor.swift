@@ -151,9 +151,10 @@ struct ProfileEditor: View {
                     Toggle(isOn: $profile.tls) { Text(.editorTls) }
                 } footer: {
                     if let shownProblem {
-                        // A footer's grey falls short of the audit's contrast, and this is why Save is off
+                        // A footer's grey falls short of the audit's contrast, and this is why Save is off. The colour,
+                        // not the hierarchical .primary, which a footer resolves to its own grey
                         Text(verbatim: shownProblem)
-                            .foregroundStyle(.primary)
+                            .foregroundStyle(Color.primary)
                     } else if fromLink {
                         Text(.gameLinkCheck)
                     }
@@ -194,7 +195,7 @@ struct ProfileEditor: View {
                             }
                         }
                         // As the address's footer: a footer's grey falls short of the audit's contrast
-                        .foregroundStyle(.primary)
+                        .foregroundStyle(Color.primary)
                     }
                 }
                 Section {

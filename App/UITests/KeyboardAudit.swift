@@ -3,7 +3,8 @@ import XCTest
 extension UITestCase {
     // UITestCase's audit, less two more findings: the keyboard is up in these tests, and its own predictions bar has
     // an empty cell the audit finds; and a search field's clear button, which UIKit draws at 20 points on an iPad and
-    // the app cannot size
+    // the app cannot size. Text under or just below a navigation bar is left alone too, as UITestCase's audit leaves
+    // it: the audit measures it against the blur of the bar's edge
     @MainActor
     func auditOverKeyboard(_ app: XCUIApplication) throws {
         let bars = app.navigationBars.allElementsBoundByIndex.map(\.frame)
@@ -15,7 +16,10 @@ extension UITestCase {
             let ignored =
                 element == nil
                 || (issue.auditType == .textClipped && element?.elementType == .button)
-                || (issue.auditType == .contrast && element?.isEnabled == false)
+                || (issue.auditType == .contrast
+                    && element.map { found in
+                        !found.isEnabled || bars.contains { $0.insetBy(dx: 0, dy: -60).intersects(found.frame) }
+                    } == true)
                 || (issue.auditType == .dynamicType
                     && element.map { found in bars.contains { $0.contains(found.frame) } } == true)
                 || (issue.auditType == .sufficientElementDescription

@@ -35,9 +35,10 @@ struct OpenGameRow: View {
                             Text(verbatim: game.name)
                                 .font(.body)
                                 .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 1)
+                            // In the primary colour: the secondary grey falls just short of the contrast asked
                             Text(verbatim: words)
                                 .font(.footnote)
-                                .foregroundStyle(.secondary)
+                                .foregroundStyle(Color.primary)
                         }
                         .frame(maxWidth: .infinity, alignment: .leading)
                         GameBadges(unread: game.unread, attention: game.attention)
