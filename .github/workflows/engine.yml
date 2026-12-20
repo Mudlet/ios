@@ -403,11 +403,13 @@ jobs:
             tail -n 40 "$log"; } > "$RUNNER_TEMP/errors.txt"
           echo "::error title=package::$(sed 's/%/%25/g; s/\r//g' "$RUNNER_TEMP/errors.txt" | awk '{ printf "%s%%0A", $0 }')"
 
-      # The whole of xcodebuild's output, which the step above keeps only the errors of
+      # xcodebuild's whole output (the step above keeps only its errors) and the fake game's log
       - uses: actions/upload-artifact@v7
         if: failure()
         with:
           name: package-log
-          path: ${{ runner.temp }}/package.log
+          path: |
+            ${{ runner.temp }}/package.log
+            ${{ runner.temp }}/fake-game.log
           if-no-files-found: ignore
           retention-days: 14
