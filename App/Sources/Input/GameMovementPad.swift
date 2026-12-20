@@ -154,9 +154,9 @@ func movementPadShown(game: GameSession, enabled: Bool, width: CGFloat, compactH
 }
 
 /// The movement pad over the game's text, where the player put it (`PadPlace`), kept inside the console's area less a
-/// margin. At rest it lets the text show through; a finger on it, VoiceOver, Increase Contrast or Reduce Transparency
-/// makes it opaque. Its move button is dragged to move it, or lists the moves, which VoiceOver has as actions and after
-/// which it says where the pad is.
+/// margin. At rest it lets the text show through; a finger or a pointer on it, VoiceOver, Increase Contrast or Reduce
+/// Transparency makes it opaque. Its move button is dragged to move it, or lists the moves, which VoiceOver has as
+/// actions and after which it says where the pad is.
 /// Where the console, with the `spare` height the pad under the input line takes from it, is too small to hold it
 /// whole, it is not drawn, and `fits` says so, for the pad under the input line to take its place; `placed` is where
 /// it is drawn, in the console's space from its left, for the jump to the newest line to keep clear of: nil while it is
@@ -179,20 +179,24 @@ struct MovementPadOverText: View {
     @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(\.colorSchemeContrast) private var contrast
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     // The size it had when last drawn, kept while it is not, to tell when it fits again: until its design, the text
     // size or the console's width changes it
     @State private var padSize = CGSize.zero
     @GestureState private var dragged: PadPlace? = nil
     @GestureState private var touched = false
+    @State private var hovered = false
 
     // The text keeps an edge of this many points free around the pad
     private let margin = 8.0
-    // At rest, the fill lets the text show through, as on Android
-    private let restOpacity = 0.55
-
-    // Increase Contrast and Reduce Transparency ask for no text showing through the keys
-    private var opaque: Bool {
-        touched || voiceOver || contrast == .increased || reduceTransparency
+    // At rest the fill lets the text show through, as the jump-to-newest button's does (`SeeThrough`); Increase
+    // Contrast too asks for no text showing through the keys
+    private var fillOpacity: Double {
+        contrast == .increased
+            ? 1
+            : SeeThrough.alpha(
+                engaged: touched || hovered, voiceOver: voiceOver, reduceTransparency: reduceTransparency,
+                resting: SeeThrough.padResting)
     }
 
     private var padSide: MovementPadSide { side == "LEFT" ? .left : .right }
@@ -221,9 +225,12 @@ struct MovementPadOverText: View {
                     GameMovementPad(game: game) { moveButton(area: area, pad: pad) }
                         .environment(\.layoutDirection, direction)
                         .padding(4)
-                        .background(
-                            .regularMaterial.opacity(opaque ? 1 : restOpacity), in: .rect(cornerRadius: 12)
-                        )
+                        // The fill alone eases, not the pad, which a drag moves at once
+                        .background {
+                            RoundedRectangle(cornerRadius: 12).fill(.regularMaterial).opacity(fillOpacity)
+                                .animation(reduceMotion ? nil : .spring(duration: 0.25), value: fillOpacity)
+                        }
+                        .onHover { hovered = $0 }
                         .onGeometryChange(for: CGSize.self) {
                             $0.size
                         } action: {
@@ -238,6 +245,8 @@ struct MovementPadOverText: View {
                 }
             }
             .onChange(of: !wanted || fitting, initial: true) { fits = !wanted || fitting }
+            // A pad hidden under the pointer hears of no leaving, and would come back opaque
+            .onChange(of: shown) { _, now in if !now { hovered = false } }
             // Drawn again to be measured: not on a change of the console's height, which its move under the line makes
             .onChange(of: design) { if !fitting { padSize = .zero } }
             .onChange(of: typeSize) { if !fitting { padSize = .zero } }

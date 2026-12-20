@@ -8,6 +8,10 @@ public enum SeeThrough {
     /// readable over that text.
     public static let jumpResting = 0.6
 
+    /// The movement pad's fill at rest, over the text, as on Android: nine twentieths of the text under it comes
+    /// through, a little more than through the jump-to-newest button
+    public static let padResting = 0.55
+
     /// The fill's opacity, from `resting` (0 to 1) when the player is not at the control.
     public static func alpha(engaged: Bool, voiceOver: Bool, reduceTransparency: Bool, resting: Double) -> Double {
         engaged || voiceOver || reduceTransparency ? 1 : resting
