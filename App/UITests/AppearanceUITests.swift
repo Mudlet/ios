@@ -108,7 +108,9 @@ final class AppearanceUITests: XCTestCase {
     @MainActor
     private func checkColourDialog(named name: String, arguments: [String] = []) throws {
         let app = launch(screen: "colourDialog", arguments: arguments)
-        XCTAssertTrue(app.textFields.firstMatch.waitForExistence(timeout: 30))
+        // Its first heading: at the largest text size the colour's field is below the fold, which a list makes only
+        // once it scrolls into view
+        XCTAssertTrue(app.staticTexts["Quick picks"].waitForExistence(timeout: 30))
         try check(app, named: name)
     }
 

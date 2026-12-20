@@ -207,17 +207,29 @@ extension XCUIApplication {
         ("clipped text", .textClipped), ("traits", .trait),
     ]
 
-    /// The whole accessibility audit, one type at a time: XCTest gives each audit about 15 seconds, which a whole
-    /// audit of a sheet outruns on CI's Intel simulator ("Audit failed to complete in time"), and each type alone does
-    /// not. Any type XCTest adds to `.all` is audited last, with the others left out.
+    /// The whole accessibility audit, one type at a time, each tried once more if it runs out of time: XCTest gives
+    /// an audit about 15 seconds, which it cannot be given more of, and on CI's Intel simulator a whole audit of a sheet
+    /// outruns it, as a type alone sometimes does as the runner slows ("Audit failed to complete in time"). Twice out
+    /// of time fails. Any type XCTest adds to `.all` is audited last, with the others left out.
     @MainActor
     func performAccessibilityAuditByType(_ handler: ((XCUIAccessibilityAuditIssue) throws -> Bool)? = nil) throws {
         let rest = XCUIAccessibilityAuditType.all.subtracting(XCUIAccessibilityAuditType(Self.auditTypes.map(\.type)))
         for (name, type) in Self.auditTypes + (rest.isEmpty ? [] : [("the rest", rest)]) {
             // Named in the log, which says which type ran out of time
             try XCTContext.runActivity(named: "Audit: \(name)") { _ in
-                try performAccessibilityAudit(for: type, handler)
+                do {
+                    try performAccessibilityAudit(for: type, handler)
+                } catch let error as NSError where Self.outOfTime(error) {
+                    try XCTContext.runActivity(named: "Audit: \(name), again after running out of time") { _ in
+                        try performAccessibilityAudit(for: type, handler)
+                    }
+                }
             }
         }
+    }
+
+    /// XCTest's "Audit failed to complete in time"
+    static func outOfTime(_ error: NSError) -> Bool {
+        error.domain == "com.apple.xcode.xctest.accessibilityAudit" && error.code == -56
     }
 }
