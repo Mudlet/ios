@@ -77,6 +77,9 @@ struct InputLine: View {
     @State private var kept: String?
     @FocusState private var focused: Bool
     @FocusState private var secretFocused: Bool
+    // Whether the line has the keyboard, kept across a switch between the fields: the field that goes has lost its
+    // focus by the time the switch is seen
+    @State private var typing = false
 
     var body: some View {
         HStack(spacing: 4) {
@@ -86,11 +89,19 @@ struct InputLine: View {
                 commandField
             }
         }
-        .onChange(of: hiddenInput) { wasHidden, hidden in
-            let hadFocus = wasHidden ? secretFocused : focused
+        .onChange(of: focused) { _, now in
+            if now { typing = true } else if !hiddenInput { typing = false }
+        }
+        .onChange(of: secretFocused) { _, now in
+            if now { typing = true } else if hiddenInput { typing = false }
+        }
+        .onChange(of: hiddenInput) { _, hidden in
             if !hidden { secret = "" }
             noCompletion = false
-            if hadFocus {
+            guard typing else { return }
+            if hidden { secretFocused = true } else { focused = true }
+            // Again once the field that comes is in place: a focus given in the update that adds it can be dropped
+            Task { @MainActor in
                 if hidden { secretFocused = true } else { focused = true }
             }
         }
@@ -302,7 +313,7 @@ struct InputLine: View {
     }
 
     // Return ends the field's editing, so the focus is given back before the send, as the game may start hidden input
-    // within it and the password field takes the focus the line has then
+    // within it
     private func submit() {
         focused = true
         let line = text
