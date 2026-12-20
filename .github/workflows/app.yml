@@ -4,11 +4,12 @@ name: App
 # Linux, then on macOS the build (the build job, minutes with main's build restored) and, with what it built, the
 # unit tests and MudletCore's tests on the same iPhone simulator (core.yml runs them on Linux), with an engine the
 # Engine workflow built from this commit's bridge (scripts/fetch-engine.sh) and the fake game ci-test.sh starts beside
-# the simulator. A pull request stops there; main's runs and a run by hand go on to
-# the UI tests, on the iPhone and, while IPAD_TESTS is "true", on an iPad, which take hours on CI's simulator: a pull
-# request that changes what they cover dispatches them for its branch, naming the tests in only-testing. Failures are
-# annotations, readable through the check runs API, and each job writes a summary; the UI tests' screenshots are an
-# artifact, and so is, on main, an unsigned .ipa to sideload onto a device.
+# the simulator. A pull request stops there. Main's runs, and a run by hand that names no tests, go on to the UI tests
+# (the ui job), on the iPhone and, while IPAD_TESTS is "true", on an iPad: three hours on one of CI's simulators, so in
+# shards on runners side by side, which ui-summary sums up. A pull request that changes what they cover dispatches
+# them for its branch, naming the tests in only-testing, which the test job runs. Failures are annotations, readable
+# through the check runs API, and each job writes a summary; the UI tests' screenshots are artifacts, and so is, on
+# main, an unsigned .ipa to sideload onto a device.
 on:
   push:
     branches: [main]
@@ -417,9 +418,10 @@ jobs:
     if: needs.when.outputs.test == 'true'
     # Intel: the engine's simulator libraries are x86_64 alone, as Qt for iOS's are, which runs there without Rosetta
     runs-on: macos-26-intel
-    # A pull request's unit tests and MudletCore take about half an hour; the UI tests on the iPhone, as measured
-    # in December 2026, nearly three hours
-    timeout-minutes: ${{ github.event_name == 'pull_request' && 75 || 240 }}
+    # A pull request's unit tests and MudletCore take about half an hour; main's add the .ipa, and the iPad's unit tests
+    # while IPAD_TESTS is "true"; the UI tests named in a run by hand take up to the three hours all of them took on one
+    # iPhone in December 2026
+    timeout-minutes: ${{ github.event_name == 'pull_request' && 75 || inputs.only-testing != '' && 240 || 120 }}
     permissions:
       contents: read
       # scripts/fetch-engine.sh reads the Engine workflow's artifacts
@@ -479,14 +481,14 @@ jobs:
           path: build/Mudlet-unsigned.ipa
           if-no-files-found: error
 
-      # A pull request's the unit tests alone (MudletTests); main's and a run by hand's every test, or the ones named.
-      # A step's timeout fails the step, where the job's cancels it: the logs and results are uploaded after either
+      # The unit tests alone (MudletTests), as the ui job runs the UI tests; a run by hand's, the tests it names. A
+      # step's timeout fails the step, where the job's cancels it: the logs and results are uploaded after either.
       # After the .ipa, whose failure leaves the tests to run
       - name: Tests on an iPhone
         if: ${{ !cancelled() && steps.build.outcome == 'success' }}
-        timeout-minutes: ${{ github.event_name == 'pull_request' && 25 || 200 }}
+        timeout-minutes: ${{ inputs.only-testing != '' && 200 || 25 }}
         env:
-          ONLY_TESTING: ${{ github.event_name == 'pull_request' && 'MudletTests' || inputs.only-testing }}
+          ONLY_TESTING: ${{ inputs.only-testing || 'MudletTests' }}
         run: |
           # Unquoted, to split the identifiers
           # shellcheck disable=SC2086
@@ -526,7 +528,11 @@ jobs:
         if: >-
           ${{ env.IPAD_TESTS == 'true' && !cancelled() && steps.build.outcome == 'success'
             && github.event_name != 'pull_request' }}
-        run: App/Scripts/ci-test.sh ipad "platform=iOS Simulator,name=iPad (A16),OS=$SIMULATOR_OS"
+        env:
+          ONLY_TESTING: ${{ inputs.only-testing || 'MudletTests' }}
+        run: |
+          # shellcheck disable=SC2086
+          App/Scripts/ci-test.sh ipad "platform=iOS Simulator,name=iPad (A16),OS=$SIMULATOR_OS" $ONLY_TESTING
 
       - name: Upload the screenshots
         if: success() || failure()
@@ -546,3 +552,172 @@ jobs:
             build/*.log
             build/*.xcresult
           if-no-files-found: ignore
+
+  # Main's UI tests, and a run by hand's that names none, in shards of about equal time, which ui-test-shards.py splits
+  # by App/Scripts/ui-test-timings.json: each shard's runner sets up as the test job's does, and runs the build job's
+  # build
+  ui:
+    needs: [when, build]
+    if: needs.when.outputs.test == 'true' && github.event_name != 'pull_request' && inputs.only-testing == ''
+    # Intel, as the test job
+    runs-on: macos-26-intel
+    # Each shard's tests take about 45 minutes on the iPhone and as long again on the iPad: the steps' own limits fit
+    # inside the job's, so a step that hangs fails, and its shard's logs are still uploaded
+    timeout-minutes: 240
+    permissions:
+      contents: read
+      # scripts/fetch-engine.sh reads the Engine workflow's artifacts
+      actions: read
+    strategy:
+      # Every shard's results, whichever fails
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
+    steps:
+      # The whole history, as in "when"
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ needs.when.outputs.commit }}
+          fetch-depth: 0
+
+      - name: The engine
+        env:
+          GH_TOKEN: ${{ github.token }}
+          COMMIT: ${{ needs.when.outputs.commit }}
+          BRANCH: ${{ needs.when.outputs.branch }}
+        run: scripts/fetch-engine.sh "$BRANCH" "$COMMIT"
+
+      - name: Xcode and XcodeGen
+        run: |
+          sudo xcode-select -s "$XCODE"
+          xcodebuild -version
+          curl -fsSL -o "$RUNNER_TEMP/xcodegen.zip" \
+            "https://github.com/yonaskolb/XcodeGen/releases/download/$XCODEGEN_VERSION/xcodegen.zip"
+          echo "$XCODEGEN_SHA256  $RUNNER_TEMP/xcodegen.zip" | shasum -a 256 -c -
+          unzip -q "$RUNNER_TEMP/xcodegen.zip" -d "$RUNNER_TEMP"
+          echo "$RUNNER_TEMP/xcodegen/bin" >> "$GITHUB_PATH"
+
+      - name: Generate the project
+        run: xcodegen generate
+
+      - name: The build
+        uses: actions/download-artifact@v7
+        with:
+          name: app-build-for-testing
+          path: ${{ runner.temp }}
+
+      - name: Unpack the build
+        run: mkdir -p build/DerivedData && tar -xf "$RUNNER_TEMP/products.tar" -C build/DerivedData
+
+      - name: This shard's tests
+        id: shard
+        env:
+          SHARDS: ${{ strategy.job-total }}
+          SHARD: ${{ matrix.shard }}
+        run: |
+          tests=$(python3 App/Scripts/ui-test-shards.py "$SHARDS" "$SHARD")
+          echo "$tests"
+          {
+            echo "tests<<EOF"
+            echo "$tests"
+            echo "EOF"
+          } >> "$GITHUB_OUTPUT"
+
+      # With no identifiers ci-test.sh would run every test, in each shard
+      - name: UI tests on an iPhone
+        timeout-minutes: 100
+        env:
+          SHARD: ${{ matrix.shard }}
+          TESTS: ${{ steps.shard.outputs.tests }}
+          ARTIFACTS: app-ui-${{ matrix.shard }}-
+        run: |
+          [ -n "$TESTS" ] || { echo "::error::No tests for shard $SHARD"; exit 1; }
+          # Unquoted, to split the identifiers
+          # shellcheck disable=SC2086
+          App/Scripts/ci-test.sh "iphone-$SHARD" "platform=iOS Simulator,name=iPhone 17,OS=$SIMULATOR_OS" $TESTS
+
+      - name: UI tests on an iPad
+        if: ${{ env.IPAD_TESTS == 'true' && !cancelled() && steps.shard.outcome == 'success' }}
+        timeout-minutes: 100
+        env:
+          SHARD: ${{ matrix.shard }}
+          TESTS: ${{ steps.shard.outputs.tests }}
+          ARTIFACTS: app-ui-${{ matrix.shard }}-
+        run: |
+          [ -n "$TESTS" ] || { echo "::error::No tests for shard $SHARD"; exit 1; }
+          # shellcheck disable=SC2086
+          App/Scripts/ci-test.sh "ipad-$SHARD" "platform=iOS Simulator,name=iPad (A16),OS=$SIMULATOR_OS" $TESTS
+
+      - name: Upload the screenshots
+        if: success() || failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: app-ui-${{ matrix.shard }}-screenshots
+          path: build/screenshots
+          if-no-files-found: ignore
+
+      # Every shard's logs and summaries, for ui-summary and the timings it gathers
+      - name: Upload the logs
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: app-ui-${{ matrix.shard }}-logs
+          path: |
+            build/*.log
+            build/*-summary.json
+          if-no-files-found: ignore
+
+      - name: Upload the results
+        if: failure() || cancelled()
+        uses: actions/upload-artifact@v7
+        with:
+          name: app-ui-${{ matrix.shard }}-test-results
+          path: build/*.xcresult
+          if-no-files-found: ignore
+
+  # The shards' results in one summary, and their tests' times in the artifact ui-test-timings, which replaces
+  # App/Scripts/ui-test-timings.json when the shards drift apart
+  ui-summary:
+    needs: [when, ui]
+    if: ${{ !cancelled() && needs.ui.result != 'skipped' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      # The commit the shards tested, whose tests and timings the script reads
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ needs.when.outputs.commit }}
+
+      - name: The shards' logs
+        uses: actions/download-artifact@v7
+        with:
+          pattern: app-ui-*-logs
+          path: build/ui
+
+      # Fails if a shard has no results, or the shards ran fewer tests than there are
+      - name: Summary
+        env:
+          # The ui job's matrix's
+          SHARDS: 4
+        run: python3 App/Scripts/ui-test-shards.py --summary build/ui "$SHARDS"
+
+      - name: The tests' times
+        id: timings
+        if: ${{ !cancelled() }}
+        run: |
+          shopt -s nullglob
+          logs=(build/ui/*/iphone-[0-9]*.log)
+          [ ${#logs[@]} -gt 0 ] || { echo "::error::No shard's log"; exit 1; }
+          python3 App/Scripts/ui-test-shards.py --timings "${logs[@]}"
+
+      - name: Upload the timings
+        if: ${{ !cancelled() && steps.timings.outcome == 'success' }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: ui-test-timings
+          path: App/Scripts/ui-test-timings.json
+
+      - name: The shards' result
+        env:
+          RESULT: ${{ needs.ui.result }}
+        run: '[ "$RESULT" = success ]'
