@@ -2,6 +2,13 @@ import Foundation
 import Testing
 @testable import MudletSuggest
 
+// The CPU time this thread has run, as MudletCoreTests' threadSeconds(), which this target cannot see
+private func threadSeconds() -> Double {
+    var now = timespec()
+    clock_gettime(CLOCK_THREAD_CPUTIME_ID, &now)
+    return Double(now.tv_sec) + Double(now.tv_nsec) / 1e9
+}
+
 final class CommandSuggesterTests {
     let clock = TestClock(1_000_000_000)
     let day: Int64 = 24 * 60 * 60 * 1000
@@ -373,13 +380,14 @@ final class CommandSuggesterTests {
         }
         #expect(s.historySize == 4000)
         for _ in 0..<5 { _ = s.suggest("gt") }
-        // The fastest of 20 calls, as the tests run side by side, on a simulator CI shares with other jobs: the
-        // average there says more of the machine than of suggest
+        // The thread's own CPU time, not the clock's: the tests run side by side on a simulator CI shares with other
+        // jobs, and a clock also counts the time the thread waits for a core, which on a busy runner is many times
+        // what suggest takes. The fastest of 20 calls, as caches and the core's speed still vary
         var fastest = Double.infinity
         for _ in 0..<20 {
-            let start = DispatchTime.now().uptimeNanoseconds
+            let start = threadSeconds()
             _ = s.suggest("gt1")
-            fastest = min(fastest, Double(DispatchTime.now().uptimeNanoseconds - start) / 1_000_000)
+            fastest = min(fastest, (threadSeconds() - start) * 1000)
         }
         // Android's bound; a debug build is several times slower than the release the app ships
         #expect(fastest < 50, "\(fastest) ms a call")
