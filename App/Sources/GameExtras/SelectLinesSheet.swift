@@ -32,9 +32,18 @@ struct SelectLinesSheet: View {
                     if let last = rows.last { proxy.scrollTo(last.id, anchor: .bottom) }
                 }
             }
-            .navigationTitle(selection == nil ? Text(.selectLinesTitle) : Text(.selectLinesCount(picked.lines.count)))
+            .navigationTitle(title(picked))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
+                // Shrunk to the room Stop selecting and Done leave it at the largest text sizes, where the bar's own
+                // title is cut
+                ToolbarItem(placement: .principal) {
+                    title(picked)
+                        .font(.headline)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.5)
+                        .accessibilityAddTraits(.isHeader)
+                }
                 ToolbarItem(placement: .cancellationAction) {
                     if selection != nil {
                         Button {
@@ -74,6 +83,10 @@ struct SelectLinesSheet: View {
             }
         }
         .accessibilityIdentifier("selectLines")
+    }
+
+    private func title(_ picked: SelectedLines) -> Text {
+        selection == nil ? Text(.selectLinesTitle) : Text(.selectLinesCount(picked.lines.count))
     }
 
     private var shown: [ConsoleLine] {

@@ -76,8 +76,12 @@ struct GameSwitcherTitle: View {
                     }
                     VStack(alignment: .leading, spacing: 0) {
                         names(front.name, sides: sides)
+                        // Shrunk to the room the bar's buttons leave the principal item, as a longer language's state
+                        // otherwise wraps to a second line the bar's height cuts
                         Text(verbatim: connection.short)
                             .font(.caption)
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.5)
                             .foregroundStyle(connection.trouble ? Color.red : Color.secondary)
                     }
                     if games.games.count > 1 {

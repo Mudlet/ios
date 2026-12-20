@@ -259,13 +259,18 @@ private struct TourCard: View {
     private var content: some View {
         let last = step == TourStep.allCases.last
         return VStack(alignment: .leading, spacing: 8) {
+            // Each as tall as its lines: the card's room, which a long step fills, would else take a little off the
+            // last line, which the audit finds clipped
             Text(step.title)
                 .font(.headline)
+                .fixedSize(horizontal: false, vertical: true)
                 .accessibilityAddTraits(.isHeader)
                 .accessibilityFocused($titleFocused)
             Text(step.body)
+                .fixedSize(horizontal: false, vertical: true)
             Text(.tourProgress(step.rawValue + 1, TourStep.allCases.count))
                 .font(.footnote)
+                .fixedSize(horizontal: false, vertical: true)
             ViewThatFits(in: .horizontal) {
                 HStack { buttons(last: last) }
                 VStack(alignment: .trailing) { buttons(last: last) }
