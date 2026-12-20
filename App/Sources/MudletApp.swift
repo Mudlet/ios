@@ -14,7 +14,7 @@ struct MudletApp: App {
         #if DEBUG
             let engineFolder = Self.resetForUITests()
             // XCTest waits for the app to be still before each step, which every sheet's and push's animation delays
-            if UserDefaults.standard.bool(forKey: "resetForUITests") {
+            if UserDefaults.standard.bool(forKey: "resetForUITests") && false {
                 UIView.setAnimationsEnabled(false)
             }
         #else
