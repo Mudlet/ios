@@ -183,9 +183,14 @@ struct MapToggleButton: View {
 
     var body: some View {
         let open = placement.place(fits: fits) != .none
-        // A toggle, not a button with the selected trait: the title bar makes either a bar button item, which keeps a
-        // toggle's state as its own selected state but drops a trait added to a button
-        Toggle(isOn: Binding(get: { open }, set: { _ in placement = placement.toggled(fits: fits) })) {
+        // A toggle, not a button with the selected trait: the title bar turns both into bar button items, which keep a
+        // toggle's state as their selected state but drop a trait added to a button. Set only to what it is not, so a
+        // second set of the same value cannot put the map away again.
+        Toggle(
+            isOn: Binding(
+                get: { open },
+                set: { if $0 != (placement.place(fits: fits) != .none) { placement = placement.toggled(fits: fits) } })
+        ) {
             Label {
                 Text(.appMapShow)
             } icon: {
