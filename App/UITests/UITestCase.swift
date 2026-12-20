@@ -106,7 +106,7 @@ class UITestCase: XCTestCase {
         let covers = bars + (keyboard.exists ? [keyboard.frame] : [])
         // iOS 26's search field floats over a list's foot on a phone, with the rows scrolled under its glass
         let floatingSearch = app.searchFields.allElementsBoundByIndex.filter {
-            $0.isHittable && $0.frame.minY > app.frame.midY
+            $0.exists && app.frame.contains($0.frame) && $0.frame.minY > app.frame.midY
         }
         .map(\.frame)
         func underTheSearch(_ element: XCUIElement) -> Bool {
