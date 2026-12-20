@@ -75,7 +75,9 @@ struct GameSwitcherTitle: View {
                             .accessibilityHidden(true)
                     }
                     VStack(alignment: .leading, spacing: 0) {
+                        // Before the state, which the label and the banner say too, when the bar's height runs short
                         names(front.name, sides: sides)
+                            .layoutPriority(1)
                         // Shrunk to the room the bar's buttons leave the principal item, as a longer language's state
                         // otherwise wraps to a second line the bar's height cuts
                         Text(verbatim: connection.short)
@@ -171,9 +173,12 @@ struct GameSwitcherTitle: View {
     /// as the slide and the finger go by the screen's left and right
     private func names(_ name: String, sides: GameSides) -> some View {
         let beside = slide == 0 ? nil : sides.game(sliding: slide < 0 ? -1 : 1, rightToLeft: rightToLeft)
+        // A phone's bar beside three buttons leaves the name about 130 points, which "Abandoned Realms" outruns even at
+        // the default size: shrunk, as the state is, rather than cut; the label and a long press have it whole
         return Text(verbatim: name)
             .font(.headline)
             .lineLimit(1)
+            .minimumScaleFactor(0.5)
             .offset(x: CGFloat(slide * width))
             // At the name's start, where the title draws it once it is the front game's, and whole: the title's clip
             // cuts what is past its edge

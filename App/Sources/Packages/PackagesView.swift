@@ -59,7 +59,7 @@ struct PackagesView: View {
                 case .explore: explore
                 }
             }
-            .navigationTitle(Text(.packagesTitle(game)))
+            .modifier(PackagesTitle(game: game))
             .navigationBarTitleDisplayMode(.inline)
             .searchable(text: $query, prompt: Text(.packagesSearchPrompt))
             .refreshable {
@@ -68,15 +68,6 @@ struct PackagesView: View {
             }
             .onChange(of: view) { query = "" }
             .toolbar {
-                // The title bar's own title cuts a long game's name, or a long language's words, to one line
-                ToolbarItem(placement: .principal) {
-                    Text(.packagesTitle(game))
-                        .font(.headline)
-                        .lineLimit(2)
-                        .minimumScaleFactor(0.7)
-                        .multilineTextAlignment(.center)
-                        .accessibilityAddTraits(.isHeader)
-                }
                 ToolbarItem(placement: .cancellationAction) {
                     Button {
                         dismiss()
@@ -498,6 +489,34 @@ struct PackageNoticeBar: View {
         case .indexFailed(let cached): return cached ? .packagesNoticeIndexCached : .packagesNoticeIndexFailed
         case .downloadFailed(let name): return .packagesNoticeDownloadFailed(name)
         case .notInRepository(let name): return .packagesNoticeNotInRepository(name)
+        }
+    }
+}
+
+/// "Packages" over the game's name on iOS 26, where the bar holds a principal item to one line, so "Packages of" a long
+/// name was cut however small it was drawn. Before iOS 26, which has no subtitle, the two lines of the principal item
+/// hold the game's name
+private struct PackagesTitle: ViewModifier {
+    let game: String
+
+    func body(content: Content) -> some View {
+        if #available(iOS 26, *) {
+            content
+                .navigationTitle(Text(.packagesBarTitle))
+                .navigationSubtitle(Text(verbatim: game))
+        } else {
+            content
+                .navigationTitle(Text(.packagesTitle(game)))
+                .toolbar {
+                    ToolbarItem(placement: .principal) {
+                        Text(.packagesTitle(game))
+                            .font(.headline)
+                            .lineLimit(2)
+                            .minimumScaleFactor(0.7)
+                            .multilineTextAlignment(.center)
+                            .accessibilityAddTraits(.isHeader)
+                    }
+                }
         }
     }
 }

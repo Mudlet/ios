@@ -141,8 +141,9 @@ final class GameUITests: UITestCase {
         let open = app.buttons["Packages of Abandoned Realms"]
         XCTAssertTrue(open.waitForExistence(timeout: 5))
         open.tap()
-        let packages = app.navigationBars["Packages of Abandoned Realms"]
+        let packages = app.navigationBars["Packages"]
         XCTAssertTrue(packages.waitForExistence(timeout: 10))
+        XCTAssertTrue(packages.staticTexts["Abandoned Realms"].exists, "the game's name under the title")
         XCTAssertTrue(app.staticTexts["No packages installed"].waitForExistence(timeout: 10), "the engine's list")
         screenshot(app, named: "game-packages")
         try audit(app)

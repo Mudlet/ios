@@ -30,6 +30,10 @@ struct CertificateQuestion: View {
         NavigationStack {
             List {
                 Section {
+                    // Here, where it wraps: the bar holds its title to one line, which a long language's words outrun
+                    Text(.certificateRefusedTitle)
+                        .font(.headline)
+                        .accessibilityAddTraits(.isHeader)
                     Text(.certificateRefusedText)
                     ForEach(certificate.errors, id: \.self) { error in
                         Text(verbatim: error)
@@ -73,7 +77,7 @@ struct CertificateQuestion: View {
                     }
                 }
             }
-            .navigationTitle(Text(.certificateRefusedTitle))
+            .navigationTitle(Text(.certificateBarTitle))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
