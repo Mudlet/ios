@@ -26,6 +26,22 @@
                     NavigationStack { GameView(game: context.game, profile: context.engine.profiles.first) }
                         .environment(context.engine))
             },
+            "gameKeepsSentLine": { context in
+                // Logged in, once, as the host makes the screen again on each update. Auto-clear off in the game's
+                // own settings, as a profile copied from the desktop has it, though the app's default is on: read
+                // again, as the game read its settings as it loaded
+                if let fake = context.game.engine as? FakeEngine {
+                    if fake.sent.isEmpty {
+                        fake.send("Ann")
+                        fake.sendHidden("secret")
+                    }
+                    fake.configValues[AppSetting.clearInputAfterSend.key] = .bool(false)
+                    try? context.game.settings.refresh()
+                }
+                return AnyView(
+                    NavigationStack { GameView(game: context.game, profile: context.engine.profiles.first) }
+                        .environment(context.engine))
+            },
             "gameRefusedCertificate": { context in
                 context.game.certificateRefused(
                     RefusedCertificate(issuedTo: "other.example", serial: "02", others: true))

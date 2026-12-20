@@ -49,6 +49,21 @@ final class ScreensUITests: UITestCase {
         XCTAssertTrue(scripts.waitForExistence(timeout: 10), "back on the game screen")
     }
 
+    // Desktop's "Auto clear the input line after you sent text", off for this game: the line sent stays
+    @MainActor
+    func testASentLineStaysWhileTheGameKeepsIt() throws {
+        let app = launch(["-uiTestScreen", "gameKeepsSentLine"])
+        let field = app.textFields["Command"]
+        XCTAssertTrue(field.waitForExistence(timeout: 30))
+        field.tap()
+        field.typeText("look\n")
+        // Sent, not merely left on the line
+        XCTAssertTrue(app.staticTexts["The Square"].waitForExistence(timeout: 10))
+        let kept = XCTNSPredicateExpectation(predicate: NSPredicate(format: "value == %@", "look"), object: field)
+        XCTAssertEqual(
+            XCTWaiter().wait(for: [kept], timeout: 5), .completed, "the field holds \(field.value ?? "nothing")")
+    }
+
     @MainActor
     func testCommandEOpensTheScriptLibraryAndEscapeClosesIt() throws {
         let app = launch(["-uiTestScreen", "game"])
