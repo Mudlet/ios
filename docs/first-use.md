@@ -54,15 +54,65 @@ own words ("4.2: the keyboard covered the text"). A screenshot (side button and 
 looks wrong. When something goes wrong, Help and about (the "?" on Profiles), Report a problem, collects the app's log
 with passwords and addresses taken out: Copy, and paste it under the step's number.
 
-PLACEHOLDER: the checklist, from what the walkthrough found.
+**1. The first start**
+
+1. Open Mudlet. It explains why it would like to send notifications: Continue, and Allow when iOS asks.
+2. Profiles lists the games you can play right away, Aardwolf among them.
+
+**2. A game from the list**
+
+1. Tap the ⓘ beside Aardwolf (About Aardwolf), then Connect.
+2. The tour shows the game screen in six steps: read each, Next, then Finish.
+3. Aardwolf's welcome picture arrives within a few seconds. It is drawn for a screen 80 letters wide, so on a phone
+   it wraps; Settings > Appearance > Text size smaller, or turning the phone sideways, shows it whole.
+
+**3. A character of your own**
+
+1. Type a name for a new character and send it, then Y to create it.
+2. Aardwolf asks for a password: the input line turns into a Password field that hides what you type. Type it twice.
+3. Answer its questions (N to the visually impaired features, unless you want them; then a class, a subclass, a race)
+   until you are in the world, with a prompt showing your hit points.
+4. Type `look`. Then try the movement pad: tap a direction, and see the room change.
+5. Send `help` a few times, then scroll up through the text with your finger. The newest text keeps arriving below;
+   the ↓ button at the bottom takes you back to it.
+
+**4. Coming back**
+
+1. Type `quit`. Mudlet says the connection was lost: tap Reconnect, and log in with your name and password again.
+   (A game whose profile has Reconnect automatically on reconnects by itself instead.)
+2. Go back to Profiles (the < at the top left), swipe left on Aardwolf, Edit. Under Log in automatically, type your
+   character's name and password, and Save.
+3. Tap Aardwolf: it connects and logs you in by itself.
+4. Close Mudlet from the app switcher, open it again, tap Aardwolf: still logged in by itself, the password kept.
+
+**5. A second game**
+
+1. On Profiles, Add a game: Name `Discworld`, Address `discworld.starturtle.net`, Port `4242`, Save, and connect.
+2. The game screen's "⋯" (Game) > Games… shows both open games: switch back to Aardwolf, then to Discworld.
+3. Game > Disconnect, then Game > Reconnect.
+
+**6. What a player tries next**
+
+1. Game > Settings: make the text larger and smaller, change the movement pad's design.
+2. The map button at the top: walk a few rooms, and look for where you are.
+3. The wand at the top (Scripts of Aardwolf): add an alias, say `hi` for `say Hello!`, and use it.
+4. Game > Packages of Aardwolf: install one from the list.
+5. Leave Mudlet for the Home Screen while connected, and come back after a minute: still connected? Ask someone to
+   send you a tell in the game while you are away, and see whether a notification arrives.
 
 ## Known not to work yet
 
-PLACEHOLDER
+Found by the machines' walkthrough on Aardwolf; each is with the developers.
+
+- **The text leaves the newest lines by itself.** After you send a command, the game's answer often arrives below
+  where the screen stays, with a "↓ new lines" button over it. Tap the button to see the answer.
+- **The keyboard goes away when a game asks for a password.** Tap the Password field to bring it back.
+- **Text drawn for 80 letters wraps on a phone,** as it does on Android: make the text smaller (Settings > Appearance >
+  Text size), or turn the phone sideways.
 
 ## How the machines walk through it
 
-`App/UITests/FirstUseUITests.swift` does steps 1 to 4 on the simulator against the real Aardwolf and Discworld, making
+`App/UITests/FirstUseUITests.swift` does sections 1 to 5 on the simulator against the real Aardwolf and Discworld, making
 a new Aardwolf character each run, with a screenshot and the game's text at each step. It runs only when asked for by
 name ("Test" in `CONTRIBUTING.md`):
 
