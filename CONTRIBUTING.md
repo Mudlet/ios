@@ -15,7 +15,7 @@ Coding agents' instructions are in [`docs/ai-instructions.md`](docs/ai-instructi
 | `App/UITests/` | The UI tests (XCTest): each screen in the largest text size, double-length strings and right to left, with an accessibility audit and a screenshot; on the fake engine but for `EngineUITests`, the real one against the fake game |
 | `App/Sources/Debug/` | Debug builds only: `UITestScreens`, the screens a UI test opens by name with `-uiTestScreen <name>`, over a fake engine with one game connected |
 | `App/Scripts/` | `lint.sh` and what it runs: `check-strings.py` with its tests; `ci-test.sh`, which runs the tests on one simulator as CI does; `copy-android-games.sh`, which copies the games the profile list offers from Mudlet/android; `import-android-translations.py` with its tests, which fills the app's text with Mudlet/android's translations of the same English; `build-ipa.sh`, the unsigned `.ipa` to sideload; `ui-test-shards.py` with its tests, which splits the UI tests into CI's shards by `App/Scripts/ui-test-timings.json` |
-| `.github/workflows/app.yml` | The app's CI: the lint on Linux; on macOS the `build` job, which compiles the app and its tests (with the engine `scripts/fetch-engine.sh` fetches) in minutes with main's build restored, then with what it built the unit tests and MudletCore's on an iPhone simulator; on `main` and by hand, the unsigned `.ipa`, and the UI tests in the `ui` job's four shards side by side, on the iPhone and on an iPad while its `IPAD_TESTS` is `"true"`, which `ui-summary` sums up |
+| `.github/workflows/app.yml` | The app's CI: the lint on Linux; on macOS the `build` job, which compiles the app and its tests (with the engine `scripts/fetch-engine.sh` fetches) in minutes with main's build restored, then with what it built the unit tests and MudletCore's on an iPhone simulator; on `main` and by hand, the unsigned `.ipa`, and the UI tests: those a run by hand names in the test job, all of them in the `ui` job's four shards side by side, on the iPhone and on an iPad while its `IPAD_TESTS` is `"true"`, which `ui-summary` sums up |
 | `docs/` | [`ai-instructions.md`](docs/ai-instructions.md), [`divergences.md`](docs/divergences.md) (where the app differs from Mudlet desktop on purpose), [`app-icon.md`](docs/app-icon.md), [`listed-games.md`](docs/listed-games.md), [`release.md`](docs/release.md) (what a TestFlight or App Store release has, and what is still open) |
 
 ## Setting up
@@ -97,7 +97,7 @@ gh api -X POST repos/Mudlet/ios/actions/workflows/app.yml/dispatches -f ref=<bra
 
 CI runs the iPad's tests only while `IPAD_TESTS` in `app.yml` is `"true"`; while it is off, run them on a Mac before a
 change to a layout. CI uploads the screenshots as the `app-screenshots` artifact, and each shard's as
-`app-screenshots-<shard>`, so a pull request that changes a screen shows it before and after. Failures are annotations
+`app-ui-<shard>-screenshots`, so a pull request that changes a screen shows it before and after. Failures are annotations
 on the check run, with the counts in the job's summary.
 
 ## Sideload

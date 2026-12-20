@@ -3,6 +3,7 @@
 
 import importlib.util
 import json
+import re
 import tempfile
 import unittest
 from pathlib import Path
@@ -37,6 +38,16 @@ private struct Helper {
 extension XCUIApplication {
     func testNotOneEither() {}
 }
+
+extension AUITests {
+    override func testInAnExtension() {}
+}
+""",
+            CUITests="""
+@MainActor final class CUITests: XCTestCase {
+    nonisolated func testNonisolated() {}
+    @objc(named) func testNamed() {}
+}
 """,
             BUITests="""
 class BUITests: XCTestCase {
@@ -44,12 +55,20 @@ class BUITests: XCTestCase {
 }
 """,
         )
-        self.assertEqual(found, ["AUITests/testOne", "AUITests/testMarked", "BUITests/testTwo"])
+        self.assertEqual(
+            found,
+            ["AUITests/testOne", "AUITests/testMarked", "AUITests/testInAnExtension", "BUITests/testTwo",
+             "CUITests/testNonisolated", "CUITests/testNamed"])
 
-    def test_the_apps_own_tests_are_found(self):
+    def test_every_one_of_the_apps_test_methods_is_found_once(self):
         found = shards.tests()
         self.assertIn("ScreensUITests/testTheGameScreen", found)
         self.assertEqual(len(found), len(set(found)))
+        # Any method named test..., however declared: one the parser missed would run in no shard
+        methods = sum(
+            len(re.findall(r"^\s*(?:[\w@()]+\s+)*func test\w*\(\)", path.read_text(), re.MULTILINE))
+            for path in shards.TESTS.glob("*.swift"))
+        self.assertEqual(len(found), methods)
 
 
 class ShardsTest(unittest.TestCase):
@@ -103,16 +122,38 @@ class SummaryTest(unittest.TestCase):
             (Path(folder) / "iphone-2-summary.json").write_text(json.dumps({
                 "result": "Passed", "passedTests": 5, "failedTests": 0, "skippedTests": 1, "totalTestCount": 6}))
             (Path(folder) / "iphone-3-summary.json").write_text("")
-            text = shards.summary(folder)
+            text, complete = shards.summary(folder, 4, 10)
         self.assertIn("- iphone-1: Failed, 3 passed, 1 failed of 4, 30 minutes", text)
         self.assertIn("- iphone-2: Passed, 5 passed, 0 failed of 6\n", text)
         self.assertIn("- iphone-3: no results", text)
+        self.assertIn("- iphone-4: no results", text)
+        self.assertFalse(complete)
         self.assertIn("In all: 8 passed, 1 failed, 1 skipped of 10", text)
         self.assertIn("- iphone-1: `AUITests/testTwo()`: It broke", text)
 
+    def write(self, folder, name, total):
+        (Path(folder) / f"{name}-summary.json").write_text(json.dumps({"result": "Passed", "totalTestCount": total}))
+
+    def test_complete_when_every_shard_ran_and_every_test(self):
+        with tempfile.TemporaryDirectory() as folder:
+            self.write(folder, "iphone-1", 3)
+            self.write(folder, "iphone-2", 4)
+            self.write(folder, "ipad-1", 3)
+            self.assertTrue(shards.summary(folder, 2, 7)[1])
+
+    def test_not_complete_when_the_shards_ran_fewer_tests_than_there_are(self):
+        with tempfile.TemporaryDirectory() as folder:
+            self.write(folder, "iphone-1", 3)
+            self.write(folder, "iphone-2", 3)
+            text, complete = shards.summary(folder, 2, 7)
+        self.assertFalse(complete)
+        self.assertIn("The iPhone's shards ran 6 of the 7 UI tests.", text)
+
     def test_no_results(self):
         with tempfile.TemporaryDirectory() as folder:
-            self.assertIn("No shard's results.", shards.summary(folder))
+            text, complete = shards.summary(folder, 2, 7)
+        self.assertIn("- iphone-1: no results\n- iphone-2: no results", text)
+        self.assertFalse(complete)
 
 
 if __name__ == "__main__":

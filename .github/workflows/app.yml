@@ -560,8 +560,9 @@ jobs:
     if: needs.when.outputs.test == 'true' && github.event_name != 'pull_request' && inputs.only-testing == ''
     # Intel, as the test job
     runs-on: macos-26-intel
-    # Each shard's tests about 45 minutes on the iPhone, with the time-outs of the tests that hang
-    timeout-minutes: 120
+    # Each shard's tests take about 45 minutes on the iPhone and as long again on the iPad: the steps' own limits fit
+    # inside the job's, so a step that hangs fails, and its shard's logs are still uploaded
+    timeout-minutes: 240
     permissions:
       contents: read
       # scripts/fetch-engine.sh reads the Engine workflow's artifacts
@@ -621,22 +622,28 @@ jobs:
             echo "EOF"
           } >> "$GITHUB_OUTPUT"
 
+      # With no identifiers ci-test.sh would run every test, in each shard
       - name: UI tests on an iPhone
         timeout-minutes: 100
         env:
           SHARD: ${{ matrix.shard }}
           TESTS: ${{ steps.shard.outputs.tests }}
+          ARTIFACTS: app-ui-${{ matrix.shard }}-
         run: |
+          [ -n "$TESTS" ] || { echo "::error::No tests for shard $SHARD"; exit 1; }
           # Unquoted, to split the identifiers
           # shellcheck disable=SC2086
           App/Scripts/ci-test.sh "iphone-$SHARD" "platform=iOS Simulator,name=iPhone 17,OS=$SIMULATOR_OS" $TESTS
 
       - name: UI tests on an iPad
         if: ${{ env.IPAD_TESTS == 'true' && !cancelled() && steps.shard.outcome == 'success' }}
+        timeout-minutes: 100
         env:
           SHARD: ${{ matrix.shard }}
           TESTS: ${{ steps.shard.outputs.tests }}
+          ARTIFACTS: app-ui-${{ matrix.shard }}-
         run: |
+          [ -n "$TESTS" ] || { echo "::error::No tests for shard $SHARD"; exit 1; }
           # shellcheck disable=SC2086
           App/Scripts/ci-test.sh "ipad-$SHARD" "platform=iOS Simulator,name=iPad (A16),OS=$SIMULATOR_OS" $TESTS
 
@@ -644,16 +651,16 @@ jobs:
         if: success() || failure()
         uses: actions/upload-artifact@v7
         with:
-          name: app-screenshots-${{ matrix.shard }}
+          name: app-ui-${{ matrix.shard }}-screenshots
           path: build/screenshots
           if-no-files-found: ignore
 
       # Every shard's logs and summaries, for ui-summary and the timings it gathers
       - name: Upload the logs
-        if: ${{ !cancelled() }}
+        if: always()
         uses: actions/upload-artifact@v7
         with:
-          name: app-ui-logs-${{ matrix.shard }}
+          name: app-ui-${{ matrix.shard }}-logs
           path: |
             build/*.log
             build/*-summary.json
@@ -663,39 +670,53 @@ jobs:
         if: failure() || cancelled()
         uses: actions/upload-artifact@v7
         with:
-          name: app-test-results-${{ matrix.shard }}
+          name: app-ui-${{ matrix.shard }}-test-results
           path: build/*.xcresult
           if-no-files-found: ignore
 
   # The shards' results in one summary, and their tests' times in the artifact ui-test-timings, which replaces
   # App/Scripts/ui-test-timings.json when the shards drift apart
   ui-summary:
-    needs: ui
+    needs: [when, ui]
     if: ${{ !cancelled() && needs.ui.result != 'skipped' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
+      # The commit the shards tested, whose tests and timings the script reads
       - uses: actions/checkout@v7
+        with:
+          ref: ${{ needs.when.outputs.commit }}
 
       - name: The shards' logs
         uses: actions/download-artifact@v7
         with:
-          pattern: app-ui-logs-*
+          pattern: app-ui-*-logs
           path: build/ui
 
+      # Fails if a shard has no results, or the shards ran fewer tests than there are
       - name: Summary
         env:
-          RESULT: ${{ needs.ui.result }}
+          # The ui job's matrix's
+          SHARDS: 4
+        run: python3 App/Scripts/ui-test-shards.py --summary build/ui "$SHARDS"
+
+      - name: The tests' times
+        id: timings
+        if: ${{ !cancelled() }}
         run: |
-          python3 App/Scripts/ui-test-shards.py --summary build/ui
           shopt -s nullglob
           logs=(build/ui/*/iphone-[0-9]*.log)
-          if [ ${#logs[@]} -gt 0 ]; then python3 App/Scripts/ui-test-shards.py --timings "${logs[@]}"; fi
-          [ "$RESULT" = success ]
+          [ ${#logs[@]} -gt 0 ] || { echo "::error::No shard's log"; exit 1; }
+          python3 App/Scripts/ui-test-shards.py --timings "${logs[@]}"
 
       - name: Upload the timings
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && steps.timings.outcome == 'success' }}
         uses: actions/upload-artifact@v7
         with:
           name: ui-test-timings
           path: App/Scripts/ui-test-timings.json
+
+      - name: The shards' result
+        env:
+          RESULT: ${{ needs.ui.result }}
+        run: '[ "$RESULT" = success ]'

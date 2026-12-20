@@ -4,7 +4,8 @@
 # With identifiers (MudletUITests/AboutUITests), runs only those tests, as xcodebuild's -only-testing.
 # Writes build/<name>.xcresult and build/<name>.log, the fake game's log to build/<name>-fake-game.log, the screenshots
 # the tests attach to build/screenshots/<name> under the names the tests give them, and, on CI, the counts and failures
-# to the job summary. Needs xcbeautify.
+# to the job summary, which names the artifacts CI uploads them in, app-screenshots and app-test-results, or with
+# ARTIFACTS set, as app-ui-<shard>-, $ARTIFACTS before screenshots and test-results. Needs xcbeautify.
 set -euo pipefail
 
 name=$1
@@ -60,7 +61,8 @@ from pathlib import Path
 
 name, destination, shots, summary_path = sys.argv[1], sys.argv[2], Path(sys.argv[3]), Path(sys.argv[4])
 named = int(sys.argv[5])
-none_ran = False
+artifacts = os.environ.get("ARTIFACTS", "app-")
+unmatched = False
 
 
 def short(file_name, limit=200):
@@ -96,20 +98,20 @@ if summary_path.exists() and summary_path.stat().st_size:
         text = failure.get("failureText", "").replace("\n", " ")
         lines.append(f"- `{failure.get('testIdentifierString', failure.get('testName', '?'))}`: {text}")
         print(f"::error title={name}: {failure.get('testName', '?')}::{text}")
-    # xcodebuild passes a run in which no test matched the identifiers given, as one misspelled
-    none_ran = named > 0 and summary.get("totalTestCount", 0) == 0
-    if none_ran:
-        lines.append("No test matched the identifiers given.")
-        print(f"::error title={name}::No test matched the identifiers given")
+    # xcodebuild passes over an identifier that matches no test, as one misspelled: each that matches runs one or more
+    unmatched = named > 0 and summary.get("totalTestCount", 0) < named
+    if unmatched:
+        lines.append("Fewer tests ran than identifiers were given: one matched no test.")
+        print(f"::error title={name}::Fewer tests ran than identifiers were given: one matched no test")
 else:
-    lines.append("No test results: see the log above, or the app-test-results artifact.")
-lines.append(f"Screenshots: {len(list(shots.glob('*.png')))}, in the app-screenshots artifact")
+    lines.append(f"No test results: see the log above, or the {artifacts}test-results artifact.")
+lines.append(f"Screenshots: {len(list(shots.glob('*.png')))}, in the {artifacts}screenshots artifact")
 
 if "GITHUB_STEP_SUMMARY" in os.environ:
     with open(os.environ["GITHUB_STEP_SUMMARY"], "a") as out:
         out.write("\n".join(lines) + "\n\n")
 print("\n".join(lines))
-sys.exit(1 if none_ran else 0)
+sys.exit(1 if unmatched else 0)
 PY
 
 exit "$status"
