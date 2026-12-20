@@ -179,8 +179,9 @@ final class FirstUseUITests: UITestCase {
     }
 
     /// The answers a new character's questions take, by what the game's newest lines ask, first match first. Aardwolf
-    /// asks for the character's name, a password twice, colour, then its class, race, sex and the like; anything this
-    /// does not know fails the test with the game's text, which the attachments keep.
+    /// asks for the character's name, a password twice, whether to play as visually impaired (which turns colour off),
+    /// then its class, subclass, race, sex and the like; anything this does not know fails the test with the game's
+    /// text, which the attachments keep.
     private var creationAnswers: [(asks: [String], answer: String)] {
         [
             (["password.*(again|retype|confirm|verify)", "(retype|confirm|verify).*password"], Self.password),
@@ -190,8 +191,10 @@ final class FirstUseUITests: UITestCase {
                 ["what be thy name", "by what name", "your name", "name\\?", "enter.*name", "new character"],
                 Self.character
             ),
+            (["visually impaired", "\\(vi\\)"], "n"),
             (["bright"], "y"),
             (["colou?r", "ansi"], "y"),
+            (["subclass"], "soldier"),
             (["choose.*class", "select.*class", "class\\?", "class:"], "warrior"),
             (["choose.*race", "select.*race", "race\\?", "race:"], "human"),
             (["sex", "gender"], "m"),
@@ -206,6 +209,7 @@ final class FirstUseUITests: UITestCase {
     @MainActor
     private func createCharacter(_ app: XCUIApplication) throws {
         var asked = ""
+        var refused = 0
         for round in 0..<30 {
             if inTheWorld(app) {
                 note("Made \(Self.character) in \(round) answers")
@@ -223,6 +227,12 @@ final class FirstUseUITests: UITestCase {
                 XCTFail("No answer known for the game's question: \(newest)")
                 return
             }
+            refused = newest == asked ? refused + 1 : 0
+            if refused == 3 {
+                keepText(app, "creation-refused")
+                XCTFail("The game refused \"\(answer)\" three times: \(newest)")
+                return
+            }
             if round < 12 { shot(app, "create-\(round)") }
             send(app, answer)
             asked = newest
@@ -232,7 +242,14 @@ final class FirstUseUITests: UITestCase {
         XCTFail("\(Self.character) was not in the world after 30 answers")
     }
 
+    /// The answer to the newest line's question, or else to the lines before it: Aardwolf's explanations above a question
+    /// name other choices ("turn off color" above whether to play as visually impaired)
     private func answer(to text: String) -> String? {
+        let question = text.split(separator: "\n").last.map(String.init) ?? text
+        return answer(matching: question) ?? answer(matching: text)
+    }
+
+    private func answer(matching text: String) -> String? {
         let lower = text.lowercased()
         return creationAnswers.first { asks, _ in
             asks.contains { lower.range(of: $0, options: .regularExpression) != nil }
