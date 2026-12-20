@@ -56,7 +56,8 @@ struct TriggerFromLineView: View {
             } header: {
                 Text(.lineTriggerWords).sectionHeading()
             } footer: {
-                Text(.lineTriggerWordsFooter)
+                // In the primary colour: a footer's grey falls short of the contrast the accessibility audit asks
+                Text(.lineTriggerWordsFooter).foregroundStyle(.primary)
             }
             Section {
                 Toggle(isOn: $draft.wholeLine) {

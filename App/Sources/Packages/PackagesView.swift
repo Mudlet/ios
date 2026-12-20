@@ -61,6 +61,17 @@ struct PackagesView: View {
             }
             .navigationTitle(Text(.packagesTitle(game)))
             .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                // The title bar's own title cuts a long game's name, or a long language's words, to one line
+                ToolbarItem(placement: .principal) {
+                    Text(.packagesTitle(game))
+                        .font(.headline)
+                        .lineLimit(2)
+                        .minimumScaleFactor(0.7)
+                        .multilineTextAlignment(.center)
+                        .accessibilityAddTraits(.isHeader)
+                }
+            }
             .searchable(text: $query, prompt: Text(.packagesSearchPrompt))
             .refreshable {
                 await manager.ask()
