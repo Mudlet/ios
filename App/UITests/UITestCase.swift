@@ -92,7 +92,9 @@ class UITestCase: XCTestCase {
     ///   scrolled out of its list, which the audit measures against the blur of the edge's effect or against what lies
     ///   beyond;
     /// - the text size of a navigation bar, which UIKit caps, and text that grows but is "partially" unsupported (the
-    ///   screenshots at the largest size show it);
+    ///   screenshots at the largest size show it); of the main console's lines, which the app scales to the player's
+    ///   text size and pinch where the audit cannot see it, as the font is not a text style's; and of a script's label,
+    ///   in the script's pixels, as the script laid it out for them, as on the desktop and Android;
     /// - the system's unnamed elements, such as the keyboard's, a game's own name the audit takes for an address
     ///   ("Avalon.de"), and findings that name no element, which leave nothing to fix;
     /// - the hit region of the game's own lines, whose links sit inline in its text.
@@ -127,7 +129,9 @@ class UITestCase: XCTestCase {
                         !element.isEnabled || [.button, .link].contains(element.elementType) || underACover(element)
                         || partlyScrolledOut(element) || Self.ownColours.contains(element.identifier)
                 case .dynamicType:
-                    ignored = inABar(element) || issue.compactDescription.contains("partially")
+                    ignored =
+                        inABar(element) || issue.compactDescription.contains("partially")
+                        || Self.ownSizes.contains(element.identifier)
                 case .hitRegion:
                     ignored = Self.gameText.contains(element.identifier)
                 case .sufficientElementDescription:
@@ -154,6 +158,9 @@ class UITestCase: XCTestCase {
     /// The game's own lines, whose links are inline in its text, as WCAG 2.5.8 exempts from a target's least size:
     /// the line is as tall as the game's font, which the player pinches to their size
     static let gameText: Set<String> = ["consoleLine", "windowLine"]
+
+    /// Text whose size is not a text style's: the main console's, which the app scales itself, and a script's label's
+    static let ownSizes: Set<String> = ["consoleLine", "scriptLabel"]
 
     /// Games' own names the audit reads as not human-readable
     static let gameNames: Set<String> = ["Avalon.de"]

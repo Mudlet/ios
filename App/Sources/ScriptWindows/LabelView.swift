@@ -492,6 +492,7 @@ private struct LabelAccessibility: ViewModifier {
                 .accessibilityElement(children: .ignore)
                 .accessibilityLabel(Text(verbatim: reading.name))
                 .accessibilityValue(value)
+                .accessibilityIdentifier(AccessibilityIDs.scriptLabel)
                 .accessibilityActions {
                     linkActions(reading.links.map { LinkInLabel(label: window.name, $0) }, session: session)
                 }
