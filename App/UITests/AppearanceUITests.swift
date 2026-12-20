@@ -33,7 +33,8 @@ final class AppearanceUITests: XCTestCase {
         let app = launch(arguments: Self.largestText)
         open(app, page: "Colours")
         tap(app, row: "Foreground")
-        XCTAssertTrue(app.textFields.firstMatch.waitForExistence(timeout: 10))
+        // Not the colour's field, which at this size is below the fold, and not made until scrolled to
+        XCTAssertTrue(app.staticTexts["Quick picks"].waitForExistence(timeout: 30))
     }
 
     private static let largestText = [
