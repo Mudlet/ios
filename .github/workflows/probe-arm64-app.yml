@@ -1,6 +1,5 @@
 # A feasibility probe, not for main: the app's build and a few slow UI tests on an arm64 simulator, with an engine
-# whose simulator slice is built for arm64 from Qt's and FFmpeg's sources (the Qt of the Probe arm64 simulator run
-# QT_RUN), against the same tests on the Intel runner with main's x86_64 engine, each timed
+# whose simulator slice is built for arm64 from Qt's and FFmpeg's sources, against the same tests on the Intel runner with main's x86_64 engine, each timed
 name: Probe arm64 app
 on:
   push:
@@ -23,16 +22,85 @@ env:
   SIMULATOR_OS: "26.5"
   XCODEGEN_VERSION: 2.49.0
   XCODEGEN_SHA256: ae5598b33a19ad1e23e775d6648f97375c3529c970905f489358a21055b65e53
-  # The Probe arm64 simulator run whose qt job built Qt 6.12.0 and FFmpeg 7.1.3 for the arm64 simulator
-  QT_RUN: "50643341480"
   # Among the slowest on Intel (ui-test-timings.json), two with the real engine
   TESTS: >-
-    ScreensUITests/testTheConsolesOverline ScreensUITests/testTheGameScreen ScreensUITests/testARefusedCertificate
-    InputUITests/testAPickedCommandGoesOnTheLineAndAPinnedOneIsAButton
-    EngineUITests/testAGameAddedOnTheRealEngineShowsItsColouredBanner
+    MudletUITests/ScreensUITests/testTheConsolesOverline MudletUITests/ScreensUITests/testTheGameScreen
+    MudletUITests/ScreensUITests/testARefusedCertificate
+    MudletUITests/InputUITests/testAPickedCommandGoesOnTheLineAndAPinnedOneIsAButton
+    MudletUITests/EngineUITests/testAGameAddedOnTheRealEngineShowsItsColouredBanner
 
 jobs:
+  qt:
+    runs-on: macos-26
+    timeout-minutes: 360
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Machine
+        run: |
+          uname -m; sysctl -n hw.ncpu machdep.cpu.brand_string; xcodebuild -version
+          pip3 install -q --break-system-packages ninja==1.13.0
+
+      - name: Restore Qt for the arm64 simulator
+        id: cache
+        uses: actions/cache/restore@v6
+        with:
+          path: qt-sim
+          key: qt-ios-simulator-arm64-6.12.0-${{ hashFiles('scripts/build-qt-ios-simulator.sh') }}
+
+      - name: Host Qt
+        run: |
+          scripts/install-qt.sh "$RUNNER_TEMP/Qt" | tail -n 2 >> "$GITHUB_ENV"
+          # Qt Multimedia's shaders are compiled with the host's qsb
+          "$RUNNER_TEMP/Qt/.aqt-3.3.0/bin/aqt" install-qt mac desktop 6.12.0 clang_64 --outputdir "$RUNNER_TEMP/Qt" \
+            -m qtshadertools
+
+      - name: Build Qt and FFmpeg for the arm64 simulator
+        if: steps.cache.outputs.cache-hit != 'true'
+        run: |
+          start=$SECONDS
+          set +e
+          JOBS=2 WORK_DIR="$RUNNER_TEMP/qt-sim-work" scripts/build-qt-ios-simulator.sh qt-sim > "$RUNNER_TEMP/qt.log" 2>&1
+          status=$?
+          set -e
+          grep -E '^(==|Qt )' "$RUNNER_TEMP/qt.log" || true
+          [ "$status" = 0 ] || { tail -n 80 "$RUNNER_TEMP/qt.log"; exit 1; }
+          echo "built in $(( (SECONDS - start) / 60 )) minutes at JOBS=2" | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - name: Save Qt for the arm64 simulator
+        if: steps.cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v6
+        with:
+          path: qt-sim
+          key: ${{ steps.cache.outputs.cache-primary-key }}
+
+      - name: What was built
+        run: |
+          du -sh qt-sim; ls qt-sim/lib/ffmpeg
+          find qt-sim/lib -maxdepth 1 -name '*.framework' | head -n 40
+          lipo -info qt-sim/lib/QtCore.framework/QtCore
+          for x in qt-sim/lib/ffmpeg/*.xcframework; do plutil -extract AvailableLibraries xml1 -o - "$x/Info.plist" \
+            | grep -A1 LibraryIdentifier | grep string; done
+          ls qt-sim/plugins/multimedia || true
+
+      - name: Pack
+        run: tar -czf "$RUNNER_TEMP/qt-sim.tgz" qt-sim
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: qt-ios-simulator-arm64
+          path: ${{ runner.temp }}/qt-sim.tgz
+          retention-days: 7
+
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: qt-log
+          path: ${{ runner.temp }}/qt.log
+          if-no-files-found: ignore
+
   arm64:
+    needs: qt
     runs-on: macos-26
     timeout-minutes: 360
     env:
@@ -52,8 +120,6 @@ jobs:
         with:
           name: qt-ios-simulator-arm64
           path: ${{ runner.temp }}
-          run-id: ${{ env.QT_RUN }}
-          github-token: ${{ github.token }}
 
       - name: Machine, tools and Qt
         run: |

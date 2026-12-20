@@ -122,11 +122,12 @@ EOF
     xcodebuild -create-xcframework -framework "$fw" -output "$ffmpeg/lib/$name.xcframework" > /dev/null
 done
 
-# Qt: qtbase configured for the simulator, then each module against it
+# Qt: qtbase configured for the simulator, then each module against it. Without libresolv, as Qt for iOS's own
+# build (its QtNetwork's features): with it, QtNetwork links -lresolv, which Engine/Swift/Package.swift does not
 osx_archs=${archs// /;}
 mkdir -p "$work/build-qtbase"
 (cd "$work/build-qtbase" && "$work/qtbase/configure" -prefix "$prefix" -platform macx-ios-clang -sdk iphonesimulator \
-    -release -qt-host-path "$host" -nomake examples -nomake tests -- \
+    -release -qt-host-path "$host" -nomake examples -nomake tests -no-feature-libresolv -- \
     -DCMAKE_OSX_ARCHITECTURES="$osx_archs" -DCMAKE_OSX_DEPLOYMENT_TARGET="$min_ios" > configure.log \
     || { tail -n 60 configure.log; exit 1; }
  cmake --build . --parallel "$jobs" && cmake --install . > /dev/null)
