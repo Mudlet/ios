@@ -145,8 +145,8 @@ struct ScriptLibraryView: View {
                             }
                         }
                     }
-                    // One element, as Settings' pages: alone, the title beside the wide keyboard symbol is one the audit
-                    // takes for cut at the larger sizes
+                    // One element, as Settings' pages: alone, a link's label is one the audit takes for cut at the larger
+                    // sizes
                     .accessibilityElement(children: .combine)
                 }
             }
@@ -164,21 +164,20 @@ struct ScriptLibraryExtras: View {
 
     var body: some View {
         Section {
+            // Each one element, as the kinds' rows: alone, a link's label is one the audit takes for cut at the larger
+            // sizes
             NavigationLink(value: ScriptRoute.variables) {
-                // In a LabeledContent, as the kinds' and the error console's rows: a bare Label in a link is one the
-                // audit takes for text cut at the larger sizes
-                LabeledContent {
-                } label: {
-                    Label {
-                        Text(.scriptsVariables)
-                    } icon: {
-                        Image(systemName: "x.squareroot")
-                    }
+                Label {
+                    Text(.scriptsVariables)
+                } icon: {
+                    Image(systemName: "x.squareroot")
                 }
             }
+            .accessibilityElement(children: .combine)
             NavigationLink(value: ScriptRoute.errors) {
                 ErrorConsoleRowLabel(errors: errors)
             }
+            .accessibilityElement(children: .combine)
         }
     }
 }
