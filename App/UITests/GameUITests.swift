@@ -246,6 +246,30 @@ final class GameUITests: UITestCase {
     }
 
     @MainActor
+    func testSendsWithTheKeyboardUpKeepTheNewestLineInView() throws {
+        let app = openGame()
+        send(app, "Ann")
+        send(app, "secret")
+        let console = app.scrollViews.containing(.staticText, identifier: "consoleLine").firstMatch
+        let jump = app.buttons.matching(
+            NSPredicate(
+                format: "label == 'Jump to newest' OR label ENDSWITH ' new line' OR label ENDSWITH ' new lines'")
+        ).firstMatch
+        // Replies of four lines and of one, more than a screen in all, each sent with the keyboard up
+        for (turn, command) in Array(repeating: ["look", "say hello"], count: 5).joined().enumerated() {
+            send(app, command)
+            let reply = app.staticTexts[command == "look" ? "Exits: north, south" : "You say, \"hello\""]
+            XCTAssertTrue(reply.waitForExistence(timeout: 10))
+            sleep(1)
+            XCTAssertFalse(jump.exists, "the console stopped following after send \(turn + 1), \(command)")
+            let newest = app.staticTexts.matching(identifier: "consoleLine").allElementsBoundByIndex.last
+            XCTAssertTrue(
+                newest.map { console.frame.contains($0.frame) } == true, "the newest line is in view after \(command)")
+        }
+        screenshot(app, named: "game-screen-sends-followed")
+    }
+
+    @MainActor
     func testScrolledBackNewLinesAreCountedAndJumpedTo() throws {
         let app = openGame()
         send(app, "Ann")
