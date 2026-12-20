@@ -210,16 +210,17 @@ final class FirstUseUITests: UITestCase {
     private func createCharacter(_ app: XCUIApplication) throws {
         var asked = ""
         var refused = 0
-        for round in 0..<30 {
+        var unanswered = 0
+        for round in 0..<45 {
             if inTheWorld(app) {
                 note("Made \(Self.character) in \(round) answers")
                 return
             }
             let newest = newestText(app)
             guard let answer = answer(to: newest) else {
-                if newest != asked {
-                    asked = newest
-                    // The question may still be on its way
+                unanswered += 1
+                if unanswered < 5 {
+                    // The question may still be on its way, below a long list
                     sleep(3)
                     continue
                 }
@@ -227,6 +228,7 @@ final class FirstUseUITests: UITestCase {
                 XCTFail("No answer known for the game's question: \(newest)")
                 return
             }
+            unanswered = 0
             refused = newest == asked ? refused + 1 : 0
             if refused == 3 {
                 keepText(app, "creation-refused")
@@ -239,7 +241,7 @@ final class FirstUseUITests: UITestCase {
             waitForChange(app, from: newest)
         }
         keepText(app, "creation-too-long")
-        XCTFail("\(Self.character) was not in the world after 30 answers")
+        XCTFail("\(Self.character) was not in the world after 45 rounds")
     }
 
     /// The answer to the newest line's question, or else to the lines before it: Aardwolf's explanations above a question
@@ -323,6 +325,8 @@ final class FirstUseUITests: UITestCase {
         if jump.waitForExistence(timeout: 15) {
             shot(app, "new-lines-below")
             jump.tap()
+            // The lines it jumps to are drawn after the tap returns
+            sleep(1)
         } else {
             note("Scrolled back, new lines showed no jump to them")
         }
@@ -387,6 +391,8 @@ final class FirstUseUITests: UITestCase {
             note("The console left the newest text by itself: \(jump.label)")
             shot(app, "left-the-newest")
             jump.tap()
+            // The lines it jumps to are drawn after the tap returns
+            sleep(1)
         }
         let written = consoleLines(app).filter { !$0.trimmingCharacters(in: .whitespaces).isEmpty }
         return written.suffix(lines).joined(separator: "\n")
