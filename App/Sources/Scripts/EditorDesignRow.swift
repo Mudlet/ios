@@ -37,14 +37,14 @@ struct EditorDesignRow: View {
                         Image(systemName: "flask")
                     }
                     .font(.caption)
-                    .foregroundStyle(.secondary)
                 }
             } icon: {
                 Image(systemName: "wand.and.stars")
             }
-            // A menu's label takes the tint, which would make the whole row look like a button's text
-            .foregroundStyle(.primary)
         }
+        // In the primary colour: a menu's label takes the tint, and the tint's lighter shades, as the secondary
+        // colour's, fall short of the contrast the accessibility audit asks
+        .tint(.primary)
     }
 }
 

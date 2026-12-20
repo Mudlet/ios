@@ -4,7 +4,7 @@ import XCTest
 final class ScriptDesignsUITests: UITestCase {
     @MainActor
     func testWorkbenchOpensAFolderInPlaceAndItsLastRowGoesBackToTheCurrentDesign() throws {
-        let app = launch(["-uiTestScreen", "scripts", "-scriptEditorDesign", "WORKBENCH"])
+        let app = launch(["-uiTestScreen", "scriptsWorkbench"])
         let combat = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Combat'")).firstMatch
         XCTAssertTrue(combat.waitForExistence(timeout: 30), "the triggers' tree, the first kind's")
         let triggers = app.buttons["Triggers 1"]

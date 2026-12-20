@@ -138,15 +138,14 @@
             "map": { context in
                 AnyView(NavigationStack { MapScreen(model: context.game.mapModel, takesFocus: true) })
             },
-            "scripts": { context in
-                seedScripts(context.game.engine)
-                let engine = context.game.engine
-                return AnyView(
-                    ScriptLibraryView(
-                        library: ScriptLibrary(engine: engine), variables: LuaVariables(engine: engine),
-                        errors: ErrorConsole(engine: engine)
-                    )
-                    .environment(context.engine))
+            "scripts": { context in scripts(context) },
+            "scriptsWorkbench": { context in
+                // Once, so the library's own row can change it back: the host calls this again as its view updates
+                if !workbenchChosen {
+                    workbenchChosen = true
+                    context.engine.settings.set(AppSetting.scriptEditorDesign, .workbench)
+                }
+                return scripts(context)
             },
             "luaField": { _ in AnyView(NavigationStack { LuaFieldScreen() }) },
             "variables": { context in
@@ -276,6 +275,19 @@
 
         /// Globals with a table in them, so the Variables screen has rows to audit: the fake engine has none of its own,
         /// and refuses a read of a path it has no table at
+        private static var workbenchChosen = false
+
+        static func scripts(_ context: Context) -> AnyView {
+            seedScripts(context.game.engine)
+            let engine = context.game.engine
+            return AnyView(
+                ScriptLibraryView(
+                    library: ScriptLibrary(engine: engine), variables: LuaVariables(engine: engine),
+                    errors: ErrorConsole(engine: engine)
+                )
+                .environment(context.engine))
+        }
+
         // A folder of triggers with one in it, once: the host calls the screen's closure again each time it updates
         static func seedScripts(_ engine: any IEngine) {
             guard let fake = engine as? FakeEngine, fake.scripts.items.isEmpty else { return }
