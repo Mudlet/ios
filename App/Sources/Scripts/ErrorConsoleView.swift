@@ -140,7 +140,10 @@ struct ErrorConsoleRowLabel: View {
                 Image(systemName: "exclamationmark.bubble")
             }
         }
-        .accessibilityElement(children: .combine)
-        .accessibilityValue(errors.unseen > 0 ? Text(.errorsUnseen(errors.unseen)) : Text(verbatim: ""))
+    }
+
+    /// What VoiceOver reads of the badge, on the row that holds this label as one element
+    static func value(_ errors: ErrorConsole) -> Text {
+        errors.unseen > 0 ? Text(.errorsUnseen(errors.unseen)) : Text(verbatim: "")
     }
 }

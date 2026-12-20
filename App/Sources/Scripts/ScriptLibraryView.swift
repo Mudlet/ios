@@ -177,7 +177,9 @@ struct ScriptLibraryExtras: View {
             NavigationLink(value: ScriptRoute.errors) {
                 ErrorConsoleRowLabel(errors: errors)
             }
+            // On the link, not its label: an element the label makes is one the link's does not take in
             .accessibilityElement(children: .combine)
+            .accessibilityValue(ErrorConsoleRowLabel.value(errors))
         }
     }
 }
