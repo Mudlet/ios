@@ -139,11 +139,14 @@
                 AnyView(NavigationStack { MapScreen(model: context.game.mapModel, takesFocus: true) })
             },
             "scripts": { context in
+                seedScripts(context.game.engine)
                 let engine = context.game.engine
                 return AnyView(
                     ScriptLibraryView(
                         library: ScriptLibrary(engine: engine), variables: LuaVariables(engine: engine),
-                        errors: ErrorConsole(engine: engine)))
+                        errors: ErrorConsole(engine: engine)
+                    )
+                    .environment(context.engine))
             },
             "luaField": { _ in AnyView(NavigationStack { LuaFieldScreen() }) },
             "variables": { context in
@@ -273,6 +276,16 @@
 
         /// Globals with a table in them, so the Variables screen has rows to audit: the fake engine has none of its own,
         /// and refuses a read of a path it has no table at
+        // A folder of triggers with one in it, once: the host calls the screen's closure again each time it updates
+        static func seedScripts(_ engine: any IEngine) {
+            guard let fake = engine as? FakeEngine, fake.scripts.items.isEmpty else { return }
+            let combat = fake.scripts.put(ScriptItem(id: 0, name: "Combat", folder: true, details: .trigger(.init())))
+            fake.scripts.put(
+                ScriptItem(
+                    id: 0, parent: combat, name: "You hit", script: "echo('hit')",
+                    details: .trigger(.init(patterns: [TriggerPattern("You hit", .startOfLine)]))))
+        }
+
         static func seedVariables(_ engine: any IEngine) {
             guard let fake = engine as? FakeEngine else { return }
             let gmcp = VariableKey(name: "gmcp")

@@ -41,8 +41,10 @@ struct ScriptLibraryView: View {
     @State private var path: [ScriptRoute]
     @State private var query = ""
     @State private var options = ScriptSearchOptions()
+    @State private var workbench = WorkbenchPlace()
     @FocusState private var searching: Bool
     @Environment(\.dismiss) private var dismiss
+    @Environment(AppEngine.self) private var engine
 
     init(library: ScriptLibrary, variables: LuaVariables, errors: ErrorConsole, start: [ScriptRoute] = []) {
         self.library = library
@@ -54,10 +56,12 @@ struct ScriptLibraryView: View {
     var body: some View {
         NavigationStack(path: $path) {
             Group {
-                if query.trimmingCharacters(in: .whitespaces).isEmpty {
-                    kinds
-                } else {
+                if !query.trimmingCharacters(in: .whitespaces).isEmpty {
                     ScriptSearchResults(library: library, query: query, options: $options)
+                } else if engine.settings[AppSetting.scriptEditorDesign].inUse == .workbench {
+                    WorkbenchLibrary(library: library, errors: errors, place: $workbench, path: $path)
+                } else {
+                    kinds
                 }
             }
             .navigationTitle(Text(.scriptsTitle))
@@ -143,17 +147,29 @@ struct ScriptLibraryView: View {
                     }
                 }
             }
+            ScriptLibraryExtras(errors: errors)
             Section {
-                NavigationLink(value: ScriptRoute.variables) {
-                    Label {
-                        Text(.scriptsVariables)
-                    } icon: {
-                        Image(systemName: "x.squareroot")
-                    }
+                EditorDesignRow()
+            }
+        }
+    }
+}
+
+/// The library's rows for the game's Lua variables and its error console
+struct ScriptLibraryExtras: View {
+    let errors: ErrorConsole
+
+    var body: some View {
+        Section {
+            NavigationLink(value: ScriptRoute.variables) {
+                Label {
+                    Text(.scriptsVariables)
+                } icon: {
+                    Image(systemName: "x.squareroot")
                 }
-                NavigationLink(value: ScriptRoute.errors) {
-                    ErrorConsoleRowLabel(errors: errors)
-                }
+            }
+            NavigationLink(value: ScriptRoute.errors) {
+                ErrorConsoleRowLabel(errors: errors)
             }
         }
     }
@@ -190,13 +206,7 @@ struct ScriptFolderView: View {
     let kind: ScriptItemKind
     let parent: Int
     @Binding var path: [ScriptRoute]
-    @State private var adding: AddRequest?
-    @State private var newName = ""
-
-    private struct AddRequest: Identifiable {
-        let folder: Bool
-        var id: Bool { folder }
-    }
+    @State private var adding: ScriptAddRequest?
 
     private var items: [ScriptItemInfo] { library.lists[kind] ?? [] }
     // The pages under it stay in the stack, so only the top one's keys add
@@ -240,60 +250,47 @@ struct ScriptFolderView: View {
                 }
             }
             ToolbarItem(placement: .primaryAction) {
-                addMenu
+                ScriptAddMenu(kind: kind, parent: folder, keys: onTop, start: startAdding)
             }
         }
         .background {
-            if onTop, ScriptAdds(kind: kind, parent: folder) == .itemAndFolder {
-                // The menu's choices on keys of their own: a shortcut inside a menu is only there while it is open
-                Button {
-                    startAdding(folder: false)
-                } label: {
-                    Text(.scriptsNewItem)
-                }
-                .keyboardShortcut("n", modifiers: .command)
-                .opacity(0)
-                .allowsHitTesting(false)
-                .accessibilityHidden(true)
-                Button {
-                    startAdding(folder: true)
-                } label: {
-                    Text(kind == .button ? LocalizedStringResource.scriptsNewMenu : .scriptsNewFolder)
-                }
-                .keyboardShortcut("n", modifiers: [.command, .shift])
-                .opacity(0)
-                .allowsHitTesting(false)
-                .accessibilityHidden(true)
+            if onTop {
+                ScriptAddKeys(kind: kind, parent: folder, start: startAdding)
             }
         }
-        .alert(
-            Text(adding?.folder == true ? LocalizedStringResource.scriptsNewFolder : .scriptsNewItem),
-            isPresented: Binding(get: { adding != nil }, set: { if !$0 { adding = nil } }),
-            presenting: adding
-        ) { request in
-            TextField(text: $newName) {
-                Text(.scriptsName)
-            }
-            Button {
-                add(folder: request.folder)
-            } label: {
-                Text(.scriptsAdd)
-            }
-            Button(role: .cancel) {
-            } label: {
-                Text(.scriptsCancel)
-            }
+        .scriptAddAlert($adding, library: library) { key, request in
+            path.append(request.folder ? .folder(kind, key.id) : .item(key))
         }
     }
 
-    @ViewBuilder
-    private var addMenu: some View {
-        switch ScriptAdds(kind: kind, parent: folder) {
+    private func startAdding(folder: Bool) {
+        adding = ScriptAddRequest(kind: kind, parent: parent, folder: folder)
+    }
+}
+
+/// An item or a folder to add, of kind in parent (0 for the top level), once the player has named it
+struct ScriptAddRequest: Identifiable, Hashable {
+    let kind: ScriptItemKind
+    let parent: Int
+    let folder: Bool
+
+    var id: Self { self }
+}
+
+/// What can be added to parent, nil for the top level, among the items of kind, as a menu's buttons; start is given
+/// whether a folder is to be added
+struct ScriptAddButtons: View {
+    let kind: ScriptItemKind
+    let parent: ScriptItemInfo?
+    let start: (Bool) -> Void
+
+    var body: some View {
+        switch ScriptAdds(kind: kind, parent: parent) {
         case .nothing:
             EmptyView()
         case .toolbar:
             Button {
-                startAdding(folder: true)
+                start(true)
             } label: {
                 Label {
                     Text(.scriptsNewToolbar)
@@ -301,27 +298,47 @@ struct ScriptFolderView: View {
                     Image(systemName: "plus")
                 }
             }
-            .keyboardShortcut(onTop ? KeyboardShortcut("n", modifiers: .command) : nil)
+        case .itemAndFolder:
+            Button {
+                start(false)
+            } label: {
+                Label {
+                    Text(.scriptsNewItem)
+                } icon: {
+                    Image(systemName: kind.symbol)
+                }
+            }
+            Button {
+                start(true)
+            } label: {
+                Label {
+                    Text(kind == .button ? LocalizedStringResource.scriptsNewMenu : .scriptsNewFolder)
+                } icon: {
+                    Image(systemName: "folder.badge.plus")
+                }
+            }
+        }
+    }
+}
+
+/// The title bar's Add: a menu of what can be added to parent, or its one button where that is a toolbar, on
+/// Command-N while keys is true
+struct ScriptAddMenu: View {
+    let kind: ScriptItemKind
+    let parent: ScriptItemInfo?
+    let keys: Bool
+    let start: (Bool) -> Void
+
+    var body: some View {
+        switch ScriptAdds(kind: kind, parent: parent) {
+        case .nothing:
+            EmptyView()
+        case .toolbar:
+            ScriptAddButtons(kind: kind, parent: parent, start: start)
+                .keyboardShortcut(keys ? KeyboardShortcut("n", modifiers: .command) : nil)
         case .itemAndFolder:
             Menu {
-                Button {
-                    startAdding(folder: false)
-                } label: {
-                    Label {
-                        Text(.scriptsNewItem)
-                    } icon: {
-                        Image(systemName: kind.symbol)
-                    }
-                }
-                Button {
-                    startAdding(folder: true)
-                } label: {
-                    Label {
-                        Text(kind == .button ? LocalizedStringResource.scriptsNewMenu : .scriptsNewFolder)
-                    } icon: {
-                        Image(systemName: "folder.badge.plus")
-                    }
-                }
+                ScriptAddButtons(kind: kind, parent: parent, start: start)
             } label: {
                 Label {
                     Text(.scriptsAdd)
@@ -331,18 +348,88 @@ struct ScriptFolderView: View {
             }
         }
     }
+}
 
-    private func startAdding(folder: Bool) {
-        newName = ""
-        adding = AddRequest(folder: folder)
+/// The Add menu's choices on keys of their own, for the page on top alone: a shortcut inside a menu is only there
+/// while it is open
+struct ScriptAddKeys: View {
+    let kind: ScriptItemKind
+    let parent: ScriptItemInfo?
+    let start: (Bool) -> Void
+
+    var body: some View {
+        if ScriptAdds(kind: kind, parent: parent) == .itemAndFolder {
+            Button {
+                start(false)
+            } label: {
+                Text(.scriptsNewItem)
+            }
+            .keyboardShortcut("n", modifiers: .command)
+            .opacity(0)
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
+            Button {
+                start(true)
+            } label: {
+                Text(kind == .button ? LocalizedStringResource.scriptsNewMenu : .scriptsNewFolder)
+            }
+            .keyboardShortcut("n", modifiers: [.command, .shift])
+            .opacity(0)
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
+        }
+    }
+}
+
+extension View {
+    /// Asks the name of what request adds, then adds it; added is given its key. The notice that it was added is
+    /// added's to act on, as it goes into a new folder or opens a new item.
+    func scriptAddAlert(
+        _ request: Binding<ScriptAddRequest?>, library: ScriptLibrary,
+        added: @escaping (ScriptItemKey, ScriptAddRequest) -> Void
+    ) -> some View {
+        modifier(ScriptAddAlert(request: request, library: library, added: added))
+    }
+}
+
+private struct ScriptAddAlert: ViewModifier {
+    @Binding var request: ScriptAddRequest?
+    let library: ScriptLibrary
+    let added: (ScriptItemKey, ScriptAddRequest) -> Void
+    @State private var name = ""
+
+    func body(content: Content) -> some View {
+        content
+            .alert(
+                Text(request?.folder == true ? LocalizedStringResource.scriptsNewFolder : .scriptsNewItem),
+                isPresented: Binding(get: { request != nil }, set: { if !$0 { request = nil } }),
+                presenting: request
+            ) { request in
+                TextField(text: $name) {
+                    Text(.scriptsName)
+                }
+                Button {
+                    add(request)
+                } label: {
+                    Text(.scriptsAdd)
+                }
+                Button(role: .cancel) {
+                } label: {
+                    Text(.scriptsCancel)
+                }
+            }
+            .onChange(of: request) {
+                if request != nil { name = "" }
+            }
     }
 
-    private func add(folder: Bool) {
-        let name = newName.trimmingCharacters(in: .whitespaces)
-        guard let key = library.add(kind, parent: parent, folder: folder, name: name) else { return }
-        // The notice that it was added is this screen's to act on: a new folder is gone into, an item opens
-        library.shown(.added(key, folder: folder))
-        path.append(folder ? .folder(kind, key.id) : .item(key))
+    private func add(_ request: ScriptAddRequest) {
+        let name = name.trimmingCharacters(in: .whitespaces)
+        guard let key = library.add(request.kind, parent: request.parent, folder: request.folder, name: name) else {
+            return
+        }
+        library.shown(.added(key, folder: request.folder))
+        added(key, request)
     }
 }
 
@@ -374,7 +461,7 @@ struct ScriptRow: View {
                                 .foregroundStyle(.secondary)
                                 .lineLimit(2)
                         }
-                        status
+                        ScriptRowStatus(library: library, key: key, item: item, children: children)
                     }
                 }
             }
@@ -415,9 +502,18 @@ struct ScriptRow: View {
             }
         }
     }
+}
 
-    @ViewBuilder
-    private var status: some View {
+/// The lines under an item's name: that it has a draft, and the one thing most worth saying of it, but that it is off
+/// where the row's switch says so alone
+struct ScriptRowStatus: View {
+    let library: ScriptLibrary
+    let key: ScriptItemKey
+    let item: ScriptItemInfo
+    let children: Int
+    var saysOff = true
+
+    var body: some View {
         if library.drafts[key] != nil {
             Text(.scriptsRowDraft).font(.footnote).foregroundStyle(.orange)
         }
@@ -427,7 +523,9 @@ struct ScriptRow: View {
         case .holds(let count):
             Text(.scriptsRowHolds(count)).font(.footnote).foregroundStyle(.secondary)
         case .off:
-            Text(.scriptsRowOff).font(.footnote).foregroundStyle(.secondary)
+            if saysOff {
+                Text(.scriptsRowOff).font(.footnote).foregroundStyle(.secondary)
+            }
         case .idle:
             Text(.scriptsRowIdle).font(.footnote).foregroundStyle(.secondary)
         case .fromPackage(let name):

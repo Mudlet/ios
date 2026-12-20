@@ -1,0 +1,203 @@
+import MudletCore
+import SwiftUI
+
+/// Where the Workbench library is: the kind it shows and the items opened in its tree. The library keeps it, so that a
+/// search, which takes the tree's place, leaves it as it was.
+struct WorkbenchPlace {
+    var kind: ScriptItemKind = .trigger
+    var open: Set<ScriptItemKey> = []
+}
+
+/// The Workbench design's library (Android's WorkbenchLibrary): a bar at the foot with a button for each kind, and the
+/// kind's items as one tree, in dense rows that open in place, each with its switch. What holds items has a menu that
+/// adds items in it and edits it; the title bar's Add adds them at the top level.
+struct WorkbenchLibrary: View {
+    let library: ScriptLibrary
+    let errors: ErrorConsole
+    @Binding var place: WorkbenchPlace
+    @Binding var path: [ScriptRoute]
+    @State private var adding: ScriptAddRequest?
+
+    private var kind: ScriptItemKind { place.kind }
+
+    var body: some View {
+        let items = library.lists[kind]
+        List {
+            ScriptLibraryExtras(errors: errors)
+            Section {
+                if let reason = library.unlisted[kind] {
+                    Text(verbatim: reason).foregroundStyle(.secondary)
+                }
+                if let items {
+                    if items.isEmpty {
+                        Text(.scriptsFolderEmpty).foregroundStyle(.secondary)
+                    }
+                    let open = Set(place.open.filter { $0.kind == kind }.map(\.id))
+                    ForEach(treeRows(items, open: open)) { row in
+                        WorkbenchRow(
+                            library: library, kind: kind, row: row, open: open.contains(row.id),
+                            onTap: { tap(row) },
+                            onEdit: { path.append(.item(ScriptItemKey(kind, row.id))) },
+                            onAdd: { folder in
+                                place.open.insert(ScriptItemKey(kind, row.id))
+                                adding = ScriptAddRequest(kind: kind, parent: row.id, folder: folder)
+                            })
+                    }
+                }
+            }
+            Section {
+                EditorDesignRow()
+            }
+        }
+        .listStyle(.plain)
+        .safeAreaInset(edge: .bottom) {
+            WorkbenchKindBar(kind: $place.kind, lists: library.lists)
+        }
+        .toolbar {
+            // A new item goes after those listed, so not before they are
+            if items != nil {
+                ToolbarItem(placement: .primaryAction) {
+                    ScriptAddMenu(kind: kind, parent: nil, keys: path.isEmpty, start: startAdding)
+                }
+            }
+        }
+        .background {
+            if path.isEmpty && items != nil {
+                ScriptAddKeys(kind: kind, parent: nil, start: startAdding)
+            }
+        }
+        .scriptAddAlert($adding, library: library) { key, request in
+            if request.folder {
+                place.open.insert(key)
+            } else {
+                path.append(.item(key))
+            }
+        }
+    }
+
+    // What holds items opens or closes in place; the rest opens its page
+    private func tap(_ row: TreeRow) {
+        let key = ScriptItemKey(kind, row.id)
+        if row.item.holdsItems(children: row.children) {
+            if place.open.contains(key) { place.open.remove(key) } else { place.open.insert(key) }
+        } else {
+            path.append(.item(key))
+        }
+    }
+
+    private func startAdding(folder: Bool) {
+        adding = ScriptAddRequest(kind: kind, parent: 0, folder: folder)
+    }
+}
+
+/// A row of the tree: set in by its depth, an arrow for what holds items, the item's name and what is to say of it, a
+/// menu for what holds items, and its switch
+private struct WorkbenchRow: View {
+    let library: ScriptLibrary
+    let kind: ScriptItemKind
+    let row: TreeRow
+    let open: Bool
+    let onTap: () -> Void
+    let onEdit: () -> Void
+    let onAdd: (Bool) -> Void
+    @ScaledMetric(relativeTo: .body) private var indent: CGFloat = 16
+
+    // A phone has no room for more levels
+    private static let deepest = 5
+
+    private var item: ScriptItemInfo { row.item }
+    private var key: ScriptItemKey { ScriptItemKey(kind, item.id) }
+    private var holds: Bool { item.holdsItems(children: row.children) }
+    private var name: Text { item.name.isEmpty ? Text(.scriptsUnnamed) : Text(verbatim: item.name) }
+
+    var body: some View {
+        HStack {
+            Button(action: onTap) {
+                HStack(alignment: .firstTextBaseline) {
+                    Image(systemName: holds ? (open ? "chevron.down" : "chevron.forward") : kind.symbol)
+                        .foregroundStyle(.secondary)
+                        .frame(minWidth: indent)
+                        .accessibilityHidden(true)
+                    if item.folder {
+                        Image(systemName: "folder")
+                            .foregroundStyle(.secondary)
+                            .accessibilityHidden(true)
+                    }
+                    VStack(alignment: .leading, spacing: 2) {
+                        name.foregroundStyle(item.enabled ? .primary : .secondary)
+                        ScriptRowStatus(library: library, key: key, item: item, children: row.children, saysOff: false)
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                }
+                .contentShape(.rect)
+            }
+            .buttonStyle(.plain)
+            .accessibilityHint(
+                holds
+                    ? Text(open ? LocalizedStringResource.workbenchCloseFolder : .workbenchOpenFolder)
+                    : Text(verbatim: ""))
+            if holds {
+                Menu {
+                    ScriptAddButtons(kind: kind, parent: item, start: onAdd)
+                    Button(action: onEdit) {
+                        Label {
+                            Text(item.folder ? LocalizedStringResource.scriptsFolderEdit : .scriptsEdit)
+                        } icon: {
+                            Image(systemName: "pencil")
+                        }
+                    }
+                } label: {
+                    Image(systemName: "ellipsis.circle")
+                        .accessibilityLabel(
+                            Text(.workbenchMenu(item.name.isEmpty ? String(localized: .scriptsUnnamed) : item.name)))
+                }
+                .buttonStyle(.borderless)
+            }
+            Toggle(isOn: Binding(get: { item.enabled }, set: { library.enable(key, $0) })) {
+                name
+            }
+            .labelsHidden()
+        }
+        .padding(.leading, indent * CGFloat(min(row.depth, Self.deepest)))
+    }
+}
+
+/// A button for each kind, with its symbol and, once listed, how many items it has, folders aside; they scroll across
+/// where the screen is narrow
+private struct WorkbenchKindBar: View {
+    @Binding var kind: ScriptItemKind
+    let lists: [ScriptItemKind: [ScriptItemInfo]]
+
+    var body: some View {
+        ScrollView(.horizontal) {
+            HStack {
+                ForEach(ScriptItemKind.allCases, id: \.self) { each in
+                    let button = Button {
+                        kind = each
+                    } label: {
+                        Label {
+                            Text(title(each))
+                        } icon: {
+                            Image(systemName: each.symbol)
+                        }
+                    }
+                    .accessibilityAddTraits(each == kind ? .isSelected : [])
+                    if each == kind {
+                        button.buttonStyle(.borderedProminent)
+                    } else {
+                        button.buttonStyle(.bordered)
+                    }
+                }
+            }
+            .padding(.horizontal)
+            .padding(.vertical, 8)
+        }
+        .scrollIndicators(.hidden)
+        .background(.bar)
+    }
+
+    private func title(_ of: ScriptItemKind) -> LocalizedStringResource {
+        guard let items = lists[of] else { return of.plural }
+        return .scriptsKindCount(String(localized: of.plural), items.filter { !$0.folder }.count)
+    }
+}

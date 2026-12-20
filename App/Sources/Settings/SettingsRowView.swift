@@ -199,7 +199,7 @@ private struct ChoiceRow<Choice: SettingChoice>: View {
                     }
                 })
         ) {
-            ForEach(Choice.allCases.map(\.rawValue), id: \.self) { raw in
+            ForEach(setting.choiceValues, id: \.self) { raw in
                 VStack(alignment: .leading, spacing: 2) {
                     if let label = SettingsText.choiceLabel(row.id, raw) {
                         Text(label)

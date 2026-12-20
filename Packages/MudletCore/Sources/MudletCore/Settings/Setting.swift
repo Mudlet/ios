@@ -89,10 +89,13 @@ extension Setting: AnySetting {
 public protocol SettingChoice: CaseIterable, RawRepresentable, Sendable, Equatable where RawValue == String {
     /// The string Mudlet's `setConfig()` takes for this option; for an option the app keeps alone, the raw value.
     var mudletValue: String { get }
+    /// The options a player is offered, in their order: all of them but where the app has not got some yet.
+    static var offered: [Self] { get }
 }
 
 extension SettingChoice {
     public var mudletValue: String { rawValue }
+    public static var offered: [Self] { Array(allCases) }
 }
 
 extension Setting where Value == Bool {
