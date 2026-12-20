@@ -197,7 +197,7 @@ final class FirstUseUITests: UITestCase {
             (["subclass"], "soldier"),
             (["choose.*class", "select.*class", "class\\?", "class:"], "warrior"),
             (["choose.*race", "select.*race", "race\\?", "race:"], "human"),
-            (["sex", "gender"], "m"),
+            (["sex", "gender"], "male"),
             (["alignment"], "good"),
             (["experience", "played.*mud", "mud.*before"], "1"),
             (["e-?mail"], ""),
@@ -320,8 +320,7 @@ final class FirstUseUITests: UITestCase {
         app.scrollViews.firstMatch.swipeDown()
         shot(app, "scrolled-back")
         send(app, "look")
-        let jump = app.buttons.matching(NSPredicate(format: "label ENDSWITH 'new lines' OR label ENDSWITH 'new line'"))
-            .firstMatch
+        let jump = jumpToNewest(app)
         if jump.waitForExistence(timeout: 15) {
             shot(app, "new-lines-below")
             jump.tap()
@@ -381,12 +380,20 @@ final class FirstUseUITests: UITestCase {
         button.tap()
     }
 
+    /// The button back to the newest text: a count of the lines that came since, or none when the console left the
+    /// newest with nothing new below
+    @MainActor
+    private func jumpToNewest(_ app: XCUIApplication) -> XCUIElement {
+        app.buttons.matching(
+            NSPredicate(format: "label ENDSWITH 'new lines' OR label ENDSWITH 'new line' OR label == 'Jump to newest'")
+        ).firstMatch
+    }
+
     /// The game's newest lines on screen, joined, back at the newest first if the console has left them, as a player
     /// would tap the jump to them
     @MainActor
     private func newestText(_ app: XCUIApplication, lines: Int = 6) -> String {
-        let jump = app.buttons.matching(NSPredicate(format: "label ENDSWITH 'new lines' OR label ENDSWITH 'new line'"))
-            .firstMatch
+        let jump = jumpToNewest(app)
         if jump.exists && !scrolledBackOnPurpose {
             note("The console left the newest text by itself: \(jump.label)")
             shot(app, "left-the-newest")
