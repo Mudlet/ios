@@ -235,6 +235,16 @@ struct AppEngineTests {
         #expect(PadSettings.diagonals("Fake"), "a profile added again by that name starts with them, as a new one does")
     }
 
+    @Test func deletingAProfileForgetsTheSizesItsConsolesWerePinchedTo() throws {
+        let engine = try makeEngine()
+        try engine.save(Profile(name: "Fake", host: "fake.example"), password: nil)
+        ConsoleZooms(profile: "Fake", store: UserDefaults.standard) { _ in true }.choose("chat", size: 14, reported: 10)
+        try engine.delete("Fake")
+        #expect(
+            ConsoleZooms(profile: "Fake", store: UserDefaults.standard) { _ in true }.chosen("chat") == nil,
+            "a profile added again by that name starts with its scripts' sizes")
+    }
+
     @Test func deletingAProfileForgetsItsOfferedMapWasDecided() throws {
         let engine = try makeEngine()
         try engine.save(Profile(name: "Fake", host: "fake.example"), password: nil)

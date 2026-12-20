@@ -23,6 +23,8 @@ public final class FakeEngine: IEngine {
     public private(set) var sent: [String] = []
     public private(set) var sentHidden: [String] = []
     public private(set) var luaRun: [String] = []
+    /// What runLua answers: false as an engine whose profile has gone would
+    public var luaReaches = true
     public private(set) var calls: [String] = []
     private var historyLines: [String] = []
     /// The links the console's runs name, by id, over the game's own, and each console window's rows, by name
@@ -89,6 +91,7 @@ public final class FakeEngine: IEngine {
         case let .attention(ms):
             frontend?.attention(ms)
         case let .windows(windows, labels, textBoxes):
+            shownWindows = (windows, labels, textBoxes)
             frontend?.windows(windows, labels: labels, textBoxes: textBoxes)
         case let .windowLine(window, text):
             windowRows[window, default: []].append(WindowText.Row(text: text.text, runs: text.runs.map(Self.windowRun)))
@@ -216,9 +219,25 @@ public final class FakeEngine: IEngine {
         drop()
     }
 
-    public func runLua(_ code: String) {
+    @discardableResult public func runLua(_ code: String) -> Bool {
         luaRun.append(code)
         frontend?.status("luaResult", value: "")
+        if luaReaches { setFontSize(code) }
+        return luaReaches
+    }
+
+    /// The windows as last played, which a console's new font size is given in
+    private var shownWindows: (windows: [ScriptWindowInfo], labels: [LabelInfo], textBoxes: [TextBoxInfo])?
+
+    // The size the app's ConsoleZoom.setFontSizeLua gives a console, which the engine reports as the windows anew
+    private func setFontSize(_ code: String) {
+        guard var shown = shownWindows,
+            let match = code.firstMatch(of: /local name, size = "((?:[^"\\]|\\.)*)", (\d+)\n/),
+            let size = Double(match.2),
+            let index = shown.windows.firstIndex(where: { $0.name == String(match.1) && $0.console != nil })
+        else { return }
+        shown.windows[index].fontSize = size
+        play(.windows(shown.windows, labels: shown.labels, textBoxes: shown.textBoxes))
     }
 
     public func setScreenSize(columns: Int, rows: Int) {

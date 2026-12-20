@@ -44,6 +44,8 @@ public final class ScriptWindowsSession {
     // label draws does not draw the label again
     @ObservationIgnored private var images: [ImageKey: PngImage] = [:]
     @ObservationIgnored private var imageOrder: [ImageKey] = []
+    /// The text sizes the player pinched the consoles to, which a script's size gives way to
+    public let zooms: ConsoleZooms
     /// Opens a web link of a label, which is the app's to follow, not the engine's
     public var openWeb: (URL) -> Void = { _ in }
 
@@ -73,9 +75,13 @@ public final class ScriptWindowsSession {
     /// The most images kept, the oldest let go first; one let go is asked for again when a label shows it
     public static let maxImages = 64
 
-    public init(engine: any IEngine, profile: String, preferences: PackageInterfacePreferences = .init()) {
+    public init(
+        engine: any IEngine, profile: String, preferences: PackageInterfacePreferences = .init(),
+        zoomStore: any ConsoleZoomStore = UserDefaults.standard
+    ) {
         self.engine = engine
         self.preferences = preferences
+        zooms = ConsoleZooms(profile: profile, store: zoomStore) { engine.runLua($0) }
         shownAnyway = preferences.shownAnyway(profile: profile)
         self.profile = profile
     }
@@ -104,8 +110,11 @@ public final class ScriptWindowsSession {
         for (name, missed) in missedAt where names.contains(name) && missed >= drawnAt[name, default: -1] {
             retriedAt[name] = windowsChanges
         }
-        let consoles = Set(windows.filter { $0.console != nil }.map(\.name))
-        texts = texts.filter { consoles.contains($0.key) }
+        let consoles = windows.filter { $0.console != nil }
+        let consoleNames = Set(consoles.map(\.name))
+        texts = texts.filter { consoleNames.contains($0.key) }
+        // A size a script gives a console the player pinched is set back to the player's
+        for console in consoles { zooms.reported(console.name, size: ConsoleZoom.points(console.fontSize)) }
         // Typing the engine refused, kept to send again, gives way to a script's text unless the player is typing in
         // the box
         typing = typing.filter { name, _ in

@@ -178,4 +178,66 @@ final class MemoryZoomStore: ConsoleZoomStore {
         ConsoleZooms.forget("Achaea", in: defaults)
         #expect(defaults.strings(withPrefix: "consoleZoom:").isEmpty)
     }
+
+    // VoiceOver's actions, as Android's TalkBack ones: a point larger and smaller within the sizes a pinch reaches, and
+    // a reset once the player chose a size
+    @Test func theStepsVoiceOverOffers() {
+        let zooms = zooms()
+        #expect(zooms.steps("chat", current: 10, reported: 10) == .init(larger: 11, smaller: 9, resets: false))
+        #expect(zooms.steps("chat", current: ConsoleZoom.maxSize, reported: 10)?.larger == nil)
+        #expect(zooms.steps("chat", current: ConsoleZoom.minSize, reported: 10)?.smaller == nil)
+        #expect(zooms.steps("chat", current: 60, reported: 60) == .init(larger: nil, smaller: 59, resets: false))
+        zooms.choose("chat", size: 12, reported: 10)
+        #expect(zooms.steps("chat", current: 12, reported: 10)?.resets == true)
+        #expect(zooms.steps("main", current: 10, reported: 10) == nil, "the main console's size is the Text size setting")
+        #expect(zooms.steps("chat", current: 10, reported: 0) == nil, "sized in pixels")
+    }
+
+    // An engine that reports the new size before runLua returns, as the fake one does, answers the size sent: a
+    // script's later size back to its own is not taken for an older answer
+    @Test func anAnswerBeforeTheSendReturnsIsTheSendsAnswer() {
+        var lua: [String] = []
+        weak var answering: ConsoleZooms?
+        let zooms = ConsoleZooms(profile: "Achaea", store: store) { code in
+            lua.append(code)
+            if let size = [14, 16].first(where: { code == ConsoleZoom.setFontSizeLua("chat", size: $0) }) {
+                answering?.reported("chat", size: size)
+            }
+            return true
+        }
+        answering = zooms
+        zooms.choose("chat", size: 14, reported: 10)
+        zooms.reported("chat", size: 10)
+        #expect(lua == [ConsoleZoom.setFontSizeLua("chat", size: 14), ConsoleZoom.setFontSizeLua("chat", size: 14)])
+    }
+
+    // Nor is the answer to a reset taken for a script's size, to be set back to the player's
+    @Test func anAnswerBeforeTheResetReturnsIsTheResetsAnswer() {
+        var lua: [String] = []
+        weak var answering: ConsoleZooms?
+        let zooms = ConsoleZooms(profile: "Achaea", store: store) { code in
+            lua.append(code)
+            if let size = [10, 14].first(where: { code == ConsoleZoom.setFontSizeLua("chat", size: $0) }) {
+                answering?.reported("chat", size: size)
+            }
+            return true
+        }
+        answering = zooms
+        zooms.choose("chat", size: 14, reported: 10)
+        zooms.reset("chat", reported: 14)
+        #expect(lua == [ConsoleZoom.setFontSizeLua("chat", size: 14), ConsoleZoom.setFontSizeLua("chat", size: 10)])
+        #expect(zooms.chosen("chat") == nil)
+        #expect(store.values.isEmpty)
+    }
+
+    // A reset that did not go keeps the player's size
+    @Test func aResetThatDidNotGoKeepsThePlayersSize() {
+        var goes = true
+        let zooms = ConsoleZooms(profile: "Achaea", store: store) { _ in goes }
+        zooms.choose("chat", size: 14, reported: 10)
+        goes = false
+        zooms.reset("chat", reported: 14)
+        #expect(zooms.chosen("chat") == 14)
+        #expect(store.values == ["consoleZoom:achaea:chat": "14,10"])
+    }
 }

@@ -31,7 +31,7 @@ public final class ConsoleZooms {
     @ObservationIgnored private let runLua: (String) -> Bool
     private var zooms: [String: ConsoleZoom] = [:]
 
-    /// `runLua` runs app Lua in the profile's engine, and says whether it went.
+    /// `runLua` runs app Lua in the profile's engine, and says whether it reached the engine.
     public init(profile: String, store: any ConsoleZoomStore, runLua: @escaping (String) -> Bool) {
         prefix = Self.prefix(of: profile)
         self.store = store
@@ -52,7 +52,8 @@ public final class ConsoleZooms {
     public func reported(_ name: String, size: Int) {
         guard let zoom = zooms[name] else { return }
         let (next, send) = zoom.reported(size)
-        put(name, send.map { sent(next, name, $0) } ?? next)
+        put(name, next)
+        if let send { self.send(name, send) }
     }
 
     /// The player picked `size` for the console `name`, which the engine reports at `reported` points.
@@ -64,7 +65,8 @@ public final class ConsoleZooms {
         let next = (zoom ?? ConsoleZoom(chosen: reported, scripts: reported)).chosen(size)
         // A size still on its way would be answered after this one and set the console to it, so this one goes too
         let awaiting = !(zoom?.inFlight.isEmpty ?? true)
-        put(name, size == reported && !awaiting ? next : sent(next, name, size))
+        put(name, next)
+        if size != reported || awaiting { send(name, size) }
     }
 
     /// Forgets the player's size for the console `name` and gives it its scripts' last size again; kept if that could
@@ -72,12 +74,35 @@ public final class ConsoleZooms {
     public func reset(_ name: String, reported: Int) {
         guard let zoom = zooms[name] else { return }
         let size = zoom.scripts
+        // Forgotten before the send, as an engine may report the size before runLua returns, which a zoom still kept
+        // would set back to the player's
+        zooms[name] = nil
         // Without it, a size of the player's still on its way would land after the reset, with nothing to set it back
         if (size != reported || !zoom.inFlight.isEmpty) && !runLua(ConsoleZoom.setFontSizeLua(name, size: size)) {
+            zooms[name] = zoom
             return
         }
-        zooms[name] = nil
         store.setString(nil, forKey: key(name))
+    }
+
+    /// What VoiceOver's actions reach on a console the player may zoom, from the size it is drawn at
+    public struct Steps: Sendable, Hashable {
+        /// A point larger and smaller, each nil where the sizes the player reaches end
+        public var larger: Int?
+        public var smaller: Int?
+        /// Whether the player chose a size, which a reset gives back to the scripts
+        public var resets: Bool
+    }
+
+    /// The steps from `current` points of the console `name`, which the engine reports at `reported`; nil for a
+    /// console the player may not zoom, as Android's TalkBack actions.
+    public func steps(_ name: String, current: Int, reported: Int) -> Steps? {
+        guard Self.zoomable(name, reported: reported) else { return nil }
+        let larger = ConsoleZoom.clamp(current + 1, start: current)
+        let smaller = ConsoleZoom.clamp(current - 1, start: current)
+        return Steps(
+            larger: larger == current ? nil : larger, smaller: smaller == current ? nil : smaller,
+            resets: zooms[name] != nil)
     }
 
     /// Forgets the sizes kept for every console of `profile`, deleted.
@@ -96,12 +121,12 @@ public final class ConsoleZooms {
     // setFontSize() takes this name, or none, for the main console
     private nonisolated static let mainConsole = "main"
 
-    // A send that did not go is not awaited, so the next report sends it again
-    private func sent(_ zoom: ConsoleZoom, _ name: String, _ size: Int) -> ConsoleZoom {
-        if runLua(ConsoleZoom.setFontSizeLua(name, size: size)) { return zoom }
-        var unsent = zoom
+    // Sent once the state that awaits it is kept, as an engine may report the size before runLua returns. A send that
+    // did not go is not awaited, so the next report sends it again
+    private func send(_ name: String, _ size: Int) {
+        guard !runLua(ConsoleZoom.setFontSizeLua(name, size: size)), var unsent = zooms[name] else { return }
         unsent.inFlight.remove(size)
-        return unsent
+        zooms[name] = unsent
     }
 
     private func put(_ name: String, _ zoom: ConsoleZoom) {

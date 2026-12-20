@@ -93,8 +93,9 @@ class UITestCase: XCTestCase {
     ///   blur of the edge's effect or against what lies beyond;
     /// - the text size of a navigation bar, which UIKit caps, and text that grows but is "partially" unsupported (the
     ///   screenshots at the largest size show it); of the main console's lines, which the app scales to the player's
-    ///   text size and pinch where the audit cannot see it, as the font is not a text style's; and of a script's label,
-    ///   in the script's pixels, as the script laid it out for them, as on the desktop and Android;
+    ///   text size and pinch where the audit cannot see it, as the font is not a text style's; of a script's console's
+    ///   lines, in the size its scripts gave it or the player pinched it to, as on Android; and of a script's label, in
+    ///   the script's pixels, as the script laid it out for them, as on the desktop and Android;
     /// - the system's unnamed elements, such as the keyboard's, a game's own name the audit takes for an address
     ///   ("Avalon.de"), and findings that name no element, which leave nothing to fix;
     /// - the hit region of the game's own lines, whose links sit inline in its text.
@@ -168,8 +169,9 @@ class UITestCase: XCTestCase {
     /// the line is as tall as the game's font, which the player pinches to their size
     static let gameText: Set<String> = ["consoleLine", "windowLine"]
 
-    /// Text whose size is not a text style's: the main console's, which the app scales itself, and a script's label's
-    static let ownSizes: Set<String> = ["consoleLine", "scriptLabel"]
+    /// Text whose size is not a text style's: the main console's, which the app scales itself, a script's console's,
+    /// which the player pinches, and a script's label's
+    static let ownSizes: Set<String> = ["consoleLine", "windowLine", "scriptLabel"]
 
     /// Games' own names the audit reads as not human-readable
     static let gameNames: Set<String> = ["Avalon.de"]

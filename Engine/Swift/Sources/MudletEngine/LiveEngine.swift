@@ -55,9 +55,9 @@ public final class LiveEngine: IEngine {
         _ = mudlet_bridge.disconnectFromGame(running, profileName)
     }
 
-    public func runLua(_ code: String) {
-        guard let running = control?.running else { return }
-        _ = mudlet_bridge.runLua(running, profileName, std.string(code))
+    @discardableResult public func runLua(_ code: String) -> Bool {
+        guard let running = control?.running else { return false }
+        return String(mudlet_bridge.runLua(running, profileName, std.string(code))).isEmpty
     }
 
     public func setScreenSize(columns: Int, rows: Int) {

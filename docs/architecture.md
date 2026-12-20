@@ -468,7 +468,9 @@ they change; text boxes' typing, sent before anything that may run a script, and
 player was in it, else nothing, leaving what the player typed should the engine refuse it, to be sent again with the
 next typing sent unless a script sets the box first (`pendingTyping`, which the box shows meanwhile); label links (the
 browser for a web link); buttons and commands; images, kept for the labels that show them. The packages the player shows
-anyway are kept for each profile by `PackageInterfacePreferences`.
+anyway are kept for each profile by `PackageInterfacePreferences`, and the sizes the player pinched its consoles to by
+`zooms` (`ConsoleZooms`), which each console's reported size goes through as the windows come, and which runs its
+`setFontSize()` through `IEngine.runLua`, told whether it reached the engine.
 
 The game screen hosts them as Android's `GameScreen` does. `GameSession` owns the profile's `ScriptWindowsSession` and
 passes those calls on to it. `ScriptWindowsArea` (`App/Sources/ScriptWindows`) is the game area: the button bars round
@@ -485,8 +487,11 @@ TalkBack does on Android. What the windows, bars and borders draw round or over 
 is drawn (`ScriptMapperDrawn`), is in neither the corner nor behind the text; one shown, drawn or waiting as a page,
 keeps it from beside the text, as on Android, so the area is wide enough to dock it. A label's web link opens in the app
 the system gives it to; a `prompt:` link gives the input line the focus (`GameInputArea`). The packages' commands are
-the title bar's Extensions menu (`CommandsMenu`), before the map's button, as on Android. The start sizes (`StartSizes`)
-are not given yet.
+the title bar's Extensions menu (`CommandsMenu`), before the map's button, as on Android. A script's console
+(`ConsoleWindowView`) is sized by a two-finger pinch, drawn at the size reached until the engine reports the size it
+set, and by VoiceOver's actions on it and on each of its rows, Larger text, Smaller text and, once the player chose a
+size, Reset text size; a two-finger double tap resets it too, as on Android. The start sizes (`StartSizes`) are not
+given yet.
 
 `Scripts/Packages` is the package manager's logic (Android's `PackagesClient`, `PackageRepositoryClient` and
 `data/PackageRepository.kt`): `PackageManager` lists, installs (a file, or a repository download replacing the
