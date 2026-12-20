@@ -232,7 +232,7 @@ final class FirstUseUITests: UITestCase {
 
     private func answer(to text: String) -> String? {
         let lower = text.lowercased()
-        creationAnswers.first { asks, _ in
+        return creationAnswers.first { asks, _ in
             asks.contains { lower.range(of: $0, options: .regularExpression) != nil }
         }?.answer
     }
@@ -403,6 +403,7 @@ final class FirstUseUITests: UITestCase {
     }
 
     /// What a player would find odd, kept for the run's reader without failing it
+    @MainActor
     private func note(_ text: String) {
         print("first use: \(text)")
         let attachment = XCTAttachment(string: text)
