@@ -438,6 +438,17 @@ jobs:
           TEST_RUNNER_MUDLET_FAKE_GAME_PORT=4000 xcodebuild test -scheme "$scheme" -destination "id=$udid" \
             -jobs 3 ARCHS=arm64 ONLY_ACTIVE_ARCH=NO 2>&1 | tee "$RUNNER_TEMP/package.log" | grep -E '^(Test|ok:|FAILED|\*\*)|error:'
 
+      # The x86_64 half linked too, as the app's simulator builds on Intel take it: a test bundle links the engine
+      - name: The Swift engine linked for the x86_64 simulator
+        working-directory: Engine/Swift
+        run: |
+          scheme=$(xcodebuild -list -json | python3 -c 'import json, sys
+          schemes = json.load(sys.stdin)["workspace"]["schemes"]
+          print(next((s for s in schemes if s.endswith("-Package")), schemes[0]))')
+          xcodebuild build-for-testing -scheme "$scheme" -destination "generic/platform=iOS Simulator" \
+            -derivedDataPath "$RUNNER_TEMP/x86_64" -jobs 3 ARCHS=x86_64 ONLY_ACTIVE_ARCH=NO 2>&1 \
+            | tee -a "$RUNNER_TEMP/package.log" | grep -E '^\*\*|error:'
+
       - name: Annotate the failure
         if: failure()
         run: |
