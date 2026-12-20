@@ -196,6 +196,7 @@ struct ConsoleLineText: View {
     let colors: ConsoleColors
     let blinkText: Bool
     var stamp: String?
+    var hidden = false
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.colorSchemeContrast) private var contrast
@@ -215,7 +216,12 @@ struct ConsoleLineText: View {
         let line = ConsoleRendering.text(
             text, runs: runs, colors: colors, blinkMs: blinkMs, stamp: stamp, increasedContrast: contrast == .increased)
         if runs.contains(where: { $0.attributes.contains(.overline) }) {
-            line.textRenderer(ConsoleOverlineRenderer())
+            switch UserDefaults.standard.integer(forKey: "probeA11y") {
+            case 1: line.textRenderer(ConsoleOverlineRenderer()).accessibilityHidden(hidden)
+            case 2: line.textRenderer(ConsoleOverlineRenderer()).accessibilityElement(children: .combine)
+            case 3: line.accessibilityHidden(hidden).textRenderer(ConsoleOverlineRenderer())
+            default: line.textRenderer(ConsoleOverlineRenderer())
+            }
         } else {
             line
         }

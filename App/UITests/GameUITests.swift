@@ -230,8 +230,8 @@ final class GameUITests: UITestCase {
         send(app, "Ann")
         send(app, "secret")
         for _ in 0..<8 { send(app, "look") }
-        app.scrollViews.firstMatch.swipeDown()
-        app.scrollViews.firstMatch.swipeDown()
+        console(app).swipeDown()
+        console(app).swipeDown()
         send(app, "look")
         let jump = app.buttons.matching(NSPredicate(format: "label ENDSWITH 'new lines'")).firstMatch
         XCTAssertTrue(jump.waitForExistence(timeout: 10))
@@ -247,8 +247,8 @@ final class GameUITests: UITestCase {
         send(app, "Ann")
         send(app, "secret")
         for _ in 0..<8 { send(app, "look") }
-        app.scrollViews.firstMatch.swipeDown()
-        app.scrollViews.firstMatch.swipeDown()
+        console(app).swipeDown()
+        console(app).swipeDown()
         send(app, "look")
         let jump = app.buttons.matching(NSPredicate(format: "label ENDSWITH 'new lines'")).firstMatch
         XCTAssertTrue(jump.waitForExistence(timeout: 10))
@@ -259,6 +259,29 @@ final class GameUITests: UITestCase {
         XCTAssertEqual(XCTWaiter().wait(for: [focused], timeout: 5), .completed, "the line has the focus")
         line.typeKey(.downArrow, modifierFlags: .command)
         XCTAssertFalse(jump.waitForExistence(timeout: 2))
+    }
+
+    /// The main console's scroll view, as the command bar above it scrolls too
+    @MainActor
+    private func console(_ app: XCUIApplication) -> XCUIElement {
+        app.scrollViews.containing(.staticText, identifier: "consoleLine").firstMatch
+    }
+
+    @MainActor
+    func testProbeLinkVariants() throws {
+        for variant in [0, 1, 2, 3] {
+            let app = openGame(["-probeA11y", "\(variant)"])
+            send(app, "Ann")
+            send(app, "secret")
+            send(app, "look")
+            let exits = app.staticTexts.matching(NSPredicate(format: "label == 'Exits: north, south'"))
+            _ = exits.firstMatch.waitForExistence(timeout: 10)
+            sleep(2)
+            let ids = exits.allElementsBoundByIndex.map { "\($0.identifier)@\(Int($0.frame.width))" }
+            print("PROBE variant \(variant): \(exits.count) \(ids) links=\(app.links.count)")
+            probe(app, named: "probe-variant-\(variant)")
+            app.terminate()
+        }
     }
 
     @MainActor

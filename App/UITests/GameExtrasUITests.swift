@@ -120,7 +120,7 @@ final class GameExtrasUITests: UITestCase {
         // A long press opens the menu a mouse's right click does, which XCUITest cannot make
         app.staticTexts["Welcome to Fake MUD!"].press(forDuration: 1)
         XCTAssertTrue(app.buttons["Copy line"].waitForExistence(timeout: 5))
-        XCTAssertTrue(app.buttons["Share"].exists)
+        XCTAssertTrue(app.buttons["Share…"].exists)
         screenshot(app, named: "console-line-menu")
         app.buttons["Search the text"].tap()
         XCTAssertTrue(app.textFields["Search the game's text"].waitForExistence(timeout: 10))

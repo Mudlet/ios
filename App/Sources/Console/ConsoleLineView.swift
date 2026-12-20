@@ -48,7 +48,7 @@ struct ConsoleLineView: View {
         let followable = reachable.filter { answers[$0.link]?.disabled != true }
         let menus = Self.menus(reachable, answers: answers, text: line.text)
         // The row's width, so a right click past the end of a short line is still the line's, as a line without links
-        ConsoleLineText(text: text, runs: runs, colors: colors, blinkText: blinkText, stamp: stamp)
+        ConsoleLineText(text: text, runs: runs, colors: colors, blinkText: blinkText, stamp: stamp, hidden: true)
             .frame(maxWidth: .infinity, alignment: .leading)
             .accessibilityHidden(true)
             .overlay(alignment: .topLeading) {

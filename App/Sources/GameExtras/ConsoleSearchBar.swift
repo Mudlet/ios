@@ -25,6 +25,8 @@ struct ConsoleSearchBar: View {
                 text: Binding(
                     get: { search.query },
                     set: {
+                        // Also written unchanged as Return ends editing, after Return's step
+                        guard $0 != search.query else { return }
                         search.queryChanged($0)
                         stepped = false
                     })
