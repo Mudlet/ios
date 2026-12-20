@@ -78,7 +78,7 @@ final class FeatureCalloutUITests: XCTestCase {
         add(screenshot)
         // The callout alone: the gallery's stand-in under it is no screen of the app's
         let callout = app.descendants(matching: .any)["featureCallout"].firstMatch.frame
-        try app.performAccessibilityAudit { issue in
+        try app.performAccessibilityAuditByType { issue in
             let inCallout = issue.element.map { callout.contains(CGPoint(x: $0.frame.midX, y: $0.frame.midY)) }
             // Text that grows but not without limit is "partially" unsupported, as the first screen's tests leave it;
             // the screenshots at the largest size show it

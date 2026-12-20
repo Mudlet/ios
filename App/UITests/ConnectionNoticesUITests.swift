@@ -77,7 +77,7 @@ final class ConnectionNoticesUITests: XCTestCase {
         screenshot.lifetime = .keepAlways
         add(screenshot)
         let frame = element.frame
-        try app.performAccessibilityAudit { issue in
+        try app.performAccessibilityAuditByType { issue in
             let inside = issue.element.map { frame.contains(CGPoint(x: $0.frame.midX, y: $0.frame.midY)) }
             // Text that grows but not without limit is "partially" unsupported, as the first screen's tests leave it;
             // the screenshots at the largest size show it

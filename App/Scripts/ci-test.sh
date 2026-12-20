@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Runs the tests that `xcodebuild build-for-testing` built into build/DerivedData on one simulator, as CI does:
-#   App/Scripts/ci-test.sh <name> <xcodebuild destination>
+#   App/Scripts/ci-test.sh <name> <xcodebuild destination> [<test identifier>...]
+# With identifiers (MudletUITests/AboutUITests), runs only those tests, as xcodebuild's -only-testing.
 # Writes build/<name>.xcresult and build/<name>.log, the fake game's log to build/<name>-fake-game.log, the screenshots
 # the tests attach to build/screenshots/<name> under the names the tests give them, and, on CI, the counts and failures
 # to the job summary. Needs xcbeautify.
@@ -8,6 +9,12 @@ set -euo pipefail
 
 name=$1
 destination=$2
+shift 2
+# macOS's bash 3.2 takes an empty array for unset under set -u, hence the ${only[@]+...} below
+only=()
+for test in "$@"; do
+  only+=("-only-testing:$test")
+done
 result=build/$name.xcresult
 rm -rf "$result" "build/screenshots/$name"
 mkdir -p "build/screenshots/$name"
@@ -21,7 +28,8 @@ trap 'kill "$(cat "build/$name-fake-game.log.pid")" 2> /dev/null || true' EXIT
 status=0
 # The architecture build-for-testing was given: the engine's simulator slice is x86_64 alone
 xcodebuild test-without-building -project Mudlet.xcodeproj -scheme Mudlet -destination "$destination" \
-  -derivedDataPath build/DerivedData -resultBundlePath "$result" ARCHS=x86_64 ONLY_ACTIVE_ARCH=NO 2>&1 \
+  -derivedDataPath build/DerivedData -resultBundlePath "$result" ${only[@]+"${only[@]}"} \
+  ARCHS=x86_64 ONLY_ACTIVE_ARCH=NO 2>&1 \
   | tee "build/$name.log" | xcbeautify --renderer github-actions || status=$?
 
 if [ -d "$result" ]; then
@@ -29,11 +37,13 @@ if [ -d "$result" ]; then
   xcrun xcresulttool get test-results summary --path "$result" --compact > "build/$name-summary.json" || true
 fi
 
-python3 - "$name" "$destination" "build/screenshots/$name" "build/$name-summary.json" <<'PY'
+python3 - "$name" "$destination" "build/screenshots/$name" "build/$name-summary.json" "${#only[@]}" <<'PY'
 import json, os, re, sys
 from pathlib import Path
 
 name, destination, shots, summary_path = sys.argv[1], sys.argv[2], Path(sys.argv[3]), Path(sys.argv[4])
+named = int(sys.argv[5])
+none_ran = False
 
 # xcresulttool names each file by a UUID and lists the names the tests gave them in manifest.json
 manifest = shots / "manifest.json"
@@ -57,6 +67,11 @@ if summary_path.exists() and summary_path.stat().st_size:
         text = failure.get("failureText", "").replace("\n", " ")
         lines.append(f"- `{failure.get('testIdentifierString', failure.get('testName', '?'))}`: {text}")
         print(f"::error title={name}: {failure.get('testName', '?')}::{text}")
+    # xcodebuild passes a run in which no test matched the identifiers given, as one misspelled
+    none_ran = named > 0 and summary.get("totalTestCount", 0) == 0
+    if none_ran:
+        lines.append("No test matched the identifiers given.")
+        print(f"::error title={name}::No test matched the identifiers given")
 else:
     lines.append("No test results: see the log above, or the app-test-results artifact.")
 lines.append(f"Screenshots: {len(list(shots.glob('*.png')))}, in the app-screenshots artifact")
@@ -65,6 +80,7 @@ if "GITHUB_STEP_SUMMARY" in os.environ:
     with open(os.environ["GITHUB_STEP_SUMMARY"], "a") as out:
         out.write("\n".join(lines) + "\n\n")
 print("\n".join(lines))
+sys.exit(1 if none_ran else 0)
 PY
 
 exit "$status"

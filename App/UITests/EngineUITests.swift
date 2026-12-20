@@ -16,12 +16,15 @@ final class EngineUITests: UITestCase {
         XCTAssertTrue(nameField.waitForExistence(timeout: 10))
         nameField.tap()
         nameField.typeText(name)
-        // The port before the address, so moving on to the address commits it. What is there is selected whole and
-        // typed over: where a tap leaves the caret depends on which way the layout runs
+        // The port before the address, so moving on to the address commits it. A tap at the field's trailing end puts
+        // the caret after what is there, left to right as this test runs, which deletes then clear: not Command-A,
+        // which a field may not have taken focus for yet
         let portField = app.textFields["Port"]
+        // Scrolled into view first, which a tap at a coordinate does not do: below the keyboard it would land on a key
         portField.tap()
-        portField.typeKey("a", modifierFlags: .command)
-        portField.typeText(port)
+        portField.coordinate(withNormalizedOffset: CGVector(dx: 0.98, dy: 0.5)).tap()
+        let shown = portField.value as? String ?? ""
+        portField.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: shown.count) + port)
         XCTAssertEqual(portField.value as? String, port)
         app.textFields["Address"].tap()
         app.textFields["Address"].typeText("127.0.0.1")

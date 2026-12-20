@@ -104,7 +104,9 @@ struct MapTests {
         engine.map = FakeMapSession()
         model.ask(size: CGSize(width: 600, height: 400), scale: 2)
         model.ask(size: CGSize(width: 600, height: 400), scale: 2)
-        #expect(engine.calls.filter { $0.hasPrefix("setMapScale") } == ["setMapScale(4.0, 2.0)"])
+        // The fake records a call it refuses by its name alone
+        #expect(
+            engine.calls.filter { $0.hasPrefix("setMapScale") } == ["setMapScale(_:density:)", "setMapScale(4.0, 2.0)"])
         #expect(model.refusal == nil)
         model.run { () throws(EngineRefusal) in throw EngineRefusal("busy") }
         model.ask(size: CGSize(width: 300, height: 200), scale: 2)

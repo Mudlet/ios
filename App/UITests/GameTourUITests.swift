@@ -153,7 +153,7 @@ final class GameTourUITests: XCTestCase {
         add(screenshot)
         // The card alone: the gallery's stand-ins under it are no screen of the app's, and VoiceOver skips them
         let cardFrame = card(app).frame
-        try app.performAccessibilityAudit { issue in
+        try app.performAccessibilityAuditByType { issue in
             let onCard = issue.element.map { cardFrame.contains(CGPoint(x: $0.frame.midX, y: $0.frame.midY)) }
             // Text that grows but not without limit is "partially" unsupported, as the first screen's tests leave it;
             // the screenshots at the largest size show it

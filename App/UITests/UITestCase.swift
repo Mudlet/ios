@@ -68,8 +68,10 @@ class UITestCase: XCTestCase {
     /// Swipes the list up until the element is on screen, as a long list makes its rows only as they come into view
     @MainActor
     func scrollTo(_ element: XCUIElement, in app: XCUIApplication) {
-        for _ in 0..<20 where !(element.exists && element.isHittable) {
+        var swipes = 0
+        while swipes < 20 && !(element.exists && element.isHittable) {
             app.swipeUp()
+            swipes += 1
         }
     }
 
@@ -92,7 +94,8 @@ class UITestCase: XCTestCase {
     /// - the text size of a navigation bar, which UIKit caps, and text that grows but is "partially" unsupported (the
     ///   screenshots at the largest size show it);
     /// - the system's unnamed elements, such as the keyboard's, a game's own name the audit takes for an address
-    ///   ("Avalon.de"), and findings that name no element, which leave nothing to fix.
+    ///   ("Avalon.de"), and findings that name no element, which leave nothing to fix;
+    /// - the hit region of the game's own lines, whose links sit inline in its text.
     /// Each finding is logged with its element, as the audit's own message does not name it.
     @MainActor
     func audit(_ app: XCUIApplication) throws {
@@ -111,7 +114,7 @@ class UITestCase: XCTestCase {
         func partlyScrolledOut(_ element: XCUIElement) -> Bool {
             lists.contains { $0.intersects(element.frame) && !$0.contains(element.frame) }
         }
-        try app.performAccessibilityAudit { issue in
+        try app.performAccessibilityAuditByType { issue in
             let ignored: Bool
             if let element = issue.element {
                 switch issue.auditType {
@@ -125,6 +128,8 @@ class UITestCase: XCTestCase {
                         || partlyScrolledOut(element) || Self.ownColours.contains(element.identifier)
                 case .dynamicType:
                     ignored = inABar(element) || issue.compactDescription.contains("partially")
+                case .hitRegion:
+                    ignored = Self.gameText.contains(element.identifier)
                 case .sufficientElementDescription:
                     ignored =
                         Self.gameNames.contains(element.label) || underACover(element)
@@ -145,6 +150,10 @@ class UITestCase: XCTestCase {
     /// Text whose contrast is not the app's to choose: a section heading on a sheet's glass, the game's own text, in
     /// the console and in its scripts' windows
     static let ownColours: Set<String> = ["sectionHeading", "consoleLine", "windowLine"]
+
+    /// The game's own lines, whose links are inline in its text, as WCAG 2.5.8 exempts from a target's least size:
+    /// the line is as tall as the game's font, which the player pinches to their size
+    static let gameText: Set<String> = ["consoleLine", "windowLine"]
 
     /// Games' own names the audit reads as not human-readable
     static let gameNames: Set<String> = ["Avalon.de"]
@@ -180,5 +189,28 @@ class UITestCase: XCTestCase {
         XCTAssertTrue(button.waitForExistence(timeout: 30))
         screenshot(app, named: name)
         try audit(app)
+    }
+}
+
+extension XCUIApplication {
+    /// The audit types, each audited on its own
+    static let auditTypes: [(name: String, type: XCUIAccessibilityAuditType)] = [
+        ("contrast", .contrast), ("element detection", .elementDetection), ("hit region", .hitRegion),
+        ("element description", .sufficientElementDescription), ("Dynamic Type", .dynamicType),
+        ("clipped text", .textClipped), ("traits", .trait),
+    ]
+
+    /// The whole accessibility audit, one type at a time: XCTest gives each audit about 15 seconds, which a whole
+    /// audit of a sheet outruns on CI's Intel simulator ("Audit failed to complete in time"), and each type alone does
+    /// not. Any type XCTest adds to `.all` is audited last, with the others left out.
+    @MainActor
+    func performAccessibilityAuditByType(_ handler: ((XCUIAccessibilityAuditIssue) throws -> Bool)? = nil) throws {
+        let rest = XCUIAccessibilityAuditType.all.subtracting(XCUIAccessibilityAuditType(Self.auditTypes.map(\.type)))
+        for (name, type) in Self.auditTypes + (rest.isEmpty ? [] : [("the rest", rest)]) {
+            // Named in the log, which says which type ran out of time
+            try XCTContext.runActivity(named: "Audit: \(name)") { _ in
+                try performAccessibilityAudit(for: type, handler)
+            }
+        }
     }
 }

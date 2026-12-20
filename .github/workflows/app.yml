@@ -1,11 +1,13 @@
 name: App
 
 # The app in App/, built from project.yml: the lint (swift-format, the strings check and Android's translations) on
-# Linux, then the build, the unit tests and the UI tests on an iPhone simulator, and on an iPad one while IPAD_TESTS is
-# "true", on macOS, with MudletCore's tests on the same iPhone (core.yml runs them on Linux), with an engine the Engine
-# workflow built from this commit's bridge (scripts/fetch-engine.sh) and the fake game ci-test.sh starts beside the
-# simulator. Failures are annotations, readable through the check runs API, and each job writes a summary; the UI
-# tests' screenshots are an artifact, and so is, on main, an unsigned .ipa to sideload onto a device.
+# Linux, then on macOS the build, the unit tests, and MudletCore's tests on the same iPhone simulator (core.yml runs
+# them on Linux), with an engine the Engine workflow built from this commit's bridge (scripts/fetch-engine.sh) and the
+# fake game ci-test.sh starts beside the simulator. A pull request stops there; main's runs and a run by hand go on to
+# the UI tests, on the iPhone and, while IPAD_TESTS is "true", on an iPad, which take hours on CI's simulator: a pull
+# request that changes what they cover dispatches them for its branch, naming the tests in only-testing. Failures are
+# annotations, readable through the check runs API, and each job writes a summary; the UI tests' screenshots are an
+# artifact, and so is, on main, an unsigned .ipa to sideload onto a device.
 on:
   push:
     branches: [main]
@@ -38,6 +40,13 @@ on:
       - .github/scripts/**
       - .github/workflows/**
   workflow_dispatch:
+    inputs:
+      only-testing:
+        description: >-
+          The app's tests to run, and nothing else: xcodebuild's -only-testing identifiers, such as
+          MudletUITests/AboutUITests, separated by spaces. Empty runs them all, and MudletCore's
+        type: string
+        default: ""
   # A commit to main that changes Engine/bridge is tested once its own Engine run has built its engine ("when" below)
   workflow_run:
     workflows: [Engine]
@@ -297,7 +306,9 @@ jobs:
     if: needs.when.outputs.test == 'true'
     # Intel: the engine's simulator libraries are x86_64 alone, as Qt for iOS's are, which runs there without Rosetta
     runs-on: macos-26-intel
-    timeout-minutes: 60
+    # A pull request's build, unit tests and MudletCore take about 40 minutes; the UI tests on the iPhone, as measured
+    # in December 2026, nearly three hours
+    timeout-minutes: ${{ github.event_name == 'pull_request' && 75 || 240 }}
     permissions:
       contents: read
       # scripts/fetch-engine.sh reads the Engine workflow's artifacts
@@ -342,15 +353,40 @@ jobs:
             -destination "generic/platform=iOS Simulator" -derivedDataPath build/DerivedData -jobs 2 \
             ARCHS=x86_64 ONLY_ACTIVE_ARCH=NO 2>&1 | tee build.log | xcbeautify --renderer github-actions
 
+      # On main and by hand only: a tester installs main's, not each pull request's. In this job rather than one of its
+      # own, so it costs no second wait in the macOS queue, and before the UI tests, so it waits for none of their hours
+      - name: Build for devices, unsigned
+        id: ipa
+        if: ${{ !cancelled() && github.event_name != 'pull_request' }}
+        run: App/Scripts/build-ipa.sh
+
+      - name: Upload the .ipa
+        if: ${{ !cancelled() && steps.ipa.outcome == 'success' }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: mudlet-ipa
+          path: build/Mudlet-unsigned.ipa
+          if-no-files-found: error
+
+      # A pull request's the unit tests alone (MudletTests); main's and a run by hand's every test, or the ones named.
+      # A step's timeout fails the step, where the job's cancels it: the logs and results are uploaded after either
+      # After the .ipa, whose failure leaves the tests to run
       - name: Tests on an iPhone
-        run: App/Scripts/ci-test.sh iphone "platform=iOS Simulator,name=iPhone 17,OS=$SIMULATOR_OS"
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        timeout-minutes: ${{ github.event_name == 'pull_request' && 25 || 200 }}
+        env:
+          ONLY_TESTING: ${{ github.event_name == 'pull_request' && 'MudletTests' || inputs.only-testing }}
+        run: |
+          # Unquoted, to split the identifiers
+          # shellcheck disable=SC2086
+          App/Scripts/ci-test.sh iphone "platform=iOS Simulator,name=iPhone 17,OS=$SIMULATOR_OS" $ONLY_TESTING
 
       # MudletCore's own tests on the same iPhone, as the app ships them: in this job rather than one of their own, as
       # macOS runners are scarce. After the app's, whose build they do not need. The fake game they connect to runs on
       # the Mac, as the simulator cannot start it (FakeGameServer)
       - name: MudletCore's tests on an iPhone
         id: core
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && inputs.only-testing == '' }}
         working-directory: Packages/MudletCore
         run: |
           set -o pipefail
@@ -376,23 +412,10 @@ jobs:
         run: .github/scripts/report-failure.sh "MudletCore on an iPhone" "$RUNNER_TEMP/core.log"
 
       - name: Tests on an iPad
-        if: ${{ env.IPAD_TESTS == 'true' && !cancelled() && steps.build.outcome == 'success' }}
+        if: >-
+          ${{ env.IPAD_TESTS == 'true' && !cancelled() && steps.build.outcome == 'success'
+            && github.event_name != 'pull_request' }}
         run: App/Scripts/ci-test.sh ipad "platform=iOS Simulator,name=iPad (A16),OS=$SIMULATOR_OS"
-
-      # On main and by hand only: a tester installs main's, not each pull request's. In this job rather than one of its
-      # own, so it costs no second wait in the macOS queue
-      - name: Build for devices, unsigned
-        id: ipa
-        if: ${{ !cancelled() && github.event_name != 'pull_request' }}
-        run: App/Scripts/build-ipa.sh
-
-      - name: Upload the .ipa
-        if: ${{ !cancelled() && steps.ipa.outcome == 'success' }}
-        uses: actions/upload-artifact@v7
-        with:
-          name: mudlet-ipa
-          path: build/Mudlet-unsigned.ipa
-          if-no-files-found: error
 
       - name: Upload the screenshots
         if: success() || failure()
@@ -403,7 +426,7 @@ jobs:
           if-no-files-found: ignore
 
       - name: Upload the logs and results
-        if: failure()
+        if: failure() || cancelled()
         uses: actions/upload-artifact@v7
         with:
           name: app-test-results
