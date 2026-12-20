@@ -105,11 +105,12 @@ class UITestCase: XCTestCase {
         func inABar(_ element: XCUIElement) -> Bool {
             bars.contains { $0.contains(CGPoint(x: element.frame.midX, y: element.frame.midY)) }
         }
-        // iOS 26 blurs scrolled content a little way past a bar's edge
-        let alerts = app.alerts.allElementsBoundByIndex.map(\.frame)
+        // By its text, not its frame: an alert's message scrolls, and its frame reaches past the alert's
+        let alertTexts = Set(app.alerts.staticTexts.allElementsBoundByIndex.map(\.label))
         func inAnAlert(_ element: XCUIElement) -> Bool {
-            alerts.contains { $0.contains(CGPoint(x: element.frame.midX, y: element.frame.midY)) }
+            element.elementType == .staticText && alertTexts.contains(element.label)
         }
+        // iOS 26 blurs scrolled content a little way past a bar's edge
         func underACover(_ element: XCUIElement) -> Bool {
             covers.contains { $0.insetBy(dx: 0, dy: -60).intersects(element.frame) }
         }
