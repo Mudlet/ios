@@ -63,6 +63,18 @@ import Testing
         #expect(engine.history() == ["ann"])
     }
 
+    @Test func aLaterStepComesAfterItsDelay() async throws {
+        engine.connectTo(host: "h", port: 23, tls: nil)
+        engine.send("ann")
+        engine.sendHidden("secret")
+        frontend.removeAll()
+        engine.send("sudo")
+        #expect(frontend.lineTexts.last == "Password: ")
+        #expect(!frontend.events.contains(.hiddenInput(true)))
+        try await Task.sleep(for: .milliseconds(600))
+        #expect(frontend.events.last == .hiddenInput(true))
+    }
+
     @Test func commandsAreEchoedAndAnswered() {
         let game = FakeGame(responses: ["look": [.line("A room")]], otherwise: [.line("Huh?")])
         engine.game = game
