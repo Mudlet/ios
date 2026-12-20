@@ -66,6 +66,10 @@ engine (`-fakeEngine YES`), but for `EngineUITests`, which needs the fake game r
 `xcodebuild`, and fails without it; `ci-test.sh` starts it. In Xcode, set `MUDLET_FAKE_GAME_PORT` to that port in
 Product > Scheme > Edit Scheme, Test, Environment Variables: an edit to the generated project, which `xcodegen
 generate` overwrites, and which `project.yml` cannot carry, as the port is new at each start.
+`FirstUseUITests` walks a new player's first use through real games over the internet (Aardwolf, from the games list,
+and Discworld, added by its address), making a character on Aardwolf each run: it runs only with
+`TEST_RUNNER_MUDLET_REAL_GAMES=1` (`MUDLET_REAL_GAMES` in Xcode's scheme), which CI sets when `only-testing` names it,
+and is skipped otherwise, so `main`'s runs do not make a character at each push.
 From the command line, after `build-for-testing`, as CI runs them, with the results in `build/<name>.xcresult` and
 the UI tests' screenshots in `build/screenshots/<name>`:
 
