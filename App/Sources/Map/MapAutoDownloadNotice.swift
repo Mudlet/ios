@@ -32,14 +32,18 @@ struct MapAutoDownloadNotice: View {
         let failed = notice.ending.map(MapTransfers.failed) ?? false
         // Side by side the buttons would leave the largest text sizes a word a line
         let layout = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout()) : AnyLayout(HStackLayout())
+        let message = Text(notice.ending.map(MapTransfers.text) ?? .mapAutoDownloadRunning(notice.host))
+            .foregroundStyle(failed ? Color.red : Color.primary)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .fixedSize(horizontal: false, vertical: true)
         return layout {
-            Text(notice.ending.map(MapTransfers.text) ?? .mapAutoDownloadRunning(notice.host))
-                .foregroundStyle(failed ? Color.red : Color.primary)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                // As tall as its lines need, and first to the width: over the console, the bar is offered less height
-                // than a long language's lines take, and the buttons beside it would squeeze it a word a line
-                .fixedSize(horizontal: false, vertical: true)
-                .layoutPriority(1)
+            // All its lines, scrolled where a short console has no room for them, and first to the width: a long
+            // language's lines were cut off, the buttons beside them squeezing them a word a line
+            ViewThatFits(in: .vertical) {
+                message
+                ScrollView { message }
+            }
+            .layoutPriority(1)
             HStack {
                 if notice.running && model.download.cancelable {
                     Button {
