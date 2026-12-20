@@ -25,6 +25,23 @@ TEST_RUNNER_MUDLET_FAKE_GAME_PORT=$(scripts/start-fake-game.sh "build/$name-fake
 export TEST_RUNNER_MUDLET_FAKE_GAME_PORT
 trap 'kill "$(cat "build/$name-fake-game.log.pid")" 2> /dev/null || true' EXIT
 
+# The simulator booted before the tests: a run of UI tests alone would otherwise boot it in its first launch, which
+# XCTest gives up on after about a minute ("Timed out while launching application")
+simulator=$(python3 -c '
+import json, subprocess, sys
+fields = dict(f.split("=", 1) for f in sys.argv[1].split(",") if "=" in f)
+listed = json.loads(subprocess.check_output(["xcrun", "simctl", "list", "devices", "available", "-j"]))
+for runtime, devices in listed["devices"].items():
+    if "OS" in fields and not runtime.endswith("iOS-" + fields["OS"].replace(".", "-")):
+        continue
+    for device in devices:
+        if device["name"] == fields.get("name"):
+            print(device["udid"]); sys.exit()
+' "$destination")
+if [ -n "$simulator" ]; then
+  xcrun simctl bootstatus "$simulator" -b > /dev/null
+fi
+
 status=0
 # The architecture build-for-testing was given: the engine's simulator slice is x86_64 alone
 xcodebuild test-without-building -project Mudlet.xcodeproj -scheme Mudlet -destination "$destination" \
@@ -45,6 +62,18 @@ name, destination, shots, summary_path = sys.argv[1], sys.argv[2], Path(sys.argv
 named = int(sys.argv[5])
 none_ran = False
 
+
+def short(file_name, limit=200):
+    """At most limit bytes, as a file name may have 255: a debug description's name holds the element's whole label.
+    Cut from the middle, as the end holds the attachment's index and UUID, which keep the names apart."""
+    if len(file_name.encode()) <= limit:
+        return file_name
+    head, tail = file_name[:-48], file_name[-48:]
+    while head and len(f"{head}…{tail}".encode()) > limit:
+        head = head[:-1]
+    return f"{head}…{tail}"
+
+
 # xcresulttool names each file by a UUID and lists the names the tests gave them in manifest.json
 manifest = shots / "manifest.json"
 if manifest.exists():
@@ -54,7 +83,7 @@ if manifest.exists():
             wanted = attachment.get("suggestedHumanReadableName") or attachment["exportedFileName"]
             if exported.exists():
                 # upload-artifact refuses these in a file name, and XCTest's own attachments have them
-                exported.rename(shots / re.sub(r'[\\/"<>|*?:\r\n]', "-", wanted))
+                exported.rename(shots / short(re.sub(r'[\\/"<>|*?:\r\n]', "-", wanted)))
     manifest.unlink()
 
 lines = [f"### Tests on {name} ({destination})"]

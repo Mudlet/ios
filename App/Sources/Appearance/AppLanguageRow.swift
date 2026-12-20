@@ -48,7 +48,7 @@ struct AppLanguageRow: View {
     }
 }
 
-private struct AppLanguageSheet: View {
+struct AppLanguageSheet: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.openURL) private var openURL
 

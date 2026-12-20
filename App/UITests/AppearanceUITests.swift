@@ -24,10 +24,22 @@ final class AppearanceUITests: XCTestCase {
 
     @MainActor
     func testColourDialogAtTheLargestTextSize() throws {
-        try checkColourDialog(
-            named: "colour-dialog-largest-text",
-            arguments: ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"])
+        try checkColourDialog(named: "colour-dialog-largest-text", arguments: Self.largestText)
     }
+
+    // The audits above open the dialog over nothing; this is the way a player reaches it at that size
+    @MainActor
+    func testTheColourDialogOpensFromSettingsAtTheLargestTextSize() throws {
+        let app = launch(arguments: Self.largestText)
+        open(app, page: "Colours")
+        tap(app, row: "Foreground")
+        // Not the colour's field, which at this size is below the fold, and not made until scrolled to
+        XCTAssertTrue(app.staticTexts["Quick picks"].waitForExistence(timeout: 30))
+    }
+
+    private static let largestText = [
+        "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL",
+    ]
 
     @MainActor
     func testColourDialogRightToLeft() throws {
@@ -81,19 +93,25 @@ final class AppearanceUITests: XCTestCase {
 
     @MainActor
     func testLanguageSheet() throws {
-        let app = launch()
-        open(app, page: "Appearance")
-        tap(app, row: "Language")
-        XCTAssertTrue(app.staticTexts["English"].waitForExistence(timeout: 10))
+        let app = launch(screen: "languageSheet")
+        XCTAssertTrue(app.staticTexts["English"].waitForExistence(timeout: 30))
         try check(app, named: "language-sheet")
     }
 
     @MainActor
+    func testTheLanguageSheetOpensFromAppearance() throws {
+        let app = launch()
+        open(app, page: "Appearance")
+        tap(app, row: "Language")
+        XCTAssertTrue(app.staticTexts["English"].waitForExistence(timeout: 10))
+    }
+
+    @MainActor
     private func checkColourDialog(named name: String, arguments: [String] = []) throws {
-        let app = launch(arguments: arguments)
-        open(app, page: "Colours")
-        tap(app, row: "Foreground")
-        XCTAssertTrue(app.textFields.firstMatch.waitForExistence(timeout: 10))
+        let app = launch(screen: "colourDialog", arguments: arguments)
+        // Its first heading: at the largest text size the colour's field is below the fold, which a list makes only
+        // once it scrolls into view
+        XCTAssertTrue(app.staticTexts["Quick picks"].waitForExistence(timeout: 30))
         try check(app, named: name)
     }
 
@@ -109,6 +127,16 @@ final class AppearanceUITests: XCTestCase {
         let settings = app.buttons["Settings"]
         XCTAssertTrue(settings.waitForExistence(timeout: 30))
         settings.tap()
+        return app
+    }
+
+    /// A test screen (`UITestScreens`) in place of the profile list
+    @MainActor
+    private func launch(screen: String, arguments: [String] = []) -> XCUIApplication {
+        let app = XCUIApplication()
+        app.launchArguments +=
+            arguments + ["-uiTestScreen", screen] + UITestCase.noGameTour + UITestCase.noCallouts + UITestCase.reset
+        app.launch()
         return app
     }
 
