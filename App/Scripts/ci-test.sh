@@ -25,6 +25,8 @@ TEST_RUNNER_MUDLET_FAKE_GAME_PORT=$(scripts/start-fake-game.sh "build/$name-fake
 export TEST_RUNNER_MUDLET_FAKE_GAME_PORT
 trap 'kill "$(cat "build/$name-fake-game.log.pid")" 2> /dev/null || true' EXIT
 
+# Probe: a hardware keyboard for XCUIApplication.typeKey, which the simulator takes only while one is connected
+defaults write com.apple.iphonesimulator ConnectHardwareKeyboard -bool true
 status=0
 # The architecture build-for-testing was given: the engine's simulator slice is x86_64 alone
 xcodebuild test-without-building -project Mudlet.xcodeproj -scheme Mudlet -destination "$destination" \
