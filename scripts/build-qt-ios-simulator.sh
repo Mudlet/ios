@@ -136,7 +136,7 @@ for entry in "${qt_modules[@]:1}"; do
     extra=()
     [ "$module" = qtmultimedia ] && extra=(-- -DFFMPEG_DIR="$ffmpeg")
     mkdir -p "$work/build-$module"
-    (cd "$work/build-$module" && "$prefix/bin/qt-configure-module" "$work/$module" "${extra[@]}" > configure.log \
+    (cd "$work/build-$module" && "$prefix/bin/qt-configure-module" "$work/$module" ${extra[@]+"${extra[@]}"} > configure.log \
         || { tail -n 60 configure.log; exit 1; }
      cmake --build . --parallel "$jobs" && cmake --install . > /dev/null)
     lap "$module"
