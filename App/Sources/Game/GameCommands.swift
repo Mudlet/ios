@@ -13,6 +13,8 @@ struct GameScreenActions {
     /// Brings an open game to the front, its title coming in from the side it lies on
     var switchTo: (String) -> Void = { _ in }
     var openScripts: () -> Void = {}
+    /// The game's settings and the app's
+    var openSettings: () -> Void = {}
     /// Whether something is presented over the game screen (`CoverProbe`), read as an item's action runs
     var covered: () -> Bool = { false }
 }
@@ -67,29 +69,36 @@ struct GameCommands: Commands {
             } label: {
                 Text(.gameReconnect)
             }
-            .keyboardShortcut("r", modifiers: .command)
+            .keyboardShortcut(.game(.reconnect))
             .disabled(shown == nil)
             Button {
                 acting?.game.disconnect()
             } label: {
                 Text(.gameDisconnect)
             }
-            .keyboardShortcut("d", modifiers: .command)
+            .keyboardShortcut(.game(.disconnect))
             .disabled(shown?.game.connectionState.canDisconnect != true)
             Button {
                 acting?.openScripts()
             } label: {
                 Text(.scriptsTitle)
             }
-            .keyboardShortcut("e", modifiers: .command)
+            .keyboardShortcut(.game(.scripts))
+            .disabled(shown == nil)
+            Button {
+                acting?.openSettings()
+            } label: {
+                Text(.settingsTitle)
+            }
+            .keyboardShortcut(.game(.settings))
             .disabled(shown == nil)
             Divider()
-            // No key: desktop's Option+Command+C is left to the game screen's own keys (`GameShortcuts.desktop`)
             Button {
                 acting?.showGames()
             } label: {
                 Text(.gamesMenu)
             }
+            .keyboardShortcut(.game(.games))
             .disabled(shown == nil)
             switches
         }

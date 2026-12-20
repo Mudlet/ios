@@ -104,6 +104,20 @@ final class GameUITests: UITestCase {
         XCTAssertTrue(app.staticTexts["Welcome to Fake MUD!"].exists)
     }
 
+    // Desktop's main window keys, in the app's Game menu
+    @MainActor
+    func testCommandPOpensTheSettingsAndOptionCommandCTheOpenGames() throws {
+        let app = openGame()
+        app.typeKey("p", modifierFlags: .command)
+        let close = app.buttons["Close"].firstMatch
+        XCTAssertTrue(close.waitForExistence(timeout: 10), "the settings")
+        XCTAssertTrue(app.staticTexts["Abandoned Realms"].waitForExistence(timeout: 5), "the game's among them")
+        close.tap()
+        XCTAssertTrue(close.waitForNonExistence(timeout: 5))
+        app.typeKey("c", modifierFlags: [.command, .option])
+        XCTAssertTrue(app.navigationBars["Open games"].waitForExistence(timeout: 10))
+    }
+
     // A setting Mudlet reads as the game connects, changed while it is connected, waits for the next connection
     @MainActor
     func testAGamesSettingChangedWhileConnectedSaysItWaitsForTheNextConnection() throws {
