@@ -37,8 +37,8 @@ struct MapAutoDownloadNotice: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             .fixedSize(horizontal: false, vertical: true)
         return layout {
-            // All its lines, scrolled where a short console has no room for them, and first to the width: a long
-            // language's lines were cut off, the buttons beside them squeezing them a word a line
+            // All its lines, scrolled where a short console has no room for them, and first to the width, else the
+            // buttons beside it squeeze a long language's lines to a word a line
             ViewThatFits(in: .vertical) {
                 message
                 ScrollView { message }

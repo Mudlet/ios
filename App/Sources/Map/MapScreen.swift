@@ -133,8 +133,8 @@ private struct MapSearchBar: View {
         .padding(8)
         .background {
             // Command-F, as a search field takes it in Apple's apps: a button no one sees, for its key command alone. Its
-            // title, which the list of shortcuts shows, as an icon's label, and no size: as text, the background would
-            // centre it across the bar, where the accessibility audit still reads it, unseen, as failing its contrast.
+            // title shows in the list of shortcuts. An icon's label, and no size: as text, the background centres it
+            // across the bar, where the accessibility audit reads it, unseen, as failing its contrast.
             Button {
                 searching = true
             } label: {
