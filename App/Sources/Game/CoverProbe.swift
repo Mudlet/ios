@@ -12,8 +12,8 @@ final class CoverProbe {
     /// False while the probe is in no window yet, as nothing is presented over a screen not shown
     var covered: Bool {
         guard let view, let window = view.window, var top = window.rootViewController else { return false }
-        // The transfers' window, over the scene's, presents its questions and sheets there (`TransferWindow`); a
-        // keyboard's windows present nothing
+        // The windows over the scene's (`OverlayWindow`: the transfers' and a script's file pick's) present their
+        // questions and sheets there; a keyboard's windows present nothing
         let above = window.windowScene?.windows.contains {
             $0 !== window && !$0.isHidden && $0.windowLevel > window.windowLevel
                 && $0.rootViewController?.presentedViewController != nil
