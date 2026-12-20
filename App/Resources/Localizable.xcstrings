@@ -2725,6 +2725,18 @@
         }
       }
     },
+    "gameCaretKey" : {
+      "comment" : "On a hardware keyboard, the name the system's list of shortcuts gives the game's caret key (Tab, Ctrl+Tab or F6, as the game's settings choose): it moves from the input line to the game's text, to read it line by line with the arrow keys, and back",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Switch between input line and main window"
+          }
+        }
+      }
+    },
     "gameClose" : {
       "comment" : "The close button of an open game in the game sheet, read by VoiceOver; the placeholder is the game's (profile's) name",
       "extractionState" : "manual",

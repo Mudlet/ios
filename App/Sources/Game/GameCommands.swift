@@ -17,6 +17,8 @@ struct GameScreenActions {
     var openSettings: () -> Void = {}
     /// Whether something is presented over the game screen (`CoverProbe`), read as an item's action runs
     var covered: () -> Bool = { false }
+    /// The game's caret key, none while the map is in front, which keeps no caret
+    var caretKey: CaretKey = .none
 }
 
 extension FocusedValues {
@@ -115,7 +117,10 @@ struct GameCommands: Commands {
                 } label: {
                     Text(.gameNext(next))
                 }
-                .keyboardShortcut(.tab, modifiers: .control)
+                // Not while it is the game's caret key: a menu's key would beat the game screen's (`BoundKeys`)
+                .keyboardShortcut(
+                    GameShortcuts.list(caretKey: shown.caretKey).contains { $0.action == .nextGame }
+                        ? KeyboardShortcut(.tab, modifiers: .control) : nil)
             }
             if let previous = sides.previous {
                 Button {

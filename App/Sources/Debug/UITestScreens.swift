@@ -42,6 +42,21 @@
                     NavigationStack { GameView(game: context.game, profile: context.engine.profiles.first) }
                         .environment(context.engine))
             },
+            "gameCaretTab": { context in
+                // Logged in once only, as the host makes the screen again on each update; Tab made the caret key, and
+                // the settings read again, as the game read them as it loaded
+                if let fake = context.game.engine as? FakeEngine {
+                    if fake.sent.isEmpty {
+                        fake.send("Ann")
+                        fake.sendHidden("secret")
+                    }
+                    fake.configValues[AppSetting.caretKey.key] = .string(CaretKey.tab.mudletValue)
+                    try? context.game.settings.refresh()
+                }
+                return AnyView(
+                    NavigationStack { GameView(game: context.game, profile: context.engine.profiles.first) }
+                        .environment(context.engine))
+            },
             "gameRefusedCertificate": { context in
                 context.game.certificateRefused(
                     RefusedCertificate(issuedTo: "other.example", serial: "02", others: true))

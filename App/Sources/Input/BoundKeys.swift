@@ -9,12 +9,28 @@ private let boundKeysLog = Logger(subsystem: "org.mudlet.mudlet", category: "Bou
 /// The game screen's `content`, under a view controller that sends a hardware key the profile binds to the binding
 /// (`IEngine.pressKey`), as Android's game screen does, before the input line or the search bar types it or the input
 /// line takes it for the history or Tab's completion. A key no binding takes types as before.
+///
+/// The game's caret key (`AppSetting.caretKey`) comes first, as desktop's beats a binding on it: it calls `onCaretKey`,
+/// unless `caretReachable` is false, as while the map in front covers the text, which no focus then reaches.
+/// While `caret` holds, the console's caret has the keys, and only a binding on a key that types still runs, as on the
+/// desktop, where such a key goes to the command line: it then calls `onCaretTyped` too.
 struct BoundKeys<Content: View>: View {
     let game: GameSession
+    var caret = false
+    var caretReachable = true
+    var onCaretKey: () -> Void = {}
+    var onCaretTyped: () -> Void = {}
     @ViewBuilder var content: Content
 
     var body: some View {
-        BoundKeysHost(commands: BoundKeyCommand.all(game.keyBindings), content: AnyView(content)) { command in
+        let caretKey = caretReachable ? game.settings.value(AppSetting.caretKey) : .none
+        let commands = BoundKeyCommand.all(game.keyBindings).filter {
+            !HardwareKeys.caretKeyMatches(caretKey, $0.binding)
+                && (!caret || HardwareKeys.typesFromCaret($0.held, $0.text))
+        }
+        BoundKeysHost(
+            commands: commands, caretKey: caretKey, onCaretKey: onCaretKey, content: AnyView(content)
+        ) { command in
             // Typed, as a closure's `do` does not infer the error type its `try` throws
             do throws(EngineRefusal) {
                 _ = try game.engine.pressKey(
@@ -22,6 +38,7 @@ struct BoundKeys<Content: View>: View {
             } catch {
                 boundKeysLog.notice("the engine refused a bound key: \(error.reason, privacy: .private)")
             }
+            if caret { onCaretTyped() }
         }
     }
 }
@@ -31,6 +48,8 @@ struct BoundKeys<Content: View>: View {
 // responder above the field, which a SwiftUI view is not: hence the content's own hosting controller under this one.
 private struct BoundKeysHost: UIViewControllerRepresentable {
     let commands: [BoundKeyCommand]
+    let caretKey: CaretKey
+    let onCaretKey: () -> Void
     let content: AnyView
     let onPress: (BoundKeyCommand) -> Void
 
@@ -41,7 +60,9 @@ private struct BoundKeysHost: UIViewControllerRepresentable {
     func updateUIViewController(_ controller: BoundKeysController, context: Context) {
         controller.hosted.rootView = content
         controller.onPress = onPress
+        controller.onCaretKey = onCaretKey
         controller.commands = commands
+        controller.caretKey = caretKey
     }
 }
 
@@ -54,6 +75,13 @@ private final class BoundKeysController: UIViewController {
         }
     }
     private var keys: [UIKeyCommand] = []
+    var onCaretKey: () -> Void = {}
+    var caretKey = CaretKey.none {
+        didSet {
+            if caretKey != oldValue { caretKeys = Self.caretKeyCommands(caretKey) }
+        }
+    }
+    private var caretKeys: [UIKeyCommand] = []
 
     init(content: AnyView) {
         hosted = UIHostingController(rootView: content)
@@ -81,7 +109,33 @@ private final class BoundKeysController: UIViewController {
     // A sheet the content shows, such as the history, passes its keys up the responder chain to this, but has them to
     // itself, as Android's dialogs do
     override var keyCommands: [UIKeyCommand]? {
-        hosted.presentedViewController == nil && presentedViewController == nil ? keys : []
+        hosted.presentedViewController == nil && presentedViewController == nil ? caretKeys + keys : []
+    }
+
+    @objc private func pressCaret(_ sender: UIKeyCommand) {
+        onCaretKey()
+    }
+
+    // Each way of pressing the key that `HardwareKeys.caretKeyMatches` takes for it, as a key command matches its flags
+    // exactly: Tab with or without Option (Shift makes it Qt's Backtab; Command+Tab is iPadOS's app switcher),
+    // Control+Tab likewise, F6 alone
+    private static func caretKeyCommands(_ caretKey: CaretKey) -> [UIKeyCommand] {
+        let ways: [(String, UIKeyModifierFlags)] =
+            switch caretKey {
+            case .none: []
+            case .tab: [("\t", []), ("\t", .alternate)]
+            case .ctrlTab: [("\t", .control), ("\t", [.control, .alternate])]
+            case .f6: [(UIKeyCommand.f6, [])]
+            }
+        // One titled, as the system's list of shortcuts, while Command is held, shows each that has a title
+        return ways.enumerated().map { at, way in
+            let key = UIKeyCommand(
+                title: at == 0 ? String(localized: .gameCaretKey) : "",
+                action: #selector(BoundKeysController.pressCaret(_:)), input: way.0, modifierFlags: way.1)
+            // Else the text field's Tab, or Tab's completion, beats it
+            key.wantsPriorityOverSystemBehavior = true
+            return key
+        }
     }
 
     @objc private func pressBound(_ sender: UIKeyCommand) {

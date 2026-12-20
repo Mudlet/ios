@@ -23,3 +23,14 @@ extension KeyboardShortcut {
         return Unicode.Scalar(UInt32(0x61 + usage - Usage.a)).map { KeyEquivalent(Character($0)) }
     }
 }
+
+extension HardwareKeys.Held {
+    /// The modifiers SwiftUI reports a key pressed with, as MudletCore names them
+    init(_ modifiers: EventModifiers) {
+        self = []
+        if modifiers.contains(.shift) { insert(.shift) }
+        if modifiers.contains(.control) { insert(.control) }
+        if modifiers.contains(.option) { insert(.alt) }
+        if modifiers.contains(.command) { insert(.command) }
+    }
+}

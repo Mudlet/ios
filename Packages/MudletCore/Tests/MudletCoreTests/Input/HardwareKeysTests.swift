@@ -118,6 +118,26 @@ import Testing
         #expect(HardwareKeys.caretStop(from: 0, to: 1, last: -1) { _ in false } == 0, "a console with no lines yet")
     }
 
+    @Test func theCaretsKeysMoveALineAPageOrToEitherEnd() {
+        func to(_ step: HardwareKeys.CaretStep, _ held: HardwareKeys.Held = []) -> Int? {
+            HardwareKeys.caretTarget(step, held: held, from: 10, page: 4, last: 20)
+        }
+        #expect(to(.up) == 9)
+        #expect(to(.down) == 11)
+        #expect(to(.up, [.shift]) == 9, "Shift does not stop it")
+        #expect(to(.pageUp) == 6)
+        #expect(to(.pageDown) == 14)
+        #expect(to(.home, [.control]) == 0, "Android's Ctrl+Home")
+        #expect(to(.end, [.control]) == 20)
+        #expect(to(.up, [.command]) == 0, "a Mac's Command+Up")
+        #expect(to(.down, [.command]) == 20)
+        #expect(to(.home) == nil, "Home alone does not move it, as on Android")
+        #expect(to(.end) == nil)
+        #expect(HardwareKeys.caretTarget(.pageDown, held: [], from: 3, page: 0, last: 9) == 4, "a page is a line at least")
+        #expect(HardwareKeys.caretTarget(.up, held: [], from: 0, page: 4, last: 9) == 0, "up from the first: it stays")
+        #expect(HardwareKeys.caretTarget(.pageDown, held: [], from: 8, page: 4, last: 9) == 9, "a page past the end")
+    }
+
     @Test func aPrintableKeyWithoutCtrlAltOrCommandGoesFromTheCaretToTheInputLine() {
         #expect(HardwareKeys.typesFromCaret([], "n"))
         #expect(HardwareKeys.typesFromCaret([.shift], "N"))
