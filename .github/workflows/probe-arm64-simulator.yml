@@ -1,0 +1,140 @@
+# A feasibility probe, not for main: Qt 6.12.0 and FFmpeg built for the arm64 iOS simulator from source
+# (scripts/build-qt-ios-simulator.sh), then libmudlet, the engine and its smoke test on an arm64 simulator, timed
+name: Probe arm64 simulator
+on:
+  push:
+    branches: ['probe/arm64-simulator']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: probe-arm64-simulator
+  cancel-in-progress: true
+
+jobs:
+  qt:
+    runs-on: macos-26
+    timeout-minutes: 360
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Machine
+        run: |
+          uname -m; sysctl -n hw.ncpu machdep.cpu.brand_string; xcodebuild -version
+          pip3 install -q --break-system-packages ninja==1.13.0
+
+      - name: Restore Qt for the arm64 simulator
+        id: cache
+        uses: actions/cache/restore@v6
+        with:
+          path: qt-sim
+          key: qt-ios-simulator-arm64-6.12.0-${{ hashFiles('scripts/build-qt-ios-simulator.sh') }}
+
+      - name: Host Qt
+        run: |
+          scripts/install-qt.sh "$RUNNER_TEMP/Qt" | tail -n 2 >> "$GITHUB_ENV"
+          # Qt Multimedia's shaders are compiled with the host's qsb
+          "$RUNNER_TEMP/Qt/.aqt-3.3.0/bin/aqt" install-qt mac desktop 6.12.0 clang_64 --outputdir "$RUNNER_TEMP/Qt" \
+            -m qtshadertools
+
+      - name: Build Qt and FFmpeg for the arm64 simulator
+        if: steps.cache.outputs.cache-hit != 'true'
+        run: |
+          start=$SECONDS
+          set +e
+          JOBS=2 WORK_DIR="$RUNNER_TEMP/qt-sim-work" scripts/build-qt-ios-simulator.sh qt-sim > "$RUNNER_TEMP/qt.log" 2>&1
+          status=$?
+          set -e
+          grep -E '^(==|Qt )' "$RUNNER_TEMP/qt.log" || true
+          [ "$status" = 0 ] || { tail -n 80 "$RUNNER_TEMP/qt.log"; exit 1; }
+          echo "built in $(( (SECONDS - start) / 60 )) minutes at JOBS=2" | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - name: Save Qt for the arm64 simulator
+        if: steps.cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v6
+        with:
+          path: qt-sim
+          key: ${{ steps.cache.outputs.cache-primary-key }}
+
+      - name: What was built
+        run: |
+          du -sh qt-sim; ls qt-sim/lib/ffmpeg
+          lipo -info qt-sim/lib/libQt6Core.a
+          for x in qt-sim/lib/ffmpeg/*.xcframework; do plutil -extract AvailableLibraries xml1 -o - "$x/Info.plist" \
+            | grep -A1 LibraryIdentifier | grep string; done
+          ls qt-sim/plugins/multimedia
+
+      - name: Pack
+        run: tar -czf "$RUNNER_TEMP/qt-sim.tgz" qt-sim
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: qt-ios-simulator-arm64
+          path: ${{ runner.temp }}/qt-sim.tgz
+          retention-days: 7
+
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: qt-log
+          path: ${{ runner.temp }}/qt.log
+          if-no-files-found: ignore
+
+  engine:
+    needs: qt
+    runs-on: macos-26
+    timeout-minutes: 240
+    env:
+      IOS_PLATFORM: simulator
+      IOS_SIMULATOR_ARCH: arm64
+      JOBS: 2
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/checkout@v7
+        with:
+          repository: Mudlet/Mudlet
+          ref: development
+          path: mudlet
+
+      - uses: actions/download-artifact@v7
+        with:
+          name: qt-ios-simulator-arm64
+          path: ${{ runner.temp }}
+
+      - name: Tools and Qt
+        run: |
+          pip3 install -q --break-system-packages ninja==1.13.0
+          curl -fsSL -o "$RUNNER_TEMP/lua.tar.gz" https://www.lua.org/ftp/lua-5.1.5.tar.gz
+          echo "2640fc56a795f29d28ef15e13c34a47e223960b0240e8cb0a82d9b0738695333  $RUNNER_TEMP/lua.tar.gz" | shasum -a 256 -c -
+          tar -xzf "$RUNNER_TEMP/lua.tar.gz" -C "$RUNNER_TEMP"
+          make -s -C "$RUNNER_TEMP/lua-5.1.5" posix > /dev/null
+          echo "$RUNNER_TEMP/lua-5.1.5/src" >> "$GITHUB_PATH"
+          scripts/install-qt.sh "$RUNNER_TEMP/Qt" | tail -n 1 >> "$GITHUB_ENV"
+          tar -xzf "$RUNNER_TEMP/qt-sim.tgz" -C "$RUNNER_TEMP"
+          echo "QT_IOS=$RUNNER_TEMP/qt-sim" >> "$GITHUB_ENV"
+
+      - name: Dependencies, libmudlet and the engine
+        run: |
+          start=$SECONDS
+          scripts/build-mudlet-deps.sh deps 2>&1 | tee "$RUNNER_TEMP/deps.log" | tail -n 3
+          echo "deps $(( (SECONDS - start) / 60 )) min" | tee -a "$GITHUB_STEP_SUMMARY"
+          scripts/build-libmudlet.sh mudlet build deps out 2>&1 | tee "$RUNNER_TEMP/libmudlet.log" | tail -n 5
+          echo "libmudlet by $(( (SECONDS - start) / 60 )) min" | tee -a "$GITHUB_STEP_SUMMARY"
+          scripts/build-engine.sh out build-engine 2>&1 | tee "$RUNNER_TEMP/engine.log" | tail -n 5
+          echo "engine by $(( (SECONDS - start) / 60 )) min" | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - name: Engine smoke test on the arm64 simulator
+        timeout-minutes: 20
+        run: |
+          lipo -info build-engine/tests/EngineSmoke.app/EngineSmoke
+          python3 Engine/tests/run_engine_smoke.py simulator build-engine/tests/EngineSmoke.app
+
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: engine-logs
+          path: ${{ runner.temp }}/*.log
+          if-no-files-found: ignore

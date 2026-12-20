@@ -15,7 +15,7 @@ case $ios_platform in
         ;;
     simulator)
         ios_sdk=iphonesimulator
-        ios_arch=x86_64
+        ios_arch=${IOS_SIMULATOR_ARCH:-x86_64}
         ;;
     *)
         echo "IOS_PLATFORM must be device or simulator, not $ios_platform" >&2
