@@ -75,6 +75,26 @@
                         ProfileTransfers(engine: context.engine)))
             },
             "changelog": { _ in AnyView(NavigationStack { ChangelogView() }) },
+            // The colour dialog and the language sheet over nothing: XCTest's audit of a sheet measures what lies
+            // behind it too, and over Settings and the profile list it outruns the audit's time on CI's simulator
+            "colourDialog": { _ in
+                let setting = AppSetting.foregroundColour
+                let preview = ColourPreview.of(setting)
+                return AnyView(
+                    Color(uiColor: .systemBackground).ignoresSafeArea()
+                        .sheet(isPresented: .constant(true)) {
+                            ColourDialog(
+                                title: Text(.settingsColourForeground), initial: setting.defaultValue,
+                                mudlets: setting.mudletDefault, preview: preview,
+                                otherRgb: preview.other.defaultValue
+                            ) { _ in }
+                        })
+            },
+            "languageSheet": { _ in
+                AnyView(
+                    Color(uiColor: .systemBackground).ignoresSafeArea()
+                        .sheet(isPresented: .constant(true)) { AppLanguageSheet() })
+            },
             "listedGame": { _ in AnyView(ListedGameDetail(game: ListedGames.load()[0], connect: {})) },
             "mapAutoDownload": { context in
                 // A profile with no map, whose game offers one: it downloads it by itself, the notice over the text.
