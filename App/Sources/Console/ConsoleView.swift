@@ -38,8 +38,6 @@ struct ConsoleView: View {
     // batch of lines laid out before the scroll to them as a scroll back
     @State private var following = true
     @State private var playerScrolling = false
-    // The text's height as the player's scroll began: lines that come during it move the end it was making for
-    @State private var scrollStartHeight: CGFloat = 0
     @State private var pinchFrom: Int?
     @State private var consoleSize = CGSize.zero
     @State private var scroll = ScrollPosition()
@@ -142,14 +140,9 @@ struct ConsoleView: View {
                 if moving.contains(new) && !moving.contains(old) {
                     playerScrolling = true
                     following = false
-                    scrollStartHeight = context.geometry.contentSize.height
                 } else if new == .idle && playerScrolling {
                     playerScrolling = false
-                    let geometry = context.geometry
-                    following =
-                        Self.atBottom(geometry)
-                        || geometry.visibleRect.maxY
-                            >= min(scrollStartHeight, geometry.contentSize.height) - Self.bottomSlack
+                    following = Self.atBottom(context.geometry)
                     if following { scrollToNewest(proxy) }
                 }
             }
