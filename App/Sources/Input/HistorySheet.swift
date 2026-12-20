@@ -58,6 +58,9 @@ struct HistorySheet: View {
                 text: $query, isPresented: $searching, placement: .navigationBarDrawer(displayMode: .always),
                 prompt: Text(.historySearch)
             )
+            // An active search hides the bar's title and items, and the history opens searching: without this the
+            // sheet has neither a heading nor a one-tap way out until the search ends
+            .searchPresentationToolbarBehavior(.avoidHidingContent)
             .textInputAutocapitalization(.never)
             .autocorrectionDisabled()
             .toolbar {

@@ -210,13 +210,14 @@ final class GameUITests: UITestCase {
         send(app, "secret")
         send(app, "look")
         app.buttons["History"].tap()
-        let entry = app.buttons["look"].firstMatch
-        XCTAssertTrue(entry.waitForExistence(timeout: 10))
+        // By its title, as the game screen's command bar has a "look" button of its own
+        let history = app.navigationBars["Command history"]
+        XCTAssertTrue(history.waitForExistence(timeout: 10))
         app.typeKey("d", modifierFlags: .command)
         app.typeKey("?", modifierFlags: .command)
         // Not Escape: the history opens searching, and Escape ends the search
         app.buttons["Close the history"].firstMatch.tap()
-        XCTAssertTrue(entry.waitForNonExistence(timeout: 10))
+        XCTAssertTrue(history.waitForNonExistence(timeout: 10))
         let about = app.navigationBars["Help and about"]
         XCTAssertFalse(about.waitForExistence(timeout: 2), "the ask over the history shown late")
         XCTAssertFalse(title(app, saying: "Disconnected").exists, "Command-D acted on the game behind the history")
