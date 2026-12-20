@@ -182,7 +182,7 @@ struct ConsoleWindowView: View {
             }
     }
 
-    private var points: CGFloat { pinched.map(CGFloat.init) ?? (window.fontSize > 0 ? window.fontSize : 13) }
+    private var points: CGFloat { pinched.map { CGFloat($0) } ?? (window.fontSize > 0 ? window.fontSize : 13) }
 
     /// A mouse wheel's turn scrolls by the rows desktop's console does, as many as fit the view counting as its screen
     /// for Control's half a screen
