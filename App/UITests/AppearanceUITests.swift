@@ -144,7 +144,8 @@ final class AppearanceUITests: XCTestCase {
     @MainActor
     private func open(_ app: XCUIApplication, page: String) {
         tap(app, row: page)
-        XCTAssertTrue(app.navigationBars[page].waitForExistence(timeout: 10), "\(page) did not open")
+        XCTAssertTrue(
+            app.navigationBars[page].waitForExistence(timeout: 10), "\(page) did not open: \(app.debugDescription)")
     }
 
     // A list makes its rows only as they scroll into view, and at the largest text size most are below the fold
@@ -154,17 +155,13 @@ final class AppearanceUITests: XCTestCase {
         _ = button.waitForExistence(timeout: 5)
         scrollTo(button, in: app)
         XCTAssertTrue(button.exists, "no row \(row) in \(app.debugDescription)")
-        button.tap()
+        app.tapUncovered(button)
     }
 
     /// Swipes up until the element is on screen
     @MainActor
     private func scrollTo(_ element: XCUIElement, in app: XCUIApplication) {
-        var swipes = 0
-        while swipes < 10 && !(element.exists && element.isHittable) {
-            app.swipeUp()
-            swipes += 1
-        }
+        app.scrollUncovered(element, swipes: 10)
     }
 
     @MainActor

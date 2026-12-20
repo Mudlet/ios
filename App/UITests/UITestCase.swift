@@ -68,11 +68,7 @@ class UITestCase: XCTestCase {
     /// Swipes the list up until the element is on screen, as a long list makes its rows only as they come into view
     @MainActor
     func scrollTo(_ element: XCUIElement, in app: XCUIApplication) {
-        var swipes = 0
-        while swipes < 20 && !(element.exists && element.isHittable) {
-            app.swipeUp()
-            swipes += 1
-        }
+        app.scrollUncovered(element, swipes: 20)
     }
 
     @MainActor
@@ -211,6 +207,63 @@ class UITestCase: XCTestCase {
 }
 
 extension XCUIApplication {
+    /// The bars over a list: navigation bars, search fields and toolbars
+    @MainActor
+    private var bars: [CGRect] {
+        (navigationBars.allElementsBoundByIndex + searchFields.allElementsBoundByIndex
+            + toolbars.allElementsBoundByIndex).map(\.frame)
+    }
+
+    /// Where a finger reaches a list's rows: under the navigation bar and above what floats over the list's foot, as
+    /// iOS 26's search field. XCTest counts a row under either as hittable, and a tap on it goes to the bar or the
+    /// field
+    @MainActor
+    var reachable: CGRect {
+        let window = windows.firstMatch.frame
+        let bars = bars
+        let top = bars.filter { $0.maxY < window.midY }.map(\.maxY).max() ?? window.minY
+        let foot = bars.filter { $0.minY > window.midY }.map(\.minY).min() ?? window.maxY
+        return CGRect(x: window.minX, y: top, width: window.width, height: min(foot, window.maxY) - top)
+    }
+
+    /// The part of the element a finger can reach, what of it is in `reachable`; nil while less than a finger's height
+    /// of it is there, or of all of it, for a smaller one
+    @MainActor
+    func uncovered(_ element: XCUIElement) -> CGRect? {
+        guard element.exists, element.isHittable else { return nil }
+        let frame = element.frame
+        let part = frame.intersection(reachable)
+        return !part.isNull && part.height > 0 && part.height >= min(44, frame.height) ? part : nil
+    }
+
+    /// Swipes the list until a finger can reach the element, back down a little where a swipe up took it past the
+    /// top: a swipe's momentum can carry a row from under the foot to under the navigation bar, or past it
+    @MainActor
+    func scrollUncovered(_ element: XCUIElement, swipes: Int) {
+        var seen = false
+        for _ in 0..<swipes {
+            guard uncovered(element) == nil else { return }
+            let exists = element.exists
+            // A lazy list drops a row thrown past the top, so one seen before and gone is above
+            if exists ? element.frame.maxY <= reachable.minY + 44 : seen {
+                swipeDown(velocity: .slow)
+            } else {
+                swipeUp()
+            }
+            seen = seen || exists
+        }
+    }
+
+    /// A tap in the middle of the element's uncovered part, where `tap()` takes the middle of all of it on the screen
+    @MainActor
+    func tapUncovered(_ element: XCUIElement) {
+        guard let part = uncovered(element) else {
+            element.tap()
+            return
+        }
+        coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: part.midX, dy: part.midY)).tap()
+    }
+
     /// The audit types, each audited on its own
     static let auditTypes: [(name: String, type: XCUIAccessibilityAuditType)] = [
         ("contrast", .contrast), ("element detection", .elementDetection), ("hit region", .hitRegion),
