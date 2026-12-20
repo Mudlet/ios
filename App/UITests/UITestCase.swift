@@ -88,9 +88,9 @@ class UITestCase: XCTestCase {
     ///   scrolls in its one-line field, or that runs on past the edge of its scrolling list;
     /// - the contrast of a disabled control, which WCAG exempts, of a button, whose glass the system draws, of a list
     ///   section's heading, which iOS 26 lays on a sheet's glass, of the game's own text and its links, in the colours
-    ///   the game and Mudlet chose, and of text under or just beside a translucent bar, the search field floating at a
-    ///   list's foot or the keyboard, or partly scrolled out of its list, which the audit measures against the blur of
-    ///   the edge's effect or against what lies beyond;
+    ///   the game and Mudlet chose, and of text under or just below a translucent bar or the keyboard, under the search
+    ///   field floating at a list's foot, or partly scrolled out of its list, which the audit measures against the
+    ///   blur of the edge's effect or against what lies beyond;
     /// - the text size of a navigation bar, which UIKit caps, and text that grows but is "partially" unsupported (the
     ///   screenshots at the largest size show it); of the main console's lines, which the app scales to the player's
     ///   text size and pinch where the audit cannot see it, as the font is not a text style's; and of a script's label,
@@ -103,9 +103,15 @@ class UITestCase: XCTestCase {
     func audit(_ app: XCUIApplication) throws {
         let bars = app.navigationBars.allElementsBoundByIndex.map(\.frame)
         let keyboard = app.keyboards.firstMatch
-        // iOS 26's search field floats over a list's foot on a phone, as the bars do over its head
-        let floatingSearch = app.searchFields.allElementsBoundByIndex.map(\.frame).filter { $0.minY > app.frame.midY }
-        let covers = bars + floatingSearch + (keyboard.exists ? [keyboard.frame] : [])
+        let covers = bars + (keyboard.exists ? [keyboard.frame] : [])
+        // iOS 26's search field floats over a list's foot on a phone, with the rows scrolled under its glass
+        let floatingSearch = app.searchFields.allElementsBoundByIndex.filter {
+            $0.isHittable && $0.frame.minY > app.frame.midY
+        }
+        .map(\.frame)
+        func underTheSearch(_ element: XCUIElement) -> Bool {
+            element.elementType != .searchField && floatingSearch.contains { $0.intersects(element.frame) }
+        }
         func inABar(_ element: XCUIElement) -> Bool {
             bars.contains { $0.contains(CGPoint(x: element.frame.midX, y: element.frame.midY)) }
         }
@@ -129,7 +135,8 @@ class UITestCase: XCTestCase {
                 case .contrast:
                     ignored =
                         !element.isEnabled || [.button, .link].contains(element.elementType) || underACover(element)
-                        || partlyScrolledOut(element) || Self.ownColours.contains(element.identifier)
+                        || underTheSearch(element) || partlyScrolledOut(element)
+                        || Self.ownColours.contains(element.identifier)
                 case .dynamicType:
                     ignored =
                         inABar(element) || issue.compactDescription.contains("partially")
