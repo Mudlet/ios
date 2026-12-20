@@ -26,6 +26,8 @@ final class FirstUseUITests: UITestCase {
     }
 
     private var step = 0
+    /// While the walkthrough scrolls back itself, when the jump to the newest is expected
+    private var scrolledBackOnPurpose = false
 
     @MainActor
     func testANewPlayersFirstUseOnRealGames() throws {
@@ -183,7 +185,7 @@ final class FirstUseUITests: UITestCase {
         [
             (["password.*(again|retype|confirm|verify)", "(retype|confirm|verify).*password"], Self.password),
             (["password"], Self.password),
-            (["did i get that right", "is that (right|correct)", "are you sure", "really want"], "y"),
+            (["did i get that right", "is that (right|correct)", "are you sure", "really want", "\\[y/n\\]"], "y"),
             (
                 ["what be thy name", "by what name", "your name", "name\\?", "enter.*name", "new character"],
                 Self.character
@@ -291,6 +293,8 @@ final class FirstUseUITests: UITestCase {
 
     @MainActor
     private func scrollBack(_ app: XCUIApplication) {
+        scrolledBackOnPurpose = true
+        defer { scrolledBackOnPurpose = false }
         for _ in 0..<4 { send(app, "help") }
         sleep(3)
         app.scrollViews.firstMatch.swipeDown()
@@ -356,9 +360,17 @@ final class FirstUseUITests: UITestCase {
         button.tap()
     }
 
-    /// The game's newest lines on screen, joined
+    /// The game's newest lines on screen, joined, back at the newest first if the console has left them, as a player
+    /// would tap the jump to them
     @MainActor
     private func newestText(_ app: XCUIApplication, lines: Int = 6) -> String {
+        let jump = app.buttons.matching(NSPredicate(format: "label ENDSWITH 'new lines' OR label ENDSWITH 'new line'"))
+            .firstMatch
+        if jump.exists && !scrolledBackOnPurpose {
+            note("The console left the newest text by itself: \(jump.label)")
+            shot(app, "left-the-newest")
+            jump.tap()
+        }
         let labels = app.staticTexts.matching(identifier: "consoleLine").allElementsBoundByIndex.map(\.label)
         return labels.suffix(lines).joined(separator: "\n")
     }
