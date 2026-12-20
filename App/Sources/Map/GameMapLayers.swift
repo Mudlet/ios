@@ -183,9 +183,14 @@ struct MapToggleButton: View {
 
     var body: some View {
         let open = placement.place(fits: fits) != .none
-        Button {
-            placement = placement.toggled(fits: fits)
-        } label: {
+        // A toggle, not a button with the selected trait: the title bar turns both into bar button items, which keep a
+        // toggle's state as their selected state but drop a trait added to a button. Set only to what it is not, so a
+        // second set of the same value cannot put the map away again.
+        Toggle(
+            isOn: Binding(
+                get: { open },
+                set: { if $0 != (placement.place(fits: fits) != .none) { placement = placement.toggled(fits: fits) } })
+        ) {
             Label {
                 Text(.appMapShow)
             } icon: {
@@ -194,7 +199,7 @@ struct MapToggleButton: View {
             .labelStyle(.iconOnly)
             .frame(minWidth: 44, minHeight: 44)
         }
-        .accessibilityAddTraits(open ? .isSelected : [])
+        .toggleStyle(.button)
         .help(Text(.appMapShow))
         // No key of its own: desktop's Command-M is iPadOS's Minimize, and Alt+M types "µ"; the game menu has the map
     }
