@@ -48,8 +48,8 @@ scripts/fetch-engine.sh                 # main's newest Engine run of this bridg
 Its header says which engine it takes. It fails while no engine of the checkout's bridge has been kept, as until
 `main`'s Engine run of a change to the bridge has passed: wait for that run, or build the engine.
 
-Its simulator libraries are x86_64 alone, so the app's simulator build is too, and on an Apple silicon Mac the
-simulator runs it under Rosetta, which needs Xcode's universal iOS platform:
+The app's simulator build is x86_64 alone, as its CI's, and on an Apple silicon Mac the simulator runs it under
+Rosetta, which needs Xcode's universal iOS platform:
 `xcodebuild -downloadPlatform iOS -architectureVariant universal`. Build it from the command line, as CI does, with
 `ARCHS=x86_64`: `project.yml`'s `EXCLUDED_ARCHS` reaches the app's own targets but not the Swift packages'.
 
@@ -125,17 +125,30 @@ scripts/build-mudlet-deps.sh deps/device
 scripts/build-libmudlet.sh ../mudlet build/libmudlet-device deps/device out/libmudlet-device
 ```
 
-`IOS_PLATFORM=simulator` before the last two builds for the simulator instead, into folders of its own. The last
-leaves in its `<out>` folder the static libraries, `THeadlessSession.h` with the Mudlet headers it includes, and
+`IOS_PLATFORM=simulator` before the last two builds for the x86_64 simulator instead, into folders of its own. The
+last leaves in its `<out>` folder the static libraries, `THeadlessSession.h` with the Mudlet headers it includes, and
 `libmudlet.cmake`, which defines the target `libmudlet::headless` for a CMake build with Qt for iOS's toolchain:
-`include(<out>/libmudlet.cmake)`. CI builds both and uploads them as the artifacts `libmudlet-ios-device` and
-`libmudlet-ios-simulator` (`.github/workflows/engine.yml`), from Mudlet's `development`, and nightly.
+`include(<out>/libmudlet.cmake)`.
+
+Qt for iOS has no arm64 simulator libraries, so for the arm64 simulator Qt and the FFmpeg it plays sound through are
+built from their sources first, about half an hour, with the host's Qt Shader Tools:
+
+```sh
+~/Qt/.aqt-3.3.0/bin/aqt install-qt mac desktop 6.12.0 clang_64 --outputdir ~/Qt -m qtshadertools
+scripts/build-qt-ios-simulator.sh ~/Qt/6.12.0/ios-simulator-arm64
+export QT_IOS=~/Qt/6.12.0/ios-simulator-arm64 IOS_PLATFORM=simulator IOS_SIMULATOR_ARCH=arm64
+```
+
+and the last two commands above then build for it. CI builds all three and uploads them as the artifacts
+`libmudlet-ios-device`, `libmudlet-ios-simulator-x86_64` and `libmudlet-ios-simulator-arm64`
+(`.github/workflows/engine.yml`), from Mudlet's `development`, and nightly.
 
 The engine host (`Engine/`, `docs/architecture.md`, "The engine") builds against that folder, and its smoke test runs
 on the simulator against a fake game; a simulator build of libmudlet comes first:
 
 On an Apple silicon Mac, Xcode 26's simulator runs an x86_64 app only with the universal iOS platform, as Qt's iOS
-page says: `xcodebuild -downloadPlatform iOS -architectureVariant universal`. CI's Intel runners need none.
+page says: `xcodebuild -downloadPlatform iOS -architectureVariant universal`; an arm64 build needs none. CI runs each
+on a Mac of its own architecture.
 
 ```sh
 IOS_PLATFORM=simulator scripts/build-engine.sh out/libmudlet-simulator build/engine-simulator
@@ -143,7 +156,7 @@ python3 Engine/tests/run_engine_smoke.py simulator build/engine-simulator/tests/
 ```
 
 The Swift app takes the engine as the package `Engine/Swift` ("The bridge" in `docs/architecture.md`), over
-`MudletEngineCore.xcframework` and, beside it, the five FFmpeg XCFrameworks Qt for iOS ships, which the sound plays
+`MudletEngineCore.xcframework` and, beside it, the five FFmpeg XCFrameworks the engine links, which the sound plays
 through ("Sound" in `docs/architecture.md`): none is committed. After the device's and the simulator's engine builds, each with its tests:
 
 ```sh
@@ -152,7 +165,9 @@ python3 scripts/merge-engine-lib.py build/engine-simulator out/engine-simulator
 python3 scripts/make-xcframework.py out/engine-device out/engine-simulator Engine/Swift/MudletEngineCore.xcframework
 ```
 
-The last writes `MudletEngineCore.xcframework` and copies `libavcodec.xcframework` and the other four beside it, and
+Given a simulator build of each architecture, merged into folders of their own, the last makes them one universal
+slice, as CI does: `make-xcframework.py <device> <simulator-x86_64> <simulator-arm64> <xcframework>`. It writes
+`MudletEngineCore.xcframework` and `libavcodec.xcframework` and the other four beside it, of each build's slice, and
 writes `MudletEngineInfo.plist`, the Mudlet version and commit the engine was built from, beside them and into
 `Engine/Info`, which the app bundles. CI uploads the same as the artifact `mudlet-engine-xcframework`, which
 `scripts/fetch-engine.sh` unpacks there instead ("Build"). Run `xcodegen generate` after either: the project takes
@@ -167,8 +182,8 @@ nightly shows too.
 
 Qt for iOS 6.12.0 decides four things:
 
-- The simulator build is x86_64 alone. Qt has no arm64 simulator libraries, so on an Apple silicon Mac the simulator
-  runs the app under Rosetta, and an app's simulator build leaves out arm64 (`EXCLUDED_ARCHS[sdk=iphonesimulator*]`).
+- Qt for iOS's simulator libraries are x86_64 alone, and so is its FFmpeg: the arm64 simulator build is against Qt
+  and FFmpeg built from source (`scripts/build-qt-ios-simulator.sh`), configured as Qt for iOS is.
 - iOS 18.0 is the lowest the engine deploys to: Qt's objects are built for it.
 - TLS is Qt's Secure Transport backend, which Qt for iOS has built in, so the engine needs no OpenSSL of its own,
   unlike Android's.

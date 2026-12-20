@@ -1,10 +1,11 @@
 name: Engine
 
 # libmudlet for iOS: Mudlet's dependencies (scripts/build-mudlet-deps.sh) and Mudlet's core (scripts/build-libmudlet.sh)
-# cross-compiled for the device (arm64) and the simulator (x86_64, the only simulator Qt for iOS is built for), each
-# staged as the artifact libmudlet-ios-<platform>: static libraries, THeadlessSession.h and libmudlet.cmake. Then the
+# cross-compiled for the device (arm64) and the simulator, once for x86_64, with Qt for iOS, and once for arm64, with
+# Qt built from source (scripts/build-qt-ios-simulator.sh), as Qt for iOS has no arm64 simulator libraries. Each is
+# staged as the artifact libmudlet-ios-<build>: static libraries, THeadlessSession.h and libmudlet.cmake. Then the
 # engine host (Engine/, scripts/build-engine.sh) for each, and on the simulator its smoke test against the fake game
-# (Engine/tests/run_engine_smoke.py).
+# (Engine/tests/run_engine_smoke.py). The package job makes the two simulator builds one universal slice.
 # The dependencies are cached under the script's hash and Xcode's version, and the staged libmudlet under the Mudlet
 # commit and every script and patch that went into it, so a change elsewhere does not build Mudlet again.
 # A failure is also an annotation with the end of its log, readable through the check run's annotations.
@@ -187,7 +188,7 @@ jobs:
           echo "sha=$sha" >> "$GITHUB_OUTPUT"
 
   engine:
-    name: libmudlet and the engine (${{ matrix.platform }})
+    name: libmudlet and the engine (${{ matrix.build }})
     # Not on pull requests: a build holds the organization's scarcest runners, the macOS ones, for hours. A pull
     # request's App run takes main's engine where its Engine/bridge is main's; one that changes the bridge has this
     # workflow run by hand on its branch, whose engine that run then takes (CONTRIBUTING.md, after "Stacked pull
@@ -197,15 +198,30 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        platform: [device, simulator]
-    # Intel: Qt for iOS's simulator libraries are x86_64 alone, which runs there without Rosetta, and the Apple silicon
-    # runners' queue is long
-    runs-on: macos-26-intel
-    timeout-minutes: 150
+        # x86_64's on Intel, where the smoke test runs it without Rosetta; the device's there too, as the Apple silicon
+        # runners' queue is long. arm64's on Apple silicon, where its smoke test runs
+        include:
+          - build: device
+            platform: device
+            arch: arm64
+            runner: macos-26-intel
+          - build: simulator-x86_64
+            platform: simulator
+            arch: x86_64
+            runner: macos-26-intel
+          - build: simulator-arm64
+            platform: simulator
+            arch: arm64
+            runner: macos-26
+    runs-on: ${{ matrix.runner }}
+    # The arm64 simulator's first build of Qt takes half an hour more
+    timeout-minutes: 210
     env:
       IOS_PLATFORM: ${{ matrix.platform }}
-      # The runner is the job's alone: all four of its cores
-      JOBS: 4
+      IOS_SIMULATOR_ARCH: ${{ matrix.arch }}
+      BUILD: ${{ matrix.build }}
+      # The runner is the job's alone: all its cores (the Apple silicon runner has three)
+      JOBS: ${{ matrix.runner == 'macos-26' && 3 || 4 }}
     steps:
       - uses: actions/checkout@v7
 
@@ -243,12 +259,42 @@ jobs:
           scripts/install-qt.sh "$RUNNER_TEMP/Qt" 2>&1 | tee "$RUNNER_TEMP/qt.log"
           tail -n 2 "$RUNNER_TEMP/qt.log" >> "$GITHUB_ENV"
 
+      # The arm64 simulator's Qt and FFmpeg, from their sources, kept under the script's hash and Xcode's version: a
+      # first build takes about half an hour
+      - name: Restore Qt for the arm64 simulator
+        if: matrix.build == 'simulator-arm64'
+        id: qt-cache
+        uses: actions/cache/restore@v6
+        with:
+          path: qt-simulator-arm64
+          key: qt-ios-simulator-arm64-${{ steps.tools.outputs.xcode }}-${{ hashFiles('scripts/build-qt-ios-simulator.sh') }}
+
+      - name: Build Qt for the arm64 simulator
+        if: matrix.build == 'simulator-arm64' && steps.qt-cache.outputs.cache-hit != 'true'
+        run: |
+          # Qt Multimedia's shaders are compiled with the host's qsb, which install-qt.sh leaves out
+          "$RUNNER_TEMP/Qt/.aqt-3.3.0/bin/aqt" install-qt mac desktop 6.12.0 clang_64 --outputdir "$RUNNER_TEMP/Qt" \
+            -m qtshadertools 2>&1 | tee -a "$RUNNER_TEMP/qt.log"
+          WORK_DIR="$RUNNER_TEMP/qt-work" scripts/build-qt-ios-simulator.sh qt-simulator-arm64 2>&1 \
+            | tee -a "$RUNNER_TEMP/qt.log"
+
+      - name: Save Qt for the arm64 simulator
+        if: matrix.build == 'simulator-arm64' && steps.qt-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v6
+        with:
+          path: qt-simulator-arm64
+          key: ${{ steps.qt-cache.outputs.cache-primary-key }}
+
+      - name: Qt for the arm64 simulator in place of Qt for iOS's
+        if: matrix.build == 'simulator-arm64'
+        run: echo "QT_IOS=$PWD/qt-simulator-arm64" >> "$GITHUB_ENV"
+
       - name: Restore libmudlet
         id: libmudlet-cache
         uses: actions/cache/restore@v6
         with:
           path: out
-          key: libmudlet-ios-${{ matrix.platform }}-${{ steps.tools.outputs.mudlet }}-${{ steps.tools.outputs.xcode }}-${{ hashFiles('scripts/install-qt.sh', 'scripts/ios-platform.sh', 'scripts/build-mudlet-deps.sh', 'scripts/build-libmudlet.sh', 'scripts/export-libmudlet.py', 'scripts/write-engine-info.py', 'scripts/apply-mudlet-patches.sh', 'scripts/mudlet-patches/**') }}
+          key: libmudlet-ios-${{ matrix.build }}-${{ steps.tools.outputs.mudlet }}-${{ steps.tools.outputs.xcode }}-${{ hashFiles('scripts/install-qt.sh', 'scripts/build-qt-ios-simulator.sh', 'scripts/ios-platform.sh', 'scripts/build-mudlet-deps.sh', 'scripts/build-libmudlet.sh', 'scripts/export-libmudlet.py', 'scripts/write-engine-info.py', 'scripts/apply-mudlet-patches.sh', 'scripts/mudlet-patches/**') }}
 
       # restore and save are separate steps so the prefix is kept even when Mudlet then fails to build
       - name: Restore dependencies
@@ -257,7 +303,7 @@ jobs:
         uses: actions/cache/restore@v6
         with:
           path: deps
-          key: mudlet-deps-ios-${{ matrix.platform }}-${{ steps.tools.outputs.xcode }}-${{ hashFiles('scripts/build-mudlet-deps.sh', 'scripts/ios-platform.sh') }}
+          key: mudlet-deps-ios-${{ matrix.build }}-${{ steps.tools.outputs.xcode }}-${{ hashFiles('scripts/build-mudlet-deps.sh', 'scripts/ios-platform.sh') }}
 
       - name: Build dependencies
         if: steps.libmudlet-cache.outputs.cache-hit != 'true' && steps.deps-cache.outputs.cache-hit != 'true'
@@ -284,7 +330,7 @@ jobs:
 
       - uses: actions/upload-artifact@v7
         with:
-          name: libmudlet-ios-${{ matrix.platform }}
+          name: libmudlet-ios-${{ matrix.build }}
           path: out
           if-no-files-found: error
           retention-days: 14
@@ -292,7 +338,7 @@ jobs:
       - name: Build the engine
         run: scripts/build-engine.sh out build-engine 2>&1 | tee "$RUNNER_TEMP/engine.log"
 
-      # The app is x86_64, as Qt for iOS's simulator libraries are, and the runner is Intel
+      # Each simulator build on a runner of its own architecture
       - name: Engine smoke test on the simulator
         if: matrix.platform == 'simulator'
         timeout-minutes: 20
@@ -305,7 +351,7 @@ jobs:
 
       - uses: actions/upload-artifact@v7
         with:
-          name: engine-ios-${{ matrix.platform }}
+          name: engine-ios-${{ matrix.build }}
           path: engine-lib
           if-no-files-found: error
           retention-days: 14
@@ -322,9 +368,9 @@ jobs:
             log=$RUNNER_TEMP/$what.log
             [ -f "$log" ] || continue
             grep -E -m 25 '(error|fatal error):|CMake Error|FAILED:' "$log" > "$RUNNER_TEMP/errors.txt" || true
-            annotate "$what ($IOS_PLATFORM): first errors" "$RUNNER_TEMP/errors.txt"
+            annotate "$what ($BUILD): first errors" "$RUNNER_TEMP/errors.txt"
             tail -n 40 "$log" > "$RUNNER_TEMP/tail.txt"
-            annotate "$what ($IOS_PLATFORM): end of the log" "$RUNNER_TEMP/tail.txt"
+            annotate "$what ($BUILD): end of the log" "$RUNNER_TEMP/tail.txt"
           done
 
       - name: Summary
@@ -334,7 +380,7 @@ jobs:
         run: |
           # shellcheck disable=SC2016 # the backticks in git's --format are Markdown
           {
-            echo "### libmudlet for iOS ($IOS_PLATFORM)"
+            echo "### libmudlet for iOS ($BUILD)"
             echo
             echo "Mudlet/Mudlet \`$MUDLET_REF\` at $(git -C mudlet log -1 --format='[`%h`](https://github.com/Mudlet/Mudlet/commit/%H) %s' 2>/dev/null || echo '(not checked out)')"
             echo
@@ -349,7 +395,9 @@ jobs:
   # fake game, on the simulator
   package:
     needs: engine
-    runs-on: macos-26-intel
+    # Apple silicon: the Swift engine's test runs the simulator slice's arm64 half, which the app's simulator builds on
+    # Apple silicon take; the x86_64 half's engine is tested on Intel by its own smoke test
+    runs-on: macos-26
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v7
@@ -361,8 +409,8 @@ jobs:
 
       - name: The XCFramework
         run: |
-          python3 scripts/make-xcframework.py engine-libs/engine-ios-device engine-libs/engine-ios-simulator \
-            Engine/Swift/MudletEngineCore.xcframework
+          python3 scripts/make-xcframework.py engine-libs/engine-ios-device engine-libs/engine-ios-simulator-x86_64 \
+            engine-libs/engine-ios-simulator-arm64 Engine/Swift/MudletEngineCore.xcframework
           python3 scripts/check-package-links.py Engine/Swift/MudletEngineCore.xcframework/link.json \
             Engine/Swift/Package.swift
 
@@ -388,7 +436,18 @@ jobs:
           schemes = json.load(sys.stdin)["workspace"]["schemes"]
           print(next((s for s in schemes if s.endswith("-Package")), schemes[0]))')
           TEST_RUNNER_MUDLET_FAKE_GAME_PORT=4000 xcodebuild test -scheme "$scheme" -destination "id=$udid" \
-            -jobs 4 ARCHS=x86_64 ONLY_ACTIVE_ARCH=NO 2>&1 | tee "$RUNNER_TEMP/package.log" | grep -E '^(Test|ok:|FAILED|\*\*)|error:'
+            -jobs 3 ARCHS=arm64 ONLY_ACTIVE_ARCH=NO 2>&1 | tee "$RUNNER_TEMP/package.log" | grep -E '^(Test|ok:|FAILED|\*\*)|error:'
+
+      # The x86_64 half linked too, as the app's simulator builds on Intel take it: a test bundle links the engine
+      - name: The Swift engine linked for the x86_64 simulator
+        working-directory: Engine/Swift
+        run: |
+          scheme=$(xcodebuild -list -json | python3 -c 'import json, sys
+          schemes = json.load(sys.stdin)["workspace"]["schemes"]
+          print(next((s for s in schemes if s.endswith("-Package")), schemes[0]))')
+          xcodebuild build-for-testing -scheme "$scheme" -destination "generic/platform=iOS Simulator" \
+            -derivedDataPath "$RUNNER_TEMP/x86_64" -jobs 3 ARCHS=x86_64 ONLY_ACTIVE_ARCH=NO 2>&1 \
+            | tee -a "$RUNNER_TEMP/package.log" | grep -E '^\*\*|error:'
 
       - name: Annotate the failure
         if: failure()

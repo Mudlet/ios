@@ -1,9 +1,9 @@
 # Sourced by the engine's build scripts: the iOS SDK, architecture and deployment target for IOS_PLATFORM, which is
-# "device" (the default) or "simulator".
+# "device" (the default) or "simulator", and for the simulator IOS_SIMULATOR_ARCH, x86_64 (the default) or arm64.
 #
-# Qt for iOS 6.12.0 is built for arm64 devices and the x86_64 simulator only: its libraries have no arm64 simulator
-# slice, so on an Apple silicon Mac the engine runs in the simulator under Rosetta. Its objects are built for iOS 18.0
-# (their LC_BUILD_VERSION minos), so nothing linking them can deploy lower.
+# Qt for iOS 6.12.0 is built for arm64 devices and the x86_64 simulator only: an arm64 simulator build needs QT_IOS to
+# be a Qt built from source by scripts/build-qt-ios-simulator.sh. Its objects are built for iOS 18.0 (their
+# LC_BUILD_VERSION minos), so nothing linking them can deploy lower.
 # shellcheck shell=bash
 
 ios_platform=${IOS_PLATFORM:-device}
@@ -15,7 +15,14 @@ case $ios_platform in
         ;;
     simulator)
         ios_sdk=iphonesimulator
-        ios_arch=x86_64
+        ios_arch=${IOS_SIMULATOR_ARCH:-x86_64}
+        case $ios_arch in
+            x86_64 | arm64) ;;
+            *)
+                echo "IOS_SIMULATOR_ARCH must be x86_64 or arm64, not $ios_arch" >&2
+                exit 2
+                ;;
+        esac
         ;;
     *)
         echo "IOS_PLATFORM must be device or simulator, not $ios_platform" >&2
