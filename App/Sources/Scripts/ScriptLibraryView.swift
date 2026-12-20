@@ -145,6 +145,9 @@ struct ScriptLibraryView: View {
                             }
                         }
                     }
+                    // One element, as Settings' pages: alone, the title beside the wide keyboard symbol is one the audit
+                    // takes for cut at the larger sizes
+                    .accessibilityElement(children: .combine)
                 }
             }
             ScriptLibraryExtras(errors: errors)
