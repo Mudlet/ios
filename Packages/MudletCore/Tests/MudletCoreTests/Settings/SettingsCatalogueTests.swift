@@ -138,6 +138,7 @@ import Testing
         #expect(ScriptEditorDesign.workbench.inUse == .workbench)
         #expect(ScriptEditorDesign.onePage.inUse == .current)
         #expect(ScriptEditorDesign.recipes.inUse == .current)
+        #expect(BlankLines.hide.inUse == .hide, "another setting's options are each offered")
     }
 
     @Test func aLogsNameHasNoPathSeparator() {

@@ -91,11 +91,14 @@ public protocol SettingChoice: CaseIterable, RawRepresentable, Sendable, Equatab
     var mudletValue: String { get }
     /// The options a player is offered, in their order: all of them but where the app has not got some yet.
     static var offered: [Self] { get }
+    /// What the app does for this option, one of `offered`: the option itself where it is offered.
+    var inUse: Self { get }
 }
 
 extension SettingChoice {
     public var mudletValue: String { rawValue }
     public static var offered: [Self] { Array(allCases) }
+    public var inUse: Self { self }
 }
 
 extension Setting where Value == Bool {

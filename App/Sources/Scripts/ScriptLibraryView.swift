@@ -418,8 +418,9 @@ private struct ScriptAddAlert: ViewModifier {
                     Text(.scriptsCancel)
                 }
             }
+            // Cleared as it closes, so the next opens empty: one cleared as it opens can show the last name
             .onChange(of: request) {
-                if request != nil { name = "" }
+                if request == nil { name = "" }
             }
     }
 

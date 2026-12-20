@@ -192,7 +192,8 @@ private struct ChoiceRow<Choice: SettingChoice>: View {
     var body: some View {
         Picker(
             selection: Binding(
-                get: { owner.value(setting).rawValue },
+                // An option not offered would leave none ticked, where the app does what another does
+                get: { owner.value(setting).inUse.rawValue },
                 set: { raw in
                     if let choice = Choice(rawValue: raw) {
                         SettingsBinding.change(setting, to: choice, of: owner, refused: refused)
