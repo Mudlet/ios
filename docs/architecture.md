@@ -240,7 +240,8 @@ thread.
 
 The package takes the engine as `MudletEngineCore.xcframework`, a binary target: per platform one static library of
 everything the engine links but FFmpeg, merged by `scripts/merge-engine-lib.py` from the link of the smoke test app,
-with `MudletBridge.h`; `scripts/make-xcframework.py` puts the two together, and Qt's FFmpeg XCFrameworks beside it,
+with `MudletBridge.h`; `scripts/make-xcframework.py` puts the device's and the simulators' together, the arm64 and
+x86_64 simulators' as one universal slice, and the FFmpeg XCFrameworks the builds linked beside it, made the same way,
 which the package takes as binary targets of their own ("Sound"). Qt's resource initialisers for its GUI's shaders and
 PDF writer and Qt Multimedia's video shaders are left out of it, as loose objects a static library cannot carry: the
 engine draws with the raster paint engine and shows no video, so none is read. `Package.swift` lists the system
@@ -358,7 +359,9 @@ none, the output stays silent and the passes go on. Without the FFmpeg plugin, o
 pass starts and the test fails. The bridge's `sounds` event says only that a sound was asked for.
 
 FFmpeg itself comes with Qt for iOS as five dynamic XCFrameworks in `lib/ffmpeg` (`libavcodec`, `libavformat`,
-`libavutil`, `libswresample`, `libswscale`; 17 MB for a device), the only dynamic code the engine has. Neither the
+`libavutil`, `libswresample`, `libswscale`; 17 MB for a device), the only dynamic code the engine has. They have no
+arm64 simulator slice: `scripts/build-qt-ios-simulator.sh` builds the same FFmpeg, with Qt's options, for the arm64
+simulator's Qt, into the same place. Neither the
 plugin's CMake package nor its `.prl` links them: Qt leaves that to the app (`qt_add_ios_ffmpeg_libraries()`), whose
 embedding works with the Xcode generator alone. So:
 
@@ -533,7 +536,8 @@ higher. Each Qt's iOS page (`doc.qt.io/qt-6.<n>/ios.html`, "Supported Configurat
 | 6.8 LTS, 6.9 | 16 | iPhone 8, 8 Plus and X | 6.8.3 is the last; later 6.8 releases are for Qt's commercial licensees |
 | 6.5 LTS | 14 | more | none Mudlet can use: it needs Qt 6.8.2 or later (`find_package(Qt6 6.8.2)`) |
 
-Every one of them builds its simulator libraries for x86_64 alone.
+Every one of them builds its simulator libraries for x86_64 alone: the engine's arm64 simulator build is against Qt
+built from source, by `scripts/build-qt-ios-simulator.sh`, which would move with Qt.
 
 Would the engine build with an older Qt? Mudlet's `development` (6c9a182) with the patch carried in
 `scripts/mudlet-patches/`, and the engine host and its smoke test from Mudlet/ios#13, built and passed against
@@ -1212,7 +1216,7 @@ its `IFrontend`, and keeps the passwords the engine does not (`PasswordStore`, i
   against the fake game (`FakeGameServer`), which `App/Scripts/ci-test.sh` starts beside the simulator, and sees its
   coloured banner; it fails where no `MUDLET_FAKE_GAME_PORT` names the fake game's port.
 - The app imports `MudletEngine`, so it and its unit tests build with C++ interoperability (`SWIFT_OBJC_INTEROP_MODE:
-  objcxx`), and its simulator build leaves out arm64, as the engine's simulator libraries are x86_64 alone
+  objcxx`), and its simulator build leaves out arm64, as the app's CI runs on Intel (CLAUDE.md, "Traps")
   (`EXCLUDED_ARCHS[sdk=iphonesimulator*]`, which reaches the app's targets but not the Swift packages': `xcodebuild` for
   a generic simulator is given `ARCHS=x86_64 ONLY_ACTIVE_ARCH=NO` too, as CI does). `MudletEngineCore.xcframework` is
   not in git: `scripts/fetch-engine.sh` unpacks CI's into `Engine/Swift`, only an engine of this checkout's bridge, and

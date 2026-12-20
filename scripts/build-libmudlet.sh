@@ -31,7 +31,7 @@ report=${SIZE_REPORT:-$out/size-report.md}
 # Mudlet's own defaults are the desktop's on iOS (only Android's are mobile ones), so every option a mobile build of
 # mudlet_core turns off or on is named here ("Leaving out what a mobile build cannot use" in Mudlet's
 # docs/platform-builds.md). The updater is for Linux, Windows and macOS only.
-# Ninja and one architecture: Qt's toolchain file sets arm64 unless told, and the simulator's Qt is x86_64 only.
+# Ninja and one architecture: Qt's toolchain file sets arm64 unless told, and each simulator Qt is of one alone.
 cmake -S "$src" -B "$build" -G Ninja \
     -DCMAKE_TOOLCHAIN_FILE="$qt_ios/lib/cmake/Qt6/qt.toolchain.cmake" -DQT_HOST_PATH="$qt_host" \
     -DCMAKE_OSX_SYSROOT="$ios_sdk" -DCMAKE_OSX_ARCHITECTURES="$ios_arch" \

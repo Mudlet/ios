@@ -197,16 +197,20 @@ release) becomes a skill of its own, added to this list.
 Each looks wrong and is not. Add each as it is found, with what breaks without it and what, if anything, catches its
 removal.
 
-- The engine's simulator build is x86_64 alone, never arm64, though most Macs are Apple silicon: Qt 6.12.0 for
-  iOS has no arm64 simulator slice, so an arm64 simulator link finds none of Qt. The simulator runs it under Rosetta.
-  `scripts/ios-platform.sh` sets it for every engine script.
-- The app's simulator build leaves arm64 out too, so on Apple silicon the simulator runs the app under Rosetta: it
-  links the engine, whose simulator slice is x86_64 alone (Qt 6.12.0's has no arm64), so an arm64 simulator build
-  finds none of the engine and fails to link. `project.yml`'s `EXCLUDED_ARCHS[sdk=iphonesimulator*]` does it for
-  Xcode's own build of the app's targets; it does not reach the Swift packages, so `xcodebuild` for a generic simulator
-  is given `ARCHS=x86_64 ONLY_ACTIVE_ARCH=NO` as well (`app.yml`, `ci-test.sh`), and the app's CI runs on Intel.
-  Nothing in CI catches its removal, as CI's builds pass `ARCHS=x86_64`: only a build in Xcode on Apple silicon breaks,
-  failing to link.
+- The engine is built for the simulator twice, and the two are one slice of `MudletEngineCore.xcframework`
+  (`scripts/make-xcframework.py`, with lipo): x86_64 against Qt for iOS 6.12.0, and arm64 against Qt and FFmpeg built
+  from their sources (`scripts/build-qt-ios-simulator.sh`), as Qt 6.12.0 for iOS has no arm64 simulator libraries, so
+  an arm64 simulator link against it finds none of Qt. `IOS_SIMULATOR_ARCH` picks one for every engine script
+  (`scripts/ios-platform.sh`); x86_64, the default, needs Qt for iOS, arm64 that Qt as `QT_IOS`. `engine.yml` builds
+  both, and its package job fails without either.
+- Qt for the arm64 simulator is built with `-no-feature-libresolv`, as Qt for iOS's own build is: with libresolv,
+  QtNetwork links `-lresolv`, which `Engine/Swift/Package.swift` does not, and `scripts/check-package-links.py` fails
+  the package job.
+- The app's simulator build leaves arm64 out, so on Apple silicon the simulator runs the app under Rosetta, as the
+  app's CI builds and tests x86_64 on Intel (`app.yml`, `ci-test.sh`): an engine fetched from before the simulator
+  slice had arm64 fails an arm64 link. `project.yml`'s `EXCLUDED_ARCHS[sdk=iphonesimulator*]` does it for Xcode's own
+  build of the app's targets; it does not reach the Swift packages, so `xcodebuild` for a generic simulator is given
+  `ARCHS=x86_64 ONLY_ACTIVE_ARCH=NO` as well. Nothing in CI catches its removal, as CI's builds pass `ARCHS=x86_64`.
 - The engine deploys to iOS 18.0, not lower: Qt 6.12.0's objects are built for iOS 18.0 (their `LC_BUILD_VERSION`),
   and a link for 17 only warns, then fails on a device running 17 where Qt calls what 17 lacks.
 - Qt runs on a thread of its own (`Engine/host/EngineThread`), with `-platform offscreen`, though iOS has a platform
