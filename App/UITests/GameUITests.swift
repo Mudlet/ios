@@ -232,8 +232,11 @@ final class GameUITests: UITestCase {
         for _ in 0..<8 { send(app, "look") }
         app.scrollViews.firstMatch.swipeDown()
         app.scrollViews.firstMatch.swipeDown()
+        probe(app, named: "probe-scrolled-back-before")
         send(app, "look")
         let jump = app.buttons.matching(NSPredicate(format: "label ENDSWITH 'new lines'")).firstMatch
+        sleep(3)
+        probe(app, named: "probe-scrolled-back-after")
         XCTAssertTrue(jump.waitForExistence(timeout: 10))
         screenshot(app, named: "game-screen-scrolled-back")
         jump.tap()
@@ -267,6 +270,8 @@ final class GameUITests: UITestCase {
         send(app, "Ann")
         send(app, "secret")
         send(app, "look")
+        sleep(3)
+        probe(app, named: "probe-link")
         let exits = app.staticTexts["Exits: north, south"]
         XCTAssertTrue(exits.waitForExistence(timeout: 10))
         screenshot(app, named: "game-screen-links")

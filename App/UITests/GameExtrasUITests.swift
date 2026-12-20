@@ -91,6 +91,8 @@ final class GameExtrasUITests: UITestCase {
         let field = app.textFields["Search the game's text"]
         XCTAssertTrue(field.waitForExistence(timeout: 10))
         field.typeText("welcome\n")
+        sleep(3)
+        probe(app, named: "probe-search")
         XCTAssertTrue(app.staticTexts["Found"].waitForExistence(timeout: 5))
         app.buttons["Find older"].tap()
         XCTAssertTrue(app.staticTexts["No more above"].waitForExistence(timeout: 5))
@@ -118,7 +120,10 @@ final class GameExtrasUITests: UITestCase {
     func testALinesMenuCopiesItAndOpensTheSearch() throws {
         let app = openGame()
         // A long press opens the menu a mouse's right click does, which XCUITest cannot make
+        probe(app, named: "probe-line-menu-before")
         app.staticTexts["Welcome to Fake MUD!"].press(forDuration: 1)
+        sleep(2)
+        probe(app, named: "probe-line-menu-after")
         XCTAssertTrue(app.buttons["Copy line"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.buttons["Share"].exists)
         screenshot(app, named: "console-line-menu")

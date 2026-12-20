@@ -76,6 +76,15 @@ class UITestCase: XCTestCase {
     }
 
     @MainActor
+    func probe(_ app: XCUIApplication, named name: String) {
+        screenshot(app, named: name)
+        let tree = XCTAttachment(string: app.debugDescription)
+        tree.name = name + "-tree"
+        tree.lifetime = .keepAlways
+        add(tree)
+        print("PROBE \(name)\n\(app.debugDescription)")
+    }
+
     func screenshot(_ app: XCUIApplication, named name: String) {
         let screenshot = XCTAttachment(screenshot: app.screenshot())
         screenshot.name = name
