@@ -226,31 +226,31 @@ extension XCUIApplication {
         return CGRect(x: window.minX, y: top, width: window.width, height: min(foot, window.maxY) - top)
     }
 
-    /// The part of the element a finger can reach: all of a navigation bar's or a toolbar's own button, or, of a row,
-    /// what is in `reachable`; nil while less than a finger's height of the row is there, or of all of it, for a
-    /// smaller one. Not a search field's: a row under it is what `reachable` leaves out
+    /// The part of the element a finger can reach, what of it is in `reachable`; nil while less than a finger's height
+    /// of it is there, or of all of it, for a smaller one
     @MainActor
     func uncovered(_ element: XCUIElement) -> CGRect? {
         guard element.exists, element.isHittable else { return nil }
         let frame = element.frame
-        let ownBars = (navigationBars.allElementsBoundByIndex + toolbars.allElementsBoundByIndex).map(\.frame)
-        if ownBars.contains(where: { $0.contains(frame) }) {
-            return frame
-        }
         let part = frame.intersection(reachable)
         return !part.isNull && part.height > 0 && part.height >= min(44, frame.height) ? part : nil
     }
 
     /// Swipes the list until a finger can reach the element, back down a little where a swipe up took it past the
-    /// top: a swipe's momentum can carry a row from under the foot to under the navigation bar
+    /// top: a swipe's momentum can carry a row from under the foot to under the navigation bar, or past it
     @MainActor
     func scrollUncovered(_ element: XCUIElement, swipes: Int) {
-        for _ in 0..<swipes where uncovered(element) == nil {
-            if element.exists && element.frame.maxY <= reachable.minY + 44 {
+        var seen = false
+        for _ in 0..<swipes {
+            guard uncovered(element) == nil else { return }
+            let exists = element.exists
+            // A lazy list drops a row thrown past the top, so one seen before and gone is above
+            if exists ? element.frame.maxY <= reachable.minY + 44 : seen {
                 swipeDown(velocity: .slow)
             } else {
                 swipeUp()
             }
+            seen = seen || exists
         }
     }
 
