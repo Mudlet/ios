@@ -61,13 +61,8 @@ logic is merged and the screen is in a pull request, the line says both.
 | Select, copy and share the game's text | `ui/game/ConsoleSelection.kt` | logic merged (`Core/Console/LineSelection.swift`); sheet merged (#88) |
 | Links in the game's text: tap, menus, hover tips | `ui/game/ConsoleLine.kt`, `ui/ConsoleLinksClient.kt` | logic merged (`Core/Console/ConsoleLinks.swift`, `Core/Input/MainConsoleLinks.swift`); screen merged (#135), a line's tool tips and menus rather than the link's under the pointer |
 | Search the game's text | `ui/game/ConsoleSearch.kt` | logic merged (`Core/Console/ScrollbackSearch.swift`, `Core/Input/ConsoleSearch.swift`); bar merged (`App/Sources/GameExtras/ConsoleSearchBar.swift`) |
-<<<<<<< HEAD
-| Pinch to zoom the text | `ui/ConsoleZoomClient.kt` | logic merged (`Core/Console/ConsoleZoom.swift`), sizes kept (`Core/Console/ConsoleZooms.swift`, #109); gesture merged (#135) |
-| Timestamps | `ui/game/TimeStamps.kt` | merged (`Core/Game/TimeStamps.swift`); switch merged (`App/Sources/GameExtras/GameControls.swift`); shown in the console, merged (#135) |
-=======
 | Pinch to zoom the text | `ui/ConsoleZoomClient.kt` | logic merged (`Core/Console/ConsoleZoom.swift`), sizes kept (`Core/Console/ConsoleZooms.swift`, #109); the main console's gesture merged (#135); a script's console's pinch, two-finger double tap and VoiceOver's actions PR #274 |
-| Timestamps | `ui/game/TimeStamps.kt` | merged (`Core/Game/TimeStamps.swift`); switch merged (`App/Sources/GameExtras/GameControls.swift`); shown in the console PR #135 |
->>>>>>> 7f5cf45 (Input: a pinch, or VoiceOver's actions, size a script's console, as on Android)
+| Timestamps | `ui/game/TimeStamps.kt` | merged (`Core/Game/TimeStamps.swift`); switch merged (`App/Sources/GameExtras/GameControls.swift`); shown in the console, merged (#135) |
 | Files and links dropped on the text | `ui/game/ConsoleFileDrop.kt` | merged (`Core/Input/ConsoleDrop.swift`, `App/Sources/GameExtras/ConsoleFileDrop.swift`) |
 | Blinking text, captions, echo of sent commands | `ui/game/Console.kt` | merged (`App/Sources/Console/ConsoleRendering.swift`, #126; captions and the echo are the engine's own lines; an open game's own switch on its Accessibility settings page, from the game menu) |
 
