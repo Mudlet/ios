@@ -1,0 +1,212 @@
+# A feasibility probe, not for main: the app's build and a few slow UI tests on an arm64 simulator, with an engine
+# whose simulator slice is built for arm64 from Qt's and FFmpeg's sources (the Qt of the Probe arm64 simulator run
+# QT_RUN), against the same tests on the Intel runner with main's x86_64 engine, each timed
+name: Probe arm64 app
+on:
+  push:
+    branches: ['probe/arm64-simulator-app']
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: probe-arm64-app
+  cancel-in-progress: true
+
+defaults:
+  run:
+    shell: bash
+
+env:
+  XCODE: /Applications/Xcode_26.5.app
+  SIMULATOR_OS: "26.5"
+  XCODEGEN_VERSION: 2.49.0
+  XCODEGEN_SHA256: ae5598b33a19ad1e23e775d6648f97375c3529c970905f489358a21055b65e53
+  # The Probe arm64 simulator run whose qt job built Qt 6.12.0 and FFmpeg 7.1.3 for the arm64 simulator
+  QT_RUN: "50643341480"
+  # Among the slowest on Intel (ui-test-timings.json), two with the real engine
+  TESTS: >-
+    ScreensUITests/testTheConsolesOverline ScreensUITests/testTheGameScreen ScreensUITests/testARefusedCertificate
+    InputUITests/testAPickedCommandGoesOnTheLineAndAPinnedOneIsAButton
+    EngineUITests/testAGameAddedOnTheRealEngineShowsItsColouredBanner
+
+jobs:
+  arm64:
+    runs-on: macos-26
+    timeout-minutes: 360
+    env:
+      IOS_PLATFORM: simulator
+      IOS_SIMULATOR_ARCH: arm64
+      JOBS: 2
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/checkout@v7
+        with:
+          repository: Mudlet/Mudlet
+          ref: development
+          path: mudlet
+
+      - uses: actions/download-artifact@v7
+        with:
+          name: qt-ios-simulator-arm64
+          path: ${{ runner.temp }}
+          run-id: ${{ env.QT_RUN }}
+          github-token: ${{ github.token }}
+
+      - name: Machine, tools and Qt
+        run: |
+          uname -m; sysctl -n hw.ncpu machdep.cpu.brand_string
+          sudo xcode-select -s "$XCODE"; xcodebuild -version
+          pip3 install -q --break-system-packages ninja==1.13.0
+          curl -fsSL -o "$RUNNER_TEMP/lua.tar.gz" https://www.lua.org/ftp/lua-5.1.5.tar.gz
+          echo "2640fc56a795f29d28ef15e13c34a47e223960b0240e8cb0a82d9b0738695333  $RUNNER_TEMP/lua.tar.gz" | shasum -a 256 -c -
+          tar -xzf "$RUNNER_TEMP/lua.tar.gz" -C "$RUNNER_TEMP"
+          make -s -C "$RUNNER_TEMP/lua-5.1.5" posix > /dev/null
+          echo "$RUNNER_TEMP/lua-5.1.5/src" >> "$GITHUB_PATH"
+          scripts/install-qt.sh "$RUNNER_TEMP/Qt" | tail -n 1 >> "$GITHUB_ENV"
+          tar -xzf "$RUNNER_TEMP/qt-sim.tgz" -C "$RUNNER_TEMP"
+          echo "QT_IOS=$RUNNER_TEMP/qt-sim" >> "$GITHUB_ENV"
+          curl -fsSL -o "$RUNNER_TEMP/xcodegen.zip" \
+            "https://github.com/yonaskolb/XcodeGen/releases/download/$XCODEGEN_VERSION/xcodegen.zip"
+          echo "$XCODEGEN_SHA256  $RUNNER_TEMP/xcodegen.zip" | shasum -a 256 -c -
+          unzip -q "$RUNNER_TEMP/xcodegen.zip" -d "$RUNNER_TEMP"
+          echo "$RUNNER_TEMP/xcodegen/bin" >> "$GITHUB_PATH"
+
+      - name: Dependencies, libmudlet and the engine
+        run: |
+          start=$SECONDS
+          scripts/build-mudlet-deps.sh deps > "$RUNNER_TEMP/deps.log" 2>&1
+          echo "deps $(( (SECONDS - start) / 60 )) min" | tee -a "$GITHUB_STEP_SUMMARY"
+          scripts/build-libmudlet.sh mudlet build deps out > "$RUNNER_TEMP/libmudlet.log" 2>&1
+          echo "libmudlet by $(( (SECONDS - start) / 60 )) min" | tee -a "$GITHUB_STEP_SUMMARY"
+          scripts/build-engine.sh out build-engine > "$RUNNER_TEMP/engine.log" 2>&1
+          echo "engine by $(( (SECONDS - start) / 60 )) min" | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - name: Engine smoke test on the arm64 simulator
+        timeout-minutes: 20
+        run: |
+          lipo -info build-engine/tests/EngineSmoke.app/EngineSmoke
+          python3 Engine/tests/run_engine_smoke.py simulator build-engine/tests/EngineSmoke.app
+
+      # The simulator's slice alone, which is all a simulator build reads: make-xcframework.py wants both platforms
+      - name: The engine's package, arm64 simulator only
+        run: |
+          python3 scripts/merge-engine-lib.py build-engine engine-lib
+          python3 - engine-lib Engine/Swift <<'PY'
+          import json, os, plistlib, shutil, sys
+          lib, swift = sys.argv[1:]
+          link = json.load(open(os.path.join(lib, "link.json")))
+          ident = f"ios-{link['arch']}-simulator"
+          out = os.path.join(swift, "MudletEngineCore.xcframework")
+          shutil.rmtree(out, ignore_errors=True)
+          os.makedirs(os.path.join(out, ident))
+          shutil.copy2(os.path.join(lib, "libMudletEngine.a"), os.path.join(out, ident))
+          shutil.copytree(os.path.join(lib, "Headers"), os.path.join(out, ident, "Headers"))
+          plistlib.dump({"AvailableLibraries": [{"BinaryPath": "libMudletEngine.a", "HeadersPath": "Headers",
+              "LibraryIdentifier": ident, "LibraryPath": "libMudletEngine.a", "SupportedArchitectures": [link["arch"]],
+              "SupportedPlatform": "ios", "SupportedPlatformVariant": "simulator"}],
+              "CFBundlePackageType": "XFWK", "XCFrameworkFormatVersion": "1.0"}, open(os.path.join(out, "Info.plist"), "wb"))
+          json.dump({k: link.get(k, []) for k in ("frameworks", "libraries", "embedded_frameworks")},
+                    open(os.path.join(out, "link.json"), "w"), indent=2)
+          for name in link["embedded_frameworks"]:
+              target = os.path.join(swift, f"{name}.xcframework")
+              shutil.rmtree(target, ignore_errors=True)
+              shutil.copytree(os.path.join(lib, f"{name}.xcframework"), target, symlinks=True)
+          os.makedirs("Engine/Info", exist_ok=True)
+          for dest in (swift, "Engine/Info"):
+              shutil.copy2(os.path.join(lib, "MudletEngineInfo.plist"), dest)
+          print("wrote", out, "and", ", ".join(link["embedded_frameworks"]))
+          PY
+          python3 scripts/check-package-links.py Engine/Swift/MudletEngineCore.xcframework/link.json Engine/Swift/Package.swift
+          ls Engine/Swift Engine/Info
+
+      - name: Build for testing, arm64
+        run: |
+          set -o pipefail
+          sed -i '' '/EXCLUDED_ARCHS\[sdk=iphonesimulator\*\]/d' project.yml
+          sed -i '' 's/ARCHS=x86_64/ARCHS=arm64/' App/Scripts/ci-test.sh
+          xcodegen generate
+          start=$SECONDS
+          xcodebuild build-for-testing -project Mudlet.xcodeproj -scheme Mudlet \
+            -destination "generic/platform=iOS Simulator" -derivedDataPath build/DerivedData -jobs 2 \
+            ARCHS=arm64 ONLY_ACTIVE_ARCH=NO 2>&1 | tee build.log | xcbeautify --renderer github-actions
+          echo "arm64 build-for-testing $(( SECONDS - start ))s" | tee -a "$GITHUB_STEP_SUMMARY"
+          lipo -info build/DerivedData/Build/Products/Debug-iphonesimulator/Mudlet.app/Mudlet
+
+      - name: UI tests on an arm64 iPhone
+        timeout-minutes: 150
+        run: |
+          start=$SECONDS
+          status=0
+          # shellcheck disable=SC2086
+          App/Scripts/ci-test.sh iphone "platform=iOS Simulator,name=iPhone 17,OS=$SIMULATOR_OS" $TESTS || status=$?
+          echo "arm64 UI tests $(( SECONDS - start ))s" | tee -a "$GITHUB_STEP_SUMMARY"
+          grep -E "Test Case .* (passed|failed|skipped) \(" build/iphone.log | sed 's/^/    /' >> "$GITHUB_STEP_SUMMARY" || true
+          exit "$status"
+
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: arm64-results
+          path: |
+            ${{ runner.temp }}/*.log
+            build.log
+            build/*.log
+            build/*.xcresult
+          if-no-files-found: ignore
+
+  intel:
+    runs-on: macos-26-intel
+    timeout-minutes: 240
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: The engine, main's
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: scripts/fetch-engine.sh main
+
+      - name: Xcode and XcodeGen
+        run: |
+          uname -m; sysctl -n hw.ncpu machdep.cpu.brand_string
+          sudo xcode-select -s "$XCODE"; xcodebuild -version
+          curl -fsSL -o "$RUNNER_TEMP/xcodegen.zip" \
+            "https://github.com/yonaskolb/XcodeGen/releases/download/$XCODEGEN_VERSION/xcodegen.zip"
+          echo "$XCODEGEN_SHA256  $RUNNER_TEMP/xcodegen.zip" | shasum -a 256 -c -
+          unzip -q "$RUNNER_TEMP/xcodegen.zip" -d "$RUNNER_TEMP"
+          echo "$RUNNER_TEMP/xcodegen/bin" >> "$GITHUB_PATH"
+
+      - name: Build for testing, x86_64
+        run: |
+          set -o pipefail
+          xcodegen generate
+          start=$SECONDS
+          xcodebuild build-for-testing -project Mudlet.xcodeproj -scheme Mudlet \
+            -destination "generic/platform=iOS Simulator" -derivedDataPath build/DerivedData -jobs 2 \
+            ARCHS=x86_64 ONLY_ACTIVE_ARCH=NO 2>&1 | tee build.log | xcbeautify --renderer github-actions
+          echo "x86_64 build-for-testing $(( SECONDS - start ))s" | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - name: UI tests on an Intel iPhone
+        timeout-minutes: 150
+        run: |
+          start=$SECONDS
+          status=0
+          # shellcheck disable=SC2086
+          App/Scripts/ci-test.sh iphone "platform=iOS Simulator,name=iPhone 17,OS=$SIMULATOR_OS" $TESTS || status=$?
+          echo "x86_64 UI tests $(( SECONDS - start ))s" | tee -a "$GITHUB_STEP_SUMMARY"
+          grep -E "Test Case .* (passed|failed|skipped) \(" build/iphone.log | sed 's/^/    /' >> "$GITHUB_STEP_SUMMARY" || true
+          exit "$status"
+
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: intel-results
+          path: |
+            build.log
+            build/*.log
+            build/*.xcresult
+          if-no-files-found: ignore
