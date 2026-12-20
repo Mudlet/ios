@@ -7,13 +7,16 @@
 #
 # Usage: QT_HOST_PATH=<macOS Qt 6.12.0, with qtshadertools> scripts/build-qt-ios-simulator.sh <prefix>
 # Then QT_IOS=<prefix> IOS_PLATFORM=simulator IOS_SIMULATOR_ARCH=arm64 for the engine's scripts.
-# Optional: JOBS (2), WORK_DIR (default <prefix>.work, deleted on success unless KEEP_WORK=1).
+# Optional: JOBS (2), WORK_DIR (default <prefix>.work), whose folder qt-ios-simulator-arm64 the build is in, deleted
+# on success unless KEEP_WORK=1.
 # FETCH_ONLY=1 builds nothing and needs no Xcode: it downloads the sources and checks their sha256s.
 set -euo pipefail
 
 abspath() { mkdir -p "$1" && (cd "$1" && pwd); }
 prefix=$(abspath "${1:?usage: $0 <prefix>}")
-work=$(abspath "${WORK_DIR:-$prefix.work}")
+# A folder of the script's own in WORK_DIR, which it deletes once done: WORK_DIR may hold more
+work=$(abspath "${WORK_DIR:-$prefix.work}")/qt-ios-simulator-arm64
+mkdir -p "$work"
 jobs=${JOBS:-2}
 arch=arm64
 fetch_only=${FETCH_ONLY:-0}
