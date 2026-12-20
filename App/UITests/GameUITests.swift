@@ -237,7 +237,11 @@ final class GameUITests: UITestCase {
         let shown = XCTNSPredicateExpectation(
             predicate: NSPredicate { _, _ in console.frame.contains(question.frame) }, object: nil)
         XCTAssertEqual(XCTWaiter().wait(for: [shown], timeout: 5), .completed, "the question is in view")
-        let jump = app.buttons.matching(NSPredicate(format: "label ENDSWITH 'new lines'")).firstMatch
+        // Any of the jump's labels: with a count of new lines or none
+        let jump = app.buttons.matching(
+            NSPredicate(
+                format: "label == 'Jump to newest' OR label ENDSWITH ' new line' OR label ENDSWITH ' new lines'")
+        ).firstMatch
         XCTAssertFalse(jump.exists, "the console still follows the newest line")
         screenshot(app, named: "game-screen-burst")
     }
