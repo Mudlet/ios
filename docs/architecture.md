@@ -448,16 +448,18 @@ turned, where Android's swaps its sides; and a mapper a package made stays thoug
 phone, as the frame holding it does, unless it is the starter UI's, standing aside. `paneHeader` is the pane's title
 row, a header tall whatever is below it, naming `openPage`. `ConsoleFollow` is whether a console's view follows its new
 rows (Android's `ScriptWindowsArea`): a scroll the player starts stops it, and where the scroll ends decides whether it
-starts again; a script's scroll back stops it until the script scrolls to the end. A script's scrolls the engine does
-not report as a change of `scrolledBackTo`, as one to the end of a console the player scrolled back, or a clear, leave
-the view where it is, as on Android. The view keys each row by its number in the console (`WindowText.rowIDs`), so the
-newest row's id changes with each new row though the rows sent are capped, and shows a script's scroll back with its row
-at the bottom, as desktop does; one older than the rows sent shows nothing more, as on Android. A view scrolled back
-keeps its top row as rows come and go, and as Mudlet numbers them anew when it trims its oldest lines
-(`rowKept(atTop:from:)`). Any change of the row a script scrolled back to is a scroll of the script's
-(`scriptScrolled(from:to:)`), as on Android: the engine reports neither a trim nor a script's scroll as such, and a trim
-moves that row with the rows sent, so the view goes back to the same row, also when the player had scrolled from it. A
-window moving between the game area and the pane is drawn anew, following, as on Android.
+starts again; a script's scroll back stops it until the script scrolls to the end. A mouse wheel's turn is the player's
+scroll too (`wheelTurned`): it moves the view by desktop's rows, and follows again once it reaches the end, which the
+view tells by its points, as a row wider than the view wraps. A script's scrolls the engine does not report as a change
+of `scrolledBackTo`, as one to the end of a console the player scrolled back, or a clear, leave the view where it is, as
+on Android. The view keys each row by its number in the console (`WindowText.rowIDs`), so the newest row's id changes
+with each new row though the rows sent are capped, and shows a script's scroll back with its row at the bottom, as
+desktop does; one older than the rows sent shows nothing more, as on Android. A view scrolled back keeps its top row as
+rows come and go, and as Mudlet numbers them anew when it trims its oldest lines (`rowKept(atTop:from:)`). Any change of
+the row a script scrolled back to is a scroll of the script's (`scriptScrolled(from:to:)`), as on Android: the engine
+reports neither a trim nor a script's scroll as such, and a trim moves that row with the rows sent, so the view goes
+back to the same row, also when the player had scrolled from it. A window moving between the game area and the pane is
+drawn anew, following, as on Android.
 `ScriptWindowsSession` is the game screen's model of them (Android's `ScriptWindowsClient`): the app's `IFrontend`
 passes on `windows`, `windowText`, `mainArea`, `windowCommandLine`, `buttonBars`, `commands` and `keyBindings`, and the
 screen calls it for what the player does: the main window's size and device and the user windows' places, sent only when
@@ -1416,8 +1418,8 @@ its `IFrontend`, and keeps the passwords the engine does not (`PasswordStore`, i
   as the line's actions, as TalkBack has. A mouse wheel's notches scroll the main console by desktop's rows
   (`ConsoleWheelScroll`, `ConsoleWheel`), the scroll view's own pan waiting for it to fail so a notch does not also
   scroll by UIKit's distance; a trackpad's scroll, which UIKit tells apart as continuous, stays the scroll view's, with
-  its glide, and so does a script's console's wheel. Links' menus and tool tips wait for the console's renderer, which
-  draws the runs `MainConsoleLinks` needs.
+  its glide. A script's console scrolls by desktop's rows as well, by its rows' numbers (`ConsoleFollow`). Links' menus
+  and tool tips wait for the console's renderer, which draws the runs `MainConsoleLinks` needs.
 - A script's speech (`ttsSpeak()`, `IEngineHost.speakForScripts`) is said by VoiceOver while the game screen shows
   and VoiceOver runs (`GameSession.scriptSpeech`), so it does not talk over VoiceOver in a second voice; a game line
   and speech of the same words are read once (`SpeechEchoes`), and lines waiting before the one it says go first.

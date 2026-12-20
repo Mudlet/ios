@@ -2,13 +2,20 @@ import MudletCore
 import SwiftUI
 
 /// A mini console, user window or MXP frame: its rows in their colours, following new ones while scrolled to the end,
-/// and the command line along its bottom where it has one. VoiceOver reads each row as a line of text.
+/// and the command line along its bottom where it has one. A mouse wheel scrolls it as far as desktop's console scrolls
+/// (`ConsoleWheel`), as the main console's does. VoiceOver reads each row as a line of text.
 struct ConsoleWindowView: View {
     let session: ScriptWindowsSession
     let window: ScriptWindowInfo
     @State private var follow = ConsoleFollow()
     /// The row at the top of the view, by which SwiftUI keeps the rows in view in place as rows come and go
     @State private var topRow: Int?
+    @State private var wheel = ConsoleWheel()
+    @State private var visibleHeight: CGFloat = 0
+    @State private var atEnd = true
+    /// Whether a wheel's turn down is scrolling the view, until the view next moves, for the end it reaches to be the
+    /// wheel's: else a clear, a trim or the view growing would follow new rows again, as none does on Android
+    @State private var wheelMoved = false
 
     var body: some View {
         let text = session.texts[window.name] ?? WindowText()
@@ -20,7 +27,7 @@ struct ConsoleWindowView: View {
                         // Each row by its number in the console, so the rows in view stay put as new ones come
                         ForEach(text.rowIDs, id: \.self) { id in
                             ConsoleRowView(session: session, window: window.name, row: text.row(id))
-                                .font(.system(size: window.fontSize > 0 ? window.fontSize : 13, design: .monospaced))
+                                .font(.system(size: points, design: .monospaced))
                                 .accessibilityIdentifier(AccessibilityIDs.windowLine)
                                 .frame(maxWidth: .infinity, alignment: .leading)
                                 .id(id)
@@ -29,6 +36,24 @@ struct ConsoleWindowView: View {
                     .scrollTargetLayout()
                 }
                 .scrollPosition(id: $topRow, anchor: .top)
+                .gesture(
+                    ConsoleWheelScroll { notches, shift, control in
+                        turned(notches, shift: shift, control: control, text: text, reader: reader)
+                    }
+                )
+                .onGeometryChange(for: CGFloat.self) {
+                    $0.size.height
+                } action: {
+                    visibleHeight = $0
+                }
+                .onScrollGeometryChange(for: ScrollEnd.self) {
+                    ScrollEnd(offset: $0.contentOffset.y, atEnd: $0.visibleRect.maxY >= $0.contentSize.height - 1)
+                } action: { old, new in
+                    atEnd = new.atEnd
+                    guard wheelMoved, new.offset != old.offset else { return }
+                    wheelMoved = false
+                    if new.atEnd { follow.wheelReachedEnd() }
+                }
                 .defaultScrollAnchor(.bottom, for: .initialOffset)
                 // Kept at the end as the view or its rows change size only while following: else the rows in view stay
                 .defaultScrollAnchor(follow.following ? .bottom : nil, for: .sizeChanges)
@@ -39,6 +64,7 @@ struct ConsoleWindowView: View {
                     let moving: [ScrollPhase] = [.interacting, .decelerating, .animating]
                     let content = context.geometry.contentSize.height
                     if moving.contains(new), !moving.contains(old) {
+                        wheelMoved = false
                         follow.playerScrollStarted(text, contentHeight: content)
                     }
                     // Also a fling a touch stops, which tracks before it is idle
@@ -57,6 +83,7 @@ struct ConsoleWindowView: View {
                     if let row = follow.target(in: text) { scroll(reader, to: row, anchor: .bottom) }
                 }
                 .onChange(of: text.rowIDs) { old, new in
+                    wheelMoved = false
                     // A following view is kept at the end instead, and one under the player's scroll is theirs, but
                     // for rows numbered anew, whose ids would otherwise name rows far off
                     guard !follow.following, !follow.scrolling || new.lowerBound < old.lowerBound, let row = topRow
@@ -69,6 +96,7 @@ struct ConsoleWindowView: View {
                 // At the bottom, as Mudlet's scroll position is the last row it shows (TTextEdit's mCursorY), where
                 // Android puts it at the top
                 .onChange(of: scrolledBackTo, initial: true) { old, new in
+                    wheelMoved = false
                     guard follow.scriptScrolled(from: old, to: new), follow.showsScriptsRow,
                         let id = text.rowID(scrolledBackTo: new)
                     else { return }
@@ -91,6 +119,31 @@ struct ConsoleWindowView: View {
         .background(Color(argb: window.backgroundArgb) ?? .black)
         .accessibilityElement(children: .contain)
         .accessibilityLabel(Text(verbatim: session.state.tabTitle(of: window) ?? window.dock?.title ?? window.name))
+    }
+
+    private var points: CGFloat { window.fontSize > 0 ? window.fontSize : 13 }
+
+    /// A mouse wheel's turn scrolls by the rows desktop's console does, as many as fit the view counting as its screen
+    /// for Control's half a screen
+    private func turned(_ notches: Double, shift: Bool, control: Bool, text: WindowText, reader: ScrollViewProxy) {
+        let rowHeight = ConsoleMetrics.cell(points: points).height
+        guard rowHeight > 0, visibleHeight > 0 else { return }
+        let screenRows = max(Int(visibleHeight / rowHeight), 1)
+        let rows = wheel.rows(notches: notches, shift: shift, control: control, screenRows: screenRows)
+        wheelMoved = false
+        switch follow.wheelTurned(text, top: topRow, rows: rows, screenRows: screenRows, atEnd: atEnd) {
+        case .top(let row):
+            wheelMoved = rows > 0
+            // Kept at once, as a quick turn's next notch may come before the scroll view reports where it went
+            var transaction = Transaction()
+            transaction.disablesAnimations = true
+            withTransaction(transaction) { topRow = row }
+            scroll(reader, to: row, anchor: .top)
+        case .end:
+            if let last = text.lastRowID { scroll(reader, to: last, anchor: .bottom) }
+        case nil:
+            break
+        }
     }
 
     /// The app's own scroll, never animated, even within an animated change, as the keyboard's showing: an animated
@@ -303,4 +356,11 @@ struct TextBoxView: View {
         // What a script set while the player was in the box shows once the player leaves it
         if let kept = session.textBoxLeft(window.name) { text = kept }
     }
+}
+
+/// Where a script's console is scrolled to, and whether that is the end of its rows, in points, as a row wider than the
+/// view wraps and the rows' count does not tell where the end is
+private struct ScrollEnd: Equatable {
+    let offset: Double
+    let atEnd: Bool
 }
