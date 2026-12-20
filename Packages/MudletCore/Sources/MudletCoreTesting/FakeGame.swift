@@ -19,6 +19,8 @@ public enum FakeOutput: Sendable, Hashable {
     case clear
     /// The game closes the connection
     case disconnect
+    /// Steps played that many milliseconds later, as a real game's answer comes a round trip after what asked for it
+    case later(milliseconds: Int, [FakeOutput])
 }
 
 /// A link a fake game's lines name, as MXP's `<send>` makes one: what IEngine.link says of it, and the command each
@@ -56,6 +58,9 @@ public struct FakeGame: Sendable {
         self.otherwise = otherwise
         self.links = links
     }
+
+    /// A line of Aardwolf's welcome art, 77 columns, which wraps on a phone
+    static let artLine = FakeText(#"#################### _-""   -"" _                               ,' ##########"#)
 
     static let prompt = FakeOutput.prompt(FakeText("HP:", fg: 7).plus("100", fg: 10).plus(" MP:", fg: 7).plus("50", fg: 12).plus(" > "))
 
@@ -100,10 +105,17 @@ public struct FakeGame: Sendable {
                 .windowLine(window: "chat", FakeText("You say: ", fg: 13).plus("hello")),
                 prompt,
             ],
-            // As Aardwolf's answer to "y": a screen's worth of blank lines in one batch, then a question
-            "burst": Array(repeating: FakeOutput.line(""), count: 55) + [
+            // As Aardwolf's answer to "y": a screen of its art, lines too long for a phone's width, in one batch, then a
+            // question
+            "burst": Array(repeating: FakeOutput.line(FakeGame.artLine), count: 55) + [
                 .line(FakeText("Do you want to continue? (y/n)", fg: 11)),
                 prompt,
+            ],
+            // A password asked for while playing, after a screen of that art and with its echo off a moment after the
+            // prompt, as Aardwolf asks for a new character's
+            "sudo": Array(repeating: FakeOutput.line(FakeGame.artLine), count: 55) + [
+                .prompt("Password: "),
+                .later(milliseconds: 300, [.hiddenInput(true)]),
             ],
             "quit": [
                 .line(FakeText("Goodbye!", fg: 11)),
