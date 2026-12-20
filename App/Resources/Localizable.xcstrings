@@ -13147,6 +13147,18 @@
         }
       }
     },
+    "scriptsKindCount" : {
+      "comment" : "A button of the script library's Workbench design, once the items are listed: %1$@ is the kind (\"Triggers\"), %2$lld how many items it has",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ %2$lld"
+          }
+        }
+      }
+    },
     "scriptsKindKeys" : {
       "comment" : "A kind of script item: what runs when a key of a hardware keyboard is pressed",
       "extractionState" : "manual",
@@ -20515,6 +20527,78 @@
         }
       }
     },
+    "settingsScriptEditorCurrent" : {
+      "comment" : "The first choice of \"Script editor design\": the editor as it has been, the default",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Current"
+          }
+        }
+      }
+    },
+    "settingsScriptEditorCurrentHint" : {
+      "comment" : "Under \"Current\" of \"Script editor design\": what that design is like",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A folder at a time, and a page for each item"
+          }
+        }
+      }
+    },
+    "settingsScriptEditorDesign" : {
+      "comment" : "A setting on the Appearance page, marked experimental: which of the designs the script editor (the triggers, aliases, scripts, timers, keys and buttons) has. Each edits the same items the same way, so a player can switch at any time. Also the row at the foot of the script editor's list of items, whose menu lists the designs under this title",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Script editor design"
+          }
+        }
+      }
+    },
+    "settingsScriptEditorDesignKeywords" : {
+      "comment" : "Words a player might search the settings for to find \"Script editor design\", besides the words of its name and its choices, separated by commas. Use the words a player of your language would search for.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "triggers, aliases, scripts, Lua, layout, look"
+          }
+        }
+      }
+    },
+    "settingsScriptEditorWorkbench" : {
+      "comment" : "The second choice of \"Script editor design\": a design for those who write much Lua, named after a desk with tools to hand",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Workbench"
+          }
+        }
+      }
+    },
+    "settingsScriptEditorWorkbenchHint" : {
+      "comment" : "Under \"Workbench\" of \"Script editor design\": what that design is like",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The folders as a tree, and each item opens on its Lua"
+          }
+        }
+      }
+    },
     "settingsScriptSpeechVoiceOver" : {
       "comment" : "A switch on the app's Screen reader page, for every game: what the game's scripts say aloud (Mudlet's text to speech) is said by the screen reader instead. \"VoiceOver\" is the name of Apple's screen reader: keep it as your language's iOS shows it",
       "extractionState" : "manual",
@@ -21849,6 +21933,42 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%1$@, %2$@"
+          }
+        }
+      }
+    },
+    "workbenchCloseFolder" : {
+      "comment" : "Workbench, a design of the script library. What VoiceOver says a tap on an opened folder's row does: it hides what is in it",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "close the folder"
+          }
+        }
+      }
+    },
+    "workbenchMenu" : {
+      "comment" : "Workbench, a design of the script library. The menu button on a folder's row, read by VoiceOver: it opens a menu that adds an item in the folder or opens the folder's page. %@ is the folder's name",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "More for %@"
+          }
+        }
+      }
+    },
+    "workbenchOpenFolder" : {
+      "comment" : "Workbench, a design of the script library. What VoiceOver says a tap on a folder's row, or on an item that has others in it, does: it shows what is in it",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "open the folder"
           }
         }
       }

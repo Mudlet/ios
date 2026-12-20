@@ -125,6 +125,7 @@ enum SettingsText {
         case "scriptSpeechThroughTalkBack": .settingsScriptSpeechVoiceOver
         case "movementPadOverText": .settingsMovementPadOverText
         case "movementPadDesign": .settingsMovementPadDesign
+        case "scriptEditorDesign": .settingsScriptEditorDesign
         case "movementPadSide": .settingsMovementPadSide
         default: nil
         }
@@ -325,6 +326,7 @@ enum SettingsText {
         case "scriptSpeechThroughTalkBack": .settingsScriptSpeechVoiceOverKeywords
         case "movementPadOverText": .settingsMovementPadOverTextKeywords
         case "movementPadDesign": .settingsMovementPadDesignKeywords
+        case "scriptEditorDesign": .settingsScriptEditorDesignKeywords
         case "movementPadSide": .settingsMovementPadSideKeywords
         default: nil
         }
@@ -358,6 +360,8 @@ enum SettingsText {
         case ("movementPadDesign", "EXITS"): .settingsMovementPadExits
         case ("movementPadSide", "LEFT"): .settingsMovementPadLeft
         case ("movementPadSide", "RIGHT"): .settingsMovementPadRight
+        case ("scriptEditorDesign", "CURRENT"): .settingsScriptEditorCurrent
+        case ("scriptEditorDesign", "WORKBENCH"): .settingsScriptEditorWorkbench
         default: nil
         }
     }
@@ -369,6 +373,8 @@ enum SettingsText {
         case ("movementPadDesign", "THUMB"): .settingsMovementPadThumbHint
         case ("movementPadDesign", "SWIPE"): .settingsMovementPadSwipeHint
         case ("movementPadDesign", "EXITS"): .settingsMovementPadExitsHint
+        case ("scriptEditorDesign", "CURRENT"): .settingsScriptEditorCurrentHint
+        case ("scriptEditorDesign", "WORKBENCH"): .settingsScriptEditorWorkbenchHint
         default: nil
         }
     }

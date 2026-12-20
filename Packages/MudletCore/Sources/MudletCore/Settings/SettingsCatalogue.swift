@@ -199,15 +199,15 @@ extension Setting: ChoiceSetting where Value: SettingChoice {
 }
 
 extension ChoiceSetting {
-    /// The options' raw values, in their order.
-    public var choiceValues: [String] { Choice.allCases.map(\.rawValue) }
+    /// The raw values of the options a player is offered, in their order.
+    public var choiceValues: [String] { Choice.offered.map(\.rawValue) }
 }
 
 /// Every row of the settings screen, in the order its pages show them, as Android's `settingsCatalogue`. A game page's
 /// rows are each game's own settings, and actions. Android's rows that iOS has not: the app's language, which iOS
-/// sets in its own Settings app, the wallpaper colours, the test builds and the script editor's design, whose setting
-/// iOS keeps but does not offer while it has the current design alone (`leftOut`). The movement
-/// pad's design and side, on Android's Experimental page, are on Appearance under the pad's switches.
+/// sets in its own Settings app, the wallpaper colours and the test builds. Android's Experimental page has no page of
+/// its own: the movement pad's design and side are on Appearance under the pad's switches, and the script editor's
+/// design last there.
 public enum SettingsCatalogue {
     /// The names Mudlet reads a game's text in, as Lua's `getServerEncodingsList()` gives them and in its order, which
     /// is desktop Mudlet's preferences'.
@@ -220,9 +220,8 @@ public enum SettingsCatalogue {
         "WINDOWS-1256", "WINDOWS-1257", "WINDOWS-1258",
     ]
 
-    /// The settings no page has, with why: none of Mudlet's, and of the app's its own record of a question asked, and
-    /// the script editor's design, which has nothing to choose until iOS has more than the current one.
-    public static let leftOut: [any AnySetting] = [AppSetting.screenReaderOffered, AppSetting.scriptEditorDesign]
+    /// The settings no page has, with why: none of Mudlet's, and of the app's its own record of a question asked.
+    public static let leftOut: [any AnySetting] = [AppSetting.screenReaderOffered]
 
     public static let rows: [SettingsRow] =
         display + colours + map + accessibility + input + connection + sound
@@ -338,6 +337,7 @@ public enum SettingsCatalogue {
         SettingsRow(.appearance, .toggle(AppSetting.mapBehindText)),
         SettingsRow(.appearance, .toggle(AppSetting.mapInCorner)),
         SettingsRow(.appearance, .toggle(AppSetting.mapBesideText)),
+        SettingsRow(.appearance, .choice(AppSetting.scriptEditorDesign), experimental: true),
     ]
 
     private static let screenReader: [SettingsRow] = [

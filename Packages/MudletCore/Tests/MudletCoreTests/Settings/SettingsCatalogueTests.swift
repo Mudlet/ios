@@ -14,7 +14,7 @@ import Testing
         let onAppPages = SettingsCatalogue.rows.filter { !$0.page.forGame }.compactMap(\.setting?.key)
         let own = AppSetting.all.filter { !$0.isMudlet }.map(\.key)
         let leftOut = SettingsCatalogue.leftOut.map(\.key)
-        #expect(leftOut == ["screenReaderOffered", "scriptEditorDesign"])
+        #expect(leftOut == ["screenReaderOffered"])
         #expect(Set(onAppPages).count == onAppPages.count)
         #expect(Set(onAppPages) == Set(own).subtracting(leftOut))
     }
@@ -119,6 +119,26 @@ import Testing
             return
         }
         #expect(setting.choiceValues == ["SHOW", "HIDE", "SPACE"])
+    }
+
+    // Android's Experimental row, last on Appearance; a design iOS has not got yet is not offered
+    @Test func theScriptEditorDesignIsLastOnAppearanceWithTheDesignsIOSHas() throws {
+        let row = try #require(SettingsCatalogue.rows.last { $0.page == .appearance })
+        #expect(row.id == "scriptEditorDesign")
+        #expect(row.experimental)
+        guard case let .choice(setting) = row.kind else {
+            Issue.record("the script editor's design is not a choice row")
+            return
+        }
+        #expect(setting.choiceValues == ["CURRENT", "WORKBENCH"])
+    }
+
+    @Test func theLibraryOpensAsTheCurrentDesignForOneIOSHasNotGot() {
+        #expect(ScriptEditorDesign.current.inUse == .current)
+        #expect(ScriptEditorDesign.workbench.inUse == .workbench)
+        #expect(ScriptEditorDesign.onePage.inUse == .current)
+        #expect(ScriptEditorDesign.recipes.inUse == .current)
+        #expect(BlankLines.hide.inUse == .hide, "another setting's options are each offered")
     }
 
     @Test func aLogsNameHasNoPathSeparator() {

@@ -363,6 +363,12 @@ public enum ScriptEditorDesign: String, SettingChoice {
     case workbench = "WORKBENCH"
     case onePage = "ONE_PAGE"
     case recipes = "RECIPES"
+
+    /// The designs iOS has so far, which Settings and the library offer
+    public static var offered: [ScriptEditorDesign] { [.current, .workbench] }
+
+    /// The design the library opens as: this one, or the current one for a design iOS has not got yet
+    public var inUse: ScriptEditorDesign { Self.offered.contains(self) ? self : .current }
 }
 
 /// The edges of the screen, left and right whatever the language's direction, as a thumb is.
