@@ -84,6 +84,30 @@ final class ScreensUITests: UITestCase {
             XCTWaiter().wait(for: [back], timeout: 5), .completed, "the field holds \(field.value ?? "nothing")")
     }
 
+    // Return on the caret's line: its menu, which Esc closes, the caret keeping the keys
+    @MainActor
+    func testEnterOnTheCaretsLineOpensItsMenuAndEscapeKeepsTheCaret() throws {
+        // As the caret's test: an iPhone gives the text no keyboard focus
+        try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .pad, "an iPad's keyboard focus")
+        let app = launch(["-uiTestScreen", "gameCaretTab"])
+        let field = app.textFields["Command"]
+        XCTAssertTrue(field.waitForExistence(timeout: 30))
+        field.tap()
+        app.typeKey(.tab, modifierFlags: [])
+        let left = XCTNSPredicateExpectation(predicate: NSPredicate(format: "hasKeyboardFocus == false"), object: field)
+        XCTAssertEqual(XCTWaiter().wait(for: [left], timeout: 5), .completed, "the caret has the keys")
+        app.typeKey(.return, modifierFlags: [])
+        let copy = app.buttons["Copy line"]
+        XCTAssertTrue(copy.waitForExistence(timeout: 5), "the line's menu")
+        app.typeKey(.escape, modifierFlags: [])
+        XCTAssertTrue(copy.waitForNonExistence(timeout: 5))
+        // Still in the text: a key that types goes back to the input line
+        app.typeKey("l", modifierFlags: [])
+        let back = XCTNSPredicateExpectation(
+            predicate: NSPredicate(format: "hasKeyboardFocus == true AND value == %@", "l"), object: field)
+        XCTAssertEqual(XCTWaiter().wait(for: [back], timeout: 5), .completed)
+    }
+
     @MainActor
     func testCommandEOpensTheScriptLibraryAndEscapeClosesIt() throws {
         let app = launch(["-uiTestScreen", "game"])
