@@ -35,7 +35,7 @@ struct GameSwitcherTitle: View {
     @GestureState private var dragging = false
     /// The title's width, at least `leastSlideWidth`, which a drag's points and the names' slide are a share of
     @State private var width = 1.0
-    /// The width of the name's column, which the name of the game sliding in is drawn in, as it will be once in front
+    /// The width of the name's column, which the name of the game sliding in is drawn in
     @State private var nameRoom = 0.0
 
     /// A drag this fast as the finger lifts is a fling, however short, as on Android
@@ -191,8 +191,8 @@ struct GameSwitcherTitle: View {
             // past its edge
             .overlay(alignment: rightToLeft ? .trailing : .leading) {
                 if let beside {
-                    // In the room and at the scale it will have in front, so it does not jump as the slide ends; at
-                    // least about a phone's room, as a short name's column is narrower than the name coming in
+                    // In the front name's room, so a long name, which fills it, does not change size as the slide
+                    // ends. The title cannot see the bar's room: after a short name, at least about a phone's
                     Text(verbatim: beside)
                         .font(.headline)
                         .lineLimit(1)
