@@ -162,10 +162,15 @@ struct ScriptLibraryExtras: View {
     var body: some View {
         Section {
             NavigationLink(value: ScriptRoute.variables) {
-                Label {
-                    Text(.scriptsVariables)
-                } icon: {
-                    Image(systemName: "x.squareroot")
+                // In a LabeledContent, as the kinds' and the error console's rows: a bare Label in a link is one the
+                // audit takes for text cut at the larger sizes
+                LabeledContent {
+                } label: {
+                    Label {
+                        Text(.scriptsVariables)
+                    } icon: {
+                        Image(systemName: "x.squareroot")
+                    }
                 }
             }
             NavigationLink(value: ScriptRoute.errors) {
