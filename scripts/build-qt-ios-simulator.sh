@@ -122,11 +122,12 @@ EOF
     xcodebuild -create-xcframework -framework "$fw" -output "$ffmpeg/lib/$name.xcframework" > /dev/null
 done
 
-# Qt: qtbase configured for the simulator, then each module against it
+# Qt: qtbase configured for the simulator, then each module against it. Static libraries rather than frameworks, as
+# Qt for iOS's own packages lay them out, lib/libQt6Core.a, which scripts/build-libmudlet.sh links
 osx_archs=${archs// /;}
 mkdir -p "$work/build-qtbase"
 (cd "$work/build-qtbase" && "$work/qtbase/configure" -prefix "$prefix" -platform macx-ios-clang -sdk iphonesimulator \
-    -release -qt-host-path "$host" -nomake examples -nomake tests -- \
+    -release -static -no-framework -qt-host-path "$host" -nomake examples -nomake tests -- \
     -DCMAKE_OSX_ARCHITECTURES="$osx_archs" -DCMAKE_OSX_DEPLOYMENT_TARGET="$min_ios" > configure.log \
     || { tail -n 60 configure.log; exit 1; }
  cmake --build . --parallel "$jobs" && cmake --install . > /dev/null)

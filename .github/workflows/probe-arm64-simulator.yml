@@ -61,8 +61,8 @@ jobs:
       - name: What was built
         run: |
           du -sh qt-sim; ls qt-sim/lib/ffmpeg
-          ls qt-sim/lib | head -n 40
-          find qt-sim/lib -name 'libQt6Core*' -o -name QtCore -type f | head -n 3 | xargs lipo -info
+          find qt-sim/lib -maxdepth 1 -name '*.a' | head -n 40
+          lipo -info qt-sim/lib/libQt6Core.a
           for x in qt-sim/lib/ffmpeg/*.xcframework; do plutil -extract AvailableLibraries xml1 -o - "$x/Info.plist" \
             | grep -A1 LibraryIdentifier | grep string; done
           ls qt-sim/plugins/multimedia || true
