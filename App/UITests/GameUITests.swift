@@ -224,25 +224,37 @@ final class GameUITests: UITestCase {
         XCTAssertTrue(about.waitForExistence(timeout: 10), "the ask the history swallowed left About's flag set")
     }
 
+    // Aardwolf's welcome art, lines a phone wraps, then its answer to a new character's "y": each a batch of more
+    // than a screen, at the default text size and the largest
     @MainActor
     func testABurstOfLinesAtTheBottomIsFollowedToItsEnd() throws {
-        let app = openGame()
-        send(app, "Ann")
-        send(app, "secret")
-        send(app, "burst")
-        let question = app.staticTexts["Do you want to continue? (y/n)"]
-        XCTAssertTrue(question.waitForExistence(timeout: 10))
-        let console = app.scrollViews.containing(.staticText, identifier: "consoleLine").firstMatch
-        let shown = XCTNSPredicateExpectation(
-            predicate: NSPredicate { _, _ in console.frame.contains(question.frame) }, object: nil)
-        XCTAssertEqual(XCTWaiter().wait(for: [shown], timeout: 5), .completed, "the question is in view")
-        // Any of the jump's labels: with a count of new lines or none
-        let jump = app.buttons.matching(
-            NSPredicate(
-                format: "label == 'Jump to newest' OR label ENDSWITH ' new line' OR label ENDSWITH ' new lines'")
-        ).firstMatch
-        XCTAssertFalse(jump.exists, "the console still follows the newest line")
-        screenshot(app, named: "game-screen-burst")
+        for arguments in [[], Self.largestText] {
+            let app = openGame(arguments)
+            send(app, "Ann")
+            send(app, "secret")
+            let console = app.scrollViews.containing(.staticText, identifier: "consoleLine").firstMatch
+            // Any of the jump's labels: with a count of new lines or none
+            let jump = app.buttons.matching(
+                NSPredicate(
+                    format: "label == 'Jump to newest' OR label ENDSWITH ' new line' OR label ENDSWITH ' new lines'")
+            ).firstMatch
+            for (command, last) in [
+                ("burst", "Do you want to continue? (y/n)"),
+                ("newchar", "Please choose a password for Mugamibu or 'Q' to quit: "),
+            ] {
+                send(app, command)
+                let newest = app.staticTexts[last]
+                XCTAssertTrue(newest.waitForExistence(timeout: 10), "\(command) came")
+                let shown = XCTNSPredicateExpectation(
+                    predicate: NSPredicate { _, _ in console.frame.contains(newest.frame) }, object: nil)
+                XCTAssertEqual(
+                    XCTWaiter().wait(for: [shown], timeout: 5), .completed,
+                    "the end of \(command) is in view, \(arguments)")
+                XCTAssertFalse(jump.exists, "the console still follows the newest line after \(command), \(arguments)")
+                screenshot(app, named: "game-screen-\(command)\(arguments.isEmpty ? "" : "-largest-text")")
+            }
+            app.terminate()
+        }
     }
 
     @MainActor
