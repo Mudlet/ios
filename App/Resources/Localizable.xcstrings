@@ -21937,6 +21937,42 @@
         }
       }
     },
+    "windowsTextLarger" : {
+      "comment" : "VoiceOver's action on a script's console window: draws its text a point larger, as a pinch outwards does",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Larger text"
+          }
+        }
+      }
+    },
+    "windowsTextReset" : {
+      "comment" : "VoiceOver's action on a script's console window whose text the player resized: gives it back the size its scripts gave it",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reset text size"
+          }
+        }
+      }
+    },
+    "windowsTextSmaller" : {
+      "comment" : "VoiceOver's action on a script's console window: draws its text a point smaller, as a pinch inwards does",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Smaller text"
+          }
+        }
+      }
+    },
     "workbenchCloseFolder" : {
       "comment" : "Workbench, a design of the script library. What VoiceOver says a tap on an opened folder's row does: it hides what is in it",
       "extractionState" : "manual",

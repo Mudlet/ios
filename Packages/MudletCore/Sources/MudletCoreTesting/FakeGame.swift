@@ -76,7 +76,7 @@ public struct FakeGame: Sendable {
             .windows([
                 ScriptWindowInfo(
                     name: "chat", kind: "miniConsole", geometry: Rect(x: 0, y: 0, width: 400, height: 120),
-                    visible: true, shown: true, console: ScriptWindowInfo.Console(columns: 50, rows: 6)
+                    visible: true, shown: true, fontSize: 10, console: ScriptWindowInfo.Console(columns: 50, rows: 6)
                 ),
             ]),
             .windowLine(window: "chat", FakeText("[OOC] ", fg: 12).plus("Ann: hi all")),

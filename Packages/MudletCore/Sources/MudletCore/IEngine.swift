@@ -16,7 +16,8 @@ public protocol IEngine: AnyObject {
     /// The input line's history, newest first
     func history() -> [String]
     func disconnectFromGame()
-    func runLua(_ code: String)
+    /// Whether it reached the profile's engine, which runs it once the profile has started
+    @discardableResult func runLua(_ code: String) -> Bool
     /// The UI's console in characters, which a game that asks is told (NAWS)
     func setScreenSize(columns: Int, rows: Int)
     /// The link with that id, as runs name it, of the console window (a mini console, user window or MXP frame), or of

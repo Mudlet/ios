@@ -352,3 +352,33 @@ import Testing
         #expect(!changed.withLock { $0 })
     }
 }
+
+// The sizes the player pinches consoles to, through the session
+extension ScriptWindowsSessionTests {
+    private func console(_ name: String, points: Double) -> ScriptWindowInfo {
+        ScriptWindowInfo(name: name, kind: "miniConsole", fontSize: points, console: ScriptWindowInfo.Console(columns: 40, rows: 10))
+    }
+
+    // The player's size goes to the engine as a script's setFontSize() would, and a script's later size gives way to it
+    @Test func aScriptsSizeGivesWayToThePlayersPinch() {
+        let session = ScriptWindowsSession(engine: engine, profile: "Achaea", preferences: PackageInterfacePreferences(defaults: defaults), zoomStore: defaults)
+        session.windows([console("chat", points: 10)], labels: [], textBoxes: [])
+        session.zooms.choose("chat", size: 14, reported: 10)
+        #expect(engine.luaRun == [ConsoleZoom.setFontSizeLua("chat", size: 14)])
+        session.windows([console("chat", points: 14)], labels: [], textBoxes: [])
+        session.windows([console("chat", points: 9)], labels: [], textBoxes: [])
+        #expect(engine.luaRun.last == ConsoleZoom.setFontSizeLua("chat", size: 14), "set back to the player's")
+        #expect(engine.luaRun.count == 2)
+        #expect(defaults.string(forKey: "consoleZoom:achaea:chat") == "14,9")
+    }
+
+    // A size that did not reach the engine is not awaited, so the console's next report sends it again
+    @Test func aSizeThatDidNotReachTheEngineIsSentAgain() {
+        let session = ScriptWindowsSession(engine: engine, profile: "Achaea", preferences: PackageInterfacePreferences(defaults: defaults), zoomStore: defaults)
+        engine.luaReaches = false
+        session.zooms.choose("chat", size: 14, reported: 10)
+        engine.luaReaches = true
+        session.windows([console("chat", points: 10)], labels: [], textBoxes: [])
+        #expect(engine.luaRun == Array(repeating: ConsoleZoom.setFontSizeLua("chat", size: 14), count: 2))
+    }
+}

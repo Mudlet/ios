@@ -35,6 +35,23 @@ final class ScreensUITests: UITestCase {
         screenshot(app, named: "extensions-menu")
     }
 
+    // A pinch draws a script's console larger at once, and it stays so once the engine reports the size it was given,
+    // after the size the pinch reached is no longer drawn by itself
+    @MainActor
+    func testAPinchSizesAScriptsConsoleAndTheSizeStays() throws {
+        let app = launch(["-uiTestScreen", "gameScriptWindows"])
+        let line = app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "Ann: hi all")).firstMatch
+        XCTAssertTrue(line.waitForExistence(timeout: 30), "the chat window's line")
+        let before = line.frame.height
+        line.pinch(withScale: 2, velocity: 1)
+        let grown = XCTNSPredicateExpectation(
+            predicate: NSPredicate { _, _ in line.frame.height > before * 1.3 }, object: nil)
+        XCTAssertEqual(XCTWaiter.wait(for: [grown], timeout: 5), .completed, "drawn larger")
+        Thread.sleep(forTimeInterval: 3)
+        XCTAssertGreaterThan(line.frame.height, before * 1.3, "still larger")
+        screenshot(app, named: "script-console-pinched")
+    }
+
     @MainActor
     func testTheTitleBarsScriptsButtonOpensTheScriptLibraryAndDoneClosesIt() throws {
         let app = launch(["-uiTestScreen", "game"])

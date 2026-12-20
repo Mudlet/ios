@@ -300,6 +300,7 @@ final class AppEngine: IEngineHost {
         PadSettings.setDiagonals(true, game: name)
         MapAutoDownloadStore().forget(profile: name)
         PackageInterfacePreferences().forget(profile: name)
+        ConsoleZooms.forget(name, in: UserDefaults.standard)
         deleted = name
         refresh()
     }
