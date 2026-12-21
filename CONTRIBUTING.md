@@ -81,8 +81,8 @@ its `screens`, the screen's name and its view made from the fake engine and its 
 at the largest text size, in double length and right to left, each audited and photographed. Reduce Motion and
 Increase Contrast cannot be set from a UI test, so those are checked by hand.
 
-A pull request's CI runs the unit tests and MudletCore's, not the UI tests, which take about three hours on one of CI's
-simulators: `main`'s runs take them all, in four shards on runners side by side, of about 45 minutes each.
+A pull request's CI runs the unit tests and MudletCore's, not the UI tests, which take about two hours on one of CI's
+simulators: `main`'s runs take them all, in four shards on runners side by side, of about 30 minutes each.
 `App/Scripts/ui-test-shards.py` splits them by each test's time in `App/Scripts/ui-test-timings.json`, a new test taking
 the median; when the shards drift apart, replace that file with the `ui-test-timings` artifact of `main`'s newest run. A
 pull request that changes what a UI test covers runs those tests for its branch by hand, naming them in the
