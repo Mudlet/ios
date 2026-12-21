@@ -38,7 +38,7 @@ final class IPadUITests: UITestCase {
         screenshot(app, named: "ipad-listed-game-landscape")
         try audit(app)
         // Escape closes a sheet, as a hardware keyboard's player expects
-        app.typeKey(XCUIKeyboardKey.escape, modifierFlags: [])
-        XCTAssertFalse(app.buttons["Close"].waitForExistence(timeout: 3))
+        app.pressKey(.escape)
+        XCTAssertTrue(app.buttons["Close"].waitForNonExistence(timeout: 5))
     }
 }

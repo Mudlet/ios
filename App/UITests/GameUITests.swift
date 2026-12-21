@@ -108,13 +108,13 @@ final class GameUITests: UITestCase {
     @MainActor
     func testCommandPOpensTheSettingsAndOptionCommandCTheOpenGames() throws {
         let app = openGame()
-        app.typeKey("p", modifierFlags: .command)
+        app.pressKey("p", modifierFlags: .command)
         let close = app.buttons["Close"].firstMatch
         XCTAssertTrue(close.waitForExistence(timeout: 10), "the settings")
         XCTAssertTrue(app.staticTexts["Abandoned Realms"].waitForExistence(timeout: 5), "the game's among them")
         close.tap()
         XCTAssertTrue(close.waitForNonExistence(timeout: 5))
-        app.typeKey("c", modifierFlags: [.command, .option])
+        app.pressKey("c", modifierFlags: [.command, .option])
         XCTAssertTrue(app.navigationBars["Open games"].waitForExistence(timeout: 10))
     }
 
@@ -198,9 +198,9 @@ final class GameUITests: UITestCase {
     @MainActor
     func testCommandDAndCommandRDisconnectAndReconnectWithTheMenuClosed() throws {
         let app = openGame()
-        app.typeKey("d", modifierFlags: .command)
+        app.pressKey("d", modifierFlags: .command)
         XCTAssertTrue(title(app, saying: "Disconnected").waitForExistence(timeout: 10))
-        app.typeKey("r", modifierFlags: .command)
+        app.pressKey("r", modifierFlags: .command)
         XCTAssertTrue(title(app, saying: "Connected").waitForExistence(timeout: 10))
         XCTAssertEqual(app.staticTexts.matching(identifier: "Welcome to Fake MUD!").count, 2)
     }
@@ -215,15 +215,15 @@ final class GameUITests: UITestCase {
         // By its title, as the game screen's command bar has a "look" button of its own
         let history = app.navigationBars["Command history"]
         XCTAssertTrue(history.waitForExistence(timeout: 10))
-        app.typeKey("d", modifierFlags: .command)
-        app.typeKey("?", modifierFlags: .command)
+        app.pressKey("d", modifierFlags: .command)
+        app.pressKey("?", modifierFlags: .command)
         // Not Escape: the history opens searching, and Escape ends the search
         app.buttons["Close the history"].firstMatch.tap()
         XCTAssertTrue(history.waitForNonExistence(timeout: 10))
         let about = app.navigationBars["Help and about"]
         XCTAssertFalse(about.waitForExistence(timeout: 2), "the ask over the history shown late")
         XCTAssertFalse(title(app, saying: "Disconnected").exists, "Command-D acted on the game behind the history")
-        app.typeKey("?", modifierFlags: .command)
+        app.pressKey("?", modifierFlags: .command)
         XCTAssertTrue(about.waitForExistence(timeout: 10), "the ask the history swallowed left About's flag set")
     }
 
@@ -326,7 +326,7 @@ final class GameUITests: UITestCase {
         let focused = XCTNSPredicateExpectation(
             predicate: NSPredicate(format: "hasKeyboardFocus == true"), object: line)
         XCTAssertEqual(XCTWaiter().wait(for: [focused], timeout: 5), .completed, "the line has the focus")
-        line.typeKey(.downArrow, modifierFlags: .command)
+        app.pressKey(.downArrow, modifierFlags: .command)
         XCTAssertFalse(jump.waitForExistence(timeout: 2))
     }
 

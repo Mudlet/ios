@@ -106,11 +106,11 @@ final class GameExtrasUITests: UITestCase {
         let field = app.textFields["Search the game's text"]
         XCTAssertTrue(field.waitForExistence(timeout: 10))
         field.typeText("welcome")
-        app.typeKey("g", modifierFlags: .command)
+        app.pressKey("g", modifierFlags: .command)
         XCTAssertTrue(app.staticTexts["Found"].waitForExistence(timeout: 5))
-        app.typeKey("g", modifierFlags: .command)
+        app.pressKey("g", modifierFlags: .command)
         XCTAssertTrue(app.staticTexts["No more above"].waitForExistence(timeout: 5))
-        app.typeKey(XCUIKeyboardKey.escape.rawValue, modifierFlags: [])
+        app.pressKey(.escape)
         XCTAssertTrue(field.waitForNonExistence(timeout: 5), "Escape closes the search")
     }
 

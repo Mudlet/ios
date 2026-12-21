@@ -71,10 +71,10 @@ final class ProfileListUITests: UITestCase {
         let app = launch()
         let first = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Abandoned Realms'")).firstMatch
         XCTAssertTrue(first.waitForExistence(timeout: 10))
-        app.typeKey(XCUIKeyboardKey.tab, modifierFlags: [])
-        app.typeKey(XCUIKeyboardKey.downArrow, modifierFlags: [])
-        app.typeKey(XCUIKeyboardKey.downArrow, modifierFlags: [])
-        app.typeKey(XCUIKeyboardKey.return, modifierFlags: [])
+        app.pressKey(.tab)
+        app.pressKey(.downArrow)
+        app.pressKey(.downArrow)
+        app.pressKey(.return)
         XCTAssertTrue(app.staticTexts["Welcome to Fake MUD!"].waitForExistence(timeout: 10))
         XCTAssertFalse(app.navigationBars["Abandoned Realms"].exists)
     }

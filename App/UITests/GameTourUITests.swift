@@ -68,16 +68,16 @@ final class GameTourUITests: XCTestCase {
     func testTheKeysReturnLeftArrowAndEscape() throws {
         let app = launch(["-resetForUITests", "YES"])
         XCTAssertTrue(app.staticTexts[titles[0]].waitForExistence(timeout: 30))
-        app.typeKey(.return, modifierFlags: [])
+        app.pressKey(.return)
         XCTAssertTrue(app.staticTexts[titles[1]].waitForExistence(timeout: 10))
-        app.typeKey(.leftArrow, modifierFlags: [])
+        app.pressKey(.leftArrow)
         XCTAssertTrue(app.staticTexts[titles[0]].waitForExistence(timeout: 10))
         for title in titles.dropFirst() {
-            app.typeKey(.return, modifierFlags: [])
+            app.pressKey(.return)
             XCTAssertTrue(app.staticTexts[title].waitForExistence(timeout: 10), title)
         }
         // The last step's Escape finishes, where Skip tour is not
-        app.typeKey(.escape, modifierFlags: [])
+        app.pressKey(.escape)
         XCTAssertTrue(app.staticTexts[titles[titles.count - 1]].waitForNonExistence(timeout: 10))
     }
 

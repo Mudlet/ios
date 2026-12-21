@@ -75,7 +75,7 @@ final class SelectLinesUITests: UITestCase {
         openSheet(app)
         app.buttons[Self.fountain].tap()
         XCTAssertTrue(app.buttons["Select all"].isEnabled)
-        app.typeKey("a", modifierFlags: .command)
+        app.pressKey("a", modifierFlags: .command)
         XCTAssertFalse(app.buttons["Select all"].isEnabled)
         // The first line, above the list's top until scrolled to, as the list opens at the newest and makes the rows
         // in view alone
