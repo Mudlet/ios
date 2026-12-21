@@ -22,6 +22,7 @@ on:
       - Engine/tests/fake_telnet.py
       - scripts/start-fake-game.sh
       - scripts/fetch-engine.sh
+      - docs/release-notes.md
       - project.yml
       - .swift-format
       - .github/scripts/report-failure.sh
@@ -36,6 +37,7 @@ on:
       - Engine/tests/fake_telnet.py
       - scripts/start-fake-game.sh
       - scripts/fetch-engine.sh
+      - docs/release-notes.md
       - project.yml
       - .swift-format
       # Every workflow and helper, which the lint's actionlint and ShellCheck read: on pull requests alone. A ready
@@ -134,12 +136,14 @@ jobs:
 
   # Whether the test job runs, on which commit, and with the engines of which branch. The app builds against an engine
   # of its own bridge (scripts/fetch-engine.sh), which a commit that changes Engine/bridge, and those after it, have
-  # only once an Engine run of that bridge has passed, hours after the push: until then a push skips the tests, and
-  # the completion of an Engine run on main (workflow_run) tests main's newest commit, if its push skipped them and an
+  # only once an Engine run of that bridge has passed, hours after the push: until then a push skips the tests, and the
+  # completion of an Engine run on main (workflow_run) tests main's newest commit, if its push skipped them and an
   # engine of its bridge is there, or else the Engine run's own commit, if its push skipped them. A run by hand, or a
   # pull request's, takes its branch's engines, or main's where its branch has none of its bridge. Each skip says why,
-  # as a notice and in the run's summary. A push that no Engine run under way will test fails, as does the completion
-  # of one that leaves such a push untested, and a run by hand or a pull request's with no engine
+  # as a notice and in the run's summary. The schedule skips too, while the app's sources are as the UI tests last ran
+  # and passed on them, and fails while they are as the tests failed on them. A push that no Engine run under way will
+  # test fails, as does the completion of one that leaves such a push untested, and a run by hand or a pull request's
+  # with no engine
   when:
     # Only the repository's own Engine runs of main, not a fork's pull request from a branch it named main. A pull
     # request only once it is ready and based on main: a draft's or a stacked one's would spend the scarce macOS
@@ -236,8 +240,10 @@ jobs:
             done
             return 1
           }
-          # Whether main's UI tests have run on the app as it is at a commit: every shard to its end, passed or failed,
-          # in a scheduled run or one by hand, which ui_run then names. Called as skipped()
+          # Whether main's UI tests have all run on the app's sources as they are at a commit, whichever engine they
+          # took, passed or failed, in a scheduled run or one by hand, which ui_run then names, with ui_result "passed"
+          # or "failed". ui-summary's Summary step tells: a shard that timed out, or failed before its tests, has only
+          # "failure" for a conclusion, as one whose tests failed. Called as skipped()
           ui_tested() {
             local runs run sha differs ran
             runs=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/app.yml/runs?branch=main&status=completed&per_page=100" \
@@ -248,13 +254,17 @@ jobs:
               differs=0
               # What a push must change to run this workflow ("on" above), less what no UI test shows
               git diff --quiet "$sha" "$1" -- App Packages Engine/Swift Engine/bridge Engine/tests/fake_telnet.py \
-                scripts/start-fake-game.sh scripts/fetch-engine.sh project.yml .github/workflows/app.yml || differs=$?
+                scripts/start-fake-game.sh scripts/fetch-engine.sh docs/release-notes.md project.yml \
+                .github/workflows/app.yml || differs=$?
               [ "$differs" -le 1 ] || exit 1
               [ "$differs" = 0 ] || continue
               ran=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$run/jobs?filter=latest&per_page=100" --jq '
-                [.jobs[] | select(.name | startswith("ui (")) | .conclusion]
-                | length > 0 and all(. == "success" or . == "failure")') || exit 1
-              [ "$ran" = true ] && ui_run=$run && return 0
+                .jobs | map(select(.name == "ui-summary"))[0]
+                | if any(.steps[]?; .name == "Summary" and .conclusion == "success") | not then "incomplete"
+                  elif .conclusion == "success" then "passed" else "failed" end') || exit 1
+              [ "$ran" = incomplete ] && continue
+              ui_run=$run ui_result=$ran
+              return 0
             done <<< "$runs"
             return 1
           }
@@ -269,8 +279,9 @@ jobs:
             decide false "$3" "$4"
           }
           fail() {
+            local heading=${2:-"The app's tests cannot run"}
             echo "::error::$1"
-            { echo "### The app's tests cannot run"; echo; echo "$1"; } >> "$GITHUB_STEP_SUMMARY"
+            { echo "### $heading"; echo; echo "$1"; } >> "$GITHUB_STEP_SUMMARY"
             exit 1
           }
           case $EVENT in
@@ -310,7 +321,10 @@ jobs:
               # A pull request's ref is refs/pull/<n>/merge: its engines are on the branch it comes from
               if [ "$EVENT" = pull_request ] && [ -n "$HEAD_REF" ]; then branch=$HEAD_REF; fi
               if [ "$EVENT" = schedule ] && ui_tested "$commit"; then
-                skip notice "The app has not changed since main's UI tests last ran, whose results are $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$ui_run" "$commit" "$branch"
+                last="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$ui_run"
+                # Not a skip, which would turn main's newest run green over failing tests
+                [ "$ui_result" = passed ] || fail "Main's UI tests failed when they last ran, and the app's sources have not changed since: $last" "The UI tests still fail"
+                skip notice "The app's sources have not changed since main's UI tests last ran, and passed: $last" "$commit" "$branch"
               fi
               status=0
               engine "$commit" "$branch" || status=$?
@@ -732,7 +746,8 @@ jobs:
           pattern: app-ui-*-logs
           path: build/ui
 
-      # Fails if a shard has no results, or the shards ran fewer tests than there are
+      # Fails if a shard has no results, or the shards ran fewer tests than there are: "when" reads this step, by its
+      # name, to tell whether the tests all ran
       - name: Summary
         env:
           # The ui job's matrix's

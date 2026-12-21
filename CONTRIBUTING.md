@@ -82,13 +82,13 @@ at the largest text size, in double length and right to left, each audited and p
 Increase Contrast cannot be set from a UI test, so those are checked by hand.
 
 A pull request's CI, and a push's to `main`, run the unit tests and MudletCore's, not the UI tests, which take about two
-hours on one of CI's simulators: a run on `main` every four hours takes them all, if the app has changed since they last
-ran, in four shards on runners side by side, of about 30 minutes each. A failure there is of any pull request merged
-since the scheduled run before it. `App/Scripts/ui-test-shards.py` splits them by each test's time in
-`App/Scripts/ui-test-timings.json`, a new test taking the median; when the shards drift apart, replace that file with
-the `ui-test-timings` artifact of the newest scheduled run that ran them. A pull request that changes what a UI test
-covers runs those tests for its branch by hand, naming them in the `only-testing` input as `xcodebuild -only-testing`
-takes them, and says so in its description:
+hours on one of CI's simulators: a run on `main` every four hours takes them all, in four shards on runners side by
+side, of about 30 minutes each. While the app has not changed since they last ran, it takes none, and fails if they
+failed then. A new failure there is from any of the pull requests merged since they last ran.
+`App/Scripts/ui-test-shards.py` splits them by each test's time in `App/Scripts/ui-test-timings.json`, a new test taking
+the median; when the shards drift apart, replace that file with the `ui-test-timings` artifact of the newest scheduled
+run that ran them. A pull request that changes what a UI test covers runs those tests for its branch by hand, naming
+them in the `only-testing` input as `xcodebuild -only-testing` takes them, and says so in its description:
 
 ```sh
 gh api -X POST repos/Mudlet/ios/actions/workflows/app.yml/dispatches -f ref=<branch> \
@@ -102,11 +102,11 @@ on the check run, with the counts in the job's summary.
 
 ## Sideload
 
-The app's CI on `main` uploads `Mudlet-unsigned.ipa` as the `mudlet-ipa` artifact; pull requests don't build it.
-Download it from the run's page (Actions, App, the latest run on `main`, or "Run workflow" for a fresh one), and
-install it on an iPhone or iPad with a tool that signs it with your own Apple ID, such as [AltStore](https://altstore.io)
-or [Sideloadly](https://sideloadly.io); with a free Apple ID, the app stops opening after 7 days until it is installed
-again. To build it on a Mac, after `xcodegen generate`:
+The app's CI on `main`'s pushes uploads `Mudlet-unsigned.ipa` as the `mudlet-ipa` artifact; pull requests don't build
+it. Download it from the run's page (Actions, App, the latest run of a push to `main`, or "Run workflow" for a fresh
+one), and install it on an iPhone or iPad with a tool that signs it with your own Apple ID, such as
+[AltStore](https://altstore.io) or [Sideloadly](https://sideloadly.io); with a free Apple ID, the app stops opening
+after 7 days until it is installed again. To build it on a Mac, after `xcodegen generate`:
 
 ```sh
 App/Scripts/build-ipa.sh               # build/Mudlet-unsigned.ipa

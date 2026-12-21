@@ -1239,10 +1239,11 @@ its `IFrontend`, and keeps the passwords the engine does not (`PasswordStore`, i
   while none is; the completion of an Engine run on `main` (`workflow_run`) tests `main`'s newest commit if its push
   skipped them and an engine of its bridge is there, or else the Engine run's own commit if its push skipped them; a run
   by hand on a branch takes that branch's engines, or `main`'s, and fails with neither; a scheduled run, `main`'s UI
-  tests, skips them if the app is as they last ran on it, or while such an Engine run is under way. That completion
-  fails too where it leaves a skipped push untested and no Engine run of its bridge is under way. Each skip is a notice,
-  written in the run's summary too, as is one of a commit from before `fetch-engine.sh`. The test job then fetches the
-  engine, with its commit, and says in a warning when it takes the branch's newest instead of its commit's own.
+  tests, skips them if the app's sources are as they last ran and passed on, or while such an Engine run is under way,
+  and fails if they failed on them. That completion fails too where it leaves a skipped push untested and no Engine run
+  of its bridge is under way. Each skip is a notice, written in the run's summary too, as is one of a commit from before
+  `fetch-engine.sh`. The test job then fetches the engine, with its commit, and says in a warning when it takes the
+  branch's newest instead of its commit's own.
 - `RootView` is one `NavigationSplitView` driven by the game in front, so a window resized across the widths keeps
   it: compact (an iPhone, or an iPad window as narrow), the game is pushed over the profile list; regular, the list
   and the game it opened are side by side, the game given the room (`.prominentDetail`), with "Pick a game to play
