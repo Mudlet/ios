@@ -157,8 +157,9 @@ final class FirstUseUITests: UITestCase {
 
         // The password still stored once the app starts again
         relaunchKeepingState(app)
-        // The app opens again on the game it was showing, as Android's does, and connects to it by itself
-        if app.navigationBars[Self.listedGame].waitForExistence(timeout: 10) {
+        // The app opens again on the game it was showing, as Android's does, and connects to it by itself: over
+        // Profiles, once the engine has started, which on a real game took more than 10 s
+        if app.navigationBars[Self.listedGame].waitForExistence(timeout: 60) {
             note("The app opened again on \(Self.listedGame), connected")
             shot(app, "reopened-on-the-game")
             backToList(app)
@@ -342,10 +343,15 @@ final class FirstUseUITests: UITestCase {
             return
         }
         shot(app, "movement-pad")
-        // The pad has just come up as the keyboard went down: its menu may not open on the first tap
+        // The design is a picker in the pad's menu, both named "Movement pad design": with a game's own switches in the
+        // menu too, the picker can show as a submenu of its own, the second of the name
         let classic = app.buttons["Classic"]
-        for _ in 0..<3 where !classic.exists {
-            app.buttons["Movement pad design"].tap()
+        let design = app.buttons.matching(NSPredicate(format: "label == 'Movement pad design'"))
+        design.firstMatch.tap()
+        if !classic.waitForExistence(timeout: 5) && design.count > 1 {
+            note("The movement pad's designs are in a submenu of its menu")
+            shot(app, "design-submenu")
+            design.element(boundBy: design.count - 1).tap()
             _ = classic.waitForExistence(timeout: 5)
         }
         guard classic.exists else {
