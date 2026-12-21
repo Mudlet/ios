@@ -94,6 +94,27 @@ struct WorkbenchItemView: View {
                 settings(item, binding)
             }
         }
+        // One picker over both, so VoiceOver's and the keyboard's focus stay on it as the tab changes
+        .safeAreaInset(edge: .top, spacing: 0) {
+            if lua {
+                Group {
+                    // A menu where the segments would truncate their words (the accessibility sizes, a long
+                    // language's words), as the package manager's views: a menu has the room
+                    if typeSize.isAccessibilitySize {
+                        tabPicker(item).pickerStyle(.menu).labelsHidden()
+                    } else {
+                        ViewThatFits(in: .horizontal) {
+                            tabPicker(item).pickerStyle(.segmented).labelsHidden()
+                            tabPicker(item).pickerStyle(.menu).labelsHidden()
+                        }
+                    }
+                }
+                .frame(maxWidth: .infinity)
+                .padding(.horizontal)
+                .padding(.vertical, 8)
+                .background(Color(.systemGroupedBackground))
+            }
+        }
         .onChange(of: tab) {
             // The keyboard goes with the tab left, as its focus would stay in a field hidden behind the other
             UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
@@ -112,26 +133,13 @@ struct WorkbenchItemView: View {
                     .foregroundStyle(.red)
                 }
             }
-            if !item.isPackageFolder {
-                Section {
-                    // A menu where the segments would truncate their words (the accessibility sizes, a long
-                    // language's words), as the package manager's views: a menu has the room
-                    if typeSize.isAccessibilitySize {
-                        tabPicker(item).pickerStyle(.menu).labelsHidden()
-                    } else {
-                        ViewThatFits(in: .horizontal) {
-                            tabPicker(item).pickerStyle(.segmented).labelsHidden().frame(maxWidth: .infinity)
-                            tabPicker(item).pickerStyle(.menu).labelsHidden()
-                        }
-                        .listRowBackground(Color.clear)
-                    }
-                }
-            }
             content()
         }
         .opacity(shown ? 1 : 0)
         .allowsHitTesting(shown)
         .accessibilityHidden(!shown)
+        // Nor the keyboard's focus, which Tab would otherwise move into a field not shown
+        .disabled(!shown)
     }
 
     // Named by the item, which VoiceOver reads before the tab it is on
