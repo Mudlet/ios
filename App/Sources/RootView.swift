@@ -97,8 +97,12 @@ struct RootView: View {
             GameNotifications.shared.opened = { show($0, fromRight: nil) }
         }
         .onChange(of: engine.openGames.names) { GameNotifications.shared.gamesChanged() }
-        // Shown as the app starts, as Android's MainActivity does before Android asks
-        .task { explainNotifications = await GameNotifications.shared.shouldExplain() }
+        // Shown as the app starts, as Android's MainActivity does before Android asks, after a notice of how the last
+        // run ended
+        .task(id: LaunchNotices.shared.busy) {
+            guard !LaunchNotices.shared.busy else { return }
+            explainNotifications = await GameNotifications.shared.shouldExplain()
+        }
         .alert(Text(.notificationsExplainTitle), isPresented: $explainNotifications) {
             Button {
                 Task { await GameNotifications.shared.askIfNotAsked() }

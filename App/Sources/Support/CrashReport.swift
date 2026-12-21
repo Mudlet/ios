@@ -13,7 +13,7 @@ private struct CrashReport: ViewModifier {
     @Environment(\.launchNotices) private var place
 
     func body(content: Content) -> some View {
-        content.sheet(isPresented: shown) {
+        content.sheet(isPresented: shown, onDismiss: { place?.notices.reportGone() }) {
             NavigationStack {
                 ReportProblemView(engine: engine)
                     .toolbar {

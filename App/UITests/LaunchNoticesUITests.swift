@@ -64,11 +64,15 @@ final class LaunchNoticesUITests: XCTestCase {
         try check(app, named: "crash-offer-double-length-right-to-left")
     }
 
-    /// The app as after a last run recorded as `lastRun` (`AppRuns`' record), at the largest text size by default
+    /// The app as after a last run recorded as `lastRun` (`AppRuns`' record), at the largest text size by default, the
+    /// notifications' explanation held back unless `explains`
     @MainActor
-    private func launch(lastRun: String, _ arguments: [String] = [], largest: Bool = true) -> XCUIApplication {
+    private func launch(
+        lastRun: String, _ arguments: [String] = [], largest: Bool = true, explains: Bool = false
+    ) -> XCUIApplication {
         let app = XCUIApplication()
         app.launchArguments += ["-appRun", lastRun] + arguments + UITestCase.fakeEngine
+        if !explains { app.launchArguments += UITestCase.noNotificationsExplanation }
         if largest {
             app.launchArguments += ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]
         }
@@ -76,10 +80,11 @@ final class LaunchNoticesUITests: XCTestCase {
         return app
     }
 
-    /// Report a problem's bar, once the crash's offer was answered with Report
+    /// Report a problem's bar, once the crash's offer was answered with Report. The notifications' explanation is due
+    /// too, as for a player who has not answered it: the two asked for at once, SwiftUI showed neither
     @MainActor
     private func reportFromTheCrashOffer() -> XCUIElement {
-        let app = launch(lastRun: "front", largest: false)
+        let app = launch(lastRun: "front", largest: false, explains: true)
         let alert = app.alerts["Mudlet crashed"]
         XCTAssertTrue(alert.waitForExistence(timeout: 30))
         alert.buttons["Report"].tap()
@@ -100,8 +105,16 @@ final class LaunchNoticesUITests: XCTestCase {
                 app.alerts.firstMatch.frame.contains(CGPoint(x: element.frame.midX, y: element.frame.midY))
             }
             // An alert's text is UIKit's, which caps its size: text that grows but not without limit is "partially"
-            // unsupported, and the screenshots at the largest size show it
-            let ignored = inAlert != true || issue.compactDescription.contains("partially")
+            // unsupported, and the screenshots at the largest size show it. UIKit's too is its colour, grey on glass
+            // that lets what is behind through; each one's crop is attached for a person to check
+            let systemsGrey = inAlert == true && issue.auditType == .contrast && issue.element?.elementType == .staticText
+            if systemsGrey, let element = issue.element {
+                let crop = XCTAttachment(screenshot: element.screenshot())
+                crop.name = "waived Contrast: \(element.label.prefix(40))"
+                crop.lifetime = .keepAlways
+                self.add(crop)
+            }
+            let ignored = inAlert != true || systemsGrey || issue.compactDescription.contains("partially")
             print(
                 "audit: \(ignored ? "ignored" : "FOUND") \(issue.compactDescription) on",
                 issue.element.map { "\($0.elementType.rawValue) '\($0.label)' \($0.frame)" } ?? "no element")

@@ -72,6 +72,26 @@ import Testing
         #expect(notices.reportIn == nil)
     }
 
+    @Test func theStartsOtherQuestionsWaitForTheNoticeAndItsReport() {
+        #expect(!LaunchNotices(defaults: defaults).busy)
+        LaunchNotices(defaults: defaults).moved(to: .active)
+        let notices = LaunchNotices(defaults: defaults)
+        #expect(notices.busy)
+        let window = UUID()
+        notices.report(in: window)
+        #expect(notices.busy)
+        // Its Close, while the sheet is still on its way out
+        notices.reportClosed()
+        #expect(notices.busy)
+        notices.reportGone()
+        #expect(!notices.busy)
+
+        LaunchNotices(defaults: defaults).moved(to: .active)
+        let declined = LaunchNotices(defaults: defaults)
+        declined.answer(.crashed)
+        #expect(!declined.busy)
+    }
+
     @Test func aReportGoesWithItsWindow() {
         LaunchNotices(defaults: defaults).moved(to: .active)
         let notices = LaunchNotices(defaults: defaults)
@@ -82,6 +102,7 @@ import Testing
         #expect(notices.reportIn == window)
         notices.release(from: window)
         #expect(notices.reportIn == nil)
+        #expect(!notices.busy)
     }
 
     @Test func oneWindowShowsTheNoticeUntilItGoes() {
