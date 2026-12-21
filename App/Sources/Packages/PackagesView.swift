@@ -516,7 +516,10 @@ private struct PackagesTitle: ViewModifier {
                         Text(.packagesBarTitle)
                             .font(.headline)
                             .accessibilityAddTraits(.isHeader)
-                            // Before the game's name when the bar's height runs short
+                            // Its whole height, as shrunk to its width, before the game's name has any: a stack
+                            // otherwise shares the bar's short height out, and the title's line is drawn in less than
+                            // its height, which the audit takes for cut
+                            .fixedSize(horizontal: false, vertical: true)
                             .layoutPriority(1)
                         Text(verbatim: game)
                             .font(.caption)
