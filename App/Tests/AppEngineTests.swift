@@ -391,6 +391,24 @@ struct AppEngineTests {
         #expect(engine.shown == nil)
     }
 
+    // Neither a connect the engine refuses nor a turn to a game no longer open is a choice of a game: one loading is
+    // still shown once loaded
+    @Test func aLoadingGameIsShownAfterChoicesThatCameToNothing() async throws {
+        let (engine, control) = try makeEngineAndControl()
+        for name in ["Loading", "Refused"] {
+            try engine.save(Profile(name: name, host: "fake.example"), password: nil)
+        }
+        control.loadTime = .milliseconds(500)
+        try engine.connect("Loading")
+        control.openRefusal = EngineRefusal("refused")
+        try engine.connect("Refused")
+        control.openRefusal = nil
+        #expect(engine.lateRefusal?.text == "refused")
+        #expect(!engine.setFront("Gone"))
+        try await Task.sleep(for: .seconds(2))
+        #expect(engine.shown?.name == "Loading")
+    }
+
     // The player's last choice is shown: a loading game chosen again after another is shown once loaded
     @Test func aLoadingGameChosenAgainIsShownOnceLoaded() async throws {
         let (engine, control) = try makeEngineAndControl()

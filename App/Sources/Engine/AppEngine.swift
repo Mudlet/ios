@@ -400,6 +400,10 @@ final class AppEngine: IEngineHost {
         if openings[key]?.answerAwaited == asked {
             if let refusal {
                 let opening = openings.removeValue(forKey: key)
+                // A refused connect is no choice of a game: one loading before it is still shown, unless chosen since
+                if opening?.frontsChosen == frontsChosen {
+                    frontsChosen -= 1
+                }
                 lateRefusal = LateRefusal(
                     text: String(describing: refusal), window: opening?.window, serial: (lateRefusal?.serial ?? 0) + 1)
             } else {
@@ -453,13 +457,15 @@ final class AppEngine: IEngineHost {
     /// loads for a connect, which shows it once loaded: its screen would wait for the load.
     @discardableResult
     func setFront(_ name: String) -> Bool {
-        frontsChosen += 1
         guard !awaitsLoad(name) else {
             // The player's last choice, as its connect was: shown once loaded
+            frontsChosen += 1
             openings[name.lowercased()]?.frontsChosen = frontsChosen
             return false
         }
-        return bringForward(name)
+        guard bringForward(name) else { return false }
+        frontsChosen += 1
+        return true
     }
 
     /// As setFront, for the app's own reasons rather than the player's
