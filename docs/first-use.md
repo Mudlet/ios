@@ -82,8 +82,9 @@ with passwords and addresses taken out: Copy, and paste it under the step's numb
 1. Type `quit`. Mudlet says the connection was lost: tap Reconnect, and log in with your name and password again.
    (A game whose profile has Reconnect automatically on reconnects by itself instead.)
 2. Go back to Profiles (the < at the top left), swipe left on Aardwolf, Edit. Under Log in automatically, type your
-   character's name and password, and Save.
-3. Tap Aardwolf: it connects and logs you in by itself.
+   character's name and password, and Save. iOS may offer to keep the password in its Passwords app: Not Now or
+   Save, either is fine.
+3. Tap Aardwolf, then Game > Disconnect and Game > Reconnect: it logs you in by itself.
 4. Close Mudlet from the app switcher, open it again, tap Aardwolf: still logged in by itself, the password kept.
 
 **5. A second game**
