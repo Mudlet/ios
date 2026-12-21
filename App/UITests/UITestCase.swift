@@ -72,6 +72,15 @@ class UITestCase: XCTestCase {
         app.scrollUncovered(element, swipes: 20)
     }
 
+    /// Scrolls to an element that may be above or below, as an audit, which draws the text at other sizes, leaves a
+    /// list elsewhere: down to the list's foot, then back up, which meets the element before the list's top, where a
+    /// swipe would drag a sheet away
+    @MainActor
+    func scrollEitherWay(to element: XCUIElement, in app: XCUIApplication) {
+        app.scrollUncovered(element, swipes: 8)
+        for _ in 0..<30 where app.uncovered(element) == nil { app.swipeDown(velocity: .slow) }
+    }
+
     @MainActor
     func screenshot(_ app: XCUIApplication, named name: String) {
         let screenshot = XCTAttachment(screenshot: app.screenshot())
@@ -100,9 +109,11 @@ class UITestCase: XCTestCase {
     /// - with `listRowsTextClipped`, "Text clipped" on a row's text the audit was seen to misread, its frame inside its
     ///   list's cell and the window, or on a bar title it was, inside its bar and clear of its buttons, each one's crop
     ///   attached to the result for a person to check (`keepsCrop`).
+    /// - with `notice`, the frame of a notice the app shows over a list, the contrast of text partly under it, which
+    ///   the audit measures against the notice.
     /// Each finding is logged with its element, as the audit's own message does not name it.
     @MainActor
-    func audit(_ app: XCUIApplication, waiving listRowsTextClipped: Bool = false) throws {
+    func audit(_ app: XCUIApplication, waiving listRowsTextClipped: Bool = false, under notice: CGRect = .null) throws {
         let bars = app.navigationBars.allElementsBoundByIndex.map(\.frame)
         let keyboard = app.keyboards.firstMatch
         let covers = bars + (keyboard.exists ? [keyboard.frame] : [])
@@ -162,6 +173,7 @@ class UITestCase: XCTestCase {
                         !element.isEnabled || [.button, .link].contains(element.elementType) || underACover(element)
                         || (underTheSearch(element) && self.keepsCrop(of: element, waived: "Contrast"))
                         || partlyScrolledOut(element)
+                        || (notice.intersects(element.frame) && !notice.contains(element.frame))
                         || Self.ownColours.contains(element.identifier)
                 case .dynamicType:
                     ignored =

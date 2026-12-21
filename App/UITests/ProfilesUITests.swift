@@ -148,6 +148,7 @@ final class ProfilesUITests: UITestCase {
 
             let row = profileRow(app, "Test Game")
             XCTAssertTrue(row.waitForExistence(timeout: 10))
+            scrollTo(row, in: app)
             row.swipeLeft()
             app.buttons["Edit"].tap()
             let whileOpen = app.staticTexts["A game's proxy can be set while the game is open."]
@@ -159,12 +160,14 @@ final class ProfilesUITests: UITestCase {
             scrollTo(openOffline, in: app)
             screenshot(app, named: "profile-editor-closed-game" + name)
             try audit(app)
+            scrollEitherWay(to: openOffline, in: app)
             openOffline.tap()
 
             XCTAssertTrue(app.navigationBars["Test Game"].waitForExistence(timeout: 10))
             XCTAssertFalse(app.staticTexts["Welcome to Fake MUD!"].waitForExistence(timeout: 2))
             app.navigationBars.buttons.element(boundBy: 0).tap()
             XCTAssertTrue(row.waitForExistence(timeout: 10))
+            scrollTo(row, in: app)
             row.swipeLeft()
             app.buttons["Edit"].tap()
             let use = app.switches["Connect through a proxy"]
@@ -179,7 +182,7 @@ final class ProfilesUITests: UITestCase {
             XCTAssertTrue(hostNeeded.waitForExistence(timeout: 5))
             XCTAssertFalse(app.buttons["Save"].isEnabled)
             let host = app.textFields["Proxy address"]
-            for _ in 0..<10 where app.uncovered(host) == nil { app.swipeDown(velocity: .slow) }
+            scrollEitherWay(to: host, in: app)
             host.tap()
             host.typeText("proxy.example")
             let port = app.textFields["Proxy port"]
@@ -192,6 +195,7 @@ final class ProfilesUITests: UITestCase {
             app.buttons["Save"].tap()
 
             XCTAssertTrue(row.waitForExistence(timeout: 10))
+            scrollTo(row, in: app)
             row.swipeLeft()
             app.buttons["Edit"].tap()
             let savedHost = app.textFields["Proxy address"]

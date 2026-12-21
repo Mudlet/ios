@@ -91,12 +91,16 @@ final class ProfileListUITests: UITestCase {
             XCTAssertTrue(game.waitForExistence(timeout: 10))
             game.swipeLeft()
             app.buttons["Hide"].tap()
-            XCTAssertTrue(app.staticTexts["Abandoned Realms hidden"].waitForExistence(timeout: 5))
+            let hidden = app.staticTexts["Abandoned Realms hidden"]
+            XCTAssertTrue(hidden.waitForExistence(timeout: 5))
             screenshot(app, named: "profile-list-hidden-undo" + name)
-            try audit(app)
-            app.buttons["Undo"].tap()
-            XCTAssertTrue(game.waitForExistence(timeout: 5))
-            XCTAssertFalse(app.staticTexts["Abandoned Realms hidden"].exists)
+            let undo = app.buttons["Undo"]
+            // Its text and button, with its padding round them
+            try audit(app, under: hidden.frame.union(undo.frame).insetBy(dx: -16, dy: -12))
+            undo.tap()
+            XCTAssertTrue(hidden.waitForNonExistence(timeout: 5))
+            scrollEitherWay(to: game, in: app)
+            XCTAssertTrue(game.exists)
         }
     }
 

@@ -37,14 +37,19 @@ final class ProfileTransferUITests: UITestCase {
             XCTAssertTrue(element(app.buttons, "Import a profile").waitForExistence(timeout: 10))
             editNewGame(app)
 
+            let settingsOnly = element(app.buttons, "Copy settings only")
+            scrollTo(settingsOnly, in: app)
+            XCTAssertTrue(settingsOnly.isEnabled)
             let export = element(app.buttons, "Export to a file")
             scrollTo(export, in: app)
             XCTAssertTrue(export.isEnabled)
-            XCTAssertTrue(element(app.buttons, "Copy settings only").isEnabled)
             screenshot(app, named: "profile-editor-transfer" + suffix)
             try audit(app)
 
-            element(app.buttons, "Copy").tap()
+            // Not Copy settings only, which begins as it does
+            let copy = app.buttons.matching(NSPredicate(format: "label IN {'Copy', 'Copy Copy'}")).firstMatch
+            scrollEitherWay(to: copy, in: app)
+            copy.tap()
             let copyName = app.textFields.firstMatch
             XCTAssertTrue(copyName.waitForExistence(timeout: 10))
             if suffix.isEmpty {
@@ -53,8 +58,7 @@ final class ProfileTransferUITests: UITestCase {
             screenshot(app, named: "profile-copy-name" + suffix)
             try audit(app)
             element(app.buttons, "Cancel").tap()
-            // The audit drew the editor under the sheet at larger text sizes too, which leaves it scrolled elsewhere
-            scrollTo(export, in: app)
+            scrollEitherWay(to: export, in: app)
             XCTAssertTrue(export.waitForExistence(timeout: 10))
             app.terminate()
         }
