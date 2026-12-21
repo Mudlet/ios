@@ -46,6 +46,8 @@ struct WorkbenchItemView: View {
             ToolbarItem(placement: .confirmationAction) {
                 Button {
                     library.apply(key)
+                    // On each Apply, as the same Lua checked again finds the same problem, which changes nothing
+                    if library.luaProblem(key) != nil { tab = .code }
                 } label: {
                     Text(.scriptsApply)
                 }
@@ -69,9 +71,6 @@ struct WorkbenchItemView: View {
             if let item {
                 ScriptMoveSheet(library: library, item: item, targets: library.moveTargets(key))
             }
-        }
-        .onChange(of: library.luaProblem(key)) { _, problem in
-            if problem != nil { tab = .code }
         }
         .onAppear {
             if library.saved[key] == nil || library.drafts[key] == nil { library.open(key) }
