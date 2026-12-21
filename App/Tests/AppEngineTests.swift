@@ -357,6 +357,7 @@ struct AppEngineTests {
         control.loadTime = .milliseconds(500)
         try engine.connect("Loading")
         #expect(engine.openGames.front == "Front", "the front's screen is still the one shown")
+        #expect(control.front == "Front", "the engine's open made the loading game its front")
         #expect(engine.setFront("Other"))
         try await Task.sleep(for: .seconds(2))
         #expect(engine.openGames.game("Loading")?.state == .loaded)

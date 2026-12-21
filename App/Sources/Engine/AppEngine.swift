@@ -388,15 +388,30 @@ final class AppEngine: IEngineHost {
                 let opening = openings.removeValue(forKey: key)
                 lateRefusal = LateRefusal(
                     text: String(describing: refusal), window: opening?.window, serial: (lateRefusal?.serial ?? 0) + 1)
-            } else if states[key] == .loaded {
-                showOpened(name)
             } else {
-                // Its load waits for another profile's, and ends with its profileState loaded
-                openings[key]?.answered = true
+                switch states[key] {
+                case .loaded:
+                    showOpened(name)
+                case .starting, .restoring:
+                    // Its load waits for another profile's, and ends with its profileState loaded
+                    openings[key]?.answered = true
+                case .closing, nil:
+                    // No run of its own, or one closing: nothing to show
+                    openings[key] = nil
+                }
             }
         }
         // Its open moved it to the top of the list
-        if opensUnanswered == 0 {
+        refreshUnlessLoading()
+    }
+
+    /// Whether the engine loads a profile a connect opened: a call into it would wait for the load
+    private var loading: Bool {
+        opensUnanswered > 0 || openings.values.contains(where: \.answered)
+    }
+
+    private func refreshUnlessLoading() {
+        if !loading {
             refresh()
         }
     }
@@ -451,9 +466,7 @@ final class AppEngine: IEngineHost {
         control.setFront(front)
         openGames.setFront(front)
         // Once a connect's load is over, which the read would wait for
-        if opensUnanswered == 0 {
-            refresh()
-        }
+        refreshUnlessLoading()
         return game(name)
     }
 
@@ -574,9 +587,11 @@ final class AppEngine: IEngineHost {
         games.append(game)
         let front = openGames.front
         openGames.opened(name, state: state)
-        // Not the front until loaded, as its screen is not shown until then: the front's is
+        // Not the front until loaded, as its screen is not shown until then: the front's is, in the engine too, whose
+        // open made this one its front
         if awaitsLoad(name), let front {
             openGames.setFront(front)
+            control.setFront(front)
         }
         states[key] = state
         // A new run: any close of the profile has ended
@@ -639,6 +654,7 @@ final class AppEngine: IEngineHost {
         states[key] = state
         if state == .loaded, openings[key]?.answered == true {
             showOpened(name)
+            refreshUnlessLoading()
         }
         // Another state before the engine's closing is of a profile the app closes as it loads, which the engine closes
         // once loaded; after it, of a close the engine was refused (a script running): the profile runs on
@@ -693,16 +709,15 @@ final class AppEngine: IEngineHost {
                     text: String(describing: error), window: opening.window, serial: (lateRefusal?.serial ?? 0) + 1)
             }
         } else {
-            // The run a connect opened closed before it was told of
+            // The run a connect opened closed before it was told of, or during its load
             openings[key] = nil
+            refreshUnlessLoading()
         }
     }
 
     func profilesChanged() {
         // Not while the engine loads a profile the app opened, which the read would wait for: once it is done
-        if opensUnanswered == 0 {
-            refresh()
-        }
+        refreshUnlessLoading()
         // A started engine that waited tells this once it runs (LiveEngineControl), having told nothing before
         if started, !running {
             running = true
