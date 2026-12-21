@@ -50,10 +50,16 @@ public final class FakeEngine: IEngine {
     /// The profile's packages
     public let packageStore = FakePackages()
     /// The profile's map, which answers the map's calls; without one they throw, but mapAreas and mapEnvs, which are
-    /// empty
+    /// empty, and setAppMapSize, whose size the next map is drawn at
     public var map: FakeMapSession? {
-        didSet { map?.frontend = { [weak self] in self?.frontend } }
+        didSet {
+            map?.frontend = { [weak self] in self?.frontend }
+            if let appMapSize { try? map?.setAppMapSize(appMapSize.size, scale: appMapSize.scale) }
+        }
     }
+    /// Whether setAppMapSize throws, as the engine's does for a map too large
+    public var refusesAppMapSize = false
+    private var appMapSize: (size: Size, scale: Double)?
     /// The clock the lines are stamped with, in milliseconds since the epoch
     public var now: () -> Int64 = { Int64(Date().timeIntervalSince1970 * 1000) }
 
@@ -354,8 +360,12 @@ public final class FakeEngine: IEngine {
         calls.append("setMapScale(\(scale), \(density))")
         try map.setMapScale(scale, density: density)
     }
-    // Taken with no map too, as the engine keeps the size for when there is one
-    public func setAppMapSize(_ size: Size, scale: Double) throws(EngineRefusal) { try map?.setAppMapSize(size, scale: scale) }
+    public func setAppMapSize(_ size: Size, scale: Double) throws(EngineRefusal) {
+        if refusesAppMapSize { throw refuse() }
+        try map?.setAppMapSize(size, scale: scale)
+        // Taken with no map too, as the engine keeps it for when there is one
+        appMapSize = (size, scale)
+    }
     public func appMapPointer(_ event: PointerEvent) throws(EngineRefusal) { guard let map else { throw refuse() }; try map.pointer(.app, event: event) }
     public func findRooms(_ text: String) throws(EngineRefusal) -> RoomList { guard let map else { throw refuse() }; return map.findRooms(text) }
     public func showRoom(_ target: MapTarget, room: Int) throws(EngineRefusal) { guard let map else { throw refuse() }; try map.showRoom(target, room: room) }
