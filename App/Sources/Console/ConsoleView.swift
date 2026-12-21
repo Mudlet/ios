@@ -137,8 +137,7 @@ struct ConsoleView: View {
             .onScrollPhaseChange { old, new, context in
                 // A touch's, VoiceOver's or a keyboard's scroll, which animate, as the app's own scrolls do not
                 let moving: [ScrollPhase] = [.interacting, .decelerating, .animating]
-                // A touch from a view still settling from the app's own scroll comes from a moving phase, not idle
-                if new == .interacting || (moving.contains(new) && !moving.contains(old)) {
+                if moving.contains(new) && !moving.contains(old) {
                     playerScrolling = true
                     following = false
                 } else if new == .idle && playerScrolling {
