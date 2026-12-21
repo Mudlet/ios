@@ -17,6 +17,9 @@ struct RootView: View {
     @State private var showingGames = false
     @State private var closeRefusal: String?
     @State private var explainNotifications = false
+    /// Whether the notifications are still to be explained, which the tour waits for; nil until iOS has said
+    @State private var explanationDue: Bool?
+    @Environment(\.launchNotices) private var launchNotices
     /// The game shown that the player is closing, until the engine moves its front off it: the game it moves to is a
     /// switch. The live engine closes after `close` returns, so `follow` sees the move, not `close`.
     @State private var closingShown: String?
@@ -53,7 +56,7 @@ struct RootView: View {
             }
             // Over the stack, so that it dims and holds the navigation bar too, and waits for a game's screen. Held, as
             // Android's, while the notifications' explanation asks first
-            .gameTour(held: explainNotifications)
+            .gameTour(held: explanationDue != false)
             // Here rather than on the game screen, which a close of the game in front replaces with the next, and the
             // switcher with it; the top's middle is where the title is
             .gameSwitcher(
@@ -97,8 +100,17 @@ struct RootView: View {
             GameNotifications.shared.opened = { show($0, fromRight: nil) }
         }
         .onChange(of: engine.openGames.names) { GameNotifications.shared.gamesChanged() }
-        // Shown as the app starts, as Android's MainActivity does before Android asks
-        .task { explainNotifications = await GameNotifications.shared.shouldExplain() }
+        // Shown as the app starts, as Android's MainActivity does before Android asks, once this window's notice of how
+        // the last run ended is out of the way: asked again then, as another window may have had the answer meanwhile
+        .task(id: noticeUp) {
+            let due = await GameNotifications.shared.shouldExplain()
+            guard !Task.isCancelled else { return }
+            explanationDue = due
+            explainNotifications = due && !noticeUp
+        }
+        .onChange(of: explainNotifications) { _, shown in
+            if !shown { explanationDue = false }
+        }
         .alert(Text(.notificationsExplainTitle), isPresented: $explainNotifications) {
             Button {
                 Task { await GameNotifications.shared.askIfNotAsked() }
@@ -117,6 +129,10 @@ struct RootView: View {
             _ = show(name, fromRight: nil)
         }
         .scriptFileRequests(engine.fileRequests)
+    }
+
+    private var noticeUp: Bool {
+        launchNotices.map { $0.notices.busy(in: $0.window) } ?? false
     }
 
     private func show(_ name: String, fromRight: Bool?) -> Bool {
