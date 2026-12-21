@@ -12,6 +12,7 @@ struct WorkbenchItemView: View {
     @State private var askDiscard = false
     @State private var moving = false
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     private var item: ScriptItem? { library.item(key) }
     private var hasDraft: Bool { library.drafts[key] != nil }
@@ -93,14 +94,17 @@ struct WorkbenchItemView: View {
             // A package's own folder keeps no Lua: its settings alone
             if !item.isPackageFolder {
                 Section {
-                    Picker(selection: $tab) {
-                        Text(.workbenchCode).tag(WorkbenchTab.code)
-                        Text(.workbenchSettings).tag(WorkbenchTab.settings)
-                    } label: {
-                        Text(verbatim: item.name)
+                    // A menu where the segments would truncate their words (the accessibility sizes, a long
+                    // language's words), as the package manager's views: a menu has the room
+                    if typeSize.isAccessibilitySize {
+                        tabPicker(item).pickerStyle(.menu).labelsHidden()
+                    } else {
+                        ViewThatFits(in: .horizontal) {
+                            tabPicker(item).pickerStyle(.segmented).labelsHidden().frame(maxWidth: .infinity)
+                            tabPicker(item).pickerStyle(.menu).labelsHidden()
+                        }
+                        .listRowBackground(Color.clear)
                     }
-                    .pickerStyle(.segmented)
-                    .labelsHidden()
                 }
             }
             if tab == .code && !item.isPackageFolder {
@@ -108,6 +112,16 @@ struct WorkbenchItemView: View {
             } else {
                 settings(item, binding)
             }
+        }
+    }
+
+    // Named by the item, which VoiceOver reads before the tab it is on
+    private func tabPicker(_ item: ScriptItem) -> some View {
+        Picker(selection: $tab) {
+            Text(.workbenchCode).tag(WorkbenchTab.code)
+            Text(.workbenchSettings).tag(WorkbenchTab.settings)
+        } label: {
+            Text(verbatim: item.name)
         }
     }
 

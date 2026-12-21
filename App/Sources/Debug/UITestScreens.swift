@@ -148,6 +148,22 @@
                 }
                 return scripts(context)
             },
+            "scriptsWorkbenchItem": { context in
+                // Once, as a setting set again would draw the screen again, and this with it
+                if !workbenchChosen {
+                    workbenchChosen = true
+                    context.engine.settings.set(AppSetting.scriptEditorDesign, .workbench)
+                }
+                seedScripts(context.game.engine)
+                let engine = context.game.engine
+                let hit = (engine as? FakeEngine)?.scripts.items[.trigger]?.first { $0.name == "You hit" }
+                return AnyView(
+                    ScriptLibraryView(
+                        library: ScriptLibrary(engine: engine), variables: LuaVariables(engine: engine),
+                        errors: ErrorConsole(engine: engine), start: hit.map { [.item($0.key)] } ?? []
+                    )
+                    .environment(context.engine))
+            },
             "luaField": { _ in AnyView(NavigationStack { LuaFieldScreen() }) },
             "variables": { context in
                 seedVariables(context.game.engine)

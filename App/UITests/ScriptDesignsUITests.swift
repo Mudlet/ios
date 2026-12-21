@@ -70,4 +70,9 @@ final class ScriptDesignsUITests: UITestCase {
         app.buttons["Code"].tap()
         XCTAssertTrue(app.buttons["Apply"].isEnabled, "one draft for both tabs")
     }
+
+    @MainActor
+    func testWorkbenchsItemPage() throws {
+        try checkScreen(uiTestScreen: "scriptsWorkbenchItem", ready: "Lua")
+    }
 }
