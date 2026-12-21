@@ -39,16 +39,21 @@ struct MudletApp: App {
     #if DEBUG
         /// The UI tests start each test from a new install's state, which XCUIApplication cannot give: for the engine,
         /// a folder of its own emptied, as its own files hold the profiles and the session it would restore from the
-        /// test before. Returns that folder, or "" for the app's own outside the UI tests.
+        /// test before. A test's relaunch (`-keepUITestEngine YES`, `UITestCase.relaunchKeepingState`) takes that
+        /// folder as it is, as the app's own would hold none of what the test made. Returns that folder, or "" for the
+        /// app's own outside the UI tests.
         private static func resetForUITests() -> String {
+            let folder = FileManager.default.temporaryDirectory.appending(
+                path: "UITestEngine", directoryHint: .isDirectory)
+            if UserDefaults.standard.bool(forKey: "keepUITestEngine") {
+                return folder.path(percentEncoded: false)
+            }
             guard UserDefaults.standard.bool(forKey: "resetForUITests"), let domain = Bundle.main.bundleIdentifier
             else { return "" }
             UserDefaults.standard.removePersistentDomain(forName: domain)
             if !PasswordStore(items: KeychainSecrets()).forgetAll() {
                 log.error("The UI tests' reset could not forget the Keychain's passwords")
             }
-            let folder = FileManager.default.temporaryDirectory.appending(
-                path: "UITestEngine", directoryHint: .isDirectory)
             for removed in [CommandSuggestions.folder, folder] {
                 do {
                     try FileManager.default.removeItem(at: removed)

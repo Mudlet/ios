@@ -1218,7 +1218,8 @@ its `IFrontend`, and keeps the passwords the engine does not (`PasswordStore`, i
 
 - `AppEngine.make()` makes the engine: a `LiveEngineControl` (`Engine/Swift`, "The bridge"), then the `AppEngine` its
   host. `MudletApp` makes it once, in its `init()` after the UI tests' reset (which gives the engine an emptied folder
-  of its own, so no profile or session of an earlier test is there to restore), and hands it to every window's
+  of its own, so no profile or session of an earlier test is there to restore, and which a test's relaunch,
+  `-keepUITestEngine YES`, takes as it is), and hands it to every window's
   `RootView`, and its control to `BackgroundSession`: a view's state may be made again, and Qt allows one engine in a
   process. `RootView`'s `.task` starts it (`AppEngine.start()`, `start(host:)`), once the first frame is up, as the
   start waits for Qt on its thread: the profile list says it has none only once the engine runs, and fills in from it.
