@@ -133,6 +133,7 @@ final class FirstUseUITests: UITestCase {
         password.typeText(Self.password)
         shot(app, "editor-log-in")
         app.buttons["Save"].tap()
+        declineSavingThePassword(app)
 
         // 2, second half. A game added by its address
         addByAddress(app)
@@ -342,6 +343,21 @@ final class FirstUseUITests: UITestCase {
             note("Scrolled back, new lines showed no jump to them")
         }
         shot(app, "back-at-the-newest")
+    }
+
+    /// iOS offers to keep a password typed into a password field in its own Passwords, in a sheet over the app
+    @MainActor
+    private func declineSavingThePassword(_ app: XCUIApplication) {
+        let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
+        for _ in 0..<5 {
+            for owner in [app, springboard] where owner.buttons["Not Now"].exists {
+                note("iOS offered to save the game's password in Passwords")
+                shot(owner, "ios-offers-to-save-the-password")
+                owner.buttons["Not Now"].tap()
+                return
+            }
+            sleep(1)
+        }
     }
 
     @MainActor
