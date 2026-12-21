@@ -27,12 +27,18 @@ extension View {
 private struct ScreenReaderOfferAlert: ViewModifier {
     let engine: AppEngine
     @Environment(\.accessibilityVoiceOverEnabled) private var voiceOver
+    @Environment(\.launchNotices) private var launchNotices
+
+    // Asked at once with the notice of how the last run ended, SwiftUI would show one of the two
+    private var noticeUp: Bool {
+        launchNotices.map { $0.notices.busy(in: $0.window) } ?? false
+    }
 
     func body(content: Content) -> some View {
         content.alert(
             Text(.screenReaderOfferTitle),
             isPresented: Binding(
-                get: { ScreenReaderOffer.shows(voiceOver: voiceOver, settings: engine.settings) },
+                get: { !noticeUp && ScreenReaderOffer.shows(voiceOver: voiceOver, settings: engine.settings) },
                 // Put away unanswered, it is not asked again, as on Android
                 set: { if !$0 { engine.settings.set(AppSetting.screenReaderOffered, true) } })
         ) {
