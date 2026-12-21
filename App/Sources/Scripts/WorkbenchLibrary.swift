@@ -148,6 +148,8 @@ private struct WorkbenchRow: View {
                     }
                 } label: {
                     Image(systemName: "ellipsis.circle")
+                        .frame(minWidth: 44, minHeight: 44)
+                        .contentShape(.rect)
                         .accessibilityLabel(
                             Text(.workbenchMenu(item.name.isEmpty ? String(localized: .scriptsUnnamed) : item.name)))
                 }

@@ -518,19 +518,21 @@ struct ScriptRowStatus: View {
         if library.drafts[key] != nil {
             Text(.scriptsRowDraft).font(.footnote).foregroundStyle(.orange)
         }
+        // The plain lines in the primary colour: the secondary grey, at the footnote's size, falls short of the contrast
+        // the accessibility audit asks
         switch item.rowStatus(children: children) {
         case .notRunning(let error):
             Text(.scriptsRowError(error)).font(.footnote).foregroundStyle(.red)
         case .holds(let count):
-            Text(.scriptsRowHolds(count)).font(.footnote).foregroundStyle(.secondary)
+            Text(.scriptsRowHolds(count)).font(.footnote)
         case .off:
             if saysOff {
-                Text(.scriptsRowOff).font(.footnote).foregroundStyle(.secondary)
+                Text(.scriptsRowOff).font(.footnote)
             }
         case .idle:
-            Text(.scriptsRowIdle).font(.footnote).foregroundStyle(.secondary)
+            Text(.scriptsRowIdle).font(.footnote)
         case .fromPackage(let name):
-            Text(.scriptsRowPackage(name)).font(.footnote).foregroundStyle(.secondary)
+            Text(.scriptsRowPackage(name)).font(.footnote)
         case nil:
             EmptyView()
         }
