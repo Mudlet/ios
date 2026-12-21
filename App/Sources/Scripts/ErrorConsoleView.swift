@@ -123,21 +123,30 @@ struct ErrorConsoleView: View {
 struct ErrorConsoleRowLabel: View {
     let errors: ErrorConsole
 
+    @Environment(\.dynamicTypeSize) private var typeSize
+
     var body: some View {
-        LabeledContent {
+        // A bare label, as the Variables row, with the badge beside it only when there is one: inside a
+        // LabeledContent, the audit takes the label for cut at the larger sizes. At the accessibility sizes
+        // the badge goes under the title, as LabeledContent puts it, so neither squeezes the other
+        let layout =
+            typeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading)) : AnyLayout(HStackLayout())
+        layout {
+            Label {
+                Text(.errorsTitle)
+            } icon: {
+                Image(systemName: "exclamationmark.bubble")
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
             if errors.unseen > 0 {
                 Text(verbatim: min(errors.unseen, 99).formatted())
                     .font(.footnote.bold())
                     .foregroundStyle(.white)
                     .padding(.horizontal, 6)
                     .background(.red, in: .capsule)
+                    .fixedSize()
                     .accessibilityHidden(true)
-            }
-        } label: {
-            Label {
-                Text(.errorsTitle)
-            } icon: {
-                Image(systemName: "exclamationmark.bubble")
             }
         }
     }
