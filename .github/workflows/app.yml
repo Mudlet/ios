@@ -4,12 +4,13 @@ name: App
 # Linux, then on macOS the build (the build job, minutes with main's build restored) and, with what it built, the
 # unit tests and MudletCore's tests on the same iPhone simulator (core.yml runs them on Linux), with an engine the
 # Engine workflow built from this commit's bridge (scripts/fetch-engine.sh) and the fake game ci-test.sh starts beside
-# the simulator. A pull request stops there. Main's runs, and a run by hand that names no tests, go on to the UI tests
-# (the ui job), on the iPhone and, while IPAD_TESTS is "true", on an iPad: two hours on one of CI's simulators, so in
-# shards on runners side by side, which ui-summary sums up. A pull request that changes what they cover dispatches
-# them for its branch, naming the tests in only-testing, which the test job runs. Failures are annotations, readable
-# through the check runs API, and each job writes a summary; the UI tests' screenshots are artifacts, and so is, on
-# main, an unsigned .ipa to sideload onto a device.
+# the simulator. A pull request, and a push to main, stop there. Every four hours, if the app on main has changed since
+# they last ran, and in a run by hand that names no tests, the UI tests run (the ui job), on the iPhone and, while
+# IPAD_TESTS is "true", on an iPad: two hours on one of CI's simulators, so in shards on runners side by side, which
+# ui-summary sums up. A pull request that changes what they cover dispatches them for its branch, naming the tests in
+# only-testing, which the test job runs. Failures are annotations, readable through the check runs API, and each job
+# writes a summary; the UI tests' screenshots are artifacts, and so is, on main's pushes, an unsigned .ipa to sideload
+# onto a device.
 on:
   push:
     branches: [main]
@@ -49,6 +50,10 @@ on:
           MudletUITests/AboutUITests, separated by spaces. Empty runs them all, and MudletCore's
         type: string
         default: ""
+  # Main's UI tests, not at each push: their shards take nearly every macOS runner the organization has for most of an
+  # hour, which pull requests wait for. "when" skips them while the app is as they last ran on it
+  schedule:
+    - cron: '23 */4 * * *'
   # A commit to main that changes Engine/bridge is tested once its own Engine run has built its engine ("when" below)
   workflow_run:
     workflows: [Engine]
@@ -57,9 +62,12 @@ on:
 
 # A pull request's newer push cancels its older run; main's runs finish, so the .ipa of a recent main is uploaded even
 # while pull requests merge faster than the run takes (GitHub keeps one waiting, the newest). An Engine run's completion
-# queues in a group of its own, or it would take a waiting push's place
+# queues in a group of its own, or it would take a waiting push's place, and so does the schedule, or the next push would
+# take its place
 concurrency:
-  group: app-${{ github.event_name == 'workflow_run' && 'engine-' || '' }}${{ github.ref }}
+  group: >-
+    app-${{ github.event_name == 'workflow_run' && 'engine-' || github.event_name == 'schedule' && 'schedule-' || ''
+    }}${{ github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
@@ -83,8 +91,8 @@ env:
 
 jobs:
   lint:
-    # The push it follows has run it
-    if: github.event_name != 'workflow_run'
+    # The push it follows has run it, as has that of the commit a scheduled run tests
+    if: github.event_name != 'workflow_run' && github.event_name != 'schedule'
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
@@ -228,6 +236,28 @@ jobs:
             done
             return 1
           }
+          # Whether main's UI tests have run on the app as it is at a commit: every shard to its end, passed or failed,
+          # in a scheduled run or one by hand, which ui_run then names. Called as skipped()
+          ui_tested() {
+            local runs run sha differs ran
+            runs=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/app.yml/runs?branch=main&status=completed&per_page=100" \
+              --jq '.workflow_runs[] | select((.event == "schedule" or .event == "workflow_dispatch")
+                and .head_repository.full_name == env.GITHUB_REPOSITORY) | "\(.id) \(.head_sha)"') || exit 1
+            while read -r run sha; do
+              git cat-file -e "$sha^{commit}" 2> /dev/null || continue
+              differs=0
+              # What a push must change to run this workflow ("on" above), less what no UI test shows
+              git diff --quiet "$sha" "$1" -- App Packages Engine/Swift Engine/bridge Engine/tests/fake_telnet.py \
+                scripts/start-fake-game.sh scripts/fetch-engine.sh project.yml .github/workflows/app.yml || differs=$?
+              [ "$differs" -le 1 ] || exit 1
+              [ "$differs" = 0 ] || continue
+              ran=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$run/jobs?filter=latest&per_page=100" --jq '
+                [.jobs[] | select(.name | startswith("ui (")) | .conclusion]
+                | length > 0 and all(. == "success" or . == "failure")') || exit 1
+              [ "$ran" = true ] && ui_run=$run && return 0
+            done <<< "$runs"
+            return 1
+          }
           decide() {
             { echo "test=$1"; echo "commit=$2"; echo "branch=$3"; } >> "$GITHUB_OUTPUT"
             exit 0
@@ -279,6 +309,9 @@ jobs:
               if [ "$EVENT" = workflow_dispatch ] && [ "$REF_NAME" != main ]; then branch=$REF_NAME; fi
               # A pull request's ref is refs/pull/<n>/merge: its engines are on the branch it comes from
               if [ "$EVENT" = pull_request ] && [ -n "$HEAD_REF" ]; then branch=$HEAD_REF; fi
+              if [ "$EVENT" = schedule ] && ui_tested "$commit"; then
+                skip notice "The app has not changed since main's UI tests last ran, whose results are $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$ui_run" "$commit" "$branch"
+              fi
               status=0
               engine "$commit" "$branch" || status=$?
               if [ "$status" = 3 ] && [ "$branch" != main ]; then
@@ -289,6 +322,9 @@ jobs:
               case $status in
                 0) decide true "$commit" "$branch" ;;
                 3)
+                  if [ "$EVENT" = schedule ] && coming "$commit"; then
+                    skip notice "No engine of this commit's Engine/bridge yet, but an Engine run of it is under way: the next scheduled run takes the UI tests" "$commit" "$branch"
+                  fi
                   if [ "$EVENT" = push ] && coming "$commit"; then
                     skip notice "No engine of this commit's Engine/bridge yet: the Engine run of it under way tests the app as it ends" "$commit" "$branch"
                   fi
@@ -414,7 +450,8 @@ jobs:
 
   test:
     needs: [when, build]
-    if: needs.when.outputs.test == 'true'
+    # The push of the commit a scheduled run tests has run these
+    if: needs.when.outputs.test == 'true' && github.event_name != 'schedule'
     # Apple silicon, as the build job, whose arm64 build it runs
     runs-on: macos-26
     # A pull request's unit tests and MudletCore take about 20 minutes; main's add the .ipa, and the iPad's unit tests
@@ -552,12 +589,14 @@ jobs:
             build/*.xcresult
           if-no-files-found: ignore
 
-  # Main's UI tests, and a run by hand's that names none, in shards of about equal time, which ui-test-shards.py splits
-  # by App/Scripts/ui-test-timings.json: each shard's runner sets up as the test job's does, and runs the build job's
-  # build
+  # Main's UI tests on the schedule, and a run by hand's that names none, in shards of about equal time, which
+  # ui-test-shards.py splits by App/Scripts/ui-test-timings.json: each shard's runner sets up as the test job's does,
+  # and runs the build job's build
   ui:
     needs: [when, build]
-    if: needs.when.outputs.test == 'true' && github.event_name != 'pull_request' && inputs.only-testing == ''
+    if: >-
+      needs.when.outputs.test == 'true' && (github.event_name == 'schedule'
+        || (github.event_name == 'workflow_dispatch' && inputs.only-testing == ''))
     # Apple silicon, as the test job
     runs-on: macos-26
     # Each shard's tests take about 30 minutes on the iPhone and as long again on the iPad: the steps' own limits fit
