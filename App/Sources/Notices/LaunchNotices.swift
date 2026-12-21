@@ -18,6 +18,14 @@ final class LaunchNotices {
     /// The window whose player asked to report the crash, which opens Report a problem, as Android's `reportsAsked`
     private(set) var reportIn: UUID?
 
+    /// Whether the notice, or Report a problem opened from it, is still up. What else asks something as the app starts
+    /// waits for it: iOS presents one thing at a time, and SwiftUI drops the other unshown, as the report was dropped
+    /// for the notifications' explanation
+    var busy: Bool { showing != nil || reporting }
+
+    /// From Report until Report a problem has gone, which is after `reportIn` is cleared
+    private var reporting = false
+
     /// How many games are connected now, which the run records as the app goes away: the game screen sets it, and
     /// until it does none are
     @ObservationIgnored var connectedGames: () -> Int = { 0 }
@@ -61,7 +69,10 @@ final class LaunchNotices {
     /// window goes, and another may claim the notice
     func release(from window: UUID) {
         if shownIn == window { shownIn = nil }
-        if reportIn == window { reportIn = nil }
+        if reportIn == window {
+            reportIn = nil
+            reporting = false
+        }
     }
 
     func ending() {
@@ -76,12 +87,18 @@ final class LaunchNotices {
 
     /// The player answered the crash's offer with Report, in window
     func report(in window: UUID) {
+        reporting = true
         answer(.crashed)
         reportIn = window
     }
 
     func reportClosed() {
         reportIn = nil
+    }
+
+    /// Report a problem has left the screen
+    func reportGone() {
+        reporting = false
     }
 }
 
