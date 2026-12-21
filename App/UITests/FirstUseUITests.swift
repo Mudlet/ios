@@ -28,6 +28,8 @@ final class FirstUseUITests: UITestCase {
     private var step = 0
     /// While the walkthrough scrolls back itself, when the jump to the newest is expected
     private var scrolledBackOnPurpose = false
+    /// A prompt of hit points, which a game shows only in the world
+    private static let hitPoints = "\\d+/\\d+ ?hp|<\\d+hp|\\[\\d+/\\d+hp"
 
     @MainActor
     func testANewPlayersFirstUseOnRealGames() throws {
@@ -275,12 +277,13 @@ final class FirstUseUITests: UITestCase {
     @MainActor
     private func inTheWorld(_ app: XCUIApplication) -> Bool {
         let newest = newestText(app).lowercased()
-        return newest.range(of: "\\d+/\\d+ ?hp|<\\d+hp|\\[\\d+/\\d+hp", options: .regularExpression) != nil
+        return newest.range(of: Self.hitPoints, options: .regularExpression) != nil
             || newest.contains("adventurers guild") || newest.contains("you are now")
     }
 
-    /// Logged in once `score`, sent after what the game shows first, answers with the character's name, which none of
-    /// the newest lines held before
+    /// Logged in once `score`, sent after what the game shows first, answers with the character's name in the lines after
+    /// it (those before hold the name the profile sent, and any refusal of its password), or the game's newest lines end
+    /// in its prompt of hit points
     @MainActor
     private func loggedIn(_ app: XCUIApplication) -> Bool {
         sleep(10)
@@ -293,7 +296,13 @@ final class FirstUseUITests: UITestCase {
         let name = Self.character.lowercased()
         let deadline = Date().addingTimeInterval(30)
         repeat {
-            if newestText(app, lines: 15).lowercased().contains(name) { return true }
+            let lines = newestText(app, lines: 40).lowercased().split(separator: "\n")
+            let sent = lines.lastIndex { $0.trimmingCharacters(in: .whitespaces).hasSuffix("score") }
+            if let sent, lines[(sent + 1)...].contains(where: { $0.contains(name) }) { return true }
+            // A score sheet taller than the screen pushes the command away: the prompt of hit points is the world's
+            if lines.suffix(3).contains(where: { $0.range(of: Self.hitPoints, options: .regularExpression) != nil }) {
+                return true
+            }
             sleep(2)
         } while Date() < deadline
         keepText(app, "not-logged-in")
@@ -304,6 +313,12 @@ final class FirstUseUITests: UITestCase {
     private func walkWithThePad(_ app: XCUIApplication) {
         // Down, so the keyboard leaves the pad room
         app.swipeDown()
+        // The swipe may scroll the console back: the test's doing, not the app's
+        let jump = jumpToNewest(app)
+        if jump.exists {
+            jump.tap()
+            sleep(1)
+        }
         let pad = app.otherElements["movementPad"]
         guard pad.waitForExistence(timeout: 5) else {
             note("No movement pad on the game screen")
