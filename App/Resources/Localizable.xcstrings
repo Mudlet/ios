@@ -3889,6 +3889,18 @@
         }
       }
     },
+    "inputHideKeyboard" : {
+      "comment" : "The input line's button that lowers the on-screen keyboard, so the game's text and the movement pad have the screen",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hide the keyboard"
+          }
+        }
+      }
+    },
     "inputHistoryNext" : {
       "comment" : "The input line's button that goes to the command sent after the one shown",
       "extractionState" : "manual",

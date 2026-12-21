@@ -77,6 +77,7 @@ struct InputLine: View {
     @State private var kept: String?
     @FocusState private var focused: Bool
     @FocusState private var secretFocused: Bool
+    @AccessibilityFocusState private var completeFocused: Bool
 
     var body: some View {
         HStack(spacing: 4) {
@@ -186,6 +187,22 @@ struct InputLine: View {
     }
 
     @ViewBuilder private var lineButtons: some View {
+        // iOS has no gesture that lowers a text field's keyboard, as Android's Back does, and the movement pad shows
+        // only once it is down. First, so the other buttons stay where they are as it comes and goes
+        if PadConditions.shared.keyboardUp && focused {
+            Button {
+                focused = false
+                // The button goes with the keyboard, from under VoiceOver's cursor: its neighbour takes it
+                completeFocused = true
+            } label: {
+                Label {
+                    Text(.inputHideKeyboard)
+                } icon: {
+                    Image(systemName: "keyboard.chevron.compact.down")
+                }
+            }
+            .labelStyle(.iconTarget)
+        }
         Button(action: complete) {
             Label {
                 Text(.inputComplete)
@@ -195,6 +212,7 @@ struct InputLine: View {
             }
         }
         .labelStyle(.iconTarget)
+        .accessibilityFocused($completeFocused)
         if let onHistory {
             Button(action: onHistory) {
                 Label {
