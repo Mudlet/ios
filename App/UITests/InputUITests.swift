@@ -49,6 +49,8 @@ final class InputUITests: UITestCase {
     @MainActor
     private func logIn(_ app: XCUIApplication) {
         send(app, "Ann")
+        // Else the next send can find the command field in the moment before the password's takes its place
+        XCTAssertTrue(app.secureTextFields["Password"].waitForExistence(timeout: 10))
         send(app, "secret")
         XCTAssertTrue(app.textFields["Command"].waitForExistence(timeout: 10))
     }
@@ -223,7 +225,8 @@ final class InputUITests: UITestCase {
             }
             let window = app.windows.firstMatch.frame
             for name in ["Hide the keyboard", "Complete the word", "History", "Previous command", "Send"] {
-                let button = app.buttons[name]
+                // By label: the keyboard's return key is a "Send" by identifier too
+                let button = app.buttons.matching(NSPredicate(format: "label == %@", name)).firstMatch
                 XCTAssertTrue(button.exists, "\(name) shows")
                 XCTAssertTrue(window.contains(button.frame), "\(name) fits the screen: \(button.frame), \(arguments)")
                 XCTAssertTrue(button.isHittable, "\(name) is clear of the keyboard, \(arguments)")
