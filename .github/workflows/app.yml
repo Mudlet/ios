@@ -4,12 +4,13 @@ name: App
 # Linux, then on macOS the build (the build job, minutes with main's build restored) and, with what it built, the
 # unit tests and MudletCore's tests on the same iPhone simulator (core.yml runs them on Linux), with an engine the
 # Engine workflow built from this commit's bridge (scripts/fetch-engine.sh) and the fake game ci-test.sh starts beside
-# the simulator. A pull request stops there. Main's runs, and a run by hand that names no tests, go on to the UI tests
-# (the ui job), on the iPhone and, while IPAD_TESTS is "true", on an iPad: two hours on one of CI's simulators, so in
-# shards on runners side by side, which ui-summary sums up. A pull request that changes what they cover dispatches
-# them for its branch, naming the tests in only-testing, which the test job runs. Failures are annotations, readable
-# through the check runs API, and each job writes a summary; the UI tests' screenshots are artifacts, and so is, on
-# main, an unsigned .ipa to sideload onto a device.
+# the simulator. A pull request, and a push to main, stop there. Every four hours, if the app on main has changed since
+# they last ran, and in a run by hand that names no tests, the UI tests run (the ui job), on the iPhone and, while
+# IPAD_TESTS is "true", on an iPad: two hours on one of CI's simulators, so in shards on runners side by side, which
+# ui-summary sums up. A pull request that changes what they cover dispatches them for its branch, naming the tests in
+# only-testing, which the test job runs. Failures are annotations, readable through the check runs API, and each job
+# writes a summary; the UI tests' screenshots are artifacts, and so is, on main's pushes, an unsigned .ipa to sideload
+# onto a device.
 on:
   push:
     branches: [main]
@@ -21,6 +22,7 @@ on:
       - Engine/tests/fake_telnet.py
       - scripts/start-fake-game.sh
       - scripts/fetch-engine.sh
+      - docs/release-notes.md
       - project.yml
       - .swift-format
       - .github/scripts/report-failure.sh
@@ -35,6 +37,7 @@ on:
       - Engine/tests/fake_telnet.py
       - scripts/start-fake-game.sh
       - scripts/fetch-engine.sh
+      - docs/release-notes.md
       - project.yml
       - .swift-format
       # Every workflow and helper, which the lint's actionlint and ShellCheck read: on pull requests alone. A ready
@@ -49,6 +52,10 @@ on:
           MudletUITests/AboutUITests, separated by spaces. Empty runs them all, and MudletCore's
         type: string
         default: ""
+  # Main's UI tests, not at each push: their shards take nearly every macOS runner the organization has for most of an
+  # hour, which pull requests wait for. "when" skips them while the app is as they last ran on it
+  schedule:
+    - cron: '23 */4 * * *'
   # A commit to main that changes Engine/bridge is tested once its own Engine run has built its engine ("when" below)
   workflow_run:
     workflows: [Engine]
@@ -57,9 +64,12 @@ on:
 
 # A pull request's newer push cancels its older run; main's runs finish, so the .ipa of a recent main is uploaded even
 # while pull requests merge faster than the run takes (GitHub keeps one waiting, the newest). An Engine run's completion
-# queues in a group of its own, or it would take a waiting push's place
+# queues in a group of its own, or it would take a waiting push's place, and so does the schedule, or the next push would
+# take its place
 concurrency:
-  group: app-${{ github.event_name == 'workflow_run' && 'engine-' || '' }}${{ github.ref }}
+  group: >-
+    app-${{ github.event_name == 'workflow_run' && 'engine-' || github.event_name == 'schedule' && 'schedule-' || ''
+    }}${{ github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
@@ -83,8 +93,8 @@ env:
 
 jobs:
   lint:
-    # The push it follows has run it
-    if: github.event_name != 'workflow_run'
+    # The push it follows has run it, as has that of the commit a scheduled run tests
+    if: github.event_name != 'workflow_run' && github.event_name != 'schedule'
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
@@ -126,12 +136,14 @@ jobs:
 
   # Whether the test job runs, on which commit, and with the engines of which branch. The app builds against an engine
   # of its own bridge (scripts/fetch-engine.sh), which a commit that changes Engine/bridge, and those after it, have
-  # only once an Engine run of that bridge has passed, hours after the push: until then a push skips the tests, and
-  # the completion of an Engine run on main (workflow_run) tests main's newest commit, if its push skipped them and an
+  # only once an Engine run of that bridge has passed, hours after the push: until then a push skips the tests, and the
+  # completion of an Engine run on main (workflow_run) tests main's newest commit, if its push skipped them and an
   # engine of its bridge is there, or else the Engine run's own commit, if its push skipped them. A run by hand, or a
   # pull request's, takes its branch's engines, or main's where its branch has none of its bridge. Each skip says why,
-  # as a notice and in the run's summary. A push that no Engine run under way will test fails, as does the completion
-  # of one that leaves such a push untested, and a run by hand or a pull request's with no engine
+  # as a notice and in the run's summary. The schedule skips too, while the app's sources are as the UI tests last ran
+  # and passed on them, and fails while they are as the tests failed on them. A push that no Engine run under way will
+  # test fails, as does the completion of one that leaves such a push untested, and a run by hand or a pull request's
+  # with no engine
   when:
     # Only the repository's own Engine runs of main, not a fork's pull request from a branch it named main. A pull
     # request only once it is ready and based on main: a draft's or a stacked one's would spend the scarce macOS
@@ -228,6 +240,34 @@ jobs:
             done
             return 1
           }
+          # Whether main's UI tests have all run on the app's sources as they are at a commit, whichever engine they
+          # took, passed or failed, in a scheduled run or one by hand, which ui_run then names, with ui_result "passed"
+          # or "failed". ui-summary's Summary step tells: a shard that timed out, or failed before its tests, has only
+          # "failure" for a conclusion, as one whose tests failed. Called as skipped()
+          ui_tested() {
+            local runs run sha differs ran
+            runs=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/app.yml/runs?branch=main&status=completed&per_page=100" \
+              --jq '.workflow_runs[] | select((.event == "schedule" or .event == "workflow_dispatch")
+                and .head_repository.full_name == env.GITHUB_REPOSITORY) | "\(.id) \(.head_sha)"') || exit 1
+            while read -r run sha; do
+              git cat-file -e "$sha^{commit}" 2> /dev/null || continue
+              differs=0
+              # What a push must change to run this workflow ("on" above), less what no UI test shows
+              git diff --quiet "$sha" "$1" -- App Packages Engine/Swift Engine/bridge Engine/tests/fake_telnet.py \
+                scripts/start-fake-game.sh scripts/fetch-engine.sh docs/release-notes.md project.yml \
+                .github/workflows/app.yml || differs=$?
+              [ "$differs" -le 1 ] || exit 1
+              [ "$differs" = 0 ] || continue
+              ran=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$run/jobs?filter=latest&per_page=100" --jq '
+                .jobs | map(select(.name == "ui-summary"))[0]
+                | if any(.steps[]?; .name == "Summary" and .conclusion == "success") | not then "incomplete"
+                  elif .conclusion == "success" then "passed" else "failed" end') || exit 1
+              [ "$ran" = incomplete ] && continue
+              ui_run=$run ui_result=$ran
+              return 0
+            done <<< "$runs"
+            return 1
+          }
           decide() {
             { echo "test=$1"; echo "commit=$2"; echo "branch=$3"; } >> "$GITHUB_OUTPUT"
             exit 0
@@ -239,8 +279,9 @@ jobs:
             decide false "$3" "$4"
           }
           fail() {
+            local heading=${2:-"The app's tests cannot run"}
             echo "::error::$1"
-            { echo "### The app's tests cannot run"; echo; echo "$1"; } >> "$GITHUB_STEP_SUMMARY"
+            { echo "### $heading"; echo; echo "$1"; } >> "$GITHUB_STEP_SUMMARY"
             exit 1
           }
           case $EVENT in
@@ -279,6 +320,12 @@ jobs:
               if [ "$EVENT" = workflow_dispatch ] && [ "$REF_NAME" != main ]; then branch=$REF_NAME; fi
               # A pull request's ref is refs/pull/<n>/merge: its engines are on the branch it comes from
               if [ "$EVENT" = pull_request ] && [ -n "$HEAD_REF" ]; then branch=$HEAD_REF; fi
+              if [ "$EVENT" = schedule ] && ui_tested "$commit"; then
+                last="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$ui_run"
+                # Not a skip, which would turn main's newest run green over failing tests
+                [ "$ui_result" = passed ] || fail "Main's UI tests failed when they last ran, and the app's sources have not changed since: $last. If the app did not cause it (a flaky test, or one a newer engine fixes), run this workflow by hand on main, naming no tests" "The UI tests failed when they last ran"
+                skip notice "The app's sources have not changed since main's UI tests last ran, and passed: $last" "$commit" "$branch"
+              fi
               status=0
               engine "$commit" "$branch" || status=$?
               if [ "$status" = 3 ] && [ "$branch" != main ]; then
@@ -289,6 +336,9 @@ jobs:
               case $status in
                 0) decide true "$commit" "$branch" ;;
                 3)
+                  if [ "$EVENT" = schedule ] && coming "$commit"; then
+                    skip notice "No engine of this commit's Engine/bridge yet, but an Engine run of it is under way: the next scheduled run takes the UI tests" "$commit" "$branch"
+                  fi
                   if [ "$EVENT" = push ] && coming "$commit"; then
                     skip notice "No engine of this commit's Engine/bridge yet: the Engine run of it under way tests the app as it ends" "$commit" "$branch"
                   fi
@@ -414,7 +464,8 @@ jobs:
 
   test:
     needs: [when, build]
-    if: needs.when.outputs.test == 'true'
+    # The push of the commit a scheduled run tests has run these
+    if: needs.when.outputs.test == 'true' && github.event_name != 'schedule'
     # Apple silicon, as the build job, whose arm64 build it runs
     runs-on: macos-26
     # A pull request's unit tests and MudletCore take about 20 minutes; main's add the .ipa, and the iPad's unit tests
@@ -552,12 +603,14 @@ jobs:
             build/*.xcresult
           if-no-files-found: ignore
 
-  # Main's UI tests, and a run by hand's that names none, in shards of about equal time, which ui-test-shards.py splits
-  # by App/Scripts/ui-test-timings.json: each shard's runner sets up as the test job's does, and runs the build job's
-  # build
+  # Main's UI tests on the schedule, and a run by hand's that names none, in shards of about equal time, which
+  # ui-test-shards.py splits by App/Scripts/ui-test-timings.json: each shard's runner sets up as the test job's does,
+  # and runs the build job's build
   ui:
     needs: [when, build]
-    if: needs.when.outputs.test == 'true' && github.event_name != 'pull_request' && inputs.only-testing == ''
+    if: >-
+      needs.when.outputs.test == 'true' && (github.event_name == 'schedule'
+        || (github.event_name == 'workflow_dispatch' && inputs.only-testing == ''))
     # Apple silicon, as the test job
     runs-on: macos-26
     # Each shard's tests take about 30 minutes on the iPhone and as long again on the iPad: the steps' own limits fit
@@ -693,7 +746,8 @@ jobs:
           pattern: app-ui-*-logs
           path: build/ui
 
-      # Fails if a shard has no results, or the shards ran fewer tests than there are
+      # Fails if a shard has no results, or the shards ran fewer tests than there are: "when" reads this step, by its
+      # name, to tell whether the tests all ran
       - name: Summary
         env:
           # The ui job's matrix's

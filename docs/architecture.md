@@ -1232,16 +1232,18 @@ its `IFrontend`, and keeps the passwords the engine does not (`PasswordStore`, i
 - The app imports `MudletEngine`, so it and its unit tests build with C++ interoperability (`SWIFT_OBJC_INTEROP_MODE:
   objcxx`); its simulator build links the engine's universal simulator slice, arm64 and x86_64, and the app's CI, on
   Apple silicon, builds arm64 alone (CLAUDE.md, "Traps"). `MudletEngineCore.xcframework` is not in git:
-  `scripts/fetch-engine.sh` unpacks CI's into `Engine/Swift`, only an engine of this checkout's bridge, and
-  its `MudletEngineInfo.plist` into `Engine/Info` ("The bridge"), removing an older engine's where the artifact has
-  none; its header says which run it takes, and its exit codes. `app.yml`'s `when` job runs it with `--check` first: a
-  push with no engine of its bridge skips the tests while an Engine run of `main` of that bridge is under way, and fails
+  `scripts/fetch-engine.sh` unpacks CI's into `Engine/Swift`, only an engine of this checkout's bridge, and its
+  `MudletEngineInfo.plist` into `Engine/Info` ("The bridge"), removing an older engine's where the artifact has none;
+  its header says which run it takes, and its exit codes. `app.yml`'s `when` job runs it with `--check` first: a push
+  with no engine of its bridge skips the tests while an Engine run of `main` of that bridge is under way, and fails
   while none is; the completion of an Engine run on `main` (`workflow_run`) tests `main`'s newest commit if its push
   skipped them and an engine of its bridge is there, or else the Engine run's own commit if its push skipped them; a run
-  by hand on a branch takes that branch's engines, or `main`'s, and fails with neither. That completion fails too where
-  it leaves a skipped push untested and no Engine run of its bridge is under way. Each skip is a notice, written in the
-  run's summary too, as is one of a commit from before `fetch-engine.sh`. The test job then fetches the engine, with its
-  commit, and says in a warning when it takes the branch's newest instead of its commit's own.
+  by hand on a branch takes that branch's engines, or `main`'s, and fails with neither; a scheduled run, `main`'s UI
+  tests, skips them if the app's sources are as they last ran and passed on, or while such an Engine run is under way,
+  and fails if they failed on them. That completion fails too where it leaves a skipped push untested and no Engine run
+  of its bridge is under way. Each skip is a notice, written in the run's summary too, as is one of a commit from before
+  `fetch-engine.sh`. The test job then fetches the engine, with its commit, and says in a warning when it takes the
+  branch's newest instead of its commit's own.
 - `RootView` is one `NavigationSplitView` driven by the game in front, so a window resized across the widths keeps
   it: compact (an iPhone, or an iPad window as narrow), the game is pushed over the profile list; regular, the list
   and the game it opened are side by side, the game given the room (`.prominentDetail`), with "Pick a game to play

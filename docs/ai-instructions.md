@@ -65,12 +65,12 @@ App/Scripts/ci-test.sh ipad "platform=iOS Simulator,name=iPad (A16),OS=26.5"
 App/Scripts/build-ipa.sh               # build/Mudlet-unsigned.ipa for devices, unsigned, to sideload
 ```
 
-`lint.sh` needs Python 3 with `App/Scripts/lint-requirements.txt`, and `swift format` (Xcode, or a Swift 6
-toolchain) or Docker with `SWIFT_IMAGE` set to the image `app.yml` names. `ci-test.sh` runs the unit and the UI tests,
-or only the `-only-testing` identifiers given after the destination (`MudletUITests/AboutUITests`), and puts their
-screenshots in `build/screenshots/<name>`. A pull request's CI runs the unit tests and MudletCore's alone, as the UI
-tests take hours on CI's simulator (`main` runs them in shards side by side, `App/Scripts/ui-test-shards.py`): one that
-changes what a UI test covers runs those by hand ("Test" in `CONTRIBUTING.md`).
+`lint.sh` needs Python 3 with `App/Scripts/lint-requirements.txt`, and `swift format` (Xcode, or a Swift 6 toolchain) or
+Docker with `SWIFT_IMAGE` set to the image `app.yml` names. `ci-test.sh` runs the unit and the UI tests, or only the
+`-only-testing` identifiers given after the destination (`MudletUITests/AboutUITests`), and puts their screenshots in
+`build/screenshots/<name>`. A pull request's CI runs the unit tests and MudletCore's alone, as the UI tests take hours
+on CI's simulator (`main` runs them every four hours, in shards, `App/Scripts/ui-test-shards.py`): one that changes what
+a UI test covers runs those by hand ("Test" in `CONTRIBUTING.md`).
 
 Xcode, `xcodebuild` and the Simulator run only on macOS. On Linux, run what does not need them (`lint.sh`, scripts,
 tests of plain Swift or C++ code), and say in the pull request what was left for CI or a Mac.
