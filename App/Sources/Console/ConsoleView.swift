@@ -41,6 +41,7 @@ struct ConsoleView: View {
     @State private var pinchFrom: Int?
     @State private var consoleSize = CGSize.zero
     @State private var scroll = ScrollPosition()
+    @State private var wholeLines = KeptWholeLines()
     @State private var wheel = ConsoleWheel()
     @State private var wheelRoom: WheelRoom?
     // The caret's line by its id once it moves; nil for the last, which new lines carry it to
@@ -61,8 +62,15 @@ struct ConsoleView: View {
         ScrollViewReader { proxy in
             let blinkText = game.blinkText
             ScrollView {
-                LazyVStack(alignment: .leading, spacing: 0) {
-                    ForEach(game.lines) { line in
+                let whole = wholeFrom
+                VStack(alignment: .leading, spacing: 0) {
+                    LazyVStack(alignment: .leading, spacing: 0) {
+                        ForEach(game.lines[..<whole]) { line in
+                            lineView(line, blinkText: blinkText)
+                                .id(line.id)
+                        }
+                    }
+                    ForEach(game.lines[whole...]) { line in
                         lineView(line, blinkText: blinkText)
                             .id(line.id)
                     }
@@ -204,6 +212,12 @@ struct ConsoleView: View {
                 }
             }
         }
+    }
+
+    /// Where the lines laid out whole start among the game's
+    private var wholeFrom: Int {
+        wholeLines.lines.update(added: game.linesAdded, following: following)
+        return wholeLines.lines.start(in: game.lines.lazy.map(\.id))
     }
 
     private func lineView(_ line: ConsoleLine, blinkText: Bool) -> some View {
@@ -373,6 +387,13 @@ struct ConsoleView: View {
             proxy.scrollTo(last, anchor: .bottom)
         }
     }
+}
+
+/// The console's `WholeLines`, in a class so that a layout can bring them up to date: as the view's state, they would be
+/// one layout late, and a long game's first would lay out every line
+@MainActor
+private final class KeptWholeLines {
+    var lines = WholeLines()
 }
 
 /// Whether a console's view shows its text's end, how tall its text is and how far down it shows
