@@ -202,6 +202,20 @@ public final class FakeEngineControl: IEngineControl {
         }
     }
 
+    /// The start of an open profile fails, as MudletProfile::onStartFinished's: its last status says why, and it
+    /// closes with no closing state and no "closed" status, so that why is what the host finds at profileClosed
+    public func failStart(_ name: String, result: Int = 1, error: String) {
+        guard let at = open.firstIndex(where: { $0.name.caseInsensitiveCompare(name) == .orderedSame }) else { return }
+        let (openName, engine) = open[at]
+        engine.frontend?.status("profile", value: "start failed (\(result)): \(error)")
+        open.remove(at: at)
+        engine.frontend = nil
+        host?.profileClosed(openName)
+        if front == openName {
+            front = open.last?.name ?? ""
+        }
+    }
+
     /// A profile opened while open keeps its session, as the engine's openAgain: its passwords are told to the host,
     /// and a connect connects it where it is not
     private func openAgain(

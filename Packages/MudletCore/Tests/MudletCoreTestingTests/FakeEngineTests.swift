@@ -216,6 +216,16 @@ import Testing
         ])
     }
 
+    @Test func aFailedStartClosesWithItsReasonLast() throws {
+        try control.openProfile("alpha", passwords: ProfilePasswords(), connect: false, alongside: false)
+        let frontend = try #require(host.frontends["Alpha"])
+        control.failStart("Alpha", error: "the profile could not be read")
+        #expect(frontend.statuses["profile"] == "start failed (1): the profile could not be read")
+        #expect(host.events.last == .closed("Alpha"))
+        #expect(!host.events.contains(.state("Alpha", .closing)))
+        #expect(control.session("Alpha") == nil)
+    }
+
     @Test func openingConnectsAndTellsTheHost() throws {
         try control.openProfile("alpha", passwords: ProfilePasswords(game: "pw"), connect: true, alongside: false)
         #expect(host.events == [.opened("Alpha", state: .starting, passwordGiven: true), .state("Alpha", .loaded)])
