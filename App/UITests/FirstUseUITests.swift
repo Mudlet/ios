@@ -509,7 +509,21 @@ final class FirstUseUITests: UITestCase {
     /// they are read fails the test, and each takes a third of a second
     @MainActor
     private func consoleLines(_ app: XCUIApplication) -> [String] {
-        guard let screen = try? app.snapshot() else { return [] }
+        // A snapshot of a screen of a game's long lists can fail: tried again, then the lines asked for one by one
+        var taken: XCUIElementSnapshot?
+        for _ in 0..<3 where taken == nil {
+            do {
+                taken = try app.snapshot()
+            } catch {
+                print("first use: the screen's snapshot failed: \(error)")
+                sleep(1)
+            }
+        }
+        guard let screen = taken else {
+            return app.staticTexts.matching(identifier: "consoleLine").allElementsBoundByIndex.compactMap {
+                $0.exists ? $0.label : nil
+            }
+        }
         var lines: [String] = []
         func collect(_ element: XCUIElementSnapshot) {
             if element.identifier == "consoleLine" {
