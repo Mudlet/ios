@@ -522,14 +522,15 @@ private struct PackagesTitle: ViewModifier {
                                 .accessibilityAddTraits(.isHeader)
                         } else {
                             VStack(spacing: 0) {
-                                Text(.packagesBarTitle)
-                                    .font(.headline)
-                                    .accessibilityAddTraits(.isHeader)
-                                    // Its whole height, as shrunk to its width, before the game's name has any: a
-                                    // stack otherwise shares the bar's short height out, and the title's line is drawn
-                                    // in less than its height, which the audit takes for cut
-                                    .fixedSize(horizontal: false, vertical: true)
-                                    .layoutPriority(1)
+                                // A smaller size that fits whole before one shrunk to fit: the audit takes text drawn
+                                // shrunk in the bar for cut, as a long language's "Packages" was
+                                ViewThatFits(in: .horizontal) {
+                                    Text(.packagesBarTitle).font(.headline)
+                                    Text(.packagesBarTitle).font(.footnote.weight(.semibold))
+                                    Text(.packagesBarTitle).font(.footnote.weight(.semibold)).minimumScaleFactor(0.5)
+                                }
+                                .accessibilityAddTraits(.isHeader)
+                                .layoutPriority(1)
                                 Text(verbatim: game)
                                     .font(.caption)
                                     .foregroundStyle(.secondary)
