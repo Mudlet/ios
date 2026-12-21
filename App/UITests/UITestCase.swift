@@ -98,8 +98,8 @@ class UITestCase: XCTestCase {
     /// - the hit region of the game's own lines, whose links sit inline in its text, and on an iPad of a search
     ///   field's own buttons, such as its clear button, which UIKit draws at 20 points and the app cannot size;
     /// - with `listRowsTextClipped`, "Text clipped" on a row's text the audit was seen to misread, its frame inside its
-    ///   list's cell and the window, each one's crop attached to the result for a person to check
-    ///   (`keepsCrop`).
+    ///   list's cell and the window, or on a bar title it was, inside its bar and clear of its buttons, each one's crop
+    ///   attached to the result for a person to check (`keepsCrop`).
     /// Each finding is logged with its element, as the audit's own message does not name it.
     @MainActor
     func audit(_ app: XCUIApplication, waiving listRowsTextClipped: Bool = false) throws {
@@ -142,6 +142,11 @@ class UITestCase: XCTestCase {
             element.elementType == .staticText && Self.misreadRowTexts.contains(element.label)
                 && app.frame.contains(element.frame) && cells.contains { $0.contains(element.frame) }
         }
+        let barButtons = listRowsTextClipped ? app.navigationBars.buttons.allElementsBoundByIndex.map(\.frame) : []
+        func wholeInABar(_ element: XCUIElement) -> Bool {
+            element.elementType == .staticText && Self.misreadBarTitles.contains(element.label)
+                && bars.contains { $0.contains(element.frame) } && !barButtons.contains { $0.intersects(element.frame) }
+        }
         try app.performAccessibilityAuditByType { issue in
             let ignored: Bool
             if let element = issue.element {
@@ -150,7 +155,7 @@ class UITestCase: XCTestCase {
                     ignored =
                         [.button, .textField, .secureTextField].contains(element.elementType)
                         || partlyScrolledOut(element)
-                        || (listRowsTextClipped && wholeInACell(element)
+                        || (listRowsTextClipped && (wholeInACell(element) || wholeInABar(element))
                             && self.keepsCrop(of: element, waived: "Text clipped"))
                 case .contrast:
                     ignored =
@@ -217,6 +222,11 @@ class UITestCase: XCTestCase {
         "abandonedrealms.com, port 9000",
     ]
 
+    /// A listed game's name as its page's bar title, which the audit named as cut in each of main's runs from
+    /// 50801948640 to 50879187557, and again in 50892607939 once the title could take a smaller size: the screenshots
+    /// and the crop show it whole, at its full size and clear of the bar's buttons
+    static let misreadBarTitles: Set<String> = ["Abandoned Realms"]
+
     /// Attaches the crop of an element whose finding is waived, which a person checks it by, and waives it
     @MainActor
     private func keepsCrop(of element: XCUIElement, waived finding: String) -> Bool {
@@ -232,9 +242,13 @@ class UITestCase: XCTestCase {
 
     /// Opens the screen registered as `name` in the app's `UITestScreens`, over a fake engine with one game connected,
     /// and checks it as it is, at the largest text size, in double-length strings and right to left: each waits for an
-    /// element whose label begins with `ready`, saves a screenshot named `name` and the variant, and is audited.
+    /// element whose label begins with `ready`, or `readyAtTheLargest` where that is below the largest size's screen,
+    /// saves a screenshot named `name` and the variant, and is audited.
     @MainActor
-    func checkScreen(uiTestScreen name: String, ready: String, waiving listRowsTextClipped: Bool = false) throws {
+    func checkScreen(
+        uiTestScreen name: String, ready: String, readyAtTheLargest: String? = nil,
+        waiving listRowsTextClipped: Bool = false
+    ) throws {
         let variants = [
             ("", [String]()), ("-largest-text", Self.largestText), ("-double-length", Self.doubleLength),
             ("-right-to-left", Self.rightToLeft),
@@ -243,12 +257,14 @@ class UITestCase: XCTestCase {
             let app = XCUIApplication()
             app.launchArguments += arguments + ["-uiTestScreen", name] + Self.noGameTour + Self.noCallouts + Self.reset
             app.launch()
+            let largest = variant == "-largest-text"
+            let ready = largest ? readyAtTheLargest ?? ready : ready
             let element = app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH %@", ready))
                 .firstMatch
             XCTAssertTrue(element.waitForExistence(timeout: 30), "\(name)\(variant): nothing labelled \(ready)")
             screenshot(app, named: "screen-\(name)\(variant)")
             // Not at the largest size, where a row's text can be cut, and is audited in full
-            try audit(app, waiving: listRowsTextClipped && variant != "-largest-text")
+            try audit(app, waiving: listRowsTextClipped && !largest)
         }
     }
 

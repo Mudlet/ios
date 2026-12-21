@@ -86,6 +86,8 @@ final class ProfileListUITests: UITestCase {
         ] {
             let app = launch(arguments)
             let game = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Abandoned Realms'")).firstMatch
+            // Below the welcome at the largest text size
+            scrollTo(game, in: app)
             XCTAssertTrue(game.waitForExistence(timeout: 10))
             game.swipeLeft()
             app.buttons["Hide"].tap()

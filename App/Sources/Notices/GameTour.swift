@@ -259,6 +259,8 @@ private struct TourCard: View {
                     // White, over the dimmed screen, in light and dark alike
                     .stroke(Color.white, lineWidth: 3)
                     .frame(width: around.width, height: around.height)
+                    // Its frame for accessibility, and the UI tests: a stroked shape's own takes in the line's width
+                    .contentShape(.accessibility, Rectangle())
                     // Before position, which spreads the view over its parent
                     .accessibilityElement()
                     .accessibilityIdentifier("tourSpotlight")
