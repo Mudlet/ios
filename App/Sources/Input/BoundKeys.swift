@@ -20,6 +20,8 @@ struct BoundKeys<Content: View>: View {
     var caretReachable = true
     var onCaretKey: () -> Void = {}
     var onCaretTyped: () -> Void = {}
+    /// Command+E's, the script library's key (`GameShortcut.scripts`)
+    var onScripts: () -> Void = {}
     @ViewBuilder var content: Content
 
     var body: some View {
@@ -29,7 +31,8 @@ struct BoundKeys<Content: View>: View {
                 && (!caret || HardwareKeys.typesFromCaret($0.held, $0.text))
         }
         BoundKeysHost(
-            commands: commands, caretKey: caretKey, onCaretKey: onCaretKey, content: AnyView(content)
+            commands: commands, caretKey: caretKey, onCaretKey: onCaretKey, onScripts: onScripts,
+            content: AnyView(content)
         ) { command in
             // Typed, as a closure's `do` does not infer the error type its `try` throws
             do throws(EngineRefusal) {
@@ -50,6 +53,7 @@ private struct BoundKeysHost: UIViewControllerRepresentable {
     let commands: [BoundKeyCommand]
     let caretKey: CaretKey
     let onCaretKey: () -> Void
+    let onScripts: () -> Void
     let content: AnyView
     let onPress: (BoundKeyCommand) -> Void
 
@@ -61,6 +65,7 @@ private struct BoundKeysHost: UIViewControllerRepresentable {
         controller.hosted.rootView = content
         controller.onPress = onPress
         controller.onCaretKey = onCaretKey
+        controller.onScripts = onScripts
         controller.commands = commands
         controller.caretKey = caretKey
     }
@@ -82,6 +87,15 @@ private final class BoundKeysController: UIViewController {
         }
     }
     private var caretKeys: [UIKeyCommand] = []
+    var onScripts: () -> Void = {}
+
+    // Command+E here as well as in the app's Game menu: a focused text field takes it for the system's Use Selection
+    // for Find, before the menu's item sees it. No title, as the menu's item names it in the system's list of shortcuts
+    private static let scriptsKey: UIKeyCommand = {
+        let key = UIKeyCommand(action: #selector(pressScripts(_:)), input: "e", modifierFlags: .command)
+        key.wantsPriorityOverSystemBehavior = true
+        return key
+    }()
 
     init(content: AnyView) {
         hosted = UIHostingController(rootView: content)
@@ -126,7 +140,13 @@ private final class BoundKeysController: UIViewController {
     // A sheet the content shows, such as the history, passes its keys up the responder chain to this, but has them to
     // itself, as Android's dialogs do
     override var keyCommands: [UIKeyCommand]? {
-        hosted.presentedViewController == nil && presentedViewController == nil ? caretKeys + keys : []
+        // Command+E before a binding on it, as desktop's main window's keys beat a binding
+        hosted.presentedViewController == nil && presentedViewController == nil
+            ? [Self.scriptsKey] + caretKeys + keys : []
+    }
+
+    @objc private func pressScripts(_ sender: UIKeyCommand) {
+        onScripts()
     }
 
     @objc private func pressCaret(_ sender: UIKeyCommand) {

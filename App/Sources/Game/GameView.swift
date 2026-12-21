@@ -69,7 +69,8 @@ struct GameView: View {
         BoundKeys(
             game: game, caret: caret, caretReachable: !mapInFront,
             onCaretKey: { if caret { leaveCaret("") } else { caret = true } },
-            onCaretTyped: { leaveCaret("") }
+            onCaretTyped: { leaveCaret("") },
+            onScripts: { if !cover.covered { openScripts() } }
         ) {
             VStack(spacing: 0) {
                 if let banner = game.banner {
