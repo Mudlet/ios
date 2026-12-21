@@ -71,7 +71,12 @@ import Testing
         engine.send("sudo")
         #expect(frontend.lineTexts.last == "Password: ")
         #expect(!frontend.events.contains(.hiddenInput(true)))
-        try await Task.sleep(for: .milliseconds(600))
+        // Waited for, not slept past: the step comes on the main actor, which on Linux waits for a thread of the pool
+        // the other suites' long tests hold, for 15 s and more
+        let deadline = ContinuousClock.now + .seconds(120)
+        while frontend.events.last != .hiddenInput(true), ContinuousClock.now < deadline {
+            try await Task.sleep(for: .milliseconds(50))
+        }
         #expect(frontend.events.last == .hiddenInput(true))
     }
 
