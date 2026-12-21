@@ -145,6 +145,39 @@ final class ScreensUITests: UITestCase {
     }
 
     @MainActor
+    func testProbeCommandEAfterTheInputLineIsTapped() throws {
+        let app = launch(["-uiTestScreen", "game"])
+        XCTAssertTrue(app.buttons["Scripts of Fake"].waitForExistence(timeout: 30))
+        sleep(5)
+        app.textFields["Command"].tap()
+        sleep(2)
+        app.typeKey("e", modifierFlags: .command)
+        let triggers = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Triggers")).firstMatch
+        XCTAssertTrue(triggers.waitForExistence(timeout: 10), "probe: command-E after a tap")
+    }
+
+    @MainActor
+    func testProbeCommandEOnceConnectedShows() throws {
+        let app = launch(["-uiTestScreen", "game"])
+        XCTAssertTrue(app.buttons["Scripts of Fake"].waitForExistence(timeout: 30))
+        XCTAssertTrue(app.staticTexts["Connected"].waitForExistence(timeout: 30))
+        app.typeKey("e", modifierFlags: .command)
+        let triggers = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Triggers")).firstMatch
+        XCTAssertTrue(triggers.waitForExistence(timeout: 10), "probe: command-E once Connected shows")
+    }
+
+    @MainActor
+    func testProbeCommandETwice() throws {
+        let app = launch(["-uiTestScreen", "game"])
+        XCTAssertTrue(app.buttons["Scripts of Fake"].waitForExistence(timeout: 30))
+        app.typeKey("e", modifierFlags: .command)
+        sleep(3)
+        app.typeKey("e", modifierFlags: .command)
+        let triggers = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Triggers")).firstMatch
+        XCTAssertTrue(triggers.waitForExistence(timeout: 10), "probe: command-E a second time")
+    }
+
+    @MainActor
     func testTheConsolesOverline() throws {
         try checkScreen(uiTestScreen: "consoleStyles", ready: "Overlined")
     }
