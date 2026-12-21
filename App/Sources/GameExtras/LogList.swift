@@ -24,7 +24,8 @@ struct LogList: View {
     var body: some View {
         Section {
             if logs.isEmpty {
-                Text(.logsNone).foregroundStyle(.secondary)
+                // In the primary colour: the secondary one falls short of the contrast the accessibility audit asks
+                Text(.logsNone)
             }
             ForEach(showAll ? logs : Array(logs.prefix(Self.shown)), id: \.name) { log in
                 // At the accessibility sizes the buttons go under the name, which beside them would have no room

@@ -73,7 +73,8 @@ struct TriggerFromLineView: View {
             if draft.usable {
                 Section {
                     LabeledContent {
-                        Text(draft.pattern.type.title)
+                        // LabeledContent's secondary value falls short of the contrast the audit asks
+                        Text(draft.pattern.type.title).foregroundStyle(Color.primary)
                     } label: {
                         Text(.lineTriggerPatternType)
                     }
@@ -87,7 +88,7 @@ struct TriggerFromLineView: View {
                     if let captures = draft.captures(draft.line) {
                         ForEach(Array(captures.enumerated()), id: \.offset) { index, capture in
                             LabeledContent {
-                                Text(verbatim: capture).font(.body.monospaced())
+                                Text(verbatim: capture).font(.body.monospaced()).foregroundStyle(Color.primary)
                             } label: {
                                 Text(verbatim: "matches[\(index + 2)]").font(.body.monospaced())
                             }
