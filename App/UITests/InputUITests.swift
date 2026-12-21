@@ -190,11 +190,13 @@ final class InputUITests: UITestCase {
         logIn(app)
         send(app, "look")
         app.buttons["History"].tap()
-        XCTAssertTrue(app.buttons["look"].firstMatch.waitForExistence(timeout: 10))
+        // By its title, as the game screen's command bar has a "look" button of its own
+        let history = app.navigationBars["Command history"]
+        XCTAssertTrue(history.waitForExistence(timeout: 10))
         app.typeKey("e", modifierFlags: .command)
         // Not Escape: the history opens searching, and Escape ends the search
         app.buttons["Close the history"].firstMatch.tap()
-        XCTAssertTrue(app.navigationBars["Command history"].waitForNonExistence(timeout: 10))
+        XCTAssertTrue(history.waitForNonExistence(timeout: 10))
         let scripts = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Scripts of")).firstMatch
         XCTAssertTrue(scripts.waitForExistence(timeout: 10))
         let triggers = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Triggers")).firstMatch
