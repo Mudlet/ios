@@ -79,6 +79,7 @@ struct ConsoleView: View {
             // Behind the console and out to the screen's sides: the ShapeStyle background would run under the bars too,
             // which keep the system's colours
             .background { Color(colors.background).ignoresSafeArea(edges: .horizontal) }
+            .accessibilityIdentifier("console")
             .defaultScrollAnchor(.bottom)
             .scrollPosition($scroll)
             .onScrollGeometryChange(for: WheelRoom.self) {

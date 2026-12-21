@@ -85,13 +85,14 @@ final class InputUITests: UITestCase {
             NSPredicate(
                 format: "label == 'Jump to newest' OR label ENDSWITH ' new line' OR label ENDSWITH ' new lines'")
         ).firstMatch
+        let named = app.scrollViews["console"]
         func probe(_ name: String, _ swipe: () -> Void) {
             let keyboardBefore = app.keyboards.firstMatch.exists
             swipe()
             let scrolled = jump.waitForExistence(timeout: 3)
             let keyboardAfter = app.keyboards.firstMatch.exists
             let result =
-                "probe \(name): keyboard before \(keyboardBefore), scrolled back \(scrolled), keyboard after \(keyboardAfter)"
+                "probe frame \(console.frame) named \(named.frame)  \(name): keyboard before \(keyboardBefore), scrolled back \(scrolled), keyboard after \(keyboardAfter)"
             print(result)
             let note = XCTAttachment(string: result + "\n" + app.debugDescription)
             note.name = "probe-" + name
@@ -105,6 +106,11 @@ final class InputUITests: UITestCase {
         }
         input(app).tap()
         XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 5))
+        print("probe frames: containing \(console.frame) \(console.identifier), named \(named.frame)")
+        probe("up-named-swipeDown") { named.swipeDown() }
+        input(app).tap()
+        probe("up-named-swipeDown-velocity-slow") { named.swipeDown(velocity: .slow) }
+        input(app).tap()
         probe("up-swipeDown") { console.swipeDown() }
         input(app).tap()
         probe("up-slowDrag") {
@@ -115,6 +121,8 @@ final class InputUITests: UITestCase {
         input(app).tap()
         probe("up-appSwipeDown") { app.swipeDown() }
         try hideKeyboard(app)
+        print("probe frames down: containing \(console.frame) \(console.identifier), named \(named.frame)")
+        probe("down-named-swipeDown") { named.swipeDown() }
         probe("down-swipeDown") { console.swipeDown() }
         probe("down-slowDrag") {
             let start = console.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.3))
