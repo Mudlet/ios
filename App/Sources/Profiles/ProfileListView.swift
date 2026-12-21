@@ -588,7 +588,10 @@ private struct HiddenGameUndo: View {
         .padding(.horizontal, 16)
         .padding(.vertical, 12)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 12))
+        // Opaque, as the games' logos scroll by under it: through a material they change what the text is read against
+        .background(
+            Color(.secondarySystemGroupedBackground).shadow(.drop(radius: 4)), in: RoundedRectangle(cornerRadius: 12)
+        )
         .padding(.horizontal, 16)
         .padding(.bottom, 8)
         .accessibilityElement(children: .contain)

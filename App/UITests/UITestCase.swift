@@ -201,17 +201,20 @@ class UITestCase: XCTestCase {
     /// 730 down
     static let searchEdgeReach: CGFloat = 52
 
-    /// The script library's and Workbench's rows' texts the audit misreads as cut. It named one a run on each screen:
-    /// "Variables" in 50692948349, then "Error Console", "Workbench", "Script editor design" and "Keys" in 50723751516,
-    /// 50728773713 and 50732350331, a different one as rows were rebuilt and "Keys" again with its row's code
-    /// unchanged, and once these were waived, "Experimental" and the double-length "Variables Variables" in
-    /// 50749902211, and the double-length "Error Console Error Console" in 50757414099; each crop showed the text
-    /// whole on one line. Making the rows one element each, a bare label or no accessibility value changed only which
-    /// row it named. Only these texts, each seen whole: at the largest size, where a row's text can be cut, they are
-    /// audited in full
+    /// Lists' rows' texts the audit misreads as cut, the script library's and Workbench's first. It named one a run on
+    /// each screen: "Variables" in 50692948349, then "Error Console", "Workbench", "Script editor design" and "Keys" in
+    /// 50723751516, 50728773713 and 50732350331, a different one as rows were rebuilt and "Keys" again with its row's
+    /// code unchanged, and once these were waived, "Experimental" and the double-length "Variables Variables" in
+    /// 50749902211, and the double-length "Error Console Error Console" in 50757414099; each crop showed the text whole
+    /// on one line. Then the report's buttons, "Copy" in 50801948640, "Share" in 50827705157 and "Open a GitHub issue"
+    /// in 50879187557, and one of the player's games' address, in each of those runs, whose label is longer than the
+    /// "abandonedrealms.com:9000" it draws. Making the library's rows one element each, a bare label or no
+    /// accessibility value changed only which row it named. Only these texts, each seen whole: at the largest size,
+    /// where a row's text can be cut, they are audited in full
     static let misreadRowTexts: Set<String> = [
         "Keys", "Variables", "Error Console", "Workbench", "Script editor design", "Experimental",
-        "Variables Variables", "Error Console Error Console",
+        "Variables Variables", "Error Console Error Console", "Share", "Copy", "Open a GitHub issue",
+        "abandonedrealms.com, port 9000",
     ]
 
     /// Attaches the crop of an element whose finding is waived, which a person checks it by, and waives it

@@ -151,12 +151,9 @@ struct ProfileEditor: View {
                     Toggle(isOn: $profile.tls) { Text(.editorTls) }
                 } footer: {
                     if let shownProblem {
-                        // A footer's grey falls short of the audit's contrast, and this is why Save is off. The colour,
-                        // not the hierarchical .primary, which a footer resolves to its own grey
-                        Text(verbatim: shownProblem)
-                            .foregroundStyle(Color.primary)
+                        Text(verbatim: shownProblem).sectionFooter()
                     } else if fromLink {
-                        Text(.gameLinkCheck)
+                        Text(.gameLinkCheck).sectionFooter()
                     }
                 }
                 Section {
@@ -194,8 +191,7 @@ struct ProfileEditor: View {
                                 Text(.editorPasswordUnencrypted)
                             }
                         }
-                        // As the address's footer: a footer's grey falls short of the audit's contrast
-                        .foregroundStyle(Color.primary)
+                        .sectionFooter()
                     }
                 }
                 Section {
@@ -213,7 +209,7 @@ struct ProfileEditor: View {
                         .disabled(unsaved && !canSave)
                         .accessibilityHint(Text(verbatim: unsaved ? saveProblem ?? proxyProblem ?? "" : ""))
                     } footer: {
-                        Text(.editorOpenOfflineFooter)
+                        Text(.editorOpenOfflineFooter).sectionFooter()
                     }
                     LogList(folder: LogFiles.folder(profiles: ReportCollector.profilesFolder, profile: original.name))
                 }
@@ -248,13 +244,12 @@ struct ProfileEditor: View {
                         .accessibilityFocused($deleteFocused)
                     } footer: {
                         if open != nil {
-                            Text(.profileDeleteWhileOpen)
+                            Text(.profileDeleteWhileOpen).sectionFooter()
                         }
                     }
                 }
             }
-            .navigationTitle(original.map { Text(verbatim: $0.name) } ?? Text(.editorNewTitle))
-            .navigationBarTitleDisplayMode(.inline)
+            .barTitle(original.map { Text(verbatim: $0.name) } ?? Text(.editorNewTitle))
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button {
@@ -390,6 +385,7 @@ struct ProfileEditor: View {
                 }
                 Text(.editorProxyNextConnection)
             }
+            .sectionFooter()
         }
     }
 

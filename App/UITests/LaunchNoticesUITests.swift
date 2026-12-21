@@ -88,6 +88,21 @@ final class LaunchNoticesUITests: XCTestCase {
         return report
     }
 
+    /// Whether the finding is the contrast of an alert's message longer than the alert, which scrolls it at the largest
+    /// text size: the audit measures the part past the alert's edge against what lies there. UIKit draws the message,
+    /// at about 5 to 1 in run 50879187557. Its crop is attached, for a person to check
+    @MainActor
+    private func isScrolledText(_ issue: XCUIAccessibilityAuditIssue, of alert: XCUIElement) -> Bool {
+        guard issue.auditType == .contrast, let element = issue.element, element.elementType == .staticText,
+            !alert.frame.contains(element.frame)
+        else { return false }
+        let crop = XCTAttachment(screenshot: alert.screenshot())
+        crop.name = "waived Contrast: \(element.label)"
+        crop.lifetime = .keepAlways
+        add(crop)
+        return true
+    }
+
     @MainActor
     private func check(_ app: XCUIApplication, named name: String) throws {
         let screenshot = XCTAttachment(screenshot: app.screenshot())
@@ -101,7 +116,9 @@ final class LaunchNoticesUITests: XCTestCase {
             }
             // An alert's text is UIKit's, which caps its size: text that grows but not without limit is "partially"
             // unsupported, and the screenshots at the largest size show it
-            let ignored = inAlert != true || issue.compactDescription.contains("partially")
+            let ignored =
+                inAlert != true || issue.compactDescription.contains("partially")
+                || self.isScrolledText(issue, of: app.alerts.firstMatch)
             print(
                 "audit: \(ignored ? "ignored" : "FOUND") \(issue.compactDescription) on",
                 issue.element.map { "\($0.elementType.rawValue) '\($0.label)' \($0.frame)" } ?? "no element")

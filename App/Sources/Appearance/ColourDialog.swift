@@ -54,7 +54,7 @@ struct ColourDialog: View {
                 } header: {
                     Text(.colourDialogCustom).sectionHeading().accessibilityAddTraits(.isHeader)
                 } footer: {
-                    Text(.colourDialogNameHint)
+                    Text(.colourDialogNameHint).sectionFooter()
                 }
                 Section {
                     DisclosureGroup(isExpanded: $fineTuning) {

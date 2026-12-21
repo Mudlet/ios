@@ -50,12 +50,16 @@
             .tourScreen(ready: true)
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
+                    // An element of its own laid-out size, which the tour's ring goes around: the symbol's is its
+                    // drawing's, a little less
                     Image(systemName: "curlybraces")
+                        .accessibilityElement()
                         .accessibilityLabel(Text(verbatim: "Scripts"))
                         .tourTarget(.scripts)
                 }
                 ToolbarItem(placement: .topBarTrailing) {
                     Image(systemName: "ellipsis.circle")
+                        .accessibilityElement()
                         .accessibilityLabel(Text(verbatim: "More"))
                         .tourTarget(.settings)
                 }

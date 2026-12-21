@@ -48,7 +48,7 @@ struct ProfileExportSection: View {
             Text(.profileExportTitle)
                 .sectionHeading()
         } footer: {
-            open ? Text(.profileTransferWhileOpen) : Text(.profileExportText)
+            Text(open ? LocalizedStringResource.profileTransferWhileOpen : .profileExportText).sectionFooter()
         }
     }
 }

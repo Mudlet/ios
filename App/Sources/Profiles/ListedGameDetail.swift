@@ -54,8 +54,7 @@ struct ListedGameDetail: View {
                     }
                 }
             }
-            .navigationTitle(Text(verbatim: game.name))
-            .navigationBarTitleDisplayMode(.inline)
+            .barTitle(Text(verbatim: game.name))
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button {
@@ -87,6 +86,15 @@ extension Text {
             .foregroundColor(.primary)
             .textCase(nil)
             .accessibilityIdentifier(AccessibilityIDs.sectionHeading)
+    }
+}
+
+extension View {
+    /// A list section's footer in the body's colour: the system's grey, about 3.3 to 1 on the list's background, falls
+    /// short of the contrast the accessibility audit asks. The colour, not the hierarchical .primary, which a footer
+    /// resolves to its own grey
+    func sectionFooter() -> some View {
+        foregroundStyle(Color.primary)
     }
 }
 
