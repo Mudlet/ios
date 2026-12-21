@@ -41,4 +41,23 @@ final class EngineUITests: UITestCase {
         screenshot(app, named: "game-screen-real-engine")
         try audit(app)
     }
+
+    // The engine's own files keep the profiles, which a relaunch in the UI tests reads from the same folder
+    @MainActor
+    func testAGameAddedOnTheRealEngineIsThereAfterARestart() throws {
+        let app = launch(realEngine: true)
+        app.buttons["Add a game"].tap()
+        let nameField = app.textFields["Name"]
+        XCTAssertTrue(nameField.waitForExistence(timeout: 10))
+        nameField.tap()
+        nameField.typeText("Kept game")
+        app.textFields["Address"].tap()
+        app.textFields["Address"].typeText("127.0.0.1")
+        app.buttons["Save"].tap()
+        let row = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Kept game, 127.0.0.1")).firstMatch
+        XCTAssertTrue(row.waitForExistence(timeout: 30))
+
+        relaunchKeepingState(app)
+        XCTAssertTrue(row.waitForExistence(timeout: 30), "the game added before the restart is gone")
+    }
 }
