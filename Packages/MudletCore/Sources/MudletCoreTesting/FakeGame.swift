@@ -43,6 +43,9 @@ public struct FakeGame: Sendable {
     public var askPassword: [FakeOutput]?
     /// The answer to the password, sent with sendHidden
     public var afterPassword: [FakeOutput]
+    /// The answer to a line sent with sendHidden once logged in, which keeps the input hidden until it says otherwise, as
+    /// Mudlet keeps it until the game's WONT ECHO; nil closes the hidden input as the line is sent
+    public var hiddenAnswer: [FakeOutput]?
     /// By the command as sent, trimmed
     public var responses: [String: [FakeOutput]]
     /// The answer to any other command
@@ -50,10 +53,11 @@ public struct FakeGame: Sendable {
     /// The links its lines name, by id
     public var links: [Int: FakeLink]
 
-    public init(greeting: [FakeOutput] = [], askPassword: [FakeOutput]? = nil, afterPassword: [FakeOutput] = [], responses: [String: [FakeOutput]] = [:], otherwise: [FakeOutput] = [], links: [Int: FakeLink] = [:]) {
+    public init(greeting: [FakeOutput] = [], askPassword: [FakeOutput]? = nil, afterPassword: [FakeOutput] = [], hiddenAnswer: [FakeOutput]? = nil, responses: [String: [FakeOutput]] = [:], otherwise: [FakeOutput] = [], links: [Int: FakeLink] = [:]) {
         self.greeting = greeting
         self.askPassword = askPassword
         self.afterPassword = afterPassword
+        self.hiddenAnswer = hiddenAnswer
         self.responses = responses
         self.otherwise = otherwise
         self.links = links
@@ -92,6 +96,10 @@ public struct FakeGame: Sendable {
                 ]),
             ]),
             prompt,
+        ],
+        // A game's WONT ECHO comes a round trip after the password, with its answer
+        hiddenAnswer: [
+            .later(milliseconds: 300, [.hiddenInput(false), .line("Password accepted."), prompt]),
         ],
         responses: [
             "look": [

@@ -80,6 +80,28 @@ import Testing
         #expect(frontend.events.last == .hiddenInput(true))
     }
 
+    @Test func aPasswordWhilePlayingStaysHiddenUntilTheGameAnswers() async throws {
+        engine.connectTo(host: "h", port: 23, tls: nil)
+        engine.send("ann")
+        engine.sendHidden("secret")
+        frontend.removeAll()
+        engine.send("sudo")
+        // Waited for, as in aLaterStepComesAfterItsDelay
+        let deadline = ContinuousClock.now + .seconds(120)
+        while frontend.events.last != .hiddenInput(true), ContinuousClock.now < deadline {
+            try await Task.sleep(for: .milliseconds(50))
+        }
+        frontend.removeAll()
+        engine.sendHidden("again")
+        #expect(engine.sentHidden.last == "again")
+        #expect(!frontend.events.contains(.hiddenInput(false)))
+        while !frontend.lineTexts.contains("Password accepted."), ContinuousClock.now < deadline {
+            try await Task.sleep(for: .milliseconds(50))
+        }
+        #expect(frontend.events.first == .hiddenInput(false))
+        #expect(frontend.lineTexts.contains("Password accepted."))
+    }
+
     @Test func commandsAreEchoedAndAnswered() {
         let game = FakeGame(responses: ["look": [.line("A room")]], otherwise: [.line("Huh?")])
         engine.game = game

@@ -142,6 +142,26 @@ final class InputUITests: UITestCase {
         XCTAssertEqual(XCTWaiter().wait(for: [focused], timeout: 5), .completed, "the command line has the focus")
     }
 
+    // A real game keeps the input hidden for a round trip after the password, until its WONT ECHO: the keyboard stays
+    // up through it, for the line that follows
+    @MainActor
+    func testThePasswordsReturnKeepsTheKeyboardUpUntilTheGameAnswers() throws {
+        let app = openGame()
+        logIn(app)
+        app.textFields["Command"].typeText("sudo\n")
+        let password = app.secureTextFields["Password"]
+        XCTAssertTrue(password.waitForExistence(timeout: 10))
+        let passwordFocused = XCTNSPredicateExpectation(
+            predicate: NSPredicate(format: "hasKeyboardFocus == true"), object: password)
+        XCTAssertEqual(XCTWaiter().wait(for: [passwordFocused], timeout: 5), .completed, "the password has the focus")
+        password.typeText("secret\n")
+        XCTAssertTrue(app.staticTexts["Password accepted."].waitForExistence(timeout: 10))
+        let focused = XCTNSPredicateExpectation(
+            predicate: NSPredicate(format: "hasKeyboardFocus == true"), object: app.textFields["Command"])
+        XCTAssertEqual(XCTWaiter().wait(for: [focused], timeout: 5), .completed, "the command line has the focus")
+        XCTAssertTrue(app.keyboards.firstMatch.exists, "the keyboard is up")
+    }
+
     // Return ends a field's editing: the line keeps the focus to take the next command
     @MainActor
     func testReturnLeavesTheCommandLineFocused() throws {
