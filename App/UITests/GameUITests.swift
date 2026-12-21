@@ -283,14 +283,55 @@ final class GameUITests: UITestCase {
         screenshot(app, named: "game-screen-sends-followed")
     }
 
+    /// A drag down the console from its middle, as a player's thumb: the game's own windows sit over its top
+    /// (the fake game's chat), and take a drag that starts on them, all the more with the keyboard up and the console
+    /// short
+    @MainActor
+    private func scrollBack(_ app: XCUIApplication) {
+        let console = app.scrollViews.containing(.staticText, identifier: "consoleLine").firstMatch
+        console.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+            .press(forDuration: 0.05, thenDragTo: console.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 1.0)))
+    }
+
+    // A player reads back while typing: the keyboard up, after a screen of text that wraps
+    @MainActor
+    func testASwipeWithTheKeyboardUpScrollsBack() throws {
+        let app = openGame()
+        send(app, "Ann")
+        send(app, "secret")
+        send(app, "burst")
+        let last = app.staticTexts["Do you want to continue? (y/n)"]
+        XCTAssertTrue(last.waitForExistence(timeout: 10))
+        XCTAssertTrue(app.keyboards.firstMatch.exists, "the keyboard is up")
+        let console = app.scrollViews.containing(.staticText, identifier: "consoleLine").firstMatch
+        let jump = app.buttons.matching(
+            NSPredicate(
+                format: "label == 'Jump to newest' OR label ENDSWITH ' new line' OR label ENDSWITH ' new lines'")
+        ).firstMatch
+        sleep(1)
+        scrollBack(app)
+        // What became of the swipe, as the jump alone cannot tell a scroll that never came from one taken back
+        var seen: [String] = []
+        for wait in [0, 1, 3] {
+            if wait > 0 { sleep(UInt32(wait)) }
+            seen.append("after \(wait) s: newest in view \(console.frame.intersects(last.frame)), jump \(jump.exists)")
+        }
+        let note = XCTAttachment(string: seen.joined(separator: "\n"))
+        note.name = "swipe-keyboard-up"
+        note.lifetime = .keepAlways
+        add(note)
+        screenshot(app, named: "game-screen-swiped-back-keyboard-up")
+        XCTAssertTrue(jump.exists, "a swipe down with the keyboard up scrolled back: \(seen.joined(separator: "; "))")
+        XCTAssertTrue(app.keyboards.firstMatch.exists, "the keyboard stays up")
+    }
+
     @MainActor
     func testScrolledBackNewLinesAreCountedAndJumpedTo() throws {
         let app = openGame()
         send(app, "Ann")
         send(app, "secret")
         for _ in 0..<8 { send(app, "look") }
-        app.scrollViews.firstMatch.swipeDown()
-        app.scrollViews.firstMatch.swipeDown()
+        scrollBack(app)
         send(app, "look")
         let jump = app.buttons.matching(NSPredicate(format: "label ENDSWITH 'new lines'")).firstMatch
         XCTAssertTrue(jump.waitForExistence(timeout: 10))
@@ -306,8 +347,7 @@ final class GameUITests: UITestCase {
         send(app, "Ann")
         send(app, "secret")
         for _ in 0..<8 { send(app, "look") }
-        app.scrollViews.firstMatch.swipeDown()
-        app.scrollViews.firstMatch.swipeDown()
+        scrollBack(app)
         send(app, "look")
         let jump = app.buttons.matching(NSPredicate(format: "label ENDSWITH 'new lines'")).firstMatch
         XCTAssertTrue(jump.waitForExistence(timeout: 10))
