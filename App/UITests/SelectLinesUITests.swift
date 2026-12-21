@@ -58,7 +58,7 @@ final class SelectLinesUITests: UITestCase {
         XCTAssertTrue(app.navigationBars["3 lines selected"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.buttons[Self.fountain].isSelected)
         screenshot(app, named: "select-lines")
-        try auditOverKeyboard(app)
+        try audit(app)
         UIPasteboard.general.string = ""
         app.buttons["Copy"].tap()
         XCTAssertTrue(app.navigationBars["3 lines selected"].waitForNonExistence(timeout: 5))
@@ -102,7 +102,7 @@ final class SelectLinesUITests: UITestCase {
             app.buttons["Welcome to Fake MUD!"].tap()
             XCTAssertTrue(app.navigationBars["1 line selected"].waitForExistence(timeout: 5))
             screenshot(app, named: "select-lines-" + name)
-            try auditOverKeyboard(app)
+            try audit(app)
         }
     }
 }

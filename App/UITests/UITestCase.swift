@@ -94,7 +94,8 @@ class UITestCase: XCTestCase {
     ///   the script's pixels, as the script laid it out for them, as on the desktop and Android;
     /// - the system's unnamed elements, such as the keyboard's, a game's own name the audit takes for an address
     ///   ("Avalon.de"), and findings that name no element, which leave nothing to fix;
-    /// - the hit region of the game's own lines, whose links sit inline in its text.
+    /// - the hit region of the game's own lines, whose links sit inline in its text, and of a search field's clear
+    ///   button, which UIKit draws at 20 points on an iPad and the app cannot size.
     /// Each finding is logged with its element, as the audit's own message does not name it.
     @MainActor
     func audit(_ app: XCUIApplication) throws {
@@ -106,6 +107,7 @@ class UITestCase: XCTestCase {
             $0.exists && app.frame.contains($0.frame) && $0.frame.minY > app.frame.midY
         }
         .map(\.frame)
+        let searchFields = app.searchFields.allElementsBoundByIndex.map(\.frame)
         func underTheSearch(_ element: XCUIElement) -> Bool {
             element.elementType != .searchField && floatingSearch.contains { $0.intersects(element.frame) }
         }
@@ -139,7 +141,9 @@ class UITestCase: XCTestCase {
                         inABar(element) || issue.compactDescription.contains("partially")
                         || Self.ownSizes.contains(element.identifier)
                 case .hitRegion:
-                    ignored = Self.gameText.contains(element.identifier)
+                    ignored =
+                        Self.gameText.contains(element.identifier)
+                        || (element.elementType == .button && searchFields.contains { $0.contains(element.frame) })
                 case .sufficientElementDescription:
                     ignored =
                         Self.gameNames.contains(element.label) || underACover(element)
