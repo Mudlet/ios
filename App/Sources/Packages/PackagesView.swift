@@ -507,7 +507,11 @@ struct PackageNoticeBar: View {
 private struct PackagesTitle: ViewModifier {
     let game: String
 
+    /// Compact in a phone's landscape bar, about 32 points high: room for the title's line alone
+    @Environment(\.verticalSizeClass) private var verticalSizeClass
+
     func body(content: Content) -> some View {
+        let nameShown = verticalSizeClass != .compact
         content
             .navigationTitle(Text(.packagesBarTitle))
             .toolbar {
@@ -521,9 +525,12 @@ private struct PackagesTitle: ViewModifier {
                             // its height, which the audit takes for cut
                             .fixedSize(horizontal: false, vertical: true)
                             .layoutPriority(1)
-                        Text(verbatim: game)
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
+                            .accessibilityValue(nameShown ? Text(verbatim: "") : Text(verbatim: game))
+                        if nameShown {
+                            Text(verbatim: game)
+                                .font(.caption)
+                                .foregroundStyle(.secondary)
+                        }
                     }
                     .lineLimit(1)
                     .minimumScaleFactor(0.5)
