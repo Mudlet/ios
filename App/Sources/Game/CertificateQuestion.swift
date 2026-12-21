@@ -30,6 +30,10 @@ struct CertificateQuestion: View {
         NavigationStack {
             List {
                 Section {
+                    // Here, where it wraps: the bar holds its title to one line, which a long language's words outrun
+                    Text(.certificateRefusedTitle)
+                        .font(.headline)
+                        .accessibilityAddTraits(.isHeader)
                     Text(.certificateRefusedText)
                     ForEach(certificate.errors, id: \.self) { error in
                         Text(verbatim: error)
@@ -73,9 +77,20 @@ struct CertificateQuestion: View {
                     }
                 }
             }
-            .navigationTitle(Text(.certificateRefusedTitle))
+            .navigationTitle(Text(.certificateBarTitle))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
+                // Shrunk rather than cut where a long language's words leave it less room than Cancel's: the bar's own
+                // title cannot shrink. At most the size a bar's title grows to, which the bar's height holds
+                ToolbarItem(placement: .principal) {
+                    Text(.certificateBarTitle)
+                        .font(.headline)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.5)
+                        .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
+                        .accessibilityShowsLargeContentViewer()
+                        .accessibilityAddTraits(.isHeader)
+                }
                 ToolbarItem(placement: .cancellationAction) {
                     Button {
                         answered = true

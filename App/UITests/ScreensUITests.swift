@@ -257,7 +257,7 @@ final class ScreensUITests: UITestCase {
     @MainActor
     func testCancellingTheCertificateQuestionOpensNoSettings() throws {
         let app = launch(["-uiTestScreen", "gameRefusedCertificate"])
-        let cancel = app.navigationBars["Certificate not trusted"].buttons["Cancel"]
+        let cancel = app.navigationBars["Certificate"].buttons["Cancel"]
         XCTAssertTrue(cancel.waitForExistence(timeout: 30))
         cancel.tap()
         XCTAssertTrue(cancel.waitForNonExistence(timeout: 5))

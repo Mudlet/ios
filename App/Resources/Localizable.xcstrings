@@ -955,6 +955,18 @@
         }
       }
     },
+    "certificateBarTitle" : {
+      "comment" : "The title bar of the sheet shown when a secure connection was closed because of the game's certificate; short, as the bar holds it to one line, with \"Certificate not trusted\" under it in the sheet",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Certificate"
+          }
+        }
+      }
+    },
     "certificateExpires" : {
       "comment" : "When the refused certificate expires; %@ is the date and time, or the text for none given",
       "extractionState" : "manual",
@@ -9453,6 +9465,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Author"
+          }
+        }
+      }
+    },
+    "packagesBarTitle" : {
+      "comment" : "The title of the package manager, which lists a game's installed Mudlet packages and Mudlet's package repository, over the game's name; short, as the title bar holds it to one line",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Packages"
           }
         }
       }
