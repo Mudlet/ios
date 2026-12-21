@@ -9991,6 +9991,18 @@
         }
       }
     },
+    "packagesTitle" : {
+      "comment" : "The package manager's title on one line, where a phone's bar in landscape has no room for the game's name under \"Packages\"; the game's name, such as \"Achaea\"",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Packages of %@"
+          }
+        }
+      }
+    },
     "packagesURL" : {
       "comment" : "The field for a Mudlet package's web address",
       "extractionState" : "manual",
