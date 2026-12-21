@@ -53,6 +53,8 @@ final class ProfileTransferUITests: UITestCase {
             screenshot(app, named: "profile-copy-name" + suffix)
             try audit(app)
             element(app.buttons, "Cancel").tap()
+            // The audit drew the editor under the sheet at larger text sizes too, which leaves it scrolled elsewhere
+            scrollTo(export, in: app)
             XCTAssertTrue(export.waitForExistence(timeout: 10))
             app.terminate()
         }

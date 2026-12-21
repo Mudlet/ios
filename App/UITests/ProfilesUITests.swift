@@ -170,11 +170,13 @@ final class ProfilesUITests: UITestCase {
             // Since iOS 15 a Form's Toggle turns only by its switch, inside the element its label names
             let knob = use.switches.firstMatch
             (knob.exists ? knob : use).tap()
+            // Under the proxy's fields, and so below the screen's foot
             let hostNeeded = app.staticTexts["Type the proxy's address to connect through it."]
+            scrollTo(hostNeeded, in: app)
             XCTAssertTrue(hostNeeded.waitForExistence(timeout: 5))
             XCTAssertFalse(app.buttons["Save"].isEnabled)
             let host = app.textFields["Proxy address"]
-            scrollTo(host, in: app)
+            for _ in 0..<10 where app.uncovered(host) == nil { app.swipeDown(velocity: .slow) }
             host.tap()
             host.typeText("proxy.example")
             let port = app.textFields["Proxy port"]
