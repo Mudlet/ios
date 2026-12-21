@@ -14,7 +14,7 @@ final class ScriptDesignsUITests: UITestCase {
         combat.tap()
         XCTAssertTrue(hit.waitForExistence(timeout: 5), "the folder opens in place")
         screenshot(app, named: "workbench-library")
-        // The rows' text the audit takes for cut, shown whole: `waivesListRowTextClipped`
+        // The rows' text the audit takes for cut, shown whole: `misreadRowTexts`
         try audit(app, waiving: true)
         combat.tap()
         XCTAssertTrue(hit.waitForNonExistence(timeout: 5), "and closes again")

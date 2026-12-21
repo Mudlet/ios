@@ -84,9 +84,9 @@ class UITestCase: XCTestCase {
     ///   scrolls in its one-line field, or that runs on past the edge of its scrolling list;
     /// - the contrast of a disabled control, which WCAG exempts, of a button, whose glass the system draws, of a list
     ///   section's heading, which iOS 26 lays on a sheet's glass, of the game's own text and its links, in the colours
-    ///   the game and Mudlet chose, and of text under or just below a translucent bar or the keyboard, under the search
-    ///   field floating at a list's foot, or partly scrolled out of its list, which the audit measures against the
-    ///   blur of the edge's effect or against what lies beyond;
+    ///   the game and Mudlet chose, and of text under or just below a translucent bar or the keyboard, under or just
+    ///   above the search field floating at a list's foot (each one's crop attached, `keepsCrop`), or partly scrolled
+    ///   out of its list, which the audit measures against the blur of the edge's effect or against what lies beyond;
     /// - the text size of a navigation bar, which UIKit caps, and text that grows but is "partially" unsupported (the
     ///   screenshots at the largest size show it); of the main console's lines, which the app scales to the player's
     ///   text size and pinch where the audit cannot see it, as the font is not a text style's; of a script's console's
@@ -97,7 +97,7 @@ class UITestCase: XCTestCase {
     /// - the hit region of the game's own lines, whose links sit inline in its text;
     /// - with `listRowsTextClipped`, "Text clipped" on a row's text the audit was seen to misread, its frame inside its
     ///   list's cell and the window, each one's crop attached to the result for a person to check
-    ///   (`waivesListRowTextClipped`).
+    ///   (`keepsCrop`).
     /// Each finding is logged with its element, as the audit's own message does not name it.
     @MainActor
     func audit(_ app: XCUIApplication, waiving listRowsTextClipped: Bool = false) throws {
@@ -109,8 +109,18 @@ class UITestCase: XCTestCase {
             $0.exists && app.frame.contains($0.frame) && $0.frame.minY > app.frame.midY
         }
         .map(\.frame)
+        print("audit: floating search field at", floatingSearch)
+        // And blurs the rows a little way above it, its scroll edge's effect: in run 50743327574 a count's text,
+        // largest size, faded from 730 points down, the field's frame starting at 779 or below
         func underTheSearch(_ element: XCUIElement) -> Bool {
-            element.elementType != .searchField && floatingSearch.contains { $0.intersects(element.frame) }
+            element.elementType != .searchField
+                && floatingSearch.contains {
+                    CGRect(
+                        x: $0.minX, y: $0.minY - Self.searchEdgeReach, width: $0.width,
+                        height: $0.height + Self.searchEdgeReach
+                    )
+                    .intersects(element.frame)
+                }
         }
         func inABar(_ element: XCUIElement) -> Bool {
             bars.contains { $0.contains(CGPoint(x: element.frame.midX, y: element.frame.midY)) }
@@ -137,11 +147,13 @@ class UITestCase: XCTestCase {
                     ignored =
                         [.button, .textField, .secureTextField].contains(element.elementType)
                         || partlyScrolledOut(element)
-                        || (listRowsTextClipped && wholeInACell(element) && self.waivesListRowTextClipped(element))
+                        || (listRowsTextClipped && wholeInACell(element)
+                            && self.keepsCrop(of: element, waived: "Text clipped"))
                 case .contrast:
                     ignored =
                         !element.isEnabled || [.button, .link].contains(element.elementType) || underACover(element)
-                        || underTheSearch(element) || partlyScrolledOut(element)
+                        || (underTheSearch(element) && self.keepsCrop(of: element, waived: "Contrast"))
+                        || partlyScrolledOut(element)
                         || Self.ownColours.contains(element.identifier)
                 case .dynamicType:
                     ignored =
@@ -184,15 +196,18 @@ class UITestCase: XCTestCase {
     /// unchanged; each crop showed the text whole on one line. Making the rows one element each, a bare label or no
     /// accessibility value changed only which row it named. Only these texts, at the default size and strings: the
     /// largest size and double-length strings, where a row's text can be cut, are audited in full
+    /// How far above the floating search field its scroll edge's effect fades the rows, in points
+    static let searchEdgeReach: CGFloat = 52
+
     static let misreadRowTexts: Set<String> = [
         "Keys", "Variables", "Error Console", "Workbench", "Script editor design",
     ]
 
-    /// Attaches the crop of a row's text the audit took for cut, which shows whether it is whole, and waives it
+    /// Attaches the crop of an element whose finding is waived, which a person checks it by, and waives it
     @MainActor
-    private func waivesListRowTextClipped(_ element: XCUIElement) -> Bool {
+    private func keepsCrop(of element: XCUIElement, waived finding: String) -> Bool {
         let crop = XCTAttachment(screenshot: element.screenshot())
-        crop.name = "waived Text clipped: \(element.label)"
+        crop.name = "waived \(finding): \(element.label)"
         crop.lifetime = .keepAlways
         add(crop)
         return true
