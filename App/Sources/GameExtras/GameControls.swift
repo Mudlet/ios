@@ -27,7 +27,7 @@ struct GameControls: View {
         Section {
             Toggle(isOn: Binding(get: { scriptsStopped }, set: { onScriptsStopped($0) })) {
                 Text(.gameEmergencyStop)
-                // Color.primary: the hierarchical .primary, in a switch's second line, is grey and fails the audit's contrast
+                // Color.primary: in a switch's second line, .primary is grey and fails the audit's contrast
                 Text(scriptsStopped ? LocalizedStringResource.gameEmergencyStopOn : .gameEmergencyStopOff)
                     .foregroundStyle(Color.primary)
             }
