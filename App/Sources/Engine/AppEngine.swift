@@ -88,6 +88,8 @@ final class AppEngine: IEngineHost {
     private var opensUnanswered = 0
     /// The games the player has brought to the front, counted: a load that ends after another is takes nothing over
     private var frontsChosen = 0
+    /// The opens asked of the engine, counted, so an answer is taken by its own open only
+    private var opensAsked = 0
     /// The profiles the app has begun to close, by name in lower case, before the engine's profileState closing, which
     /// comes later (`states` has it then): the engine refuses to open one until it has closed
     private var closingHere: Set<String> = []
@@ -250,7 +252,7 @@ final class AppEngine: IEngineHost {
     /// Whether a connect's open of the game waits for the engine to load it, after which it is shown: its screen,
     /// shown before, would wait for the load
     func awaitsLoad(_ name: String) -> Bool {
-        openings[name.lowercased()]?.answerAwaited == true
+        openings[name.lowercased()]?.answerAwaited != nil
     }
 
     /// Saves the profile, and its password: a new one replaces the stored one, `forgetPassword` removes it, and nil
@@ -338,8 +340,8 @@ final class AppEngine: IEngineHost {
         // Opening already: shown for this window once loaded. Not brought to the front now, which would wait for the
         // load as every call into the engine does
         if awaitsLoad(name) {
-            openings[key] = Opening(
-                name: name, window: window, afterClose: false, answerAwaited: true, frontsChosen: frontsChosen)
+            openings[key]?.window = window
+            openings[key]?.frontsChosen = frontsChosen
             return game(name)
         }
         if let existing = game(name) {
@@ -358,13 +360,15 @@ final class AppEngine: IEngineHost {
     // hold the app still for as long
     private func open(_ name: String) throws {
         let key = name.lowercased()
-        openings[key]?.answerAwaited = true
+        opensAsked += 1
+        let asked = opensAsked
+        openings[key]?.answerAwaited = asked
         openings[key]?.frontsChosen = frontsChosen
         opensUnanswered += 1
         do {
             try control.openProfile(name, passwords: storedPasswords(name), connect: true, alongside: true) {
                 [weak self] refusal in
-                self?.openAnswered(name, refusal: refusal)
+                self?.openAnswered(name, asked: asked, refusal: refusal)
             }
         } catch {
             opensUnanswered -= 1
@@ -374,12 +378,12 @@ final class AppEngine: IEngineHost {
     }
 
     /// The engine's open is over: the game loaded, and shown for the connect, or refused
-    private func openAnswered(_ name: String, refusal: EngineRefusal?) {
+    private func openAnswered(_ name: String, asked: Int, refusal: EngineRefusal?) {
         let key = name.lowercased()
         opensUnanswered -= 1
         // Taken only by the open it was for: a close during the load drops it (profileClosed), and a connect after
         // that close makes one of its own
-        let opening = openings[key]?.answerAwaited == true ? openings.removeValue(forKey: key) : nil
+        let opening = openings[key]?.answerAwaited == asked ? openings.removeValue(forKey: key) : nil
         if let refusal {
             if let opening {
                 lateRefusal = LateRefusal(
@@ -387,7 +391,7 @@ final class AppEngine: IEngineHost {
             }
         } else if let opening, opening.frontsChosen == frontsChosen, let game = game(name) {
             // Not once the player has turned to another game during the load: it waits in the list, loaded
-            setFront(game.name)
+            bringForward(game.name)
             show(game.name, window: opening.window)
         }
         // Its open moved it to the top of the list
@@ -404,8 +408,15 @@ final class AppEngine: IEngineHost {
     /// loads for a connect, which shows it once loaded: its screen would wait for the load.
     @discardableResult
     func setFront(_ name: String) -> Bool {
-        guard !awaitsLoad(name), openGames.setFront(name) else { return false }
+        guard !awaitsLoad(name) else { return false }
         frontsChosen += 1
+        return bringForward(name)
+    }
+
+    /// As setFront, for the app's own reasons rather than the player's
+    @discardableResult
+    private func bringForward(_ name: String) -> Bool {
+        guard openGames.setFront(name) else { return false }
         control.setFront(name)
         return true
     }
@@ -613,7 +624,7 @@ final class AppEngine: IEngineHost {
         closingHere.remove(key)
         if let opening = openings[key], opening.afterClose, let game = game(name) {
             openings[key] = nil
-            setFront(game.name)
+            bringForward(game.name)
             show(game.name, window: opening.window)
         }
     }
@@ -730,10 +741,10 @@ extension ForAWindow {
 /// A connect's profile, whose profileOpened is to show it: once its close has ended, if `afterClose`
 private struct Opening {
     let name: String
-    let window: UUID?
+    var window: UUID?
     var afterClose: Bool
-    /// Its open was asked of the engine, which has not answered yet
-    var answerAwaited = false
+    /// Which open asked of the engine it waits for the answer to (`AppEngine.opensAsked`), none before it is asked
+    var answerAwaited: Int?
     /// `AppEngine.frontsChosen` as its open was asked
     var frontsChosen = 0
 }

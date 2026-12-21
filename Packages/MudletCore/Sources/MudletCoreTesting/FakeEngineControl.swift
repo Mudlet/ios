@@ -121,7 +121,15 @@ public final class FakeEngineControl: IEngineControl {
         _ name: String, passwords: ProfilePasswords, connect: Bool, alongside: Bool,
         answered: @escaping @MainActor (EngineRefusal?) -> Void
     ) throws(EngineRefusal) {
-        guard let load = try begin(name, passwords: passwords, connect: connect, alongside: alongside) else {
+        // The engine's refusals come to answered, as LiveEngineControl's do
+        let load: (() -> Void)?
+        do {
+            load = try begin(name, passwords: passwords, connect: connect, alongside: alongside)
+        } catch {
+            answered(error)
+            return
+        }
+        guard let load else {
             answered(nil)
             return
         }

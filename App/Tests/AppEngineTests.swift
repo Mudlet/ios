@@ -372,6 +372,38 @@ struct AppEngineTests {
         #expect(engine.openGames.front == "Offline")
     }
 
+    // Two loads at once: each shows its game as it ends, the last asked for last, the first's no turn of the player's
+    @Test func twoGamesLoadingAtOnceAreShownAsEachIsLoaded() async throws {
+        let (engine, control) = try makeEngineAndControl()
+        for name in ["First", "Second"] {
+            try engine.save(Profile(name: name, host: "fake.example"), password: nil)
+        }
+        control.loadTime = .milliseconds(300)
+        try engine.connect("First")
+        try await Task.sleep(for: .milliseconds(100))
+        try engine.connect("Second")
+        try await Task.sleep(for: .seconds(1))
+        #expect(engine.shown?.name == "Second")
+        #expect(engine.openGames.front == "Second")
+        #expect(control.front == "Second")
+    }
+
+    // A game closed during its load and connected again waits for its second load: the first's answer is not its
+    @Test func aGameConnectedAgainAfterACloseDuringItsLoadWaitsForItsOwn() async throws {
+        let (engine, control) = try makeEngineAndControl()
+        try engine.save(Profile(name: "Fake", host: "fake.example"), password: nil)
+        control.loadTime = .milliseconds(300)
+        try engine.connect("Fake")
+        try engine.close("Fake")
+        control.loadTime = .seconds(2)
+        try engine.connect("Fake")
+        try await Task.sleep(for: .milliseconds(800))
+        #expect(engine.shown == nil, "shown on the first load's answer")
+        #expect(engine.awaitsLoad("Fake"))
+        try await Task.sleep(for: .seconds(2))
+        #expect(engine.shown?.name == "Fake")
+    }
+
     // A game a connect loads is shown once loaded wherever it was last asked for: a second connect, or a link's, takes
     // the screen for its window then, and Open offline waits for the load as well, as its screen would
     @Test func aGameAskedForAgainDuringItsLoadIsShownOnceLoaded() async throws {
@@ -390,13 +422,17 @@ struct AppEngineTests {
         #expect(try engine.openOffline("Fake") != nil)
     }
 
-    // A connect the engine refuses leaves nothing to show: the profile opened later, not by it, is shown in no window
+    // A connect the engine refuses leaves nothing to show: the profile opened later, not by it, is shown in no window.
+    // The refusal is said in the window that asked, as the engine gives it after the connect returns
     @Test func aRefusedConnectShowsNothingOnceTheProfileOpensAnotherWay() throws {
         let control = FakeEngineControl(host: nil, profiles: [Profile(name: "Fake", host: "fake.example")])
         let engine = makeEngine(control)
         let window = UUID()
         control.openRefusal = EngineRefusal("refused")
-        #expect(throws: EngineRefusal("refused")) { try engine.connect("Fake", from: window) }
+        #expect(try engine.connect("Fake", from: window) == nil)
+        #expect(engine.lateRefusal?.text == "refused")
+        #expect(engine.lateRefusal?.window == window)
+        #expect(!engine.awaitsLoad("Fake"))
         control.openRefusal = nil
 
         try control.openProfile("Fake", passwords: ProfilePasswords(), connect: false, alongside: true)
