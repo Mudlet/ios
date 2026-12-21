@@ -77,6 +77,9 @@ struct InputLine: View {
     @State private var kept: String?
     @FocusState private var focused: Bool
     @FocusState private var secretFocused: Bool
+    // A hidden line just sent: the game keeps the input hidden until it answers, a round trip later, and the secure
+    // field's Return ends its editing in between
+    @State private var awaitingAnswer = false
 
     var body: some View {
         HStack(spacing: 4) {
@@ -87,7 +90,8 @@ struct InputLine: View {
             }
         }
         .onChange(of: hiddenInput) { wasHidden, hidden in
-            let hadFocus = wasHidden ? secretFocused : focused
+            let hadFocus = (wasHidden ? secretFocused : focused) || awaitingAnswer
+            awaitingAnswer = false
             if !hidden { secret = "" }
             noCompletion = false
             if hadFocus {
@@ -322,6 +326,15 @@ struct InputLine: View {
         secretFocused = true
         onSendHidden(secret)
         secret = ""
+        awaitingAnswer = true
+        // After Return's end of editing, which comes once this returns; from then on the field's own focus says
+        // whether the player is still typing, so a keyboard lowered meanwhile stays down
+        Task { @MainActor in
+            if awaitingAnswer {
+                secretFocused = true
+                awaitingAnswer = false
+            }
+        }
     }
 
     // The note beside the line is not read out as it appears, so VoiceOver is told
