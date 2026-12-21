@@ -83,6 +83,9 @@ struct GameCommands: Commands {
             .keyboardShortcut(.game(.disconnect))
             .disabled(shown?.game.connectionState.canDisconnect != true)
             Button {
+                #if DEBUG
+                    KeyProbe.note("menu scripts shown \(shown != nil) covered \(shown?.covered() == true)")
+                #endif
                 acting?.openScripts()
             } label: {
                 Text(.scriptsTitle)

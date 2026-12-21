@@ -156,6 +156,11 @@ struct GameView: View {
         )
         // For a script's mapper window, wherever the script windows are drawn
         .environment(\.scriptMapper, game.mapperModel)
+        #if DEBUG
+            .overlay(alignment: .bottomLeading) {
+                KeyProbeLabel().onAppear { KeyProbe.install() }
+            }
+        #endif
         .navigationTitle(Text(verbatim: game.name))
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
@@ -453,6 +458,9 @@ struct GameView: View {
     /// dialog), the cover is not shown and its flag stays set: set again on a later turn, so the next ask, the button's
     /// or the key's, shows it
     private func openScripts(_ start: [ScriptRoute] = []) {
+        #if DEBUG
+            KeyProbe.note("openScripts shown \(scriptsShown) up \(scriptsUp)")
+        #endif
         scriptsStart = start
         guard scriptsShown else {
             scriptsShown = true
