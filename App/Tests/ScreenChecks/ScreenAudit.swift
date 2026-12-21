@@ -12,10 +12,12 @@ enum ScreenAudit {
         let value: String
         let traits: UIAccessibilityTraits
         let frame: CGRect
+        /// Text typed into it, which no trait says
+        var textEntry = false
 
         /// Something a finger or VoiceOver acts on
         var interactive: Bool {
-            !traits.intersection([.button, .link, .adjustable, .searchField, .keyboardKey]).isEmpty
+            textEntry || !traits.intersection([.button, .link, .adjustable, .searchField, .keyboardKey]).isEmpty
         }
 
         var description: String { "'\(label)' \(frame)" }
@@ -53,23 +55,23 @@ enum ScreenAudit {
             found.append(
                 Element(
                     label: object.accessibilityLabel ?? "", value: object.accessibilityValue ?? "",
-                    traits: object.accessibilityTraits, frame: object.accessibilityFrame))
+                    traits: object.accessibilityTraits, frame: object.accessibilityFrame,
+                    textEntry: object is UITextField || object is UITextView))
             return
         }
-        if let children = object.accessibilityElements as? [NSObject] {
-            for child in children { collect(child, into: &found) }
-            return
+        var children: [NSObject] = []
+        if let elements = object.accessibilityElements as? [NSObject] {
+            children = elements
+        } else if case let count = object.accessibilityElementCount(), count > 0, count != NSNotFound {
+            children = (0..<count).compactMap { object.accessibilityElement(at: $0) as? NSObject }
+        } else if let view = object as? UIView {
+            children = view.subviews
         }
-        let count = object.accessibilityElementCount()
-        if count > 0, count != NSNotFound {
-            for index in 0..<count {
-                if let child = object.accessibilityElement(at: index) as? NSObject { collect(child, into: &found) }
-            }
-            return
+        // VoiceOver reads a modal view alone, and none of its siblings
+        if let modal = children.last(where: \.accessibilityViewIsModal) {
+            children = [modal]
         }
-        if let view = object as? UIView {
-            for subview in view.subviews { collect(subview, into: &found) }
-        }
+        for child in children { collect(child, into: &found) }
     }
 
     /// Each check's findings among the elements; `inside` is the window's bounds, outside which nothing is checked, as a

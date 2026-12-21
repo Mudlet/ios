@@ -54,6 +54,7 @@ enum ScreenHost {
             let same = now.map(\.description) == elements.map(\.description)
             elements = now
             unchanged = same ? unchanged + 1 : 0
+            // Not on empty reads, which come before SwiftUI has made its elements
             if unchanged >= 3, elements.contains(where: { $0.label.hasPrefix(ready) }) { break }
         }
         #expect(

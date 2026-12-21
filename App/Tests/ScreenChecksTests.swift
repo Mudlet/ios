@@ -4,8 +4,9 @@ import Testing
 @testable import Mudlet
 
 // The in-process screen checks: each shown red by a screen broken for it, then the app's screens, each in the ways the
-// UI tests check them
+// UI tests check them. One at a time: each shows a window of its own, made key, which another test's would cover
 @MainActor
+@Suite(.serialized)
 struct ScreenChecksTests {
     private func found(_ view: some View) async throws -> Set<ScreenAudit.Check> {
         let (elements, bounds) = try await ScreenHost.show(view, .plain)
