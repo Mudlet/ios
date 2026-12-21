@@ -94,7 +94,8 @@ class UITestCase: XCTestCase {
     ///   the script's pixels, as the script laid it out for them, as on the desktop and Android;
     /// - the system's unnamed elements, such as the keyboard's, a game's own name the audit takes for an address
     ///   ("Avalon.de"), and findings that name no element, which leave nothing to fix;
-    /// - the hit region of the game's own lines, whose links sit inline in its text;
+    /// - the hit region of the game's own lines, whose links sit inline in its text, and on an iPad of a search
+    ///   field's own buttons, such as its clear button, which UIKit draws at 20 points and the app cannot size;
     /// - with `listRowsTextClipped`, "Text clipped" on a row's text the audit was seen to misread, its frame inside its
     ///   list's cell and the window, each one's crop attached to the result for a person to check
     ///   (`keepsCrop`).
@@ -109,6 +110,8 @@ class UITestCase: XCTestCase {
             $0.exists && app.frame.contains($0.frame) && $0.frame.minY > app.frame.midY
         }
         .map(\.frame)
+        let searchFields = app.searchFields.allElementsBoundByIndex.map(\.frame)
+        let onAnIPad = UIDevice.current.userInterfaceIdiom == .pad
         print("audit: floating search field at", floatingSearch)
         // And blurs the rows a little way above it, its scroll edge's effect: `searchEdgeReach`
         func underTheSearch(_ element: XCUIElement) -> Bool {
@@ -159,7 +162,10 @@ class UITestCase: XCTestCase {
                         inABar(element) || issue.compactDescription.contains("partially")
                         || Self.ownSizes.contains(element.identifier)
                 case .hitRegion:
-                    ignored = Self.gameText.contains(element.identifier)
+                    ignored =
+                        Self.gameText.contains(element.identifier)
+                        || (onAnIPad && element.elementType == .button
+                            && searchFields.contains { $0.contains(element.frame) })
                 case .sufficientElementDescription:
                     ignored =
                         Self.gameNames.contains(element.label) || underACover(element)

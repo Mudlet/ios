@@ -28,7 +28,7 @@ final class GameExtrasUITests: UITestCase {
         let stop = app.switches.matching(NSPredicate(format: "label BEGINSWITH 'Emergency stop'")).firstMatch
         XCTAssertTrue(stop.waitForExistence(timeout: 10))
         screenshot(app, named: "game-options")
-        try auditOverKeyboard(app)
+        try audit(app)
         stop.switches.firstMatch.tap()
         // A Form's Toggle may merge its description into the switch's label, so it is not looked for on its own
         expectation(for: NSPredicate(format: "value == '1'"), evaluatedWith: stop)
@@ -95,7 +95,7 @@ final class GameExtrasUITests: UITestCase {
         app.buttons["Find older"].tap()
         XCTAssertTrue(app.staticTexts["No more above"].waitForExistence(timeout: 5))
         screenshot(app, named: "console-search")
-        try auditOverKeyboard(app)
+        try audit(app)
     }
 
     @MainActor
@@ -154,7 +154,7 @@ final class GameExtrasUITests: UITestCase {
                 app.switches.matching(NSPredicate(format: "label BEGINSWITH 'Emergency stop'")).firstMatch
                     .waitForExistence(timeout: 10))
             screenshot(app, named: "game-options-" + name)
-            try auditOverKeyboard(app)
+            try audit(app)
         }
     }
 }

@@ -219,7 +219,7 @@ final class InputUITests: UITestCase {
         XCTAssertTrue(row.waitForExistence(timeout: 10))
         screenshot(app, named: "history-sheet")
         noteUnlabelled(app, named: "history-sheet")
-        try auditOverKeyboard(app)
+        try audit(app)
 
         row.press(forDuration: 1)
         app.buttons["Pin look"].tap()
@@ -260,7 +260,7 @@ final class InputUITests: UITestCase {
             XCTAssertTrue(app.otherElements["movementPad"].waitForExistence(timeout: 5), "the movement pad shows")
             XCTAssertFalse(app.buttons["Hide the keyboard"].exists, "the button goes with the keyboard")
             screenshot(app, named: "keyboard-hidden-movement-pad" + (arguments.isEmpty ? "" : "-largest-text"))
-            try auditOverKeyboard(app)
+            try audit(app)
             app.terminate()
         }
     }
@@ -273,7 +273,7 @@ final class InputUITests: UITestCase {
         let pad = app.otherElements["movementPad"]
         XCTAssertTrue(pad.waitForExistence(timeout: 5), "the pad shows with the keyboard down")
         screenshot(app, named: "movement-pad-swipe")
-        try auditOverKeyboard(app)
+        try audit(app)
         app.buttons["Movement pad design"].tap()
         app.buttons["Classic"].tap()
         app.buttons["Go north"].tap()
@@ -354,13 +354,13 @@ final class InputUITests: UITestCase {
             if strip.waitForExistence(timeout: 5) {
                 XCTAssertTrue(window.contains(strip.frame), "the pad fits the screen: \(strip.frame)")
                 screenshot(app, named: "movement-pad-" + name)
-                try auditOverKeyboard(app)
+                try audit(app)
             }
             send(app, "look")
             app.buttons["History"].tap()
             XCTAssertTrue(app.navigationBars["Command history"].waitForExistence(timeout: 10))
             screenshot(app, named: "history-sheet-" + name)
-            try auditOverKeyboard(app)
+            try audit(app)
         }
     }
 }
