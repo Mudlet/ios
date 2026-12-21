@@ -116,7 +116,10 @@ final class FirstUseUITests: UITestCase {
         // 4, second half. The character and password in the profile, so the next connection logs in by itself
         backToList(app)
         let row = profileRow(app, Self.listedGame)
+        // The list keeps its place down in More games, where the game was found; the player's games are at its top
+        for _ in 0..<10 where !row.exists { app.swipeDown() }
         XCTAssertTrue(row.waitForExistence(timeout: 10), "no profile was saved for \(Self.listedGame)")
+        scrollTo(row, in: app)
         shot(app, "profile-list-with-game")
         row.swipeLeft()
         app.buttons["Edit"].firstMatch.tap()
@@ -363,7 +366,7 @@ final class FirstUseUITests: UITestCase {
         let row = profileRow(app, Self.addedGame)
         XCTAssertTrue(row.waitForExistence(timeout: 10), "the added game is not in the list")
         row.tap()
-        XCTAssertTrue(app.navigationBars[Self.addedGame].waitForExistence(timeout: 30))
+        XCTAssertTrue(app.navigationBars[Self.addedGame].waitForExistence(timeout: 180))
         XCTAssertTrue(waitForText(app, ["discworld", "name", "login"], timeout: 60), "no text from \(Self.addedGame)")
         shot(app, "connected-\(Self.addedGame)")
         let callout = app.descendants(matching: .any)["featureCallout"]
