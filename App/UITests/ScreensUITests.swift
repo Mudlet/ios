@@ -10,7 +10,8 @@ final class ScreensUITests: UITestCase {
 
     @MainActor
     func testReportAProblem() throws {
-        try checkScreen(uiTestScreen: "report", ready: "Ready to send")
+        // The buttons' text the audit takes for cut, shown whole: `misreadRowTexts`
+        try checkScreen(uiTestScreen: "report", ready: "Ready to send", waiving: true)
     }
 
     @MainActor

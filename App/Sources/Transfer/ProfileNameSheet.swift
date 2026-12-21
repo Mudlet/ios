@@ -55,8 +55,8 @@ struct ProfileNameSheet<Extra: View>: View {
                     extra()
                 } footer: {
                     switch problem {
-                    case .taken(let other): Text(.profileNameTaken(other))
-                    case .unusable: Text(.profileNameRules)
+                    case .taken(let other): Text(.profileNameTaken(other)).sectionFooter()
+                    case .unusable: Text(.profileNameRules).sectionFooter()
                     case nil: EmptyView()
                     }
                 }
