@@ -111,7 +111,6 @@ Found by the machines' walkthrough on Aardwolf; each is with the developers.
   than tapping again.
 - **The text leaves the newest lines by itself.** After you send a command, the game's answer often arrives below
   where the screen stays, with a "↓ new lines" button over it. Tap the button to see the answer.
-- **The keyboard goes away when a game asks for a password.** Tap the Password field to bring it back.
 - **The keyboard cannot be put away on the game screen, so the movement pad never shows on an iPhone.** The pad
   shows only while the keyboard is down, and nothing on the game screen lowers it yet.
 - **Text drawn for 80 letters wraps on a phone,** as it does on Android: make the text smaller (Settings > Appearance >
