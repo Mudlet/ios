@@ -17,15 +17,15 @@ enum ScreenHost {
         var description: String { rawValue }
     }
 
-    /// Accessibility automation on for the test host, once: without an assistive app or XCUITest reading it, SwiftUI
-    /// makes no accessibility elements at all (run 50810445383 read none). As AccessibilitySnapshot turns it on for its
-    /// tests, through libAccessibility's `_AXSSetAutomationEnabled`, in the tests' process alone, never the app's
-    private static let automation: Bool = {
+    /// libAccessibility's `_AXSSetAutomationEnabled`, which turns accessibility automation on or off: without an
+    /// assistive app or XCUITest reading it, SwiftUI makes no accessibility elements at all (run 50810445383 read none).
+    /// As AccessibilitySnapshot turns it on for its tests. The unit tests run in the app's process, so it is on only
+    /// while a screen is checked, and off for every other test
+    private static let setAutomation: (@convention(c) (Int32) -> Void)? = {
         guard let library = dlopen("/usr/lib/libAccessibility.dylib", RTLD_NOW),
-            let enable = dlsym(library, "_AXSSetAutomationEnabled")
-        else { return false }
-        unsafeBitCast(enable, to: (@convention(c) (Int32) -> Void).self)(1)
-        return true
+            let set = dlsym(library, "_AXSSetAutomationEnabled")
+        else { return nil }
+        return unsafeBitCast(set, to: (@convention(c) (Int32) -> Void).self)
     }()
 
     /// Shows `view` in a new window, waits until an element's label begins with `ready` and nothing has changed for
@@ -33,7 +33,9 @@ enum ScreenHost {
     static func show(_ view: some View, _ variant: Variant, ready: String = "") async throws -> (
         [ScreenAudit.Element], CGRect
     ) {
-        try #require(automation, "accessibility automation could not be turned on")
+        let setAutomation = try #require(Self.setAutomation, "accessibility automation could not be turned on")
+        setAutomation(1)
+        defer { setAutomation(0) }
         let scene = try #require(
             UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first,
             "the test host has no window scene")

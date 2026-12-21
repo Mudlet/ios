@@ -96,10 +96,12 @@ enum ScreenAudit {
         for (index, first) in controls.enumerated() {
             for second in controls[(index + 1)...] {
                 let shared = first.frame.intersection(second.frame)
-                // Overlapping by more than a sliver, and neither the other's container, as a row holding its button
-                if !shared.isNull, shared.width > 1, shared.height > 1, !first.frame.contains(second.frame),
-                    !second.frame.contains(first.frame)
-                {
+                // Overlapping by more than a sliver, and neither the other's container, as a row holding its button;
+                // one exactly over the other, which hides it, is found too
+                let nested =
+                    first.frame != second.frame
+                    && (first.frame.contains(second.frame) || second.frame.contains(first.frame))
+                if !shared.isNull, shared.width > 1, shared.height > 1, !nested {
                     findings.append(Finding(check: .overlappingControls, element: "\(first) and \(second)"))
                 }
             }

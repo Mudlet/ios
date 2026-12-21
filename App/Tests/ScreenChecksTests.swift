@@ -69,8 +69,26 @@ struct ScreenChecksTests {
         #expect(try await found(screen) == [.overlappingControls])
     }
 
+    @Test func aControlExactlyOverAnotherIsFound() async throws {
+        let screen = VStack {
+            heading
+            ZStack {
+                Button {
+                } label: {
+                    Text(verbatim: "Under").frame(width: 80, height: 44)
+                }
+                Button {
+                } label: {
+                    Text(verbatim: "Over").frame(width: 80, height: 44)
+                }
+            }
+        }
+        #expect(try await found(screen) == [.overlappingControls])
+    }
+
     // Each with the start of a label it shows once it has loaded, near its top, and one for the largest text where
-    // that one is below the screen: a list makes no rows far below it, and there the report's introduction fills it
+    // that one is below the screen: a list makes no rows far below it, and there the report's introduction fills it.
+    // What is below the screen is not checked, loaded or not, as the UI tests' audit checks what is on it
     @Test(
         arguments: [
             ("about", "Version", nil), ("changelog", "No release notes yet", nil),
