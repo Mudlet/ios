@@ -322,9 +322,10 @@ private struct SwipeStrip: View {
             // laid out in the language's own direction
             .environment(\.layoutDirection, .leftToRight)
             .overlay {
+                // Primary: the secondary grey on the pad's fill, over the game's dark text, fails contrast
                 Text(.movementPadSwipe)
                     .font(.footnote)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Color.primary)
                     .multilineTextAlignment(.center)
                     .padding(4)
                     .allowsHitTesting(false)
