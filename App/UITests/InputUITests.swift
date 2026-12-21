@@ -55,6 +55,9 @@ final class InputUITests: UITestCase {
         XCTAssertTrue(app.textFields["Command"].waitForExistence(timeout: 10))
     }
 
+    /// The pad shows only with no hardware keyboard attached, and the simulator reports the Mac's
+    static let noHardwareKeyboard = ["-ignoreHardwareKeyboard", "YES"]
+
     /// Lowers the on-screen keyboard with the input line's button, as the movement pad shows only once it is down; a
     /// simulator with a hardware keyboard attached shows none, and so neither the button nor anything to lower
     @MainActor
@@ -184,7 +187,7 @@ final class InputUITests: UITestCase {
     @MainActor
     func testHideTheKeyboardLowersItAndShowsTheMovementPad() throws {
         for arguments in [[], Self.largestText] {
-            let app = openGame(arguments)
+            let app = openGame(arguments + Self.noHardwareKeyboard)
             logIn(app)
             input(app).tap()
             guard app.keyboards.firstMatch.waitForExistence(timeout: 5) else {
@@ -211,7 +214,7 @@ final class InputUITests: UITestCase {
 
     @MainActor
     func testTheMovementPadWalks() throws {
-        let app = openGame()
+        let app = openGame(Self.noHardwareKeyboard)
         logIn(app)
         try hideKeyboard(app)
         let pad = app.otherElements["movementPad"]
@@ -228,7 +231,7 @@ final class InputUITests: UITestCase {
 
     @MainActor
     func testTheThumbPadWalksAgainAndThePadOverTheTextMoves() throws {
-        let app = openGame()
+        let app = openGame(Self.noHardwareKeyboard)
         logIn(app)
         try hideKeyboard(app)
         let pad = app.otherElements["movementPad"]
@@ -256,7 +259,7 @@ final class InputUITests: UITestCase {
     @MainActor
     func testThePadOverTheTextGoesUnderTheLineWhileTheMapIsInFront() throws {
         try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .phone, "a phone's map in front")
-        let app = openGame()
+        let app = openGame(Self.noHardwareKeyboard)
         logIn(app)
         try hideKeyboard(app)
         let pad = app.otherElements["movementPad"]
@@ -271,7 +274,7 @@ final class InputUITests: UITestCase {
 
     @MainActor
     func testTheRoomExitsPadHasEveryKeyWhileTheMapDoesNotKnowTheRoom() throws {
-        let app = openGame()
+        let app = openGame(Self.noHardwareKeyboard)
         logIn(app)
         try hideKeyboard(app)
         XCTAssertTrue(
@@ -289,7 +292,7 @@ final class InputUITests: UITestCase {
     @MainActor
     func testTheInputAreaAtTheLargestTextSizeAndRightToLeft() throws {
         for (name, arguments) in [("largest-text", Self.largestText), ("right-to-left", Self.rightToLeft)] {
-            let app = openGame(arguments)
+            let app = openGame(arguments + Self.noHardwareKeyboard)
             logIn(app)
             let window = app.windows.firstMatch.frame
             XCTAssertGreaterThan(input(app).frame.width, window.width / 2, "the line's buttons leave the field room")
