@@ -63,12 +63,12 @@ struct TriggerFromLineView: View {
             Section {
                 Toggle(isOn: $draft.wholeLine) {
                     Text(.lineTriggerWhole)
-                    // In the primary colour: the secondary one a switch's second line takes falls short of the contrast
-                    Text(.lineTriggerWholeHint).foregroundStyle(.primary)
+                    // Color.primary: the hierarchical .primary, in a switch's second line, is grey and fails the audit's contrast
+                    Text(.lineTriggerWholeHint).foregroundStyle(Color.primary)
                 }
                 Toggle(isOn: $draft.wideCaptures) {
                     Text(.lineTriggerWide)
-                    Text(.lineTriggerWideHint).foregroundStyle(.primary)
+                    Text(.lineTriggerWideHint).foregroundStyle(Color.primary)
                 }
             }
             if draft.usable {

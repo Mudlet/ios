@@ -27,14 +27,14 @@ struct GameControls: View {
         Section {
             Toggle(isOn: Binding(get: { scriptsStopped }, set: { onScriptsStopped($0) })) {
                 Text(.gameEmergencyStop)
-                // In the primary colour: the secondary one a switch's second line takes falls short of the contrast asked
+                // Color.primary: the hierarchical .primary, in a switch's second line, is grey and fails the audit's contrast
                 Text(scriptsStopped ? LocalizedStringResource.gameEmergencyStopOn : .gameEmergencyStopOff)
-                    .foregroundStyle(.primary)
+                    .foregroundStyle(Color.primary)
             }
             Toggle(isOn: Binding(get: { recording }, set: { onRecording($0) })) {
                 Text(.gameRecordReplay)
                 Text(recording ? LocalizedStringResource.gameRecordReplayOn : .gameRecordReplayOff)
-                    .foregroundStyle(.primary)
+                    .foregroundStyle(Color.primary)
             }
             if let onShareReplay {
                 Button {
