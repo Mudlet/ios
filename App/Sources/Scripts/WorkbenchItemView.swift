@@ -95,11 +95,8 @@ struct WorkbenchItemView: View {
             }
         }
         .onChange(of: tab) {
-            // The keyboard goes with the Lua's field, as its focus would stay in it hidden
-            if tab == .settings {
-                UIApplication.shared.sendAction(
-                    #selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
-            }
+            // The keyboard goes with the tab left, as its focus would stay in a field hidden behind the other
+            UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
         }
     }
 
