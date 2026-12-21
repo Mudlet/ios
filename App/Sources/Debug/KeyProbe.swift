@@ -1,0 +1,200 @@
+#if DEBUG
+    import ObjectiveC
+    import SwiftUI
+    import UIKit
+
+    // Probe, not for main: what each hardware key reaches, and which of the candidate fixes makes it act. The log is a
+    // file on the simulator's host, as a sheet hides any label of the app's from the test
+    @MainActor
+    enum KeyProbe {
+        static let on = UserDefaults.standard.bool(forKey: "keyProbe")
+        /// m: menu items never disabled; b: the menu rebuilt as what it shows changes; t: a view of each screen takes
+        /// the keys while nothing has them; f: the system's Find menu removed
+        static let fixes = UserDefaults.standard.string(forKey: "keyFix") ?? ""
+        static let path = "/tmp/mudlet-key-probe.log"
+        private static var lastMenu = ""
+
+        static func fix(_ name: Character) -> Bool { fixes.contains(name) }
+
+        static func note(_ entry: String) {
+            guard on else { return }
+            let line = Data((entry + "\n").utf8)
+            if let file = FileHandle(forWritingAtPath: path) {
+                file.seekToEndOfFile()
+                file.write(line)
+                try? file.close()
+            } else {
+                FileManager.default.createFile(atPath: path, contents: line)
+            }
+        }
+
+        static func menuBody(game: Bool, about: Bool, blocked: Bool) {
+            guard on else { return }
+            let now = "game \(game) about \(about) blocked \(blocked)"
+            guard now != lastMenu else { return }
+            lastMenu = now
+            note("menu body: \(now)")
+            if fix("b") {
+                DispatchQueue.main.async { UIMenuSystem.main.setNeedsRebuild() }
+            }
+        }
+
+        static func install() {
+            guard on else { return }
+            try? FileManager.default.removeItem(atPath: path)
+            note("fixes '\(fixes)'")
+            swap(
+                UIApplication.self, #selector(UIApplication.sendEvent(_:)), #selector(UIApplication.probeSendEvent(_:)))
+            swap(
+                UIApplication.self, #selector(UIApplication.sendAction(_:to:from:for:)),
+                #selector(UIApplication.probeSendAction(_:to:from:for:)))
+            swap(
+                UIApplication.self, #selector(UIApplication.buildMenu(with:)),
+                #selector(UIApplication.probeBuildMenu(with:)))
+            swap(
+                UIViewController.self, #selector(UIViewController.viewDidAppear(_:)),
+                #selector(UIViewController.probeViewDidAppear(_:)))
+        }
+
+        private static func swap(_ type: AnyClass, _ old: Selector, _ new: Selector) {
+            guard let from = class_getInstanceMethod(type, old), let to = class_getInstanceMethod(type, new) else {
+                note("no \(old)")
+                return
+            }
+            // Where the class inherits the method, one of its own, so that no other class gets the probe's
+            if class_addMethod(type, old, method_getImplementation(to), method_getTypeEncoding(to)) {
+                class_replaceMethod(type, new, method_getImplementation(from), method_getTypeEncoding(from))
+            } else {
+                method_exchangeImplementations(from, to)
+            }
+        }
+
+        static func keys(_ command: UIKeyCommand) -> String {
+            var flags = ""
+            if command.modifierFlags.contains(.control) { flags += "^" }
+            if command.modifierFlags.contains(.alternate) { flags += "~" }
+            if command.modifierFlags.contains(.shift) { flags += "+" }
+            if command.modifierFlags.contains(.command) { flags += "@" }
+            let off = command.attributes.contains(.disabled) ? "(off)" : ""
+            return flags + (command.input ?? "?").debugDescription + off
+        }
+
+        /// The first responder's chain, or that of the front controller's view with none: each with its key commands
+        static func chain() -> String {
+            let first = UIResponder.probeFirst
+            var next: UIResponder? = first ?? front?.view
+            var parts: [String] = []
+            while let responder = next, parts.count < 40 {
+                let commands = responder is UIApplication ? [] : (responder.keyCommands ?? [])
+                let own = commands.map(keys).joined(separator: " ")
+                if !own.isEmpty || responder === first {
+                    parts.append("\(String(describing: type(of: responder)).prefix(50)) [\(own)]")
+                }
+                next = responder.next
+            }
+            return "first responder \(first.map { String(describing: type(of: $0)) } ?? "NONE"); chain "
+                + parts.joined(separator: " > ")
+        }
+
+        static var front: UIViewController? {
+            let scenes = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
+            var top = scenes.compactMap(\.keyWindow).first?.rootViewController
+            while let over = top?.presentedViewController { top = over }
+            return top
+        }
+    }
+
+    extension UIResponder {
+        private static weak var probeFound: UIResponder?
+
+        static var probeFirst: UIResponder? {
+            probeFound = nil
+            UIApplication.shared.sendAction(#selector(probeRecordFirst), to: nil, from: nil, for: nil)
+            guard let found = probeFound, !(found is UIWindow), found is UIView || found is UIViewController else {
+                return nil
+            }
+            return found
+        }
+
+        @objc fileprivate func probeRecordFirst() {
+            UIResponder.probeFound = self
+        }
+    }
+
+    private final class ProbeTaker: UIView {
+        override var canBecomeFirstResponder: Bool { true }
+    }
+
+    extension UIApplication {
+        @objc fileprivate func probeSendEvent(_ event: UIEvent) {
+            if let presses = event as? UIPressesEvent {
+                for press in presses.allPresses where press.phase == .began {
+                    let key = press.key.map {
+                        "\($0.charactersIgnoringModifiers.debugDescription) \($0.modifierFlags.rawValue)"
+                    }
+                    KeyProbe.note("press \(key ?? "no key"); \(KeyProbe.chain())")
+                }
+            }
+            probeSendEvent(event)
+        }
+
+        @objc fileprivate func probeSendAction(
+            _ action: Selector, to target: Any?, from sender: Any?, for event: UIEvent?
+        ) -> Bool {
+            let done = probeSendAction(action, to: target, from: sender, for: event)
+            if action != #selector(UIResponder.probeRecordFirst) {
+                let from = sender.map { String(describing: type(of: $0)) } ?? "nil"
+                KeyProbe.note(
+                    "action \(action) from \(from) to \(target.map { String(describing: type(of: $0)) } ?? "nil"): \(done)"
+                )
+            }
+            return done
+        }
+
+        @objc fileprivate func probeBuildMenu(with builder: any UIMenuBuilder) {
+            probeBuildMenu(with: builder)
+            guard builder.system == UIMenuSystem.main else { return }
+            if KeyProbe.fix("f") { builder.remove(menu: .find) }
+            var found: [String] = []
+            func walk(_ menu: UIMenu) {
+                for child in menu.children {
+                    if let inner = child as? UIMenu {
+                        walk(inner)
+                    } else if let command = child as? UIKeyCommand {
+                        found.append("\(command.title)=\(KeyProbe.keys(command))")
+                    } else if let command = child as? UICommand {
+                        found.append("\(command.title)\(command.attributes.contains(.disabled) ? "(off)" : "")")
+                    } else {
+                        found.append("<\(type(of: child)) \(child.title)>")
+                    }
+                }
+            }
+            if let root = builder.menu(for: .root) { walk(root) }
+            KeyProbe.note("menu built: \(found.joined(separator: ", "))")
+        }
+    }
+
+    extension UIViewController {
+        @objc fileprivate func probeViewDidAppear(_ animated: Bool) {
+            probeViewDidAppear(animated)
+            guard KeyProbe.fix("t"), presentingViewController != nil || parent == nil else { return }
+            // A turn later, once a field of the screen has taken any focus
+            Task { @MainActor [weak self] in
+                try? await Task.sleep(for: .milliseconds(300))
+                guard let self, self.view.window != nil, self.presentedViewController == nil else { return }
+                if let first = UIResponder.probeFirst as? UIView, first.isDescendant(of: self.view) { return }
+                let taker = ProbeTaker()
+                self.view.addSubview(taker)
+                KeyProbe.note(
+                    "taker in \(String(describing: type(of: self)).prefix(60)): \(taker.becomeFirstResponder())")
+            }
+        }
+    }
+#endif
+#if !DEBUG
+    @MainActor
+    enum KeyProbe {
+        static func fix(_ name: Character) -> Bool { false }
+        static func menuBody(game: Bool, about: Bool, blocked: Bool) {}
+    }
+#endif
