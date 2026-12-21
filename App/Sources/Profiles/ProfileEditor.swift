@@ -164,13 +164,13 @@ struct ProfileEditor: View {
                         TextField(text: $profile.login) { Text(.editorCharacter) }
                             .textInputAutocapitalization(.never)
                             .autocorrectionDisabled()
-                            .textContentType(.username)
+                            .textContentType(KeyProbe.username)
                     } label: {
                         Text(.editorCharacter)
                     }
                     LabeledContent {
                         SecureField(text: $password) { Text(.editorPassword) }
-                            .textContentType(.password)
+                            .textContentType(KeyProbe.password)
                     } label: {
                         Text(.editorPassword)
                     }
@@ -356,7 +356,7 @@ struct ProfileEditor: View {
                         .textInputAutocapitalization(.never)
                         .autocorrectionDisabled()
                         // The proxy password's own, or AutoFill would put its login in the game's character
-                        .textContentType(.username)
+                        .textContentType(KeyProbe.username)
                 } label: {
                     Text(.editorProxyUser)
                 }
@@ -367,8 +367,10 @@ struct ProfileEditor: View {
             LabeledContent {
                 // Told it is one the player has, as the game's is: iOS takes a second password field of no type for a
                 // new account's, and puts its offer of a strong password over the keyboard as either is typed in
-                SecureField(text: $proxyPassword) { Text(.editorProxyPassword) }
-                    .textContentType(.password)
+                if !KeyProbe.fix("v") {
+                    SecureField(text: $proxyPassword) { Text(.editorProxyPassword) }
+                        .textContentType(KeyProbe.password)
+                }
             } label: {
                 Text(.editorProxyPassword)
             }

@@ -47,17 +47,26 @@ struct GameCommands: Commands {
         shown?.covered() == true ? nil : shown
     }
 
+    @ViewBuilder private var aboutItem: some View {
+        Button {
+            KeyProbe.note("about action, openAbout \(openAbout != nil)")
+            openAbout?()
+        } label: {
+            Text(.aboutTitle)
+        }
+        .keyboardShortcut(
+            KeyProbe.fix("q") ? "/" : "?", modifiers: KeyProbe.fix("q") ? [.command, .shift] : .command)
+        .disabled(openAbout == nil || aboutBlocked == true)
+    }
+
     var body: some Commands {
         // The app's Help menu and Command-?, iPadOS's key for help: one item for the profile list and the game screen,
         // where a key on the game menu's item would work only while that menu is open
         CommandGroup(replacing: .help) {
-            Button {
-                openAbout?()
-            } label: {
-                Text(.aboutTitle)
-            }
-            .keyboardShortcut("?", modifiers: .command)
-            .disabled(openAbout == nil || aboutBlocked == true)
+            if !KeyProbe.fix("h") { aboutItem }
+        }
+        CommandGroup(after: .appInfo) {
+            if KeyProbe.fix("h") { aboutItem }
         }
         // SwiftUI's: MudletCore has a CommandMenu of its own, the packages' commands
         SwiftUI.CommandMenu(Text(.gameMenu)) {
