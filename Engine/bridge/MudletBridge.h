@@ -2,7 +2,7 @@
 
 // The engine as the Swift app reaches it: plain C++ (the standard library only, no Qt), which Swift imports with its
 // C++ interoperability. Every call here may be made from any thread but the engine's; it runs on the engine's thread
-// (EngineThread) and returns once done there. What the engine tells the app arrives at the EventSink, in order, on the
+// (EngineThread) and returns once done there, but for the few that say they do not wait. What the engine tells the app arrives at the EventSink, in order, on the
 // engine's thread: the sink copies what it needs and returns, handing the rest to the app's own thread. It must not
 // call back into the bridge, which would wait for the engine's thread it is running on.
 //
@@ -706,6 +706,9 @@ struct Event
         mapDownload,
         // mapFile
         mapFile,
+        // number (the id openProfileLater() was given) and text (the engine's refusal, empty when it opened the
+        // profile): the open is over, its profile loaded or refused
+        openAnswered,
     };
     Sounds sounds;
     Certificate certificate;
@@ -814,8 +817,14 @@ std::string saveProfile(Engine* engine, const Profile& profile);
 std::string deleteProfile(Engine* engine, const std::string& name, bool onlyUnused);
 std::string openProfile(Engine* engine, const std::string& name, const std::string& gamePassword,
                         const std::string& proxyPassword, bool connect, bool alongside);
+// As openProfile(), without waiting: the open runs on Qt's thread, and the sink gets openAnswered with this id once it
+// returns. A profile's first load installs Mudlet's default packages there, which takes seconds on a fast device, and
+// a call that waits for it holds the app's thread as long.
+void openProfileLater(Engine* engine, int64_t id, const std::string& name, const std::string& gamePassword,
+                      const std::string& proxyPassword, bool connect, bool alongside);
 std::string closeProfile(Engine* engine, const std::string& name);
 bool restorePending(Engine* engine);
+// Without waiting, as it answers nothing, and in order with the calls around it
 void setFront(Engine* engine, const std::string& name);
 void setStartScreenSize(Engine* engine, int32_t columns, int32_t rows);
 void setStartMainWindowSize(Engine* engine, int32_t width, int32_t height);

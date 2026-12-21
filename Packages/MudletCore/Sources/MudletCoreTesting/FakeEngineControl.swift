@@ -1,3 +1,4 @@
+import Foundation
 import MudletCore
 
 /// The whole engine without libmudlet: it keeps profiles in memory, and opens each as a FakeEngine playing game,
@@ -15,6 +16,10 @@ public final class FakeEngineControl: IEngineControl {
     public private(set) var passwordsGiven = ProfilePasswords()
     /// What each openProfile throws while set, as the engine's refusal of a profile it cannot open
     public var openRefusal: EngineRefusal?
+    /// How long a profile's load takes, between its profileOpened and its profileState loaded, within the open as
+    /// libmudlet's: openProfile holds its caller that long, and openProfile(answered:) answers that much later. With
+    /// none, it answers within the call.
+    public var loadTime = Duration.zero
     /// Whether the engine runs. While it does not, as `LiveEngineControl` before its engine runs, `setAppState` and
     /// `save` are dropped, and no save answered.
     public var running = true
@@ -104,6 +109,38 @@ public final class FakeEngineControl: IEngineControl {
     }
 
     public func openProfile(_ name: String, passwords: ProfilePasswords, connect: Bool, alongside: Bool) throws(EngineRefusal) {
+        guard let load = try begin(name, passwords: passwords, connect: connect, alongside: alongside) else { return }
+        if loadTime > .zero {
+            let (seconds, attoseconds) = loadTime.components
+            Thread.sleep(forTimeInterval: Double(seconds) + Double(attoseconds) / 1e18)
+        }
+        load()
+    }
+
+    public func openProfile(
+        _ name: String, passwords: ProfilePasswords, connect: Bool, alongside: Bool,
+        answered: @escaping @MainActor (EngineRefusal?) -> Void
+    ) throws(EngineRefusal) {
+        guard let load = try begin(name, passwords: passwords, connect: connect, alongside: alongside) else {
+            answered(nil)
+            return
+        }
+        guard loadTime > .zero else {
+            load()
+            answered(nil)
+            return
+        }
+        Task { [loadTime] in
+            try? await Task.sleep(for: loadTime)
+            load()
+            answered(nil)
+        }
+    }
+
+    /// The open up to its load, which it returns for a profile not open before, as profileOpened has been told
+    private func begin(_ name: String, passwords: ProfilePasswords, connect: Bool, alongside: Bool)
+        throws(EngineRefusal) -> (() -> Void)?
+    {
         if let openRefusal { throw openRefusal }
         guard let at = index(of: name) else { throw EngineRefusal("no profile \(name)") }
         let profile = profileList[at]
@@ -111,14 +148,14 @@ public final class FakeEngineControl: IEngineControl {
         // As the engine: passwords alone for one open beside the others leave the list's order as it is
         if alongside, !connect, let already {
             openAgain(already, profile: profile, passwords: passwords, connect: false)
-            return
+            return nil
         }
         if !alongside {
             for other in open.map(\.name) where other.caseInsensitiveCompare(name) != .orderedSame {
                 try closeProfile(other)
                 if session(other) != nil {
                     // As libmudlet's engine, a refused close drops the open it was for
-                    return
+                    return nil
                 }
             }
         }
@@ -126,7 +163,7 @@ public final class FakeEngineControl: IEngineControl {
         profileList.insert(profile, at: 0)
         if let already {
             openAgain(already, profile: profile, passwords: passwords, connect: connect)
-            return
+            return nil
         }
 
         let engine = FakeEngine(game: game)
@@ -137,11 +174,15 @@ public final class FakeEngineControl: IEngineControl {
         let frontend = host?.profileOpened(profile.name, session: engine, state: .starting, passwordGiven: !passwords.game.isEmpty)
         engine.frontend = frontend
         frontend?.status("profile", value: "\(profile.name) starting")
-        host?.profileState(profile.name, state: .loaded)
-        frontend?.status("profile", value: "\(profile.name) loaded")
-        frontend?.history([])
-        if connect {
-            engine.connectTo(host: profile.host, port: profile.port, tls: profile.tls)
+        return { [weak self] in
+            // Not if closed while it loaded
+            guard let self, self.session(profile.name) === engine else { return }
+            self.host?.profileState(profile.name, state: .loaded)
+            frontend?.status("profile", value: "\(profile.name) loaded")
+            frontend?.history([])
+            if connect {
+                engine.connectTo(host: profile.host, port: profile.port, tls: profile.tls)
+            }
         }
     }
 
