@@ -259,6 +259,38 @@ final class GameUITests: UITestCase {
         }
     }
 
+    // While typing, the keyboard up: a burst of lines a phone wraps ends on screen, above the input line, with no jump
+    // to the newest offered
+    @MainActor
+    func testABurstWithTheKeyboardUpEndsOnScreen() throws {
+        let app = openGame()
+        send(app, "Ann")
+        // Else "secret" can go to the command line in the moment before the password's field takes its place
+        XCTAssertTrue(app.secureTextFields["Password"].waitForExistence(timeout: 10))
+        send(app, "secret")
+        let line = app.textFields["Command"]
+        XCTAssertTrue(line.waitForExistence(timeout: 10))
+        send(app, "burst")
+        XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 5), "the keyboard is up")
+        let console = app.scrollViews.containing(.staticText, identifier: "consoleLine").firstMatch
+        let last = app.staticTexts["Do you want to continue? (y/n)"]
+        let jump = app.buttons.matching(
+            NSPredicate(
+                format: "label == 'Jump to newest' OR label ENDSWITH ' new line' OR label ENDSWITH ' new lines'")
+        ).firstMatch
+        let shown = XCTNSPredicateExpectation(
+            predicate: NSPredicate { _, _ in
+                last.exists && console.frame.contains(last.frame) && last.frame.maxY <= line.frame.minY
+            }, object: nil)
+        let result = XCTWaiter().wait(for: [shown], timeout: 10)
+        screenshot(app, named: "game-screen-burst-keyboard-up")
+        XCTAssertEqual(
+            result, .completed,
+            "the burst's last line is on screen: exists \(last.exists), at \(last.exists ? last.frame : .null), console \(console.frame)"
+        )
+        XCTAssertFalse(jump.exists, "the console still follows the newest line")
+    }
+
     @MainActor
     func testSendsWithTheKeyboardUpKeepTheNewestLineInView() throws {
         let app = openGame()
