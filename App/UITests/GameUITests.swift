@@ -128,7 +128,8 @@ final class GameUITests: UITestCase {
         XCTAssertTrue(search.waitForExistence(timeout: 10))
         search.tap()
         search.typeText("GMCP")
-        let gmcp = app.switches.matching(NSPredicate(format: "label BEGINSWITH 'GMCP'")).firstMatch
+        // A setting found reads where it is first: "Abandoned Realms › Connection, GMCP"
+        let gmcp = app.switches.matching(NSPredicate(format: "label ENDSWITH ', GMCP'")).firstMatch
         XCTAssertTrue(gmcp.waitForExistence(timeout: 5))
         gmcp.switches.firstMatch.tap()
         XCTAssertTrue(app.staticTexts["This takes effect the next time you connect."].waitForExistence(timeout: 5))
@@ -326,7 +327,9 @@ final class GameUITests: UITestCase {
         send(app, "Ann")
         send(app, "secret")
         send(app, "look")
-        let exits = app.staticTexts["Exits: north, south"]
+        // The console's line itself: SwiftUI gives a text with links a second element of the same label beside it
+        let exits = app.staticTexts.matching(identifier: "consoleLine")
+            .matching(NSPredicate(format: "label == 'Exits: north, south'")).firstMatch
         XCTAssertTrue(exits.waitForExistence(timeout: 10))
         screenshot(app, named: "game-screen-links")
         // "north" is the middle of the line's nineteen characters, in a monospaced font
