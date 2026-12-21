@@ -346,6 +346,42 @@ struct AppEngineTests {
         #expect(control.front == "Fake")
     }
 
+    // The app goes on during a load, so the player may turn to another game: the load ending takes it nothing over
+    @Test func aGameThePlayerTurnsToDuringAnothersLoadKeepsTheScreen() async throws {
+        let (engine, control) = try makeEngineAndControl()
+        for name in ["Loading", "Other", "Front"] {
+            try engine.save(Profile(name: name, host: "fake.example"), password: nil)
+        }
+        try engine.connect("Other")
+        try engine.connect("Front")
+        control.loadTime = .milliseconds(500)
+        try engine.connect("Loading")
+        #expect(engine.setFront("Other"))
+        try await Task.sleep(for: .seconds(2))
+        #expect(engine.openGames.game("Loading")?.state == .loaded)
+        #expect(engine.shown?.name == "Front")
+        #expect(engine.openGames.front == "Other")
+        #expect(control.front == "Other")
+    }
+
+    // A game a connect loads is shown once loaded wherever it was last asked for: a second connect, or a link's, takes
+    // the screen for its window then, and Open offline waits for the load as well, as its screen would
+    @Test func aGameAskedForAgainDuringItsLoadIsShownOnceLoaded() async throws {
+        let (engine, control) = try makeEngineAndControl()
+        try engine.save(Profile(name: "Fake", host: "fake.example"), password: nil)
+        control.loadTime = .milliseconds(500)
+        try engine.connect("Fake", from: UUID())
+        let later = UUID()
+        try engine.connect("Fake", from: later)
+        #expect(try engine.openOffline("Fake") == nil)
+        #expect(engine.shown == nil)
+        #expect(control.open.count == 1)
+        try await Task.sleep(for: .seconds(2))
+        #expect(engine.shown?.name == "Fake")
+        #expect(engine.shown?.window == later)
+        #expect(try engine.openOffline("Fake") != nil)
+    }
+
     // A connect the engine refuses leaves nothing to show: the profile opened later, not by it, is shown in no window
     @Test func aRefusedConnectShowsNothingOnceTheProfileOpensAnotherWay() throws {
         let control = FakeEngineControl(host: nil, profiles: [Profile(name: "Fake", host: "fake.example")])

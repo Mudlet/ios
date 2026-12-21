@@ -86,6 +86,8 @@ final class AppEngine: IEngineHost {
     private var openings: [String: Opening] = [:]
     /// The opens asked of the engine it has not answered: the profile list is read again once none is left
     private var opensUnanswered = 0
+    /// The games the player has brought to the front, counted: a load that ends after another is takes nothing over
+    private var frontsChosen = 0
     /// The profiles the app has begun to close, by name in lower case, before the engine's profileState closing, which
     /// comes later (`states` has it then): the engine refuses to open one until it has closed
     private var closingHere: Set<String> = []
@@ -245,8 +247,9 @@ final class AppEngine: IEngineHost {
         return game(open.name)?.connectionState ?? ConnectionState(openGame: open)
     }
 
-    /// Whether a connect's open of the game waits for the engine to load it, after which it is shown
-    private func awaitsLoad(_ name: String) -> Bool {
+    /// Whether a connect's open of the game waits for the engine to load it, after which it is shown: its screen,
+    /// shown before, would wait for the load
+    func awaitsLoad(_ name: String) -> Bool {
         openings[name.lowercased()]?.answerAwaited == true
     }
 
@@ -335,7 +338,8 @@ final class AppEngine: IEngineHost {
         // Opening already: shown for this window once loaded. Not brought to the front now, which would wait for the
         // load as every call into the engine does
         if awaitsLoad(name) {
-            openings[key] = Opening(name: name, window: window, afterClose: false, answerAwaited: true)
+            openings[key] = Opening(
+                name: name, window: window, afterClose: false, answerAwaited: true, frontsChosen: frontsChosen)
             return game(name)
         }
         if let existing = game(name) {
@@ -355,6 +359,7 @@ final class AppEngine: IEngineHost {
     private func open(_ name: String) throws {
         let key = name.lowercased()
         openings[key]?.answerAwaited = true
+        openings[key]?.frontsChosen = frontsChosen
         opensUnanswered += 1
         do {
             try control.openProfile(name, passwords: storedPasswords(name), connect: true, alongside: true) {
@@ -366,8 +371,6 @@ final class AppEngine: IEngineHost {
             openings[key] = nil
             throw error
         }
-        // The engine may tell of the game only later, from its queue, and the open makes it the front all the same
-        openGames.setFront(name)
     }
 
     /// The engine's open is over: the game loaded, and shown for the connect, or refused
@@ -382,7 +385,8 @@ final class AppEngine: IEngineHost {
                 lateRefusal = LateRefusal(
                     text: String(describing: refusal), window: opening.window, serial: (lateRefusal?.serial ?? 0) + 1)
             }
-        } else if let opening, let game = game(name) {
+        } else if let opening, opening.frontsChosen == frontsChosen, let game = game(name) {
+            // Not once the player has turned to another game during the load: it waits in the list, loaded
             setFront(game.name)
             show(game.name, window: opening.window)
         }
@@ -401,18 +405,21 @@ final class AppEngine: IEngineHost {
     @discardableResult
     func setFront(_ name: String) -> Bool {
         guard !awaitsLoad(name), openGames.setFront(name) else { return false }
+        frontsChosen += 1
         control.setFront(name)
         return true
     }
 
     /// Opens the profile beside the games open without connecting, as desktop's Offline, to work on its scripts,
-    /// settings or map; one open already only comes to the front, connected or not. Returns its game.
+    /// settings or map; one open already only comes to the front, connected or not. Returns its game, or nil for one
+    /// a connect is loading, which that shows once loaded.
     @discardableResult
     func openOffline(_ name: String) throws -> GameSession? {
         #if DEBUG
             // Its screen is the self-test's, from the list
             if isSelfTest(name) { throw EngineRefusal(String(localized: .selfTestOpenOffline)) }
         #endif
+        if awaitsLoad(name) { return nil }
         if game(name) == nil {
             try control.openProfile(name, passwords: storedPasswords(name), connect: false, alongside: true)
         }
@@ -726,6 +733,8 @@ private struct Opening {
     var afterClose: Bool
     /// Its open was asked of the engine, which has not answered yet
     var answerAwaited = false
+    /// `AppEngine.frontsChosen` as its open was asked
+    var frontsChosen = 0
 }
 
 /// The Keychain did not take the password, let it be removed, or be read; the alerts show its description
