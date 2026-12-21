@@ -299,6 +299,11 @@ final class GameUITests: UITestCase {
                 format: "label == 'Jump to newest' OR label ENDSWITH ' new line' OR label ENDSWITH ' new lines'")
         ).firstMatch
         sleep(1)
+        let before = app.staticTexts["consoleTrace"].label
+        let mark = XCTAttachment(string: before.replacingOccurrences(of: " | ", with: "\n"))
+        mark.name = "trace-before-swipe"
+        mark.lifetime = .keepAlways
+        add(mark)
         console.swipeDown()
         // What became of the swipe, as the jump alone cannot tell a scroll that never came from one taken back
         var seen: [String] = []
@@ -306,6 +311,7 @@ final class GameUITests: UITestCase {
             if wait > 0 { sleep(UInt32(wait)) }
             seen.append("after \(wait) s: newest in view \(console.frame.intersects(last.frame)), jump \(jump.exists)")
         }
+        seen.append("trace: " + app.staticTexts["consoleTrace"].label.replacingOccurrences(of: " | ", with: "\n"))
         let note = XCTAttachment(string: seen.joined(separator: "\n"))
         note.name = "swipe-keyboard-up"
         note.lifetime = .keepAlways

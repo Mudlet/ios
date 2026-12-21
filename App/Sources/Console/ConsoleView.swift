@@ -38,6 +38,11 @@ struct ConsoleView: View {
     // batch of lines laid out before the scroll to them as a scroll back
     @State private var following = true
     @State private var playerScrolling = false
+    @State private var trace: [String] = []
+    private func note(_ line: String) {
+        trace.append(line)
+        if trace.count > 40 { trace.removeFirst(trace.count - 40) }
+    }
     @State private var pinchFrom: Int?
     @State private var consoleSize = CGSize.zero
     @State private var scroll = ScrollPosition()
@@ -125,6 +130,9 @@ struct ConsoleView: View {
                 TextEnd(
                     atBottom: Self.atBottom($0), height: $0.contentSize.height, shownTo: $0.visibleRect.maxY.rounded())
             } action: { _, end in
+                note(
+                    "geo bottom=\(end.atBottom) h=\(Int(end.height)) to=\(Int(end.shownTo)) follow=\(following) player=\(playerScrolling)"
+                )
                 // A drag from the bottom is still within its slack at first: the player's scroll decides once it ends
                 guard !playerScrolling else { return }
                 if end.atBottom {
@@ -135,6 +143,9 @@ struct ConsoleView: View {
                 }
             }
             .onScrollPhaseChange { old, new, context in
+                note(
+                    "phase \(old)->\(new) to=\(Int(context.geometry.visibleRect.maxY)) h=\(Int(context.geometry.contentSize.height))"
+                )
                 // A touch's, VoiceOver's or a keyboard's scroll, which animate, as the app's own scrolls do not
                 let moving: [ScrollPhase] = [.interacting, .decelerating, .animating]
                 if moving.contains(new) && !moving.contains(old) {
@@ -145,6 +156,12 @@ struct ConsoleView: View {
                     following = Self.atBottom(context.geometry)
                     if following { scrollToNewest(proxy) }
                 }
+            }
+            .overlay(alignment: .topLeading) {
+                Text(verbatim: trace.joined(separator: " | "))
+                    .font(.system(size: 1))
+                    .opacity(0.01)
+                    .accessibilityIdentifier("consoleTrace")
             }
             .onChange(of: following, initial: true) {
                 atBottom = following
