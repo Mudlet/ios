@@ -45,6 +45,9 @@ struct EditorDesignRow: View {
         // In the primary colour: a menu's label takes the tint, and the tint's lighter shades, as the secondary
         // colour's, fall short of the contrast the accessibility audit asks
         .tint(.primary)
+        // One element, as the library's other rows: alone, the design's name is a text the audit takes for cut at
+        // the larger sizes
+        .accessibilityElement(children: .combine)
     }
 }
 

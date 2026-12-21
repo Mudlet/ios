@@ -126,30 +126,35 @@ struct ErrorConsoleRowLabel: View {
     @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
-        // A bare label, as the Variables row, with the badge beside it only when there is one: inside a
-        // LabeledContent, the audit takes the label for cut at the larger sizes. At the accessibility sizes
-        // the badge goes under the title, as LabeledContent puts it, so neither squeezes the other
-        let layout =
-            typeSize.isAccessibilitySize
-            ? AnyLayout(VStackLayout(alignment: .leading)) : AnyLayout(HStackLayout())
-        layout {
-            Label {
-                Text(.errorsTitle)
-            } icon: {
-                Image(systemName: "exclamationmark.bubble")
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            if errors.unseen > 0 {
+        // With no badge, the bare label the Variables row is: in a layout of its own, or inside a LabeledContent,
+        // the audit takes the title for cut at the larger sizes
+        if errors.unseen > 0 {
+            // At the accessibility sizes the badge goes under the title, so neither squeezes the other
+            let layout =
+                typeSize.isAccessibilitySize
+                ? AnyLayout(VStackLayout(alignment: .leading)) : AnyLayout(HStackLayout())
+            layout {
+                title.frame(maxWidth: .infinity, alignment: .leading)
                 Text(verbatim: min(errors.unseen, 99).formatted())
                     .font(.footnote.bold())
                     .foregroundStyle(.white)
                     .padding(.horizontal, 6)
                     .background(.red, in: .capsule)
                     .fixedSize()
-                    // Read as part of the row it combines into, rather than as the row's value: a value
-                    // makes the audit take the row's title for cut
+                    // Read within the row it combines into, rather than as the row's value, which the audit
+                    // also measures against the title's frame
                     .accessibilityLabel(Text(.errorsUnseen(errors.unseen)))
             }
+        } else {
+            title
+        }
+    }
+
+    private var title: some View {
+        Label {
+            Text(.errorsTitle)
+        } icon: {
+            Image(systemName: "exclamationmark.bubble")
         }
     }
 }
