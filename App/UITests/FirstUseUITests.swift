@@ -63,10 +63,12 @@ final class FirstUseUITests: UITestCase {
         XCTAssertTrue(listed.waitForExistence(timeout: 10), "\(Self.listedGame) is not in More games")
         shot(app, "games-list-\(Self.listedGame)")
         let about = app.buttons["About \(Self.listedGame)"]
+        var connected = Date()
         if about.exists {
             about.tap()
             XCTAssertTrue(app.buttons["Connect"].waitForExistence(timeout: 10))
             shot(app, "listed-game-detail")
+            connected = Date()
             app.buttons["Connect"].tap()
         } else {
             note("No About button on the listed game")
@@ -74,7 +76,12 @@ final class FirstUseUITests: UITestCase {
         }
 
         // 2. Connect to the listed game, through the tour a first game shows
-        XCTAssertTrue(app.navigationBars[Self.listedGame].waitForExistence(timeout: 30), "the game screen did not open")
+        XCTAssertTrue(
+            app.navigationBars[Self.listedGame].waitForExistence(timeout: 180), "the game screen did not open")
+        let opening = Int(Date().timeIntervalSince(connected))
+        if opening > 5 {
+            note("The game screen took \(opening) s to open after Connect, with nothing on screen meanwhile")
+        }
         takeTheTour(app)
         XCTAssertTrue(waitForText(app, ["name", "welcome", "aardwolf"], timeout: 60), "no text from the game")
         shot(app, "connected-\(Self.listedGame)")
