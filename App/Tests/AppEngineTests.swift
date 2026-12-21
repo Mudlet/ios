@@ -405,8 +405,9 @@ struct AppEngineTests {
         #expect(!engine.awaitsLoad("Fake"))
     }
 
-    // Two loads at once: each shows its game as it ends, the last asked for last, the first's no turn of the player's
-    @Test func twoGamesLoadingAtOnceAreShownAsEachIsLoaded() async throws {
+    // Two loads at once: the last asked for is shown, the other waits in the list, loaded: the engine loads one at a
+    // time, and the first's screen would wait for the second's load
+    @Test func ofTwoGamesLoadingAtOnceTheLastAskedForIsShown() async throws {
         let (engine, control) = try makeEngineAndControl()
         for name in ["First", "Second"] {
             try engine.save(Profile(name: name, host: "fake.example"), password: nil)
@@ -419,6 +420,8 @@ struct AppEngineTests {
         #expect(engine.shown?.name == "Second")
         #expect(engine.openGames.front == "Second")
         #expect(control.front == "Second")
+        #expect(engine.openGames.game("First")?.state == .loaded)
+        #expect(!engine.awaitsLoad("First"))
     }
 
     // A game closed during its load and connected again waits for its second load: the first's answer is not its

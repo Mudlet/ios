@@ -340,6 +340,7 @@ final class AppEngine: IEngineHost {
         // Opening already: shown for this window once loaded. Not brought to the front now, which would wait for the
         // load as every call into the engine does
         if awaitsLoad(name) {
+            frontsChosen += 1
             openings[key]?.window = window
             openings[key]?.frontsChosen = frontsChosen
             return game(name)
@@ -362,6 +363,9 @@ final class AppEngine: IEngineHost {
         let key = name.lowercased()
         opensAsked += 1
         let asked = opensAsked
+        // The player's choice: a game whose load ends after it waits in the list, as the engine loads one profile at
+        // a time and the screen of one shown would wait for this load
+        frontsChosen += 1
         openings[key]?.answerAwaited = asked
         openings[key]?.frontsChosen = frontsChosen
         opensUnanswered += 1
@@ -462,7 +466,12 @@ final class AppEngine: IEngineHost {
             // Its screen is the self-test's, from the list
             if isSelfTest(name) { throw EngineRefusal(String(localized: .selfTestOpenOffline)) }
         #endif
-        if awaitsLoad(name) { return nil }
+        if awaitsLoad(name) {
+            // The player's choice, as a connect's: shown once loaded
+            frontsChosen += 1
+            openings[name.lowercased()]?.frontsChosen = frontsChosen
+            return nil
+        }
         if game(name) == nil {
             try control.openProfile(name, passwords: storedPasswords(name), connect: false, alongside: true)
         }
@@ -532,6 +541,9 @@ final class AppEngine: IEngineHost {
             closingHere.remove(key)
             if let loading { openings[key] = loading }
             throw error
+        }
+        if loading != nil {
+            refreshUnlessLoading()
         }
     }
 
