@@ -652,8 +652,9 @@ final class AppEngine: IEngineHost {
         let wasClosing = states[key] == .closing
         openGames.stateChanged(name, state: state)
         states[key] = state
-        if state == .loaded, openings[key]?.answered == true {
-            showOpened(name)
+        if openings[key]?.answered == true, state == .loaded || state == .closing {
+            // Shown once loaded; one closing instead has nothing to show
+            if state == .loaded { showOpened(name) } else { openings[key] = nil }
             refreshUnlessLoading()
         }
         // Another state before the engine's closing is of a profile the app closes as it loads, which the engine closes

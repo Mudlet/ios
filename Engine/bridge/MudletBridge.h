@@ -2,9 +2,10 @@
 
 // The engine as the Swift app reaches it: plain C++ (the standard library only, no Qt), which Swift imports with its
 // C++ interoperability. Every call here may be made from any thread but the engine's; it runs on the engine's thread
-// (EngineThread) and returns once done there, but for the few that say they do not wait. What the engine tells the app arrives at the EventSink, in order, on the
-// engine's thread: the sink copies what it needs and returns, handing the rest to the app's own thread. It must not
-// call back into the bridge, which would wait for the engine's thread it is running on.
+// (EngineThread) and returns once done there, but for the few that say they do not wait. What the engine tells the app
+// arrives at the EventSink, in order, on the engine's thread: the sink copies what it needs and returns, handing the
+// rest to the app's own thread. It must not call back into the bridge, which would wait for the engine's thread it is
+// running on.
 //
 // A script's calls that need the app's answer (IEngineHost's clipboard, web pages and speech) wait on the engine's
 // thread for the HostServer to answer on the thread that started the engine, the app's: at once while that thread

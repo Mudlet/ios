@@ -543,8 +543,8 @@ struct ProfileListView: View {
                 return
             }
         #endif
-        // A connect refused at once leaves the Undo and the delete's notice: the list was not used. One the engine refuses
-        // later, as it loads, is said by its alert
+        // A connect refused at once leaves the Undo and the delete's notice: the list was not used. One the engine
+        // refuses later, as it loads, is said by its alert
         attempt {
             _ = try engine.connect(name, from: window)
             used()
