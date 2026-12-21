@@ -110,6 +110,17 @@ struct TriggerFromLineView: View {
         .navigationTitle(Text(.lineTriggerTitle))
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
+            // Shrunk rather than cut where a long language's words leave it less room than Make Trigger's: the bar's
+            // own title cannot shrink. At most the size a bar's title grows to, which the bar's height holds
+            ToolbarItem(placement: .principal) {
+                Text(.lineTriggerTitle)
+                    .font(.headline)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.5)
+                    .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
+                    .accessibilityShowsLargeContentViewer()
+                    .accessibilityAddTraits(.isHeader)
+            }
             ToolbarItem(placement: .confirmationAction) {
                 Button {
                     making = true
