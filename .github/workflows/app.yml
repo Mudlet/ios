@@ -5,7 +5,7 @@ name: App
 # unit tests and MudletCore's tests on the same iPhone simulator (core.yml runs them on Linux), with an engine the
 # Engine workflow built from this commit's bridge (scripts/fetch-engine.sh) and the fake game ci-test.sh starts beside
 # the simulator. A pull request stops there. Main's runs, and a run by hand that names no tests, go on to the UI tests
-# (the ui job), on the iPhone and, while IPAD_TESTS is "true", on an iPad: three hours on one of CI's simulators, so in
+# (the ui job), on the iPhone and, while IPAD_TESTS is "true", on an iPad: two hours on one of CI's simulators, so in
 # shards on runners side by side, which ui-summary sums up. A pull request that changes what they cover dispatches
 # them for its branch, naming the tests in only-testing, which the test job runs. Failures are annotations, readable
 # through the check runs API, and each job writes a summary; the UI tests' screenshots are artifacts, and so is, on
@@ -417,8 +417,8 @@ jobs:
     if: needs.when.outputs.test == 'true'
     # Apple silicon, as the build job, whose arm64 build it runs
     runs-on: macos-26
-    # A pull request's unit tests and MudletCore take about half an hour; main's add the .ipa, and the iPad's unit tests
-    # while IPAD_TESTS is "true"; the UI tests named in a run by hand take up to the three hours all of them took on one
+    # A pull request's unit tests and MudletCore take about 20 minutes; main's add the .ipa, and the iPad's unit tests
+    # while IPAD_TESTS is "true"; the UI tests named in a run by hand take up to the two hours all of them took on one
     # iPhone in December 2026
     timeout-minutes: ${{ github.event_name == 'pull_request' && 75 || inputs.only-testing != '' && 240 || 120 }}
     permissions:
@@ -560,7 +560,7 @@ jobs:
     if: needs.when.outputs.test == 'true' && github.event_name != 'pull_request' && inputs.only-testing == ''
     # Apple silicon, as the test job
     runs-on: macos-26
-    # Each shard's tests take about 45 minutes on the iPhone and as long again on the iPad: the steps' own limits fit
+    # Each shard's tests take about 30 minutes on the iPhone and as long again on the iPad: the steps' own limits fit
     # inside the job's, so a step that hangs fails, and its shard's logs are still uploaded
     timeout-minutes: 240
     permissions:
