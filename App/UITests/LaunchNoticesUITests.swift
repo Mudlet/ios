@@ -64,11 +64,15 @@ final class LaunchNoticesUITests: XCTestCase {
         try check(app, named: "crash-offer-double-length-right-to-left")
     }
 
-    /// The app as after a last run recorded as `lastRun` (`AppRuns`' record), at the largest text size by default
+    /// The app as after a last run recorded as `lastRun` (`AppRuns`' record), at the largest text size by default, the
+    /// notifications' explanation held back unless `explains`
     @MainActor
-    private func launch(lastRun: String, _ arguments: [String] = [], largest: Bool = true) -> XCUIApplication {
+    private func launch(
+        lastRun: String, _ arguments: [String] = [], largest: Bool = true, explains: Bool = false
+    ) -> XCUIApplication {
         let app = XCUIApplication()
         app.launchArguments += ["-appRun", lastRun] + arguments + UITestCase.fakeEngine
+        if !explains { app.launchArguments += UITestCase.noNotificationsExplanation }
         if largest {
             app.launchArguments += ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]
         }
@@ -76,10 +80,11 @@ final class LaunchNoticesUITests: XCTestCase {
         return app
     }
 
-    /// Report a problem's bar, once the crash's offer was answered with Report
+    /// Report a problem's bar, once the crash's offer was answered with Report. The notifications' explanation is due
+    /// too, as for a player who has not answered it: the two asked for at once, SwiftUI showed neither
     @MainActor
     private func reportFromTheCrashOffer() -> XCUIElement {
-        let app = launch(lastRun: "front", largest: false)
+        let app = launch(lastRun: "front", largest: false, explains: true)
         let alert = app.alerts["Mudlet crashed"]
         XCTAssertTrue(alert.waitForExistence(timeout: 30))
         alert.buttons["Report"].tap()

@@ -72,6 +72,46 @@ import Testing
         #expect(notices.reportIn == nil)
     }
 
+    @Test func aWindowsOtherQuestionsWaitForItsNoticeAndItsReport() {
+        let window = UUID()
+        let other = UUID()
+        #expect(!LaunchNotices(defaults: defaults).busy(in: window))
+        LaunchNotices(defaults: defaults).moved(to: .active)
+        let notices = LaunchNotices(defaults: defaults)
+        notices.claim(for: window)
+        #expect(notices.busy(in: window))
+        #expect(!notices.busy(in: other), "another window asks at once, before anything opens there")
+        notices.report(in: window)
+        #expect(notices.busy(in: window))
+        // Its Close, while the sheet is still on its way out
+        notices.reportClosed()
+        #expect(notices.busy(in: window))
+        #expect(notices.busy)
+        notices.reportGone()
+        #expect(!notices.busy(in: window))
+        #expect(!notices.busy)
+    }
+
+    @Test func aNoticeAnsweredWithoutAReportHoldsNothingBack() {
+        LaunchNotices(defaults: defaults).moved(to: .active)
+        let notices = LaunchNotices(defaults: defaults)
+        let window = UUID()
+        notices.claim(for: window)
+        notices.answer(.crashed)
+        #expect(!notices.busy(in: window))
+        #expect(!notices.busy)
+    }
+
+    @Test func aWindowClosedAsItsReportGoesHoldsNothingBack() {
+        LaunchNotices(defaults: defaults).moved(to: .active)
+        let notices = LaunchNotices(defaults: defaults)
+        let window = UUID()
+        notices.report(in: window)
+        notices.reportClosed()
+        notices.release(from: window)
+        #expect(!notices.busy)
+    }
+
     @Test func aReportGoesWithItsWindow() {
         LaunchNotices(defaults: defaults).moved(to: .active)
         let notices = LaunchNotices(defaults: defaults)
@@ -82,6 +122,7 @@ import Testing
         #expect(notices.reportIn == window)
         notices.release(from: window)
         #expect(notices.reportIn == nil)
+        #expect(!notices.busy)
     }
 
     @Test func oneWindowShowsTheNoticeUntilItGoes() {
