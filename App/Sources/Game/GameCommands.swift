@@ -48,6 +48,7 @@ struct GameCommands: Commands {
     }
 
     var body: some Commands {
+        let _ = KeyProbe.menuBody(game: shown != nil, about: openAbout != nil, blocked: aboutBlocked == true)
         // The app's Help menu and Command-?, iPadOS's key for help: one item for the profile list and the game screen,
         // where a key on the game menu's item would work only while that menu is open
         CommandGroup(replacing: .help) {
@@ -57,7 +58,7 @@ struct GameCommands: Commands {
                 Text(.aboutTitle)
             }
             .keyboardShortcut("?", modifiers: .command)
-            .disabled(openAbout == nil || aboutBlocked == true)
+            .disabled(!KeyProbe.fix("m") && (openAbout == nil || aboutBlocked == true))
         }
         // SwiftUI's: MudletCore has a CommandMenu of its own, the packages' commands
         SwiftUI.CommandMenu(Text(.gameMenu)) {
@@ -67,35 +68,35 @@ struct GameCommands: Commands {
                 Text(.searchOpen)
             }
             .keyboardShortcut("f", modifiers: .command)
-            .disabled(shown == nil)
+            .disabled(!KeyProbe.fix("m") && shown == nil)
             Button {
                 acting.map { $0.game.reconnect(to: $0.profile) }
             } label: {
                 Text(.gameReconnect)
             }
             .keyboardShortcut(.game(.reconnect))
-            .disabled(shown == nil)
+            .disabled(!KeyProbe.fix("m") && shown == nil)
             Button {
                 acting?.game.disconnect()
             } label: {
                 Text(.gameDisconnect)
             }
             .keyboardShortcut(.game(.disconnect))
-            .disabled(shown?.game.connectionState.canDisconnect != true)
+            .disabled(!KeyProbe.fix("m") && shown?.game.connectionState.canDisconnect != true)
             Button {
                 acting?.openScripts()
             } label: {
                 Text(.scriptsTitle)
             }
             .keyboardShortcut(.game(.scripts))
-            .disabled(shown == nil)
+            .disabled(!KeyProbe.fix("m") && shown == nil)
             Button {
                 acting?.openSettings()
             } label: {
                 Text(.settingsTitle)
             }
             .keyboardShortcut(.game(.settings))
-            .disabled(shown == nil)
+            .disabled(!KeyProbe.fix("m") && shown == nil)
             Divider()
             Button {
                 acting?.showGames()
@@ -103,7 +104,7 @@ struct GameCommands: Commands {
                 Text(.gamesMenu)
             }
             .keyboardShortcut(.game(.games))
-            .disabled(shown == nil)
+            .disabled(!KeyProbe.fix("m") && shown == nil)
             switches
         }
     }
