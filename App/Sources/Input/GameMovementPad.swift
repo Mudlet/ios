@@ -235,6 +235,9 @@ struct MovementPadOverText: View {
                 if shown {
                     GameMovementPad(game: game) { moveButton(area: area, pad: pad) }
                         .environment(\.layoutDirection, direction)
+                        // The text's colour, not the accent, as on Android: it is as far in tone from the fill as can
+                        // be, where the accent all but vanishes in the grey a light fill makes over a dark game
+                        .tint(Color.primary)
                         .padding(4)
                         // The fill alone eases, not the pad, which a drag moves at once
                         .background {

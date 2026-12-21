@@ -310,7 +310,7 @@ final class InputUITests: UITestCase {
         app.buttons["Top left corner"].tap()
         XCTAssertLessThan(pad.frame.minY, bottom, "the pad went up over the text")
         screenshot(app, named: "movement-pad-over-text-top-left")
-        try app.performAccessibilityAuditByType()
+        try audit(app)
     }
 
     @MainActor
@@ -343,7 +343,7 @@ final class InputUITests: UITestCase {
             XCTAssertFalse(app.buttons[label].exists, "no switch while the room is not known")
         }
         screenshot(app, named: "movement-pad-room-exits")
-        try app.performAccessibilityAuditByType()
+        try audit(app)
     }
 
     @MainActor

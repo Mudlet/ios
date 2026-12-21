@@ -76,8 +76,12 @@ final class SelectLinesUITests: UITestCase {
         app.buttons[Self.fountain].tap()
         XCTAssertTrue(app.buttons["Select all"].isEnabled)
         app.typeKey("a", modifierFlags: .command)
-        XCTAssertTrue(app.buttons["Welcome to Fake MUD!"].isSelected)
         XCTAssertFalse(app.buttons["Select all"].isEnabled)
+        // The first line, above the list's top until scrolled to, as the list opens at the newest and makes the rows
+        // in view alone
+        let first = app.buttons["Welcome to Fake MUD!"]
+        for _ in 0..<3 where !first.exists { app.buttons[Self.fountain].swipeDown(velocity: .slow) }
+        XCTAssertTrue(first.isSelected)
         app.buttons["Share"].tap()
         XCTAssertTrue(app.otherElements["ActivityListView"].waitForExistence(timeout: 10))
         screenshot(app, named: "select-lines-share")
