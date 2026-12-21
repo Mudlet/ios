@@ -100,8 +100,16 @@ final class LaunchNoticesUITests: XCTestCase {
                 app.alerts.firstMatch.frame.contains(CGPoint(x: element.frame.midX, y: element.frame.midY))
             }
             // An alert's text is UIKit's, which caps its size: text that grows but not without limit is "partially"
-            // unsupported, and the screenshots at the largest size show it
-            let ignored = inAlert != true || issue.compactDescription.contains("partially")
+            // unsupported, and the screenshots at the largest size show it. UIKit's too is its colour, grey on glass
+            // that lets what is behind through; each one's crop is attached for a person to check
+            let systemsGrey = inAlert == true && issue.auditType == .contrast && issue.element?.elementType == .staticText
+            if systemsGrey, let element = issue.element {
+                let crop = XCTAttachment(screenshot: element.screenshot())
+                crop.name = "waived Contrast: \(element.label.prefix(40))"
+                crop.lifetime = .keepAlways
+                self.add(crop)
+            }
+            let ignored = inAlert != true || systemsGrey || issue.compactDescription.contains("partially")
             print(
                 "audit: \(ignored ? "ignored" : "FOUND") \(issue.compactDescription) on",
                 issue.element.map { "\($0.elementType.rawValue) '\($0.label)' \($0.frame)" } ?? "no element")
