@@ -151,12 +151,11 @@ struct ProfileEditor: View {
                     Toggle(isOn: $profile.tls) { Text(.editorTls) }
                 } footer: {
                     if let shownProblem {
-                        // A footer's grey falls short of the audit's contrast, and this is why Save is off. The colour,
-                        // not the hierarchical .primary, which a footer resolves to its own grey
                         Text(verbatim: shownProblem)
-                            .foregroundStyle(Color.primary)
+                            .sectionFooter()
                     } else if fromLink {
                         Text(.gameLinkCheck)
+                            .sectionFooter()
                     }
                 }
                 Section {
@@ -194,8 +193,7 @@ struct ProfileEditor: View {
                                 Text(.editorPasswordUnencrypted)
                             }
                         }
-                        // As the address's footer: a footer's grey falls short of the audit's contrast
-                        .foregroundStyle(Color.primary)
+                        .sectionFooter()
                     }
                 }
                 Section {
@@ -214,6 +212,7 @@ struct ProfileEditor: View {
                         .accessibilityHint(Text(verbatim: unsaved ? saveProblem ?? proxyProblem ?? "" : ""))
                     } footer: {
                         Text(.editorOpenOfflineFooter)
+                            .sectionFooter()
                     }
                     LogList(folder: LogFiles.folder(profiles: ReportCollector.profilesFolder, profile: original.name))
                 }
@@ -249,6 +248,7 @@ struct ProfileEditor: View {
                     } footer: {
                         if open != nil {
                             Text(.profileDeleteWhileOpen)
+                                .sectionFooter()
                         }
                     }
                 }
@@ -390,6 +390,7 @@ struct ProfileEditor: View {
                 }
                 Text(.editorProxyNextConnection)
             }
+            .sectionFooter()
         }
     }
 

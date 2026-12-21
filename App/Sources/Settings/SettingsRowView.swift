@@ -150,6 +150,7 @@ struct SettingsHint: View {
     var body: some View {
         if let hint = SettingsText.hint(row.id) {
             Text(hint)
+                .sectionFooter()
         }
     }
 }

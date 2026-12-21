@@ -62,8 +62,7 @@ struct LogList: View {
             // As the app's other headings: a header's grey falls short of the contrast the accessibility audit asks
             Text(.logsTitle).sectionHeading()
         } footer: {
-            // In the primary colour: a footer's grey falls short of the contrast the accessibility audit asks
-            Text(.logsFooter).foregroundStyle(Color.primary)
+            Text(.logsFooter).sectionFooter()
         }
         .onAppear { logs = LogFiles.list(folder) }
         .quickLookPreview($previewed)

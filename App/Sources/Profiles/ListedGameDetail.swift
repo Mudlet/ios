@@ -90,6 +90,14 @@ extension Text {
     }
 }
 
+extension View {
+    /// What a list section says under it, in the body's colour: the system's grey falls short of the contrast the
+    /// accessibility audit asks. The colour, not the hierarchical .primary, which a footer resolves to its own grey
+    func sectionFooter() -> some View {
+        foregroundStyle(Color.primary)
+    }
+}
+
 /// What the UI tests find elements by where no label tells them apart
 enum AccessibilityIDs {
     static let sectionHeading = "sectionHeading"

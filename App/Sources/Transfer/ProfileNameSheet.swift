@@ -54,11 +54,14 @@ struct ProfileNameSheet<Extra: View>: View {
                     }
                     extra()
                 } footer: {
-                    switch problem {
-                    case .taken(let other): Text(.profileNameTaken(other))
-                    case .unusable: Text(.profileNameRules)
-                    case nil: EmptyView()
+                    Group {
+                        switch problem {
+                        case .taken(let other): Text(.profileNameTaken(other))
+                        case .unusable: Text(.profileNameRules)
+                        case nil: EmptyView()
+                        }
                     }
+                    .sectionFooter()
                 }
             }
             .navigationTitle(title)
