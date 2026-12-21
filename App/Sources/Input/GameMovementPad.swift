@@ -200,7 +200,8 @@ struct MovementPadOverText: View {
     // The text keeps an edge of this many points free around the pad
     private let margin = 8.0
     // At rest the fill lets the text show through, as the jump-to-newest button's does (`SeeThrough`); Increase
-    // Contrast too asks for no text showing through the keys
+    // Contrast too asks for no text showing through the keys. The swipe pad's hint alone stays opaque, on its own
+    // small backing (`MovementPad`), as its text must be read over any game's background
     private var fillOpacity: Double {
         contrast == .increased
             ? 1
