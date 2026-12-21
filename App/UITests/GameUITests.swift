@@ -283,14 +283,15 @@ final class GameUITests: UITestCase {
         screenshot(app, named: "game-screen-sends-followed")
     }
 
-    /// A drag down the console from its middle, as a player's thumb: the game's own windows sit over its top
+    /// A flick down the console from its middle, as a player's thumb: the game's own windows sit over its top
     /// (the fake game's chat), and take a drag that starts on them, all the more with the keyboard up and the console
     /// short
     @MainActor
     private func scrollBack(_ app: XCUIApplication) {
         let console = app.scrollViews.containing(.staticText, identifier: "consoleLine").firstMatch
-        console.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
-            .press(forDuration: 0.05, thenDragTo: console.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 1.0)))
+        console.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).press(
+            forDuration: 0.05, thenDragTo: console.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 1.0)),
+            withVelocity: .fast, thenHoldForDuration: 0)
     }
 
     // A player reads back while typing: the keyboard up, after a screen of text that wraps
@@ -298,7 +299,10 @@ final class GameUITests: UITestCase {
     func testASwipeWithTheKeyboardUpScrollsBack() throws {
         let app = openGame()
         send(app, "Ann")
+        // Else "secret" can go to the command line in the moment before the password's field takes its place
+        XCTAssertTrue(app.secureTextFields["Password"].waitForExistence(timeout: 10))
         send(app, "secret")
+        XCTAssertTrue(app.textFields["Command"].waitForExistence(timeout: 10))
         send(app, "burst")
         let last = app.staticTexts["Do you want to continue? (y/n)"]
         XCTAssertTrue(last.waitForExistence(timeout: 10))
@@ -337,7 +341,7 @@ final class GameUITests: UITestCase {
         XCTAssertTrue(jump.waitForExistence(timeout: 10))
         screenshot(app, named: "game-screen-scrolled-back")
         jump.tap()
-        XCTAssertFalse(jump.waitForExistence(timeout: 2))
+        XCTAssertTrue(jump.waitForNonExistence(timeout: 2))
     }
 
     // The field would take ⌘↓ as the end of its text, before the button's shortcut saw it
