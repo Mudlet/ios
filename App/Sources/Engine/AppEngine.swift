@@ -334,7 +334,8 @@ final class AppEngine: IEngineHost {
         let key = name.lowercased()
         // A game closing, or a run the app closes unseen (profileOpened), which is no game
         if closingHere.contains(key) || states[key] == .closing {
-            openings[key] = Opening(name: name, window: window, afterClose: true)
+            frontsChosen += 1
+            openings[key] = Opening(name: name, window: window, afterClose: true, frontsChosen: frontsChosen)
             return nil
         }
         // Opening already: shown for this window once loaded. Not brought to the front now, which would wait for the
@@ -363,19 +364,28 @@ final class AppEngine: IEngineHost {
         let key = name.lowercased()
         opensAsked += 1
         let asked = opensAsked
+        let passwords: ProfilePasswords
+        do {
+            passwords = try storedPasswords(name)
+        } catch {
+            openings[key] = nil
+            throw error
+        }
         // The player's choice: a game whose load ends after it waits in the list, as the engine loads one profile at
         // a time and the screen of one shown would wait for this load
+        let chosenBefore = frontsChosen
         frontsChosen += 1
         openings[key]?.answerAwaited = asked
         openings[key]?.frontsChosen = frontsChosen
         opensUnanswered += 1
         do {
-            try control.openProfile(name, passwords: storedPasswords(name), connect: true, alongside: true) {
+            try control.openProfile(name, passwords: passwords, connect: true, alongside: true) {
                 [weak self] refusal in
                 self?.openAnswered(name, asked: asked, refusal: refusal)
             }
         } catch {
             opensUnanswered -= 1
+            frontsChosen = chosenBefore
             openings[key] = nil
             throw error
         }
@@ -413,7 +423,10 @@ final class AppEngine: IEngineHost {
 
     /// Whether the engine loads a profile a connect opened: a call into it would wait for the load
     private var loading: Bool {
-        opensUnanswered > 0 || openings.values.contains(where: \.answered)
+        opensUnanswered > 0
+            || openings.contains { key, opening in
+                opening.answered && (states[key] == .starting || states[key] == .restoring)
+            }
     }
 
     private func refreshUnlessLoading() {
@@ -698,6 +711,12 @@ final class AppEngine: IEngineHost {
 
     func profileClosed(_ name: String) {
         let key = name.lowercased()
+        // A connect's game that closed as it loaded, as a start that failed, was never shown: its last word is said
+        if awaitsLoad(name), let opening = openings[key], let why = game(name)?.statuses["profile"],
+            why.hasPrefix("start failed")
+        {
+            lateRefusal = LateRefusal(text: why, window: opening.window, serial: (lateRefusal?.serial ?? 0) + 1)
+        }
         games.removeAll { $0.name == name }
         // The self-test's too, which close() marks closing as it marks a game: left, a connect would wait for its close
         states[key] = nil

@@ -374,6 +374,23 @@ struct AppEngineTests {
         #expect(engine.openGames.front == "Offline")
     }
 
+    // A connect's game whose start fails closes before it is shown: the engine's word for it is said in the window
+    // that asked, as the game's screen would have shown it
+    @Test func aConnectWhoseStartFailsSaysWhy() throws {
+        let (engine, control) = try makeEngineAndControl()
+        try engine.save(Profile(name: "Fake", host: "fake.example"), password: nil)
+        control.loadTime = .seconds(5)
+        let window = UUID()
+        try engine.connect("Fake", from: window)
+        let game = try #require(engine.game("Fake"))
+        game.status("profile", value: "start failed (1): the profile could not be read")
+        try control.closeProfile("Fake")
+        #expect(engine.lateRefusal?.text == "start failed (1): the profile could not be read")
+        #expect(engine.lateRefusal?.window == window)
+        #expect(!engine.awaitsLoad("Fake"))
+        #expect(engine.shown == nil)
+    }
+
     // The player's last choice is shown: a loading game chosen again after another is shown once loaded
     @Test func aLoadingGameChosenAgainIsShownOnceLoaded() async throws {
         let (engine, control) = try makeEngineAndControl()
