@@ -37,13 +37,14 @@ class UITestCase: XCTestCase {
         return app
     }
 
-    /// Launches the app again with what the last run kept, but as after a clean ending (`-appRun ended`), as XCTest
-    /// ends a run the way a crash does, which the launch notices would offer to report
+    /// Launches the app again with what the last run kept, the engine's folder the reset made among it, but as after a
+    /// clean ending (`-appRun ended`), as XCTest ends a run the way a crash does, which the launch notices would offer
+    /// to report
     @MainActor
     func relaunchKeepingState(_ app: XCUIApplication) {
         app.terminate()
         app.launchArguments.removeLast(Self.reset.count)
-        app.launchArguments += ["-appRun", "ended"]
+        app.launchArguments += ["-keepUITestEngine", "YES", "-appRun", "ended"]
         app.launch()
         XCTAssertTrue(app.navigationBars.firstMatch.waitForExistence(timeout: 30))
     }
