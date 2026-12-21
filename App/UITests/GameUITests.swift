@@ -283,6 +283,38 @@ final class GameUITests: UITestCase {
         screenshot(app, named: "game-screen-sends-followed")
     }
 
+    // A player reads back while typing: the keyboard up, after a screen of text that wraps
+    @MainActor
+    func testASwipeWithTheKeyboardUpScrollsBack() throws {
+        let app = openGame()
+        send(app, "Ann")
+        send(app, "secret")
+        send(app, "burst")
+        let last = app.staticTexts["Do you want to continue? (y/n)"]
+        XCTAssertTrue(last.waitForExistence(timeout: 10))
+        XCTAssertTrue(app.keyboards.firstMatch.exists, "the keyboard is up")
+        let console = app.scrollViews.containing(.staticText, identifier: "consoleLine").firstMatch
+        let jump = app.buttons.matching(
+            NSPredicate(
+                format: "label == 'Jump to newest' OR label ENDSWITH ' new line' OR label ENDSWITH ' new lines'")
+        ).firstMatch
+        sleep(1)
+        console.swipeDown()
+        // What became of the swipe, as the jump alone cannot tell a scroll that never came from one taken back
+        var seen: [String] = []
+        for wait in [0, 1, 3] {
+            if wait > 0 { sleep(UInt32(wait)) }
+            seen.append("after \(wait) s: newest in view \(console.frame.intersects(last.frame)), jump \(jump.exists)")
+        }
+        let note = XCTAttachment(string: seen.joined(separator: "\n"))
+        note.name = "swipe-keyboard-up"
+        note.lifetime = .keepAlways
+        add(note)
+        screenshot(app, named: "game-screen-swiped-back-keyboard-up")
+        XCTAssertTrue(jump.exists, "a swipe down with the keyboard up scrolled back: \(seen.joined(separator: "; "))")
+        XCTAssertTrue(app.keyboards.firstMatch.exists, "the keyboard stays up")
+    }
+
     @MainActor
     func testScrolledBackNewLinesAreCountedAndJumpedTo() throws {
         let app = openGame()
