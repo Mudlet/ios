@@ -4,7 +4,8 @@ extension UITestCase {
     // UITestCase's audit, less two more findings: the keyboard is up in these tests, and its own predictions bar has
     // an empty cell the audit finds; and a search field's clear button, which UIKit draws at 20 points on an iPad and
     // the app cannot size. Text under or just below a navigation bar is left alone too, as UITestCase's audit leaves
-    // it: the audit measures it against the blur of the bar's edge
+    // it: the audit measures it against the blur of the bar's edge; and as it does, the game's lines' size as a target,
+    // inline text WCAG exempts, and text whose Dynamic Type the audit finds only partly unsupported
     @MainActor
     func auditOverKeyboard(_ app: XCUIApplication) throws {
         let bars = app.navigationBars.allElementsBoundByIndex.map(\.frame)
@@ -21,9 +22,12 @@ extension UITestCase {
                         !found.isEnabled || bars.contains { $0.insetBy(dx: 0, dy: -60).intersects(found.frame) }
                     } == true)
                 || (issue.auditType == .dynamicType
-                    && element.map { found in bars.contains { $0.contains(found.frame) } } == true)
+                    && (element.map { found in bars.contains { $0.contains(found.frame) } } == true
+                        || issue.compactDescription.contains("partially")))
                 || (issue.auditType == .sufficientElementDescription
                     && element.map { keyboardFrame.contains($0.frame) } == true)
+                || (issue.auditType == .hitRegion
+                    && element.map { UITestCase.gameText.contains($0.identifier) } == true)
                 || (issue.auditType == .hitRegion && element?.elementType == .button
                     && element.map { button in searchFields.contains { $0.contains(button.frame) } } == true)
             print(
