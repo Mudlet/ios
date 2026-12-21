@@ -56,23 +56,26 @@ struct TriggerFromLineView: View {
             } header: {
                 Text(.lineTriggerWords).sectionHeading()
             } footer: {
-                // In the primary colour: a footer's grey falls short of the contrast the accessibility audit asks
-                Text(.lineTriggerWordsFooter).foregroundStyle(.primary)
+                // In the primary colour: a footer's grey falls short of the contrast the accessibility audit asks. The
+                // colour, not the hierarchical .primary, which a footer resolves to its own grey
+                Text(.lineTriggerWordsFooter).foregroundStyle(Color.primary)
             }
             Section {
                 Toggle(isOn: $draft.wholeLine) {
                     Text(.lineTriggerWhole)
-                    Text(.lineTriggerWholeHint)
+                    // Color.primary: in a switch's second line, .primary is grey and fails the audit's contrast
+                    Text(.lineTriggerWholeHint).foregroundStyle(Color.primary)
                 }
                 Toggle(isOn: $draft.wideCaptures) {
                     Text(.lineTriggerWide)
-                    Text(.lineTriggerWideHint)
+                    Text(.lineTriggerWideHint).foregroundStyle(Color.primary)
                 }
             }
             if draft.usable {
                 Section {
                     LabeledContent {
-                        Text(draft.pattern.type.title)
+                        // LabeledContent's secondary value falls short of the contrast the audit asks
+                        Text(draft.pattern.type.title).foregroundStyle(Color.primary)
                     } label: {
                         Text(.lineTriggerPatternType)
                     }
@@ -86,7 +89,7 @@ struct TriggerFromLineView: View {
                     if let captures = draft.captures(draft.line) {
                         ForEach(Array(captures.enumerated()), id: \.offset) { index, capture in
                             LabeledContent {
-                                Text(verbatim: capture).font(.body.monospaced())
+                                Text(verbatim: capture).font(.body.monospaced()).foregroundStyle(Color.primary)
                             } label: {
                                 Text(verbatim: "matches[\(index + 2)]").font(.body.monospaced())
                             }
@@ -107,6 +110,17 @@ struct TriggerFromLineView: View {
         .navigationTitle(Text(.lineTriggerTitle))
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
+            // Shrunk rather than cut where a long language's words leave it less room than Make's: the bar's
+            // own title cannot shrink. At most the size a bar's title grows to, which the bar's height holds
+            ToolbarItem(placement: .principal) {
+                Text(.lineTriggerTitle)
+                    .font(.headline)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.5)
+                    .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
+                    .accessibilityShowsLargeContentViewer()
+                    .accessibilityAddTraits(.isHeader)
+            }
             ToolbarItem(placement: .confirmationAction) {
                 Button {
                     making = true
