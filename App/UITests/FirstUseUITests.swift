@@ -157,8 +157,16 @@ final class FirstUseUITests: UITestCase {
 
         // The password still stored once the app starts again
         relaunchKeepingState(app)
+        // The app opens again on the game it was showing, as Android's does, and connects to it by itself
+        if app.navigationBars[Self.listedGame].waitForExistence(timeout: 10) {
+            note("The app opened again on \(Self.listedGame), connected")
+            shot(app, "reopened-on-the-game")
+            backToList(app)
+        }
         let again = profileRow(app, Self.listedGame)
-        XCTAssertTrue(again.waitForExistence(timeout: 30))
+        for _ in 0..<10 where !again.exists { app.swipeDown() }
+        XCTAssertTrue(again.waitForExistence(timeout: 30), "no \(Self.listedGame) on Profiles after a new start")
+        scrollTo(again, in: app)
         again.swipeLeft()
         app.buttons["Edit"].firstMatch.tap()
         let stored = app.staticTexts["A password is stored for this game. Type a new one to replace it."]
