@@ -110,8 +110,7 @@ class UITestCase: XCTestCase {
         }
         .map(\.frame)
         print("audit: floating search field at", floatingSearch)
-        // And blurs the rows a little way above it, its scroll edge's effect: in run 50743327574 a count's text,
-        // largest size, faded from 730 points down, the field's frame starting at 779 or below
+        // And blurs the rows a little way above it, its scroll edge's effect: `searchEdgeReach`
         func underTheSearch(_ element: XCUIElement) -> Bool {
             element.elementType != .searchField
                 && floatingSearch.contains {
@@ -190,17 +189,21 @@ class UITestCase: XCTestCase {
     /// which the player pinches, and a script's label's
     static let ownSizes: Set<String> = ["consoleLine", "windowLine", "scriptLabel"]
 
+    /// How far above the floating search field its scroll edge's effect fades the rows, in points: in run 50749902211
+    /// the field's frame, at the largest size, started at 782.3, and in 50743327574 a count's text above it faded from
+    /// 730 down
+    static let searchEdgeReach: CGFloat = 52
+
     /// The script library's and Workbench's rows' texts the audit misreads as cut. It named one a run on each screen:
     /// "Variables" in 50692948349, then "Error Console", "Workbench", "Script editor design" and "Keys" in 50723751516,
     /// 50728773713 and 50732350331, a different one as rows were rebuilt and "Keys" again with its row's code
-    /// unchanged; each crop showed the text whole on one line. Making the rows one element each, a bare label or no
-    /// accessibility value changed only which row it named. Only these texts, at the default size and strings: the
-    /// largest size and double-length strings, where a row's text can be cut, are audited in full
-    /// How far above the floating search field its scroll edge's effect fades the rows, in points
-    static let searchEdgeReach: CGFloat = 52
-
+    /// unchanged, and once these were waived, "Experimental" and the double-length "Variables Variables" in
+    /// 50749902211; each crop showed the text whole on one line. Making the rows one element each, a bare label or no
+    /// accessibility value changed only which row it named. Only these texts: at the largest size, where a row's text
+    /// can be cut, they are audited in full
     static let misreadRowTexts: Set<String> = [
-        "Keys", "Variables", "Error Console", "Workbench", "Script editor design",
+        "Keys", "Variables", "Error Console", "Workbench", "Script editor design", "Experimental",
+        "Variables Variables",
     ]
 
     /// Attaches the crop of an element whose finding is waived, which a person checks it by, and waives it
@@ -233,9 +236,8 @@ class UITestCase: XCTestCase {
                 .firstMatch
             XCTAssertTrue(element.waitForExistence(timeout: 30), "\(name)\(variant): nothing labelled \(ready)")
             screenshot(app, named: "screen-\(name)\(variant)")
-            // At the default size and strings alone, where the audit's misreading was seen, right to left as well:
-            // at the largest size and in double-length strings a row's text can be cut, and is audited in full
-            try audit(app, waiving: listRowsTextClipped && ["", "-right-to-left"].contains(variant))
+            // Not at the largest size, where a row's text can be cut, and is audited in full
+            try audit(app, waiving: listRowsTextClipped && variant != "-largest-text")
         }
     }
 
