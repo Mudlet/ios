@@ -425,6 +425,7 @@ final class AppEngine: IEngineHost {
         }
         // By the name it opened under: the switcher matches names exactly, and the one asked for may differ in case
         let front = game(name)?.name ?? name
+        frontsChosen += 1
         control.setFront(front)
         openGames.setFront(front)
         refresh()

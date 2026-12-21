@@ -362,6 +362,14 @@ struct AppEngineTests {
         #expect(engine.shown?.name == "Front")
         #expect(engine.openGames.front == "Other")
         #expect(control.front == "Other")
+        // Nor once the player opened another offline
+        try engine.save(Profile(name: "Offline", host: "fake.example"), password: nil)
+        try engine.save(Profile(name: "Later", host: "fake.example"), password: nil)
+        try engine.connect("Later")
+        try engine.openOffline("Offline")
+        try await Task.sleep(for: .seconds(2))
+        #expect(engine.openGames.game("Later")?.state == .loaded)
+        #expect(engine.openGames.front == "Offline")
     }
 
     // A game a connect loads is shown once loaded wherever it was last asked for: a second connect, or a link's, takes

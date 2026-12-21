@@ -469,8 +469,10 @@ struct ProfileEditor: View {
             if unsaved {
                 try persist()
             }
-            // None while a connect loads it, which shows it once loaded
-            if try engine.openOffline(name) != nil {
+            // Not one a connect loads, which shows it once loaded
+            let loading = engine.awaitsLoad(name)
+            try engine.openOffline(name)
+            if !loading {
                 onOpenGame(name)
             }
             dismiss()

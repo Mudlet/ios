@@ -177,7 +177,9 @@ thread.
   within its open, and a first load installs Mudlet's default packages, seconds on a fast device and over a minute on
   CI's simulator. `AppEngine` shows the game as connecting meanwhile, and its screen once the `openAnswered` event
   says the load is over, reading the profile list only then: the game's screen and the list both call the engine,
-  which would wait for the load. `setFront` waits for nothing either, as it answers nothing.
+  which would wait for the load. `setFront` waits for nothing either, as it answers nothing. The engine's thread is
+  still busy with the load, so any other call meanwhile, such as another game's screen reading its settings, waits
+  for it, or for the load's next turn of Qt's event loop: the list and the switcher go on, a game's screen does not.
 - **Events** are copied into Swift values on the engine's thread (`BridgedEvent`), then queued to the main actor, which
   makes the `IEngineHost` and `IFrontend` calls, so they keep the engine's order. The engine's thread does not wait for
   them.
