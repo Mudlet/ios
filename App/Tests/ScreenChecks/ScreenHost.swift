@@ -56,10 +56,11 @@ enum ScreenHost {
             window.rootViewController = nil
         }
         // SwiftUI lays out over several turns of the run loop, a navigation bar's items come after the content, and a
-        // screen's task fills it in later still
+        // screen's task fills it in later still: up to 30 seconds, as the UI tests wait, as a report's collecting took
+        // more than ten on CI
         var elements: [ScreenAudit.Element] = []
         var unchanged = 0
-        for _ in 0..<100 {
+        for _ in 0..<300 {
             try await Task.sleep(for: .milliseconds(100))
             window.layoutIfNeeded()
             let now = ScreenAudit.elements(in: window)
@@ -70,7 +71,7 @@ enum ScreenHost {
             if unchanged >= 3, elements.contains(where: { $0.label.hasPrefix(ready) }) { break }
         }
         #expect(
-            elements.contains { $0.label.hasPrefix(ready) }, "\(variant): nothing labelled \(ready) within 10 seconds")
+            elements.contains { $0.label.hasPrefix(ready) }, "\(variant): nothing labelled \(ready) within 30 seconds")
         return (elements, window.bounds)
     }
 
