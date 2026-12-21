@@ -501,30 +501,34 @@ struct PackageNoticeBar: View {
     }
 }
 
-/// "Packages" over the game's name on iOS 26, where the bar holds a principal item to one line, so "Packages of" a long
-/// name was cut however small it was drawn. Before iOS 26, which has no subtitle, the two lines of the principal item
-/// hold the game's name
+/// "Packages" over the game's name, each on a line of its own and shrunk before it is cut, as the bar's own title and
+/// subtitle are cut and cannot shrink: a long language's "Packages", or a long game's name. The bar's title stays
+/// "Packages", which names the bar for VoiceOver's rotor and the UI tests
 private struct PackagesTitle: ViewModifier {
     let game: String
 
     func body(content: Content) -> some View {
-        if #available(iOS 26, *) {
-            content
-                .navigationTitle(Text(.packagesBarTitle))
-                .navigationSubtitle(Text(verbatim: game))
-        } else {
-            content
-                .navigationTitle(Text(.packagesTitle(game)))
-                .toolbar {
-                    ToolbarItem(placement: .principal) {
-                        Text(.packagesTitle(game))
+        content
+            .navigationTitle(Text(.packagesBarTitle))
+            .toolbar {
+                ToolbarItem(placement: .principal) {
+                    VStack(spacing: 0) {
+                        Text(.packagesBarTitle)
                             .font(.headline)
-                            .lineLimit(2)
-                            .minimumScaleFactor(0.7)
-                            .multilineTextAlignment(.center)
                             .accessibilityAddTraits(.isHeader)
+                            // Before the game's name when the bar's height runs short
+                            .layoutPriority(1)
+                        Text(verbatim: game)
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
                     }
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.5)
+                    // At most the size a bar's title grows to, which the bar's height holds; a long press shows it
+                    // larger
+                    .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
+                    .accessibilityShowsLargeContentViewer()
                 }
-        }
+            }
     }
 }

@@ -9470,7 +9470,7 @@
       }
     },
     "packagesBarTitle" : {
-      "comment" : "The title of the package manager, which lists a game's installed Mudlet packages and Mudlet's package repository, over the game's name; short, as the title bar holds it to one line",
+      "comment" : "The title of the package manager, which lists a game's installed Mudlet packages and Mudlet's package repository, over the game's name; short, as the title bar has little room for it",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
@@ -9987,18 +9987,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Show the interface of %@ anyway"
-          }
-        }
-      }
-    },
-    "packagesTitle" : {
-      "comment" : "The title of the package manager, which lists a game's installed Mudlet packages and Mudlet's package repository; the game's name, such as \"Achaea\"",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Packages of %@"
           }
         }
       }
