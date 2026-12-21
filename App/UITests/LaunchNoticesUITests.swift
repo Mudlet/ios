@@ -106,8 +106,8 @@ final class LaunchNoticesUITests: XCTestCase {
 
     /// Whether the finding is the contrast of the crash offer's message at the largest text size, where the alert is
     /// too small for it and scrolls it: the audit measures the part past the alert's edge against what lies there.
-    /// UIKit draws the message, at about 5 to 1 in run 50879187557. Its crop is attached, for a person to check, and the
-    /// double-length test audits the same message at the default size, where the alert holds it whole
+    /// UIKit draws the message, at about 5 to 1 in run 50879187557. Its crop is attached, for a person to check, and
+    /// the double-length test audits the same message at the default size, where the alert holds it whole
     @MainActor
     private func isScrolledCrashMessage(_ issue: XCUIAccessibilityAuditIssue, of alert: XCUIElement) -> Bool {
         guard issue.auditType == .contrast, let element = issue.element,
