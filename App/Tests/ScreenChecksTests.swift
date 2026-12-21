@@ -69,11 +69,15 @@ struct ScreenChecksTests {
         #expect(try await found(screen) == [.overlappingControls])
     }
 
-    // Each with the start of a label it shows once it has loaded, near its top: a list makes no rows far below the
-    // screen, where the largest text puts the report's "Ready to send"
-    @Test(arguments: [("about", "Version"), ("changelog", "No release notes yet"), ("report", "Share")])
-    func theScreenPassesEachCheck(_ name: String, ready: String) async throws {
-        let findings = try await ScreenHost.check(name, ready: ready)
+    // Each with the start of a label it shows once it has loaded, near its top, and one for the largest text where
+    // that one is below the screen: a list makes no rows far below it, and there the report's introduction fills it
+    @Test(
+        arguments: [
+            ("about", "Version", nil), ("changelog", "No release notes yet", nil),
+            ("report", "Share", "Below is everything a report holds"),
+        ] as [(String, String, String?)])
+    func theScreenPassesEachCheck(_ name: String, ready: String, readyLargest: String?) async throws {
+        let findings = try await ScreenHost.check(name, ready: ready, readyLargest: readyLargest)
         #expect(findings.isEmpty, "\(name): \(findings.joined(separator: "; "))")
     }
 }

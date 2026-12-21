@@ -82,12 +82,14 @@ enum ScreenHost {
     }
 
     /// The registered screen `name`, checked in each variant once an element's label begins with `ready`, as
-    /// `ScreensUITests` waits for it: the findings, each named with its variant
-    static func check(_ name: String, ready: String) async throws -> [String] {
+    /// `ScreensUITests` waits for it, or with `readyLargest` at the largest text, where `ready` may be below the screen:
+    /// the findings, each named with its variant
+    static func check(_ name: String, ready: String, readyLargest: String? = nil) async throws -> [String] {
         let make = try #require(UITestScreens.screens[name], "no UI test screen named \(name)")
         var findings: [String] = []
         for variant in Variant.allCases {
-            let (elements, bounds) = try await show(make(try context()), variant, ready: ready)
+            let label = variant == .largestText ? readyLargest ?? ready : ready
+            let (elements, bounds) = try await show(make(try context()), variant, ready: label)
             #expect(!elements.isEmpty, "\(name), \(variant): no accessibility elements")
             findings += ScreenAudit.findings(elements, inside: bounds).map { "\(variant): \($0)" }
         }
