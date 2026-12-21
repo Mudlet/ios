@@ -216,6 +216,8 @@ final class ProfilesUITests: UITestCase {
     func testTheEditorClosesTheOpenGameSoItCanBeDeleted() throws {
         let app = launch(["-uiTestScreen", "profileEditor"])
         let close = app.buttons["Close game"]
+        // At the editor's foot, whose rows the form makes as they come into view
+        scrollTo(close, in: app)
         XCTAssertTrue(close.waitForExistence(timeout: 30))
         XCTAssertFalse(app.buttons["Delete"].isEnabled)
         try audit(app)
