@@ -96,7 +96,8 @@ final class FirstUseUITests: UITestCase {
         let lost = app.staticTexts["Connection to \(Self.listedGame) lost."]
         if lost.waitForExistence(timeout: 30) {
             shot(app, "dropped")
-            app.buttons["Reconnect"].firstMatch.tap()
+            // VoiceOver reads the banner's button with the game's name
+            app.buttons["Reconnect to \(Self.listedGame)"].tap()
         } else {
             note("No banner after the game ended the connection")
             shot(app, "quit-no-banner")
