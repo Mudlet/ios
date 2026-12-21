@@ -5,7 +5,8 @@ extension UITestCase {
     // an empty cell the audit finds; and a search field's clear button, which UIKit draws at 20 points on an iPad and
     // the app cannot size. Text under or just below a navigation bar is left alone too, as UITestCase's audit leaves
     // it: the audit measures it against the blur of the bar's edge; and as it does, the game's lines' size as a target,
-    // inline text WCAG exempts, and text whose Dynamic Type the audit finds only partly unsupported
+    // inline text WCAG exempts, text whose Dynamic Type the audit finds only partly unsupported, and a field's text,
+    // which scrolls in its one line
     @MainActor
     func auditOverKeyboard(_ app: XCUIApplication) throws {
         let bars = app.navigationBars.allElementsBoundByIndex.map(\.frame)
@@ -16,7 +17,8 @@ extension UITestCase {
             let element = issue.element
             let ignored =
                 element == nil
-                || (issue.auditType == .textClipped && element?.elementType == .button)
+                || (issue.auditType == .textClipped
+                    && element.map { [.button, .textField, .secureTextField].contains($0.elementType) } == true)
                 || (issue.auditType == .contrast
                     && element.map { found in
                         !found.isEnabled || bars.contains { $0.insetBy(dx: 0, dy: -60).intersects(found.frame) }
