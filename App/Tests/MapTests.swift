@@ -62,10 +62,11 @@ struct MapTests {
         let frontend = RecordingFrontend()
         let engine = FakeEngine(frontend: frontend)
         let model = AppMapModel(engine: engine)
-        // A fake with no map refuses the size
+        engine.map = FakeMapSession()
+        engine.refusesAppMapSize = true
         model.ask(size: CGSize(width: 300, height: 200), scale: 2)
         #expect(model.refusal != nil)
-        engine.map = FakeMapSession()
+        engine.refusesAppMapSize = false
         model.ask(size: CGSize(width: 300, height: 200), scale: 2)
         model.ask(size: CGSize(width: 300, height: 200), scale: 2)
         let drawn = frontend.events.filter { if case .appMap = $0 { true } else { false } }
@@ -74,22 +75,24 @@ struct MapTests {
 
     @MainActor @Test func aSizeTakenClearsOnlyTheSizesRefusal() {
         let engine = FakeEngine()
+        engine.map = FakeMapSession()
+        engine.refusesAppMapSize = true
         let model = AppMapModel(engine: engine)
         model.ask(size: CGSize(width: 300, height: 200), scale: 2)
         #expect(model.refusal != nil)
-        engine.map = FakeMapSession()
+        engine.refusesAppMapSize = false
         model.ask(size: CGSize(width: 320, height: 200), scale: 2)
         #expect(model.refusal == nil)
         model.run { () throws(EngineRefusal) in throw EngineRefusal("busy") }
         model.ask(size: CGSize(width: 300, height: 200), scale: 2)
         #expect(model.refusal == "busy")
         // Nor one of the same words as the size's, once the size's was dismissed
-        engine.map = nil
+        engine.refusesAppMapSize = true
         model.ask(size: CGSize(width: 310, height: 200), scale: 2)
         let reason = model.refusal
         model.refusal = nil
         model.run { () throws(EngineRefusal) in throw EngineRefusal(reason ?? "") }
-        engine.map = FakeMapSession()
+        engine.refusesAppMapSize = false
         model.ask(size: CGSize(width: 330, height: 200), scale: 2)
         #expect(model.refusal == reason)
     }

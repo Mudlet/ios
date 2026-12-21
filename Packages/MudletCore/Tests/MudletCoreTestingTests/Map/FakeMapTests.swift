@@ -91,6 +91,16 @@ import Testing
         #expect(frontend.events.last == .appMap(nil))
     }
 
+    @Test func aMapThatComesLaterIsDrawnAtTheSizeAskedForBefore() throws {
+        engine.map = nil
+        try engine.setAppMapSize(Size(width: 300, height: 200), scale: 1)
+        #expect(lastFrame == nil)
+        engine.map = FakeMapSession()
+        #expect(lastFrame?.size == Size(width: 300, height: 200))
+        engine.refusesAppMapSize = true
+        #expect(throws: EngineRefusal.self) { try engine.setAppMapSize(Size(width: 310, height: 200), scale: 1) }
+    }
+
     @Test func aMoveIsDrawnAndSaysItsSeqAndAPanStopsFollowing() throws {
         try engine.setAppMapSize(Size(width: 300, height: 200), scale: 1)
         try engine.moveMap(.app, pan: Point(x: 30, y: 0), zoom: 1, about: Point(x: 150, y: 100), seq: 4)
