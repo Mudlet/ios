@@ -41,18 +41,18 @@ final class KeyboardShortcutsUITests: UITestCase {
         XCTAssertTrue(app.textFields["Command"].waitForExistence(timeout: 10))
 
         input(app).tap()
-        app.typeKey("f", modifierFlags: .command)
+        app.pressKey("f", modifierFlags: .command)
         XCTAssertTrue(app.textFields["Search the game's text"].waitForExistence(timeout: 5), "Command+F searches")
 
         input(app).tap()
-        app.typeKey("r", modifierFlags: .control)
+        app.pressKey("r", modifierFlags: .control)
         XCTAssertTrue(app.navigationBars["Command history"].waitForExistence(timeout: 5), "Control+R is the history")
         app.buttons["Close the history"].tap()
 
         input(app).tap()
-        app.typeKey("d", modifierFlags: .command)
+        app.pressKey("d", modifierFlags: .command)
         XCTAssertTrue(title(app, saying: "Disconnected").waitForExistence(timeout: 10), "Command+D disconnects")
-        app.typeKey("r", modifierFlags: .command)
+        app.pressKey("r", modifierFlags: .command)
         XCTAssertTrue(title(app, saying: "Connected").waitForExistence(timeout: 10), "Command+R reconnects")
         XCTAssertEqual(app.staticTexts.matching(identifier: "Welcome to Fake MUD!").count, 2)
     }

@@ -130,13 +130,13 @@ final class ScreensUITests: UITestCase {
         let app = launch(["-uiTestScreen", "game"])
         let scripts = app.buttons["Scripts of Fake"]
         XCTAssertTrue(scripts.waitForExistence(timeout: 30))
-        app.typeKey("e", modifierFlags: .command)
+        app.pressKey("e", modifierFlags: .command)
         let triggers = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Triggers")).firstMatch
         XCTAssertTrue(triggers.waitForExistence(timeout: 10), "the library's kinds")
         // Help's key does nothing behind the library: About cannot show over it, nor come once it has gone
-        app.typeKey("?", modifierFlags: .command)
+        app.pressKey("?", modifierFlags: .command)
         XCTAssertFalse(app.navigationBars["Help and about"].waitForExistence(timeout: 2))
-        app.typeKey(.escape, modifierFlags: [])
+        app.pressKey(.escape)
         XCTAssertTrue(triggers.waitForNonExistence(timeout: 10), "Escape is the library's Done")
         XCTAssertTrue(scripts.waitForExistence(timeout: 10), "back on the game screen")
         XCTAssertFalse(app.navigationBars["Help and about"].waitForExistence(timeout: 2))

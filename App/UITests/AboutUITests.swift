@@ -52,7 +52,7 @@ final class AboutUITests: UITestCase {
         open.tap()
         let about = app.navigationBars["Help and about"]
         XCTAssertTrue(about.waitForExistence(timeout: 5))
-        app.typeKey(XCUIKeyboardKey.escape, modifierFlags: [])
+        app.pressKey(.escape)
         XCTAssertTrue(about.waitForNonExistence(timeout: 5))
         XCTAssertTrue(welcome.exists)
     }
@@ -63,9 +63,9 @@ final class AboutUITests: UITestCase {
         let app = launch()
         XCTAssertTrue(app.buttons["Help and about"].waitForExistence(timeout: 10))
         let about = app.navigationBars["Help and about"]
-        app.typeKey("?", modifierFlags: .command)
+        app.pressKey("?", modifierFlags: .command)
         XCTAssertTrue(about.waitForExistence(timeout: 5))
-        app.typeKey(XCUIKeyboardKey.escape, modifierFlags: [])
+        app.pressKey(.escape)
         XCTAssertTrue(about.waitForNonExistence(timeout: 5))
 
         let game = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Abandoned Realms'")).firstMatch
@@ -73,9 +73,9 @@ final class AboutUITests: UITestCase {
         game.tap()
         let welcome = app.staticTexts["Welcome to Fake MUD!"]
         XCTAssertTrue(welcome.waitForExistence(timeout: 10))
-        app.typeKey("?", modifierFlags: .command)
+        app.pressKey("?", modifierFlags: .command)
         XCTAssertTrue(about.waitForExistence(timeout: 5))
-        app.typeKey(XCUIKeyboardKey.escape, modifierFlags: [])
+        app.pressKey(.escape)
         XCTAssertTrue(about.waitForNonExistence(timeout: 5))
         XCTAssertTrue(welcome.exists)
     }

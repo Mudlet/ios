@@ -265,8 +265,18 @@ protocol NotificationRemoving {
 
 extension UNUserNotificationCenter: NotificationRemoving {}
 
-/// The app's delegate, for what iOS hands it before the first scene: the notifications' delegate.
-final class AppDelegate: NSObject, UIApplicationDelegate {
+/// The app's delegate, for what iOS hands it before the first scene: the notifications' delegate, and the main menu.
+final class AppDelegate: UIResponder, UIApplicationDelegate {
+    /// Without iOS's own Help command, which has no title and takes Command-? to do nothing in an app that answers no
+    /// `showHelp:`, before the Help menu's Help and about (`GameCommands`) sees the key
+    override func buildMenu(with builder: any UIMenuBuilder) {
+        super.buildMenu(with: builder)
+        guard builder.system == UIMenuSystem.main else { return }
+        builder.replaceChildren(ofMenu: .help) { items in
+            items.filter { ($0 as? UICommand)?.action != NSSelectorFromString("showHelp:") }
+        }
+    }
+
     func application(
         _ application: UIApplication,
         didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?

@@ -75,7 +75,7 @@ final class SelectLinesUITests: UITestCase {
         openSheet(app)
         app.buttons[Self.fountain].tap()
         XCTAssertTrue(app.buttons["Select all"].isEnabled)
-        app.typeKey("a", modifierFlags: .command)
+        app.pressKey("a", modifierFlags: .command)
         XCTAssertTrue(app.buttons["Welcome to Fake MUD!"].isSelected)
         XCTAssertFalse(app.buttons["Select all"].isEnabled)
         app.buttons["Share"].tap()

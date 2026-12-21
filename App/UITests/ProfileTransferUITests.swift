@@ -65,10 +65,11 @@ final class ProfileTransferUITests: UITestCase {
         let copy = element(app.buttons, "Copy")
         scrollTo(copy, in: app)
         copy.tap()
-        let copyName = app.textFields.firstMatch
-        XCTAssertTrue(copyName.waitForExistence(timeout: 10))
+        let sheet = app.navigationBars["Copy Test Game"]
+        XCTAssertTrue(sheet.waitForExistence(timeout: 10))
         // Escape is the sheet's Cancel, which leaves the editor under it
-        app.typeKey(.escape, modifierFlags: [])
+        app.pressKey(.escape)
+        XCTAssertTrue(sheet.waitForNonExistence(timeout: 10))
         XCTAssertTrue(element(app.buttons, "Export to a file").waitForExistence(timeout: 10))
     }
 
