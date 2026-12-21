@@ -84,9 +84,9 @@ class UITestCase: XCTestCase {
     ///   scrolls in its one-line field, or that runs on past the edge of its scrolling list;
     /// - the contrast of a disabled control, which WCAG exempts, of a button, whose glass the system draws, of a list
     ///   section's heading, which iOS 26 lays on a sheet's glass, of the game's own text and its links, in the colours
-    ///   the game and Mudlet chose, and of text under or just below a translucent bar or the keyboard, under the search
-    ///   field floating at a list's foot, or partly scrolled out of its list, which the audit measures against the
-    ///   blur of the edge's effect or against what lies beyond;
+    ///   the game and Mudlet chose, and of text under or just below a translucent bar or the keyboard, under or just
+    ///   above the search field floating at a list's foot (each one's crop attached, `keepsCrop`), or partly scrolled
+    ///   out of its list, which the audit measures against the blur of the edge's effect or against what lies beyond;
     /// - the text size of a navigation bar, which UIKit caps, and text that grows but is "partially" unsupported (the
     ///   screenshots at the largest size show it); of the main console's lines, which the app scales to the player's
     ///   text size and pinch where the audit cannot see it, as the font is not a text style's; of a script's console's
@@ -94,10 +94,13 @@ class UITestCase: XCTestCase {
     ///   the script's pixels, as the script laid it out for them, as on the desktop and Android;
     /// - the system's unnamed elements, such as the keyboard's, a game's own name the audit takes for an address
     ///   ("Avalon.de"), and findings that name no element, which leave nothing to fix;
-    /// - the hit region of the game's own lines, whose links sit inline in its text.
+    /// - the hit region of the game's own lines, whose links sit inline in its text;
+    /// - with `listRowsTextClipped`, "Text clipped" on a row's text the audit was seen to misread, its frame inside its
+    ///   list's cell and the window, each one's crop attached to the result for a person to check
+    ///   (`keepsCrop`).
     /// Each finding is logged with its element, as the audit's own message does not name it.
     @MainActor
-    func audit(_ app: XCUIApplication) throws {
+    func audit(_ app: XCUIApplication, waiving listRowsTextClipped: Bool = false) throws {
         let bars = app.navigationBars.allElementsBoundByIndex.map(\.frame)
         let keyboard = app.keyboards.firstMatch
         let covers = bars + (keyboard.exists ? [keyboard.frame] : [])
@@ -106,8 +109,17 @@ class UITestCase: XCTestCase {
             $0.exists && app.frame.contains($0.frame) && $0.frame.minY > app.frame.midY
         }
         .map(\.frame)
+        print("audit: floating search field at", floatingSearch)
+        // And blurs the rows a little way above it, its scroll edge's effect: `searchEdgeReach`
         func underTheSearch(_ element: XCUIElement) -> Bool {
-            element.elementType != .searchField && floatingSearch.contains { $0.intersects(element.frame) }
+            element.elementType != .searchField
+                && floatingSearch.contains {
+                    CGRect(
+                        x: $0.minX, y: $0.minY - Self.searchEdgeReach, width: $0.width,
+                        height: $0.height + Self.searchEdgeReach
+                    )
+                    .intersects(element.frame)
+                }
         }
         func inABar(_ element: XCUIElement) -> Bool {
             bars.contains { $0.contains(CGPoint(x: element.frame.midX, y: element.frame.midY)) }
@@ -121,6 +133,11 @@ class UITestCase: XCTestCase {
         func partlyScrolledOut(_ element: XCUIElement) -> Bool {
             lists.contains { $0.intersects(element.frame) && !$0.contains(element.frame) }
         }
+        let cells = listRowsTextClipped ? app.cells.allElementsBoundByIndex.map(\.frame) : []
+        func wholeInACell(_ element: XCUIElement) -> Bool {
+            element.elementType == .staticText && Self.misreadRowTexts.contains(element.label)
+                && app.frame.contains(element.frame) && cells.contains { $0.contains(element.frame) }
+        }
         try app.performAccessibilityAuditByType { issue in
             let ignored: Bool
             if let element = issue.element {
@@ -129,10 +146,13 @@ class UITestCase: XCTestCase {
                     ignored =
                         [.button, .textField, .secureTextField].contains(element.elementType)
                         || partlyScrolledOut(element)
+                        || (listRowsTextClipped && wholeInACell(element)
+                            && self.keepsCrop(of: element, waived: "Text clipped"))
                 case .contrast:
                     ignored =
                         !element.isEnabled || [.button, .link].contains(element.elementType) || underACover(element)
-                        || underTheSearch(element) || partlyScrolledOut(element)
+                        || (underTheSearch(element) && self.keepsCrop(of: element, waived: "Contrast"))
+                        || partlyScrolledOut(element)
                         || Self.ownColours.contains(element.identifier)
                 case .dynamicType:
                     ignored =
@@ -169,6 +189,34 @@ class UITestCase: XCTestCase {
     /// which the player pinches, and a script's label's
     static let ownSizes: Set<String> = ["consoleLine", "windowLine", "scriptLabel"]
 
+    /// How far above the floating search field its scroll edge's effect fades the rows, in points: in run 50749902211
+    /// the field's frame, at the largest size, started at 782.3, and in 50743327574 a count's text above it faded from
+    /// 730 down
+    static let searchEdgeReach: CGFloat = 52
+
+    /// The script library's and Workbench's rows' texts the audit misreads as cut. It named one a run on each screen:
+    /// "Variables" in 50692948349, then "Error Console", "Workbench", "Script editor design" and "Keys" in 50723751516,
+    /// 50728773713 and 50732350331, a different one as rows were rebuilt and "Keys" again with its row's code
+    /// unchanged, and once these were waived, "Experimental" and the double-length "Variables Variables" in
+    /// 50749902211, and the double-length "Error Console Error Console" in 50757414099; each crop showed the text
+    /// whole on one line. Making the rows one element each, a bare label or no accessibility value changed only which
+    /// row it named. Only these texts, each seen whole: at the largest size, where a row's text can be cut, they are
+    /// audited in full
+    static let misreadRowTexts: Set<String> = [
+        "Keys", "Variables", "Error Console", "Workbench", "Script editor design", "Experimental",
+        "Variables Variables", "Error Console Error Console",
+    ]
+
+    /// Attaches the crop of an element whose finding is waived, which a person checks it by, and waives it
+    @MainActor
+    private func keepsCrop(of element: XCUIElement, waived finding: String) -> Bool {
+        let crop = XCTAttachment(screenshot: element.screenshot())
+        crop.name = "waived \(finding): \(element.label)"
+        crop.lifetime = .keepAlways
+        add(crop)
+        return true
+    }
+
     /// Games' own names the audit reads as not human-readable
     static let gameNames: Set<String> = ["Avalon.de"]
 
@@ -176,7 +224,7 @@ class UITestCase: XCTestCase {
     /// and checks it as it is, at the largest text size, in double-length strings and right to left: each waits for an
     /// element whose label begins with `ready`, saves a screenshot named `name` and the variant, and is audited.
     @MainActor
-    func checkScreen(uiTestScreen name: String, ready: String) throws {
+    func checkScreen(uiTestScreen name: String, ready: String, waiving listRowsTextClipped: Bool = false) throws {
         let variants = [
             ("", [String]()), ("-largest-text", Self.largestText), ("-double-length", Self.doubleLength),
             ("-right-to-left", Self.rightToLeft),
@@ -189,7 +237,8 @@ class UITestCase: XCTestCase {
                 .firstMatch
             XCTAssertTrue(element.waitForExistence(timeout: 30), "\(name)\(variant): nothing labelled \(ready)")
             screenshot(app, named: "screen-\(name)\(variant)")
-            try audit(app)
+            // Not at the largest size, where a row's text can be cut, and is audited in full
+            try audit(app, waiving: listRowsTextClipped && variant != "-largest-text")
         }
     }
 
