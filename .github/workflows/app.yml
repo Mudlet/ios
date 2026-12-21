@@ -323,7 +323,7 @@ jobs:
               if [ "$EVENT" = schedule ] && ui_tested "$commit"; then
                 last="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$ui_run"
                 # Not a skip, which would turn main's newest run green over failing tests
-                [ "$ui_result" = passed ] || fail "Main's UI tests failed when they last ran, and the app's sources have not changed since: $last" "The UI tests still fail"
+                [ "$ui_result" = passed ] || fail "Main's UI tests failed when they last ran, and the app's sources have not changed since: $last. If the app did not cause it (a flaky test, or one a newer engine fixes), run this workflow by hand on main, naming no tests" "The UI tests failed when they last ran"
                 skip notice "The app's sources have not changed since main's UI tests last ran, and passed: $last" "$commit" "$branch"
               fi
               status=0
