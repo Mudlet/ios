@@ -146,13 +146,10 @@ struct ErrorConsoleRowLabel: View {
                     .padding(.horizontal, 6)
                     .background(.red, in: .capsule)
                     .fixedSize()
-                    .accessibilityHidden(true)
+                    // Read as part of the row it combines into, rather than as the row's value: a value
+                    // makes the audit take the row's title for cut
+                    .accessibilityLabel(Text(.errorsUnseen(errors.unseen)))
             }
         }
-    }
-
-    /// What VoiceOver reads of the badge, on the row that holds this label as one element
-    static func value(_ errors: ErrorConsole) -> Text {
-        errors.unseen > 0 ? Text(.errorsUnseen(errors.unseen)) : Text(verbatim: "")
     }
 }

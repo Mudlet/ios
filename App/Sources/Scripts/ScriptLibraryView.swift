@@ -179,7 +179,6 @@ struct ScriptLibraryExtras: View {
             }
             // On the link, not its label: an element the label makes is one the link's does not take in
             .accessibilityElement(children: .combine)
-            .accessibilityValue(ErrorConsoleRowLabel.value(errors))
         }
     }
 }
