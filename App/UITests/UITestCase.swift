@@ -143,7 +143,8 @@ class UITestCase: XCTestCase {
                 case .hitRegion:
                     ignored =
                         Self.gameText.contains(element.identifier)
-                        || (element.elementType == .button && searchFields.contains { $0.contains(element.frame) })
+                        || (element.elementType == .button && element.label == "Clear text"
+                            && searchFields.contains { $0.contains(element.frame) })
                 case .sufficientElementDescription:
                     ignored =
                         Self.gameNames.contains(element.label) || underACover(element)
