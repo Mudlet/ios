@@ -284,6 +284,24 @@ final class GameUITests: UITestCase {
     }
 
     @MainActor
+    func testASwipeWithTheKeyboardUpScrollsBack() throws {
+        let app = openGame()
+        send(app, "Ann")
+        send(app, "secret")
+        for _ in 0..<12 { send(app, "look") }
+        sleep(1)
+        XCTAssertTrue(app.keyboards.firstMatch.exists, "the keyboard is up")
+        let console = app.scrollViews.containing(.staticText, identifier: "consoleLine").firstMatch
+        let jump = app.buttons.matching(
+            NSPredicate(
+                format: "label == 'Jump to newest' OR label ENDSWITH ' new line' OR label ENDSWITH ' new lines'")
+        ).firstMatch
+        console.swipeDown()
+        sleep(3)
+        XCTAssertTrue(jump.exists, "a swipe down with the keyboard up scrolled back")
+    }
+
+    @MainActor
     func testScrolledBackNewLinesAreCountedAndJumpedTo() throws {
         let app = openGame()
         send(app, "Ann")
