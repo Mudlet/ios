@@ -105,6 +105,9 @@ with passwords and addresses taken out: Copy, and paste it under the step's numb
 
 Found by the machines' walkthrough on Aardwolf; each is with the developers.
 
+- **Connect can take a while, with nothing on the screen meanwhile.** The first time, the game screen took from ten
+  seconds to well over a minute to open after Connect, and the app does not answer until it does. Wait for it rather
+  than tapping again.
 - **The text leaves the newest lines by itself.** After you send a command, the game's answer often arrives below
   where the screen stays, with a "↓ new lines" button over it. Tap the button to see the answer.
 - **The keyboard goes away when a game asks for a password.** Tap the Password field to bring it back.
