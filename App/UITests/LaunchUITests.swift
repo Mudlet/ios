@@ -50,8 +50,8 @@ final class LaunchUITests: UITestCase {
         ]
         for (name, arguments) in variants {
             let app = launch(arguments)
-            // Double length repeats the whole label, so its start is what stays
-            let achaea = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'About Achaea'")).firstMatch
+            // Its end, as double length reads "About @ About Achaea": it doubles the text, not the name in it
+            let achaea = app.buttons.matching(NSPredicate(format: "label ENDSWITH 'About Achaea'")).firstMatch
             scrollTo(achaea, in: app)
             achaea.tap()
             XCTAssertTrue(app.navigationBars["Achaea"].waitForExistence(timeout: 10))

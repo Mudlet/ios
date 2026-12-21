@@ -215,9 +215,13 @@ final class ProfilesUITests: UITestCase {
     @MainActor
     func testTheEditorClosesTheOpenGameSoItCanBeDeleted() throws {
         let app = launch(["-uiTestScreen", "profileEditor"])
+        XCTAssertTrue(app.textFields["Address"].waitForExistence(timeout: 30))
+        // At the form's foot, whose rows are made as they come into view
+        let delete = app.buttons["Delete"]
+        scrollTo(delete, in: app)
         let close = app.buttons["Close game"]
-        XCTAssertTrue(close.waitForExistence(timeout: 30))
-        XCTAssertFalse(app.buttons["Delete"].isEnabled)
+        XCTAssertTrue(close.waitForExistence(timeout: 5))
+        XCTAssertFalse(delete.isEnabled)
         try audit(app)
         close.tap()
         // The fake game is connected, so its close asks first: an action sheet on an iPhone, a popover on an iPad
@@ -226,6 +230,6 @@ final class ProfilesUITests: UITestCase {
         XCTAssertTrue(confirm.waitForExistence(timeout: 10))
         confirm.tap()
         XCTAssertTrue(close.waitForNonExistence(timeout: 5))
-        XCTAssertTrue(app.buttons["Delete"].isEnabled)
+        XCTAssertTrue(delete.isEnabled)
     }
 }
