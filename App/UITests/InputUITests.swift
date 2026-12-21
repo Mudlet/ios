@@ -71,6 +71,58 @@ final class InputUITests: UITestCase {
         XCTAssertTrue(app.keyboards.firstMatch.waitForNonExistence(timeout: 5), "the keyboard is down")
     }
 
+    // Probe only, not for merging: whether a swipe down the console scrolls it back with the keyboard down, and up
+    @MainActor
+    func testProbeSwipeWithTheKeyboardDownAndUp() throws {
+        let app = openGame(Self.noHardwareKeyboard)
+        logIn(app)
+        send(app, "burst")
+        XCTAssertTrue(app.staticTexts["Do you want to continue? (y/n)"].waitForExistence(timeout: 10))
+        send(app, "burst")
+        sleep(2)
+        let console = app.scrollViews.containing(.staticText, identifier: "consoleLine").firstMatch
+        let jump = app.buttons.matching(
+            NSPredicate(
+                format: "label == 'Jump to newest' OR label ENDSWITH ' new line' OR label ENDSWITH ' new lines'")
+        ).firstMatch
+        func probe(_ name: String, _ swipe: () -> Void) {
+            let keyboardBefore = app.keyboards.firstMatch.exists
+            swipe()
+            let scrolled = jump.waitForExistence(timeout: 3)
+            let keyboardAfter = app.keyboards.firstMatch.exists
+            let result =
+                "probe \(name): keyboard before \(keyboardBefore), scrolled back \(scrolled), keyboard after \(keyboardAfter)"
+            print(result)
+            let note = XCTAttachment(string: result + "\n" + app.debugDescription)
+            note.name = "probe-" + name
+            note.lifetime = .keepAlways
+            add(note)
+            screenshot(app, named: "probe-" + name)
+            if jump.exists {
+                jump.tap()
+                sleep(1)
+            }
+        }
+        input(app).tap()
+        XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 5))
+        probe("up-swipeDown") { console.swipeDown() }
+        input(app).tap()
+        probe("up-slowDrag") {
+            let start = console.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.3))
+            start.press(
+                forDuration: 0.1, thenDragTo: console.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.8)))
+        }
+        input(app).tap()
+        probe("up-appSwipeDown") { app.swipeDown() }
+        try hideKeyboard(app)
+        probe("down-swipeDown") { console.swipeDown() }
+        probe("down-slowDrag") {
+            let start = console.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.3))
+            start.press(
+                forDuration: 0.1, thenDragTo: console.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.8)))
+        }
+    }
+
     @MainActor
     func testTheUpAndDownButtonsStepThroughTheHistory() throws {
         let app = openGame()
