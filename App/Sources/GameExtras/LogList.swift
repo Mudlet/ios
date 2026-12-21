@@ -59,7 +59,8 @@ struct LogList: View {
                 }
             }
         } header: {
-            Text(.logsTitle)
+            // As the app's other headings: a header's grey falls short of the contrast the accessibility audit asks
+            Text(.logsTitle).sectionHeading()
         } footer: {
             Text(.logsFooter)
         }
