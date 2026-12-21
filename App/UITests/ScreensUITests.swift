@@ -181,7 +181,8 @@ final class ScreensUITests: UITestCase {
 
     @MainActor
     func testTheScriptLibrary() throws {
-        try checkScreen(uiTestScreen: "scripts", ready: "Scripts")
+        // The rows' text the audit takes for cut, shown whole: `waivesListRowTextClipped`
+        try checkScreen(uiTestScreen: "scripts", ready: "Scripts", waiving: true)
     }
 
     @MainActor
