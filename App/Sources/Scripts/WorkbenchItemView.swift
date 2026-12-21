@@ -1,5 +1,6 @@
 import MudletCore
 import SwiftUI
+import UIKit
 
 /// The Workbench design's page of an item (Android's WorkbenchItem): its Lua first, and all else it has on a second
 /// tab. What is changed on either is one draft, which Apply saves, and Back asks whether to discard. Apply's check of
@@ -80,7 +81,30 @@ struct WorkbenchItemView: View {
 
     private func page(_ item: ScriptItem) -> some View {
         let binding = Binding<ScriptItem>(get: { library.item(key) ?? item }, set: { library.edit($0) })
-        return Form {
+        // A package's own folder keeps no Lua: its settings alone
+        let lua = !item.isPackageFolder
+        // Both tabs kept, the one behind hidden: the Lua's field, made again, would lose its undo, cursor and scroll
+        return ZStack {
+            if lua {
+                tabForm(item, shown: tab == .code) {
+                    LuaField(code: binding.script, problem: library.luaProblem(key))
+                }
+            }
+            tabForm(item, shown: tab == .settings || !lua) {
+                settings(item, binding)
+            }
+        }
+        .onChange(of: tab) {
+            // The keyboard goes with the Lua's field, as its focus would stay in it hidden
+            if tab == .settings {
+                UIApplication.shared.sendAction(
+                    #selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
+            }
+        }
+    }
+
+    private func tabForm(_ item: ScriptItem, shown: Bool, @ViewBuilder content: () -> some View) -> some View {
+        Form {
             if !item.error.isEmpty {
                 Section {
                     Label {
@@ -91,7 +115,6 @@ struct WorkbenchItemView: View {
                     .foregroundStyle(.red)
                 }
             }
-            // A package's own folder keeps no Lua: its settings alone
             if !item.isPackageFolder {
                 Section {
                     // A menu where the segments would truncate their words (the accessibility sizes, a long
@@ -107,12 +130,11 @@ struct WorkbenchItemView: View {
                     }
                 }
             }
-            if tab == .code && !item.isPackageFolder {
-                LuaField(code: binding.script, problem: library.luaProblem(key))
-            } else {
-                settings(item, binding)
-            }
+            content()
         }
+        .opacity(shown ? 1 : 0)
+        .allowsHitTesting(shown)
+        .accessibilityHidden(!shown)
     }
 
     // Named by the item, which VoiceOver reads before the tab it is on
