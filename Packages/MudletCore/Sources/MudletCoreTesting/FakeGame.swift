@@ -19,6 +19,8 @@ public enum FakeOutput: Sendable, Hashable {
     case clear
     /// The game closes the connection
     case disconnect
+    /// Steps played that many milliseconds later, as a real game's answer comes a round trip after what asked for it
+    case later(milliseconds: Int, [FakeOutput])
 }
 
 /// A link a fake game's lines name, as MXP's `<send>` makes one: what IEngine.link says of it, and the command each
@@ -56,6 +58,9 @@ public struct FakeGame: Sendable {
         self.otherwise = otherwise
         self.links = links
     }
+
+    /// A line of Aardwolf's welcome art, 77 columns, which wraps on a phone
+    static let artLine = FakeText(#"#################### _-""   -"" _                               ,' ##########"#)
 
     static let prompt = FakeOutput.prompt(FakeText("HP:", fg: 7).plus("100", fg: 10).plus(" MP:", fg: 7).plus("50", fg: 12).plus(" > "))
 
@@ -99,6 +104,30 @@ public struct FakeGame: Sendable {
                 .line(FakeText("You say, \"hello\"", fg: 13)),
                 .windowLine(window: "chat", FakeText("You say: ", fg: 13).plus("hello")),
                 prompt,
+            ],
+            // As Aardwolf's answer to "y": a screen of its art, lines too long for a phone's width, in one batch, then a
+            // question
+            "burst": Array(repeating: FakeOutput.line(FakeGame.artLine), count: 55) + [
+                .line(FakeText("Do you want to continue? (y/n)", fg: 11)),
+                prompt,
+            ],
+            // A password asked for while playing, after a screen of that art and with its echo off a moment after the
+            // prompt, as Aardwolf asks for a new character's
+            "sudo": Array(repeating: FakeOutput.line(FakeGame.artLine), count: 55) + [
+                .prompt("Password: "),
+                .later(milliseconds: 300, [.hiddenInput(true)]),
+            ],
+            // Aardwolf's answer to "y" for a new character, as it came in one batch: 55 lines, the password asked for
+            // last, its echo off a moment after
+            "newchar": Array(repeating: FakeOutput.line(""), count: 48) + [
+                .line("Welcome to Aardwolf, Mugamibu."),
+                .line(" "),
+                .line("We need to ask a few questions to help you create your character, then"),
+                .line("you will be placed into the game and ready to explore."),
+                .line("---------------------------------------------------------------------------"),
+                .line(" "),
+                .prompt("Please choose a password for Mugamibu or 'Q' to quit: "),
+                .later(milliseconds: 300, [.hiddenInput(true)]),
             ],
             "quit": [
                 .line(FakeText("Goodbye!", fg: 11)),

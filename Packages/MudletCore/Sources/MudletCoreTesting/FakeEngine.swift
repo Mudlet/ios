@@ -105,6 +105,11 @@ public final class FakeEngine: IEngine {
             frontend?.cleared()
         case .disconnect:
             drop()
+        case let .later(milliseconds, steps):
+            Task { @MainActor [weak self] in
+                try? await Task.sleep(for: .milliseconds(milliseconds))
+                self?.play(steps)
+            }
         }
     }
 

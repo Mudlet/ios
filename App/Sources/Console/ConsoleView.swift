@@ -34,6 +34,10 @@ struct ConsoleView: View {
     // A hundred, so the scale keeps its fraction
     @ScaledMetric(relativeTo: .body) private var dynamicTypePercent: CGFloat = 100
     @State private var unseen = 0
+    // Whether new text is followed, which only the player's own scrolls end; the view's geometry alone would read a
+    // batch of lines laid out before the scroll to them as a scroll back
+    @State private var following = true
+    @State private var playerScrolling = false
     @State private var pinchFrom: Int?
     @State private var consoleSize = CGSize.zero
     @State private var scroll = ScrollPosition()
@@ -99,7 +103,10 @@ struct ConsoleView: View {
             }
             .onChange(of: caretLine) {
                 caretMenu = false
-                if caret, let caretLine { follow(caretLine, proxy) }
+                guard caret, let caretLine else { return }
+                // The last line is followed as new ones come; a line above it stays in view
+                following = caretAt == nil
+                follow(caretLine, proxy)
             }
             .onChange(of: caretFocused) { wasFocused, focused in
                 // The line's menu takes the focus while it shows
@@ -112,18 +119,42 @@ struct ConsoleView: View {
                 guard (try? await Task.sleep(for: .milliseconds(400))) != nil, !caretFocused else { return }
                 caretFocused = true
             }
-            .onScrollGeometryChange(for: Bool.self) { geometry in
-                // Text that fits the view is all at the bottom, wherever the offset puts it: on a short console the
-                // offset read as scrolled back, and Jump to newest showed over text all in view
-                geometry.contentSize.height <= geometry.visibleRect.height
-                    || geometry.visibleRect.maxY >= geometry.contentSize.height - Self.bottomSlack
-            } action: { _, bottom in
-                atBottom = bottom
-                if bottom { unseen = 0 }
+            // With the text's height and the view's end, so each change that leaves a followed view short of the end,
+            // a scroll that landed short among them, scrolls it again
+            .onScrollGeometryChange(for: TextEnd.self) {
+                TextEnd(
+                    atBottom: Self.atBottom($0), height: $0.contentSize.height, shownTo: $0.visibleRect.maxY.rounded())
+            } action: { _, end in
+                // A drag from the bottom is still within its slack at first: the player's scroll decides once it ends
+                guard !playerScrolling else { return }
+                if end.atBottom {
+                    following = true
+                } else if following {
+                    // New lines, a keyboard or a pinch moved the bottom: still followed
+                    scrollToNewest(proxy)
+                }
+            }
+            .onScrollPhaseChange { old, new, context in
+                // A touch's, VoiceOver's or a keyboard's scroll, which animate, as the app's own scrolls do not
+                let moving: [ScrollPhase] = [.interacting, .decelerating, .animating]
+                if moving.contains(new) && !moving.contains(old) {
+                    playerScrolling = true
+                    following = false
+                } else if new == .idle && playerScrolling {
+                    playerScrolling = false
+                    following = Self.atBottom(context.geometry)
+                    if following { scrollToNewest(proxy) }
+                }
+            }
+            .onChange(of: following, initial: true) {
+                atBottom = following
+                if following { unseen = 0 }
             }
             .onChange(of: jumpRequests) { jumpToNewest(proxy) }
             .onChange(of: searchSteps) {
-                if let searchFound { proxy.scrollTo(searchFound, anchor: .center) }
+                guard let searchFound else { return }
+                following = false
+                proxy.scrollTo(searchFound, anchor: .center)
             }
             .onGeometryChange(for: CGSize.self) {
                 $0.size
@@ -148,7 +179,7 @@ struct ConsoleView: View {
             )
             // By the lines added, not those kept: once the oldest are dropped as new ones come, the count kept stays
             .onChange(of: game.linesAdded) { old, new in
-                if atBottom {
+                if following {
                     scrollToNewest(proxy)
                 } else {
                     unseen += max(new - old, 0)
@@ -292,6 +323,7 @@ struct ConsoleView: View {
         if rows < 0 {
             room.offset = max(min(room.offset, room.ends.upperBound - Self.bottomSlack - 1), room.ends.lowerBound)
         }
+        following = room.offset >= room.ends.upperBound - Self.bottomSlack
         // Kept at once, as a quick turn's next notch may come before the scroll view reports where it went
         wheelRoom = room
         scroll.scrollTo(y: room.offset)
@@ -324,8 +356,16 @@ struct ConsoleView: View {
     }
 
     private func jumpToNewest(_ proxy: ScrollViewProxy) {
+        following = true
         scrollToNewest(proxy)
         unseen = 0
+    }
+
+    /// Whether the view shows the text's end. Text that fits the view is all at the bottom, wherever the offset puts
+    /// it: on a short console the offset read as scrolled back, and Jump to newest showed over text all in view
+    private static func atBottom(_ geometry: ScrollGeometry) -> Bool {
+        geometry.contentSize.height <= geometry.visibleRect.height
+            || geometry.visibleRect.maxY >= geometry.contentSize.height - bottomSlack
     }
 
     private func scrollToNewest(_ proxy: ScrollViewProxy) {
@@ -333,6 +373,13 @@ struct ConsoleView: View {
             proxy.scrollTo(last, anchor: .bottom)
         }
     }
+}
+
+/// Whether a console's view shows its text's end, how tall its text is and how far down it shows
+private struct TextEnd: Equatable {
+    let atBottom: Bool
+    let height: CGFloat
+    let shownTo: CGFloat
 }
 
 /// The jump to the newest line, jump, where `JumpSpot` puts it in the console: its bottom end corner, or clear of the

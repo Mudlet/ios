@@ -75,6 +75,39 @@ final class InputUITests: UITestCase {
         XCTAssertFalse(app.buttons["Next command"].isEnabled, "back on the line being typed")
     }
 
+    // Return ends a field's editing: the password field that the name brings must take the focus, keyboard and all, as
+    // the player is about to type into it
+    @MainActor
+    func testReturnAfterTheNameLeavesThePasswordFieldFocused() throws {
+        let app = openGame()
+        let command = app.textFields["Command"]
+        XCTAssertTrue(command.waitForExistence(timeout: 10))
+        command.tap()
+        command.typeText("Ann\n")
+        let password = app.secureTextFields["Password"]
+        XCTAssertTrue(password.waitForExistence(timeout: 10))
+        let focused = XCTNSPredicateExpectation(
+            predicate: NSPredicate(format: "hasKeyboardFocus == true"), object: password)
+        XCTAssertEqual(XCTWaiter().wait(for: [focused], timeout: 5), .completed, "the password field has the focus")
+    }
+
+    // A real game's echo off comes a round trip after the line that asked for it, once the line has its focus back
+    @MainActor
+    func testAPasswordAskedForLaterHasTheFocus() throws {
+        let app = openGame()
+        logIn(app)
+        let command = app.textFields["Command"]
+        // A screen of art a phone wraps first, then Aardwolf's answer for a new character, its password last
+        command.typeText("burst\n")
+        XCTAssertTrue(app.staticTexts["Do you want to continue? (y/n)"].waitForExistence(timeout: 10))
+        command.typeText("newchar\n")
+        let password = app.secureTextFields["Password"]
+        XCTAssertTrue(password.waitForExistence(timeout: 10))
+        let focused = XCTNSPredicateExpectation(
+            predicate: NSPredicate(format: "hasKeyboardFocus == true"), object: password)
+        XCTAssertEqual(XCTWaiter().wait(for: [focused], timeout: 5), .completed, "the password field has the focus")
+    }
+
     // Return ends a field's editing: the line that follows the password must take the focus back
     @MainActor
     func testReturnAfterThePasswordLeavesTheCommandLineFocused() throws {
