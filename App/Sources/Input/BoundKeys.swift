@@ -106,6 +106,23 @@ private final class BoundKeysController: UIViewController {
         hosted.didMove(toParent: self)
     }
 
+    // On an iPhone a key reaches neither these commands nor the app's menu while nothing is the first responder, as
+    // when the game screen first shows with the input line unfocused: this takes the keys then, and gives them up to
+    // the input line or the search bar as either is focused
+    override var canBecomeFirstResponder: Bool { true }
+
+    override func viewDidAppear(_ animated: Bool) {
+        super.viewDidAppear(animated)
+        takeKeysIfNoOneHasThem()
+    }
+
+    func takeKeysIfNoOneHasThem() {
+        guard view.window != nil, presentedViewController == nil, hosted.presentedViewController == nil,
+            UIResponder.first == nil
+        else { return }
+        becomeFirstResponder()
+    }
+
     // A sheet the content shows, such as the history, passes its keys up the responder chain to this, but has them to
     // itself, as Android's dialogs do
     override var keyCommands: [UIKeyCommand]? {
@@ -181,5 +198,22 @@ private final class BoundKeysController: UIViewController {
         case .deleteForward: UIKeyCommand.inputDelete
         case .function(let number): functionKeys[number - 1]
         }
+    }
+}
+
+extension UIResponder {
+    private static weak var found: UIResponder?
+
+    /// The first responder, if any: UIKit tells it only to an action sent to no one, which goes to it first. With none,
+    /// the action goes to the key window or the application, which are no one's focus
+    static var first: UIResponder? {
+        found = nil
+        UIApplication.shared.sendAction(#selector(recordFirst), to: nil, from: nil, for: nil)
+        guard let found, !(found is UIWindow), found is UIView || found is UIViewController else { return nil }
+        return found
+    }
+
+    @objc private func recordFirst() {
+        UIResponder.found = self
     }
 }
