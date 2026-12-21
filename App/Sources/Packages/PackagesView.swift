@@ -501,30 +501,54 @@ struct PackageNoticeBar: View {
     }
 }
 
-/// "Packages" over the game's name on iOS 26, where the bar holds a principal item to one line, so "Packages of" a long
-/// name was cut however small it was drawn. Before iOS 26, which has no subtitle, the two lines of the principal item
-/// hold the game's name
+/// "Packages" over the game's name, each on a line of its own and shrunk before it is cut, as the bar's own title and
+/// subtitle are cut and cannot shrink: a long language's "Packages", or a long game's name. The bar's title stays
+/// "Packages", which names the bar for VoiceOver's rotor and the UI tests
 private struct PackagesTitle: ViewModifier {
     let game: String
 
+    /// Compact in a phone's landscape bar, about 32 points high: room for one line
+    @Environment(\.verticalSizeClass) private var verticalSizeClass
+
     func body(content: Content) -> some View {
-        if #available(iOS 26, *) {
-            content
-                .navigationTitle(Text(.packagesBarTitle))
-                .navigationSubtitle(Text(verbatim: game))
-        } else {
-            content
-                .navigationTitle(Text(.packagesTitle(game)))
-                .toolbar {
-                    ToolbarItem(placement: .principal) {
-                        Text(.packagesTitle(game))
-                            .font(.headline)
-                            .lineLimit(2)
-                            .minimumScaleFactor(0.7)
-                            .multilineTextAlignment(.center)
+        content
+            .navigationTitle(Text(.packagesBarTitle))
+            .toolbar {
+                ToolbarItem(placement: .principal) {
+                    Group {
+                        // Each at a smaller size that fits whole before one shrunk to fit: the audit takes text drawn
+                        // shrunk in the bar for cut, as a long language's "Packages" was
+                        if verticalSizeClass == .compact {
+                            ViewThatFits(in: .horizontal) {
+                                Text(.packagesTitle(game)).font(.headline)
+                                Text(.packagesTitle(game)).font(.footnote.weight(.semibold))
+                                Text(.packagesTitle(game)).font(.footnote.weight(.semibold)).minimumScaleFactor(0.5)
+                            }
                             .accessibilityAddTraits(.isHeader)
+                        } else {
+                            VStack(spacing: 0) {
+                                ViewThatFits(in: .horizontal) {
+                                    Text(.packagesBarTitle).font(.headline)
+                                    Text(.packagesBarTitle).font(.footnote.weight(.semibold))
+                                    Text(.packagesBarTitle).font(.footnote.weight(.semibold)).minimumScaleFactor(0.5)
+                                }
+                                .accessibilityAddTraits(.isHeader)
+                                .layoutPriority(1)
+                                Text(verbatim: game)
+                                    .font(.caption)
+                                    .foregroundStyle(.secondary)
+                            }
+                        }
+                    }
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.5)
+                    // At most the size a bar's title grows to, which the bar's height holds; a long press shows the
+                    // game's name larger, the part a long one cuts
+                    .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
+                    .accessibilityShowsLargeContentViewer {
+                        Text(verbatim: game)
                     }
                 }
-        }
+            }
     }
 }
