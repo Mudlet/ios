@@ -17,11 +17,23 @@ enum ScreenHost {
         var description: String { rawValue }
     }
 
+    /// Accessibility automation on for the test host, once: without an assistive app or XCUITest reading it, SwiftUI
+    /// makes no accessibility elements at all (run 50810445383 read none). As AccessibilitySnapshot turns it on for its
+    /// tests, through libAccessibility's `_AXSSetAutomationEnabled`, in the tests' process alone, never the app's
+    private static let automation: Bool = {
+        guard let library = dlopen("/usr/lib/libAccessibility.dylib", RTLD_NOW),
+            let enable = dlsym(library, "_AXSSetAutomationEnabled")
+        else { return false }
+        unsafeBitCast(enable, to: (@convention(c) (Int32) -> Void).self)(1)
+        return true
+    }()
+
     /// Shows `view` in a new window, waits until an element's label begins with `ready` and nothing has changed for
     /// three reads in a row, and returns its elements with the window's bounds; the window is put away after
     static func show(_ view: some View, _ variant: Variant, ready: String = "") async throws -> (
         [ScreenAudit.Element], CGRect
     ) {
+        try #require(automation, "accessibility automation could not be turned on")
         let scene = try #require(
             UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first,
             "the test host has no window scene")
