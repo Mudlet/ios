@@ -354,7 +354,8 @@ public final class FakeEngine: IEngine {
         calls.append("setMapScale(\(scale), \(density))")
         try map.setMapScale(scale, density: density)
     }
-    public func setAppMapSize(_ size: Size, scale: Double) throws(EngineRefusal) { guard let map else { throw refuse() }; try map.setAppMapSize(size, scale: scale) }
+    // Taken with no map too, as the engine keeps the size for when there is one
+    public func setAppMapSize(_ size: Size, scale: Double) throws(EngineRefusal) { try map?.setAppMapSize(size, scale: scale) }
     public func appMapPointer(_ event: PointerEvent) throws(EngineRefusal) { guard let map else { throw refuse() }; try map.pointer(.app, event: event) }
     public func findRooms(_ text: String) throws(EngineRefusal) -> RoomList { guard let map else { throw refuse() }; return map.findRooms(text) }
     public func showRoom(_ target: MapTarget, room: Int) throws(EngineRefusal) { guard let map else { throw refuse() }; try map.showRoom(target, room: room) }

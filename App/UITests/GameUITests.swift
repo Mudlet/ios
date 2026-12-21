@@ -180,8 +180,8 @@ final class GameUITests: UITestCase {
         screenshot(app, named: "game-screen-dropped")
         try audit(app)
 
-        app.buttons["Reconnect"].firstMatch.tap()
-        XCTAssertFalse(banner.waitForExistence(timeout: 2))
+        app.buttons["Reconnect to Abandoned Realms"].firstMatch.tap()
+        XCTAssertTrue(banner.waitForNonExistence(timeout: 5))
         XCTAssertEqual(app.staticTexts.matching(identifier: "Welcome to Fake MUD!").count, 2)
     }
 
