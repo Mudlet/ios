@@ -58,7 +58,7 @@ final class SelectLinesUITests: UITestCase {
         XCTAssertTrue(app.navigationBars["3 lines selected"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.buttons[Self.fountain].isSelected)
         screenshot(app, named: "select-lines")
-        try auditOverKeyboard(app)
+        try audit(app)
         // The copied text is SelectedLinesTests'. Reading it here, the app's and so another app's, waits on iOS's paste
         // prompt, which this runner in the background never answers: the count of changes and whether it holds text ask
         // no permission
@@ -105,7 +105,7 @@ final class SelectLinesUITests: UITestCase {
             app.buttons["Welcome to Fake MUD!"].tap()
             XCTAssertTrue(app.navigationBars["1 line selected"].waitForExistence(timeout: 5))
             screenshot(app, named: "select-lines-" + name)
-            try auditOverKeyboard(app)
+            try audit(app)
         }
     }
 }
