@@ -742,8 +742,7 @@ final class AppEngine: IEngineHost {
             openedByPasswords.insert(key)
         }
         alerts.closed(name)
-        // Not to the engine for one loading, which is not the front until shown (profileOpened)
-        if let next = openGames.closed(name), !awaitsLoad(next) {
+        if let next = openGames.closed(name) {
             control.setFront(next)
         }
         tellGamesOnline()
