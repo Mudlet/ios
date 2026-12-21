@@ -170,7 +170,7 @@ struct RootView: View {
         // A game opening moves the front to it, but one a connect loads is shown once loaded (`AppEngine.shown`): its
         // screen would wait for the load. The list meanwhile, in place of the game shown that closed
         if let next, engine.awaitsLoad(next) {
-            if closed != nil {
+            if closed != nil || front.map({ engine.game($0) == nil }) == true {
                 front = nil
                 compactColumn = .sidebar
             }

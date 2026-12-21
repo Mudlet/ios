@@ -395,8 +395,10 @@ final class AppEngine: IEngineHost {
                 case .starting, .restoring:
                     // Its load waits for another profile's, and ends with its profileState loaded
                     openings[key]?.answered = true
-                case .closing, nil:
-                    // No run of its own, or one closing: nothing to show
+                case nil:
+                    // A run the engine had begun, as a restore's, which it left as it was: shown as it opens
+                    openings[key]?.answerAwaited = nil
+                case .closing:
                     openings[key] = nil
                 }
             }
@@ -434,8 +436,12 @@ final class AppEngine: IEngineHost {
     /// loads for a connect, which shows it once loaded: its screen would wait for the load.
     @discardableResult
     func setFront(_ name: String) -> Bool {
-        guard !awaitsLoad(name) else { return false }
         frontsChosen += 1
+        guard !awaitsLoad(name) else {
+            // The player's last choice, as its connect was: shown once loaded
+            openings[name.lowercased()]?.frontsChosen = frontsChosen
+            return false
+        }
         return bringForward(name)
     }
 
@@ -516,12 +522,15 @@ final class AppEngine: IEngineHost {
 
     func close(_ name: String) throws {
         let key = name.lowercased()
+        // Not shown once loaded, as it closes then, unless the close is refused
+        let loading = awaitsLoad(name) ? openings.removeValue(forKey: key) : nil
         // Before the engine's profileState closing, which comes later: a connect meanwhile would be refused
         closingHere.insert(key)
         do {
             try control.closeProfile(name)
         } catch {
             closingHere.remove(key)
+            if let loading { openings[key] = loading }
             throw error
         }
     }
@@ -696,7 +705,8 @@ final class AppEngine: IEngineHost {
             openedByPasswords.insert(key)
         }
         alerts.closed(name)
-        if let next = openGames.closed(name) {
+        // Not to the engine for one loading, which is not the front until shown (profileOpened)
+        if let next = openGames.closed(name), !awaitsLoad(next) {
             control.setFront(next)
         }
         tellGamesOnline()

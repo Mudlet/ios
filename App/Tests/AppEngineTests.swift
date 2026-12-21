@@ -374,6 +374,22 @@ struct AppEngineTests {
         #expect(engine.openGames.front == "Offline")
     }
 
+    // The player's last choice is shown: a loading game chosen again after another is shown once loaded
+    @Test func aLoadingGameChosenAgainIsShownOnceLoaded() async throws {
+        let (engine, control) = try makeEngineAndControl()
+        for name in ["Loading", "Front"] {
+            try engine.save(Profile(name: name, host: "fake.example"), password: nil)
+        }
+        try engine.connect("Front")
+        control.loadTime = .milliseconds(500)
+        try engine.connect("Loading")
+        #expect(engine.setFront("Front"))
+        #expect(!engine.setFront("Loading"))
+        try await Task.sleep(for: .seconds(2))
+        #expect(engine.shown?.name == "Loading")
+        #expect(engine.openGames.front == "Loading")
+    }
+
     // The engine answers the open of a profile whose load waits for another's before that load: it is shown once
     // loaded, not on the answer
     @Test func aGameWhoseLoadWaitsForAnothersIsShownOnceLoaded() async throws {
