@@ -71,7 +71,8 @@ enum ScreenHost {
             if unchanged >= 3, elements.contains(where: { $0.label.hasPrefix(ready) }) { break }
         }
         #expect(
-            elements.contains { $0.label.hasPrefix(ready) }, "\(variant): nothing labelled \(ready) within 30 seconds")
+            elements.contains { $0.label.hasPrefix(ready) },
+            "\(variant): nothing labelled \(ready) within 30 seconds, among \(elements.map(\.label))")
         return (elements, window.bounds)
     }
 
