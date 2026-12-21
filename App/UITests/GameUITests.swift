@@ -317,6 +317,31 @@ final class GameUITests: UITestCase {
         note.lifetime = .keepAlways
         add(note)
         screenshot(app, named: "game-screen-swiped-back-keyboard-up")
+        func traced(_ name: String, _ gesture: () -> Void) {
+            let before = app.staticTexts["consoleTrace"].label.components(separatedBy: " | ").count
+            gesture()
+            sleep(2)
+            let after = app.staticTexts["consoleTrace"].label.components(separatedBy: " | ")
+            let note = XCTAttachment(
+                string:
+                    "\(name): events \(before) -> \(after.count), jump \(jump.exists), keyboard \(app.keyboards.firstMatch.exists)\n"
+                    + after.suffix(12).joined(separator: "\n"))
+            note.name = "trace-" + name
+            note.lifetime = .keepAlways
+            add(note)
+            if jump.exists {
+                jump.tap()
+                sleep(1)
+            }
+        }
+        traced("up-app-swipe") { app.swipeDown() }
+        traced("up-long-drag") {
+            console.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.1)).press(
+                forDuration: 0.05, thenDragTo: console.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.95)))
+        }
+        app.buttons["Hide the keyboard"].tap()
+        sleep(1)
+        traced("down-swipe") { console.swipeDown() }
         XCTAssertTrue(jump.exists, "a swipe down with the keyboard up scrolled back: \(seen.joined(separator: "; "))")
         XCTAssertTrue(app.keyboards.firstMatch.exists, "the keyboard stays up")
     }
