@@ -81,6 +81,13 @@ its `screens`, the screen's name and its view made from the fake engine and its 
 at the largest text size, in double length and right to left, each audited and photographed. Reduce Motion and
 Increase Contrast cannot be set from a UI test, so those are checked by hand.
 
+The same screens are checked in the unit tests too, in seconds, in the app's own process (`App/Tests/ScreenChecks`):
+`ScreenHost` shows a screen of `UITestScreens` in a window of its own, plain, at the largest text size and right to
+left, and `ScreenAudit` reads what VoiceOver reaches on it and checks that each element has words, each control is at
+least 24 points across (WCAG 2.2's 2.5.8), the screen has a heading, and no two controls lie over each other. A screen
+is added to `ScreenChecksTests.theScreenPassesEachCheck`'s list. Clipped text and contrast only the system's audit
+sees, so the UI tests keep those.
+
 A pull request's CI runs the unit tests and MudletCore's, not the UI tests, which take about two hours on one of CI's
 simulators: `main`'s runs take them all, in four shards on runners side by side, of about 30 minutes each.
 `App/Scripts/ui-test-shards.py` splits them by each test's time in `App/Scripts/ui-test-timings.json`, a new test taking
