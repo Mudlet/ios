@@ -62,7 +62,7 @@ struct LogList: View {
             // As the app's other headings: a header's grey falls short of the contrast the accessibility audit asks
             Text(.logsTitle).sectionHeading()
         } footer: {
-            // In the primary colour, as the trigger's footer: a footer's grey falls short of the contrast the audit asks
+            // In the primary colour: a footer's grey falls short of the contrast the accessibility audit asks
             Text(.logsFooter).foregroundStyle(Color.primary)
         }
         .onAppear { logs = LogFiles.list(folder) }
