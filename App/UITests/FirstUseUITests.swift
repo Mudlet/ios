@@ -348,7 +348,7 @@ final class FirstUseUITests: UITestCase {
     private func addByAddress(_ app: XCUIApplication) {
         backToList(app)
         let add = app.buttons["Add a game"]
-        scrollTo(add, in: app)
+        XCTAssertTrue(add.waitForExistence(timeout: 10))
         add.tap()
         let name = app.textFields["Name"]
         XCTAssertTrue(name.waitForExistence(timeout: 10))
