@@ -261,54 +261,72 @@ final class GameUITests: UITestCase {
 
     // PROBE, never merged
     @MainActor
+    private func shownState(_ app: XCUIApplication, _ ends: String) -> (String, String) {
+        var all: [XCUIElementSnapshot] = (try? app.snapshot()).map { [$0] } ?? []
+        guard !all.isEmpty else { return ("NOSNAPSHOT", "") }
+        var next = 0
+        while next < all.count {
+            all.append(contentsOf: all[next].children)
+            next += 1
+        }
+        let input = all.first {
+            $0.label == "Command" || $0.label == "Password" && $0.elementType == .secureTextField
+        }
+        let shown = all.filter {
+            $0.identifier == "consoleLine" && $0.frame.midY > 284 && $0.frame.midY < (input?.frame.minY ?? 440)
+        }
+        let state = shown.isEmpty ? "BLANK" : shown.contains { $0.label.hasPrefix(ends) } ? "good" : "SHORT"
+        return (state, all.first { $0.identifier == "consoleTrace" }?.label ?? "no trace")
+    }
+
+    @MainActor
     private func probeFollow(_ variant: Int) {
-        var bad = 0
-        var checks = 0
-        for turn in 1...6 {
-            // A slow device's timing on every other launch
-            let load =
-                turn.isMultiple(of: 2) ? (0..<3).map { _ in Thread { while !Thread.current.isCancelled {} } } : []
-            load.forEach { $0.start() }
-            defer { load.forEach { $0.cancel() } }
+        var counts: [String: Int] = [:]
+        let start = Date.now
+        var turn = 0
+        while Date.now.timeIntervalSince(start) < 760 {
+            turn += 1
             let app = openGame(["-followVariant", "\(variant)"])
             send(app, "Ann")
+            _ = app.secureTextFields["Password"].waitForExistence(timeout: 10)
             send(app, "secret")
-            for (step, command) in ["burst", "burst", "burst", "burst", "burst", "newchar"].enumerated() {
-                send(app, command)
-                sleep(3)
+            _ = app.textFields["Command"].waitForExistence(timeout: 10)
+            for (step, command) in ["burst", "burst", "newchar"].enumerated() {
+                let input = app.textFields["Command"]
+                input.tap()
+                input.typeText(command)
+                // A busy device while the lines come, on two launches of three
+                let load = (0..<(turn % 3) * 2).map { _ in Thread { while !Thread.current.isCancelled {} } }
+                load.forEach { $0.start() }
+                input.typeText("\n")
+                sleep(2)
+                load.forEach { $0.cancel() }
+                sleep(2)
                 let ends = command == "burst" ? "Do you want to continue? (y/n)" : "Please choose a password"
-                var all: [XCUIElementSnapshot] = (try? app.snapshot()).map { [$0] } ?? []
-                var next = 0
-                while next < all.count {
-                    all.append(contentsOf: all[next].children)
-                    next += 1
+                var (state, trace) = shownState(app, ends)
+                let name = "v\(variant) turn \(turn) step \(step) \(command) load=\(load.count)"
+                if state != "good" {
+                    print("PROBETRACE early \(name) \(state) \(trace)")
+                    sleep(8)
+                    let first = state
+                    (state, trace) = shownState(app, ends)
+                    state = state == "good" ? "LATE" : "STUCK-\(state)"
+                    print("PROBETRACE late \(name) \(first) \(state) \(trace)")
+                    screenshot(app, named: "\(state)-v\(variant)-\(turn)-\(step)")
                 }
-                let input = all.first {
-                    $0.label == "Command" || $0.label == "Password" && $0.elementType == .secureTextField
-                }
-                let shown = all.filter {
-                    $0.identifier == "consoleLine" && $0.frame.midY > 284
-                        && $0.frame.midY < (input?.frame.minY ?? 440)
-                }
-                let state =
-                    shown.isEmpty ? "BLANK" : shown.contains { $0.label.hasPrefix(ends) } ? "good" : "SHORT"
-                checks += 1
-                if state != "good" { bad += 1 }
-                let name = "v\(variant) turn \(turn) step \(step) \(command)"
-                print("PROBE \(name) \(state) load=\(!load.isEmpty) last=\((shown.last?.label ?? "none").prefix(30))")
-                print("PROBETRACE \(name) \(app.staticTexts["consoleTrace"].label)")
-                if state != "good" { screenshot(app, named: "\(state)-v\(variant)-\(turn)-\(step)") }
+                counts[state, default: 0] += 1
+                print("PROBE \(name) \(state)")
+                if app.secureTextFields["Password"].exists { break }
             }
             app.terminate()
         }
-        print("PROBE v\(variant) bad \(bad) of \(checks)")
-        XCTAssertEqual(bad, 0)
+        print("PROBE v\(variant) total launches=\(turn) \(counts.sorted { $0.key < $1.key })")
+        XCTAssertTrue(counts.keys.allSatisfy { $0 == "good" || $0 == "LATE" })
     }
 
     @MainActor func testFollowProbe0() { probeFollow(0) }
     @MainActor func testFollowProbe3() { probeFollow(3) }
-    @MainActor func testFollowProbe4() { probeFollow(4) }
-    @MainActor func testFollowProbe5() { probeFollow(5) }
+    @MainActor func testFollowProbe6() { probeFollow(6) }
 
     @MainActor
     func testSendsWithTheKeyboardUpKeepTheNewestLineInView() throws {

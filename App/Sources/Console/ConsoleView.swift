@@ -421,7 +421,7 @@ struct ConsoleView: View {
 
     private var recentFrom: Int {
         guard let first = game.lines.first?.id, let last = game.lines.last?.id else { return 0 }
-        return min(max((last / 100 - 1) * 100 - first, 0), game.lines.count)
+        return min(max((last / FollowProbe.block - 1) * FollowProbe.block - first, 0), game.lines.count)
     }
 
     private func scrollToNewest(_ proxy: ScrollViewProxy) {
@@ -436,7 +436,8 @@ struct ConsoleView: View {
 @MainActor
 private final class FollowProbe {
     static let variant = UserDefaults.standard.integer(forKey: "followVariant")
-    static let eagerTail = variant == 3 || variant == 5
+    static let eagerTail = variant == 3 || variant == 5 || variant == 6
+    static let block = variant == 6 ? 50 : 100
     static let settles = variant == 4 || variant == 5
     var latest: TextEnd?
     private var lines: [String] = []
