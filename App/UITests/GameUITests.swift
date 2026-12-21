@@ -128,7 +128,8 @@ final class GameUITests: UITestCase {
         XCTAssertTrue(search.waitForExistence(timeout: 10))
         search.tap()
         search.typeText("GMCP")
-        let gmcp = app.switches.matching(NSPredicate(format: "label BEGINSWITH 'GMCP'")).firstMatch
+        // A setting found reads where it is first: "Abandoned Realms › Connection, GMCP"
+        let gmcp = app.switches.matching(NSPredicate(format: "label ENDSWITH ', GMCP'")).firstMatch
         XCTAssertTrue(gmcp.waitForExistence(timeout: 5))
         gmcp.switches.firstMatch.tap()
         XCTAssertTrue(app.staticTexts["This takes effect the next time you connect."].waitForExistence(timeout: 5))
@@ -335,15 +336,18 @@ final class GameUITests: UITestCase {
         send(app, "Ann")
         send(app, "secret")
         send(app, "look")
-        let exits = app.staticTexts["Exits: north, south"]
+        // The console's line itself, as wide as the console: SwiftUI gives a text with links a second element of the same
+        // label beside it, as wide as the text
+        let exits = app.staticTexts.matching(identifier: "consoleLine")
+            .matching(NSPredicate(format: "label == 'Exits: north, south'")).firstMatch
         XCTAssertTrue(exits.waitForExistence(timeout: 10))
         screenshot(app, named: "game-screen-links")
-        // "north" is the middle of the line's nineteen characters, in a monospaced font
-        exits.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
+        app.links["north"].firstMatch.tap()
         XCTAssertTrue(app.staticTexts["north"].waitForExistence(timeout: 10))
 
         // Off the links, whose own long press is the system's
-        exits.coordinate(withNormalizedOffset: CGVector(dx: 0.1, dy: 0.5)).press(forDuration: 1)
+        exits.coordinate(withNormalizedOffset: CGVector(dx: 0, dy: 0.5)).withOffset(CGVector(dx: 20, dy: 0))
+            .press(forDuration: 1)
         let look = app.buttons["Look around"]
         XCTAssertTrue(look.waitForExistence(timeout: 10))
         screenshot(app, named: "game-screen-link-menu")
