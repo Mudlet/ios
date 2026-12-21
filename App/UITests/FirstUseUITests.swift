@@ -342,8 +342,18 @@ final class FirstUseUITests: UITestCase {
             return
         }
         shot(app, "movement-pad")
-        app.buttons["Movement pad design"].tap()
-        app.buttons["Classic"].tap()
+        // The pad has just come up as the keyboard went down: its menu may not open on the first tap
+        let classic = app.buttons["Classic"]
+        for _ in 0..<3 where !classic.exists {
+            app.buttons["Movement pad design"].tap()
+            _ = classic.waitForExistence(timeout: 5)
+        }
+        guard classic.exists else {
+            note("The movement pad's design menu did not open")
+            shot(app, "no-design-menu")
+            return
+        }
+        classic.tap()
         let ways = ["north", "south", "east", "west"].map { app.buttons["Go \($0)"] }
         guard let way = ways.first(where: \.exists) else {
             note("The classic pad shows no direction")
