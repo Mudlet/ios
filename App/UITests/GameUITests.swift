@@ -283,20 +283,30 @@ final class GameUITests: UITestCase {
         screenshot(app, named: "game-screen-sends-followed")
     }
 
+    /// A flick down the console from its middle, as a player's thumb: the game's own windows sit over its top
+    /// (the fake game's chat), and take a drag that starts on them, all the more with the keyboard up and the console
+    /// short
+    @MainActor
+    private func scrollBack(_ app: XCUIApplication) {
+        let console = app.scrollViews.containing(.staticText, identifier: "consoleLine").firstMatch
+        console.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).press(
+            forDuration: 0.05, thenDragTo: console.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 1.0)),
+            withVelocity: .fast, thenHoldForDuration: 0)
+    }
+
     @MainActor
     func testScrolledBackNewLinesAreCountedAndJumpedTo() throws {
         let app = openGame()
         send(app, "Ann")
         send(app, "secret")
         for _ in 0..<8 { send(app, "look") }
-        app.scrollViews.firstMatch.swipeDown()
-        app.scrollViews.firstMatch.swipeDown()
+        scrollBack(app)
         send(app, "look")
         let jump = app.buttons.matching(NSPredicate(format: "label ENDSWITH 'new lines'")).firstMatch
         XCTAssertTrue(jump.waitForExistence(timeout: 10))
         screenshot(app, named: "game-screen-scrolled-back")
         jump.tap()
-        XCTAssertFalse(jump.waitForExistence(timeout: 2))
+        XCTAssertTrue(jump.waitForNonExistence(timeout: 2))
     }
 
     // The field would take ⌘↓ as the end of its text, before the button's shortcut saw it
@@ -306,8 +316,7 @@ final class GameUITests: UITestCase {
         send(app, "Ann")
         send(app, "secret")
         for _ in 0..<8 { send(app, "look") }
-        app.scrollViews.firstMatch.swipeDown()
-        app.scrollViews.firstMatch.swipeDown()
+        scrollBack(app)
         send(app, "look")
         let jump = app.buttons.matching(NSPredicate(format: "label ENDSWITH 'new lines'")).firstMatch
         XCTAssertTrue(jump.waitForExistence(timeout: 10))
