@@ -524,10 +524,12 @@ private struct PackagesTitle: ViewModifier {
                     }
                     .lineLimit(1)
                     .minimumScaleFactor(0.5)
-                    // At most the size a bar's title grows to, which the bar's height holds; a long press shows it
-                    // larger
+                    // At most the size a bar's title grows to, which the bar's height holds; a long press shows the
+                    // game's name larger, the part a long one cuts
                     .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
-                    .accessibilityShowsLargeContentViewer()
+                    .accessibilityShowsLargeContentViewer {
+                        Text(verbatim: game)
+                    }
                 }
             }
     }
