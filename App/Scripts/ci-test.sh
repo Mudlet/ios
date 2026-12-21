@@ -2,6 +2,7 @@
 # Runs the tests that `xcodebuild build-for-testing` built into build/DerivedData on one simulator, as CI does:
 #   App/Scripts/ci-test.sh <name> <xcodebuild destination> [<test identifier>...]
 # With identifiers (MudletUITests/AboutUITests), runs only those tests, as xcodebuild's -only-testing.
+# A test still running after 15 minutes fails, and the others go on.
 # Writes build/<name>.xcresult and build/<name>.log, the fake game's log to build/<name>-fake-game.log, the screenshots
 # the tests attach to build/screenshots/<name> under the names the tests give them, and, on CI, the counts and failures
 # to the job summary, which names the artifacts CI uploads them in, app-screenshots and app-test-results, or with
@@ -44,8 +45,11 @@ if [ -n "$simulator" ]; then
 fi
 
 status=0
+# Each test at most 15 minutes, half again the slowest that has passed (607 s, on Intel; 186 s on Apple silicon): a
+# stuck one fails, and the runner is restarted for the rest, where without a limit it waits out the step's own time
 xcodebuild test-without-building -project Mudlet.xcodeproj -scheme Mudlet -destination "$destination" \
-  -derivedDataPath build/DerivedData -resultBundlePath "$result" ${only[@]+"${only[@]}"} 2>&1 \
+  -derivedDataPath build/DerivedData -resultBundlePath "$result" ${only[@]+"${only[@]}"} \
+  -test-timeouts-enabled YES -default-test-execution-time-allowance 900 -maximum-test-execution-time-allowance 900 2>&1 \
   | tee "build/$name.log" | xcbeautify --renderer github-actions || status=$?
 
 if [ -d "$result" ]; then
