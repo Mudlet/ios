@@ -407,6 +407,25 @@ struct AppEngineTests {
         #expect(engine.shown?.name == "Loading")
     }
 
+    // A switch by a swipe or Control+Tab goes past a game a connect still loads, whose screen would wait for the load,
+    // and brings it once loaded
+    @Test func aSwitchGoesPastAGameStillLoading() async throws {
+        let (engine, control) = try makeEngineAndControl()
+        for name in ["First", "Loading", "Third"] {
+            try engine.save(Profile(name: name, host: "fake.example"), password: nil)
+        }
+        try engine.connect("First")
+        control.loadTime = .milliseconds(500)
+        try engine.connect("Loading")
+        control.loadTime = .zero
+        try engine.connect("Third")
+        #expect(engine.openGames.names == ["First", "Loading", "Third"])
+        #expect(GameSides.around("First", in: engine.switchableGames).next == "Third")
+        #expect(GameSides.around("Third", in: engine.switchableGames).previous == "First")
+        try await Task.sleep(for: .seconds(2))
+        #expect(GameSides.around("First", in: engine.switchableGames).next == "Loading")
+    }
+
     // The player's last choice is shown: a loading game chosen again after another is shown once loaded
     @Test func aLoadingGameChosenAgainIsShownOnceLoaded() async throws {
         let (engine, control) = try makeEngineAndControl()

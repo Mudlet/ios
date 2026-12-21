@@ -249,6 +249,12 @@ final class AppEngine: IEngineHost {
         return game(open.name)?.connectionState ?? ConnectionState(openGame: open)
     }
 
+    /// The open games a switch by a swipe or a key may bring, in the order opened: not one a connect still loads, whose
+    /// screen would wait for the load, so the switch goes past it to the next
+    var switchableGames: [String] {
+        openGames.names.filter { !awaitsLoad($0) }
+    }
+
     /// Whether a connect's open of the game waits for the engine to load it, after which it is shown: its screen,
     /// shown before, would wait for the load
     func awaitsLoad(_ name: String) -> Bool {
