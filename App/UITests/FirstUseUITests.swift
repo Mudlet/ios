@@ -40,7 +40,9 @@ final class FirstUseUITests: UITestCase {
         }
         // The first start as a new install has it: the notifications' explanation, the tour and the callouts
         let app = XCUIApplication()
-        app.launchArguments += Self.reset
+        // As on a phone with no keyboard attached, where the movement pad shows once the on-screen one is down: the
+        // simulator reports the Mac's (`PadConditions`), and the reset stays last for `relaunchKeepingState`
+        app.launchArguments += ["-ignoreHardwareKeyboard", "YES"] + Self.reset
         app.launch()
         XCTAssertTrue(app.navigationBars.firstMatch.waitForExistence(timeout: 60), "the app did not start")
 
@@ -312,7 +314,13 @@ final class FirstUseUITests: UITestCase {
     @MainActor
     private func walkWithThePad(_ app: XCUIApplication) {
         // Down, so the keyboard leaves the pad room
-        app.swipeDown()
+        let hide = app.buttons["Hide the keyboard"]
+        if hide.exists {
+            hide.tap()
+        } else {
+            note("No Hide the keyboard button on the input line")
+            app.swipeDown()
+        }
         // The swipe may scroll the console back: the test's doing, not the app's
         let jump = jumpToNewest(app)
         if jump.exists {
@@ -406,12 +414,37 @@ final class FirstUseUITests: UITestCase {
 
     // MARK: Helpers
 
+    /// Typed into the input line as it settles: a game's echo off or on swaps the command line and the Password field a
+    /// moment after its prompt, and a tap on a field on its way out gives neither the focus
     @MainActor
     private func send(_ app: XCUIApplication, _ line: String) {
-        let input = app.textFields["Command"].exists ? app.textFields["Command"] : app.secureTextFields["Password"]
-        XCTAssertTrue(input.waitForExistence(timeout: 10), "no input line")
-        input.tap()
-        input.typeText(line + "\n")
+        for _ in 0..<5 {
+            guard let input = settledInput(app) else { break }
+            input.tap()
+            let focused = XCTNSPredicateExpectation(
+                predicate: NSPredicate(format: "hasKeyboardFocus == true"), object: input)
+            guard XCTWaiter().wait(for: [focused], timeout: 3) == .completed, input.exists else { continue }
+            input.typeText(line + "\n")
+            return
+        }
+        keepText(app, "no-input-line")
+        XCTFail("The input line did not take the keyboard to send \"\(line == Self.password ? "the password" : line)\"")
+    }
+
+    /// The command line or the Password field, once the same one has shown for a second
+    @MainActor
+    private func settledInput(_ app: XCUIApplication) -> XCUIElement? {
+        let fields = [app.textFields["Command"], app.secureTextFields["Password"]]
+        let deadline = Date().addingTimeInterval(15)
+        repeat {
+            if let shown = fields.first(where: \.exists) {
+                sleep(1)
+                if shown.exists && fields.filter(\.exists).count == 1 { return shown }
+            } else {
+                sleep(1)
+            }
+        } while Date() < deadline
+        return nil
     }
 
     /// An item of the game's menu
