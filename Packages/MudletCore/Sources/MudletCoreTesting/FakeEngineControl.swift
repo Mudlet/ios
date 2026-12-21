@@ -20,6 +20,9 @@ public final class FakeEngineControl: IEngineControl {
     /// libmudlet's: openProfile holds its caller that long, and openProfile(answered:) answers that much later. With
     /// none, it answers within the call.
     public var loadTime = Duration.zero
+    /// openProfile(answered:) answers before a load that takes loadTime, as the engine does a profile whose load waits
+    /// for another's
+    public var answersBeforeLoad = false
     /// Whether the engine runs. While it does not, as `LiveEngineControl` before its engine runs, `setAppState` and
     /// `save` are dropped, and no save answered.
     public var running = true
@@ -138,10 +141,15 @@ public final class FakeEngineControl: IEngineControl {
             answered(nil)
             return
         }
-        Task { [loadTime] in
+        if answersBeforeLoad {
+            answered(nil)
+        }
+        Task { [loadTime, answersBeforeLoad] in
             try? await Task.sleep(for: loadTime)
             load()
-            answered(nil)
+            if !answersBeforeLoad {
+                answered(nil)
+            }
         }
     }
 

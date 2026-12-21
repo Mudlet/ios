@@ -383,21 +383,32 @@ final class AppEngine: IEngineHost {
         opensUnanswered -= 1
         // Taken only by the open it was for: a close during the load drops it (profileClosed), and a connect after
         // that close makes one of its own
-        let opening = openings[key]?.answerAwaited == asked ? openings.removeValue(forKey: key) : nil
-        if let refusal {
-            if let opening {
+        if openings[key]?.answerAwaited == asked {
+            if let refusal {
+                let opening = openings.removeValue(forKey: key)
                 lateRefusal = LateRefusal(
-                    text: String(describing: refusal), window: opening.window, serial: (lateRefusal?.serial ?? 0) + 1)
+                    text: String(describing: refusal), window: opening?.window, serial: (lateRefusal?.serial ?? 0) + 1)
+            } else if states[key] == .loaded {
+                showOpened(name)
+            } else {
+                // Its load waits for another profile's, and ends with its profileState loaded
+                openings[key]?.answered = true
             }
-        } else if let opening, opening.frontsChosen == frontsChosen, let game = game(name) {
-            // Not once the player has turned to another game during the load: it waits in the list, loaded
-            bringForward(game.name)
-            show(game.name, window: opening.window)
         }
         // Its open moved it to the top of the list
         if opensUnanswered == 0 {
             refresh()
         }
+    }
+
+    /// A connect's game, loaded: shown in the window that asked, unless the player has turned to another game during
+    /// the load, when it waits in the list
+    private func showOpened(_ name: String) {
+        guard let opening = openings.removeValue(forKey: name.lowercased()), opening.frontsChosen == frontsChosen,
+            let game = game(name)
+        else { return }
+        bringForward(game.name)
+        show(game.name, window: opening.window)
     }
 
     private func show(_ name: String, window: UUID?) {
@@ -439,7 +450,10 @@ final class AppEngine: IEngineHost {
         frontsChosen += 1
         control.setFront(front)
         openGames.setFront(front)
-        refresh()
+        // Once a connect's load is over, which the read would wait for
+        if opensUnanswered == 0 {
+            refresh()
+        }
         return game(name)
     }
 
@@ -558,7 +572,12 @@ final class AppEngine: IEngineHost {
         game.onlineChanged = { [weak self] in self?.tellGamesOnline() }
         games.removeAll { $0.name == name }
         games.append(game)
+        let front = openGames.front
         openGames.opened(name, state: state)
+        // Not the front until loaded, as its screen is not shown until then: the front's is
+        if awaitsLoad(name), let front {
+            openGames.setFront(front)
+        }
         states[key] = state
         // A new run: any close of the profile has ended
         closingHere.remove(key)
@@ -618,6 +637,9 @@ final class AppEngine: IEngineHost {
         let wasClosing = states[key] == .closing
         openGames.stateChanged(name, state: state)
         states[key] = state
+        if state == .loaded, openings[key]?.answered == true {
+            showOpened(name)
+        }
         // Another state before the engine's closing is of a profile the app closes as it loads, which the engine closes
         // once loaded; after it, of a close the engine was refused (a script running): the profile runs on
         guard wasClosing, state != .closing else { return }
@@ -747,6 +769,8 @@ private struct Opening {
     var answerAwaited: Int?
     /// `AppEngine.frontsChosen` as its open was asked
     var frontsChosen = 0
+    /// The engine answered its open before the profile loaded, which it waited for another's to begin
+    var answered = false
 }
 
 /// The Keychain did not take the password, let it be removed, or be read; the alerts show its description

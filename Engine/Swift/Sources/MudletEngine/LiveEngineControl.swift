@@ -84,10 +84,12 @@ public final class LiveEngineControl: IEngineControl {
         stopped = true
         Self.waiting.removeAll { $0.control == nil || $0.control === self }
         inbox.control = nil
-        // The engine tells none of them from here on
+        // The engine tells none of them from here on; told once it no longer runs, so what they call is refused at once
         let awaited = opensAwaited
         opensAwaited.removeAll()
-        for answered in awaited.values { answered(EngineRefusal("the engine has stopped")) }
+        defer {
+            for answered in awaited.values { answered(EngineRefusal("the engine has stopped")) }
+        }
         guard let engine else { return }
         mudlet_bridge.stop(engine, engineStopped, nil)
         self.engine = nil

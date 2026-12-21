@@ -201,7 +201,7 @@ final class ProfileTransfers {
             // One a connect still loads is not yet: the connect shows it in this window instead once loaded
             let wasOpen = engine.game(name) != nil && !engine.awaitsLoad(name)
             if wasOpen {
-                engine.control.setFront(name)
+                engine.setFront(name)
             } else {
                 try engine.connect(name, from: window)
             }
