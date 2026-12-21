@@ -36,4 +36,38 @@ final class ScriptDesignsUITests: UITestCase {
         XCTAssertTrue(design.waitForExistence(timeout: 5))
         XCTAssertTrue(design.label.contains("Current"))
     }
+
+    @MainActor
+    func testWorkbenchsItemPageHasTheLuaOnOneTabAndTheRestOnTheOther() throws {
+        let app = launch(["-uiTestScreen", "scriptsWorkbench"])
+        let combat = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Combat'")).firstMatch
+        XCTAssertTrue(combat.waitForExistence(timeout: 30))
+        combat.tap()
+        let hit = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'You hit'")).firstMatch
+        XCTAssertTrue(hit.waitForExistence(timeout: 5))
+        hit.tap()
+        let code = app.buttons["Code"]
+        XCTAssertTrue(code.waitForExistence(timeout: 10), "the item's page, on Workbench's")
+        XCTAssertTrue(code.isSelected, "the Lua first")
+        XCTAssertTrue(app.textViews["Lua"].exists)
+        XCTAssertFalse(app.switches.matching(NSPredicate(format: "label BEGINSWITH 'Switched on'")).firstMatch.exists)
+        screenshot(app, named: "workbench-item-code")
+        try audit(app)
+
+        app.buttons["Settings"].tap()
+        let on = app.switches.matching(NSPredicate(format: "label BEGINSWITH 'Switched on'")).firstMatch
+        XCTAssertTrue(on.waitForExistence(timeout: 5), "the rest on the other tab")
+        XCTAssertFalse(app.textViews["Lua"].exists)
+        let name = app.textFields["Name"]
+        XCTAssertTrue(name.exists)
+        screenshot(app, named: "workbench-item-settings")
+        try audit(app)
+
+        XCTAssertFalse(app.buttons["Apply"].isEnabled)
+        name.tap()
+        name.typeText("!")
+        XCTAssertTrue(app.buttons["Apply"].isEnabled, "the settings' change is the item's draft")
+        app.buttons["Code"].tap()
+        XCTAssertTrue(app.buttons["Apply"].isEnabled, "one draft for both tabs")
+    }
 }

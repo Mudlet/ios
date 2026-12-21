@@ -61,7 +61,7 @@ struct ScriptItemView: View {
                             Image(systemName: "folder")
                         }
                     }
-                    .disabled(targets(item).isEmpty)
+                    .disabled(library.moveTargets(key).isEmpty)
                 }
                 ToolbarItem(placement: .secondaryAction) {
                     Button(role: .destructive) {
@@ -75,7 +75,7 @@ struct ScriptItemView: View {
                             Image(systemName: "trash")
                         }
                     }
-                    .disabled(isPackageFolder(item))
+                    .disabled(item.isPackageFolder)
                 }
             }
         }
@@ -93,7 +93,7 @@ struct ScriptItemView: View {
         }
         .sheet(isPresented: $moving) {
             if let item {
-                ScriptMoveSheet(library: library, item: item, targets: targets(item))
+                ScriptMoveSheet(library: library, item: item, targets: library.moveTargets(key))
             }
         }
         .onAppear {
@@ -123,18 +123,23 @@ struct ScriptItemView: View {
                 Text(.scriptsName)
             }
             ScriptKindFields(item: binding, siblings: library.lists[key.kind] ?? [])
-            if !isPackageFolder(item) {
+            if !item.isPackageFolder {
                 LuaField(code: binding.script, problem: library.luaProblem(key))
             }
         }
     }
 
-    private func isPackageFolder(_ item: ScriptItem) -> Bool {
-        item.folder && item.parent == 0 && !item.package.isEmpty
-    }
+}
 
-    private func targets(_ item: ScriptItem) -> [ScriptItemInfo?] {
-        let items = library.lists[key.kind] ?? []
+extension ScriptItem {
+    /// A package's own folder, which keeps no Lua and cannot be deleted here
+    var isPackageFolder: Bool { folder && parent == 0 && !package.isEmpty }
+}
+
+extension ScriptLibrary {
+    /// The folders key can be moved into, the top level as nil
+    func moveTargets(_ key: ScriptItemKey) -> [ScriptItemInfo?] {
+        let items = lists[key.kind] ?? []
         guard let info = items.first(where: { $0.id == key.id }) else { return [] }
         return items.moveTargets(key.kind, item: info)
     }

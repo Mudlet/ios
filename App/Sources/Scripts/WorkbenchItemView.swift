@@ -1,0 +1,165 @@
+import MudletCore
+import SwiftUI
+
+/// The Workbench design's page of an item (Android's WorkbenchItem): its Lua first, and all else it has on a second
+/// tab. What is changed on either is one draft, which Apply saves, and Back asks whether to discard. Apply's check of
+/// the Lua brings the Lua's tab to the front, where the field says what it found and goes to its line.
+struct WorkbenchItemView: View {
+    let library: ScriptLibrary
+    let key: ScriptItemKey
+    @Binding var path: [ScriptRoute]
+    @State private var tab = WorkbenchTab.code
+    @State private var askDiscard = false
+    @State private var moving = false
+    @Environment(\.dismiss) private var dismiss
+
+    private var item: ScriptItem? { library.item(key) }
+    private var hasDraft: Bool { library.drafts[key] != nil }
+
+    var body: some View {
+        Group {
+            if let item {
+                page(item)
+            } else if let reason = library.unopened[key] {
+                ContentUnavailableView {
+                    Text(.scriptsItemUnopened)
+                } description: {
+                    Text(verbatim: reason)
+                }
+            } else {
+                ProgressView()
+            }
+        }
+        .navigationTitle(Text(verbatim: item?.name ?? ""))
+        .navigationBarTitleDisplayMode(.inline)
+        .navigationBarBackButtonHidden(hasDraft)
+        .toolbar {
+            if hasDraft {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button {
+                        askDiscard = true
+                    } label: {
+                        Text(.scriptsBack)
+                    }
+                }
+            }
+            ToolbarItem(placement: .confirmationAction) {
+                Button {
+                    library.apply(key)
+                } label: {
+                    Text(.scriptsApply)
+                }
+                .disabled(!hasDraft)
+                .keyboardShortcut("s", modifiers: .command)
+            }
+        }
+        .confirmationDialog(Text(.scriptsDiscardTitle), isPresented: $askDiscard, titleVisibility: .visible) {
+            Button(role: .destructive) {
+                library.discard(key)
+                dismiss()
+            } label: {
+                Text(.scriptsDiscard)
+            }
+            Button(role: .cancel) {
+            } label: {
+                Text(.scriptsKeepEditing)
+            }
+        }
+        .sheet(isPresented: $moving) {
+            if let item {
+                ScriptMoveSheet(library: library, item: item, targets: library.moveTargets(key))
+            }
+        }
+        .onChange(of: library.luaProblem(key)) { _, problem in
+            if problem != nil { tab = .code }
+        }
+        .onAppear {
+            if library.saved[key] == nil || library.drafts[key] == nil { library.open(key) }
+        }
+    }
+
+    private func page(_ item: ScriptItem) -> some View {
+        let binding = Binding<ScriptItem>(get: { library.item(key) ?? item }, set: { library.edit($0) })
+        return Form {
+            if !item.error.isEmpty {
+                Section {
+                    Label {
+                        Text(.scriptsItemNotRunning(item.error))
+                    } icon: {
+                        Image(systemName: "exclamationmark.triangle")
+                    }
+                    .foregroundStyle(.red)
+                }
+            }
+            // A package's own folder keeps no Lua: its settings alone
+            if !item.isPackageFolder {
+                Section {
+                    Picker(selection: $tab) {
+                        Text(.workbenchCode).tag(WorkbenchTab.code)
+                        Text(.workbenchSettings).tag(WorkbenchTab.settings)
+                    } label: {
+                        Text(verbatim: item.name)
+                    }
+                    .pickerStyle(.segmented)
+                    .labelsHidden()
+                }
+            }
+            if tab == .code && !item.isPackageFolder {
+                LuaField(code: binding.script, problem: library.luaProblem(key))
+            } else {
+                settings(item, binding)
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func settings(_ item: ScriptItem, _ binding: Binding<ScriptItem>) -> some View {
+        Section {
+            // The list's, which follows a switch at once, as the item's own changes only once it is opened again
+            let enabled = library.lists[key.kind]?.first { $0.id == key.id }?.enabled ?? item.enabled
+            Toggle(isOn: Binding(get: { enabled }, set: { library.enable(key, $0) })) {
+                Text(.workbenchOn)
+                // Color.primary: in a switch's second line, .primary is grey and fails the audit's contrast
+                Text(.workbenchOnHint).foregroundStyle(Color.primary)
+            }
+        }
+        Section {
+            TextField(text: binding.name) {
+                Text(.scriptsName)
+            }
+            .autocorrectionDisabled()
+        } header: {
+            Text(.scriptsName)
+        }
+        ScriptKindFields(item: binding, siblings: library.lists[key.kind] ?? [])
+        Section {
+            Button {
+                moving = true
+            } label: {
+                Label {
+                    Text(.scriptsMove)
+                } icon: {
+                    Image(systemName: "folder")
+                }
+            }
+            .disabled(library.moveTargets(key).isEmpty)
+            if !item.isPackageFolder {
+                Button(role: .destructive) {
+                    library.discard(key)
+                    library.deleteLater(key, name: item.name)
+                    if !path.leave({ library.isIn($0, key) }) { dismiss() }
+                } label: {
+                    Label {
+                        Text(.scriptsDelete)
+                    } icon: {
+                        Image(systemName: "trash")
+                    }
+                }
+            }
+        }
+    }
+}
+
+enum WorkbenchTab: Hashable {
+    case code, settings
+}
