@@ -72,8 +72,8 @@ with passwords and addresses taken out: Copy, and paste it under the step's numb
 2. Aardwolf asks for a password: the input line turns into a Password field that hides what you type. Type it twice.
 3. Answer its questions (N to the visually impaired features, unless you want them; then a class, a subclass, a race)
    until you are in the world, with a prompt showing your hit points.
-4. Type `look`. Then look for the movement pad, and tap a direction to see the room change (on an iPhone it may not
-   show: below).
+4. Type `look`. Then lower the keyboard with the keyboard button at the input line's end, look for the movement pad,
+   and tap a direction to see the room change.
 5. Send `help` a few times, then scroll up through the text with your finger. The newest text keeps arriving below;
    the ↓ button at the bottom takes you back to it.
 
@@ -111,8 +111,6 @@ Found by the machines' walkthrough on Aardwolf; each is with the developers.
   than tapping again.
 - **The text leaves the newest lines by itself.** After you send a command, the game's answer often arrives below
   where the screen stays, with a "↓ new lines" button over it. Tap the button to see the answer.
-- **The keyboard cannot be put away on the game screen, so the movement pad never shows on an iPhone.** The pad
-  shows only while the keyboard is down, and nothing on the game screen lowers it yet.
 - **Text drawn for 80 letters wraps on a phone,** as it does on Android: make the text smaller (Settings > Appearance >
   Text size), or turn the phone sideways.
 
