@@ -54,8 +54,7 @@ struct ListedGameDetail: View {
                     }
                 }
             }
-            .navigationTitle(Text(verbatim: game.name))
-            .navigationBarTitleDisplayMode(.inline)
+            .fittingBarTitle(Text(verbatim: game.name))
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button {

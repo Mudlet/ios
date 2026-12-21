@@ -253,8 +253,7 @@ struct ProfileEditor: View {
                     }
                 }
             }
-            .navigationTitle(original.map { Text(verbatim: $0.name) } ?? Text(.editorNewTitle))
-            .navigationBarTitleDisplayMode(.inline)
+            .fittingBarTitle(original.map { Text(verbatim: $0.name) } ?? Text(.editorNewTitle))
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button {
