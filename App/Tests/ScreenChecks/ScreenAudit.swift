@@ -99,7 +99,7 @@ enum ScreenAudit {
                 // Overlapping by more than a sliver, and neither the other's container, as a row holding its button;
                 // one exactly over the other, which hides it, is found too
                 let nested =
-                    first.frame != second.frame
+                    !same(first.frame, second.frame)
                     && (first.frame.contains(second.frame) || second.frame.contains(first.frame))
                 if !shared.isNull, shared.width > 1, shared.height > 1, !nested {
                     findings.append(Finding(check: .overlappingControls, element: "\(first) and \(second)"))
@@ -107,5 +107,11 @@ enum ScreenAudit {
             }
         }
         return findings
+    }
+
+    /// The same frame, within half a point, as two frames rounded to a 3x screen's pixels differ in their last digits
+    private static func same(_ first: CGRect, _ second: CGRect) -> Bool {
+        abs(first.minX - second.minX) < 0.5 && abs(first.minY - second.minY) < 0.5
+            && abs(first.maxX - second.maxX) < 0.5 && abs(first.maxY - second.maxY) < 0.5
     }
 }
