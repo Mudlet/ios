@@ -180,7 +180,7 @@ thread.
   which would wait for the load. `setFront` waits for nothing either, as it answers nothing. The engine's thread is
   still busy with the load, so any other call meanwhile waits for it, or for the load's next turn of Qt's event loop:
   the list and the switcher show and scroll, but another game's screen, a close or an Open offline waits. A switch by a
-  swipe or a key goes past a game still loading (`AppEngine.switchableGames`).
+  swipe or a key goes past a game still loading (`AppEngine.loadingGames`).
 - **Events** are copied into Swift values on the engine's thread (`BridgedEvent`), then queued to the main actor, which
   makes the `IEngineHost` and `IFrontend` calls, so they keep the engine's order. The engine's thread does not wait for
   them.

@@ -4,12 +4,13 @@ struct GameSides: Equatable, Sendable {
     let previous: String?
     let next: String?
 
-    /// The games before and after `shown` among the open `games`, in the order opened
-    static func around(_ shown: String, in games: [String]) -> GameSides {
+    /// The games before and after `shown` among the open `games`, in the order opened, the nearest on each side not
+    /// `skipping`
+    static func around(_ shown: String, in games: [String], skipping: Set<String> = []) -> GameSides {
         guard let at = games.firstIndex(of: shown) else { return GameSides(previous: nil, next: nil) }
         return GameSides(
-            previous: at > 0 ? games[at - 1] : nil,
-            next: at + 1 < games.count ? games[at + 1] : nil)
+            previous: games[..<at].last { !skipping.contains($0) },
+            next: games[(at + 1)...].first { !skipping.contains($0) })
     }
 
     /// The game a slide to the left brings in from the right
