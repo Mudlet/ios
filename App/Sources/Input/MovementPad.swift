@@ -322,10 +322,14 @@ private struct SwipeStrip: View {
             // laid out in the language's own direction
             .environment(\.layoutDirection, .leftToRight)
             .overlay {
+                // On a backing of its own: the pad at rest lets the game's background through, whatever its colour,
+                // and no colour of text keeps its contrast over all of them
                 Text(.movementPadSwipe)
                     .font(.footnote)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Color.primary)
                     .multilineTextAlignment(.center)
+                    .padding(.horizontal, 4)
+                    .background(.background, in: RoundedRectangle(cornerRadius: 4))
                     .padding(4)
                     .allowsHitTesting(false)
             }

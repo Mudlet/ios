@@ -49,8 +49,26 @@ final class InputUITests: UITestCase {
     @MainActor
     private func logIn(_ app: XCUIApplication) {
         send(app, "Ann")
+        // Else the next send can find the command field in the moment before the password's takes its place
+        XCTAssertTrue(app.secureTextFields["Password"].waitForExistence(timeout: 10))
         send(app, "secret")
         XCTAssertTrue(app.textFields["Command"].waitForExistence(timeout: 10))
+    }
+
+    /// The pad shows only with no hardware keyboard attached, and the simulator reports the Mac's
+    static let noHardwareKeyboard = ["-ignoreHardwareKeyboard", "YES"]
+
+    /// Lowers the on-screen keyboard with the input line's button, as the movement pad shows only once it is down; a
+    /// simulator with a hardware keyboard attached shows none, and so neither the button nor anything to lower
+    @MainActor
+    private func hideKeyboard(_ app: XCUIApplication) throws {
+        // The line's own focus first, so a keyboard missing can only be one a hardware keyboard keeps down
+        input(app).tap()
+        guard app.keyboards.firstMatch.waitForExistence(timeout: 5) else {
+            throw XCTSkip("No on-screen keyboard: this simulator has a hardware keyboard attached")
+        }
+        app.buttons["Hide the keyboard"].tap()
+        XCTAssertTrue(app.keyboards.firstMatch.waitForNonExistence(timeout: 5), "the keyboard is down")
     }
 
     @MainActor
@@ -197,16 +215,43 @@ final class InputUITests: UITestCase {
         XCTAssertGreaterThan(app.staticTexts.matching(identifier: "The Square").count, 1, "the pin sends at once")
     }
 
+    // A phone has no gesture that lowers the keyboard, and the pad shows only once it is down; the line's buttons fit
+    // the screen with Hide the keyboard among them, at the largest text size too
+    @MainActor
+    func testHideTheKeyboardLowersItAndShowsTheMovementPad() throws {
+        for arguments in [[], Self.largestText] {
+            let app = openGame(arguments + Self.noHardwareKeyboard)
+            logIn(app)
+            input(app).tap()
+            guard app.keyboards.firstMatch.waitForExistence(timeout: 5) else {
+                throw XCTSkip("No on-screen keyboard: this simulator has a hardware keyboard attached")
+            }
+            let window = app.windows.firstMatch.frame
+            for name in ["Hide the keyboard", "Complete the word", "History", "Previous command", "Send"] {
+                // By label: the keyboard's return key is a "Send" by identifier too
+                let button = app.buttons.matching(NSPredicate(format: "label == %@", name)).firstMatch
+                XCTAssertTrue(button.exists, "\(name) shows")
+                XCTAssertTrue(window.contains(button.frame), "\(name) fits the screen: \(button.frame), \(arguments)")
+                XCTAssertTrue(button.isHittable, "\(name) is clear of the keyboard, \(arguments)")
+            }
+            screenshot(app, named: "input-line-keyboard-up" + (arguments.isEmpty ? "" : "-largest-text"))
+            app.buttons["Hide the keyboard"].tap()
+            XCTAssertTrue(app.keyboards.firstMatch.waitForNonExistence(timeout: 5), "the keyboard is down")
+            XCTAssertTrue(app.otherElements["movementPad"].waitForExistence(timeout: 5), "the movement pad shows")
+            XCTAssertFalse(app.buttons["Hide the keyboard"].exists, "the button goes with the keyboard")
+            screenshot(app, named: "keyboard-hidden-movement-pad" + (arguments.isEmpty ? "" : "-largest-text"))
+            try auditOverKeyboard(app)
+            app.terminate()
+        }
+    }
+
     @MainActor
     func testTheMovementPadWalks() throws {
-        let app = openGame()
+        let app = openGame(Self.noHardwareKeyboard)
         logIn(app)
-        // Down, so the keyboard leaves the pad room
-        app.swipeDown()
+        try hideKeyboard(app)
         let pad = app.otherElements["movementPad"]
-        guard pad.waitForExistence(timeout: 5) else {
-            throw XCTSkip("The pad does not show with a hardware keyboard, which this simulator has attached")
-        }
+        XCTAssertTrue(pad.waitForExistence(timeout: 5), "the pad shows with the keyboard down")
         screenshot(app, named: "movement-pad-swipe")
         try auditOverKeyboard(app)
         app.buttons["Movement pad design"].tap()
@@ -219,13 +264,11 @@ final class InputUITests: UITestCase {
 
     @MainActor
     func testTheThumbPadWalksAgainAndThePadOverTheTextMoves() throws {
-        let app = openGame()
+        let app = openGame(Self.noHardwareKeyboard)
         logIn(app)
-        app.swipeDown()
+        try hideKeyboard(app)
         let pad = app.otherElements["movementPad"]
-        guard pad.waitForExistence(timeout: 5) else {
-            throw XCTSkip("The pad does not show with a hardware keyboard, which this simulator has attached")
-        }
+        XCTAssertTrue(pad.waitForExistence(timeout: 5), "the pad shows with the keyboard down")
         app.buttons["Movement pad design"].tap()
         app.buttons["Thumb"].tap()
         app.buttons["Go east"].tap()
@@ -249,13 +292,11 @@ final class InputUITests: UITestCase {
     @MainActor
     func testThePadOverTheTextGoesUnderTheLineWhileTheMapIsInFront() throws {
         try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .phone, "a phone's map in front")
-        let app = openGame()
+        let app = openGame(Self.noHardwareKeyboard)
         logIn(app)
-        app.swipeDown()
+        try hideKeyboard(app)
         let pad = app.otherElements["movementPad"]
-        guard pad.waitForExistence(timeout: 5) else {
-            throw XCTSkip("The pad does not show with a hardware keyboard, which this simulator has attached")
-        }
+        XCTAssertTrue(pad.waitForExistence(timeout: 5), "the pad shows with the keyboard down")
         let overText = pad.frame
         app.navigationBars.buttons["Map"].tap()
         XCTAssertTrue(app.textFields["Find a room"].waitForExistence(timeout: 5))
@@ -266,12 +307,11 @@ final class InputUITests: UITestCase {
 
     @MainActor
     func testTheRoomExitsPadHasEveryKeyWhileTheMapDoesNotKnowTheRoom() throws {
-        let app = openGame()
+        let app = openGame(Self.noHardwareKeyboard)
         logIn(app)
-        app.swipeDown()
-        guard app.otherElements["movementPad"].waitForExistence(timeout: 5) else {
-            throw XCTSkip("The pad does not show with a hardware keyboard, which this simulator has attached")
-        }
+        try hideKeyboard(app)
+        XCTAssertTrue(
+            app.otherElements["movementPad"].waitForExistence(timeout: 5), "the pad shows with the keyboard down")
         app.buttons["Movement pad design"].tap()
         app.buttons["Room exits"].tap()
         XCTAssertTrue(app.buttons["Go north-east"].waitForExistence(timeout: 5), "the fake game has no map")
@@ -285,12 +325,11 @@ final class InputUITests: UITestCase {
     @MainActor
     func testTheInputAreaAtTheLargestTextSizeAndRightToLeft() throws {
         for (name, arguments) in [("largest-text", Self.largestText), ("right-to-left", Self.rightToLeft)] {
-            let app = openGame(arguments)
+            let app = openGame(arguments + Self.noHardwareKeyboard)
             logIn(app)
             let window = app.windows.firstMatch.frame
             XCTAssertGreaterThan(input(app).frame.width, window.width / 2, "the line's buttons leave the field room")
-            // Down, so the keyboard leaves the pad room
-            app.swipeDown()
+            try hideKeyboard(app)
             let strip = app.buttons["Swipe to walk, tap for every way"]
             if strip.waitForExistence(timeout: 5) {
                 XCTAssertTrue(window.contains(strip.frame), "the pad fits the screen: \(strip.frame)")

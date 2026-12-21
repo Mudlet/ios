@@ -11,7 +11,17 @@ final class PadConditions {
     /// The Thumb pad folded into its walking figure under the input line, giving its rows back to the text; while the
     /// app runs, not across starts
     var thumbFolded = false
-    private(set) var hardwareKeyboard = GCKeyboard.coalesced != nil
+    private(set) var hardwareKeyboard = PadConditions.keyboardAttached
+
+    /// Whether a hardware keyboard is attached; never with the launch argument `-ignoreHardwareKeyboard YES`, in debug
+    /// builds only, as the simulator reports the Mac's keyboard while it shows its own, and a phone's tests of the pad
+    /// need neither
+    private static var keyboardAttached: Bool {
+        #if DEBUG
+            if UserDefaults.standard.bool(forKey: "ignoreHardwareKeyboard") { return false }
+        #endif
+        return GCKeyboard.coalesced != nil
+    }
 
     private init() {
         let center = NotificationCenter.default
@@ -22,11 +32,11 @@ final class PadConditions {
             MainActor.assumeIsolated { PadConditions.shared.keyboardUp = false }
         }
         center.addObserver(forName: .GCKeyboardDidConnect, object: nil, queue: .main) { _ in
-            MainActor.assumeIsolated { PadConditions.shared.hardwareKeyboard = true }
+            MainActor.assumeIsolated { PadConditions.shared.hardwareKeyboard = PadConditions.keyboardAttached }
         }
         // Another keyboard may still be attached
         center.addObserver(forName: .GCKeyboardDidDisconnect, object: nil, queue: .main) { _ in
-            MainActor.assumeIsolated { PadConditions.shared.hardwareKeyboard = GCKeyboard.coalesced != nil }
+            MainActor.assumeIsolated { PadConditions.shared.hardwareKeyboard = PadConditions.keyboardAttached }
         }
     }
 }
@@ -190,7 +200,8 @@ struct MovementPadOverText: View {
     // The text keeps an edge of this many points free around the pad
     private let margin = 8.0
     // At rest the fill lets the text show through, as the jump-to-newest button's does (`SeeThrough`); Increase
-    // Contrast too asks for no text showing through the keys
+    // Contrast too asks for no text showing through the keys. The swipe pad's hint alone stays opaque, on its own
+    // small backing (`MovementPad`), as its text must be read over any game's background
     private var fillOpacity: Double {
         contrast == .increased
             ? 1
