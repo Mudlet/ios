@@ -262,34 +262,53 @@ final class GameUITests: UITestCase {
     // PROBE, never merged
     @MainActor
     private func probeFollow(_ variant: Int) {
-        var short = 0
-        for turn in 1...8 {
+        var bad = 0
+        var checks = 0
+        for turn in 1...6 {
+            // A slow device's timing on every other launch
+            let load =
+                turn.isMultiple(of: 2) ? (0..<3).map { _ in Thread { while !Thread.current.isCancelled {} } } : []
+            load.forEach { $0.start() }
+            defer { load.forEach { $0.cancel() } }
             let app = openGame(["-followVariant", "\(variant)"])
             send(app, "Ann")
             send(app, "secret")
-            let console = app.scrollViews.containing(.staticText, identifier: "consoleLine").firstMatch
-            for command in ["burst", "burst", "newchar"] {
+            for (step, command) in ["burst", "burst", "burst", "burst", "burst", "newchar"].enumerated() {
                 send(app, command)
-                sleep(4)
-                let newest = app.staticTexts.matching(identifier: "consoleLine").allElementsBoundByIndex.last
-                let label = newest?.label ?? "none"
-                let good =
-                    (label.hasPrefix("HP") || label.hasPrefix("Please choose"))
-                    && newest.map { console.frame.contains($0.frame) } == true
-                if !good { short += 1 }
-                print("PROBE v\(variant) turn \(turn) \(command) good=\(good) last=\(label.prefix(40)) \(newest?.frame ?? .null)")
-                print("PROBETRACE v\(variant) turn \(turn) \(command) \(app.staticTexts["consoleTrace"].label)")
-                if !good { screenshot(app, named: "short-v\(variant)-\(turn)-\(command)") }
+                sleep(3)
+                let ends = command == "burst" ? "Do you want to continue? (y/n)" : "Please choose a password"
+                var all: [XCUIElementSnapshot] = (try? app.snapshot()).map { [$0] } ?? []
+                var next = 0
+                while next < all.count {
+                    all.append(contentsOf: all[next].children)
+                    next += 1
+                }
+                let input = all.first {
+                    $0.label == "Command" || $0.label == "Password" && $0.elementType == .secureTextField
+                }
+                let shown = all.filter {
+                    $0.identifier == "consoleLine" && $0.frame.midY > 284
+                        && $0.frame.midY < (input?.frame.minY ?? 440)
+                }
+                let state =
+                    shown.isEmpty ? "BLANK" : shown.contains { $0.label.hasPrefix(ends) } ? "good" : "SHORT"
+                checks += 1
+                if state != "good" { bad += 1 }
+                let name = "v\(variant) turn \(turn) step \(step) \(command)"
+                print("PROBE \(name) \(state) load=\(!load.isEmpty) last=\((shown.last?.label ?? "none").prefix(30))")
+                print("PROBETRACE \(name) \(app.staticTexts["consoleTrace"].label)")
+                if state != "good" { screenshot(app, named: "\(state)-v\(variant)-\(turn)-\(step)") }
             }
             app.terminate()
         }
-        print("PROBE v\(variant) short \(short) of 24")
-        XCTAssertEqual(short, 0)
+        print("PROBE v\(variant) bad \(bad) of \(checks)")
+        XCTAssertEqual(bad, 0)
     }
 
     @MainActor func testFollowProbe0() { probeFollow(0) }
-    @MainActor func testFollowProbe1() { probeFollow(1) }
-    @MainActor func testFollowProbe2() { probeFollow(2) }
+    @MainActor func testFollowProbe3() { probeFollow(3) }
+    @MainActor func testFollowProbe4() { probeFollow(4) }
+    @MainActor func testFollowProbe5() { probeFollow(5) }
 
     @MainActor
     func testSendsWithTheKeyboardUpKeepTheNewestLineInView() throws {

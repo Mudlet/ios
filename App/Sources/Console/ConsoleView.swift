@@ -63,14 +63,36 @@ struct ConsoleView: View {
         ScrollViewReader { proxy in
             let blinkText = game.blinkText
             ScrollView {
-                LazyVStack(alignment: .leading, spacing: 0) {
-                    ForEach(game.lines) { line in
-                        lineView(line, blinkText: blinkText)
-                            .id(line.id)
-                    }
-                    if let tail = game.tailLine {
-                        lineView(tail, blinkText: blinkText)
-                            .id(tail.id)
+                Group {
+                    if FollowProbe.eagerTail {
+                        let split = recentFrom
+                        VStack(alignment: .leading, spacing: 0) {
+                            LazyVStack(alignment: .leading, spacing: 0) {
+                                ForEach(game.lines[..<split]) { line in
+                                    lineView(line, blinkText: blinkText)
+                                        .id(line.id)
+                                }
+                            }
+                            ForEach(game.lines[split...]) { line in
+                                lineView(line, blinkText: blinkText)
+                                    .id(line.id)
+                            }
+                            if let tail = game.tailLine {
+                                lineView(tail, blinkText: blinkText)
+                                    .id(tail.id)
+                            }
+                        }
+                    } else {
+                        LazyVStack(alignment: .leading, spacing: 0) {
+                            ForEach(game.lines) { line in
+                                lineView(line, blinkText: blinkText)
+                                    .id(line.id)
+                            }
+                            if let tail = game.tailLine {
+                                lineView(tail, blinkText: blinkText)
+                                    .id(tail.id)
+                            }
+                        }
                     }
                 }
                 .font(.system(size: points, design: .monospaced))
@@ -126,30 +148,31 @@ struct ConsoleView: View {
             .onScrollGeometryChange(for: TextEnd.self) {
                 let end = TextEnd(
                     atBottom: Self.atBottom($0), height: $0.contentSize.height, shownTo: $0.visibleRect.maxY.rounded())
+                probe.latest = end
                 probe.note("seen \(end.atBottom) h=\(Int(end.height)) to=\(Int(end.shownTo))")
                 return end
             } action: { _, end in
                 probe.note(
-                    "told \(end.atBottom) h=\(Int(end.height)) to=\(Int(end.shownTo)) f=\(following) p=\(playerScrolling)")
-                if FollowProbe.variant == 1 { probeEnd = end }
+                    "told \(end.atBottom) h=\(Int(end.height)) to=\(Int(end.shownTo)) f=\(following) p=\(playerScrolling)"
+                )
+                if FollowProbe.settles { probeEnd = end }
                 // A drag from the bottom is still within its slack at first: the player's scroll decides once it ends
                 guard !playerScrolling else { return }
                 if end.atBottom {
                     following = true
-                } else if following {
+                } else if following && !FollowProbe.settles {
                     // New lines, a keyboard or a pinch moved the bottom: still followed
                     scrollToNewest(proxy)
                 }
             }
-            .task(id: FollowProbe.variant == 1 ? ProbeStep(lines: game.linesAdded, end: probeEnd) : nil) {
-                guard FollowProbe.variant == 1 else { return }
+            .task(id: FollowProbe.settles ? ProbeStep(lines: game.linesAdded, end: probeEnd) : nil) {
+                guard FollowProbe.settles else { return }
                 for _ in 0..<10 {
-                    guard (try? await Task.sleep(for: .milliseconds(50))) != nil, following, !playerScrolling else {
-                        return
-                    }
-                    probe.note("retry")
+                    guard (try? await Task.sleep(for: .milliseconds(100))) != nil, following, !playerScrolling,
+                        probe.latest?.atBottom == false
+                    else { return }
+                    probe.note("settle")
                     scrollToNewest(proxy)
-                    if probeEnd?.atBottom == true { return }
                 }
             }
             .overlay(alignment: .topLeading) {
@@ -208,7 +231,7 @@ struct ConsoleView: View {
             // By the lines added, not those kept: once the oldest are dropped as new ones come, the count kept stays
             .onChange(of: game.linesAdded) { old, new in
                 if following {
-                    scrollToNewest(proxy)
+                    if !FollowProbe.settles { scrollToNewest(proxy) }
                 } else {
                     unseen += max(new - old, 0)
                 }
@@ -396,12 +419,13 @@ struct ConsoleView: View {
             || geometry.visibleRect.maxY >= geometry.contentSize.height - bottomSlack
     }
 
+    private var recentFrom: Int {
+        guard let first = game.lines.first?.id, let last = game.lines.last?.id else { return 0 }
+        return min(max((last / 100 - 1) * 100 - first, 0), game.lines.count)
+    }
+
     private func scrollToNewest(_ proxy: ScrollViewProxy) {
         probe.note("scroll")
-        if FollowProbe.variant == 2 {
-            scroll.scrollTo(edge: .bottom)
-            return
-        }
         if let last = game.tailLine?.id ?? game.lines.last?.id {
             proxy.scrollTo(last, anchor: .bottom)
         }
@@ -412,6 +436,9 @@ struct ConsoleView: View {
 @MainActor
 private final class FollowProbe {
     static let variant = UserDefaults.standard.integer(forKey: "followVariant")
+    static let eagerTail = variant == 3 || variant == 5
+    static let settles = variant == 4 || variant == 5
+    var latest: TextEnd?
     private var lines: [String] = []
     private let start = Date.now
     var text: String { lines.suffix(80).joined(separator: " | ") }
