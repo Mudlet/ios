@@ -1047,6 +1047,112 @@ struct AppEngineTests {
         #expect(control.session("Fake")?.calls.contains { $0.hasPrefix("connectTo") } == false)
     }
 
+    // As Android's editor: the engine keeps the passwords a game was given as it opened, so a reconnect would log in
+    // with those
+    @Test func aPasswordSavedForAnOpenGameIsGivenToItForItsNextLogin() throws {
+        let (engine, control) = try makeEngineAndControl()
+        try engine.save(Profile(name: "Fake", host: "fake.example", login: "hero"), password: nil)
+        let game = try #require(try engine.connect("Fake"))
+        #expect(control.passwordsGiven == ProfilePasswords())
+
+        try engine.save(Profile(name: "Fake", host: "fake.example", login: "hero"), password: "secret")
+        #expect(control.passwordsGiven == ProfilePasswords(game: "secret"))
+        #expect(engine.game("Fake") === game)
+        #expect(control.open.count == 1)
+
+        try engine.save(Profile(name: "Fake", host: "fake.example", login: "hero"), password: nil, forgetPassword: true)
+        #expect(control.passwordsGiven == ProfilePasswords())
+    }
+
+    @Test func aProxyPasswordSavedForAnOpenGameIsGivenToIt() throws {
+        let (engine, control) = try makeEngineAndControl()
+        try engine.save(Profile(name: "Fake", host: "fake.example"), password: "secret")
+        try engine.connect("Fake")
+
+        try engine.setProxy(nil, for: "Fake", password: "proxy secret")
+        #expect(control.passwordsGiven == ProfilePasswords(game: "secret", proxy: "proxy secret"))
+    }
+
+    // The real engine tells profileOpened after openProfile has returned: a game still opening has read the
+    // passwords as they were, and is given the new ones once the engine has told of its run
+    @Test func aPasswordSavedForAGameStillOpeningIsGivenToItOnceOpened() throws {
+        let control = FakeEngineControl(host: nil, profiles: [Profile(name: "Fake", host: "fake.example")])
+        let engine = makeEngine(control)
+        #expect(try engine.connect("Fake") == nil)
+
+        try engine.save(Profile(name: "Fake", host: "fake.example"), password: "secret")
+        #expect(control.passwordsGiven == ProfilePasswords())
+        control.host = engine
+        let session = try #require(control.session("Fake"))
+        _ = engine.profileOpened("Fake", session: session, state: .starting, passwordGiven: false)
+        #expect(control.passwordsGiven == ProfilePasswords(game: "secret"))
+        #expect(control.open.count == 1)
+    }
+
+    @Test func aPasswordSavedForAGameOpeningOfflineIsGivenToItOnceOpened() throws {
+        let control = FakeEngineControl(host: nil, profiles: [Profile(name: "Fake", host: "fake.example")])
+        let engine = makeEngine(control)
+        try engine.save(Profile(name: "Fake", host: "fake.example"), password: "old")
+        #expect(try engine.openOffline("Fake") == nil)
+
+        try engine.save(Profile(name: "Fake", host: "fake.example"), password: "new")
+        #expect(control.passwordsGiven == ProfilePasswords(game: "old"))
+        control.host = engine
+        let session = try #require(control.session("Fake"))
+        _ = engine.profileOpened("Fake", session: session, state: .starting, passwordGiven: true)
+        #expect(control.passwordsGiven == ProfilePasswords(game: "new"))
+    }
+
+    // A script running refuses the close, and the game runs on
+    @Test func aPasswordSavedForAGameWhoseCloseIsRefusedIsGivenToItAsItRunsOn() throws {
+        let (engine, control) = try makeEngineAndControl()
+        try engine.save(Profile(name: "Fake", host: "fake.example"), password: nil)
+        try engine.connect("Fake")
+        engine.profileState("Fake", state: .closing)
+
+        try engine.save(Profile(name: "Fake", host: "fake.example"), password: "secret")
+        #expect(control.passwordsGiven == ProfilePasswords())
+        engine.profileState("Fake", state: .loaded)
+        #expect(control.passwordsGiven == ProfilePasswords(game: "secret"))
+    }
+
+    // The engine refuses a run on its way out before the app has heard: no alert for a save that was kept
+    @Test func newPasswordsRefusedAnOpenGameAreGivenOnceItRunsOn() throws {
+        let (engine, control) = try makeEngineAndControl()
+        try engine.save(Profile(name: "Fake", host: "fake.example"), password: nil)
+        try engine.connect("Fake")
+        control.openRefusal = EngineRefusal("closing")
+
+        try engine.save(Profile(name: "Fake", host: "fake.example"), password: "secret")
+        #expect(engine.lateRefusal == nil)
+        control.openRefusal = nil
+        engine.profileState("Fake", state: .closing)
+        engine.profileState("Fake", state: .loaded)
+        #expect(control.passwordsGiven == ProfilePasswords(game: "secret"))
+    }
+
+    // The engine may have closed the run before the app hears of it: passwords given then would open a run of their
+    // own, which the app would only close again
+    @Test func aPasswordSavedForAGameClosingIsNotGivenToIt() throws {
+        let (engine, control) = try makeEngineAndControl()
+        try engine.save(Profile(name: "Fake", host: "fake.example"), password: nil)
+        try engine.connect("Fake")
+        engine.profileState("Fake", state: .closing)
+
+        try engine.save(Profile(name: "Fake", host: "fake.example"), password: "secret")
+        #expect(control.passwordsGiven == ProfilePasswords())
+    }
+
+    @Test func aPasswordSavedForAGameNotOpenOpensNothing() throws {
+        let (engine, control) = try makeEngineAndControl()
+        try engine.save(Profile(name: "Fake", host: "fake.example"), password: nil)
+
+        try engine.save(Profile(name: "Fake", host: "fake.example"), password: "secret")
+        try engine.setProxy(nil, for: "Fake", password: "proxy secret")
+        #expect(control.open.isEmpty)
+        #expect(control.passwordsGiven == ProfilePasswords())
+    }
+
     @Test func openOfflineBringsAnOpenGameToTheFrontAsItIs() throws {
         let (engine, control) = try makeEngineAndControl()
         try engine.save(Profile(name: "One", host: "one.example"), password: nil)
