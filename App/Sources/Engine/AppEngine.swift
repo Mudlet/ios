@@ -98,6 +98,10 @@ final class AppEngine: IEngineHost {
     /// The profiles whose restored run closed before givePasswords reached the engine, by name in lower case: the
     /// engine opened a new run with them, which nobody asked for
     private var openedByPasswords: Set<String> = []
+    /// The profiles whose stored passwords changed while no running game of theirs could be given them (none open,
+    /// one opening the engine has not told of, or one closing), by name in lower case: each read of the stored
+    /// passwords for a run clears its name, and a run told of, or running on after a refused close, is given them
+    private var passwordsUntaken: Set<String> = []
 
     /// The engine the app runs: the real one, not yet started (`start()`), its files in `configDir` or, given none,
     /// the app's; or with the launch argument `-fakeEngine YES` (`fake`) MudletCoreTesting's FakeEngineControl with
@@ -279,6 +283,9 @@ final class AppEngine: IEngineHost {
         }
         refresh()
         if !kept { throw PasswordNotKept() }
+        if forgetPassword || password?.isEmpty == false {
+            givePasswordsToOpenGame(profile.name)
+        }
     }
 
     func hasPassword(_ name: String, _ kind: PasswordStore.Kind = .game) -> Bool {
@@ -516,7 +523,7 @@ final class AppEngine: IEngineHost {
     }
 
     // A Keychain that cannot be read is not one with no password: a profile that logs in would connect with none,
-    // unsaid. One with no character to log in needs none
+    // unsaid. One with no character to log in needs none. Each read is for a run, which has them as they are now.
     private func storedPasswords(_ name: String) throws -> ProfilePasswords {
         let logsIn = profile(named: name)?.login.isEmpty == false
         let gamePassword: String
@@ -526,6 +533,7 @@ final class AppEngine: IEngineHost {
             if logsIn { throw PasswordNotKept() }
             gamePassword = ""
         }
+        passwordsUntaken.remove(name.lowercased())
         return ProfilePasswords(game: gamePassword, proxy: (try? passwords.password(name, .proxy)) ?? "")
     }
 
@@ -549,8 +557,44 @@ final class AppEngine: IEngineHost {
             guard isLoaded(name), let game = game(name) else { throw GameNotLoaded() }
             try game.engine.setProxy(proxy)
         }
-        if let password, !passwords.set(name, password, .proxy) {
-            throw PasswordNotKept()
+        if let password {
+            guard passwords.set(name, password, .proxy) else { throw PasswordNotKept() }
+            givePasswordsToOpenGame(name)
+        }
+    }
+
+    /// The engine keeps the passwords an open game was given as it opened, and logs in with those as it connects
+    /// again: the stored ones, changed, are given to it, as Android's editor gives them. A run the app has not been
+    /// told of, or one closing, is given them later (`passwordsUntaken`): given now, to a run that may have ended
+    /// unheard of, they would open a run of their own.
+    private func givePasswordsToOpenGame(_ name: String) {
+        let key = name.lowercased()
+        guard game(name) != nil, !closingHere.contains(key), states[key] != .closing else {
+            passwordsUntaken.insert(key)
+            return
+        }
+        let stored: ProfilePasswords
+        do {
+            stored = try storedPasswords(name)
+        } catch {
+            Self.log.error(
+                "The Keychain did not give an open game its new passwords: \(String(describing: error), privacy: .public)"
+            )
+            lateRefusal = LateRefusal(
+                text: String(describing: error), window: nil, serial: (lateRefusal?.serial ?? 0) + 1)
+            return
+        }
+        // Counted first: the fake engine tells within the call, the real one after it
+        givenUntold[key, default: 0] += 1
+        do {
+            try control.openProfile(name, passwords: stored, connect: false, alongside: true)
+        } catch {
+            // Refused a run on its way out (closing, or opening others in its place) before the app has heard: the
+            // next run reads them, and this one, told of or running on, is given them
+            givenUntold[key, default: 1] -= 1
+            passwordsUntaken.insert(key)
+            Self.log.info(
+                "The engine refused an open game its new passwords: \(String(describing: error), privacy: .public)")
         }
     }
 
@@ -658,6 +702,9 @@ final class AppEngine: IEngineHost {
                 show(name, window: nil)
             }
         }
+        if passwordsUntaken.contains(key) {
+            givePasswordsToOpenGame(name)
+        }
         tellGamesOnline()
         return game
     }
@@ -707,6 +754,9 @@ final class AppEngine: IEngineHost {
         // once loaded; after it, of a close the engine was refused (a script running): the profile runs on
         guard wasClosing, state != .closing else { return }
         closingHere.remove(key)
+        if passwordsUntaken.contains(key), game(name) != nil {
+            givePasswordsToOpenGame(name)
+        }
         if let opening = openings[key], opening.afterClose, let game = game(name) {
             openings[key] = nil
             bringForward(game.name)
