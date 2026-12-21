@@ -13,6 +13,8 @@ import SwiftUI
 /// springs back.
 struct GameSwitcherTitle: View {
     let games: OpenGames
+    /// The games a swipe goes past (`AppEngine.loadingGames`)
+    var loading: Set<String>
     /// An open game's connection as its banner shows it (`AppEngine.connectionState(of:)`)
     var stateOf: (OpenGame) -> ConnectionState
     var showGames: () -> Void
@@ -46,12 +48,14 @@ struct GameSwitcherTitle: View {
 
     /// `arrivingFromRight` slides the name in from that side as the title first shows, after a switch by a key
     init(
-        games: OpenGames, stateOf: @escaping (OpenGame) -> ConnectionState, arrivingFromRight: Bool? = nil,
+        games: OpenGames, loading: Set<String> = [], stateOf: @escaping (OpenGame) -> ConnectionState,
+        arrivingFromRight: Bool? = nil,
         showGames: @escaping () -> Void, scriptsStopped: Bool = false,
         reconnect: (() -> Void)? = nil, disconnect: (() -> Void)? = nil,
         switchTo: @escaping (_ name: String, _ fromRight: Bool?) -> Bool, onArrived: @escaping () -> Void = {}
     ) {
         self.games = games
+        self.loading = loading
         self.stateOf = stateOf
         self.showGames = showGames
         self.scriptsStopped = scriptsStopped
@@ -68,7 +72,7 @@ struct GameSwitcherTitle: View {
         if let front = games.frontGame {
             let connection = stateOf(front)
             let state = connection.words
-            let sides = GameSides(previous: games.previous?.name, next: games.next?.name)
+            let sides = GameSides.around(front.name, in: games.names, skipping: loading)
             Button(action: showGames) {
                 HStack(spacing: 8) {
                     if scriptsStopped {

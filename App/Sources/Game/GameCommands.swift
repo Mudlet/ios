@@ -9,6 +9,8 @@ struct GameScreenActions {
     let search: () -> Void
     /// The open games, in the order opened
     var games: [String] = []
+    /// Those Control+Tab and Control+Shift+Tab go past (`AppEngine.loadingGames`)
+    var loading: Set<String> = []
     var showGames: () -> Void = {}
     /// Brings an open game to the front, its title coming in from the side it lies on
     var switchTo: (String) -> Void = { _ in }
@@ -110,7 +112,7 @@ struct GameCommands: Commands {
     /// game of that number
     @ViewBuilder private var switches: some View {
         if let shown {
-            let sides = GameSides.around(shown.game.name, in: shown.games)
+            let sides = GameSides.around(shown.game.name, in: shown.games, skipping: shown.loading)
             if let next = sides.next {
                 Button {
                     acting?.switchTo(next)

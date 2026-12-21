@@ -161,7 +161,7 @@ struct GameView: View {
         .toolbar {
             ToolbarItem(placement: .principal) {
                 GameSwitcherTitle(
-                    games: engine.openGames, stateOf: engine.connectionState(of:),
+                    games: engine.openGames, loading: engine.loadingGames, stateOf: engine.connectionState(of:),
                     arrivingFromRight: navigation.arrival?.name == game.name ? navigation.arrival?.fromRight : nil,
                     showGames: navigation.showGames, scriptsStopped: game.scriptsStopped,
                     reconnect: { game.reconnect(to: profile) },
@@ -359,7 +359,8 @@ struct GameView: View {
                 : GameScreenActions(
                     game: game, profile: profile,
                     search: openSearch,
-                    games: engine.openGames.names, showGames: navigation.showGames, switchTo: { switchTo($0) },
+                    games: engine.openGames.names, loading: engine.loadingGames, showGames: navigation.showGames,
+                    switchTo: { switchTo($0) },
                     openScripts: { openScripts() }, openSettings: { settingsShown = true },
                     covered: { cover.covered },
                     caretKey: mapInFront ? .none : game.settings.value(AppSetting.caretKey))

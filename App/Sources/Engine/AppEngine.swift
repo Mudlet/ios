@@ -249,6 +249,12 @@ final class AppEngine: IEngineHost {
         return game(open.name)?.connectionState ?? ConnectionState(openGame: open)
     }
 
+    /// The open games a switch by a swipe or a key goes past (`GameSides.around`): those a connect still loads, whose
+    /// screen would wait for the load
+    var loadingGames: Set<String> {
+        Set(openGames.names.filter(awaitsLoad))
+    }
+
     /// Whether a connect's open of the game waits for the engine to load it, after which it is shown: its screen,
     /// shown before, would wait for the load
     func awaitsLoad(_ name: String) -> Bool {
