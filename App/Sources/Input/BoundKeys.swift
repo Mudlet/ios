@@ -220,20 +220,3 @@ private final class BoundKeysController: UIViewController {
         }
     }
 }
-
-extension UIResponder {
-    private static weak var found: UIResponder?
-
-    /// The first responder, if any: UIKit tells it only to an action sent to no one, which goes to it first. With none,
-    /// the action goes to the key window or the application, which are no one's focus
-    static var first: UIResponder? {
-        found = nil
-        UIApplication.shared.sendAction(#selector(recordFirst), to: nil, from: nil, for: nil)
-        guard let found, !(found is UIWindow), found is UIView || found is UIViewController else { return nil }
-        return found
-    }
-
-    @objc private func recordFirst() {
-        UIResponder.found = self
-    }
-}

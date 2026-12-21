@@ -118,6 +118,8 @@ struct ScriptLibraryView: View {
         .safeAreaInset(edge: .bottom) {
             ScriptNoticeBar(library: library, path: $path)
         }
+        // Escape for Done, and the library's other keys, on an iPhone too
+        .takesKeys()
         .onAppear {
             for kind in ScriptItemKind.allCases { library.ask(kind) }
         }
