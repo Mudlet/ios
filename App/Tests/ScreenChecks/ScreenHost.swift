@@ -17,9 +17,11 @@ enum ScreenHost {
         var description: String { rawValue }
     }
 
-    /// Shows `view` in a new window, waits for its elements, and returns them with the window's bounds; the window is
-    /// put away after
-    static func show(_ view: some View, _ variant: Variant) async throws -> ([ScreenAudit.Element], CGRect) {
+    /// Shows `view` in a new window, waits until an element's label begins with `ready` and nothing has changed for
+    /// three reads in a row, and returns its elements with the window's bounds; the window is put away after
+    static func show(_ view: some View, _ variant: Variant, ready: String = "") async throws -> (
+        [ScreenAudit.Element], CGRect
+    ) {
         let scene = try #require(
             UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first,
             "the test host has no window scene")
@@ -41,15 +43,21 @@ enum ScreenHost {
             window.isHidden = true
             window.rootViewController = nil
         }
-        // SwiftUI lays out over several turns of the run loop, and a navigation bar's items come after the content
+        // SwiftUI lays out over several turns of the run loop, a navigation bar's items come after the content, and a
+        // screen's task fills it in later still
         var elements: [ScreenAudit.Element] = []
-        for _ in 0..<50 {
+        var unchanged = 0
+        for _ in 0..<100 {
             try await Task.sleep(for: .milliseconds(100))
             window.layoutIfNeeded()
             let now = ScreenAudit.elements(in: window)
-            if !now.isEmpty, now.count == elements.count { break }
+            let same = now.map(\.description) == elements.map(\.description)
             elements = now
+            unchanged = same ? unchanged + 1 : 0
+            if unchanged >= 3, elements.contains(where: { $0.label.hasPrefix(ready) }) { break }
         }
+        #expect(
+            elements.contains { $0.label.hasPrefix(ready) }, "\(variant): nothing labelled \(ready) within 10 seconds")
         return (elements, window.bounds)
     }
 
@@ -58,12 +66,13 @@ enum ScreenHost {
         try #require(try UITestScreens.context(), "the fake game did not open")
     }
 
-    /// The registered screen `name`, checked in each variant: the findings, each named with its variant
-    static func check(_ name: String) async throws -> [String] {
+    /// The registered screen `name`, checked in each variant once an element's label begins with `ready`, as
+    /// `ScreensUITests` waits for it: the findings, each named with its variant
+    static func check(_ name: String, ready: String) async throws -> [String] {
         let make = try #require(UITestScreens.screens[name], "no UI test screen named \(name)")
         var findings: [String] = []
         for variant in Variant.allCases {
-            let (elements, bounds) = try await show(make(try context()), variant)
+            let (elements, bounds) = try await show(make(try context()), variant, ready: ready)
             #expect(!elements.isEmpty, "\(name), \(variant): no accessibility elements")
             findings += ScreenAudit.findings(elements, inside: bounds).map { "\(variant): \($0)" }
         }
