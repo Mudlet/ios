@@ -25,3 +25,9 @@ if(NOT IOS)
     add_executable(engine_restore engine_restore_main.cpp)
     mudlet_engine_target(engine_restore)
 endif()
+
+# Probe, not for merging
+if(NOT IOS)
+    add_executable(engine_load_probe engine_load_probe_main.cpp)
+    mudlet_engine_target(engine_load_probe)
+endif()
