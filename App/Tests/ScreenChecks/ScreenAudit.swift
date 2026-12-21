@@ -109,9 +109,11 @@ enum ScreenAudit {
         return findings
     }
 
-    /// The same frame, within half a point, as two frames rounded to a 3x screen's pixels differ in their last digits
+    /// The same frame but for rounding, less than a 3x screen's pixel apart, so a row's control a pixel in from it is
+    /// still the row's
     private static func same(_ first: CGRect, _ second: CGRect) -> Bool {
-        abs(first.minX - second.minX) < 0.5 && abs(first.minY - second.minY) < 0.5
-            && abs(first.maxX - second.maxX) < 0.5 && abs(first.maxY - second.maxY) < 0.5
+        let near = { (a: CGFloat, b: CGFloat) in abs(a - b) < 0.1 }
+        return near(first.minX, second.minX) && near(first.minY, second.minY) && near(first.maxX, second.maxX)
+            && near(first.maxY, second.maxY)
     }
 }

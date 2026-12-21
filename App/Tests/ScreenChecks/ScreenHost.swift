@@ -21,12 +21,12 @@ enum ScreenHost {
     /// assistive app or XCUITest reading it, SwiftUI makes no accessibility elements at all (run 50810445383 read none).
     /// As AccessibilitySnapshot turns it on for its tests. The unit tests run in the app's process, so it is on only
     /// while a screen is checked, then as it was (`_AXSAutomationEnabled`) for every other test
-    private static let automation: (get: @convention(c) () -> Int32, set: @convention(c) (Int32) -> Void)? = {
+    private static let automation: (get: @convention(c) () -> UInt8, set: @convention(c) (Int32) -> Void)? = {
         guard let library = dlopen("/usr/lib/libAccessibility.dylib", RTLD_NOW),
             let get = dlsym(library, "_AXSAutomationEnabled"), let set = dlsym(library, "_AXSSetAutomationEnabled")
         else { return nil }
         return (
-            unsafeBitCast(get, to: (@convention(c) () -> Int32).self),
+            unsafeBitCast(get, to: (@convention(c) () -> UInt8).self),
             unsafeBitCast(set, to: (@convention(c) (Int32) -> Void).self)
         )
     }()
@@ -37,7 +37,8 @@ enum ScreenHost {
         [ScreenAudit.Element], CGRect
     ) {
         let automation = try #require(Self.automation, "accessibility automation could not be turned on")
-        let before = automation.get()
+        // A Boolean, one byte
+        let before: Int32 = automation.get() == 0 ? 0 : 1
         automation.set(1)
         defer { automation.set(before) }
         let scene = try #require(
