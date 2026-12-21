@@ -41,7 +41,6 @@ struct LogList: View {
                                 log.size.formatted(.byteCount(style: .file)))
                         )
                         .font(.caption)
-                        .foregroundStyle(.secondary)
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .accessibilityElement(children: .combine)
@@ -63,7 +62,8 @@ struct LogList: View {
             // As the app's other headings: a header's grey falls short of the contrast the accessibility audit asks
             Text(.logsTitle).sectionHeading()
         } footer: {
-            Text(.logsFooter)
+            // In the primary colour, as the trigger's footer: a footer's grey falls short of the contrast the audit asks
+            Text(.logsFooter).foregroundStyle(Color.primary)
         }
         .onAppear { logs = LogFiles.list(folder) }
         .quickLookPreview($previewed)

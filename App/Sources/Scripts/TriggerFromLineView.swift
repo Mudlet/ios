@@ -63,11 +63,12 @@ struct TriggerFromLineView: View {
             Section {
                 Toggle(isOn: $draft.wholeLine) {
                     Text(.lineTriggerWhole)
-                    Text(.lineTriggerWholeHint)
+                    // In the primary colour: the secondary one a switch's second line takes falls short of the contrast
+                    Text(.lineTriggerWholeHint).foregroundStyle(.primary)
                 }
                 Toggle(isOn: $draft.wideCaptures) {
                     Text(.lineTriggerWide)
-                    Text(.lineTriggerWideHint)
+                    Text(.lineTriggerWideHint).foregroundStyle(.primary)
                 }
             }
             if draft.usable {
