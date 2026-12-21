@@ -195,6 +195,10 @@ public final class FakeEngine: IEngine {
             return
         }
         sentHidden.append(line)
+        if login == .playing, let answer = game.hiddenAnswer {
+            play(answer)
+            return
+        }
         hidden = false
         frontend?.hiddenInput(false)
         if login == .password {
