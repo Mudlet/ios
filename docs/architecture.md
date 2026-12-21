@@ -1221,10 +1221,9 @@ its `IFrontend`, and keeps the passwords the engine does not (`PasswordStore`, i
   against the fake game (`FakeGameServer`), which `App/Scripts/ci-test.sh` starts beside the simulator, and sees its
   coloured banner; it fails where no `MUDLET_FAKE_GAME_PORT` names the fake game's port.
 - The app imports `MudletEngine`, so it and its unit tests build with C++ interoperability (`SWIFT_OBJC_INTEROP_MODE:
-  objcxx`), and its simulator build leaves out arm64, as the app's CI runs on Intel (CLAUDE.md, "Traps")
-  (`EXCLUDED_ARCHS[sdk=iphonesimulator*]`, which reaches the app's targets but not the Swift packages': `xcodebuild` for
-  a generic simulator is given `ARCHS=x86_64 ONLY_ACTIVE_ARCH=NO` too, as CI does). `MudletEngineCore.xcframework` is
-  not in git: `scripts/fetch-engine.sh` unpacks CI's into `Engine/Swift`, only an engine of this checkout's bridge, and
+  objcxx`); its simulator build links the engine's universal simulator slice, arm64 and x86_64, and the app's CI, on
+  Apple silicon, builds arm64 alone (CLAUDE.md, "Traps"). `MudletEngineCore.xcframework` is not in git:
+  `scripts/fetch-engine.sh` unpacks CI's into `Engine/Swift`, only an engine of this checkout's bridge, and
   its `MudletEngineInfo.plist` into `Engine/Info` ("The bridge"), removing an older engine's where the artifact has
   none; its header says which run it takes, and its exit codes. `app.yml`'s `when` job runs it with `--check` first: a
   push with no engine of its bridge skips the tests while an Engine run of `main` of that bridge is under way, and fails

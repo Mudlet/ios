@@ -23,9 +23,6 @@ settings:
     LOCALIZATION_PREFERS_STRING_CATALOGS: YES
     STRING_CATALOG_GENERATE_SYMBOLS: YES
     SWIFT_EMIT_LOC_STRINGS: YES
-    # The engine's simulator libraries are x86_64 alone, as Qt for iOS 6.12.0's are: an arm64 simulator link finds
-    # none of them, so on Apple silicon the simulator runs the app under Rosetta
-    "EXCLUDED_ARCHS[sdk=iphonesimulator*]": arm64
 targets:
   Mudlet:
     type: application
