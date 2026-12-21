@@ -322,6 +322,30 @@ struct AppEngineTests {
         #expect(engine.shown?.window == nil)
     }
 
+    // A profile's first load takes seconds (Mudlet's default packages), over a minute on CI's simulator, and the app
+    // goes on meanwhile: the connect returns at once, the game listed as starting, and is shown once loaded
+    @Test func aConnectDoesNotWaitForTheGamesLoad() async throws {
+        let (engine, control) = try makeEngineAndControl()
+        try engine.save(Profile(name: "Fake", host: "fake.example"), password: nil)
+        control.loadTime = .seconds(2)
+        let window = UUID()
+        let took = try ContinuousClock().measure { try engine.connect("Fake", from: window) }
+        #expect(took < .seconds(1), "the connect waited for the load")
+        #expect(engine.shown == nil)
+        let starting = try #require(engine.openGames.game("Fake"))
+        #expect(starting.state == .starting)
+        #expect(engine.connectionState(of: starting) == .connecting(target: nil))
+        #expect(!engine.setFront("Fake"), "its screen would wait for the load")
+        let deadline = ContinuousClock.now + .seconds(10)
+        while engine.shown == nil, ContinuousClock.now < deadline {
+            try await Task.sleep(for: .milliseconds(50))
+        }
+        #expect(engine.shown?.name == "Fake")
+        #expect(engine.shown?.window == window)
+        #expect(engine.openGames.game("Fake")?.state == .loaded)
+        #expect(control.front == "Fake")
+    }
+
     // A connect the engine refuses leaves nothing to show: the profile opened later, not by it, is shown in no window
     @Test func aRefusedConnectShowsNothingOnceTheProfileOpensAnotherWay() throws {
         let control = FakeEngineControl(host: nil, profiles: [Profile(name: "Fake", host: "fake.example")])
