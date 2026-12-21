@@ -516,14 +516,17 @@ private struct PackagesTitle: ViewModifier {
             .toolbar {
                 ToolbarItem(placement: .principal) {
                     Group {
+                        // Each at a smaller size that fits whole before one shrunk to fit: the audit takes text drawn
+                        // shrunk in the bar for cut, as a long language's "Packages" was
                         if verticalSizeClass == .compact {
-                            Text(.packagesTitle(game))
-                                .font(.headline)
-                                .accessibilityAddTraits(.isHeader)
+                            ViewThatFits(in: .horizontal) {
+                                Text(.packagesTitle(game)).font(.headline)
+                                Text(.packagesTitle(game)).font(.footnote.weight(.semibold))
+                                Text(.packagesTitle(game)).font(.footnote.weight(.semibold)).minimumScaleFactor(0.5)
+                            }
+                            .accessibilityAddTraits(.isHeader)
                         } else {
                             VStack(spacing: 0) {
-                                // A smaller size that fits whole before one shrunk to fit: the audit takes text drawn
-                                // shrunk in the bar for cut, as a long language's "Packages" was
                                 ViewThatFits(in: .horizontal) {
                                     Text(.packagesBarTitle).font(.headline)
                                     Text(.packagesBarTitle).font(.footnote.weight(.semibold))
