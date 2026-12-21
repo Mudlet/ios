@@ -38,6 +38,8 @@ struct ConsoleView: View {
     // batch of lines laid out before the scroll to them as a scroll back
     @State private var following = true
     @State private var playerScrolling = false
+    @State private var probe = FollowProbe()
+    @State private var probeEnd: TextEnd?
     @State private var pinchFrom: Int?
     @State private var consoleSize = CGSize.zero
     @State private var scroll = ScrollPosition()
@@ -122,9 +124,14 @@ struct ConsoleView: View {
             // With the text's height and the view's end, so each change that leaves a followed view short of the end,
             // a scroll that landed short among them, scrolls it again
             .onScrollGeometryChange(for: TextEnd.self) {
-                TextEnd(
+                let end = TextEnd(
                     atBottom: Self.atBottom($0), height: $0.contentSize.height, shownTo: $0.visibleRect.maxY.rounded())
+                probe.note("seen \(end.atBottom) h=\(Int(end.height)) to=\(Int(end.shownTo))")
+                return end
             } action: { _, end in
+                probe.note(
+                    "told \(end.atBottom) h=\(Int(end.height)) to=\(Int(end.shownTo)) f=\(following) p=\(playerScrolling)")
+                if FollowProbe.variant == 1 { probeEnd = end }
                 // A drag from the bottom is still within its slack at first: the player's scroll decides once it ends
                 guard !playerScrolling else { return }
                 if end.atBottom {
@@ -134,7 +141,28 @@ struct ConsoleView: View {
                     scrollToNewest(proxy)
                 }
             }
+            .task(id: FollowProbe.variant == 1 ? ProbeStep(lines: game.linesAdded, end: probeEnd) : nil) {
+                guard FollowProbe.variant == 1 else { return }
+                for _ in 0..<10 {
+                    guard (try? await Task.sleep(for: .milliseconds(50))) != nil, following, !playerScrolling else {
+                        return
+                    }
+                    probe.note("retry")
+                    scrollToNewest(proxy)
+                    if probeEnd?.atBottom == true { return }
+                }
+            }
+            .overlay(alignment: .topLeading) {
+                TimelineView(.periodic(from: .now, by: 1)) { _ in
+                    Text(verbatim: probe.text)
+                        .font(.system(size: 1))
+                        .opacity(0.01)
+                        .accessibilityIdentifier("consoleTrace")
+                }
+                .allowsHitTesting(false)
+            }
             .onScrollPhaseChange { old, new, context in
+                probe.note("phase \(old)->\(new)")
                 // A touch's, VoiceOver's or a keyboard's scroll, which animate, as the app's own scrolls do not
                 let moving: [ScrollPhase] = [.interacting, .decelerating, .animating]
                 if moving.contains(new) && !moving.contains(old) {
@@ -369,10 +397,32 @@ struct ConsoleView: View {
     }
 
     private func scrollToNewest(_ proxy: ScrollViewProxy) {
+        probe.note("scroll")
+        if FollowProbe.variant == 2 {
+            scroll.scrollTo(edge: .bottom)
+            return
+        }
         if let last = game.tailLine?.id ?? game.lines.last?.id {
             proxy.scrollTo(last, anchor: .bottom)
         }
     }
+}
+
+/// PROBE, never merged
+@MainActor
+private final class FollowProbe {
+    static let variant = UserDefaults.standard.integer(forKey: "followVariant")
+    private var lines: [String] = []
+    private let start = Date.now
+    var text: String { lines.suffix(80).joined(separator: " | ") }
+    func note(_ line: String) {
+        lines.append("\(Int(Date.now.timeIntervalSince(start) * 1000)) \(line)")
+    }
+}
+
+private struct ProbeStep: Equatable {
+    let lines: Int
+    let end: TextEnd?
 }
 
 /// Whether a console's view shows its text's end, how tall its text is and how far down it shows

@@ -259,6 +259,38 @@ final class GameUITests: UITestCase {
         }
     }
 
+    // PROBE, never merged
+    @MainActor
+    private func probeFollow(_ variant: Int) {
+        var short = 0
+        for turn in 1...8 {
+            let app = openGame(["-followVariant", "\(variant)"])
+            send(app, "Ann")
+            send(app, "secret")
+            let console = app.scrollViews.containing(.staticText, identifier: "consoleLine").firstMatch
+            for command in ["burst", "burst", "newchar"] {
+                send(app, command)
+                sleep(4)
+                let newest = app.staticTexts.matching(identifier: "consoleLine").allElementsBoundByIndex.last
+                let label = newest?.label ?? "none"
+                let good =
+                    (label.hasPrefix("HP") || label.hasPrefix("Please choose"))
+                    && newest.map { console.frame.contains($0.frame) } == true
+                if !good { short += 1 }
+                print("PROBE v\(variant) turn \(turn) \(command) good=\(good) last=\(label.prefix(40)) \(newest?.frame ?? .null)")
+                print("PROBETRACE v\(variant) turn \(turn) \(command) \(app.staticTexts["consoleTrace"].label)")
+                if !good { screenshot(app, named: "short-v\(variant)-\(turn)-\(command)") }
+            }
+            app.terminate()
+        }
+        print("PROBE v\(variant) short \(short) of 24")
+        XCTAssertEqual(short, 0)
+    }
+
+    @MainActor func testFollowProbe0() { probeFollow(0) }
+    @MainActor func testFollowProbe1() { probeFollow(1) }
+    @MainActor func testFollowProbe2() { probeFollow(2) }
+
     @MainActor
     func testSendsWithTheKeyboardUpKeepTheNewestLineInView() throws {
         let app = openGame()
