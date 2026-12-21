@@ -36,6 +36,13 @@ public protocol IEngineControl: AnyObject {
     /// Starts that profile. With alongside, beside those open, leaving it as it is if already open; without, first
     /// closing and saving the others. The passwords are for this run only.
     func openProfile(_ name: String, passwords: ProfilePasswords, connect: Bool, alongside: Bool) throws(EngineRefusal)
+    /// As openProfile, without waiting for the engine's load of the profile, which runs in the open: a first load
+    /// installs Mudlet's default packages, seconds on a fast device. `answered` is given the engine's refusal, or nil,
+    /// once the open is over, after the open's `IEngineHost.profileOpened`. Throws only a refusal known at once; the
+    /// engine's come to `answered`, as does the one for an engine stopped before it answered.
+    func openProfile(
+        _ name: String, passwords: ProfilePasswords, connect: Bool, alongside: Bool,
+        answered: @escaping @MainActor (EngineRefusal?) -> Void) throws(EngineRefusal)
     /// Saves and closes that open profile
     func closeProfile(_ name: String) throws(EngineRefusal)
     /// What takes a profile's requests while no profile is open: a connect or Lua there may open one

@@ -171,8 +171,15 @@ thread.
 `Engine/Swift` is the Swift package over it: `LiveEngineControl` is MudletCore's `IEngineControl`, and the
 `LiveEngine` it hands `IEngineHost.profileOpened` is its `IEngine`.
 
-- **Calls** wait on the main actor for the engine's thread, as each of the protocol's calls returns what it did. One the
-  engine takes long over, as a profile's first load, stalls the app for that long.
+- **Calls** wait on the main actor for the engine's thread, as each of the protocol's calls returns what it did, and
+  stall the app for as long as the engine takes, or is busy with another. So a connect opens its profile with
+  `openProfile(answered:)` (the bridge's `openProfileLater`), which waits for nothing: the engine loads a profile
+  within its open, and a first load installs Mudlet's default packages, seconds on a fast device and over a minute on
+  CI's simulator. `AppEngine` shows the game as connecting meanwhile, and its screen once the `openAnswered` event
+  says the load is over, reading the profile list only then: the game's screen and the list both call the engine,
+  which would wait for the load. `setFront` waits for nothing either, as it answers nothing. The engine's thread is
+  still busy with the load, so any other call meanwhile waits for it, or for the load's next turn of Qt's event loop:
+  the list and the switcher show and scroll, but another game's screen, a close or an Open offline waits.
 - **Events** are copied into Swift values on the engine's thread (`BridgedEvent`), then queued to the main actor, which
   makes the `IEngineHost` and `IFrontend` calls, so they keep the engine's order. The engine's thread does not wait for
   them.

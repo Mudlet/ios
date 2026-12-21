@@ -167,6 +167,15 @@ struct RootView: View {
         // moves the front for another reason
         let closed = closingShown.flatMap { engine.openGames.game($0) == nil ? $0 : nil }
         closingShown = nil
+        // A game opening moves the front to it, but one a connect loads is shown once loaded (`AppEngine.shown`): its
+        // screen would wait for the load. The list meanwhile, in place of the game shown that closed
+        if let next, engine.awaitsLoad(next) {
+            if closed != nil || front.map({ engine.game($0) == nil }) == true {
+                front = nil
+                compactColumn = .sidebar
+            }
+            return
+        }
         if let next {
             // The game shown next after a close of the one shown is a switch, as on Android, where the screen stays
             bringIn(next, switching: closed != nil && closed != next)

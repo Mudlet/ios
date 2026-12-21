@@ -1047,6 +1047,15 @@ public:
         mSink(mContext, &event);
     }
 
+    // Not IEngineHost's: the answer to openProfileLater()
+    void openAnswered(int64_t id, const QString& refusal)
+    {
+        Event event = profileEvent(Event::Kind::openAnswered, {});
+        event.number = id;
+        event.text = utf8(refusal);
+        mSink(mContext, &event);
+    }
+
     void engineStatus(const QString& key, const QString& value) override
     {
         Event event = profileEvent(Event::Kind::engineStatus, {});
@@ -1337,6 +1346,17 @@ std::string openProfile(Engine* engine, const std::string& name, const std::stri
     return utf8(refusal);
 }
 
+void openProfileLater(Engine* engine, int64_t id, const std::string& name, const std::string& gamePassword,
+                      const std::string& proxyPassword, bool connect, bool alongside)
+{
+    // Posted, so it runs before the quit a stop posts after it, while the engine is still there
+    engine->qt->post([engine, id, name = qt(name), passwords = ProfilePasswords{qt(gamePassword), qt(proxyPassword)},
+                      connect, alongside] {
+        const QString refusal = engine->running->engine->openProfile(name, passwords, connect, alongside);
+        engine->running->host->openAnswered(id, refusal);
+    });
+}
+
 std::string closeProfile(Engine* engine, const std::string& name)
 {
     QString refusal = askingCancelRefusal;
@@ -1357,8 +1377,9 @@ bool restorePending(Engine* engine)
 
 void setFront(Engine* engine, const std::string& name)
 {
-    call(engine, [&] {
-        engine->running->engine->setFront(qt(name));
+    // Not waited for, as it answers nothing: the app brings a game forward while another loads (openProfileLater)
+    engine->qt->post([engine, name = qt(name)] {
+        engine->running->engine->setFront(name);
     });
 }
 

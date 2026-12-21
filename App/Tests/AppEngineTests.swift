@@ -322,13 +322,186 @@ struct AppEngineTests {
         #expect(engine.shown?.window == nil)
     }
 
-    // A connect the engine refuses leaves nothing to show: the profile opened later, not by it, is shown in no window
+    // A profile's first load takes seconds (Mudlet's default packages), over a minute on CI's simulator, and the app
+    // goes on meanwhile: the connect returns at once, the game listed as starting, and is shown once loaded
+    @Test func aConnectDoesNotWaitForTheGamesLoad() async throws {
+        let (engine, control) = try makeEngineAndControl()
+        try engine.save(Profile(name: "Fake", host: "fake.example"), password: nil)
+        control.loadTime = .seconds(2)
+        let window = UUID()
+        let took = try ContinuousClock().measure { try engine.connect("Fake", from: window) }
+        #expect(took < .seconds(1), "the connect waited for the load")
+        #expect(engine.shown == nil)
+        let starting = try #require(engine.openGames.game("Fake"))
+        #expect(starting.state == .starting)
+        #expect(engine.connectionState(of: starting) == .connecting(target: nil))
+        #expect(!engine.setFront("Fake"), "its screen would wait for the load")
+        let deadline = ContinuousClock.now + .seconds(10)
+        while engine.shown == nil, ContinuousClock.now < deadline {
+            try await Task.sleep(for: .milliseconds(50))
+        }
+        #expect(engine.shown?.name == "Fake")
+        #expect(engine.shown?.window == window)
+        #expect(engine.openGames.game("Fake")?.state == .loaded)
+        #expect(control.front == "Fake")
+    }
+
+    // The app goes on during a load, so the player may turn to another game: the load ending takes it nothing over
+    @Test func aGameThePlayerTurnsToDuringAnothersLoadKeepsTheScreen() async throws {
+        let (engine, control) = try makeEngineAndControl()
+        for name in ["Loading", "Other", "Front"] {
+            try engine.save(Profile(name: name, host: "fake.example"), password: nil)
+        }
+        try engine.connect("Other")
+        try engine.connect("Front")
+        control.loadTime = .milliseconds(500)
+        try engine.connect("Loading")
+        #expect(engine.openGames.front == "Front", "the front's screen is still the one shown")
+        #expect(control.front == "Front", "the engine's open made the loading game its front")
+        #expect(engine.setFront("Other"))
+        try await Task.sleep(for: .seconds(2))
+        #expect(engine.openGames.game("Loading")?.state == .loaded)
+        #expect(engine.shown?.name == "Front")
+        #expect(engine.openGames.front == "Other")
+        #expect(control.front == "Other")
+        // Nor once the player opened another offline
+        try engine.save(Profile(name: "Offline", host: "fake.example"), password: nil)
+        try engine.save(Profile(name: "Later", host: "fake.example"), password: nil)
+        try engine.connect("Later")
+        try engine.openOffline("Offline")
+        try await Task.sleep(for: .seconds(2))
+        #expect(engine.openGames.game("Later")?.state == .loaded)
+        #expect(engine.openGames.front == "Offline")
+    }
+
+    // A connect's game whose start fails closes before it is shown: the engine's word for it is said in the window
+    // that asked, as the game's screen would have shown it
+    @Test func aConnectWhoseStartFailsSaysWhy() throws {
+        let (engine, control) = try makeEngineAndControl()
+        try engine.save(Profile(name: "Fake", host: "fake.example"), password: nil)
+        control.loadTime = .seconds(5)
+        let window = UUID()
+        try engine.connect("Fake", from: window)
+        control.failStart("Fake", error: "the profile could not be read")
+        #expect(engine.lateRefusal?.text == "start failed (1): the profile could not be read")
+        #expect(engine.lateRefusal?.window == window)
+        #expect(!engine.awaitsLoad("Fake"))
+        #expect(engine.shown == nil)
+    }
+
+    // Neither a connect the engine refuses nor a turn to a game no longer open is a choice of a game: one loading is
+    // still shown once loaded
+    @Test func aLoadingGameIsShownAfterChoicesThatCameToNothing() async throws {
+        let (engine, control) = try makeEngineAndControl()
+        for name in ["Loading", "Refused"] {
+            try engine.save(Profile(name: name, host: "fake.example"), password: nil)
+        }
+        control.loadTime = .milliseconds(500)
+        try engine.connect("Loading")
+        control.openRefusal = EngineRefusal("refused")
+        try engine.connect("Refused")
+        control.openRefusal = nil
+        #expect(engine.lateRefusal?.text == "refused")
+        #expect(!engine.setFront("Gone"))
+        try await Task.sleep(for: .seconds(2))
+        #expect(engine.shown?.name == "Loading")
+    }
+
+    // The player's last choice is shown: a loading game chosen again after another is shown once loaded
+    @Test func aLoadingGameChosenAgainIsShownOnceLoaded() async throws {
+        let (engine, control) = try makeEngineAndControl()
+        for name in ["Loading", "Front"] {
+            try engine.save(Profile(name: name, host: "fake.example"), password: nil)
+        }
+        try engine.connect("Front")
+        control.loadTime = .milliseconds(500)
+        try engine.connect("Loading")
+        #expect(engine.setFront("Front"))
+        #expect(!engine.setFront("Loading"))
+        try await Task.sleep(for: .seconds(2))
+        #expect(engine.shown?.name == "Loading")
+        #expect(engine.openGames.front == "Loading")
+    }
+
+    // The engine answers the open of a profile whose load waits for another's before that load: it is shown once
+    // loaded, not on the answer
+    @Test func aGameWhoseLoadWaitsForAnothersIsShownOnceLoaded() async throws {
+        let (engine, control) = try makeEngineAndControl()
+        try engine.save(Profile(name: "Fake", host: "fake.example"), password: nil)
+        control.loadTime = .milliseconds(500)
+        control.answersBeforeLoad = true
+        try engine.connect("Fake")
+        #expect(engine.shown == nil)
+        #expect(engine.awaitsLoad("Fake"))
+        try await Task.sleep(for: .seconds(2))
+        #expect(engine.shown?.name == "Fake")
+        #expect(!engine.awaitsLoad("Fake"))
+    }
+
+    // Two loads at once: the last asked for is shown, the other waits in the list, loaded: the engine loads one at a
+    // time, and the first's screen would wait for the second's load
+    @Test func ofTwoGamesLoadingAtOnceTheLastAskedForIsShown() async throws {
+        let (engine, control) = try makeEngineAndControl()
+        for name in ["First", "Second"] {
+            try engine.save(Profile(name: name, host: "fake.example"), password: nil)
+        }
+        control.loadTime = .milliseconds(300)
+        try engine.connect("First")
+        try await Task.sleep(for: .milliseconds(100))
+        try engine.connect("Second")
+        try await Task.sleep(for: .seconds(1))
+        #expect(engine.shown?.name == "Second")
+        #expect(engine.openGames.front == "Second")
+        #expect(control.front == "Second")
+        #expect(engine.openGames.game("First")?.state == .loaded)
+        #expect(!engine.awaitsLoad("First"))
+    }
+
+    // A game closed during its load and connected again waits for its second load: the first's answer is not its
+    @Test func aGameConnectedAgainAfterACloseDuringItsLoadWaitsForItsOwn() async throws {
+        let (engine, control) = try makeEngineAndControl()
+        try engine.save(Profile(name: "Fake", host: "fake.example"), password: nil)
+        control.loadTime = .milliseconds(300)
+        try engine.connect("Fake")
+        try engine.close("Fake")
+        control.loadTime = .seconds(2)
+        try engine.connect("Fake")
+        try await Task.sleep(for: .milliseconds(800))
+        #expect(engine.shown == nil, "shown on the first load's answer")
+        #expect(engine.awaitsLoad("Fake"))
+        try await Task.sleep(for: .seconds(2))
+        #expect(engine.shown?.name == "Fake")
+    }
+
+    // A game a connect loads is shown once loaded wherever it was last asked for: a second connect, or a link's, takes
+    // the screen for its window then, and Open offline waits for the load as well, as its screen would
+    @Test func aGameAskedForAgainDuringItsLoadIsShownOnceLoaded() async throws {
+        let (engine, control) = try makeEngineAndControl()
+        try engine.save(Profile(name: "Fake", host: "fake.example"), password: nil)
+        control.loadTime = .milliseconds(500)
+        try engine.connect("Fake", from: UUID())
+        let later = UUID()
+        try engine.connect("Fake", from: later)
+        #expect(try engine.openOffline("Fake") == nil)
+        #expect(engine.shown == nil)
+        #expect(control.open.count == 1)
+        try await Task.sleep(for: .seconds(2))
+        #expect(engine.shown?.name == "Fake")
+        #expect(engine.shown?.window == later)
+        #expect(try engine.openOffline("Fake") != nil)
+    }
+
+    // A connect the engine refuses leaves nothing to show: the profile opened later, not by it, is shown in no window.
+    // The refusal is said in the window that asked, as the engine gives it after the connect returns
     @Test func aRefusedConnectShowsNothingOnceTheProfileOpensAnotherWay() throws {
         let control = FakeEngineControl(host: nil, profiles: [Profile(name: "Fake", host: "fake.example")])
         let engine = makeEngine(control)
         let window = UUID()
         control.openRefusal = EngineRefusal("refused")
-        #expect(throws: EngineRefusal("refused")) { try engine.connect("Fake", from: window) }
+        #expect(try engine.connect("Fake", from: window) == nil)
+        #expect(engine.lateRefusal?.text == "refused")
+        #expect(engine.lateRefusal?.window == window)
+        #expect(!engine.awaitsLoad("Fake"))
         control.openRefusal = nil
 
         try control.openProfile("Fake", passwords: ProfilePasswords(), connect: false, alongside: true)
