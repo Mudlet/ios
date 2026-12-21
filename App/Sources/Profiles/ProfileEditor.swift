@@ -355,6 +355,8 @@ struct ProfileEditor: View {
                     TextField(text: $proxyForm.user) { Text(.editorProxyUser) }
                         .textInputAutocapitalization(.never)
                         .autocorrectionDisabled()
+                        // The proxy password's own, or AutoFill would put its login in the game's character
+                        .textContentType(.username)
                 } label: {
                     Text(.editorProxyUser)
                 }
@@ -363,7 +365,10 @@ struct ProfileEditor: View {
             }
             // Kept by the app and given as the game opens, so it can be set while the game is closed
             LabeledContent {
+                // Told it is one the player has, as the game's is: iOS takes a second password field of no type for a
+                // new account's, and puts its offer of a strong password over the keyboard as either is typed in
                 SecureField(text: $proxyPassword) { Text(.editorProxyPassword) }
+                    .textContentType(.password)
             } label: {
                 Text(.editorProxyPassword)
             }
