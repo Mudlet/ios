@@ -198,12 +198,13 @@ class UITestCase: XCTestCase {
     /// "Variables" in 50692948349, then "Error Console", "Workbench", "Script editor design" and "Keys" in 50723751516,
     /// 50728773713 and 50732350331, a different one as rows were rebuilt and "Keys" again with its row's code
     /// unchanged, and once these were waived, "Experimental" and the double-length "Variables Variables" in
-    /// 50749902211; each crop showed the text whole on one line. Making the rows one element each, a bare label or no
-    /// accessibility value changed only which row it named. Only these texts: at the largest size, where a row's text
-    /// can be cut, they are audited in full
+    /// 50749902211, and the double-length "Error Console Error Console" in 50757414099; each crop showed the text
+    /// whole on one line. Making the rows one element each, a bare label or no accessibility value changed only which
+    /// row it named. Only these texts, each seen whole: at the largest size, where a row's text can be cut, they are
+    /// audited in full
     static let misreadRowTexts: Set<String> = [
         "Keys", "Variables", "Error Console", "Workbench", "Script editor design", "Experimental",
-        "Variables Variables",
+        "Variables Variables", "Error Console Error Console",
     ]
 
     /// Attaches the crop of an element whose finding is waived, which a person checks it by, and waives it
