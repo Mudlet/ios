@@ -14,9 +14,13 @@ final class MapUITests: UITestCase {
         XCTAssertTrue(notice.waitForExistence(timeout: 5))
         XCTAssertTrue(corner.waitForNonExistence(timeout: 5))
         screenshot(app, named: "map-corner-hidden")
-        try audit(app)
         app.buttons["Undo"].tap()
         XCTAssertTrue(corner.waitForExistence(timeout: 5), "Undo shows the map in the corner again")
         XCTAssertFalse(notice.exists)
+        // Last, on a notice of its own: it goes by itself after 10 s, and the audit takes longer
+        controls.tap()
+        app.buttons["Hide the small map"].tap()
+        XCTAssertTrue(notice.waitForExistence(timeout: 5))
+        try audit(app)
     }
 }
