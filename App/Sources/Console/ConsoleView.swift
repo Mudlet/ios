@@ -38,7 +38,6 @@ struct ConsoleView: View {
     // batch of lines laid out before the scroll to them as a scroll back
     @State private var following = true
     @State private var playerScrolling = false
-    @State private var scrollPhase = ScrollPhase.idle
     @State private var pinchFrom: Int?
     @State private var consoleSize = CGSize.zero
     @State private var scroll = ScrollPosition()
@@ -126,10 +125,8 @@ struct ConsoleView: View {
                 TextEnd(
                     atBottom: Self.atBottom($0), height: $0.contentSize.height, shownTo: $0.visibleRect.maxY.rounded())
             } action: { _, end in
-                // A drag from the bottom is still within its slack at first: the player's scroll decides once it ends.
-                // Nor while the view moves at all: a drag's first steps can come before its phase does, and a scroll to
-                // the newest then would take the drag back
-                guard !playerScrolling, scrollPhase == .idle else { return }
+                // A drag from the bottom is still within its slack at first: the player's scroll decides once it ends
+                guard !playerScrolling else { return }
                 if end.atBottom {
                     following = true
                 } else if following {
@@ -138,7 +135,6 @@ struct ConsoleView: View {
                 }
             }
             .onScrollPhaseChange { old, new, context in
-                scrollPhase = new
                 // A touch's, VoiceOver's or a keyboard's scroll, which animate, as the app's own scrolls do not
                 let moving: [ScrollPhase] = [.interacting, .decelerating, .animating]
                 if moving.contains(new) && !moving.contains(old) {
