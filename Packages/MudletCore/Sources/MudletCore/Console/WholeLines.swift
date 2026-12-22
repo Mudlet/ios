@@ -2,8 +2,8 @@
 /// laid out only as they come into view. A lazy stack guesses the height of the lines it has not laid out, and a
 /// scroll to a guessed end stops short of the newest line or past it, in empty space.
 ///
-/// While the player is scrolled back the same lines stay whole, as the text being read would move if they changed, and
-/// the lines that come are not: the console is not scrolled to them.
+/// While the player is scrolled back the same lines stay whole, so that none being read has its view made again, and the
+/// lines that come are not: the console is not scrolled to them.
 public struct WholeLines {
     /// How many lines come before the oldest whole ones are let go: laying one out the other way makes its view again,
     /// so they go a few at a time
