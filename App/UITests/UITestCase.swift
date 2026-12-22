@@ -160,11 +160,14 @@ class UITestCase: XCTestCase {
         func partlyScrolledOut(_ element: XCUIElement) -> Bool {
             lists.contains { $0.intersects(element.frame) && !$0.contains(element.frame) }
         }
-        let cells = listRowsTextClipped ? app.cells.allElementsBoundByIndex.map(\.frame) : []
         let misread = atTheLargest ? Self.misreadRowTextsAtTheLargest : Self.misreadRowTexts
+        // The rows as they are by then: the audit draws the text larger and back, after which a list may lie elsewhere,
+        // as One page did in run 51171958583, 44 points up
         func wholeInACell(_ element: XCUIElement) -> Bool {
-            element.elementType == .staticText && misread.contains(element.label)
-                && app.frame.contains(element.frame) && cells.contains { $0.contains(element.frame) }
+            guard element.elementType == .staticText, misread.contains(element.label) else { return false }
+            let frame = element.frame
+            return app.frame.contains(frame)
+                && app.cells.allElementsBoundByIndex.contains { $0.exists && $0.frame.contains(frame) }
         }
         let barButtons = listRowsTextClipped ? app.navigationBars.buttons.allElementsBoundByIndex.map(\.frame) : []
         func wholeInABar(_ element: XCUIElement) -> Bool {
