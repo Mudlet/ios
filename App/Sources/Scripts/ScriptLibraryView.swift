@@ -116,7 +116,8 @@ struct ScriptLibraryView: View {
 
     @ViewBuilder private var top: some View {
         if searched {
-            let open: ((ScriptItemKey) -> Void)? = design == .onePage ? { showOnPage($0) } : nil
+            let open: ((ScriptItemKey, Bool) -> Void)? =
+                design == .onePage ? { showOnPage($0, unfoldsFolder: $1) } : nil
             ScriptSearchResults(library: library, query: query, options: $options, open: open)
         } else {
             switch design {
@@ -167,11 +168,11 @@ struct ScriptLibraryView: View {
     }
 
     // As what the search found does
-    private func showOnPage(_ key: ScriptItemKey) {
+    private func showOnPage(_ key: ScriptItemKey, unfoldsFolder: Bool) {
         query = ""
         // Else the field keeps the keyboard over the item, as no page opens over the search
         searchShown = false
-        onePage.show(key, in: library)
+        onePage.show(key, in: library, unfoldsFolder: unfoldsFolder)
     }
 
     private var kinds: some View {
@@ -638,8 +639,8 @@ struct ScriptSearchResults: View {
     let library: ScriptLibrary
     let query: String
     @Binding var options: ScriptSearchOptions
-    /// What a tap on a result does in place of opening its page
-    var open: ((ScriptItemKey) -> Void)?
+    /// What a tap on a result does in place of opening its page: whether the text is in more of it than its name
+    var open: ((ScriptItemKey, Bool) -> Void)?
 
     var body: some View {
         let results = searchScripts(query, lists: library.lists, options: options, found: library.found)
@@ -657,7 +658,7 @@ struct ScriptSearchResults: View {
                     let key = ScriptItemKey(result.kind, result.item.id)
                     if let open {
                         Button {
-                            open(key)
+                            open(key, !result.places.isEmpty)
                         } label: {
                             row(result)
                         }
