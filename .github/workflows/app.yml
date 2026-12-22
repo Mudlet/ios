@@ -22,6 +22,7 @@ on:
       - Engine/tests/fake_telnet.py
       - scripts/start-fake-game.sh
       - scripts/fetch-engine.sh
+      - scripts/gh-api.sh
       # What Packages/MudletRtc's library is built by, beside its own scripts
       - scripts/ios-platform.sh
       - .github/actions/**
@@ -40,6 +41,7 @@ on:
       - Engine/tests/fake_telnet.py
       - scripts/start-fake-game.sh
       - scripts/fetch-engine.sh
+      - scripts/gh-api.sh
       # What Packages/MudletRtc's library is built by, beside its own scripts
       - scripts/ios-platform.sh
       - .github/actions/**
@@ -193,6 +195,9 @@ jobs:
           REF_NAME: ${{ github.ref_name }}
           HEAD_REF: ${{ github.head_ref }}
         run: |
+          # A copy, as engine() checks out commits that may lack it
+          cp scripts/gh-api.sh "$RUNNER_TEMP/"
+          github() { "$RUNNER_TEMP/gh-api.sh" "$@"; }
           # Whether the push of a commit skipped its tests. Called as an if's condition, where errexit is off: each
           # failure exits on its own, or a failed call would read as no skip, and the tests would never run. The test
           # job is marked skipped only some time after "when" ends, and an Engine run that ends just after the push's
@@ -201,12 +206,12 @@ jobs:
           # test job reads yet. A "when" yet to start is no skip: it will find this Engine run ended
           skipped() {
             local runs run verdict tries
-            runs=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/app.yml/runs?head_sha=$1&event=push" \
+            runs=$(github "repos/$GITHUB_REPOSITORY/actions/workflows/app.yml/runs?head_sha=$1&event=push" \
               --jq '.workflow_runs[].id') || exit 1
             for run in $runs; do
               tries=0
               while :; do
-                verdict=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$run/jobs?filter=latest" --jq '
+                verdict=$(github "repos/$GITHUB_REPOSITORY/actions/runs/$run/jobs?filter=latest" --jq '
                   .jobs | map({key: .name, value: .}) | from_entries
                   | if .test.conclusion == "skipped" then "skipped"
                     elif .when.status == "in_progress" then "deciding"
@@ -241,7 +246,7 @@ jobs:
           # not a fork's pull request from a branch it named main. Called as skipped()
           coming() {
             local shas sha differs
-            shas=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/engine.yml/runs?branch=main&per_page=100" \
+            shas=$(github "repos/$GITHUB_REPOSITORY/actions/workflows/engine.yml/runs?branch=main&per_page=100" \
               --jq '.workflow_runs[] | select(.status != "completed" and .event != "pull_request"
                 and .head_repository.full_name == env.GITHUB_REPOSITORY) | .head_sha') || exit 1
             for sha in $shas; do
@@ -259,7 +264,7 @@ jobs:
           # "failure" for a conclusion, as one whose tests failed. Called as skipped()
           ui_tested() {
             local runs run sha differs ran
-            runs=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/app.yml/runs?branch=main&status=completed&per_page=100" \
+            runs=$(github "repos/$GITHUB_REPOSITORY/actions/workflows/app.yml/runs?branch=main&status=completed&per_page=100" \
               --jq '.workflow_runs[] | select((.event == "schedule" or .event == "workflow_dispatch")
                 and .head_repository.full_name == env.GITHUB_REPOSITORY) | "\(.id) \(.head_sha)"') || exit 1
             while read -r run sha; do
@@ -267,12 +272,12 @@ jobs:
               differs=0
               # What a push must change to run this workflow ("on" above), less what no UI test shows
               git diff --quiet "$sha" "$1" -- App Packages Engine/Swift Engine/bridge Engine/tests/fake_telnet.py \
-                scripts/start-fake-game.sh scripts/fetch-engine.sh scripts/ios-platform.sh docs/release-notes.md \
-                project.yml .github/actions \
+                scripts/start-fake-game.sh scripts/fetch-engine.sh scripts/gh-api.sh scripts/ios-platform.sh \
+                docs/release-notes.md project.yml .github/actions \
                 .github/workflows/app.yml || differs=$?
               [ "$differs" -le 1 ] || exit 1
               [ "$differs" = 0 ] || continue
-              ran=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$run/jobs?filter=latest&per_page=100" --jq '
+              ran=$(github "repos/$GITHUB_REPOSITORY/actions/runs/$run/jobs?filter=latest&per_page=100" --jq '
                 .jobs | map(select(.name == "ui-summary"))[0]
                 | if any(.steps[]?; .name == "Summary" and .conclusion == "success") | not then "incomplete"
                   elif .conclusion == "success" then "passed" else "failed" end') || exit 1
@@ -407,7 +412,7 @@ jobs:
           sudo xcode-select -s "$XCODE"
           xcodebuild -version
           echo "build=$(xcodebuild -version | awk '/Build version/ {print $3}')" >> "$GITHUB_OUTPUT"
-          curl -fsSL -o "$RUNNER_TEMP/xcodegen.zip" \
+          curl -fsSL --retry 5 --retry-all-errors --connect-timeout 30 -o "$RUNNER_TEMP/xcodegen.zip" \
             "https://github.com/yonaskolb/XcodeGen/releases/download/$XCODEGEN_VERSION/xcodegen.zip"
           echo "$XCODEGEN_SHA256  $RUNNER_TEMP/xcodegen.zip" | shasum -a 256 -c -
           unzip -q "$RUNNER_TEMP/xcodegen.zip" -d "$RUNNER_TEMP"
@@ -510,7 +515,7 @@ jobs:
         run: |
           sudo xcode-select -s "$XCODE"
           xcodebuild -version
-          curl -fsSL -o "$RUNNER_TEMP/xcodegen.zip" \
+          curl -fsSL --retry 5 --retry-all-errors --connect-timeout 30 -o "$RUNNER_TEMP/xcodegen.zip" \
             "https://github.com/yonaskolb/XcodeGen/releases/download/$XCODEGEN_VERSION/xcodegen.zip"
           echo "$XCODEGEN_SHA256  $RUNNER_TEMP/xcodegen.zip" | shasum -a 256 -c -
           unzip -q "$RUNNER_TEMP/xcodegen.zip" -d "$RUNNER_TEMP"
@@ -574,7 +579,7 @@ jobs:
         run: |
           sudo xcode-select -s "$XCODE"
           xcodebuild -version
-          curl -fsSL -o "$RUNNER_TEMP/xcodegen.zip" \
+          curl -fsSL --retry 5 --retry-all-errors --connect-timeout 30 -o "$RUNNER_TEMP/xcodegen.zip" \
             "https://github.com/yonaskolb/XcodeGen/releases/download/$XCODEGEN_VERSION/xcodegen.zip"
           echo "$XCODEGEN_SHA256  $RUNNER_TEMP/xcodegen.zip" | shasum -a 256 -c -
           unzip -q "$RUNNER_TEMP/xcodegen.zip" -d "$RUNNER_TEMP"
@@ -724,7 +729,7 @@ jobs:
         run: |
           sudo xcode-select -s "$XCODE"
           xcodebuild -version
-          curl -fsSL -o "$RUNNER_TEMP/xcodegen.zip" \
+          curl -fsSL --retry 5 --retry-all-errors --connect-timeout 30 -o "$RUNNER_TEMP/xcodegen.zip" \
             "https://github.com/yonaskolb/XcodeGen/releases/download/$XCODEGEN_VERSION/xcodegen.zip"
           echo "$XCODEGEN_SHA256  $RUNNER_TEMP/xcodegen.zip" | shasum -a 256 -c -
           unzip -q "$RUNNER_TEMP/xcodegen.zip" -d "$RUNNER_TEMP"

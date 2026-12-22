@@ -14,12 +14,13 @@ import tempfile
 import unittest
 import zipfile
 
-SCRIPT = os.path.join(os.path.dirname(os.path.abspath(__file__)), os.pardir, "fetch-engine.sh")
+SCRIPTS = os.path.join(os.path.dirname(os.path.abspath(__file__)), os.pardir)
 REPO_ID = 1
 FFMPEG = ["libavcodec", "libavformat", "libavutil", "libswresample", "libswscale"]
 
 # Answers `gh api [--paginate] <url> [--jq <filter>]` from $GH_FIXTURES/<the url's path>.json, or .zip, filtered by jq;
-# a missing fixture fails as gh does, with the code $GH_FAILURE gives
+# a missing fixture fails as gh does, with the code $GH_FAILURE gives. While <the path>.failures has lines, a call takes
+# the first and fails with it as its error, after writing part of an answer, as gh does when a later page fails
 FAKE_GH = r'''#!/usr/bin/env python3
 import os, subprocess, sys
 args = sys.argv[1:]
@@ -38,6 +39,15 @@ while rest:
     else:
         url = arg
 path = os.path.join(os.environ["GH_FIXTURES"], url.split("?")[0].replace("/", "_"))
+if os.path.exists(path + ".failures"):
+    with open(path + ".failures") as f:
+        failures = f.read().splitlines()
+    if failures:
+        with open(path + ".failures", "w") as f:
+            f.write("".join(line + "\n" for line in failures[1:]))
+        print("part of an answer")
+        sys.stderr.write(failures[0] + "\n")
+        sys.exit(int(os.environ.get("GH_FAILURE", "1")))
 if os.path.exists(path + ".zip"):
     with open(path + ".zip", "rb") as f:
         sys.stdout.buffer.write(f.read())
@@ -68,11 +78,14 @@ class FetchEngine(unittest.TestCase):
         self.fixtures = os.path.join(root, "fixtures")
         self.bin = os.path.join(root, "bin")
         self.log = os.path.join(root, "gh.log")
+        self.pauses = os.path.join(root, "pauses")
         os.makedirs(self.fixtures)
         os.makedirs(os.path.join(self.repo, "scripts"))
-        shutil.copy(SCRIPT, os.path.join(self.repo, "scripts", "fetch-engine.sh"))
+        for script in ("fetch-engine.sh", "gh-api.sh"):
+            shutil.copy(os.path.join(SCRIPTS, script), os.path.join(self.repo, "scripts", script))
         write(os.path.join(self.bin, "gh"), FAKE_GH)
         os.chmod(os.path.join(self.bin, "gh"), 0o755)
+        self.fake("sleep", f'echo "$1" >> "{self.pauses}"\n')
         self.dest = os.path.join(self.repo, "Engine", "Swift")
         self.package(["MudletEngineCore"] + FFMPEG)
         self.git("init", "-q")
@@ -285,6 +298,61 @@ class FetchEngine(unittest.TestCase):
         os.remove(os.path.join(self.fixtures, "repos_Mudlet_ios_actions_runs_1_jobs.json"))
         result = self.fetch(env={"GH_FAILURE": "3"})
         self.assertEqual(result.returncode, 1, result.stderr)
+
+    def failing(self, url, *errors):
+        """gh's next calls of url fail, one with each error"""
+        write(os.path.join(self.fixtures, url.replace("/", "_") + ".failures"), "".join(f"{e}\n" for e in errors))
+
+    def paused(self):
+        """The seconds the script waited, each pause"""
+        if not os.path.exists(self.pauses):
+            return []
+        with open(self.pauses) as f:
+            return [int(line) for line in f]
+
+    def calls(self, url):
+        with open(self.log) as f:
+            return sum(url in line.replace("?", " ").split() for line in f)
+
+    def test_a_call_github_fails_for_a_moment_is_tried_again(self):
+        self.run_at(1, self.new, "2026-01-01T00:00:00Z")
+        runs = "repos/Mudlet/ios/actions"
+        unavailable = "gh: No server is currently available to service your request. (HTTP 503)"
+        self.failing(f"{runs}/artifacts", unavailable, "gh: HTTP 502")
+        self.failing(f"{runs}/runs/1", 'Get "https://api.github.com/": dial tcp: lookup api.github.com: i/o timeout')
+        self.failing(f"{runs}/runs/1/jobs", "error connecting to api.github.com")
+        self.failing(f"{runs}/artifacts/10/zip", "unexpected EOF")
+        result = self.fetch()
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(self.plist(), "10")
+        self.assertEqual(self.paused(), [4, 8, 4, 4, 4])
+        self.assertIn(unavailable, result.stderr)
+
+    def test_a_call_github_keeps_failing_is_exit_1_after_a_minute_of_growing_pauses(self):
+        self.run_at(1, self.new, "2026-01-01T00:00:00Z")
+        self.failing("repos/Mudlet/ios/actions/runs/1", *["gh: HTTP 503"] * 9)
+        result = self.fetch()
+        self.assertEqual(result.returncode, 1, result.stderr)
+        self.assertEqual(self.paused(), [4, 8, 16, 32])
+        self.assertEqual(self.calls("repos/Mudlet/ios/actions/runs/1"), 5)
+        self.assertTrue(result.stderr.endswith(
+            "gh: HTTP 503\ngh api repos/Mudlet/ios/actions/runs/1 failed\n"), result.stderr)
+
+    def test_what_another_try_would_not_mend_fails_at_once(self):
+        self.run_at(1, self.new, "2026-01-01T00:00:00Z")
+        url = "repos/Mudlet/ios/actions/runs/1"
+        for error, code in (("gh: Not Found (HTTP 404)", "1"),
+                            ("gh: Resource not accessible by integration (HTTP 403)", "1"),
+                            ("gh: HTTP 401", "1"),
+                            ("To get started with GitHub CLI, please run:  gh auth login", "4")):
+            with self.subTest(error):
+                self.failing(url, error)
+                before = self.calls(url) if os.path.exists(self.log) else 0
+                result = self.fetch(env={"GH_FAILURE": code})
+                self.assertEqual(result.returncode, 1, result.stderr)
+                self.assertIn(error, result.stderr)
+                self.assertEqual(self.calls(url) - before, 1)
+                self.assertEqual(self.paused(), [])
 
     def test_an_artifact_unzip_cannot_unpack_is_exit_1_whatever_its_own_code(self):
         self.run_at(1, self.new, "2026-01-01T00:00:00Z")
