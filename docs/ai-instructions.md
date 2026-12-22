@@ -12,7 +12,7 @@ not.
 ## Commands
 
 From the repository's top; `CONTRIBUTING.md` says what to install first. CI runs each: the app's in
-`.github/workflows/app.yml`, MudletCore's in `.github/workflows/core.yml`.
+`.github/workflows/app.yml`, MudletCore's in `.github/workflows/core.yml`, MudletRtc's in `.github/workflows/rtc.yml`.
 
 - `cd Packages/MudletCore && swift build --jobs 2 --build-tests && swift test --skip-build`: builds and tests
   MudletCore on Linux or macOS. Needs Swift 6.0 or later (on Linux, a toolchain from swift.org), and github.com the
@@ -23,6 +23,11 @@ From the repository's top; `CONTRIBUTING.md` says what to install first. CI runs
   -jobs 2`: the same tests on the iOS Simulator, as they ship, against the fake game the first starts on the Mac (the
   Simulator cannot start it; `kill $(cat /tmp/fake-game.log.pid)` ends it). Needs Xcode on macOS; CI runs it in
   `app.yml`'s test job, on the iPhone the app's tests use, so one macOS runner serves both.
+- `Packages/MudletRtc/Scripts/build.sh`, then `cd Packages/MudletRtc && swift build --jobs 2 --build-tests && swift
+  test --skip-build`: builds libdatachannel, and builds and tests MudletRtc on Linux, which needs cmake, ninja and
+  OpenSSL 3's headers (`libssl-dev`). On a Mac the script builds it for iOS, and the tests run with `xcodebuild test
+  -scheme MudletRtc -destination 'id=<an iPhone simulator's UDID>' -jobs 2`. CI runs both, and
+  `Packages/MudletRtc/Scripts/check-fake-pc.sh`, in `.github/workflows/rtc.yml`.
 - `python3 scripts/check-fake-game.py`: that `Engine/tests/fake_telnet.py` is Android's at the commit `docs/parity.md`
   pins, fetched from raw.githubusercontent.com; CI runs it first in `core.yml`'s Linux job.
 - Engine scripts' lint, on Linux or a Mac (`pip install shellcheck-py pyflakes`):

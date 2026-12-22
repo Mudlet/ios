@@ -1631,7 +1631,8 @@ Being built (#309), and not in the app yet: this device as the screen of a Mudle
 which keeps the game, the triggers and the scripts, over a WebRTC data channel. Android's
 [`docs/protocol.md`](https://github.com/Mudlet/android/blob/dcd207f87060c256818c240bae356ee03427bfcb/docs/protocol.md), "Playing through Mudlet on a PC",
 is the format both ends speak (Mudlet/android#367, followed at dcd207f; desktop's end is Mudlet/Mudlet#13425, at
-24d3bbb; neither is merged). `Packages/MudletCore/Sources/MudletCore/Remote` has all of it but the network and the screen:
+24d3bbb; neither is merged). `Packages/MudletCore/Sources/MudletCore/Remote` has all of it but the network, which is
+`Packages/MudletRtc`'s, and the screen:
 
 - `RemotePairing` reads the pairing link desktop's "Play from your phone" makes, and refuses one with any part that
   cannot be used, or an introducing server not reached over TLS (but for one on this device, as in the tests). It
@@ -1658,6 +1659,23 @@ is the format both ends speak (Mudlet/android#367, followed at dcd207f; desktop'
   player does goes: only then has the PC said which game is in front there and whether it hides input. What no
   frontend's call says, such as that a command went nowhere, comes as its `Notice`; at `newRun`, the screen is to begin
   its `ConnectionWatch` again. The screen asks `isCaughtUp` before it reads lines out as news or takes a line as sent.
+
+`Packages/MudletRtc` is the network, over libdatachannel's C interface (`CDataChannel`). The app does not link it yet:
+
+- `RtcPeer` is one connection with its data channel, a `RemoteChannel`. libdatachannel calls back on threads of its own,
+  naming a connection by a number it never uses again, so a call about one already closed finds nothing. Closing is
+  handed to another thread, as it waits for the callback under way.
+- `IntroducedWayIn` is the `RemoteWayIn` that Android and desktop speak: this device's offer with its proof goes to the
+  PC, and the PC's answer comes back, through a `RemoteIntroducer`. It takes an answer only with the paired
+  certificate's fingerprint, and libdatachannel then holds the encryption to that certificate. The app has no
+  `RemoteIntroducer`: the Mudlet project runs no introducing server, and how the two find each other is undecided.
+- `Scripts/build.sh` builds libdatachannel 0.25.0 and OpenSSL for iOS from pinned sources, without media or WebSockets;
+  on Linux, for the tests, with WebSockets and against the system's OpenSSL. It is OpenSSL as over Mbed TLS that libdatachannel takes a client that shows no certificate; the script's comment says where.
+  OpenSSL's DTLS is encryption of the app's own, where it has had only the system's: the reason `project.yml` gives for
+  `ITSAppUsesNonExemptEncryption` ends once the app links it.
+- The tests connect it to `LoopbackPC`, a PC's end in the same process, on Linux and on an iPhone, and on Linux to
+  Android's fake PC, `Native/FakeRemotePc.cpp`, with an introducing server in it. That file is Android's unchanged, which
+  `Scripts/check-fake-pc.sh` checks at the commit it names, which moves with this section's: change it there first.
 
 ## A script's requests
 
