@@ -7,6 +7,9 @@ struct ScriptItemView: View {
     let library: ScriptLibrary
     let key: ScriptItemKey
     @Binding var path: [ScriptRoute]
+    /// Whether it is the Recipes design's: an overview, each part of the item changed on a page of its own. A folder's
+    /// is the current design's all the same, as its parts are no recipe's
+    var recipes = false
     @State private var askDiscard = false
     @State private var moving = false
     @Environment(\.dismiss) private var dismiss
@@ -106,14 +109,39 @@ struct ScriptItemView: View {
             if let error = library.saved[key]?.error, !error.isEmpty {
                 Section { ScriptItemNotice(error: error) }
             }
-            ScriptNameField(name: binding.name)
-            ScriptKindFields(item: binding, siblings: library.lists[key.kind] ?? [])
-            if !item.isPackageFolder {
-                LuaField(code: binding.script, problem: library.luaProblem(key))
+            if recipes && !item.folder {
+                if let problem = library.luaProblem(key) {
+                    Section {
+                        ScriptItemNotice(problem: problem) { path.append(.recipe(key, .then, line: $0)) }
+                    }
+                }
+                RecipeOverview(library: library, item: item)
+            } else {
+                ScriptNameField(name: binding.name)
+                ScriptKindFields(item: binding, siblings: library.lists[key.kind] ?? [])
+                if !item.isPackageFolder {
+                    LuaField(code: binding.script, problem: library.luaProblem(key))
+                }
             }
         }
     }
 
+}
+
+/// An item's switch, on the pages of the designs that have it there
+struct ScriptItemSwitch: View {
+    let library: ScriptLibrary
+    let item: ScriptItem
+
+    var body: some View {
+        // The list's, which follows a switch at once, as the item's own changes only once it is opened again
+        let enabled = library.lists[item.kind]?.first { $0.id == item.id }?.enabled ?? item.enabled
+        Toggle(isOn: Binding(get: { enabled }, set: { library.enable(item.key, $0) })) {
+            Text(.workbenchOn)
+            // Color.primary: in a switch's second line, .primary is grey and fails the audit's contrast
+            Text(.workbenchOnHint).foregroundStyle(Color.primary)
+        }
+    }
 }
 
 extension ScriptItem {

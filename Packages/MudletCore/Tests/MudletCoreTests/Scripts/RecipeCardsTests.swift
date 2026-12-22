@@ -73,4 +73,33 @@ import Testing
         let releaseOnly = ScriptItemDetails.Button(commandUp: "stand", pushDown: true)
         #expect(RecipeCard.then(item(.button(releaseOnly))) == [.sendUp("stand")])
     }
+
+    @Test func theOverviewShowsTheFirstLinesOfTheLuaAndCountsTheRest() {
+        #expect(RecipeCard.code(item(.alias(.init()), script: " \n")).lines.isEmpty)
+        let four = RecipeCard.code(item(.alias(.init()), script: "\na\n\nb\r\nc\n"))
+        #expect(four.lines == ["a", "", "b", "c"])
+        #expect(four.more == 0)
+        let six = RecipeCard.code(item(.alias(.init()), script: "a\nb\nc\nd\ne\nf"))
+        #expect(six.lines == ["a", "b", "c", "d"])
+        #expect(six.more == 2)
+    }
+
+    @Test func aTriggersOverviewNamesTheOptionsThatAreOn() {
+        #expect(RecipeCard.options(trigger(["a"])).isEmpty)
+        #expect(RecipeCard.options(trigger(["a", "b"])) == [.matchAny])
+        var all = ScriptItemDetails.Trigger(
+            patterns: [.init("a", .substring), .init("b", .substring)], lineDelta: 0, matchAll: true, filter: true)
+        all.highlight = true
+        all.sound = true
+        #expect(
+            RecipeCard.options(item(.trigger(all)))
+                == [.matchAll, .everyOccurrence, .onlyPassMatches, .highlight, .sound])
+        #expect(RecipeCard.options(item(.alias(.init()))).isEmpty)
+    }
+
+    @Test func aNewItemIsLedThroughItsPartsInOrder() {
+        #expect(RecipePart.when.next == .then)
+        #expect(RecipePart.then.next == .more)
+        #expect(RecipePart.more.next == nil)
+    }
 }

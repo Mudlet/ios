@@ -226,6 +226,8 @@ struct ScreenChecksTests {
             ("mapFile", "Rooms", nil),
             ("scripts", "Scripts", nil), ("scriptsWorkbench", "Combat", nil), ("scriptsWorkbenchItem", "Lua", nil),
             ("scriptsOnePage", "Triggers", nil), ("scriptsOnePageItem", "You hit", nil),
+            ("scriptsRecipes", "Triggers", nil), ("scriptsRecipesItem", "When", nil),
+            ("scriptsRecipesThen", "Part 2 of 3", nil),
             ("variables", "Variables", nil), ("errorConsole", "Error Console", nil),
             ("triggerFromLine", "Make a Trigger", nil),
             ("packages", "Delete old profiles", "Packages"), ("packagesExplore", "Enable accessibility", "Packages"),

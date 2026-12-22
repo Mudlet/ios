@@ -200,7 +200,7 @@ extension Setting: ChoiceSetting where Value: SettingChoice {
 
 extension ChoiceSetting {
     /// The raw values of the options a player is offered, in their order.
-    public var choiceValues: [String] { Choice.offered.map(\.rawValue) }
+    public var choiceValues: [String] { Choice.allCases.map(\.rawValue) }
 }
 
 /// Every row of the settings screen, in the order its pages show them, as Android's `settingsCatalogue`. A game page's

@@ -189,13 +189,7 @@ struct WorkbenchItemView: View {
     @ViewBuilder
     private func settings(_ item: ScriptItem, _ binding: Binding<ScriptItem>) -> some View {
         Section {
-            // The list's, which follows a switch at once, as the item's own changes only once it is opened again
-            let enabled = library.lists[key.kind]?.first { $0.id == key.id }?.enabled ?? item.enabled
-            Toggle(isOn: Binding(get: { enabled }, set: { library.enable(key, $0) })) {
-                Text(.workbenchOn)
-                // Color.primary: in a switch's second line, .primary is grey and fails the audit's contrast
-                Text(.workbenchOnHint).foregroundStyle(Color.primary)
-            }
+            ScriptItemSwitch(library: library, item: item)
         }
         ScriptNameField(name: binding.name)
         ScriptKindFields(item: binding, siblings: library.lists[key.kind] ?? [])
