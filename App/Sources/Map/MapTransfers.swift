@@ -94,7 +94,7 @@ struct MapTransfers: View {
         download.label.isEmpty ? Text(.mapDownloadRunning(download.host)) : Text(verbatim: download.label)
     }
 
-    private static func label(_ job: MapFileRun.Job, progress: MapFile?) -> Text {
+    static func label(_ job: MapFileRun.Job, progress: MapFile?) -> Text {
         if let label = progress?.label, !label.isEmpty { return Text(verbatim: label) }
         let resource: LocalizedStringResource = job == .load ? .mapFileLoading : .mapFileSaving
         return Text(resource)
@@ -163,7 +163,7 @@ struct MapTransferAnnouncements: ViewModifier {
 }
 
 /// What runs, with its progress, which VoiceOver reads under its own name, and Cancel where it can be stopped
-private struct MapProgressBar: View {
+struct MapProgressBar: View {
     let label: Text
     let progress: Text
     let fraction: Double?

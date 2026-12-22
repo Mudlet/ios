@@ -262,6 +262,9 @@ final class AppEngine: IEngineHost {
         return game(open.name)?.connectionState ?? ConnectionState(openGame: open)
     }
 
+    /// The map file the engine loads or saves, of any game, as it does nothing else meanwhile
+    var mapFile: MapFileRun? { games.first { $0.mapModel.files.engineBusy }?.mapModel.files }
+
     /// The open games a switch by a swipe or a key goes past (`GameSides.around`): those a connect still loads, whose
     /// screen would wait for the load
     var loadingGames: Set<String> {

@@ -59,7 +59,12 @@ struct MapScreen: View {
         .onChange(of: model.frame?.viewOnly) { _, viewOnly in
             if viewOnly != false { model.rooms.pickExitRoom(nil) }
         }
-        .modifier(MapTransferAnnouncements(model: model))
+        .background {
+            // Once for the profile's two maps, which share its files
+            if transfers {
+                Color.clear.accessibilityHidden(true).modifier(MapTransferAnnouncements(model: model))
+            }
+        }
     }
 }
 

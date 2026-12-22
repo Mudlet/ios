@@ -236,8 +236,10 @@ thread.
   `IFrontend.mapFile` frames that tell how it goes. `cancelMapFile()` marks the file to stop from any thread, and the
   engine's thread reads the mark between the steps of a load or save (`cancelAsked`), as Mudlet serves nothing else on
   that thread meanwhile. So does a `stop()`. Any other call would wait until the file is done, and hold the main
-  thread and Cancel with it, so the map makes none while `MapFileRun.engineBusy`, and asks for a size that changed
-  once it is over (`AppMapModel`). A command the player sends meanwhile waits, as during a profile's load.
+  thread and Cancel with it. So the app shows the file's progress over everything meanwhile, as desktop's dialog does
+  (`mapFileCover`), the maps ask nothing (`MapFileRun.engineBusy`), and `LiveEngineControl.putOff` keeps the sizes the
+  app tells by itself, of the main window and the maps, until the file is done. What is left waits: going to the
+  background, which saves the profiles.
 - **C++ interoperability** is on for `MudletEngine`, and so must be for what imports it: Swift records in a module the
   C++ modules it was built with, though `MudletEngine` imports them `internal`. In Xcode that is the target's "C++ and
   Objective-C Interoperability" set to C++ (`SWIFT_OBJC_INTEROP_MODE = objcxx`).
@@ -850,8 +852,8 @@ copy draws once more after a change at which one missed what another found.
   the engine next says anything (`asked`), so a second tap sends nothing, and its refusal shows as the map's others
   do. A map file loads or saves on the engine's thread while the app goes on: its progress moves the bar, Cancel
   (`cancelMapFile`) stops a JSON map at its next step, and the engine's answer ends it, after the end `mapFile` told.
-  Meanwhile (`engineBusy`) neither of the profile's maps asks the engine anything, as the call would wait: a tap does
-  nothing, and a size that changed is asked for once the file is done. Each profile stages its files in a folder of its
+  Meanwhile (`engineBusy`) a card with the same progress and Cancel holds the whole app (`mapFileCover`), as the engine
+  answers nothing else, and neither of the profile's maps asks it anything. Each profile stages its files in a folder of its
   own under the caches' `map-files`, so one's save empties none of another's. A picked file is staged in off the main
   thread (`MapFileRun.stage`) and deleted once loaded; a saved map waits in the caches (`saved`) until the player
   chooses where it goes, and is deleted if they choose nowhere or it cannot go there.

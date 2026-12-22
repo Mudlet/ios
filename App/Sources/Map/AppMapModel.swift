@@ -62,8 +62,6 @@ final class AppMapModel {
     private(set) var walks = 0
 
     @ObservationIgnored private var asked: (size: Size, scale: Double)?
-    /// The size asked while the engine had a map file, asked again once it is done with it
-    @ObservationIgnored private var putOff: (size: CGSize, scale: CGFloat)?
     @ObservationIgnored private var decoded = 0
     @ObservationIgnored private var latest: MapFrame?
 
@@ -84,10 +82,10 @@ final class AppMapModel {
         filesFolder = MapFileStaging.folder(caches: URL.cachesDirectory).appending(
             path: "_" + name, directoryHint: .isDirectory)
         self.files.whenIdle.append { [weak self] in
-            guard let self, let putOff else { return }
-            self.putOff = nil
-            ask(size: putOff.size, scale: putOff.scale)
+            // The end of a drag the file began in, which would leave the map drawn as far out of place
+            self?.flushMoves()
         }
+        rooms.held = { [files = self.files] in files.engineBusy }
     }
 
     /// A frame from IFrontend.appMap, or IFrontend.map for the mapper window. Shown once decoded, with its view, so the
@@ -126,11 +124,6 @@ final class AppMapModel {
     /// changes. The app's map is drawn at that size, none stopping it; the mapper window's at its own (windowSize), as
     /// sharp as it is shown there, with its rooms laid out in points, as the app's map's are.
     func ask(size: CGSize, scale: CGFloat) {
-        // The bar that shows a map file's progress can itself change the size
-        if files.engineBusy {
-            putOff = (size, scale)
-            return
-        }
         let wanted: Size
         let within = min(max(Double(scale), 1), EngineLimits.maxAppMapScale)
         if target == .mapper {
@@ -167,8 +160,8 @@ final class AppMapModel {
     /// Runs a request of the map, keeping why the engine refused it to show. False when refused. One that repeats, as a
     /// drag's moves and the size as the view's changes do, leaves the refusal shown when it goes through having sent
     /// nothing, as a move held back to send with the next does, so it does not come and go as the moves do; a move
-    /// the engine took clears it. None is made while the engine loads or saves a map file: it would hold the main thread
-    /// until that is over, and Cancel with it.
+    /// the engine took clears it. None is made while the engine loads or saves a map file, which the app then
+    /// shows over everything (mapFileCover): it would hold the main thread until that is over, and Cancel with it.
     @discardableResult
     func run(repeating: Bool = false, _ request: () throws(EngineRefusal) -> Void) -> Bool {
         if files.engineBusy { return false }
