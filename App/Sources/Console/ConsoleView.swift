@@ -383,9 +383,12 @@ struct ConsoleView: View {
     }
 
     private func scrollToNewest(_ proxy: ScrollViewProxy) {
-        if let last = game.tailLine?.id ?? game.lines.last?.id {
-            proxy.scrollTo(last, anchor: .bottom)
-        }
+        guard let last = game.tailLine?.id ?? game.lines.last?.id else { return }
+        // In the update that opens the keyboard it would be animated with it: an animated scroll reads as the player's,
+        // which ends the following, and goes on to where the text ended as it began
+        var still = Transaction()
+        still.disablesAnimations = true
+        withTransaction(still) { proxy.scrollTo(last, anchor: .bottom) }
     }
 }
 
