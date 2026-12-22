@@ -229,7 +229,7 @@ struct InputLine: View {
             move(at.forward())
             return .handled
         }
-        .onKeyPress(keys: ["a", "c"], phases: .down) { press in linesKey(press) }
+        .onKeyPress(keys: ["a", "c"], phases: [.down, .repeat]) { press in linesKey(press) }
         .onKeyPress(.escape, phases: .down) { _ in escape() }
         // With nothing to complete, Tab moves the focus on, as Full Keyboard Access needs it to
         .onKeyPress(.tab, phases: [.down, .repeat]) { press in
@@ -355,7 +355,7 @@ struct InputLine: View {
             .focused($secretFocused)
             .submitLabel(.send)
             .onSubmit(submitHidden)
-            .onKeyPress(keys: ["a", "c"], phases: .down) { press in linesKey(press) }
+            .onKeyPress(keys: ["a", "c"], phases: [.down, .repeat]) { press in linesKey(press) }
             // Not as it repeats: held a moment too long, the one that empties the field would close it as well
             .onKeyPress(.escape, phases: .down) { _ in escape() }
             Button(action: onDismissHidden) {
@@ -383,7 +383,8 @@ struct InputLine: View {
     private func linesKey(_ press: KeyPress) -> KeyPress.Result {
         guard let act = press.key == "a" ? onSelectAllLines : onCopyConsole, Self.commandAlone(press.modifiers)
         else { return .ignored }
-        act()
+        // Once for a key held, whose repeats would otherwise be the field's
+        if press.phase == .down { act() }
         return .handled
     }
 

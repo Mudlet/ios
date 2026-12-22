@@ -24,6 +24,7 @@ struct SelectLinesSheet: View {
     /// The player has scrolled the list or selected in it, which keeps it where it is from then on
     @State private var placeKept = false
     @State private var listHeight: CGFloat = 0
+    @State private var cover = CoverProbe()
 
     var body: some View {
         let rows = shown
@@ -95,8 +96,14 @@ struct SelectLinesSheet: View {
             placeKept = true
             announce(.selectLinesCount(SelectedLines(shown, now).lines.count))
         }
-        .onChange(of: copyRequests) { copy() }
-        .onChange(of: selectAllRequests) { selection = picked.all ?? selection }
+        // Not under the share sheet or the alert, whose key it then is
+        .onChange(of: copyRequests) {
+            if !cover.covered { copy() }
+        }
+        .onChange(of: selectAllRequests) {
+            if !cover.covered { selection = picked.all ?? selection }
+        }
+        .coverProbe(cover)
         // Lines a script deleted or a clear took leave nothing to select, which ends it, as on Android
         .onChange(of: picked.lines.isEmpty) { _, empty in
             if empty { selection = nil }
