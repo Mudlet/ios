@@ -35,7 +35,7 @@ struct ProfileCopySection: View {
             Text(.profileCopyTitle)
                 .sectionHeading()
         } footer: {
-            open ? Text(.profileTransferWhileOpen) : Text(.profileCopyText)
+            Text(open ? LocalizedStringResource.profileTransferWhileOpen : .profileCopyText).sectionFooter()
         }
     }
 }

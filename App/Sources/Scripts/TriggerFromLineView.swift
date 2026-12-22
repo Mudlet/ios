@@ -56,9 +56,7 @@ struct TriggerFromLineView: View {
             } header: {
                 Text(.lineTriggerWords).sectionHeading()
             } footer: {
-                // In the primary colour: a footer's grey falls short of the contrast the accessibility audit asks. The
-                // colour, not the hierarchical .primary, which a footer resolves to its own grey
-                Text(.lineTriggerWordsFooter).foregroundStyle(Color.primary)
+                Text(.lineTriggerWordsFooter).sectionFooter()
             }
             Section {
                 Toggle(isOn: $draft.wholeLine) {
@@ -107,20 +105,8 @@ struct TriggerFromLineView: View {
             }
         }
         .task(id: draft) { matched = draft.matches(recent) }
-        .navigationTitle(Text(.lineTriggerTitle))
-        .navigationBarTitleDisplayMode(.inline)
+        .barTitle(Text(.lineTriggerTitle))
         .toolbar {
-            // Shrunk rather than cut where a long language's words leave it less room than Make's: the bar's
-            // own title cannot shrink. At most the size a bar's title grows to, which the bar's height holds
-            ToolbarItem(placement: .principal) {
-                Text(.lineTriggerTitle)
-                    .font(.headline)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.5)
-                    .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
-                    .accessibilityShowsLargeContentViewer()
-                    .accessibilityAddTraits(.isHeader)
-            }
             ToolbarItem(placement: .confirmationAction) {
                 Button {
                     making = true

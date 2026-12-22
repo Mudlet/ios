@@ -74,6 +74,7 @@ struct AppLanguageSheet: View {
                 } footer: {
                     // iOS lists the app's languages in Settings only once it has more than one
                     Text(languages.count > 1 ? LocalizedStringResource.appLanguageHowToChange : .appLanguageOnlyOne)
+                        .sectionFooter()
                 }
                 if languages.count > 1, let settings = URL(string: UIApplication.openSettingsURLString) {
                     Section {

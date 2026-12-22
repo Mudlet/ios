@@ -30,31 +30,66 @@ final class ProfileTransferUITests: UITestCase {
         element(app.buttons, "Edit").tap()
     }
 
+    // A test for each layout: the four in one take longer than the 15 minutes CI gives a test
     @MainActor
-    func testTheEditorsCopyAndExportAndTheCopySheetInEachLayout() throws {
-        for (suffix, arguments) in Self.variants {
-            let app = launch(arguments)
-            XCTAssertTrue(element(app.buttons, "Import a profile").waitForExistence(timeout: 10))
-            editNewGame(app)
+    func testTheEditorsCopyAndExportAndTheCopySheet() throws {
+        try checkTheEditorsCopyAndExport("", [])
+    }
 
-            let export = element(app.buttons, "Export to a file")
-            scrollTo(export, in: app)
-            XCTAssertTrue(export.isEnabled)
-            XCTAssertTrue(element(app.buttons, "Copy settings only").isEnabled)
-            screenshot(app, named: "profile-editor-transfer" + suffix)
-            try audit(app)
+    @MainActor
+    func testTheEditorsCopyAndExportAndTheCopySheetAtTheLargestTextSize() throws {
+        try checkTheEditorsCopyAndExport("-largest-text", Self.largestText)
+    }
 
-            element(app.buttons, "Copy").tap()
-            let copyName = app.textFields.firstMatch
-            XCTAssertTrue(copyName.waitForExistence(timeout: 10))
-            if suffix.isEmpty {
-                XCTAssertEqual(copyName.value as? String, "Test Game1")
-            }
-            screenshot(app, named: "profile-copy-name" + suffix)
-            try audit(app)
-            element(app.buttons, "Cancel").tap()
-            XCTAssertTrue(export.waitForExistence(timeout: 10))
-            app.terminate()
+    @MainActor
+    func testTheEditorsCopyAndExportAndTheCopySheetInDoubleLength() throws {
+        try checkTheEditorsCopyAndExport("-double-length", Self.doubleLength)
+    }
+
+    @MainActor
+    func testTheEditorsCopyAndExportAndTheCopySheetRightToLeft() throws {
+        try checkTheEditorsCopyAndExport("-right-to-left", Self.rightToLeft)
+    }
+
+    @MainActor
+    private func checkTheEditorsCopyAndExport(_ suffix: String, _ arguments: [String]) throws {
+        let app = launch(arguments)
+        XCTAssertTrue(element(app.buttons, "Import a profile").waitForExistence(timeout: 10))
+        editNewGame(app)
+
+        let settingsOnly = element(app.buttons, "Copy settings only")
+        scrollTo(settingsOnly, in: app)
+        XCTAssertTrue(settingsOnly.isEnabled)
+        let export = element(app.buttons, "Export to a file")
+        scrollTo(export, in: app)
+        XCTAssertTrue(export.isEnabled)
+        screenshot(app, named: "profile-editor-transfer" + suffix)
+        try audit(app)
+
+        // Not Copy settings only, which begins as it does
+        let copy = app.buttons.matching(NSPredicate(format: "label IN {'Copy', 'Copy Copy'}")).firstMatch
+        scrollEitherWay(to: copy, in: app)
+        copy.tap()
+        XCTAssertTrue(
+            app.navigationBars.matching(NSPredicate(format: "identifier IN {'Copy', 'Copy Copy'}")).firstMatch
+                .waitForExistence(timeout: 10))
+        let copyName = app.textFields.firstMatch
+        // Under what the sheet says, which fills the screen at the largest text size
+        scrollTo(copyName, in: app)
+        XCTAssertTrue(copyName.waitForExistence(timeout: 10))
+        if suffix.isEmpty {
+            XCTAssertEqual(copyName.value as? String, "Test Game1")
+        }
+        screenshot(app, named: "profile-copy-name" + suffix)
+        try audit(app)
+        element(app.buttons, "Cancel").tap()
+        scrollEitherWay(to: export, in: app)
+        XCTAssertTrue(export.waitForExistence(timeout: 10))
+        if suffix == "-largest-text" {
+            // What the audit cannot see of it (`leavesTheScreenAsItGrows`)
+            let delete = element(app.buttons, "Delete")
+            scrollTo(delete, in: app)
+            XCTAssertGreaterThan(delete.frame.height, 70, "52 points at the default size")
         }
     }
 
@@ -65,7 +100,7 @@ final class ProfileTransferUITests: UITestCase {
         let copy = element(app.buttons, "Copy")
         scrollTo(copy, in: app)
         copy.tap()
-        let sheet = app.navigationBars["Copy Test Game"]
+        let sheet = app.navigationBars["Copy"]
         XCTAssertTrue(sheet.waitForExistence(timeout: 10))
         // Escape is the sheet's Cancel, which leaves the editor under it
         app.pressKey(.escape)

@@ -35,7 +35,7 @@ struct SettingsRowView: View {
             } header: {
                 SettingsRowLabel(row: row)
             } footer: {
-                SettingsHint(row: row)
+                SettingsHint(row: row).sectionFooter()
             }
         case .typedNumber, .typedText:
             // These say under the field why what is typed is not taken
@@ -46,7 +46,7 @@ struct SettingsRowView: View {
             Section {
                 markedControl
             } footer: {
-                SettingsHint(row: row)
+                SettingsHint(row: row).sectionFooter()
             }
         }
     }

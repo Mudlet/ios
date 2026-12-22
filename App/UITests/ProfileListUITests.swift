@@ -86,15 +86,23 @@ final class ProfileListUITests: UITestCase {
         ] {
             let app = launch(arguments)
             let game = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Abandoned Realms'")).firstMatch
+            // Below the welcome at the largest text size
+            scrollTo(game, in: app)
             XCTAssertTrue(game.waitForExistence(timeout: 10))
-            game.swipeLeft()
+            // The row's actions are at its end, which right to left is its left
+            if name == "-right-to-left" { game.swipeRight() } else { game.swipeLeft() }
             app.buttons["Hide"].tap()
-            XCTAssertTrue(app.staticTexts["Abandoned Realms hidden"].waitForExistence(timeout: 5))
+            let hidden = app.staticTexts["Abandoned Realms hidden"]
+            XCTAssertTrue(hidden.waitForExistence(timeout: 5))
             screenshot(app, named: "profile-list-hidden-undo" + name)
-            try audit(app)
-            app.buttons["Undo"].tap()
-            XCTAssertTrue(game.waitForExistence(timeout: 5))
-            XCTAssertFalse(app.staticTexts["Abandoned Realms hidden"].exists)
+            let undo = app.buttons["Undo"]
+            // Its text and button, with its padding round them
+            try audit(app, under: hidden.frame.union(undo.frame).insetBy(dx: -16, dy: -12))
+            undo.tap()
+            XCTAssertTrue(hidden.waitForNonExistence(timeout: 5))
+            // Above, if anywhere: the audit draws the text at other sizes, which can leave the list further down
+            for _ in 0..<20 where app.uncovered(game) == nil { app.swipeDown(velocity: .slow) }
+            XCTAssertTrue(game.exists)
         }
     }
 
@@ -165,7 +173,8 @@ final class ProfileListUITests: UITestCase {
         XCTAssertTrue(app.staticTexts["Open games"].exists)
         XCTAssertTrue(open.isSelected)
         screenshot(app, named: "profile-list-open-games")
-        try audit(app)
+        // The game's address, which the audit takes for cut, shown whole: `misreadRowTexts`
+        try audit(app, waiving: true)
         open.tap()
         XCTAssertTrue(app.navigationBars["Abandoned Realms"].waitForExistence(timeout: 10))
 

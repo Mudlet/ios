@@ -135,71 +135,92 @@ final class ProfilesUITests: UITestCase {
 
     @MainActor
     func testAGameOpensOfflineAndItsProxyIsSetWhileItIsOpen() throws {
-        for (name, arguments) in [("", [String]()), ("-largest-text", Self.largestText)] {
-            let app = launch(arguments)
-            app.buttons["Add a game"].tap()
-            let gameName = app.textFields["Name"]
-            XCTAssertTrue(gameName.waitForExistence(timeout: 10))
-            gameName.tap()
-            gameName.typeText("Test Game")
-            app.textFields["Address"].tap()
-            app.textFields["Address"].typeText("fake.example")
-            app.buttons["Save"].tap()
+        try openOfflineAndSetTheProxy("", [])
+    }
 
-            let row = profileRow(app, "Test Game")
-            XCTAssertTrue(row.waitForExistence(timeout: 10))
-            row.swipeLeft()
-            app.buttons["Edit"].tap()
-            let whileOpen = app.staticTexts["A game's proxy can be set while the game is open."]
-            scrollTo(whileOpen, in: app)
-            XCTAssertTrue(whileOpen.waitForExistence(timeout: 10))
-            XCTAssertFalse(app.switches["Connect through a proxy"].exists)
-            XCTAssertTrue(app.secureTextFields["Proxy password"].exists)
-            let openOffline = app.buttons["Open offline"]
-            scrollTo(openOffline, in: app)
-            screenshot(app, named: "profile-editor-closed-game" + name)
+    @MainActor
+    func testAGameOpensOfflineAndItsProxyIsSetAtTheLargestTextSize() throws {
+        try openOfflineAndSetTheProxy("-largest-text", Self.largestText)
+    }
+
+    @MainActor
+    private func openOfflineAndSetTheProxy(_ name: String, _ arguments: [String]) throws {
+        let app = launch(arguments)
+        app.buttons["Add a game"].tap()
+        let gameName = app.textFields["Name"]
+        XCTAssertTrue(gameName.waitForExistence(timeout: 10))
+        gameName.tap()
+        gameName.typeText("Test Game")
+        app.textFields["Address"].tap()
+        app.textFields["Address"].typeText("fake.example")
+        app.buttons["Save"].tap()
+
+        let row = profileRow(app, "Test Game")
+        XCTAssertTrue(row.waitForExistence(timeout: 10))
+        scrollTo(row, in: app)
+        row.swipeLeft()
+        app.buttons["Edit"].tap()
+        let whileOpen = app.staticTexts["A game's proxy can be set while the game is open."]
+        scrollTo(whileOpen, in: app)
+        XCTAssertTrue(whileOpen.waitForExistence(timeout: 10))
+        XCTAssertFalse(app.switches["Connect through a proxy"].exists)
+        XCTAssertTrue(app.secureTextFields["Proxy password"].exists)
+        let openOffline = app.buttons["Open offline"]
+        scrollTo(openOffline, in: app)
+        screenshot(app, named: "profile-editor-closed-game" + name)
+        try audit(app)
+        scrollEitherWay(to: openOffline, in: app)
+        openOffline.tap()
+
+        XCTAssertTrue(app.navigationBars["Test Game"].waitForExistence(timeout: 10))
+        XCTAssertFalse(app.staticTexts["Welcome to Fake MUD!"].waitForExistence(timeout: 2))
+        app.navigationBars.buttons.element(boundBy: 0).tap()
+        XCTAssertTrue(row.waitForExistence(timeout: 10))
+        scrollTo(row, in: app)
+        row.swipeLeft()
+        app.buttons["Edit"].tap()
+        let use = app.switches["Connect through a proxy"]
+        scrollTo(use, in: app)
+        XCTAssertTrue(use.waitForExistence(timeout: 10))
+        // Since iOS 15 a Form's Toggle turns only by its switch, inside the element its label names
+        let knob = use.switches.firstMatch
+        (knob.exists ? knob : use).tap()
+        // Under the proxy's fields, and so below the screen's foot
+        let hostNeeded = app.staticTexts["Type the proxy's address to connect through it."]
+        scrollTo(hostNeeded, in: app)
+        XCTAssertTrue(hostNeeded.waitForExistence(timeout: 5))
+        XCTAssertFalse(app.buttons["Save"].isEnabled)
+        let host = app.textFields["Proxy address"]
+        scrollEitherWay(to: host, in: app)
+        host.tap()
+        host.typeText("proxy.example")
+        let port = app.textFields["Proxy port"]
+        scrollTo(port, in: app)
+        port.tap()
+        port.typeText("1080")
+        XCTAssertTrue(app.buttons["Save"].isEnabled)
+        // At the largest size XCTest's audit never ends while the number pad shows, the app idle (runs 50927054937 and
+        // 50936823989): it is audited opened again, below
+        if name.isEmpty {
+            screenshot(app, named: "profile-editor-proxy")
             try audit(app)
-            openOffline.tap()
+        }
+        app.buttons["Save"].tap()
 
-            XCTAssertTrue(app.navigationBars["Test Game"].waitForExistence(timeout: 10))
-            XCTAssertFalse(app.staticTexts["Welcome to Fake MUD!"].waitForExistence(timeout: 2))
-            app.navigationBars.buttons.element(boundBy: 0).tap()
-            XCTAssertTrue(row.waitForExistence(timeout: 10))
-            row.swipeLeft()
-            app.buttons["Edit"].tap()
-            let use = app.switches["Connect through a proxy"]
-            scrollTo(use, in: app)
-            XCTAssertTrue(use.waitForExistence(timeout: 10))
-            // Since iOS 15 a Form's Toggle turns only by its switch, inside the element its label names
-            let knob = use.switches.firstMatch
-            (knob.exists ? knob : use).tap()
-            let hostNeeded = app.staticTexts["Type the proxy's address to connect through it."]
-            XCTAssertTrue(hostNeeded.waitForExistence(timeout: 5))
-            XCTAssertFalse(app.buttons["Save"].isEnabled)
-            let host = app.textFields["Proxy address"]
-            scrollTo(host, in: app)
-            host.tap()
-            host.typeText("proxy.example")
-            let port = app.textFields["Proxy port"]
-            scrollTo(port, in: app)
-            port.tap()
-            port.typeText("1080")
-            XCTAssertTrue(app.buttons["Save"].isEnabled)
+        XCTAssertTrue(row.waitForExistence(timeout: 10))
+        scrollTo(row, in: app)
+        row.swipeLeft()
+        app.buttons["Edit"].tap()
+        let savedHost = app.textFields["Proxy address"]
+        scrollTo(savedHost, in: app)
+        XCTAssertTrue(savedHost.waitForExistence(timeout: 10))
+        XCTAssertEqual(savedHost.value as? String, "proxy.example")
+        XCTAssertEqual(app.textFields["Proxy port"].value as? String, "1080")
+        if !name.isEmpty {
             screenshot(app, named: "profile-editor-proxy" + name)
             try audit(app)
-            app.buttons["Save"].tap()
-
-            XCTAssertTrue(row.waitForExistence(timeout: 10))
-            row.swipeLeft()
-            app.buttons["Edit"].tap()
-            let savedHost = app.textFields["Proxy address"]
-            scrollTo(savedHost, in: app)
-            XCTAssertTrue(savedHost.waitForExistence(timeout: 10))
-            XCTAssertEqual(savedHost.value as? String, "proxy.example")
-            XCTAssertEqual(app.textFields["Proxy port"].value as? String, "1080")
-            app.buttons["Cancel"].tap()
-            app.terminate()
         }
+        app.buttons["Cancel"].tap()
     }
 
     @MainActor
@@ -218,10 +239,15 @@ final class ProfilesUITests: UITestCase {
     @MainActor
     func testTheEditorClosesTheOpenGameSoItCanBeDeleted() throws {
         let app = launch(["-uiTestScreen", "profileEditor"])
+        XCTAssertTrue(app.textFields["Address"].waitForExistence(timeout: 30))
+        // At the form's foot, whose rows are made as they come into view
+        let delete = app.buttons["Delete"]
+        scrollTo(delete, in: app)
         let close = app.buttons["Close game"]
-        XCTAssertTrue(close.waitForExistence(timeout: 30))
-        XCTAssertFalse(app.buttons["Delete"].isEnabled)
+        XCTAssertTrue(close.waitForExistence(timeout: 5))
+        XCTAssertFalse(delete.isEnabled)
         try audit(app)
+        scrollEitherWay(to: close, in: app)
         close.tap()
         // The fake game is connected, so its close asks first: an action sheet on an iPhone, a popover on an iPad
         let onSheet = app.sheets.firstMatch.waitForExistence(timeout: 5)
@@ -229,6 +255,7 @@ final class ProfilesUITests: UITestCase {
         XCTAssertTrue(confirm.waitForExistence(timeout: 10))
         confirm.tap()
         XCTAssertTrue(close.waitForNonExistence(timeout: 5))
-        XCTAssertTrue(app.buttons["Delete"].isEnabled)
+        scrollEitherWay(to: delete, in: app)
+        XCTAssertTrue(delete.isEnabled)
     }
 }

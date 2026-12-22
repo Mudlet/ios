@@ -180,7 +180,7 @@ private struct RoomDetailsSheet: View {
                             .accessibilityLabel(Text(.roomEditWeightWrong))
                     }
                 }
-                .foregroundStyle(weightValue == nil ? Color.red : Color.secondary)
+                .foregroundStyle(weightValue == nil ? Color.red : Color.primary)
             }
             Toggle(isOn: $locked) { Text(.roomEditLocked) }
             Section {
