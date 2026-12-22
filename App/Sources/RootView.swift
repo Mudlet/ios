@@ -101,6 +101,10 @@ struct RootView: View {
         .onChange(of: front == nil) { _, none in
             if none { columns = .all }
         }
+        // The player put the list away: a window narrowed then has the game, not the list
+        .onChange(of: columns) { _, shown in
+            if shown == .detailOnly, sizeClass == .regular, front != nil { compactColumn = .detail }
+        }
         // A window as narrow as an iPhone, widened while the player is at the list, with a game still open
         .onChange(of: sizeClass) { _, width in
             if width == .regular, compactColumn == .sidebar { columns = .all }
