@@ -104,6 +104,10 @@ struct RootView: View {
         .onChange(of: front == nil) { _, none in
             if none { columns = .all }
         }
+        // A window as narrow as an iPhone, widened while the player is at the list, with a game still open
+        .onChange(of: sizeClass) { _, width in
+            if width == .regular, compactColumn == .sidebar { columns = .all }
+        }
         .onChange(of: engine.shown) {
             if let shown = engine.shown, shown.isFor(window: window) {
                 showGame(shown.name)
