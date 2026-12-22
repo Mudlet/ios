@@ -200,6 +200,25 @@ import UIKit
         #expect(sideways.contentOffset.x > 1_000, "a cursor that moves is followed")
     }
 
+    // Shift and Down, held to the last line, and Shift and Up past where the selection started
+    @Test func theEndOfASelectionThatMovesIsFollowed() async throws {
+        let window = try show(view)
+        defer { window.isHidden = true }
+        view.show(String(repeating: "x", count: 200))
+        view.layoutIfNeeded()
+        let text = try #require(field(view))
+        let sideways = try #require(text.superview as? UIScrollView)
+        #expect(text.becomeFirstResponder())
+        text.selectedRange = NSRange(location: 0, length: 1)
+        text.selectedRange = NSRange(location: 0, length: 200)
+        try await Task.sleep(for: .milliseconds(100))
+        #expect(sideways.contentOffset.x > 1_000)
+        text.selectedRange = NSRange(location: 190, length: 10)
+        text.selectedRange = NSRange(location: 0, length: 190)
+        try await Task.sleep(for: .milliseconds(100))
+        #expect(sideways.contentOffset.x < 50)
+    }
+
     // One page's Discard is under the Lua, whose field may still have the focus
     @Test func codeThatGoesBackLeavesThePageWhereItIs() async throws {
         let page = UIScrollView()
