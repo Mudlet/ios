@@ -47,16 +47,16 @@ public final class RemoteLink {
         public var ping = Duration.seconds(3)
         public var missedPings = 3
         /// A channel that ends sooner is a failed attempt: of two phones that take the one place from each other, each
-        /// then waits longer every time. More than `longestRetry`, or they would never wait it
+        /// then waits longer every time. More than the longest wait, or they would never wait it
         public var settled = Duration.seconds(60)
-        public var firstRetry = Duration.seconds(1)
-        public var longestRetry = Duration.seconds(30)
+        /// The wait after that many failed attempts in a row
+        public var retry: @Sendable (_ attempt: Int) -> Duration = Timing.doubling
 
         public init() {}
 
-        /// The wait after that many failed attempts in a row, twice as long each time
-        public func retry(after attempt: Int) -> Duration {
-            min(firstRetry * (1 << min(max(attempt - 1, 0), 16)), longestRetry)
+        /// A second, then twice as long each time, up to half a minute
+        @Sendable public static func doubling(_ attempt: Int) -> Duration {
+            min(.seconds(1 << min(max(attempt - 1, 0), 5)), .seconds(30))
         }
     }
 
@@ -166,7 +166,7 @@ public final class RemoteLink {
             } else {
                 attempt += 1
                 state = .connecting(after: failure)
-                if !run.stopped, await waited(timing.retry(after: attempt), in: run) { attempt = 0 }
+                if !run.stopped, await waited(timing.retry(attempt), in: run) { attempt = 0 }
             }
         }
     }

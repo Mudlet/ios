@@ -12,7 +12,7 @@ struct RemoteEngineTests {
 
     init() {
         var timing = RemoteLink.Timing()
-        timing.firstRetry = .milliseconds(1)
+        timing.retry = { _ in .milliseconds(1) }
         engine = RemoteEngine(link: RemoteLink(wayIn: wayIn, timing: timing))
         engine.frontend = frontend
     }

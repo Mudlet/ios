@@ -53,15 +53,20 @@ final class FakePCChannel: RemoteChannel {
 
 /// Opens what the test gives it, each attempt told in `attempts`
 final class FakeWayIn: RemoteWayIn {
+    enum Hang { case untilCancelled, untilLetGo }
+
     let attempts: AsyncStream<FakePCChannel>
     private let told: AsyncStream<FakePCChannel>.Continuation
     private let failures: Mutex<[RemoteFailure]>
-    private let hangs: Bool
+    private let hang: Mutex<Hang?>
+    private let letGo = AsyncStream.makeStream(of: Void.self)
+    let cancelled = Atomic(false)
 
-    /// Fails with each of `failures` first; with `hangs`, opens nothing until its task is cancelled
-    init(failures: [RemoteFailure] = [], hangs: Bool = false) {
+    /// Fails with each of `failures` first. With `hang`, the first attempt opens its channel only once let go, though
+    /// its task was cancelled meanwhile, or never, ending with its task
+    init(failures: [RemoteFailure] = [], hang: Hang? = nil) {
         self.failures = Mutex(failures)
-        self.hangs = hangs
+        self.hang = Mutex(hang)
         (attempts, told) = AsyncStream.makeStream(of: FakePCChannel.self)
     }
 
@@ -69,9 +74,29 @@ final class FakeWayIn: RemoteWayIn {
         let channel = FakePCChannel()
         if let failure = failures.withLock({ $0.isEmpty ? nil : $0.removeFirst() }) { throw failure }
         told.yield(channel)
-        if hangs { try await Task.sleep(for: .seconds(3600)) }
+        switch hang.withLock({ hang in
+            defer { hang = nil }
+            return hang
+        }) {
+        case nil: break
+        case .untilCancelled:
+            do {
+                try await Task.sleep(for: .seconds(3600))
+            } catch {
+                cancelled.store(true, ordering: .relaxed)
+                throw error
+            }
+        case .untilLetGo:
+            // In a task of its own, which the link's cancelling does not reach
+            let stream = letGo.stream
+            await Task.detached { for await _ in stream { break } }.value
+        }
         return channel
     }
+
+    func failNext(with failure: RemoteFailure) { failures.withLock { $0.append(failure) } }
+
+    func release() { letGo.continuation.yield() }
 
     /// How many attempts nobody has taken
     func rest() async -> Int {
@@ -93,8 +118,7 @@ struct RemoteLinkTests {
         var timing = RemoteLink.Timing()
         timing.ping = .seconds(30)
         timing.settled = settled
-        timing.firstRetry = .milliseconds(1)
-        timing.longestRetry = .milliseconds(1)
+        timing.retry = { _ in .milliseconds(1) }
         return timing
     }
 
@@ -247,8 +271,7 @@ struct RemoteLinkTests {
     func aRetryIsTheNewStartsThoughAnEarlierOneWaited(inCallback: Bool) async throws {
         let wayIn = FakeWayIn(failures: [.noAnswer, .wrongPC])
         var timing = quick()
-        timing.firstRetry = .seconds(3600)
-        timing.longestRetry = .seconds(3600)
+        timing.retry = { _ in .seconds(3600) }
         let link = RemoteLink(wayIn: wayIn, timing: timing)
         @MainActor func again() {
             link.onState = { _ in }
@@ -269,47 +292,139 @@ struct RemoteLinkTests {
     }
 
     @Test func aStopEndsAnAttemptUnderWay() async throws {
-        let wayIn = FakeWayIn(hangs: true)
+        let wayIn = FakeWayIn(hang: .untilCancelled)
         let link = RemoteLink(wayIn: wayIn, timing: quick())
         link.start()
         _ = try await wayIn.next()
         var told: [RemoteLink.State] = []
         link.onState = { told.append($0) }
         link.stop()
-        try await Task.sleep(for: .milliseconds(50))
+        while !wayIn.cancelled.load(ordering: .relaxed) { try await Task.sleep(for: .milliseconds(1)) }
+        try await Task.sleep(for: .milliseconds(20))
         #expect(told == [])
+    }
+
+    /// The PC gives its one place to the newest channel: one left open would take it from the link started since
+    @Test func aChannelThatOpensAfterAStopIsClosedUnused() async throws {
+        let wayIn = FakeWayIn(hang: .untilLetGo)
+        let link = RemoteLink(wayIn: wayIn, timing: quick())
+        link.start()
+        let late = try await wayIn.next()
+        link.stop()
+        let told = Told(link)
+        link.start()
+        defer { link.stop() }
+        let second = try await wayIn.next()
+        second.hello()
+        _ = await told.message { _ in true }
+        wayIn.release()
+        while late.isOpen { try await Task.sleep(for: .milliseconds(1)) }
+        #expect(await late.rest() == [])
+        #expect(link.send(.send("look")))
+    }
+
+    @Test func aStopFromAMessageIsTheLastThingTold() async throws {
+        let wayIn = FakeWayIn()
+        let link = RemoteLink(wayIn: wayIn, timing: quick())
+        var told: [RemoteMessage] = []
+        link.onMessage = { [weak link] message, _ in
+            told.append(message)
+            if told.count == 2 { link?.stop() }
+        }
+        link.start()
+        let channel = try await wayIn.next()
+        channel.hello()
+        for seq in 1...5 { channel.line(seq) }
+        while link.state != .stopped { try await Task.sleep(for: .milliseconds(1)) }
+        try await Task.sleep(for: .milliseconds(50))
+        #expect(told.count == 2)
+    }
+
+    // Which attempt each wait was asked for
+    private final class Waits: Sendable {
+        private let asked = Mutex<[Int]>([])
+        var all: [Int] { asked.withLock { $0 } }
+        func timing(_ timing: RemoteLink.Timing, wait: Duration = .milliseconds(1)) -> RemoteLink.Timing {
+            var timing = timing
+            timing.retry = { attempt in
+                self.asked.withLock { $0.append(attempt) }
+                return wait
+            }
+            return timing
+        }
     }
 
     /// Two phones at one PC take its one place from each other; a PC of another version refuses each hello
     @Test func aChannelThatSoonEndsIsAFailedAttempt() async throws {
         let wayIn = FakeWayIn()
-        var timing = quick()
-        timing.firstRetry = .milliseconds(20)
-        timing.longestRetry = .seconds(30)
-        let link = RemoteLink(wayIn: wayIn, timing: timing)
+        let waits = Waits()
+        let link = RemoteLink(wayIn: wayIn, timing: waits.timing(quick()))
         let told = Told(link)
         link.start()
         defer { link.stop() }
-        var began: [ContinuousClock.Instant] = []
-        for _ in 1...4 {
+        for _ in 1...3 {
             let channel = try await wayIn.next()
-            began.append(.now)
             _ = try await channel.heard()
             channel.hello()
             channel.close()
             #expect(await told.failure() == .ended)
         }
-        // At least 20, 40 and 80 ms, however busy the machine
-        #expect(began[0].duration(to: began[1]) >= .milliseconds(20))
-        #expect(began[1].duration(to: began[2]) >= .milliseconds(40))
-        #expect(began[2].duration(to: began[3]) >= .milliseconds(80))
+        _ = try await wayIn.next()
+        #expect(waits.all == [1, 2, 3])
+    }
+
+    @Test func theWaitsStartShortAgainAfterARetry() async throws {
+        let wayIn = FakeWayIn(failures: [.noAnswer, .wrongPC, .notPaired])
+        let waits = Waits()
+        let link = RemoteLink(wayIn: wayIn, timing: waits.timing(quick(), wait: .seconds(3600)))
+        let told = Told(link)
+        link.start()
+        defer { link.stop() }
+        for failure in [RemoteFailure.noAnswer, .wrongPC, .notPaired] {
+            #expect(await told.failure() == failure)
+            link.retry()
+        }
+        _ = try await wayIn.next()
+        #expect(waits.all == [1, 1, 1])
+    }
+
+    @Test func theWaitsStartShortAgainAfterAChannelThatHadSettled() async throws {
+        let wayIn = FakeWayIn(failures: [.noAnswer, .noAnswer])
+        let waits = Waits()
+        let link = RemoteLink(wayIn: wayIn, timing: waits.timing(quick(settled: .zero)))
+        link.start()
+        defer { link.stop() }
+        let settled = try await wayIn.next()
+        wayIn.failNext(with: .noAnswer)
+        settled.close()
+        _ = try await wayIn.next()
+        #expect(waits.all == [1, 2, 1])
+    }
+
+    /// Else two phones at one PC, one tapped once, would no longer wait for each other
+    @Test func aRetryIsSpentOnceTheAttemptUnderWayAttaches() async throws {
+        let wayIn = FakeWayIn(hang: .untilLetGo)
+        var timing = quick()
+        timing.retry = { _ in .seconds(3600) }
+        let link = RemoteLink(wayIn: wayIn, timing: timing)
+        let told = Told(link)
+        link.start()
+        defer { link.stop() }
+        let channel = try await wayIn.next()
+        link.retry()
+        wayIn.release()
+        channel.hello()
+        _ = await told.message { _ in true }
+        channel.close()
+        #expect(await told.failure() == .ended)
+        try await Task.sleep(for: .milliseconds(50))
+        #expect(await wayIn.rest() == 0, "the next attempt waits")
     }
 
     @Test func aChannelThatHadSettledIsOpenedAgainAtOnce() async throws {
         let wayIn = FakeWayIn()
         var timing = quick(settled: .zero)
-        timing.firstRetry = .seconds(3600)
-        timing.longestRetry = .seconds(3600)
+        timing.retry = { _ in .seconds(3600) }
         let link = RemoteLink(wayIn: wayIn, timing: timing)
         link.start()
         defer { link.stop() }
@@ -345,8 +460,7 @@ struct RemoteLinkTests {
     @Test func aRetryEndsTheWait() async throws {
         let wayIn = FakeWayIn(failures: [.noAnswer, .noAnswer])
         var timing = quick()
-        timing.firstRetry = .seconds(3600)
-        timing.longestRetry = .seconds(3600)
+        timing.retry = { _ in .seconds(3600) }
         let link = RemoteLink(wayIn: wayIn, timing: timing)
         let told = Told(link)
         link.start()
@@ -363,8 +477,7 @@ struct RemoteLinkTests {
     @Test func aRetryBeforeTheWaitHasBegunCounts() async throws {
         let wayIn = FakeWayIn(failures: [.noAnswer])
         var timing = quick()
-        timing.firstRetry = .seconds(3600)
-        timing.longestRetry = .seconds(3600)
+        timing.retry = { _ in .seconds(3600) }
         let link = RemoteLink(wayIn: wayIn, timing: timing)
         link.onState = { [weak link] in if $0 == .connecting(after: .noAnswer) { link?.retry() } }
         link.start()
@@ -394,6 +507,7 @@ struct RemoteLinkTests {
         #expect(channel.isOpen)
         #expect(await told.failure() == .ended)
         #expect(!channel.isOpen)
+        #expect(await channel.rest().count >= 1, "given up at the third silence, not the second")
     }
 
     @Test func aPCThatNeverSaysHelloIsGivenUpUnpinged() async throws {
@@ -411,7 +525,7 @@ struct RemoteLinkTests {
     }
 
     @Test func theWaitsDoubleToHalfAMinute() {
-        let timing = RemoteLink.Timing()
-        #expect([-1, 0, 1, 2, 3, 5, 6, 10, .max].map(timing.retry(after:)) == [1, 1, 1, 2, 4, 16, 30, 30, 30].map { .seconds($0) })
+        let waits = [0, 1, 2, 3, 5, 6, 10, .max].map(RemoteLink.Timing().retry)
+        #expect(waits == [1, 1, 2, 4, 16, 30, 30, 30].map { .seconds($0) })
     }
 }
