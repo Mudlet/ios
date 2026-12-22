@@ -156,9 +156,6 @@ struct MapCanvas: View {
         .onDisappear { stopGlide() }
     }
 
-    // A drag of less than this is a tap
-    private static let dragDistance = 8.0
-
     // XCUITest cannot touch again as soon after a tap as a finger does: a UI test gives it longer
     private static var secondTouchWithin: Double {
         #if DEBUG
@@ -172,7 +169,10 @@ struct MapCanvas: View {
     private var touches: some Gesture {
         DragGesture(minimumDistance: 0)
             .onChanged { wentDown($0) }
-            .onEnded { secondTouch.up(time: $0.time.timeIntervalSinceReferenceDate) }
+            .onEnded { value in
+                secondTouch.up(
+                    Point(x: value.location.x, y: value.location.y), time: value.time.timeIntervalSinceReferenceDate)
+            }
             .updating($touching) { _, touching, _ in touching = true }
     }
 
@@ -186,7 +186,7 @@ struct MapCanvas: View {
     }
 
     private func moves(_ fit: MapFit?) -> some Gesture {
-        let pan = DragGesture(minimumDistance: Self.dragDistance)
+        let pan = DragGesture(minimumDistance: MapSecondTouch.dragDistance)
             .onChanged { value in
                 guard let fit, fit.scale > 0 else { return }
                 if lastPan == .zero {
