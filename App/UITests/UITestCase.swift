@@ -113,7 +113,10 @@ class UITestCase: XCTestCase {
     ///   the audit measures against the notice.
     /// Each finding is logged with its element, as the audit's own message does not name it.
     @MainActor
-    func audit(_ app: XCUIApplication, waiving listRowsTextClipped: Bool = false, under notice: CGRect = .null) throws {
+    func audit(
+        _ app: XCUIApplication, waiving listRowsTextClipped: Bool = false, atTheLargest: Bool = false,
+        under notice: CGRect = .null
+    ) throws {
         let bars = app.navigationBars.allElementsBoundByIndex.map(\.frame)
         let keyboard = app.keyboards.firstMatch
         let covers = bars + (keyboard.exists ? [keyboard.frame] : [])
@@ -149,8 +152,9 @@ class UITestCase: XCTestCase {
             lists.contains { $0.intersects(element.frame) && !$0.contains(element.frame) }
         }
         let cells = listRowsTextClipped ? app.cells.allElementsBoundByIndex.map(\.frame) : []
+        let misread = atTheLargest ? Self.misreadRowTextsAtTheLargest : Self.misreadRowTexts
         func wholeInACell(_ element: XCUIElement) -> Bool {
-            element.elementType == .staticText && Self.misreadRowTexts.contains(element.label)
+            element.elementType == .staticText && misread.contains(element.label)
                 && app.frame.contains(element.frame) && cells.contains { $0.contains(element.frame) }
         }
         let barButtons = listRowsTextClipped ? app.navigationBars.buttons.allElementsBoundByIndex.map(\.frame) : []
@@ -235,12 +239,16 @@ class UITestCase: XCTestCase {
     /// in 50879187557, and one of the player's games' address, in each of those runs, whose label is longer than the
     /// "abandonedrealms.com:9000" it draws. Making the library's rows one element each, a bare label or no
     /// accessibility value changed only which row it named. Only these texts, each seen whole: at the largest size,
-    /// where a row's text can be cut, they are audited in full
+    /// where a row's text can be cut, all but `misreadRowTextsAtTheLargest` are audited in full
     static let misreadRowTexts: Set<String> = [
         "Keys", "Variables", "Error Console", "Workbench", "Script editor design", "Experimental",
         "Variables Variables", "Error Console Error Console", "Share", "Copy", "Open a GitHub issue",
         "abandonedrealms.com, port 9000",
     ]
+
+    /// Of those, the ones seen whole at the largest size too: the report's buttons, "Copy" named in run 50946682585,
+    /// whose screenshot shows all three
+    static let misreadRowTextsAtTheLargest: Set<String> = ["Share", "Copy", "Open a GitHub issue"]
 
     /// A listed game's name as its page's bar title, which the audit named as cut in each of main's runs from
     /// 50801948640 to 50879187557, and again in 50892607939 once the title could take a smaller size: the screenshots
@@ -282,8 +290,8 @@ class UITestCase: XCTestCase {
             if largest && readyBelow { scrollTo(element, in: app) }
             XCTAssertTrue(element.waitForExistence(timeout: 30), "\(name)\(variant): nothing labelled \(ready)")
             screenshot(app, named: "screen-\(name)\(variant)")
-            // Not at the largest size, where a row's text can be cut, and is audited in full
-            try audit(app, waiving: listRowsTextClipped && !largest)
+            // At the largest size, where a row's text can be cut, fewer are waived
+            try audit(app, waiving: listRowsTextClipped, atTheLargest: largest)
         }
     }
 
