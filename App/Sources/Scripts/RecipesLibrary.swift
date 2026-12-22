@@ -84,7 +84,8 @@ struct RecipeCardText: View {
     let key: ScriptItemKey
 
     var body: some View {
-        Group {
+        // A stack, as a Group would give each of what is in it the asking
+        VStack(alignment: .leading, spacing: 0) {
             if let item = library.item(key) {
                 RecipeLines(title: .recipesWhen, lines: RecipeCard.when(item).map(\.words))
                 RecipeLines(title: .recipesThen, lines: RecipeCard.then(item).map(\.words))
@@ -200,7 +201,18 @@ struct RecipePartView: View {
             }
         }
         .barTitle(Text(part.title))
+        // The system's, held, also goes past the overview, which asks what to do with what is not applied
+        .navigationBarBackButtonHidden(library.drafts[key] != nil)
         .toolbar {
+            if library.drafts[key] != nil {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button {
+                        turn(to: nil)
+                    } label: {
+                        Text(.scriptsBack)
+                    }
+                }
+            }
             ToolbarItem(placement: .confirmationAction) {
                 Button {
                     library.apply(key)
