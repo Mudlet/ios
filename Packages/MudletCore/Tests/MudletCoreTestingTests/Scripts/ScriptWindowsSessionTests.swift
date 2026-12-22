@@ -209,6 +209,23 @@ import Testing
         session.touch("nav", [PointerEvent(kind: .move, buttons: 2), PointerEvent(kind: .release, button: 2)])
         session.touch("nav", [PointerEvent(kind: .press, button: 1, buttons: 1), PointerEvent(kind: .release, button: 1)])
         #expect(pointers() == ["nav, press 0", "nav, release"])
+        // Nor is it left entered, once
+        session.windows([label("nav")], labels: [LabelInfo(name: "nav")], textBoxes: [])
+        session.touch("nav", [PointerEvent(kind: .enter)])
+        session.windows([label("nav")], labels: [LabelInfo(name: "nav", clickThrough: true)], textBoxes: [])
+        session.touch("nav", [PointerEvent(kind: .leave)])
+        session.touch("nav", [PointerEvent(kind: .leave)])
+        #expect(pointers().suffix(2) == ["nav, enter 0", "nav, leave 0"])
+    }
+
+    @Test func aLabelTakesTapsAsAButtonOrForItsLinks_andAnyOtherWindowDoes() {
+        session.windows(
+            [label("link"), label("words")],
+            labels: [LabelInfo(name: "link", text: "<A HREF='send:news'>News</A>"), LabelInfo(name: "words", text: "HP")],
+            textBoxes: [])
+        #expect(session.takesTouches(label("link")))
+        #expect(!session.takesTouches(label("words")))
+        #expect(session.takesTouches(ScriptWindowInfo(name: "box", kind: WindowKind.scrollBox)))
     }
 
     @Test func anImageNotYetThereIsAskedForAgainAtTheNextChangeOfTheWindows() {

@@ -39,6 +39,7 @@ struct ScriptWindowsView: View {
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        .overlayPreferenceValue(LabelToolTip.self) { LabelToolTipView(shown: $0) }
     }
 }
 
