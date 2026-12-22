@@ -31,8 +31,8 @@ final class SelectLinesUITests: UITestCase {
 
     /// Logs in and looks, so the game's text holds the room's three lines
     @MainActor
-    private func openLookedRoom() -> XCUIApplication {
-        let app = openGame()
+    private func openLookedRoom(_ arguments: [String] = []) -> XCUIApplication {
+        let app = openGame(arguments)
         send(app, "Ann")
         send(app, "secret")
         XCTAssertTrue(app.textFields["Command"].waitForExistence(timeout: 10))
@@ -167,8 +167,18 @@ final class SelectLinesUITests: UITestCase {
 
     /// The sheet's keys are its own over a command half typed, which goes on once the sheet has gone
     @MainActor
+    func testProbeNoSheetKeys() throws {
+        try sheetsKeys(["-probeNoSheetKeys", "YES"])
+    }
+
+    @MainActor
     func testTheSheetsKeysTakeTheLinesOverAHalfTypedCommand() throws {
-        let app = openLookedRoom()
+        try sheetsKeys([])
+    }
+
+    @MainActor
+    private func sheetsKeys(_ arguments: [String]) throws {
+        let app = openLookedRoom(arguments)
         app.textFields["Command"].typeText("sa")
         openSheet(app)
         XCTAssertTrue(app.buttons["Select all"].isEnabled)

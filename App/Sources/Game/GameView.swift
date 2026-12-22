@@ -174,9 +174,10 @@ struct GameView: View {
                 Divider()
                 GameInputArea(
                     game: game, typed: kept.typed, onJumpToNewest: atBottom ? nil : { jumpRequests += 1 },
-                    onCopyConsole: selectingLines
+                    onCopyConsole: selectingLines && !UserDefaults.standard.bool(forKey: "probeNoSheetKeys")
                         ? { sheetCopies += 1 } : selectionShown ? { copyRequests += 1 } : nil,
-                    onSelectAllLines: selectingLines ? { sheetSelectAlls += 1 } : nil,
+                    onSelectAllLines: selectingLines && !UserDefaults.standard.bool(forKey: "probeNoSheetKeys")
+                        ? { sheetSelectAlls += 1 } : nil,
                     padFitsOverText: padFitsOverText && !mapInFront,
                     padHeight: $padUnderLine, fromCaret: $fromCaret,
                     // A caret still waiting for the focus would take it back
