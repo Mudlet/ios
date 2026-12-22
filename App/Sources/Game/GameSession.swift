@@ -107,6 +107,8 @@ final class GameSession: IFrontend {
     private var waitsForSpeech: Bool {
         screensAnnouncer == nil && openGames?.front == name && frontSpeech()?.busy == true
     }
+    /// Whether a line is news as it comes, and not one missed while away, as a game on a PC first has them
+    @ObservationIgnored var bringsNews: () -> Bool = { true }
     /// The announcers of the game screens showing the game, one each, as an iPad's windows can show the same game and
     /// one leaving keeps the other's
     private var screenAnnouncers: [UUID: (String) -> Void] = [:]
@@ -303,6 +305,28 @@ final class GameSession: IFrontend {
         engine.connectTo(host: profile.host, port: profile.port, tls: profile.tls)
     }
 
+    /// Connects a game on a PC, which knows its address itself and takes no other
+    func connectWhereItIs() {
+        playerActed(disconnecting: false)
+        engine.connectTo(host: "", port: 0, tls: nil)
+    }
+
+    /// The engine is another run than the one before, whose connection says nothing of this one's: its first
+    /// `disconnected` is no drop
+    func engineRestarted() {
+        anotherConnection()
+        statuses["connection"] = nil
+        online = false
+    }
+
+    /// When a PC last brought another game to its front, until its connection's status
+    @ObservationIgnored private var profileChanged: ContinuousClock.Instant?
+
+    private func anotherConnection() {
+        retryWait?.cancel()
+        watch = ConnectionWatch()
+    }
+
     /// How often the player connected or disconnected the game: a connect that waits is dropped once this has changed
     @ObservationIgnored private(set) var playerActions = 0
 
@@ -339,7 +363,7 @@ final class GameSession: IFrontend {
     /// VoiceOver says the game's new lines a moment after they stop coming, as one announcement, so a burst is not
     /// cut off line by line, as Android's TalkBack does.
     private func speak(_ text: String, lineId: Int64) {
-        guard readsNewText, !text.trimmingCharacters(in: .whitespaces).isEmpty else { return }
+        guard readsNewText, bringsNews(), !text.trimmingCharacters(in: .whitespaces).isEmpty else { return }
         if echoes.lineEchoesSpeech(text, nowMs: nowMs()) { return }
         if unannounced.count == Self.unannouncedLimit {
             unannounced.removeFirst()
@@ -502,12 +526,20 @@ final class GameSession: IFrontend {
     func status(_ key: String, value: String) {
         let was = statuses[key]
         statuses[key] = value
+        // A PC serves whichever game is in front there: another's connection is no drop of the one before
+        if key == "profile", was != value, engine is RemoteEngine {
+            anotherConnection()
+            profileChanged = .now
+        }
         if key == "profile" && value.hasSuffix(" loaded") { profileLoaded() }
         if key == "connection" {
             openGames?.connectionChanged(name, connection: value)
             readSettings()
             let new = Connection(status: value)
-            switch watch.status(was: was, now: value, autoReconnect: autoReconnect()) {
+            // Mudlet there sends the game's connection with its name, or none where it is as the last one's was
+            let own = profileChanged.map { $0.duration(to: .now) < .seconds(1) } == true ? nil : was
+            profileChanged = nil
+            switch watch.status(was: own, now: value, autoReconnect: autoReconnect()) {
             case .start:
                 retryWait?.cancel()
                 retryWait = Task { [weak self] in

@@ -81,10 +81,12 @@ struct ConsoleLineView: View {
                         } label: {
                             Text(.consoleCopyLine)
                         }
-                        Button {
-                            actions.makeTrigger(line.text)
-                        } label: {
-                            Text(.consoleMakeTrigger)
+                        if let makeTrigger = actions.makeTrigger {
+                            Button {
+                                makeTrigger(line.text)
+                            } label: {
+                                Text(.consoleMakeTrigger)
+                            }
                         }
                     }
                     ForEach(Self.actions(reachable, answers: answers, text: line.text)) { action in

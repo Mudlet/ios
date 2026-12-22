@@ -230,7 +230,9 @@ struct ScreenChecksTests {
             ("packagesUpdates", "Generic Mapper", "Packages"),
             ("history", "Command history", nil), ("map", "Find a room", nil), ("mapAutoDownload", "No map yet", nil),
             ("game", "Welcome to Fake MUD!", nil), ("gameScriptWindows", "say hello", nil),
-            ("consoleStyles", "Overlined", nil),
+            ("consoleStyles", "Overlined", nil), ("remotePairing", "Pairing link", nil),
+            ("remoteGame", "Connected to Mudlet on your PC", nil),
+            ("remoteFailed", "Mudlet on your PC is not answering", nil),
         ] as [(String, String, String?)])
     func theScreenPassesEachCheck(_ name: String, ready: String, readyLargest: String?) async throws {
         let findings = try await ScreenHost.check(name, ready: ready, readyLargest: readyLargest)

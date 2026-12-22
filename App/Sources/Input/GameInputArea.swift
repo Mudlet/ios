@@ -41,8 +41,14 @@ struct GameInputArea: View {
                 history: game.historyLines,
                 request: request,
                 onRequestDone: { request = nil },
-                onSend: send,
-                onSendHidden: sendHidden,
+                onSend: {
+                    send($0)
+                    return true
+                },
+                onSendHidden: {
+                    sendHidden($0)
+                    return true
+                },
                 onDismissHidden: { game.engine.dismissHidden() },
                 onComplete: { game.engine.complete($0, fromHistory: false) },
                 ghost: { suggestions?.ghost(input: $0, cursor: $1) },
