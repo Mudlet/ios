@@ -88,6 +88,15 @@ final class GameSwitcherUITests: UITestCase {
     }
 
     @MainActor
+    private func closeFromList(_ app: XCUIApplication, _ name: String) {
+        app.buttons["Close \(name)"].tap()
+        let close = app.buttons["Close game"]
+        XCTAssertTrue(close.waitForExistence(timeout: 10))
+        close.tap()
+        XCTAssertTrue(app.buttons["Close \(name)"].waitForNonExistence(timeout: 10))
+    }
+
+    @MainActor
     private func swipeTitle(_ app: XCUIApplication, left: Bool) {
         let title = app.buttons.matching(NSPredicate(format: "label CONTAINS ', game '")).firstMatch
         if left { title.swipeLeft() } else { title.swipeRight() }
@@ -230,6 +239,29 @@ final class GameSwitcherUITests: UITestCase {
             predicate: NSPredicate(format: "hasKeyboardFocus == true"), object: app.textFields["Command"])
         taken.isInverted = true
         XCTAssertEqual(XCTWaiter.wait(for: [taken], timeout: 2), .completed, "the input line took the keyboard")
+    }
+
+    // Closed from the list, a game leaves the next one no switch: come to from the list, it shows its text, and the
+    // keyboard waits for the input line
+    @MainActor
+    func testAGameComeToAfterACloseInTheListShowsItsTextWithoutTheKeyboard() throws {
+        try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .phone, "a phone's map in front")
+        let app = openGames(Array(Self.games.prefix(2)))
+        app.navigationBars.buttons["Map"].tap()
+        XCTAssertTrue(app.textFields["Find a room"].waitForExistence(timeout: 5))
+        backToList(app)
+        closeFromList(app, Self.games[1])
+        app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", Self.games[0])).firstMatch.tap()
+        showing(app, Self.games[0], place: 1, of: 1)
+        XCTAssertFalse(app.textFields["Find a room"].waitForExistence(timeout: 2), "the map is in front")
+        XCTAssertFalse(app.keyboards.firstMatch.exists)
+        // The last one closed too, with its map in front
+        app.navigationBars.buttons["Map"].tap()
+        XCTAssertTrue(app.textFields["Find a room"].waitForExistence(timeout: 5))
+        backToList(app)
+        closeFromList(app, Self.games[0])
+        open(Array(Self.games.prefix(1)), in: app)
+        XCTAssertFalse(app.textFields["Find a room"].waitForExistence(timeout: 2), "the map is in front")
     }
 
     @MainActor

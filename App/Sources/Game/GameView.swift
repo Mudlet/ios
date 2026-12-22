@@ -29,14 +29,12 @@ struct GameView: View {
     @State private var padUnderLine: CGFloat = 0
     @State private var refusal: String?
     @State private var screen = UUID()
-    /// Whether the map fits beside the text, as the map's layers measure it (MapFitsBeside)
-    @State private var mapFits = false
     @State private var cornerHidden = false
     /// What the scripts' windows, bars and borders draw over the console and round it, which the map in its corner
     /// keeps clear of
     @State private var windowsOverConsole: [CGRect] = []
     @State private var scriptMapperDrawn = false
-    private var mapInFront: Bool { map.placement.place(fits: mapFits) == .inFront }
+    private var mapInFront: Bool { map.placement.place(fits: map.fits) == .inFront }
     /// Whether this screen presents something over itself, which the tour waits for
     private var presenting: Bool {
         aboutShown || settingsShown || scriptsShown || extrasShown || selectingLines || filesPicking
@@ -120,7 +118,7 @@ struct GameView: View {
                             // The map in front and the map beside show the download in their own bar. At the top,
                             // where Android's is at the bottom: the pad over the text and the jump to the newest line
                             // are there
-                            if map.placement.place(fits: mapFits) == .none {
+                            if map.placement.place(fits: map.fits) == .none {
                                 VStack(spacing: 0) {
                                     MapAutoDownloadNotice(auto: game.mapAutoDownload, model: game.mapModel)
                                     MapCornerHiddenNotice(shown: $cornerHidden) {
@@ -134,7 +132,7 @@ struct GameView: View {
                     .environment(\.appMapInFront, mapInFront)
                 }
                 // The action is not isolated to the main actor in the SDK, though SwiftUI calls it there
-                .onPreferenceChange(MapFitsBeside.self) { fits in MainActor.assumeIsolated { mapFits = fits } }
+                .onPreferenceChange(MapFitsBeside.self) { fits in MainActor.assumeIsolated { map.fits = fits } }
                 .onPreferenceChange(WindowsOverConsole.self) { rects in
                     MainActor.assumeIsolated { windowsOverConsole = rects }
                 }
@@ -198,13 +196,13 @@ struct GameView: View {
                 .tourTarget(.scripts)
             }
             ToolbarItem(placement: .primaryAction) {
-                MapToggleButton(placement: $map.placement, fits: mapFits)
+                MapToggleButton(placement: $map.placement, fits: map.fits)
             }
             ToolbarItem(placement: .primaryAction) {
                 Menu {
                     // The title bar's map button too, where a hardware keyboard's menu or VoiceOver reaches it here
                     Button {
-                        map.placement = map.placement.toggled(fits: mapFits)
+                        map.placement = map.placement.toggled(fits: map.fits)
                     } label: {
                         Label {
                             Text(.appMapShow)
@@ -328,9 +326,11 @@ struct GameView: View {
             announceWhileVoiceOverRuns()
             heardConnection = game.connectionState
             // As Android's: over the map in front it would open the keyboard
-            if game.switchedTo && !mapInFront { fromCaret = .focus }
+            if kept.takesKeyboard && !mapInFront { fromCaret = .focus }
+            kept.takesKeyboard = false
             if let text = game.appeared(state: game.statuses["connection"] == nil ? nil : game.connectionState) {
-                GameSession.post(text, assertive: false)
+                // Over what VoiceOver says of the input line taking the keyboard, or of the map in front as it comes
+                GameSession.post(text, assertive: true)
             }
         }
         // The game's own status rather than `OpenGames`', which would draw the screen again for every line of every game

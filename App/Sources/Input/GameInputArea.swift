@@ -118,7 +118,12 @@ struct GameInputArea: View {
         }
         .onChange(of: fromCaret) {
             guard let fromCaret else { return }
-            request = fromCaret
+            // A script's line that came with the focus is still to be put in
+            if case .focus = fromCaret {
+                request = InputLine.Request.taking(line: nil, focus: true, current: request)
+            } else {
+                request = fromCaret
+            }
             self.fromCaret = nil
         }
         .onChange(of: game.commandLineRequest, initial: true) { takeRequests() }
