@@ -64,6 +64,25 @@ struct GameSessionTests {
         #expect(game.connection == .connected)
     }
 
+    @Test(arguments: [true, false])
+    func theSecurePortsAnswerEndsTheConnectionWithNoBanner(_ accept: Bool) throws {
+        let (engine, game) = try connectedGame()
+        let fake = try #require(game.engine as? FakeEngine)
+        fake.secureOffer = true
+        try game.answerSecureOffer(accept)
+        #expect(game.connection == .disconnected)
+        #expect(game.banner == nil)
+
+        // An answer the engine refused leaves the connection, whose end is then a drop
+        game.reconnect(to: engine.profiles.first)
+        #expect(throws: EngineRefusal.self) { try game.answerSecureOffer(accept) }
+        #expect(game.connection == .connected)
+        game.engine.send("Ann")
+        game.engine.sendHidden("secret")
+        game.engine.send("quit")
+        #expect(game.banner == .lost)
+    }
+
     @Test func theErrorConsoleKeepsWhatTheEngineAddsWhileTheLibraryIsClosed() throws {
         let (_, game) = try connectedGame()
         let fake = try #require(game.engine as? FakeEngine)

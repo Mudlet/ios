@@ -20,7 +20,7 @@ logic is merged and the screen is in a pull request, the line says both.
 
 | Feature | Android | iOS |
 |---|---|---|
-| Start screen: open games, then profiles, last used first, with Connect and Edit | `ui/profiles/ProfileListScreen.kt` | merged (`App/Sources/Profiles/ProfileListView.swift`), beside the game on an iPad (#76), its profiles in the engine's order; the open games at the top, with their state and badges and a Close that asks first while connected, #218; last used first, as the engine keeps them in `profile-order.json` (`Engine/host/ProfileStore.cpp`, as Android's) |
+| Start screen: open games, then profiles, last used first, with Connect and Edit | `ui/profiles/ProfileListScreen.kt` | merged (`App/Sources/Profiles/ProfileListView.swift`), a tap on the row connecting, an open game whose connection ended too, and Edit behind a swipe or a long press rather than a button; beside the game on an iPad (#76), its profiles in the engine's order; the open games at the top, with their state and badges and a Close that asks first while connected, #218; last used first, as the engine keeps them in `profile-order.json` (`Engine/host/ProfileStore.cpp`, as Android's) |
 | More games: Mudlet's listed games, a tap connects, hidden by a swipe and shown again | `ui/profiles/DefaultGames.kt`, `HiddenGames.kt` | merged (`App/Sources/Profiles/ListedGames.swift`, `ListedGameDetail.swift`, `HiddenGames.swift`); Undo after hiding, Connect in a game's details, and "the game stays in the list" after its profile is deleted, #218 |
 | Profile editor: host, port, TLS, encoding, auto-login, proxy | `ui/profiles/ProfileEditor.kt` | merged (`App/Sources/Profiles/ProfileEditor.swift`, `Core/Profiles/PasswordStore.swift`, `Core/Game/ServerEncodings.swift`); a proxy while open, and Open offline, merged (`App/Sources/Profiles/ProxyForm.swift`, `ProfileEditor.swift`) |
 | Copy a profile, or its settings only | `ui/profiles/ProfileCopy.kt`, `data/ProfileFolderCopy.kt` | logic merged (`Core/Profiles/ProfileFolderCopy.swift`); screen merged (#98, `App/Sources/Transfer/ProfileCopySection.swift`) |
@@ -29,7 +29,7 @@ logic is merged and the screen is in a pull request, the line says both.
 | Delete a profile | `ui/profiles/ProfileEditor.kt` | merged (`App/Sources/Profiles/ProfileEditor.swift`) |
 | Profile editor: a warning under the password that it goes unencrypted while TLS is off | `ui/profiles/ProfileEditor.kt` | merged (#200) |
 | Profile editor: Close game, where deleting needs the game closed, asking first while it is connected or connecting | `ui/profiles/ProfileEditor.kt`, `ui/game/CloseGame.kt` | merged (#200) |
-| telnet:// and telnets:// links from other apps | `ui/profiles/TelnetLink.kt`, `GameLinkPrompt.kt` | logic merged (`Core/Profiles/TelnetLink.swift`), a host's ß, ς, joiners and "_" read as desktop's Qt reads them, not as Android does (`docs/architecture.md`, "Telnet links"); opened from other apps merged (#98, `App/Sources/Transfer/GameLinkPrompt.swift`, `ProfileTransfers.opened`) |
+| telnet:// and telnets:// links from other apps | `ui/profiles/TelnetLink.kt`, `GameLinkPrompt.kt` | logic merged (`Core/Profiles/TelnetLink.swift`), a host's ß, ς, joiners and "_" read as desktop's Qt reads them, not as Android does (`docs/architecture.md`, "Telnet links"); opened from other apps merged (#98, `App/Sources/Transfer/GameLinkPrompt.swift`, `ProfileTransfers.opened`), an open game whose connection ended connected again |
 | A profile's logs: view, share, delete | `ui/profiles/ProfileLogs.kt`, `data/LogFiles.kt` | names merged (`Core/Game/LogNaming.swift`); files merged (`Core/Input/LogFiles.swift`); the list merged in Game options (#52), and in the profile editor, with delete, which Android lacks (#212, `App/Sources/GameExtras/LogList.swift`) |
 
 ## Connection
@@ -48,7 +48,7 @@ logic is merged and the screen is in a pull request, the line says both.
 
 | Feature | Android | iOS |
 |---|---|---|
-| Game sheet: the open games, switch, close, open another | `ui/game/GameSheet.kt`, `GameTitle.kt` | logic merged (`Core/Profiles/OpenGames.swift`); sheet merged (`App/Sources/Games/GameSwitcherSheet.swift`), shown from the title and Games… (#134) |
+| Game sheet: the open games, switch, close, open another, at most four | `ui/game/GameSheet.kt`, `GameTitle.kt` | logic merged (`Core/Profiles/OpenGames.swift`); sheet merged (`App/Sources/Games/GameSwitcherSheet.swift`), shown from the title and Games… (#134); the front game's own controls, which Android has in this sheet, are in the game menu and Game options, but for its address, missing; a fifth game refused wherever it is opened (`App/Sources/Engine/AppEngine.swift`) |
 | Switch games by a swipe of the name, or Ctrl+Tab | `ui/game/GameSwipe.kt`, `KeyboardShortcuts.kt` | logic merged (`Core/Input/GameSwipe`, `GameShortcuts`); a tap, the swipe and VoiceOver's actions merged (`App/Sources/Games/GameSwitcherTitle.swift`, #87, #134); Ctrl+Tab and ⌘1–9 merged (`App/Sources/Game/GameCommands.swift`, #134); the caret key beside them merged (#261) |
 
 ## The game's text
