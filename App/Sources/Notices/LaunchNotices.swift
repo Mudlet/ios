@@ -155,6 +155,9 @@ final class LaunchNotices {
 struct LaunchNoticeAlerts: ViewModifier {
     let notices: LaunchNotices
     @State private var window = UUID()
+    @State private var cover = CoverProbe()
+    /// The notice, once nothing is over the window
+    @State private var clear: LaunchNotice?
 
     func body(content: Content) -> some View {
         content
@@ -187,13 +190,26 @@ struct LaunchNoticeAlerts: ViewModifier {
                 Text(.crashOfferMessage)
             }
             .environment(\.launchNotices, LaunchNoticesPlace(notices: notices, window: window))
+            .coverProbe(cover)
+            // One decided a moment into the start may find something the player has opened meanwhile, under which SwiftUI
+            // would drop it unshown, and what waits for it wait for good
+            .task(id: due) {
+                clear = nil
+                while cover.covered {
+                    guard (try? await Task.sleep(for: .milliseconds(500))) != nil else { return }
+                }
+                clear = due
+            }
             .onAppear { notices.claim(for: window) }
             .onDisappear { notices.release(from: window) }
     }
 
+    /// The notice this window is to show
+    private var due: LaunchNotice? { notices.shownIn == window ? notices.showing : nil }
+
     private func shown(_ notice: LaunchNotice) -> Binding<Bool> {
         Binding(
-            get: { notices.showing == notice && notices.shownIn == window },
+            get: { due == notice && clear == notice },
             // Each button answers for itself; this only follows the alert as it goes
             set: { _ in })
     }

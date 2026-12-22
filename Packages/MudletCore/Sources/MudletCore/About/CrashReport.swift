@@ -11,6 +11,8 @@ public struct CrashReport: Sendable, Hashable {
 
     /// The most frames of the stack told: a crash by endless recursion has as many as fit in memory
     static let mostFrames = 128
+    /// The most characters of a text told, which leaves a report its room for the log
+    static let mostText = 1000
 
     /// The newest crash of the payload; nil for one with none, as of a hang alone, or that is no such JSON
     public init?(payload: Data) {
@@ -34,8 +36,8 @@ public struct CrashReport: Sendable, Hashable {
             "Exception type \(text("exceptionType") ?? "?"), code \(text("exceptionCode") ?? "?"), "
                 + "signal \(text("signal") ?? "?")",
         ]
-        if let reason = text("terminationReason") { lines.append("Ended for: \(reason)") }
-        if let region = text("virtualMemoryRegionInfo") { lines.append("Memory: \(region)") }
+        if let reason = text("terminationReason") { lines.append("Ended for: \(reason.prefix(Self.mostText))") }
+        if let region = text("virtualMemoryRegionInfo") { lines.append("Memory: \(region.prefix(Self.mostText))") }
         message = (about["objectiveCexceptionReason"] as? [String: Any])
             .flatMap { $0["composedMessage"] as? String }.map(Self.oneLine)
         lines += Self.stack(crash["callStackTree"] as? [String: Any] ?? [:])

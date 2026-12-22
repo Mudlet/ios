@@ -16,9 +16,12 @@ beautify() {
   fi
 }
 
+# "-dirty" after it where the checkout has changes of its own
+commit=$(git describe --always --dirty --abbrev=40 --exclude='*')
+
 # Unsigned, as no certificate or profile is ever in the repository or CI ("Rules"): the sideloading tool signs it
 xcodebuild build -project Mudlet.xcodeproj -scheme Mudlet -configuration Release \
-  -destination "generic/platform=iOS" -derivedDataPath build/DerivedData -jobs "${JOBS:-2}" \
+  -destination "generic/platform=iOS" -derivedDataPath build/DerivedData -jobs "${JOBS:-2}" MUDLET_COMMIT="$commit" \
   CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" 2>&1 \
   | tee build/ipa.log | beautify
 

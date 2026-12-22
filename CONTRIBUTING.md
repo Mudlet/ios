@@ -125,7 +125,7 @@ App/Scripts/build-ipa.sh               # build/Mudlet-unsigned.ipa
 A problem report made after Mudlet crashed on an iPhone or iPad holds iOS's report of it ("The last crash, as iOS
 reported it"), whose stack is of offsets into the app. `App/Scripts/read-crash.py` names the functions, on Linux with
 LLVM or Swift's toolchain, or on a Mac, given the app of the same build: unzip the `mudlet-ipa` artifact of the App run
-of that commit, and the `.ipa` in it.
+of the commit the report's second line names, and the `.ipa` in it.
 
 ```sh
 App/Scripts/read-crash.py Payload/Mudlet.app/Mudlet report.txt

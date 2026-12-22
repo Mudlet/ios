@@ -15,7 +15,7 @@ import sys
 
 # Where a 64-bit iOS app's __TEXT segment is linked, which a report's offsets are from
 TEXT = 0x100000000
-FRAME = re.compile(r"^\s*\d+ Mudlet \+ 0x([0-9a-f]+)$")
+FRAME = re.compile(r"^\s*(\d+) Mudlet \+ 0x([0-9a-f]+)$")
 UUID = re.compile(r"[0-9A-F]{8}(?:-[0-9A-F]{4}){3}-[0-9A-F]{12}")
 
 
@@ -63,7 +63,9 @@ def main():
     reported = next((UUID.search(line).group() for line in crash if re.match(r"\s*Mudlet [0-9A-F]{8}-", line)), None)
     if reported and binary_uuid(binary) != reported:
         sys.exit(f"read-crash: {binary} is build {binary_uuid(binary)}, the crash's is {reported}")
-    offsets = [int(m.group(1), 16) for m in map(FRAME.match, crash) if m]
+    # Each frame but the first is of where its call returns to, which may be the next line, or function: the call is
+    # before it
+    offsets = [int(m.group(2), 16) - (m.group(1) != "0") for m in map(FRAME.match, crash) if m]
     named = iter(names(binary, offsets) if offsets else [])
     for line in crash:
         print(f"{line}  {next(named)}" if FRAME.match(line) else line)

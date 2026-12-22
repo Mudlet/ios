@@ -72,8 +72,13 @@ struct ReportProblemView: View {
         .textSelection(.enabled)
         .readableWidth()
         .navigationTitle(Text(.reportTitle))
-        .task {
-            report = await ReportCollector.collect(ReportCollector.engineKnows(engine))
+        // Again when iOS hands over its report of a crash, which the crash's offer may open this before
+        .task(id: CrashReports.shared.taken) {
+            let collected = await ReportCollector.collect(ReportCollector.engineKnows(engine))
+            guard !Task.isCancelled else { return }
+            report = collected
+            // What was copied is the one before
+            copied = false
             // Said once, as the buttons above come on
             AccessibilityNotification.Announcement(String(localized: .reportReady)).post()
         }
@@ -204,8 +209,11 @@ enum ReportCollector {
             case nil: "source unknown"
             }
         func orUnknown(_ text: String) -> String { text.isEmpty ? "unknown" : text }
+        // build-ipa.sh's builds have it: each has the same version
+        let commit = info["MudletCommit"] as? String ?? ""
         return [
-            "Mudlet for iOS problem report, \(now.ISO8601Format())", "App: \(id) \(version) (\(build)), \(from)",
+            "Mudlet for iOS problem report, \(now.ISO8601Format())", "App: \(id) \(version) (\(build)), \(from)"
+                + (commit.isEmpty ? "" : ", commit \(commit)"),
             "Engine: Mudlet \(orUnknown(engine.version)), commit \(orUnknown(engine.commit))",
         ] + device + ["Last run: \(lastRun.reported)"]
     }

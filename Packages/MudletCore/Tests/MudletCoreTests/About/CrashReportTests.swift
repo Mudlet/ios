@@ -68,6 +68,19 @@ struct CrashReportTests {
         #expect(CrashReport(payload: Data(json.utf8))?.lines[2].hasSuffix("signal 9") == true)
     }
 
+    @Test func longTextsAreCutOnceTheirSecretsAreOut() throws {
+        let long = String(repeating: "x", count: 100_000)
+        let json = #"{"crashDiagnostics": [{"diagnosticMetaData": {"terminationReason": ""# + long + #""}}]}"#
+        var crash = try #require(CrashReport(payload: Data(json.utf8)))
+        // The cut falls within the name
+        crash.message = String(repeating: "y", count: CrashReport.mostText - 15) + " Dark Realm " + long
+        let redactor = Redactor(passwords: [], logins: [], names: ["Dark Realm"], hosts: [])
+        let text = redactedReport(header: [], crash: crash, log: ["a line"], redactor: redactor).text
+        #expect(text.utf16.count < 3000)
+        #expect(text.hasSuffix("\na line\n"))
+        #expect(!text.contains("Dark"))
+    }
+
     @Test func withNoThreadNamedTheFirstIsTold() throws {
         let report = try #require(CrashReport(payload: Self.payload(attributed: false)))
         #expect(report.lines.contains("  0 Other + ?"))

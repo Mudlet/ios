@@ -19,6 +19,7 @@ import Testing
         reports.take(payload("1"))
         reports.take(payload("2"))
         #expect(told == 2)
+        #expect(reports.taken == 2, "an open problem report follows it")
         #expect(reports.last?.lines.first?.hasPrefix("Mudlet 2 ") == true)
         #expect(try file.resourceValues(forKeys: [.isExcludedFromBackupKey]).isExcludedFromBackup == true)
         reports.take(Data(#"{"hangDiagnostics": [{}]}"#.utf8))

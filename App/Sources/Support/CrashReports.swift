@@ -2,12 +2,13 @@ import Foundation
 import MetricKit
 import MudletCore
 import OSLog
+import Observation
 
 /// iOS's reports of the app's crashes, which MetricKit hands it as it next starts, on a device alone, never the
 /// simulator. The newest is kept in a file of this device's, in no backup, for Report a problem to show and hold; the
 /// app itself sends nothing. One tells that a run which ended away from the screen crashed, rather than iOS stopped it
 /// (`LaunchNotices.crashReported`).
-@MainActor
+@MainActor @Observable
 final class CrashReports: NSObject {
     static let shared = CrashReports(file: .applicationSupportDirectory.appending(path: fileName)) {
         LaunchNotices.shared.crashReported()
@@ -16,9 +17,12 @@ final class CrashReports: NSObject {
     /// As `MXDiagnosticPayload.jsonRepresentation()` gives it
     static let fileName = "last-crash.json"
 
+    /// How many this run has taken: a problem report open as one comes is collected afresh
+    private(set) var taken = 0
+
     private let file: URL
     private let reported: () -> Void
-    private var following = false
+    @ObservationIgnored private var following = false
     private nonisolated static let log = Logger(subsystem: "org.mudlet.mudlet", category: "CrashReports")
 
     init(file: URL, reported: @escaping () -> Void) {
@@ -48,6 +52,7 @@ final class CrashReports: NSObject {
         } catch {
             Self.log.error("A crash's report could not be kept: \(error, privacy: .public)")
         }
+        taken += 1
         reported()
     }
 
