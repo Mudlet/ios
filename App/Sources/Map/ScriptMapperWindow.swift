@@ -6,12 +6,22 @@ extension EnvironmentValues {
     /// windows it shows, so a window of kind mapper draws it
     @Entry var scriptMapper: AppMapModel?
     /// Whether something the game screen shows over or beside the script windows has Escape for its own key command
-    /// (the search bar's close, the app's map in front sending it back), which a mapper's panel and its exit's Cancel
-    /// (ExitLinkBanner) then leave to it
+    /// (the search bar's close, the app's map in front sending it back), which a map's panel and its exit's Cancel
+    /// (ExitLinkBanner) then leave to it. For the app's own map, the search bar alone.
     @Entry var escapeTaken = false
     /// Whether the app's map is in front of the script windows, which are then only hidden, so a mapper's page of the
     /// dock still under them would share the map's key commands (zoom, search, centre) with it
     @Entry var appMapInFront = false
+}
+
+/// Whether a map shows what Escape closes: a corner's panel, or the Cancel of an exit waiting for its room. For the
+/// input line to leave it the key, as a focused field has a key before any key command does.
+struct MapTakesEscape: PreferenceKey {
+    static let defaultValue = false
+
+    static func reduce(value: inout Bool, nextValue: () -> Bool) {
+        value = value || nextValue()
+    }
 }
 
 /// A script's mapper window as the script windows' host shows it: the profile's mapper map (scriptMapper), told the
