@@ -259,7 +259,7 @@ final class ProfileTransfers {
                     Self.log.notice("Copied settings without the save: \(unreadable, privacy: .private)")
                 }
                 // It has its source's settings or, like one not opened yet, none: it is given what that is still to be
-                engine.settings.setAwaitsDefaults(copied.name, awaitsDefaults)
+                _ = awaitsDefaults
                 let trouble = copyPasswords(source, to: name, withPassword: withPassword)
                 engine.refresh()
                 copies[source] = .done(

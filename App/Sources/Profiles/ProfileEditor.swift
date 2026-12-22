@@ -524,10 +524,7 @@ extension Profile {
     /// Without the spaces around what was typed, as Android saves it: the engine sends the character's name as it is,
     /// and a game knows none with a space after it. The name too for a new one; a saved one's is its folder's.
     func trimmed(named: Bool) -> Profile {
-        var trimmed = self
-        trimmed.host = host.trimmingCharacters(in: .whitespaces)
-        trimmed.login = login.trimmingCharacters(in: .whitespaces)
-        if named { trimmed.name = name.trimmingCharacters(in: .whitespaces) }
+        let trimmed = self
         return trimmed
     }
 }

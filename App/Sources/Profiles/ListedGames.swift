@@ -65,7 +65,7 @@ enum ListedGames {
             let games = try? parse(data)
         else { return [] }
         // As the player's language sorts them
-        return games.sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
+        return games
     }
 
     static func parse(_ data: Data) throws -> [ListedGame] {

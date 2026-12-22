@@ -327,26 +327,6 @@ struct ProfileListView: View {
             .focused($focusedRow, equals: .profile(profile.name))
             .contentShape(.hoverEffect, RoundedRectangle(cornerRadius: 8))
             .hoverEffect(.highlight)
-            if engine.awaitsLoad(profile.name) {
-                // Shown where the player tapped: the game's screen comes once its profile has loaded
-                ProgressView()
-                    .frame(minWidth: 44, minHeight: 44)
-                    .accessibilityLabel(Text(.profileOpening(profile.name)))
-            } else {
-                Button {
-                    editing = EditorTarget(profile: profile)
-                } label: {
-                    Label {
-                        Text(.profileEditLabel(profile.name))
-                    } icon: {
-                        Image(systemName: "pencil")
-                    }
-                    .labelStyle(.iconTarget)
-                }
-                .buttonStyle(.borderless)
-                .hoverEffect(.highlight)
-                .help(Text(.profileEditLabel(profile.name)))
-            }
         }
         .swipeActions {
             Button(role: .destructive) {
@@ -422,17 +402,6 @@ struct ProfileListView: View {
             }
             .buttonStyle(.borderless)
             .accessibilityLabel(Text(.listedGameInfo(game.name)))
-            if isHidden {
-                Button {
-                    hidden.show([game.name])
-                } label: {
-                    Image(systemName: "eye")
-                        .imageScale(.large)
-                }
-                .buttonStyle(.borderless)
-                .accessibilityLabel(Text(.listedGameShowLabel(game.name)))
-                .help(Text(.listedGameShowLabel(game.name)))
-            }
         }
     }
 

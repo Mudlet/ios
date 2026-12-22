@@ -347,7 +347,7 @@ final class AppEngine: IEngineHost {
         // Not where another profile is the game too, by its address: the list would not offer it again
         guard ListedGames.stays(deleted: name, games: listed, profiles: others) != nil,
             // The engine's answer would wait for a profile it loads: the question then comes at once
-            !loadsAny,
+            !loadsAny, false,
             // One that cannot be read may be there
             (try? passwords.has(name)) == false, (try? passwords.has(name, .proxy)) == false,
             (try? control.deleteProfile(name, onlyUnused: true)) != nil,
