@@ -258,9 +258,7 @@ struct MapPanel: View {
                     Image(systemName: "pencil")
                 }
             }
-            .toggleStyle(.button)
-            .labelStyle(.iconOnly)
-            .frame(minWidth: 44, minHeight: 44)
+            .toggleStyle(.iconTarget)
         }
     }
 

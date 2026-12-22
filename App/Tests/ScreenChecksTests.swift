@@ -1,3 +1,5 @@
+import MudletCore
+import MudletCoreTesting
 import SwiftUI
 import Testing
 
@@ -174,6 +176,43 @@ struct ScreenChecksTests {
         #expect(!ScreenAudit.findings(elements, inside: bounds).contains { $0.check == .overlappingControls })
     }
 
+    // No screen of UITestScreens shows a script's own map with its buttons
+    @Test(arguments: ScreenHost.Variant.allCases)
+    func theButtonsOverAScriptsMapAreAFingersSize(_ variant: ScreenHost.Variant) async throws {
+        let context = try ScreenHost.context()
+        try #require(context.game.engine as? FakeEngine).map = FakeMapSession(map: .demo)
+        let screen = VStack {
+            heading
+            ScriptMapView(model: context.game.mapModel, rect: CGRect(x: 0, y: 0, width: 360, height: 600))
+        }
+        let (elements, bounds) = try await ScreenHost.show(screen, variant, ready: "Edit the map")
+        let findings = ScreenAudit.findings(elements, inside: bounds)
+        #expect(findings.isEmpty, "\(findings)")
+    }
+
+    // 148 points is what the panel of a small map in a phone's corner leaves its buttons: 44 each and 8 between them
+    @Test(arguments: [false, true])
+    func theButtonsOverAMapInACornerFitOneRow(_ editing: Bool) async throws {
+        let context = try ScreenHost.context()
+        try #require(context.game.engine as? FakeEngine).map = FakeMapSession(map: .demo)
+        let model = context.game.mapModel
+        let screen = VStack {
+            MapPanel(model: model, maxInfoHeight: 100, notices: false).frame(width: 156)
+            MapCanvas(model: model).modifier(AskForMap(model: model))
+        }
+        .onAppear { if editing { model.run { () throws(EngineRefusal) in try model.engine.setMapViewOnly(false) } } }
+        let (elements, _) = try await ScreenHost.show(screen, .plain, ready: "Edit the map")
+        let labels = ["Zoom out of the map", "Zoom in on the map", "Edit the map"]
+        let buttons = elements.filter { labels.contains($0.label) }
+        #expect(buttons.count == 3)
+        #expect(Set(buttons.map { $0.frame.midY.rounded() }).count == 1, "\(buttons)")
+        #expect(model.frame?.viewOnly == !editing)
+        let edit = try #require(buttons.last)
+        // The values UIKit gives a switch, which VoiceOver reads as on and off
+        #expect(edit.traits.contains(.toggleButton), "\(edit.traits)")
+        #expect(edit.value == (editing ? "1" : "0"))
+    }
+
     // Each with the start of a label it shows once it has loaded, near its top, and one for the largest text where
     // that one is below the screen: a list makes no rows far below it, and there the report's introduction fills it.
     // What is below the screen is not checked, loaded or not, as the UI tests' audit checks what is on it
@@ -188,6 +227,9 @@ struct ScreenChecksTests {
             ("errorConsole", "Error Console", nil), ("triggerFromLine", "Make a Trigger", nil),
             ("packages", "Delete old profiles", "Packages"), ("packagesExplore", "Enable accessibility", "Packages"),
             ("packagesUpdates", "Generic Mapper", "Packages"),
+            ("history", "Command history", nil), ("map", "Find a room", nil), ("mapAutoDownload", "No map yet", nil),
+            ("game", "Welcome to Fake MUD!", nil), ("gameScriptWindows", "say hello", nil),
+            ("consoleStyles", "Overlined", nil),
         ] as [(String, String, String?)])
     func theScreenPassesEachCheck(_ name: String, ready: String, readyLargest: String?) async throws {
         let findings = try await ScreenHost.check(name, ready: ready, readyLargest: readyLargest)
