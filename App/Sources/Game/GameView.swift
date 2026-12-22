@@ -8,6 +8,8 @@ struct GameView: View {
     let profile: Profile?
     /// What this screen keeps while another game's shows in its place
     @Bindable var kept: GameScreenState
+    /// Where the player put the map
+    @Bindable private var map: WindowMap
 
     @State private var atBottom = true
     // Counts the finds, so finding the same line again scrolls to it again
@@ -29,16 +31,12 @@ struct GameView: View {
     @State private var padUnderLine: CGFloat = 0
     @State private var refusal: String?
     @State private var screen = UUID()
-    /// Where the player put the profile's map: in front of the console, or put away beside it (MapPlacement)
-    @State private var mapPlacement = MapPlacement()
-    /// Whether the map fits beside the text, as the map's layers measure it (MapFitsBeside)
-    @State private var mapFits = false
     @State private var cornerHidden = false
     /// What the scripts' windows, bars and borders draw over the console and round it, which the map in its corner
     /// keeps clear of
     @State private var windowsOverConsole: [CGRect] = []
     @State private var scriptMapperDrawn = false
-    private var mapInFront: Bool { mapPlacement.place(fits: mapFits) == .inFront }
+    private var mapInFront: Bool { map.placement.place(fits: map.fits) == .inFront }
     /// Whether lines of the console are selected, and not under the map in front
     private var selectionShown: Bool { kept.place.selection != nil && !mapInFront }
     /// Whether this screen presents something over itself, which the tour waits for
@@ -49,7 +47,9 @@ struct GameView: View {
     @State private var settingsShown = false
     /// Whether the console's caret has the keyboard (the game's caret key)
     @State private var caret = false
-    /// What the input line is asked to do as the caret leaves
+    /// Whether the input line has the keyboard's focus
+    @State private var lineHasFocus = false
+    /// What the input line is asked to do as the caret leaves, or as a switch comes to this game
     @State private var fromCaret: InputLine.Request?
     @State private var scriptsShown = false
     /// The pages the library opens with over it: none from the Scripts button, the trigger's maker from a line
@@ -67,6 +67,13 @@ struct GameView: View {
     @Environment(\.gameNavigation) private var navigation
     @Environment(\.layoutDirection) private var layoutDirection
     @Environment(\.scenePhase) private var scenePhase
+
+    init(game: GameSession, profile: Profile?, kept: GameScreenState) {
+        self.game = game
+        self.profile = profile
+        self.kept = kept
+        map = kept.map
+    }
 
     var body: some View {
         BoundKeys(
@@ -96,7 +103,7 @@ struct GameView: View {
                     besideText: game.settings.value(AppSetting.mapBesideText),
                     scriptMapper: MapPlacement.scriptMapperShown(game.scriptWindows.state.windows),
                     scriptMapperDrawn: scriptMapperDrawn,
-                    placement: $mapPlacement, windows: windowsOverConsole,
+                    placement: $map.placement, windows: windowsOverConsole,
                     hideCorner: {
                         engine.settings.set(AppSetting.mapInCorner, false)
                         cornerHidden = true
@@ -125,7 +132,7 @@ struct GameView: View {
                                     LineSelectionBar(
                                         game: game, place: kept.place, copyRequests: copyRequests, takesEscape: !caret)
                                 }
-                                if mapPlacement.place(fits: mapFits) == .none {
+                                if map.placement.place(fits: map.fits) == .none {
                                     MapAutoDownloadNotice(auto: game.mapAutoDownload, model: game.mapModel)
                                     MapCornerHiddenNotice(shown: $cornerHidden) {
                                         engine.settings.set(AppSetting.mapInCorner, true)
@@ -139,7 +146,7 @@ struct GameView: View {
                 }
                 .environment(\.escapeTaken, kept.searching || selectionShown)
                 // The action is not isolated to the main actor in the SDK, though SwiftUI calls it there
-                .onPreferenceChange(MapFitsBeside.self) { fits in MainActor.assumeIsolated { mapFits = fits } }
+                .onPreferenceChange(MapFitsBeside.self) { fits in MainActor.assumeIsolated { map.fits = fits } }
                 .onPreferenceChange(WindowsOverConsole.self) { rects in
                     MainActor.assumeIsolated { windowsOverConsole = rects }
                 }
@@ -153,7 +160,10 @@ struct GameView: View {
                     padFitsOverText: padFitsOverText && !mapInFront,
                     padHeight: $padUnderLine, fromCaret: $fromCaret,
                     // A caret still waiting for the focus would take it back
-                    onFocused: { caret = false }
+                    onFocused: { focused in
+                        lineHasFocus = focused
+                        if focused { caret = false }
+                    }
                 )
                 .tourTarget(.inputLine)
             }
@@ -206,13 +216,13 @@ struct GameView: View {
                 .tourTarget(.scripts)
             }
             ToolbarItem(placement: .primaryAction) {
-                MapToggleButton(placement: $mapPlacement, fits: mapFits)
+                MapToggleButton(placement: $map.placement, fits: map.fits)
             }
             ToolbarItem(placement: .primaryAction) {
                 Menu {
                     // The title bar's map button too, where a hardware keyboard's menu or VoiceOver reaches it here
                     Button {
-                        mapPlacement = mapPlacement.toggled(fits: mapFits)
+                        map.placement = map.placement.toggled(fits: map.fits)
                     } label: {
                         Label {
                             Text(.appMapShow)
@@ -336,8 +346,17 @@ struct GameView: View {
             announceWhileVoiceOverRuns()
             heardConnection = game.connectionState
             if let text = game.appeared(state: game.statuses["connection"] == nil ? nil : game.connectionState) {
-                GameSession.post(text, assertive: false)
+                // Over what VoiceOver says of the input line taking the keyboard, or of the map in front as it comes;
+                // after a close, not over what says so
+                GameSession.post(text, assertive: kept.takesKeyboard)
             }
+        }
+        // Once the switcher has let go of the focus, and this game's map has been measured
+        .task(id: navigation.gamesShown) {
+            guard kept.takesKeyboard, !navigation.gamesShown else { return }
+            kept.takesKeyboard = false
+            // The on-screen keyboard would cover the text the player came to read, or the map in front
+            if !mapInFront && PadConditions.shared.hardwareKeyboard { await giveLineFocus() }
         }
         // The game's own status rather than `OpenGames`', which would draw the screen again for every line of every game
         .onChange(of: game.connectionState) { _, now in
@@ -527,6 +546,22 @@ struct GameView: View {
         caret = false
         guard let typed else { return }
         fromCaret = typed.isEmpty ? .focus : .typed(typed)
+    }
+
+    /// Asks for the input line's focus until it stays: a request made while the last game's line, or the switcher, is
+    /// still giving the focus up is dropped. Not under the switcher as it leaves, or whatever else covers the screen,
+    /// and no more once the player has gone elsewhere: to the caret, the search or the map in front.
+    private func giveLineFocus() async {
+        var looksHeld = 0
+        for _ in 0..<20 where looksHeld < 2 && !caret && !mapInFront && searchFocusRequests == 0 {
+            if lineHasFocus {
+                looksHeld += 1
+            } else if !cover.covered {
+                looksHeld = 0
+                fromCaret = .focus
+            }
+            guard (try? await Task.sleep(for: .milliseconds(100))) != nil else { return }
+        }
     }
 
     private func answerSecureOffer(_ accept: Bool) {

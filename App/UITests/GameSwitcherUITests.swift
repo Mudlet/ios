@@ -88,6 +88,15 @@ final class GameSwitcherUITests: UITestCase {
     }
 
     @MainActor
+    private func closeFromList(_ app: XCUIApplication, _ name: String) {
+        app.buttons["Close \(name)"].tap()
+        let close = app.buttons["Close game"]
+        XCTAssertTrue(close.waitForExistence(timeout: 10))
+        close.tap()
+        XCTAssertTrue(app.buttons["Close \(name)"].waitForNonExistence(timeout: 10))
+    }
+
+    @MainActor
     private func swipeTitle(_ app: XCUIApplication, left: Bool) {
         let title = app.buttons.matching(NSPredicate(format: "label CONTAINS ', game '")).firstMatch
         if left { title.swipeLeft() } else { title.swipeRight() }
@@ -203,6 +212,81 @@ final class GameSwitcherUITests: UITestCase {
             predicate: NSPredicate(format: "hasKeyboardFocus == true"), object: search)
         taken.isInverted = true
         XCTAssertEqual(XCTWaiter.wait(for: [taken], timeout: 2), .completed, "the search took the keyboard")
+    }
+
+    @MainActor
+    func testASwitchGivesTheInputLineTheKeyboard() throws {
+        let app = openGames(Array(Self.games.prefix(2)))
+        app.pressKey("1", modifierFlags: .command)
+        showing(app, "Abandoned Realms", place: 1, of: 2)
+        let focused = XCTNSPredicateExpectation(
+            predicate: NSPredicate(format: "hasKeyboardFocus == true"), object: app.textFields["Command"])
+        XCTAssertEqual(XCTWaiter.wait(for: [focused], timeout: 5), .completed, "the input line took the keyboard")
+    }
+
+    @MainActor
+    func testAPickInTheSwitcherGivesTheInputLineTheKeyboard() throws {
+        let app = openGames(Array(Self.games.prefix(2)))
+        title(app, Self.games[1], place: 2, of: 2).tap()
+        XCTAssertTrue(switcher(app).waitForExistence(timeout: 10))
+        row(app, Self.games[0]).tap()
+        showing(app, Self.games[0], place: 1, of: 2)
+        let focused = XCTNSPredicateExpectation(
+            predicate: NSPredicate(format: "hasKeyboardFocus == true"), object: app.textFields["Command"])
+        XCTAssertEqual(XCTWaiter.wait(for: [focused], timeout: 5), .completed, "the input line took the keyboard")
+    }
+
+    @MainActor
+    func testASwitchWithNoHardwareKeyboardLeavesTheTextInView() throws {
+        let app = openGames(Array(Self.games.prefix(2)), InputUITests.noHardwareKeyboard)
+        title(app, Self.games[1], place: 2, of: 2).tap()
+        XCTAssertTrue(switcher(app).waitForExistence(timeout: 10))
+        row(app, Self.games[0]).tap()
+        showing(app, Self.games[0], place: 1, of: 2)
+        let taken = XCTNSPredicateExpectation(
+            predicate: NSPredicate(format: "hasKeyboardFocus == true"), object: app.textFields["Command"])
+        taken.isInverted = true
+        XCTAssertEqual(XCTWaiter.wait(for: [taken], timeout: 3), .completed, "the input line took the keyboard")
+    }
+
+    @MainActor
+    func testTheMapInFrontStaysThereAcrossASwitchWithNoKeyboardOverIt() throws {
+        try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .phone, "a phone's map in front")
+        let app = openGames(Array(Self.games.prefix(2)))
+        let map = app.navigationBars.buttons["Map"]
+        map.tap()
+        XCTAssertTrue(app.textFields["Find a room"].waitForExistence(timeout: 5))
+        app.pressKey("1", modifierFlags: .command)
+        showing(app, "Abandoned Realms", place: 1, of: 2)
+        XCTAssertTrue(app.textFields["Find a room"].waitForExistence(timeout: 5))
+        XCTAssertTrue(map.isSelected)
+        let taken = XCTNSPredicateExpectation(
+            predicate: NSPredicate(format: "hasKeyboardFocus == true"), object: app.textFields["Command"])
+        taken.isInverted = true
+        XCTAssertEqual(XCTWaiter.wait(for: [taken], timeout: 2), .completed, "the input line took the keyboard")
+    }
+
+    // Closed from the list, a game leaves the next one no switch: come to from the list, it shows its text, and the
+    // keyboard waits for the input line
+    @MainActor
+    func testAGameComeToAfterACloseInTheListShowsItsTextWithoutTheKeyboard() throws {
+        try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .phone, "a phone's map in front")
+        let app = openGames(Array(Self.games.prefix(2)))
+        app.navigationBars.buttons["Map"].tap()
+        XCTAssertTrue(app.textFields["Find a room"].waitForExistence(timeout: 5))
+        backToList(app)
+        closeFromList(app, Self.games[1])
+        app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", Self.games[0])).firstMatch.tap()
+        showing(app, Self.games[0], place: 1, of: 1)
+        XCTAssertFalse(app.textFields["Find a room"].waitForExistence(timeout: 2), "the map is in front")
+        XCTAssertFalse(app.keyboards.firstMatch.exists)
+        // The last one closed too, with its map in front
+        app.navigationBars.buttons["Map"].tap()
+        XCTAssertTrue(app.textFields["Find a room"].waitForExistence(timeout: 5))
+        backToList(app)
+        closeFromList(app, Self.games[0])
+        open(Array(Self.games.prefix(1)), in: app)
+        XCTAssertFalse(app.textFields["Find a room"].waitForExistence(timeout: 2), "the map is in front")
     }
 
     @MainActor

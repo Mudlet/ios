@@ -15,8 +15,8 @@ struct GameInputArea: View {
     @Binding var padHeight: CGFloat
     /// What the input line is asked to do as the console's caret leaves, taken and cleared
     @Binding var fromCaret: InputLine.Request?
-    /// The input line took the keyboard's focus
-    var onFocused: () -> Void = {}
+    /// The input line took the keyboard's focus, or lost it
+    var onFocused: (Bool) -> Void = { _ in }
 
     @AppStorage(PadSettings.shown) private var padOn = true
     @AppStorage(PadSettings.overText) private var padOverText = true
@@ -123,7 +123,12 @@ struct GameInputArea: View {
         }
         .onChange(of: fromCaret) {
             guard let fromCaret else { return }
-            request = fromCaret
+            // A script's line that came with the focus is still to be put in
+            if case .focus = fromCaret {
+                request = InputLine.Request.taking(line: nil, focus: true, current: request)
+            } else {
+                request = fromCaret
+            }
             self.fromCaret = nil
         }
         .onChange(of: game.commandLineRequest, initial: true) { takeRequests() }
