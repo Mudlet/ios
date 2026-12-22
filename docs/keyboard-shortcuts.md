@@ -21,7 +21,9 @@ not taken; the game sheet and the map are reached from the game menu instead.
 | A key the profile binds | The binding (`pressKey`), before any key below but ⌘E, ⌘P, ⌥⌘C, ⌘R, ⌘D and the caret key, as on desktop, where its main window's keys beat a binding: binding ↑ gives up the history's step | `BoundKeys` |
 | ⌘F | Search the game's text, or back to the search field | the app's Game menu (`GameCommands`) |
 | ⌘G, ⇧⌘G | The next and previous match, while the search bar is open | search bar |
-| Esc | Close the search bar, a sheet or the history | search bar, sheets |
+| Esc | End the selection of lines, else close the search bar, a sheet or the history | selection bar, search bar, sheets |
+| ⌘C | Copy the lines selected with the mouse, while there are some, before the input line's own text, as on desktop | selection bar, and the input line, which passes it on |
+| ⌘A | Select every line, while some are selected and the input line, which selects its own text, has not the focus | selection bar |
 | Return | Close Game options | Game options |
 | ⌃R | The command history, unless the profile binds ⌃R | input line |
 | ⌘R | Reconnect | the app's Game menu |
