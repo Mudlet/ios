@@ -385,12 +385,13 @@ struct ConsoleView: View {
         return caretAt.flatMap { at in lines.first { $0 >= at } } ?? lines.last
     }
 
-    /// Whether the console took the keyboard's focus, or nil once the task is cancelled. Asked again until it does: a
-    /// request made while a text field, or the menu's popover, is still giving the focus up is dropped.
+    /// Whether the console took the keyboard's focus, or nil once the task is cancelled or the line's menu, which takes
+    /// it from the console, shows. Asked again until it does: a request made while a text field, or the menu's popover,
+    /// is still giving the focus up is dropped.
     private func focusCaret() async -> Bool? {
         for _ in 0..<10 {
             caretFocused = true
-            guard (try? await Task.sleep(for: .milliseconds(100))) != nil else { return nil }
+            guard (try? await Task.sleep(for: .milliseconds(100))) != nil, !caretMenu else { return nil }
             if caretFocused { return true }
         }
         return false
