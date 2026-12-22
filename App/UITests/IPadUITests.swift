@@ -42,6 +42,18 @@ final class IPadUITests: UITestCase {
         }
     }
 
+    /// Upright, there is room for the list or a game's text, not both
+    @MainActor
+    func testAGameOpenedPutsTheListAway() throws {
+        try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .pad, "an iPad's layout")
+        let app = launch()
+        let add = app.buttons["Add a game"]
+        XCTAssertTrue(add.waitForExistence(timeout: 30))
+        app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Abandoned Realms'")).firstMatch.tap()
+        XCTAssertTrue(app.staticTexts["Welcome to Fake MUD!"].waitForExistence(timeout: 10))
+        XCTAssertTrue(add.waitForNonExistence(timeout: 5), "the game has the screen")
+    }
+
     @MainActor
     func testAListedGamesDetailsInLandscape() throws {
         try landscapeOnAnIPad()
