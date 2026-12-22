@@ -220,6 +220,28 @@ import Testing
         #expect(session.retryImages(for: "hp") == third, "nothing missed since, so it draws again no more")
     }
 
+    // Asked for then, it would hold the main thread until the file is loaded
+    @Test func anImageAskedForWhileTheEngineHasAMapFileIsDrawnOnceItIsFree() throws {
+        engine.images["hp.png"] = PngImage(size: Size(width: 1, height: 1))
+        let map = FakeMapSession()
+        map.holdsFiles = true
+        engine.map = map
+        let file = FileManager.default.temporaryDirectory.appendingPathComponent("held-\(UUID().uuidString).json")
+        try Data("{}".utf8).write(to: file)
+        defer { try? FileManager.default.removeItem(at: file) }
+        try engine.loadMapFile(file.path) { _ in }
+        let drawsAgain = Mutex(false)
+        withObservationTracking {
+            #expect(session.image("hp.png", for: "hp") == nil)
+        } onChange: {
+            drawsAgain.withLock { $0 = true }
+        }
+        #expect(!engine.calls.contains("image(hp.png)"))
+        map.releaseFile()
+        #expect(drawsAgain.withLock { $0 })
+        #expect(session.image("hp.png", for: "hp") != nil)
+    }
+
     @Test func aLabelStillMissingAnImageDrawsAgainAfterTwoChangesBeforeItRedraws() {
         #expect(session.image("hp.png", for: "hp") == nil)
         session.windows([label("hp")], labels: [], textBoxes: [])

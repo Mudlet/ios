@@ -181,10 +181,12 @@ public final class PackageRepositoryBrowser<Icon: Sendable> {
             return
         }
         handed[name] = file.path
-        if packages.packages?.contains(where: { $0.name == name }) == true {
-            packages.replace(name, with: file.path)
-        } else {
-            packages.install(file.path)
+        packages.engine.whenFree("install \(name)") { [packages] in
+            if packages.packages?.contains(where: { $0.name == name }) == true {
+                packages.replace(name, with: file.path)
+            } else {
+                packages.install(file.path)
+            }
         }
     }
 

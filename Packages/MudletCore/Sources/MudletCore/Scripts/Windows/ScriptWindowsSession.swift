@@ -61,6 +61,8 @@ public final class ScriptWindowsSession {
     @ObservationIgnored private var drawnAt: [String: Int] = [:]
     @ObservationIgnored private var retriedAt: [String: Int] = [:]
     @ObservationIgnored private var windowsChanges = 0
+    /// How often the engine was free again after an image was asked for while it had a map file
+    private var timesFreed = 0
 
     /// Asked as the label draws: the last change of the windows after a copy of the label missed an image as it drew,
     /// which differs from what a copy drawn before it was given, so that the label, drawn from its own
@@ -81,7 +83,11 @@ public final class ScriptWindowsSession {
     ) {
         self.engine = engine
         self.preferences = preferences
-        zooms = ConsoleZooms(profile: profile, store: zoomStore) { engine.runLua($0) }
+        zooms = ConsoleZooms(profile: profile, store: zoomStore) { code in
+            guard !engine.isFree else { return engine.runLua(code) }
+            engine.whenFree(code) { engine.runLua(code) }
+            return true
+        }
         shownAnyway = preferences.shownAnyway(profile: profile)
         self.profile = profile
     }
@@ -299,6 +305,12 @@ public final class ScriptWindowsSession {
             imageOrder.removeAll { $0 == key }
             imageOrder.append(key)
             return kept
+        }
+        guard engine.isFree else {
+            // Read, so that what draws the image draws it again once the engine is free
+            _ = timesFreed
+            engine.whenFree("images") { [weak self] in self?.timesFreed &+= 1 }
+            return nil
         }
         guard let image = try? engine.image(path: path, size: size, frame: frame) else {
             if let label { missedAt[label] = windowsChanges }

@@ -26,8 +26,9 @@ private final class MapFileWindow {
         self.sceneWindow = sceneWindow
         self.run = run
         window = HoldingWindow(windowScene: windowScene)
-        // As OverlayWindow's: over all the scene presents, and under a script's file prompt, which comes later
-        window.windowLevel = .normal + 1
+        // Over all the scene presents, and under OverlayWindow's prompts, whichever came first: a script that runs as
+        // the map loads may ask for a file, and the load waits for the answer
+        window.windowLevel = .normal + 0.5
         window.backgroundColor = .clear
         let host = UIHostingController(rootView: MapFileCard(run: run))
         host.view.backgroundColor = .clear
@@ -47,11 +48,8 @@ private final class MapFileWindow {
             window.makeKeyAndVisible()
         } else if !busy, !window.isHidden {
             window.isHidden = true
-            // Or to a prompt that came over this one, a link's or a script's (OverlayWindow)
-            let prompt = window.windowScene?.windows.first {
-                !$0.isHidden && $0.windowLevel == window.windowLevel
-                    && $0.rootViewController?.presentedViewController != nil
-            }
+            // Or to a prompt over this one, a link's or a script's (OverlayWindow)
+            let prompt = window.windowScene?.windows.first { !$0.isHidden && $0.windowLevel == .normal + 1 }
             (prompt ?? sceneWindow)?.makeKey()
         }
     }

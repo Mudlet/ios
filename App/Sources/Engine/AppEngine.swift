@@ -538,6 +538,10 @@ final class AppEngine: IEngineHost {
     /// Connects the games that waited for the engine's loads, but for one the player has since closed, connected or
     /// disconnected
     private func connectWaiting() {
+        control.whenFree("connects") { [weak self] in self?.connectWaitingNow() }
+    }
+
+    private func connectWaitingNow() {
         guard !loadsAny else { return }
         let waiting = connectsWaiting
         connectsWaiting = [:]
