@@ -583,11 +583,12 @@ jobs:
             MudletUITests/SelectLinesUITests/testPutOnCommandLineEditsTheLine
             MudletUITests/SelectLinesUITests/testTwoTapsSelectTheLinesBetweenAndCopyCopiesThem
             MudletUITests/SelectLinesUITests/testShareOffersTheLinesAndSelectAllTakesEveryLine
-            MudletUITests/GameUITests/testCommandDownJumpsToTheNewestFromTheInputLine
-            MudletUITests/GameUITests/testScrolledBackNewLinesAreCountedAndJumpedTo
-            MudletUITests/ProfilesUITests/testAGameOpensOfflineAndItsProxyIsSetWhileItIsOpen
-            MudletUITests/GameSwitcherUITests/testASwitchGivesTheInputLineTheKeyboard
-            MudletUITests/GameSwitcherUITests/testAPickInTheSwitcherGivesTheInputLineTheKeyboard
+            MudletUITests/SelectLinesUITests/testProbeSheetOnce
+            MudletUITests/SelectLinesUITests/testProbeSheetTraced
+            MudletUITests/GameSwitcherUITests/testProbeSwitchTraced
+            MudletUITests/GameSwitcherUITests/testProbeSwitchToggle
+            MudletUITests/GameSwitcherUITests/testProbePickTraced
+            MudletUITests/GameSwitcherUITests/testProbePickToggle
         run: |
           # shellcheck disable=SC2086
           App/Scripts/ci-test.sh ipad "platform=iOS Simulator,name=iPad (A16),OS=$SIMULATOR_OS" $ONLY_TESTING

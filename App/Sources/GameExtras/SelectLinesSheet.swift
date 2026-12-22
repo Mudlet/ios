@@ -20,6 +20,8 @@ struct SelectLinesSheet: View {
     @State private var tooLong = false
     @State private var scrolledByPlayer = false
     @State private var atNewest = false
+    /// The height the list has to show lines in, which the sheet settles only after it has appeared
+    @State private var listHeight: CGFloat = 0
 
     var body: some View {
         let rows = shown
@@ -31,6 +33,7 @@ struct SelectLinesSheet: View {
                 }
                 .listStyle(.plain)
                 .onScrollPhaseChange { _, phase in
+                    ProbeTrace.add("phase \(phase)")
                     if phase == .interacting { scrolledByPlayer = true }
                 }
                 .onScrollGeometryChange(for: Bool.self) { list in
@@ -38,14 +41,30 @@ struct SelectLinesSheet: View {
                 } action: { _, now in
                     atNewest = now
                 }
+                .onScrollGeometryChange(for: CGFloat.self) {
+                    $0.containerSize.height
+                } action: { _, now in
+                    listHeight = ProbeTrace.has("-probeOnce") ? 0 : now
+                }
+                .onScrollGeometryChange(for: [Int].self) {
+                    [
+                        Int($0.contentSize.height), Int($0.containerSize.height), Int($0.visibleRect.minY),
+                        Int($0.visibleRect.maxY), Int($0.contentInsets.top), Int($0.contentInsets.bottom),
+                    ]
+                } action: { _, now in
+                    ProbeTrace.add("geometry \(now)")
+                }
                 // Asked for until the list stays there: an iPad's sheet drops a scroll asked for as it appears
-                .task {
+                .task(id: listHeight) {
+                    ProbeTrace.add("task height=\(listHeight) at=\(atNewest)")
+                    defer { ProbeTrace.add("task ends at=\(atNewest) player=\(scrolledByPlayer)") }
                     var looksThere = 0
                     for _ in 0..<40 where looksThere < 5 && selection == nil && !scrolledByPlayer {
                         if atNewest {
                             looksThere += 1
                         } else if let last = shown.last {
                             looksThere = 0
+                            ProbeTrace.add("scroll")
                             proxy.scrollTo(last.id, anchor: .bottom)
                         }
                         guard (try? await Task.sleep(for: .milliseconds(50))) != nil else { return }
@@ -87,7 +106,9 @@ struct SelectLinesSheet: View {
                 }
             }
         }
+        .overlay(alignment: .center) { ProbeTraceText() }
         .onChange(of: selection) { _, now in
+            ProbeTrace.add("selection \(String(describing: now)) real=\(ProbeTrace.responderName)")
             guard now != nil else { return }
             announce(.selectLinesCount(SelectedLines(shown, now).lines.count))
         }

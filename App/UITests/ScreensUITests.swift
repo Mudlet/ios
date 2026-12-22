@@ -88,8 +88,8 @@ final class ScreensUITests: UITestCase {
         XCTAssertEqual(
             XCTWaiter().wait(for: [kept], timeout: 5), .completed, "the field holds \(field.value ?? "nothing")")
         // Selected whole, so typing replaces it
-        app.pressKey("n")
-        let replaced = XCTNSPredicateExpectation(predicate: NSPredicate(format: "value == %@", "n"), object: field)
+        app.pressKey("x")
+        let replaced = XCTNSPredicateExpectation(predicate: NSPredicate(format: "value == %@", "x"), object: field)
         XCTAssertEqual(
             XCTWaiter().wait(for: [replaced], timeout: 5), .completed, "the field holds \(field.value ?? "nothing")")
     }

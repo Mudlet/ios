@@ -237,6 +237,29 @@ final class GameSwitcherUITests: UITestCase {
         let focused = XCTNSPredicateExpectation(
             predicate: NSPredicate(format: "hasKeyboardFocus == true"), object: app.textFields["Command"])
         XCTAssertEqual(XCTWaiter.wait(for: [focused], timeout: 5), .completed, "the input line took the keyboard")
+        print("TRACE", arguments, app.staticTexts["trace"].firstMatch.label)
+    }
+
+    @MainActor
+    func testProbeSwitchTraced() throws { try traced(aSwitchGivesTheInputLineTheKeyboard, []) }
+
+    @MainActor
+    func testProbeSwitchToggle() throws { try traced(aSwitchGivesTheInputLineTheKeyboard, ["-probeToggle"]) }
+
+    @MainActor
+    func testProbePickTraced() throws { try traced(aPickInTheSwitcher, []) }
+
+    @MainActor
+    func testProbePickToggle() throws { try traced(aPickInTheSwitcher, ["-probeToggle"]) }
+
+    @MainActor
+    func testProbePickDirect() throws { try traced(aPickInTheSwitcher, ["-probeDirect"]) }
+
+    @MainActor
+    private func traced(_ body: @MainActor ([String]) throws -> Void, _ arguments: [String]) throws {
+        continueAfterFailure = true
+        try body(["-probeTrace", "-probeAnyKeyboard"] + arguments)
+        print("TRACE", arguments, XCUIApplication().staticTexts["trace"].firstMatch.label)
     }
 
     @MainActor

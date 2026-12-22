@@ -207,7 +207,12 @@ struct InputLine: View {
             }
         }
         // Before the key reaches the field, so that what it types replaces the kept line
-        .onKeyPress(phases: .down) { _ in
+        .onKeyPress(
+            characters: selectingKept != nil || ProbeTrace.has("-probeEveryKey")
+                ? CharacterSet().inverted : CharacterSet(),
+            phases: .down
+        ) { press in
+            ProbeTrace.add("key \(press.key.character) \(press.modifiers.rawValue)")
             selectKeptNow()
             return .ignored
         }
@@ -245,8 +250,10 @@ struct InputLine: View {
         .onChange(of: Edited(text: text, selected: typed.selected)) {
             noCompletion = false
             inputChanged()
+            ProbeTrace.add("line '\(text)' \(typed.selected)")
         }
         .onChange(of: focused) {
+            ProbeTrace.add("focused \(focused) real=\(ProbeTrace.responderName)")
             // Long after, the player's own tap brings the focus, and the cursor to where it is
             guard focused, let asked = focusAsked else { return }
             focusAsked = nil
@@ -514,6 +521,15 @@ struct InputLine: View {
                 takeFocus()
             }
         case .focus:
+            ProbeTrace.add("asked, focused=\(focused) real=\(ProbeTrace.responderName)")
+            if ProbeTrace.has("-probeToggle"), focused, !(ProbeTrace.responder is UITextField) {
+                focused = false
+                Task {
+                    try? await Task.sleep(for: .milliseconds(30))
+                    takeFocus()
+                }
+                return
+            }
             if hiddenInput { secretFocused = true } else { takeFocus() }
         }
     }

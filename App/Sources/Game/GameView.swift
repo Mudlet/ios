@@ -358,7 +358,11 @@ struct GameView: View {
             }
         }
         // Once the switcher has let go of the focus, and this game's map has been measured
+        .overlay(alignment: .center) { ProbeTraceText() }
         .task(id: navigation.gamesShown) {
+            ProbeTrace.add(
+                "task \(game.name) takes=\(kept.takesKeyboard) shown=\(navigation.gamesShown) map=\(mapInFront) hw=\(PadConditions.shared.hardwareKeyboard)"
+            )
             guard kept.takesKeyboard, !navigation.gamesShown || CommandLine.arguments.contains("-probeNoWait") else {
                 return
             }
@@ -577,7 +581,21 @@ struct GameView: View {
     private func giveLineFocus() async {
         var looksHeld = 0
         for _ in 0..<20 where looksHeld < 2 && !caret && !mapInFront && searchFocusRequests == 0 {
-            if lineHasFocus {
+            ProbeTrace.add(
+                "look has=\(lineHasFocus) real=\(ProbeTrace.responderName) covered=\(cover.covered) hides=\(game.hidesInput) fields=\(ProbeTrace.fields().count)"
+            )
+            if ProbeTrace.has("-probeDirect") {
+                let field = ProbeTrace.fields().last
+                ProbeTrace.add(
+                    "direct \(field?.becomeFirstResponder() as Any) can=\(field?.canBecomeFirstResponder as Any)")
+            } else if ProbeTrace.has("-probeToggle") {
+                if ProbeTrace.responder is UITextField {
+                    looksHeld += 1
+                } else if !cover.covered {
+                    looksHeld = 0
+                    fromCaret = .focus
+                }
+            } else if lineHasFocus {
                 looksHeld += 1
             } else if !cover.covered {
                 looksHeld = 0

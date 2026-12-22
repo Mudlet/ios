@@ -31,8 +31,8 @@ final class SelectLinesUITests: UITestCase {
 
     /// Logs in and looks, so the game's text holds the room's three lines
     @MainActor
-    private func openLookedRoom() -> XCUIApplication {
-        let app = openGame()
+    private func openLookedRoom(_ arguments: [String] = []) -> XCUIApplication {
+        let app = openGame(arguments)
         send(app, "Ann")
         send(app, "secret")
         XCTAssertTrue(app.textFields["Command"].waitForExistence(timeout: 10))
@@ -132,8 +132,33 @@ final class SelectLinesUITests: UITestCase {
     }
 
     @MainActor
-    func testShareOffersTheLinesAndSelectAllTakesEveryLine() throws {
-        let app = openLookedRoom()
+    func testShareOffersTheLinesAndSelectAllTakesEveryLine() throws { try shareOffers([]) }
+
+    @MainActor
+    func testProbeShareTraced() throws { try shareOffers(["-probeTrace"]) }
+
+    @MainActor
+    func testProbeShareEveryKey() throws { try shareOffers(["-probeTrace", "-probeEveryKey"]) }
+
+    @MainActor
+    func testProbeSheetOnce() throws { try newestInView(["-probeOnce"]) }
+
+    @MainActor
+    func testProbeSheetTraced() throws { try newestInView([]) }
+
+    @MainActor
+    private func newestInView(_ arguments: [String]) throws {
+        continueAfterFailure = true
+        let app = openLookedRoom(["-probeTrace"] + arguments)
+        openSheet(app)
+        XCTAssertTrue(app.buttons["Exits: north, south"].waitForExistence(timeout: 4))
+        print("TRACE", arguments, app.staticTexts["trace"].firstMatch.label)
+    }
+
+    @MainActor
+    private func shareOffers(_ arguments: [String]) throws {
+        continueAfterFailure = arguments.contains("-probeTrace")
+        let app = openLookedRoom(arguments)
         openSheet(app)
         app.buttons[Self.fountain].tap()
         XCTAssertTrue(app.buttons["Select all"].isEnabled)
@@ -141,6 +166,10 @@ final class SelectLinesUITests: UITestCase {
         let allSelected = XCTNSPredicateExpectation(
             predicate: NSPredicate(format: "isEnabled == false"), object: app.buttons["Select all"])
         XCTAssertEqual(XCTWaiter().wait(for: [allSelected], timeout: 5), .completed, "every line selected")
+        if arguments.contains("-probeTrace") {
+            print("TRACE", arguments, app.staticTexts["trace"].firstMatch.label)
+            return
+        }
         // The first line, above the list's top until scrolled to, as the list opens at the newest and makes the rows
         // in view alone
         let first = app.buttons["Welcome to Fake MUD!"]
