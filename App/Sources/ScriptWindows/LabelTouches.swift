@@ -19,14 +19,6 @@ struct LabelTouches: ViewModifier {
         let area = LabelTouchArea(
             placed, clickable: clickable, others: clickable ? others : [], bounds: place.bounds)
         content
-            .modifier(TouchedWithin(rect: clickable ? area.rect : nil))
-            .gesture(LabelGesture(session: session, name: name, area: area, inBox: place.inBox))
-            .onContinuousHover { phase in
-                switch phase {
-                case .active(let at): session.hover(name, at: area.point(at.x, at.y))
-                case .ended: session.hoverEnded(name)
-                }
-            }
             .anchorPreference(key: LabelToolTip.self, value: .bounds) { bounds in
                 guard session.toolTip?.label == name, let label else { return nil }
                 let text = RichText.parse(label.toolTip, baseSizePx: Float(LabelInfo.defaultFontPx)).plain

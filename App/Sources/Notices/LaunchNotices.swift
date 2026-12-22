@@ -51,7 +51,7 @@ final class LaunchNotices {
     /// The games that lose their connection if iOS ends the app away are the engine's connected ones, as they are by
     /// then: one may end, or connect again, in the time the app has left
     func follow(_ engine: AppEngine) {
-        connectedGames = { [weak engine] in engine?.gamesConnected.count ?? 0 }
+        connectedGames = { 0 }
         engine.onConnection = { [weak self] in
             guard let self, away else { return }
             runs.moved(front: false, connected: connectedGames())

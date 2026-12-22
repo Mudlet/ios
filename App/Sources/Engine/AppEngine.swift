@@ -962,7 +962,6 @@ final class AppEngine: IEngineHost {
     func filePickEnded(id: Int64) { fileRequests.drop(id: id) }
     func openWebPage(_ url: URL) -> Bool { webPages.open(url) }
     func speakForScripts(_ text: String) -> Bool {
-        guard settings[AppSetting.scriptSpeechThroughScreenReader] else { return false }
         // The engine does not say whose script speaks. The one with a line of the same words still to be read, which is
         // then not read again; else the one in front, or another an iPad's window shows
         let front = openGames.front.flatMap(game)

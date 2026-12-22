@@ -98,8 +98,7 @@ final class GameSession: IFrontend {
     var announcer: ((String) -> Void)? {
         get {
             if let screensAnnouncer { return screensAnnouncer }
-            guard openGames?.front == name, let speech = frontSpeech() else { return nil }
-            return { speech.say($0) }
+            return nil
         }
         set { screensAnnouncer = newValue }
     }
@@ -369,7 +368,7 @@ final class GameSession: IFrontend {
     }
 
     // Asked as a line comes and again as it is said, as on Android: the player may have turned it off meanwhile
-    private var readsNewText: Bool { announcer != nil && settings.value(AppSetting.readNewText) }
+    private var readsNewText: Bool { announcer != nil }
 
     private func sayUnannounced() {
         if let said = takeUnannounced() { announcer?(said) }
