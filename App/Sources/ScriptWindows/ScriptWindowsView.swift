@@ -17,12 +17,13 @@ struct ScriptWindowsView: View {
     var body: some View {
         let mapperCorner = layout.mapperCorner(in: area)
         let windows = layout.drawn(mapperCorner: mapperCorner)
+        let controls = layout.dockHeaders.map(\.rect) + layout.frameTabs.map(\.rect)
         ZStack(alignment: .topLeading) {
             ForEach(windows, id: \.placed.window.key) { drawn in
                 if let mapperCorner, drawn.placed.window.key == mapperCorner.key {
                     ScriptMapperWindow(window: drawn.placed.window, corner: mapperCorner.corner)
                 } else {
-                    DrawnWindowView(session: session, drawn: drawn, among: windows)
+                    DrawnWindowView(session: session, drawn: drawn, among: windows, controls: controls)
                 }
             }
             ForEach(layout.dockHeaders, id: \.window.key) { header in
@@ -81,6 +82,8 @@ struct DrawnWindowView: View {
     let drawn: DrawnWindow
     /// The windows placed in what it is placed in, itself too
     let among: [DrawnWindow]
+    /// The app's own controls among them, which a small label's touches do not reach over
+    var controls: [LayoutRect] = []
     var page = false
     /// Whether it is in a scroll box that scrolls
     var inBox = false
@@ -103,7 +106,10 @@ struct DrawnWindowView: View {
             .placed(placed)
         } else if placed.window.kind == WindowKind.label {
             WindowContentView(session: session, window: placed.window, page: page)
-                .placed(placed, touches: LabelTouches(session: session, placed: placed, among: among, inBox: inBox))
+                .placed(
+                    placed,
+                    touches: LabelTouches(
+                        session: session, placed: placed, among: among, controls: controls, inBox: inBox))
         } else {
             // A window cut by its parent shows the part of it inside. A mapper takes touches where its map and panel
             // draw, leaving the rest to what is under it
@@ -232,6 +238,7 @@ struct PaneView: View {
     var body: some View {
         let page = layout.openPage
         let windows = DrawnWindow.of(layout.paneWindows)
+        let controls = [layout.paneHeader].compactMap { $0 } + layout.paneFrameTabs.map(\.rect)
         let title = page.map { session.state.tabTitle(of: $0) ?? $0.dock?.title ?? $0.name } ?? ""
         ZStack(alignment: .topLeading) {
             Rectangle().fill(.background).placed(pane)
@@ -239,7 +246,7 @@ struct PaneView: View {
                 DockHeaderView(title: title, focusOn: page?.key, close: close).placed(header)
             }
             ForEach(windows, id: \.placed.window.key) { drawn in
-                DrawnWindowView(session: session, drawn: drawn, among: windows, page: true)
+                DrawnWindowView(session: session, drawn: drawn, among: windows, controls: controls, page: true)
             }
             ForEach(layout.paneFrameTabs, id: \.frame.key) { strip in
                 FrameTabsView(session: session, strip: strip).placed(strip.rect)

@@ -68,10 +68,16 @@ import Testing
             touch.down(at: at, time: .zero, mouse: true, button: Self.right)
                 == [event(.enter), event(.press, Self.right, held: Self.right)])
         #expect(touch.up() == [event(.release, Self.right)])
-        _ = touch.down(at: at, time: .seconds(1), mouse: true)
-        #expect(!touch.awaitsLongPress)
+        // Down as it goes down, for a script that acts till it is let go
+        #expect(touch.down(at: at, time: .seconds(1), mouse: true).map(\.kind) == [.enter, .press])
+        #expect(!touch.awaitsLongPress && !touch.isTheLabels, "a link's click is still the link's")
         #expect(touch.held() == [])
-        #expect(touch.up().map(\.kind) == [.press, .release])
+        #expect(touch.up() == [event(.release, Self.left)])
+        #expect(touch.down(at: at, time: .milliseconds(1200), mouse: true).last?.kind == .doubleClick)
+        let far = Point(x: 40, y: 7)
+        #expect(touch.moved(to: far, distance: 35) == [event(.move, held: Self.left, at: far)])
+        #expect(touch.isTheLabels)
+        #expect(touch.up() == [event(.release, Self.left, at: far)])
         // The middle one is no left click
         #expect(touch.down(at: at, time: .seconds(2), mouse: true, button: 4).last == event(.press, 4, held: 4))
         #expect(touch.up() == [event(.release, 4)])
@@ -79,8 +85,8 @@ import Testing
 
     @Test func aMouseTheLabelKnowsIsOverItEntersItNoSecondTime() {
         var touch = LabelTouch()
-        #expect(touch.down(at: at, time: .zero, mouse: true, entered: true) == [])
-        #expect(touch.up().map(\.kind) == [.press, .release])
+        #expect(touch.down(at: at, time: .zero, mouse: true, entered: true).map(\.kind) == [.press])
+        #expect(touch.up().map(\.kind) == [.release])
         _ = touch.down(at: at, time: .seconds(1), mouse: true, inBox: true, entered: true)
         #expect(touch.up().map(\.kind) == [.press, .release])
         #expect(touch.down(at: at, time: .seconds(2), mouse: true, button: Self.right, entered: true).map(\.kind) == [.press])
