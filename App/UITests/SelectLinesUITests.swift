@@ -167,7 +167,7 @@ final class SelectLinesUITests: UITestCase {
 
     /// The sheet's keys are its own over a command half typed, which goes on once the sheet has gone
     @MainActor
-    func testSelectAllsKeyTakesTheLinesOverAHalfTypedCommand() throws {
+    func testTheSheetsKeysTakeTheLinesOverAHalfTypedCommand() throws {
         let app = openLookedRoom()
         app.textFields["Command"].typeText("sa")
         openSheet(app)
@@ -176,8 +176,9 @@ final class SelectLinesUITests: UITestCase {
         let allSelected = XCTNSPredicateExpectation(
             predicate: NSPredicate(format: "isEnabled == false"), object: app.buttons["Select all"])
         XCTAssertEqual(XCTWaiter().wait(for: [allSelected], timeout: 5), .completed, "every line selected")
-        app.buttons["Done"].tap()
-        XCTAssertTrue(app.navigationBars.buttons["Done"].waitForNonExistence(timeout: 5))
+        app.pressKey("c", modifierFlags: .command)
+        XCTAssertTrue(
+            app.navigationBars.buttons["Done"].waitForNonExistence(timeout: 5), "copied, which closes it")
         let focused = XCTNSPredicateExpectation(
             predicate: NSPredicate(format: "hasKeyboardFocus == true"), object: app.textFields["Command"])
         XCTAssertEqual(XCTWaiter().wait(for: [focused], timeout: 5), .completed, "the command goes on")
