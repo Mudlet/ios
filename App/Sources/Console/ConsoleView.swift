@@ -62,10 +62,7 @@ struct ConsoleView: View {
         ScrollViewReader { proxy in
             let blinkText = game.blinkText
             ScrollView {
-                let whole =
-                    ConsoleProbe.wholeLines
-                    ? wholeLines.lines.among(game.lines.lazy.map(\.id), following: following)
-                    : game.lines.count..<game.lines.count
+                let whole = wholeLines.lines.among(game.lines.lazy.map(\.id), following: following)
                 VStack(alignment: .leading, spacing: 0) {
                     LazyVStack(alignment: .leading, spacing: 0) {
                         lineViews(game.lines[..<whole.lowerBound], blinkText: blinkText)
@@ -388,7 +385,7 @@ struct ConsoleView: View {
         // In the update that opens the keyboard it would be animated with it: an animated scroll reads as the player's,
         // which ends the following, and goes on to where the text ended as it began
         var still = Transaction()
-        still.disablesAnimations = ConsoleProbe.wholeLines
+        still.disablesAnimations = true
         withTransaction(still) { proxy.scrollTo(last, anchor: .bottom) }
     }
 }

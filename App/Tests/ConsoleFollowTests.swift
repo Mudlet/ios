@@ -1,4 +1,5 @@
 import MudletCore
+import MudletCoreTesting
 import SwiftUI
 import Testing
 import UIKit
@@ -16,13 +17,20 @@ private final class HostedConsole {
     private struct Screen: View {
         let context: UITestScreens.Context
         let space: Space
+        let whole = ConsoleProbe.wholeLines
         @State private var atBottom = true
 
         var body: some View {
-            ConsoleView(game: context.game, atBottom: $atBottom)
-                .padding(.vertical, 100)
-                .padding(.bottom, space.keyboard)
-                .environment(context.engine)
+            Group {
+                if whole {
+                    ConsoleView(game: context.game, atBottom: $atBottom)
+                } else {
+                    MainConsoleView(game: context.game, atBottom: $atBottom)
+                }
+            }
+            .padding(.vertical, 100)
+            .padding(.bottom, space.keyboard)
+            .environment(context.engine)
         }
     }
 
@@ -65,7 +73,9 @@ private final class HostedConsole {
     var blinks: Bool { context.game.blinkText }
 
     func blinking(_ count: Int) throws {
-        try context.game.settings.change(AppSetting.blinkText, to: true)
+        let engine = try #require(context.game.engine as? FakeEngine)
+        engine.configValues[AppSetting.blinkText.key] = .bool(true)
+        context.game.readSettings()
         for number in 0..<count {
             let text = "Line \(number) blinks"
             context.game.line(
@@ -225,7 +235,7 @@ struct ConsoleCostProbe {
         ConsoleProbe.wholeLines = whole
         defer { ConsoleProbe.wholeLines = true }
         var told: [String] = []
-        for _ in 0..<6 {
+        for _ in 0..<8 {
             for delay in [0, 60, 150] {
                 let console = try await HostedConsole()
                 console.openKeyboard()
@@ -238,24 +248,32 @@ struct ConsoleCostProbe {
         Issue.record("PROBE \(told.joined(separator: "\nPROBE "))")
     }
 
-    @Test func costs() async throws {
+    @Test func resizing() async throws {
+        defer { ConsoleProbe.wholeLines = true }
+        for round in 0..<3 {
+            for whole in [false, true] {
+                ConsoleProbe.wholeLines = whole
+                let console = try await HostedConsole()
+                console.lines(0..<5199)
+                _ = try await console.settled()
+                Issue.record("PROBE round \(round) whole \(whole) resizing: \(console.resizing())")
+                console.close()
+            }
+        }
+    }
+
+    @Test func blinking() async throws {
         func cpu() -> Double {
             var usage = rusage()
             getrusage(RUSAGE_SELF, &usage)
             return Double(usage.ru_utime.tv_sec + usage.ru_stime.tv_sec) * 1000
                 + Double(usage.ru_utime.tv_usec + usage.ru_stime.tv_usec) / 1000
         }
-        var told: [String] = []
-        defer { ConsoleProbe.wholeLines = true }
-        for round in 0..<2 {
-            for whole in [false, true] {
-                ConsoleProbe.wholeLines = whole
-                let console = try await HostedConsole()
-                console.lines(0..<5199)
-                _ = try await console.settled()
-                told.append("round \(round) whole \(whole) resizing: \(console.resizing())")
-                console.close()
-            }
+        defer {
+            ConsoleProbe.wholeLines = true
+            ConsoleProbe.pausesOffScreen = false
+        }
+        for round in 0..<3 {
             for (whole, pauses) in [(false, false), (true, false), (true, true)] {
                 ConsoleProbe.wholeLines = whole
                 ConsoleProbe.pausesOffScreen = pauses
@@ -264,13 +282,11 @@ struct ConsoleCostProbe {
                 _ = try await console.settled()
                 let (drawn, used) = (ConsoleProbe.drawn, cpu())
                 try await Task.sleep(for: .seconds(5))
-                told.append(
-                    "round \(round) whole \(whole) pauses \(pauses) blinking 5 s: on \(console.blinks) drawn \(ConsoleProbe.drawn - drawn)"
-                        + ", cpu \(Int(cpu() - used)) ms")
+                Issue.record(
+                    "PROBE round \(round) whole \(whole) pauses \(pauses) on \(console.blinks): drawn \(ConsoleProbe.drawn - drawn), cpu \(Int(cpu() - used)) ms"
+                )
                 console.close()
-                ConsoleProbe.pausesOffScreen = false
             }
         }
-        Issue.record("PROBE \(told.joined(separator: "\nPROBE "))")
     }
 }
