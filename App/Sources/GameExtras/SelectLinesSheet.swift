@@ -39,15 +39,18 @@ struct SelectLinesSheet: View {
                     $0.size.height
                 } action: {
                     listHeight = $0
+                    ProbeTrace.add("height \(listHeight)")
                 }
                 // Asked for until the sheet has kept its size for half a second: an iPad's drops a scroll asked for as
                 // it opens, and where the list is cannot be asked, as its scroll geometry goes on giving a height the
                 // sheet had while it opened
                 .task(id: listHeight) {
+                    if ProbeTrace.has("-probeOnce") { opened = true }
                     guard !opened else { return }
                     for _ in 0..<10 {
                         guard selection == nil, !scrolledByPlayer, let last = shown.last else { break }
                         proxy.scrollTo(last.id, anchor: .bottom)
+                        ProbeTrace.add("scroll")
                         guard (try? await Task.sleep(for: .milliseconds(50))) != nil else { return }
                     }
                     opened = true
@@ -88,7 +91,9 @@ struct SelectLinesSheet: View {
                 }
             }
         }
+        .overlay(alignment: .center) { ProbeTraceText() }
         .onChange(of: selection) { _, now in
+            ProbeTrace.add("selection \(String(describing: now)) real=\(ProbeTrace.responderName)")
             guard now != nil else { return }
             announce(.selectLinesCount(SelectedLines(shown, now).lines.count))
         }
