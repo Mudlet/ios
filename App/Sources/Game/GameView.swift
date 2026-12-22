@@ -8,6 +8,8 @@ struct GameView: View {
     let profile: Profile?
     /// What this screen keeps while another game's shows in its place
     @Bindable var kept: GameScreenState
+    /// Where the player put the map
+    @Bindable private var map: WindowMap
 
     @State private var atBottom = true
     // Counts the finds, so finding the same line again scrolls to it again
@@ -29,8 +31,6 @@ struct GameView: View {
     @State private var padUnderLine: CGFloat = 0
     @State private var refusal: String?
     @State private var screen = UUID()
-    /// Where the player put the profile's map: in front of the console, or put away beside it (MapPlacement)
-    @State private var mapPlacement = MapPlacement()
     /// Whether the map fits beside the text, as the map's layers measure it (MapFitsBeside)
     @State private var mapFits = false
     @State private var cornerHidden = false
@@ -38,7 +38,7 @@ struct GameView: View {
     /// keeps clear of
     @State private var windowsOverConsole: [CGRect] = []
     @State private var scriptMapperDrawn = false
-    private var mapInFront: Bool { mapPlacement.place(fits: mapFits) == .inFront }
+    private var mapInFront: Bool { map.placement.place(fits: mapFits) == .inFront }
     /// Whether lines of the console are selected, and not under the map in front
     private var selectionShown: Bool { kept.place.selection != nil && !mapInFront }
     /// Whether this screen presents something over itself, which the tour waits for
@@ -49,7 +49,7 @@ struct GameView: View {
     @State private var settingsShown = false
     /// Whether the console's caret has the keyboard (the game's caret key)
     @State private var caret = false
-    /// What the input line is asked to do as the caret leaves
+    /// What the input line is asked to do as the caret leaves, or as a switch comes to this game
     @State private var fromCaret: InputLine.Request?
     @State private var scriptsShown = false
     /// The pages the library opens with over it: none from the Scripts button, the trigger's maker from a line
@@ -67,6 +67,13 @@ struct GameView: View {
     @Environment(\.gameNavigation) private var navigation
     @Environment(\.layoutDirection) private var layoutDirection
     @Environment(\.scenePhase) private var scenePhase
+
+    init(game: GameSession, profile: Profile?, kept: GameScreenState) {
+        self.game = game
+        self.profile = profile
+        self.kept = kept
+        map = kept.map
+    }
 
     var body: some View {
         BoundKeys(
@@ -99,7 +106,7 @@ struct GameView: View {
                     besideText: game.settings.value(AppSetting.mapBesideText),
                     scriptMapper: MapPlacement.scriptMapperShown(game.scriptWindows.state.windows),
                     scriptMapperDrawn: scriptMapperDrawn,
-                    placement: $mapPlacement, windows: windowsOverConsole,
+                    placement: $map.placement, windows: windowsOverConsole,
                     hideCorner: {
                         engine.settings.set(AppSetting.mapInCorner, false)
                         cornerHidden = true
@@ -121,7 +128,7 @@ struct GameView: View {
                             // The map in front and the map beside show the download in their own bar. At the top,
                             // where Android's is at the bottom: the pad over the text and the jump to the newest line
                             // are there
-                            if mapPlacement.place(fits: mapFits) == .none {
+                            if map.placement.place(fits: mapFits) == .none {
                                 VStack(spacing: 0) {
                                     MapAutoDownloadNotice(auto: game.mapAutoDownload, model: game.mapModel)
                                     MapCornerHiddenNotice(shown: $cornerHidden) {
@@ -201,13 +208,13 @@ struct GameView: View {
                 .tourTarget(.scripts)
             }
             ToolbarItem(placement: .primaryAction) {
-                MapToggleButton(placement: $mapPlacement, fits: mapFits)
+                MapToggleButton(placement: $map.placement, fits: mapFits)
             }
             ToolbarItem(placement: .primaryAction) {
                 Menu {
                     // The title bar's map button too, where a hardware keyboard's menu or VoiceOver reaches it here
                     Button {
-                        mapPlacement = mapPlacement.toggled(fits: mapFits)
+                        map.placement = map.placement.toggled(fits: mapFits)
                     } label: {
                         Label {
                             Text(.appMapShow)
@@ -330,6 +337,8 @@ struct GameView: View {
             game.readSettings()
             announceWhileVoiceOverRuns()
             heardConnection = game.connectionState
+            // As Android's: over the map in front it would open the keyboard
+            if game.switchedTo && !mapInFront { fromCaret = .focus }
             if let text = game.appeared(state: game.statuses["connection"] == nil ? nil : game.connectionState) {
                 GameSession.post(text, assertive: false)
             }
