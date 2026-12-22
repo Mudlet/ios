@@ -10,7 +10,7 @@ import Testing
     private func tapped(_ at: Point, time: Double) -> MapSecondTouch {
         var touch = MapSecondTouch()
         touch.down(at, time: time - 0.05)
-        touch.up(time: time, tapped: true)
+        touch.up(time: time)
         return touch
     }
 
@@ -30,18 +30,37 @@ import Testing
         #expect(!far.isSecond)
     }
 
-    @Test func aTouchAfterADragIsNotItsSecond() {
+    @Test func aTouchAfterADragOrAPinchIsNotItsSecondWhereverThatLifted() {
         var touch = MapSecondTouch()
         touch.down(room, time: 10)
-        touch.up(time: 10.1, tapped: false)
+        touch.moves()
+        touch.up(time: 10.1)
         touch.down(room, time: 10.2)
         #expect(!touch.isSecond)
+    }
+
+    @Test func aFingerThatRestedOnTheMapHasNotTappedIt() {
+        var touch = MapSecondTouch()
+        touch.down(room, time: 10)
+        touch.up(time: 12)
+        touch.down(room, time: 12.1)
+        #expect(!touch.isSecond)
+    }
+
+    @Test func aTouchTheSystemTookIsForgotten() {
+        var touch = tapped(room, time: 10)
+        touch.down(room, time: 10.1)
+        touch.moves()
+        touch.over()
+        #expect(touch.isNew(room))
+        touch.down(room, time: 11)
+        #expect(!touch.isSecond && !touch.zoomed)
     }
 
     @Test func aThirdTapStartsAfresh() {
         var touch = tapped(room, time: 10)
         touch.down(room, time: 10.1)
-        touch.up(time: 10.2, tapped: true)
+        touch.up(time: 10.2)
         touch.down(room, time: 10.3)
         #expect(!touch.isSecond, "a double tap's second tap starts no other")
     }
@@ -49,7 +68,7 @@ import Testing
     @Test func aTouchToldOfAgainAsItMovesStaysWhatItWas() {
         var touch = tapped(room, time: 10)
         touch.down(room, time: 10.1)
-        touch.zooms()
+        touch.moves()
         #expect(!touch.isNew(room))
         touch.down(room, time: 11)
         #expect(touch.isSecond && touch.zoomed)
@@ -58,8 +77,8 @@ import Testing
     @Test func aTouchThatZoomedIsKnownUntilTheNextGoesDown() {
         var touch = tapped(room, time: 10)
         touch.down(room, time: 10.1)
-        touch.zooms()
-        touch.up(time: 10.5, tapped: false)
+        touch.moves()
+        touch.up(time: 10.5)
         #expect(touch.isSecond && touch.zoomed, "for the gestures that end after it")
         touch.down(room, time: 10.6)
         #expect(!touch.isSecond && !touch.zoomed)
