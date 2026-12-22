@@ -226,6 +226,27 @@ final class GameSwitcherUITests: UITestCase {
     }
 
     @MainActor
+    func testProbeSwitchTraced() throws { switchTraced([]) }
+
+    @MainActor
+    func testProbeSwitchNoInitial() throws { switchTraced(["-probeNoInitial"]) }
+
+    @MainActor
+    func testProbeSwitchCount() throws { switchTraced(["-probeNoInitial", "-probeCount"]) }
+
+    @MainActor
+    private func switchTraced(_ arguments: [String]) {
+        continueAfterFailure = true
+        let app = openGames(Array(Self.games.prefix(2)), ["-probeTrace"] + arguments)
+        app.pressKey("1", modifierFlags: .command)
+        showing(app, "Abandoned Realms", place: 1, of: 2)
+        let focused = XCTNSPredicateExpectation(
+            predicate: NSPredicate(format: "hasKeyboardFocus == true"), object: app.textFields["Command"])
+        XCTAssertEqual(XCTWaiter.wait(for: [focused], timeout: 5), .completed, "the input line took the keyboard")
+        print("TRACE", arguments, app.staticTexts["trace"].firstMatch.label)
+    }
+
+    @MainActor
     func testAPickInTheSwitcherGivesTheInputLineTheKeyboard() throws {
         let app = openGames(Array(Self.games.prefix(2)))
         title(app, Self.games[1], place: 2, of: 2).tap()

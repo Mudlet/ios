@@ -52,6 +52,7 @@ struct GameView: View {
     @State private var lineHasFocus = false
     /// What the input line is asked to do as the caret leaves, or as a switch comes to this game
     @State private var fromCaret: InputLine.Request?
+    @State private var asks = 0
     @State private var scriptsShown = false
     /// The pages the library opens with over it: none from the Scripts button, the trigger's maker from a line
     @State private var scriptsStart: [ScriptRoute] = []
@@ -169,8 +170,10 @@ struct GameView: View {
                     // A caret still waiting for the focus would take it back
                     onFocused: { focused in
                         lineHasFocus = focused
+                        ProbeTrace.add("has \(focused) real=\(ProbeTrace.responderName)")
                         if focused { caret = false }
                     },
+                    asks: asks,
                     escapeTaken: {
                         cover.covered || selectionShown || kept.searching || mapInFront || mapTakesEscape
                     }
@@ -366,6 +369,7 @@ struct GameView: View {
             guard kept.takesKeyboard, !navigation.gamesShown else { return }
             kept.takesKeyboard = false
             // The on-screen keyboard would cover the text the player came to read, or the map in front
+            ProbeTrace.add("\(game.name) map=\(mapInFront) hw=\(PadConditions.shared.hardwareKeyboard)")
             if !mapInFront && PadConditions.shared.hardwareKeyboard { await giveLineFocus() }
         }
         // The game's own status rather than `OpenGames`', which would draw the screen again for every line of every game
@@ -413,6 +417,7 @@ struct GameView: View {
                     covered: { cover.covered },
                     caretKey: mapInFront ? .none : game.settings.value(AppSetting.caretKey))
         )
+        .overlay(alignment: .center) { ProbeTraceText() }
         .coverProbe(cover)
         .opensScriptWebPages(engine.webPages)
         // The whole screen, as Android's: the Lua field wants the room, and the library has a Done of its own
@@ -577,8 +582,11 @@ struct GameView: View {
     private func giveLineFocus() async {
         var looksHeld = 0
         for _ in 0..<20 where looksHeld < 2 && !caret && !mapInFront && searchFocusRequests == 0 {
+            ProbeTrace.add("look has=\(lineHasFocus) asked=\(String(describing: fromCaret))")
             if lineHasFocus {
                 looksHeld += 1
+            } else if ProbeTrace.has("-probeCount") {
+                asks += 1
             } else if !cover.covered {
                 looksHeld = 0
                 fromCaret = .focus
