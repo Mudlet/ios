@@ -775,12 +775,13 @@ A finger or a mouse on a label is sent to it as the desktop's label gets a mouse
 (`App/Sources/ScriptWindows/LabelTouches.swift`, whose logic is MudletCore's `LabelTouch`, Android's `labelGestures`): a
 tap is the left button's press and release, a second soon after a double click, a finger held still the right button,
 with the label's tool tip, and a drag the left button held as it moves; a mouse's buttons are its own, and its hovering
-an enter, moves and a leave. In a scroll box that scrolls, a drag the box takes is the box's, and the label hears
-nothing of it. A clickable label takes touches within 44 points about its middle, but not over another window that takes
-them, so that each row of a menu of small labels keeps its own (`LabelTouchArea`; on Android the later one takes them);
-any other label where it draws. The recognizer is a `UIGestureRecognizer` of the app's own, as SwiftUI's gestures tell
-neither a mouse's button nor a scroll view's pan taking over; a link in the label's text is followed by a tap all the
-same, not by a finger held on it.
+an enter, moves and a leave. After a click the label's hover begins again only with a move on it, so the game area's
+tells of one straight off it (`ScriptWindowsSession.mouseMoved`). In a scroll box that scrolls, a drag the box takes is
+the box's, and the label hears nothing of it. A clickable label takes touches within 44 points about its middle, but not
+over another window that takes them, so that each row of a menu of small labels keeps its own (`LabelTouchArea`; on
+Android the later one takes them); any other label where it draws. The recognizer is a `UIGestureRecognizer` of the
+app's own, as SwiftUI's gestures tell neither a mouse's button nor a scroll view's pan taking over; a link in the
+label's text is followed by a tap all the same, not by a finger held on it.
 
 Its text is sized in the script's pixels at the label's scale, not by Dynamic Type, as on Android: the script laid the
 label out for that size. A live label's new text is announced, an assertive one's at once and a polite one's after

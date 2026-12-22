@@ -306,6 +306,8 @@ public final class ScriptWindowsSession {
     @ObservationIgnored private var hovered: (label: String, at: Point)?
     @ObservationIgnored private var mouseDown = false
     @ObservationIgnored private var pointed = 0
+    /// Whether a button lifted on the hovered label, whose hover has not come again
+    @ObservationIgnored private var hoverOwed = false
     @ObservationIgnored private var leaving: Task<Void, Never>?
     /// The label whose tool tip shows, as a finger is held on it, till the next touch or the app takes it away
     public private(set) var toolTip: ToolTip?
@@ -366,6 +368,7 @@ public final class ScriptWindowsSession {
     public func hover(_ label: String, at point: Point) {
         guard state.labels[label]?.clickThrough != true else { return }
         leaving?.cancel()
+        hoverOwed = false
         guard isHovered(label) else {
             enter(label, at: point)
             return
@@ -388,10 +391,19 @@ public final class ScriptWindowsSession {
     /// Once a leaving that waits is over, for tests
     public func left() async { await leaving?.value }
 
-    /// A button of the mouse goes down on a label, or lifts, `inside` it or not: where it is still on it, the hover comes
-    /// again only as it next moves, so the leaving is for that, or for the next label's entering
+    /// The mouse, no button held, moved anywhere over the game. After a click the label's hover begins again only with a
+    /// move on it, so of one straight off it no hover's end tells: the label is left, unless its hover comes meanwhile
+    public func mouseMoved() {
+        guard hoverOwed, let hovered else { return }
+        hoverOwed = false
+        hoverEnded(hovered.label)
+    }
+
+    /// A button of the mouse goes down on a label, or lifts, `inside` it or not: where it is still on it, the leaving is
+    /// for the hover that comes again as it next moves, or for `mouseMoved`, or for the next label's entering
     public func mouseButton(_ label: String, down: Bool, inside: Bool = true) {
         mouseDown = down
+        hoverOwed = !down && inside && isHovered(label)
         if down {
             leaving?.cancel()
         } else if !inside {
@@ -419,6 +431,7 @@ public final class ScriptWindowsSession {
         leaving?.cancel()
         guard let (label, point) = hovered else { return }
         hovered = nil
+        hoverOwed = false
         self.point(label, PointerEvent(kind: .leave, position: point))
     }
 

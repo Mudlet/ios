@@ -257,6 +257,33 @@ import Testing
         #expect(pointers.last == "a, leave")
     }
 
+    // Clicked, and the mouse then flicked off it in one move: no hover begins again on the label, to end
+    @Test func aLabelClickedIsLeftByAMoveStraightOffIt() async {
+        session.windows([label("a")], labels: [LabelInfo(name: "a")], textBoxes: [])
+        session.hover("a", at: .zero)
+        session.mouseMoved()
+        await session.left()
+        #expect(pointers == ["a, enter"], "it is on the label")
+        session.mouseButton("a", down: true)
+        session.hoverEnded("a")
+        session.mouseMoved()
+        session.mouseButton("a", down: false)
+        await session.left()
+        #expect(pointers == ["a, enter"], "nor does the click leave it")
+        // A move on the label is told both of the game's hover and of its own, in either order
+        session.mouseMoved()
+        session.hover("a", at: Point(x: 1, y: 0))
+        session.mouseMoved()
+        await session.left()
+        #expect(pointers == ["a, enter", "a, move"])
+        session.mouseButton("a", down: true)
+        session.mouseButton("a", down: false)
+        session.mouseMoved()
+        session.mouseMoved()
+        await session.left()
+        #expect(pointers == ["a, enter", "a, move", "a, leave"])
+    }
+
     @Test func aLabelHiddenOrMadeClickThroughUnderTheMouseIsLeft() async throws {
         session.windows([label("a"), label("b")], labels: [LabelInfo(name: "a"), LabelInfo(name: "b")], textBoxes: [])
         session.hover("a", at: .zero)
