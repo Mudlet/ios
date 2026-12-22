@@ -26,7 +26,7 @@ final class MapUITests: UITestCase {
 
     @MainActor
     func testASecondTapThatDragsZoomsTheMapAboutTheFinger() throws {
-        let app = launch(["-uiTestScreen", "map", "-mapSecondTouchWithin", "60"])
+        let app = launch(["-uiTestScreen", "mapDrawn", "-mapSecondTouchWithin", "60"])
         let map = app.descendants(matching: .any)["Map of the game"].firstMatch
         XCTAssertTrue(map.waitForExistence(timeout: 30))
         // The player's room is in the middle; a little off it, as a zoom about the very middle leaves the map following

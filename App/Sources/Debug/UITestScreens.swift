@@ -188,14 +188,12 @@
                     .environment(context.engine)
                     .onAppear { playStyledLines(context.game) })
             },
-            "map": { context in
-                // Under the game's title, as in the app
-                AnyView(
-                    NavigationStack {
-                        MapScreen(model: context.game.mapModel, takesFocus: true)
-                            .navigationTitle(Text(verbatim: context.game.name))
-                            .navigationBarTitleDisplayMode(.inline)
-                    })
+            "map": { context in map(context) },
+            "mapDrawn": { context in
+                if let fake = context.game.engine as? FakeEngine, fake.map == nil {
+                    fake.map = FakeMapSession(map: .demo)
+                }
+                return map(context)
             },
             "mapFile": { context in mapFile(context) },
             "scripts": { context in scripts(context) },
@@ -418,6 +416,16 @@
                     errors: ErrorConsole(engine: engine), start: atItem ? hit.map { [.item($0.key)] } ?? [] : []
                 )
                 .environment(context.engine))
+        }
+
+        // The map in front, under the game's title, as in the app
+        static func map(_ context: Context) -> AnyView {
+            AnyView(
+                NavigationStack {
+                    MapScreen(model: context.game.mapModel, takesFocus: true)
+                        .navigationTitle(Text(verbatim: context.game.name))
+                        .navigationBarTitleDisplayMode(.inline)
+                })
         }
 
         /// A map file loading, held at its first progress, once a game: the host calls this again
