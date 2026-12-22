@@ -131,6 +131,13 @@ import UIKit
             abs(text.caretRect(for: text.endOfDocument).midY - numbers.caretRect(for: numbers.endOfDocument).midY) < 1)
     }
 
+    // Of no height, the keyboard covers it
+    @Test func theKeysOverTheKeyboardHaveRoomForARow() throws {
+        let bar = try #require(field(view)?.inputAccessoryView)
+        #expect((44...100).contains(bar.intrinsicContentSize.height))
+        #expect(bar.autoresizingMask.contains(.flexibleHeight))
+    }
+
     @Test func aFunctionIsNotTypedWhereNoNameIs() {
         view.show("x = 1")
         model.complete(LuaFunction("sendAll", signature: ""))
