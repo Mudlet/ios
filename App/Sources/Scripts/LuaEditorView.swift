@@ -132,6 +132,9 @@ final class LuaEditorView: UIView {
     private var lastSelection = NSRange(location: 0, length: 0)
     /// Whether it was the selection's start that last moved
     private var startMoved = false
+    /// Whether the page is kept at the selection, whatever has it laid out again: not where neither end of it is where
+    /// the player reads
+    private var followsSelection = true
     private var lastHeight: CGFloat = 0
 
     private static let inset: CGFloat = 8
@@ -222,6 +225,8 @@ final class LuaEditorView: UIView {
         number()
         resized()
         lastSelection = text.selectedRange
+        // A Discard under the Lua leaves the page at its button, though the field has the focus and a new height
+        followsSelection = false
         // What was offered for the name typed goes, once SwiftUI is done
         DispatchQueue.main.async { [weak self] in self?.onCursor() }
     }
@@ -250,6 +255,7 @@ final class LuaEditorView: UIView {
         }
         text.selectedRange = NSRange(location: LuaEditing.lineStart(code, line: line), length: 0)
         text.becomeFirstResponder()
+        followsSelection = true
         showCursor()
     }
 
@@ -353,11 +359,14 @@ final class LuaEditorView: UIView {
             startMoved = now.location != lastSelection.location && NSMaxRange(now) == NSMaxRange(lastSelection)
             lastSelection = now
             // Neither end of all the text, nor of a selection made elsewhere at once, is where the player reads
-            if now.length > 0, bothMoved || isAll { return }
+            followsSelection = now.length == 0 || !(bothMoved || isAll)
         }
+        guard followsSelection else { return }
         // Once the page has given the field its new height
         DispatchQueue.main.async { [weak self] in
-            guard let self, text.isFirstResponder, let selected = text.selectedTextRange else { return }
+            guard let self, followsSelection, text.isFirstResponder, let selected = text.selectedTextRange else {
+                return
+            }
             layoutIfNeeded()
             scroll(to: text.caretRect(for: startMoved ? selected.start : selected.end))
         }
@@ -396,6 +405,9 @@ extension LuaEditorView: UITextViewDelegate {
         apply(edit)
         return false
     }
+
+    // A tap at the start of the code moves no cursor, and the keyboard it brings may cover it
+    func textViewDidBeginEditing(_ view: UITextView) { followsSelection = true }
 
     func textViewDidChange(_ view: UITextView) { changed() }
 
