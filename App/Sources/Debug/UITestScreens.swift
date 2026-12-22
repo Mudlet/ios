@@ -308,6 +308,10 @@
         // A folder of triggers with one in it, once: the host calls the screen's closure again each time it updates
         static func seedScripts(_ engine: any IEngine) {
             guard let fake = engine as? FakeEngine, fake.scripts.items.isEmpty else { return }
+            fake.scripts.luaCheck = { code in
+                let open = code.count { $0 == "(" }
+                return open == code.count { $0 == ")" } ? nil : LuaProblem(line: 1, message: "')' expected")
+            }
             let combat = fake.scripts.put(ScriptItem(id: 0, name: "Combat", folder: true, details: .trigger(.init())))
             fake.scripts.put(
                 ScriptItem(

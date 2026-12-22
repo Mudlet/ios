@@ -7,7 +7,10 @@ import SwiftUI
 /// button that goes to its line, until the code changes.
 struct LuaField: View {
     @Binding var code: String
-    let problem: LuaProblem?
+    /// What Apply's check found, nil too where the page around the field shows it (`ScriptItemNotice`)
+    var problem: LuaProblem? = nil
+    /// The line that page asks the field to go to, nil again once it has
+    var line: Binding<Int?> = .constant(nil)
     @State private var selection: TextSelection?
     @FocusState private var focused: Bool
 
@@ -27,22 +30,7 @@ struct LuaField: View {
     var body: some View {
         Section {
             if let problem {
-                VStack(alignment: .leading, spacing: 8) {
-                    Text(
-                        problem.line > 0
-                            ? LocalizedStringResource.scriptsLuaProblemAt(problem.line, problem.message)
-                            : .scriptsLuaProblem(problem.message)
-                    )
-                    .foregroundStyle(.red)
-                    if problem.line > 0 {
-                        Button {
-                            go(toLine: problem.line)
-                        } label: {
-                            Text(.scriptsLuaGoToLine(problem.line))
-                        }
-                    }
-                }
-                .accessibilityElement(children: .contain)
+                ScriptItemNotice(problem: problem) { go(toLine: $0) }
             }
             TextEditor(text: $code, selection: $selection)
                 .font(.body.monospaced())
@@ -51,6 +39,12 @@ struct LuaField: View {
                 .frame(minHeight: 160)
                 .focused($focused)
                 .accessibilityLabel(Text(.scriptsLua))
+                .onChange(of: line.wrappedValue, initial: true) { _, asked in
+                    guard let asked else { return }
+                    line.wrappedValue = nil
+                    // Once the tab it is on has come to the front, before which it takes no focus
+                    Task { @MainActor in go(toLine: asked) }
+                }
                 .onChange(of: code) { before, after in
                     guard after.utf16.count == before.utf16.count + 1 else { return }
                     // The field tells its new text and its new cursor one after the other, in an order of its own:
@@ -135,5 +129,46 @@ struct LuaField: View {
     private func go(toLine line: Int) {
         apply(LuaEdit(code, cursor: LuaEditing.lineStart(code, line: line)))
         focused = true
+    }
+}
+
+/// Why an item does not run: what Apply's check of its Lua found, with a button that goes to its line, or what Mudlet
+/// says of it. The symbol alone is red, which text in is too faint on a page's background
+struct ScriptItemNotice: View {
+    private let text: LocalizedStringResource
+    private let line: Int
+    private let go: (Int) -> Void
+
+    init(problem: LuaProblem, go: @escaping (Int) -> Void) {
+        text =
+            problem.line > 0
+            ? .scriptsLuaProblemAt(problem.line, problem.message) : .scriptsLuaProblem(problem.message)
+        line = problem.line
+        self.go = go
+    }
+
+    init(error: String) {
+        text = .scriptsItemNotRunning(error)
+        line = 0
+        go = { _ in }
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Label {
+                Text(text)
+            } icon: {
+                Image(systemName: "exclamationmark.triangle").foregroundStyle(.red)
+            }
+            if line > 0 {
+                Button {
+                    go(line)
+                } label: {
+                    Text(.scriptsLuaGoToLine(line))
+                }
+                .buttonStyle(.borderless)
+            }
+        }
+        .accessibilityElement(children: .contain)
     }
 }

@@ -2,8 +2,8 @@ import MudletCore
 import SwiftUI
 
 /// The Workbench design's page of an item (Android's WorkbenchItem): its Lua first, and all else it has on a second
-/// tab. What is changed on either is one draft, which Apply saves, and Back asks whether to discard. Apply's check of
-/// the Lua brings the Lua's tab to the front, where the field says what it found and goes to its line.
+/// tab. What is changed on either is one draft, which Apply saves, and Back asks whether to discard. Why the item does
+/// not run stays over both, in view however far a tab is scrolled, with a button that goes to the Lua's line.
 struct WorkbenchItemView: View {
     let library: ScriptLibrary
     let key: ScriptItemKey
@@ -11,6 +11,8 @@ struct WorkbenchItemView: View {
     /// Closes the library, which keeps the draft
     let toGame: () -> Void
     @State private var tab = WorkbenchTab.code
+    @State private var line: Int?
+    @State private var noticeHeight: CGFloat = 0
     @State private var askDiscard = false
     @State private var moving = false
     @Environment(\.dismiss) private var dismiss
@@ -48,8 +50,6 @@ struct WorkbenchItemView: View {
             ToolbarItem(placement: .confirmationAction) {
                 Button {
                     library.apply(key)
-                    // On each Apply, as the same Lua checked again finds the same problem, which changes nothing
-                    if library.luaProblem(key) != nil { tab = .code }
                 } label: {
                     Text(.scriptsApply)
                 }
@@ -79,25 +79,23 @@ struct WorkbenchItemView: View {
         }
     }
 
-    @ViewBuilder
     private func page(_ item: ScriptItem) -> some View {
         let binding = Binding<ScriptItem>(get: { library.item(key) ?? item }, set: { library.edit($0) })
-        if item.isPackageFolder {
-            // A package's own folder keeps no Lua: its settings alone
-            tabForm(item) { settings(item, binding) }
-        } else {
-            VStack(spacing: 0) {
+        return VStack(spacing: 0) {
+            notice
+            if item.isPackageFolder {
+                // A package's own folder keeps no Lua: its settings alone
+                Form { settings(item, binding) }
+            } else {
                 picker(item)
                 // A TabView, its own bar hidden, for what it keeps: the tab behind is off the screen, so out of
                 // VoiceOver's and the keyboard's reach, yet its views stay, and with them the Lua's undo, cursor and
                 // scroll. A Form hidden behind the other still showed VoiceOver its rows
                 TabView(selection: $tab) {
-                    tabForm(item) {
-                        LuaField(code: binding.script, problem: library.luaProblem(key))
-                    }
-                    .toolbar(.hidden, for: .tabBar)
-                    .tag(WorkbenchTab.code)
-                    tabForm(item) { settings(item, binding) }
+                    Form { LuaField(code: binding.script, line: $line) }
+                        .toolbar(.hidden, for: .tabBar)
+                        .tag(WorkbenchTab.code)
+                    Form { settings(item, binding) }
                         .toolbar(.hidden, for: .tabBar)
                         .tag(WorkbenchTab.settings)
                 }
@@ -105,19 +103,35 @@ struct WorkbenchItemView: View {
         }
     }
 
-    private func tabForm(_ item: ScriptItem, @ViewBuilder content: () -> some View) -> some View {
-        Form {
-            if !item.error.isEmpty {
-                Section {
-                    Label {
-                        Text(.scriptsItemNotRunning(item.error))
-                    } icon: {
-                        Image(systemName: "exclamationmark.triangle")
+    @ViewBuilder private var notice: some View {
+        let problem = library.luaProblem(key)
+        // The saved item's: a draft keeps the error there was when it began
+        let error = library.saved[key]?.error ?? ""
+        if problem != nil || !error.isEmpty {
+            // As tall as what it says, to a height that leaves the tabs room at the largest text sizes
+            ScrollView {
+                Group {
+                    if let problem {
+                        ScriptItemNotice(problem: problem) {
+                            tab = .code
+                            line = $0
+                        }
+                    } else {
+                        ScriptItemNotice(error: error)
                     }
-                    .foregroundStyle(.red)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.horizontal)
+                .padding(.top, 8)
+                .onGeometryChange(for: CGFloat.self) {
+                    $0.size.height
+                } action: {
+                    noticeHeight = $0
                 }
             }
-            content()
+            .scrollBounceBehavior(.basedOnSize)
+            .frame(height: min(noticeHeight, 200))
+            .background(Color(.systemGroupedBackground))
         }
     }
 

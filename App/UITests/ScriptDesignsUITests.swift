@@ -79,6 +79,27 @@ final class ScriptDesignsUITests: UITestCase {
     }
 
     @MainActor
+    func testWorkbenchSaysWhatIsWrongWithTheLuaOverBothTabsAndGoesToItsLine() throws {
+        let app = launch(["-uiTestScreen", "scriptsWorkbenchItem"])
+        let lua = app.textViews["Lua"]
+        XCTAssertTrue(lua.waitForExistence(timeout: 30))
+        lua.tap()
+        lua.typeText("(")
+        app.buttons["Apply"].tap()
+        let problem = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'Line 1 does not compile'"))
+            .firstMatch
+        XCTAssertTrue(problem.waitForExistence(timeout: 5))
+        app.buttons["Settings"].tap()
+        XCTAssertTrue(lua.waitForNonExistence(timeout: 5))
+        XCTAssertTrue(problem.isHittable, "over the other tab too")
+        screenshot(app, named: "workbench-item-problem")
+        try audit(app)
+        app.buttons["Go to line 1"].tap()
+        XCTAssertTrue(lua.waitForExistence(timeout: 5))
+        XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 5), "the field has the focus")
+    }
+
+    @MainActor
     func testWorkbenchsItemPage() throws {
         try checkScreen(uiTestScreen: "scriptsWorkbenchItem", ready: "Lua")
     }

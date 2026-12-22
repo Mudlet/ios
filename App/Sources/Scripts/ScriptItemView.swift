@@ -103,15 +103,9 @@ struct ScriptItemView: View {
     private func form(_ item: ScriptItem) -> some View {
         let binding = Binding<ScriptItem>(get: { library.item(key) ?? item }, set: { library.edit($0) })
         return Form {
-            if !item.error.isEmpty {
-                Section {
-                    Label {
-                        Text(.scriptsItemNotRunning(item.error))
-                    } icon: {
-                        Image(systemName: "exclamationmark.triangle")
-                    }
-                    .foregroundStyle(.red)
-                }
+            // The saved item's: a draft keeps the error there was when it began
+            if let error = library.saved[key]?.error, !error.isEmpty {
+                Section { ScriptItemNotice(error: error) }
             }
             Section {
                 TextField(text: binding.name) {
