@@ -45,4 +45,18 @@ struct SelectedLinesTests {
         let all = lines([(9, "later")])
         #expect(SelectedLines(all, LineSelection(2, 5)).lines.isEmpty)
     }
+
+    @Test func aSelectionIsCutBackToTheLinesThatAreLeft() {
+        #expect(LineSelection(5, 7).cut(to: 7) == LineSelection(5, 7))
+        #expect(LineSelection(5, 7).cut(to: 6) == LineSelection(5, 6))
+        #expect(LineSelection(7, 5).cut(to: 6) == LineSelection(6, 5))
+        #expect(LineSelection(7, 7).cut(to: 6) == nil)
+    }
+
+    @Test func aDragBeganWhereTheTextUnderTheButtonIsNow() {
+        let drag = MouseSelection(from: 100, to: 130, pressedAt: 400)
+        #expect(drag.began(at: 400) == 100)
+        #expect(drag.began(at: 440) == 60)
+        #expect(drag.began(at: nil) == 100)
+    }
 }

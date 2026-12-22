@@ -83,9 +83,6 @@ struct GameView: View {
                         name: game.name, banner: banner, focused: $bannerFocused,
                         reconnect: { game.reconnect(to: profile) }, stop: { game.disconnect() })
                 }
-                if selectionShown {
-                    LineSelectionBar(game: game, place: kept.place, copyRequests: copyRequests, takesEscape: !caret)
-                }
                 if kept.searching {
                     ConsoleSearchBar(
                         lines: SearchedLines(game.lines, linesAdded: game.linesAdded), search: $kept.search,
@@ -138,6 +135,14 @@ struct GameView: View {
                     .environment(\.appMapInFront, mapInFront)
                 }
                 .environment(\.escapeTaken, kept.searching || selectionShown)
+                // Over the text, as Android's toolbar floats: room made for it would tell the game and its scripts of
+                // another size as each selection comes and goes
+                .overlay(alignment: .top) {
+                    if selectionShown {
+                        LineSelectionBar(
+                            game: game, place: kept.place, copyRequests: copyRequests, takesEscape: !caret)
+                    }
+                }
                 // The action is not isolated to the main actor in the SDK, though SwiftUI calls it there
                 .onPreferenceChange(MapFitsBeside.self) { fits in MainActor.assumeIsolated { mapFits = fits } }
                 .onPreferenceChange(WindowsOverConsole.self) { rects in
