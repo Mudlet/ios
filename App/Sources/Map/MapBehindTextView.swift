@@ -80,6 +80,7 @@ struct MapCornerView: View {
     let onHide: () -> Void
 
     @State private var controls = false
+    @Environment(\.escapeTaken) private var escapeTaken
 
     var body: some View {
         let map = corner.map
@@ -185,6 +186,8 @@ struct MapCornerView: View {
                 Text(.mapControlsHide)
             }
             .keyboardShortcut(.cancelAction)
+            // Two owners of a key command leave which one runs to chance
+            .disabled(escapeTaken)
             .opacity(0)
             .accessibilityHidden(true)
         }

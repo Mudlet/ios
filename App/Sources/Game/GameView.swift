@@ -127,6 +127,8 @@ struct GameView: View {
                     .environment(\.escapeTaken, kept.searching || mapInFront)
                     .environment(\.appMapInFront, mapInFront)
                 }
+                // For the app's own map, which is not under itself in front
+                .environment(\.escapeTaken, kept.searching)
                 // The action is not isolated to the main actor in the SDK, though SwiftUI calls it there
                 .onPreferenceChange(MapFitsBeside.self) { fits in MainActor.assumeIsolated { mapFits = fits } }
                 .onPreferenceChange(WindowsOverConsole.self) { rects in

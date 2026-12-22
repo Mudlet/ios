@@ -6,8 +6,8 @@ extension EnvironmentValues {
     /// windows it shows, so a window of kind mapper draws it
     @Entry var scriptMapper: AppMapModel?
     /// Whether something the game screen shows over or beside the script windows has Escape for its own key command
-    /// (the search bar's close, the app's map in front sending it back), which a mapper's panel and its exit's Cancel
-    /// (ExitLinkBanner) then leave to it
+    /// (the search bar's close, the app's map in front sending it back), which a map's panel and its exit's Cancel
+    /// (ExitLinkBanner) then leave to it. For the app's own map, the search bar alone.
     @Entry var escapeTaken = false
     /// Whether the app's map is in front of the script windows, which are then only hidden, so a mapper's page of the
     /// dock still under them would share the map's key commands (zoom, search, centre) with it
