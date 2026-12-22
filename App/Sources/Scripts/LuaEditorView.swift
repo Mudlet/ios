@@ -111,12 +111,20 @@ final class LuaTextView: UITextView {
         return has
     }
 
-    /// Puts the cursor back in the find bar where it finds in the Lua: its field has the cursor then, not the text view,
-    /// and its Command-F is the page's
+    /// Selects what the find bar looks for, where it finds in the Lua: its field has the cursor then, not the text view,
+    /// and its Command-F is the page's. Not from another of the page's fields, as the bar can stay open beside it.
     static func findsAgain() -> Bool {
-        guard let last, last.findInteraction?.isFindNavigatorVisible == true else { return false }
+        guard let last, let window = last.window, last.findInteraction?.isFindNavigatorVisible == true,
+            !hasAnotherField(window, than: last)
+        else { return false }
         last.findHere()
         return true
+    }
+
+    // The find bar's own field is in the keyboard's window
+    private static func hasAnotherField(_ view: UIView, than last: LuaTextView) -> Bool {
+        (view.isFirstResponder && view is any UITextInput && view !== last)
+            || view.subviews.contains { hasAnotherField($0, than: last) }
     }
 
     override func scrollRangeToVisible(_ range: NSRange) { found(range) }
