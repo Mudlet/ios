@@ -322,11 +322,15 @@ private struct OnePageItem: View {
             }
             .disabled(library.moveTargets(key).isEmpty)
             .sheet(isPresented: $moving) {
-                // Its new folder may be hidden, or far from here; VoiceOver goes to it only once the sheet has gone
-                if moved { place.show(key, in: library) }
+                // VoiceOver goes to it only once the sheet has gone
+                if moved { place.target = key }
                 moved = false
             } content: {
-                ScriptMoveSheet(library: library, item: item, targets: library.moveTargets(key)) { moved = true }
+                ScriptMoveSheet(library: library, item: item, targets: library.moveTargets(key)) {
+                    // At once, as its new folder may hide it, which folds it and takes this sheet's row away
+                    place.show(key, in: library)
+                    moved = true
+                }
             }
             // One a script deleted has only its changes to discard
             if !item.isPackageFolder && library.isListed(key) {
