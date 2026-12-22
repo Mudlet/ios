@@ -22,6 +22,8 @@ struct GameView: View {
     @State private var heardConnection: ConnectionState?
     // ⌘↓ on the input line, which is outside the console's ScrollViewReader: each one scrolls to the newest
     @State private var jumpRequests = 0
+    // ⌘C there, while lines of the console are selected
+    @State private var copyRequests = 0
     @State private var padFitsOverText = true
     @State private var padOverText: PxRect?
     @State private var padUnderLine: CGFloat = 0
@@ -37,6 +39,8 @@ struct GameView: View {
     @State private var windowsOverConsole: [CGRect] = []
     @State private var scriptMapperDrawn = false
     private var mapInFront: Bool { mapPlacement.place(fits: mapFits) == .inFront }
+    /// Whether lines of the console are selected, and not under the map in front
+    private var selectionShown: Bool { kept.place.selection != nil && !mapInFront }
     /// Whether this screen presents something over itself, which the tour waits for
     private var presenting: Bool {
         aboutShown || settingsShown || scriptsShown || extrasShown || selectingLines || filesPicking
@@ -76,13 +80,17 @@ struct GameView: View {
                         name: game.name, banner: banner, focused: $bannerFocused,
                         reconnect: { game.reconnect(to: profile) }, stop: { game.disconnect() })
                 }
+                if selectionShown {
+                    LineSelectionBar(game: game, place: kept.place, copyRequests: copyRequests)
+                }
                 if kept.searching {
                     ConsoleSearchBar(
                         lines: SearchedLines(game.lines, linesAdded: game.linesAdded), search: $kept.search,
                         onFound: { found in
                             kept.searchFound = found
                             searchSteps += 1
-                        }, onClose: { kept.searching = false }, focusRequests: searchFocusRequests)
+                        }, onClose: { kept.searching = false }, focusRequests: searchFocusRequests,
+                        takesEscape: !selectionShown)
                 }
                 GameMapLayers(
                     model: game.mapModel, foreground: colors.foreground.rgb, background: colors.background.rgb,
@@ -123,7 +131,7 @@ struct GameView: View {
                             }
                         }
                     }
-                    .environment(\.escapeTaken, kept.searching || mapInFront)
+                    .environment(\.escapeTaken, kept.searching || selectionShown || mapInFront)
                     .environment(\.appMapInFront, mapInFront)
                 }
                 // The action is not isolated to the main actor in the SDK, though SwiftUI calls it there
@@ -137,6 +145,7 @@ struct GameView: View {
                 Divider()
                 GameInputArea(
                     game: game, typed: kept.typed, onJumpToNewest: atBottom ? nil : { jumpRequests += 1 },
+                    onCopyConsole: selectionShown ? { copyRequests += 1 } : nil,
                     padFitsOverText: padFitsOverText && !mapInFront,
                     padHeight: $padUnderLine, fromCaret: $fromCaret,
                     // A caret still waiting for the focus would take it back
