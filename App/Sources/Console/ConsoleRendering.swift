@@ -202,16 +202,26 @@ struct ConsoleLineText: View {
 
     var body: some View {
         if ConsoleText.pulses(runs, blinkText: blinkText, reduceMotion: reduceMotion) {
-            TimelineView(.periodic(from: .now, by: 0.1)) { context in
-                drawn(blinkMs: Int64(context.date.timeIntervalSince1970 * 1000))
+            if ConsoleProbe.pausesOffScreen {
+                TimelineView(.animation(minimumInterval: 0.1, paused: !visible)) { context in
+                    drawn(blinkMs: Int64(context.date.timeIntervalSince1970 * 1000))
+                }
+                .onScrollVisibilityChange(threshold: 0.01) { visible = $0 }
+            } else {
+                TimelineView(.periodic(from: .now, by: 0.1)) { context in
+                    drawn(blinkMs: Int64(context.date.timeIntervalSince1970 * 1000))
+                }
             }
         } else {
             drawn(blinkMs: nil)
         }
     }
 
+    @State private var visible = true
+
     @ViewBuilder
     private func drawn(blinkMs: Int64?) -> some View {
+        let _ = ConsoleProbe.drawn += 1
         let line = ConsoleRendering.text(
             text, runs: runs, colors: colors, blinkMs: blinkMs, stamp: stamp, increasedContrast: contrast == .increased)
         if runs.contains(where: { $0.attributes.contains(.overline) }) {

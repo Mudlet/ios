@@ -62,7 +62,10 @@ struct ConsoleView: View {
         ScrollViewReader { proxy in
             let blinkText = game.blinkText
             ScrollView {
-                let whole = wholeLines.lines.among(game.lines.lazy.map(\.id), following: following)
+                let whole =
+                    ConsoleProbe.wholeLines
+                    ? wholeLines.lines.among(game.lines.lazy.map(\.id), following: following)
+                    : game.lines.count..<game.lines.count
                 VStack(alignment: .leading, spacing: 0) {
                     LazyVStack(alignment: .leading, spacing: 0) {
                         lineViews(game.lines[..<whole.lowerBound], blinkText: blinkText)
@@ -388,6 +391,13 @@ struct ConsoleView: View {
         still.disablesAnimations = true
         withTransaction(still) { proxy.scrollTo(last, anchor: .bottom) }
     }
+}
+
+@MainActor
+enum ConsoleProbe {
+    static var wholeLines = true
+    static var pausesOffScreen = false
+    static var drawn = 0
 }
 
 /// The console's `WholeLines`, in a class so that a layout can bring them up to date: as the view's state, they would be

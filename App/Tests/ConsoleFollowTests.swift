@@ -62,6 +62,44 @@ private final class HostedConsole {
         }
     }
 
+    var blinks: Bool { context.game.blinkText }
+
+    func blinking(_ count: Int) throws {
+        try context.game.settings.change(AppSetting.blinkText, to: true)
+        for number in 0..<count {
+            let text = "Line \(number) blinks"
+            context.game.line(
+                text, runs: [ColorRun(start: 0, length: 8, attributes: .blink)],
+                isPrompt: false, time: 0, lineId: 0)
+        }
+    }
+
+    /// The longest and the mean milliseconds a step of a pinch and one of a change of width take
+    func resizing() -> String {
+        var steps: [Double] = []
+        for step in 0..<20 {
+            let start = ContinuousClock.now
+            context.engine.settings[AppSetting.textSize] = 12 + step % 8
+            CATransaction.flush()
+            window.layoutIfNeeded()
+            RunLoop.main.run(until: .now)
+            steps.append((ContinuousClock.now - start) / .milliseconds(1))
+        }
+        var widths: [Double] = []
+        for step in 0..<20 {
+            let start = ContinuousClock.now
+            window.frame.size.width = CGFloat(300 + step * 4)
+            CATransaction.flush()
+            window.layoutIfNeeded()
+            RunLoop.main.run(until: .now)
+            widths.append((ContinuousClock.now - start) / .milliseconds(1))
+        }
+        func told(_ times: [Double]) -> String {
+            "mean \(Int(times.reduce(0, +) / Double(times.count))) max \(Int(times.max() ?? 0))"
+        }
+        return "text size \(told(steps)), width \(told(widths))"
+    }
+
     /// Scrolls back by hand, as far as a finger's drag goes
     func scrollBack(_ distance: CGFloat) async throws {
         let scroll = try await settled()
@@ -155,5 +193,45 @@ struct ConsoleFollowTests {
         #expect(try await console.belowTheView() > 1000, "not scrolled back")
         console.lines(250..<1500)
         #expect(try await console.upperHalf() == read)
+    }
+}
+
+@MainActor
+@Suite(.serialized)
+struct ConsoleCostProbe {
+    @Test func costs() async throws {
+        func cpu() -> Double {
+            var usage = rusage()
+            getrusage(RUSAGE_SELF, &usage)
+            return Double(usage.ru_utime.tv_sec + usage.ru_stime.tv_sec) * 1000
+                + Double(usage.ru_utime.tv_usec + usage.ru_stime.tv_usec) / 1000
+        }
+        var told: [String] = []
+        defer { ConsoleProbe.wholeLines = true }
+        for round in 0..<2 {
+            for whole in [false, true] {
+                ConsoleProbe.wholeLines = whole
+                let console = try await HostedConsole()
+                console.lines(0..<5199)
+                _ = try await console.settled()
+                told.append("round \(round) whole \(whole) resizing: \(console.resizing())")
+                console.close()
+            }
+            for (whole, pauses) in [(false, false), (true, false), (true, true)] {
+                ConsoleProbe.wholeLines = whole
+                ConsoleProbe.pausesOffScreen = pauses
+                let console = try await HostedConsole()
+                try console.blinking(199)
+                _ = try await console.settled()
+                let (drawn, used) = (ConsoleProbe.drawn, cpu())
+                try await Task.sleep(for: .seconds(5))
+                told.append(
+                    "round \(round) whole \(whole) pauses \(pauses) blinking 5 s: on \(console.blinks) drawn \(ConsoleProbe.drawn - drawn)"
+                        + ", cpu \(Int(cpu() - used)) ms")
+                console.close()
+                ConsoleProbe.pausesOffScreen = false
+            }
+        }
+        Issue.record("PROBE \(told.joined(separator: "\nPROBE "))")
     }
 }
