@@ -4,9 +4,10 @@ import SwiftUI
 /// A line of the main console, after its time where timestamps show, which VoiceOver reads first. A blank line is
 /// left out of what VoiceOver reads.
 ///
-/// Its links (`ConsoleLinks.linkSpans`) are asked about once the line is in view, not as it is made, as the console's
-/// newest lines are all made at once, and again after the engine says they changed. They are drawn as the engine last
-/// said they look, a concealed one as blanks. A tap on one that is not disabled follows it
+/// Its links (`ConsoleLinks.linkSpans`) are asked about as the line is made, as VoiceOver may reach a line out of view
+/// and must not read a concealed one, and again after the engine says they changed, once the line is in view: a game's
+/// newest lines are all made, and each question waits for the engine. They are drawn as the engine last said they
+/// look, a concealed one as blanks. A tap on one that is not disabled follows it
 /// (`ConsoleRendering.linkLayer`, through the console's `openURL`); a long press, or a right click, opens the menus of
 /// the line's links that have one; a pointer over the line shows their tool tips. VoiceOver reads each as a link, and
 /// offers following it and each item of its menu as actions.
@@ -97,8 +98,7 @@ struct ConsoleLineView: View {
             }
             .onScrollVisibilityChange(threshold: 0.01) { inView = $0 }
             .task(id: Asking(inView: inView, changes: links.changes)) {
-                guard inView else { return }
-                for span in spans {
+                for span in spans where inView || links.info(span.link) == nil {
                     links.request(span.link)
                 }
             }
