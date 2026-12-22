@@ -21,7 +21,7 @@ not taken; the game sheet and the map are reached from the game menu instead.
 | A key the profile binds | The binding (`pressKey`), before any key below but ⌘E, ⌘P, ⌥⌘C, ⌘R, ⌘D and the caret key, as on desktop, where its main window's keys beat a binding: binding ↑ gives up the history's step | `BoundKeys` |
 | ⌘F | Search the game's text, or back to the search field | the app's Game menu (`GameCommands`) |
 | ⌘G, ⇧⌘G | The next and previous match, while the search bar is open | search bar |
-| Esc | Close the search bar, a sheet or the history | search bar, sheets |
+| Esc | Close the search bar, a sheet or the history, or hide a map's controls | search bar, sheets, map |
 | Return | Close Game options | Game options |
 | ⌃R | The command history, unless the profile binds ⌃R | input line |
 | ⌘R | Reconnect | the app's Game menu |
@@ -36,7 +36,7 @@ not taken; the game sheet and the map are reached from the game menu instead.
 | Tab | Complete the word, unless the caret key is Tab | input line |
 | → at the end of the line | Take the suggestion | input line |
 | Esc | Select the line whole, for typing to replace, and start its history from the newest again, as on desktop, once nothing above takes Esc | input line |
-| Esc | Empty the password, or once it is empty put the input line back, as on desktop | password field |
+| Esc | Empty the password, or once it is empty put the input line back, as on desktop, once nothing above takes Esc | password field |
 | Return | Send | input line |
 | The caret key: Tab, ⌃Tab or F6, the game's choice, else none | From the input line to the game's text, a line at a time, and back; before a binding on it, as on desktop; on an iPhone, only with Full Keyboard Access | `BoundKeys` |
 | ↑, ↓ | The caret a line up or down | console, with the caret |

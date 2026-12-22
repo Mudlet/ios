@@ -176,6 +176,7 @@ struct MapCornerView: View {
         }
         .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 12))
         .accessibilityAction(.escape) { controls = false }
+        .preference(key: MapTakesEscape.self, value: true)
         .background {
             // Escape closes it, as it does a popover: a button no one sees, for its key command alone
             Button {

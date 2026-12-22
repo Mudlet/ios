@@ -23,4 +23,27 @@ final class MapUITests: UITestCase {
         screenshot(app, named: "map-corner-hidden")
         try audit(app)
     }
+
+    // A focused field has a key before the app's key commands
+    @MainActor
+    func testEscapeFromTheInputLineHidesTheMapsControlsFirst() throws {
+        let app = launch(["-uiTestScreen", "mapCorner"])
+        let controls = app.buttons["Show the map's controls"]
+        XCTAssertTrue(controls.waitForExistence(timeout: 30))
+        let line = app.textFields["Command"]
+        line.tap()
+        line.typeText("lok")
+        controls.tap()
+        let hide = app.buttons["Hide the small map"]
+        XCTAssertTrue(hide.waitForExistence(timeout: 5))
+        let focused = XCTNSPredicateExpectation(
+            predicate: NSPredicate(format: "hasKeyboardFocus == true"), object: line)
+        XCTAssertEqual(XCTWaiter().wait(for: [focused], timeout: 5), .completed, "the line has the focus")
+        app.pressKey(.escape)
+        XCTAssertTrue(hide.waitForNonExistence(timeout: 5), "Esc hides the controls")
+        app.pressKey("x")
+        let typed = XCTNSPredicateExpectation(predicate: NSPredicate(format: "value == %@", "lokx"), object: line)
+        XCTAssertEqual(
+            XCTWaiter().wait(for: [typed], timeout: 5), .completed, "the field holds \(line.value ?? "nothing")")
+    }
 }

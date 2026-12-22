@@ -9,7 +9,8 @@ import SwiftUI
 /// screen (a script's command line, a command picked in the history, text a hardware key typed while the console had
 /// the focus) changes the line, which then calls `onRequestDone`.
 ///
-/// A hardware Esc selects the line whole, and the up button starts from the newest command again, as on the desktop.
+/// A hardware Esc selects the line whole, and the up button starts from the newest command again, as on the desktop,
+/// unless `escapeTaken` says that the key is for something else on the screen, such as an open search.
 ///
 /// A hardware ⌘↓ calls `onJumpToNewest` while there is one, as the field would take it as the end of its text.
 ///
@@ -69,6 +70,7 @@ struct InputLine: View {
     var highlightHistory = true
     var onHistory: (() -> Void)?
     var onJumpToNewest: (() -> Void)?
+    var escapeTaken: () -> Bool = { false }
     var historyKey = true
 
     @State private var secret = ""
@@ -425,8 +427,9 @@ struct InputLine: View {
         return true
     }
 
-    /// Desktop's Esc on its command line and its password field
+    // A focused field has the key before the key commands do, and even under a sheet: what is over it comes first
     private func escape() -> KeyPress.Result {
+        if escapeTaken() { return .ignored }
         if hiddenInput {
             if secret.isEmpty { onDismissHidden() } else { secret = "" }
         } else {

@@ -36,6 +36,7 @@ struct GameView: View {
     /// keeps clear of
     @State private var windowsOverConsole: [CGRect] = []
     @State private var scriptMapperDrawn = false
+    @State private var mapTakesEscape = false
     private var mapInFront: Bool { mapPlacement.place(fits: mapFits) == .inFront }
     /// Whether this screen presents something over itself, which the tour waits for
     private var presenting: Bool {
@@ -134,11 +135,15 @@ struct GameView: View {
                 .onPreferenceChange(ScriptMapperDrawn.self) { drawn in
                     MainActor.assumeIsolated { scriptMapperDrawn = drawn }
                 }
+                .onPreferenceChange(MapTakesEscape.self) { takes in
+                    MainActor.assumeIsolated { mapTakesEscape = takes }
+                }
                 Divider()
                 GameInputArea(
                     game: game, typed: kept.typed, onJumpToNewest: atBottom ? nil : { jumpRequests += 1 },
                     padFitsOverText: padFitsOverText && !mapInFront,
-                    padHeight: $padUnderLine, fromCaret: $fromCaret
+                    padHeight: $padUnderLine, fromCaret: $fromCaret,
+                    escapeTaken: { cover.covered || kept.searching || mapInFront || mapTakesEscape }
                 )
                 .tourTarget(.inputLine)
             }

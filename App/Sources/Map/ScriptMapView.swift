@@ -119,6 +119,7 @@ struct ScriptMapView: View {
         .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 12))
         .accessibilityElement(children: .contain)
         .accessibilityAction(.escape) { controls = false }
+        .preference(key: MapTakesEscape.self, value: true)
         .background {
             // Escape closes it, as Back does on Android: a button no one sees, for its key command alone
             Button {
