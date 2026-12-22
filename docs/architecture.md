@@ -1654,8 +1654,8 @@ is the format both ends speak (Mudlet/android#367, followed at dcd207f; desktop'
   It refuses what the PC does not serve (the map, windows, scripts, packages and settings). Lines keep numbers of
   their own when Mudlet is started again there, as the PC counts each run's from 1 and the console knows a line by its
   number. A masked input line stays masked while there is no channel, as the rest of a password may be typed on. Until
-  `isCaughtUp`, on each channel, the lines are ones missed and the statuses may be old, and no command goes: the PC
-  says only then whether the game hides input. What no
+  `isCaughtUp`, on each channel, the lines are ones missed and the statuses may be old, and nothing the
+  player does goes: only then has the PC said which game is in front there and whether it hides input. What no
   frontend's call says, such as that a command went nowhere, comes as its `Notice`.
 
 ## A script's requests

@@ -22,7 +22,7 @@ public final class RemoteEngine: IEngine {
     public var onState: (RemoteLink.State) -> Void = { _ in }
     public let link: RemoteLink
     /// Whether all the PC had to say on this channel's start has come. Before, the lines are ones missed, not to be read
-    /// out as news; the statuses may be the last channel's; and no command goes, as the game may have asked for a
+    /// out as news; the statuses may be the last channel's; and nothing the player does goes, as the game may have asked for a
     /// password meanwhile, which `send` would have Mudlet echo and keep in its history. So the input line is to ask
     /// this before it takes a line as sent
     public var isCaughtUp: Bool { link.state == .attached && replay == .over }
@@ -116,21 +116,17 @@ public final class RemoteEngine: IEngine {
         onCaughtUp()
     }
 
-    private func ask(_ request: RemoteRequest) {
-        if !link.send(request) { onNotice(.notConnected) }
-    }
-
     /// Connects to the address the PC's own profile has, whatever is given: the PC takes no other
     public func connectTo(host: String, port: Int, tls: Bool?) { ask(.connect) }
     public func disconnectFromGame() { ask(.disconnect) }
-    public func send(_ line: String) { say(.send(line)) }
-    public func sendHidden(_ line: String) { say(.sendHidden(line)) }
-    public func dismissHidden() { say(.dismissHidden) }
+    public func send(_ line: String) { ask(.send(line)) }
+    public func sendHidden(_ line: String) { ask(.sendHidden(line)) }
+    public func dismissHidden() { ask(.dismissHidden) }
 
-    /// What is typed goes only once the PC has said what it is typed into, which may be another game than before
-    private func say(_ request: RemoteRequest) {
-        guard isCaughtUp else { return onNotice(.notConnected) }
-        ask(request)
+    /// What the player does goes only once the PC has said what it is done to: another game than the one still on screen
+    /// may be in front there now
+    private func ask(_ request: RemoteRequest) {
+        if !isCaughtUp || !link.send(request) { onNotice(.notConnected) }
     }
 
     // What the PC does not serve

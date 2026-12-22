@@ -155,6 +155,8 @@ struct RemoteEngineTests {
             // Another game may be in front there now, at its own password
             engine.sendHidden("hunter2")
             engine.dismissHidden()
+            engine.disconnectFromGame()
+            engine.connectTo(host: "", port: 0, tls: nil)
             pc.say(##"{"t":"synced","seq":\##(time)}"##)
             try await settled(pc, "late \(time)")
             #expect(engine.isCaughtUp)
@@ -163,7 +165,7 @@ struct RemoteEngineTests {
             #expect(try await pc.heard() == ["t": "send", "text": "look"])
             pc.close()
         }
-        #expect(notices == Array(repeating: .notConnected, count: 6))
+        #expect(notices == Array(repeating: .notConnected, count: 10))
         #expect(told == [true, true])
         let last = try await attached()
         last.say(#"{"t":"synced","seq":2}"#)
