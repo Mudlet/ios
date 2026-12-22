@@ -41,40 +41,48 @@ import Testing
         #expect(try FileManager.default.contentsOfDirectory(atPath: folder.path).isEmpty)
     }
 
-    @Test func anEndThatComesAfterTheCallReturnsEndsItAsTheEngineSays() throws {
+    @Test func theAppGoesOnWhileTheEngineHasTheFile() throws {
         defer { try? FileManager.default.removeItem(at: root) }
-        // The live engine's frames reach the main thread after its call returns, as the bridge posts them there
-        var later: [MapFile] = []
-        session.fileHeard = { later.append($0) }
-        load(try picked("Achaea.dat", "binary map"))
-        #expect(run.busy)
+        var idle = 0
+        run.whenIdle.append { idle += 1 }
+        session.holdsFiles = true
+        load(try picked("map.json", "{\"areas\": []}"))
+        #expect(run.engineBusy, "the call returned, and the engine is still at it")
+        #expect(run.fraction == 0)
         #expect(run.ended == nil)
-        later.forEach { run.onMapFile($0) }
+        #expect(idle == 0)
+        session.releaseFile()
         #expect(run.ended?.outcome == .done)
         #expect(!run.busy)
-        later = []
-        run.save(.json, folder: folder)
-        #expect(run.saved == nil)
-        later.forEach { run.onMapFile($0) }
-        #expect(run.saved == MapFileStaging.file(folder: folder, format: .json))
+        #expect(!run.engineBusy)
+        #expect(idle == 1)
     }
 
-    @Test func anEndBeforeTheCallBeginsIsAnEarlierRunsAndIgnored() throws {
+    @Test func oneIsStoppedWhileTheEngineHasIt() throws {
+        defer { try? FileManager.default.removeItem(at: root) }
+        session.holdsFiles = true
+        load(try picked("map.json", "{\"areas\": []}"))
+        #expect(run.cancelable)
+        run.cancel()
+        #expect(!run.cancelable)
+        session.releaseFile()
+        #expect(run.ended?.outcome == .cancelled)
+        #expect(session.loadedFiles.isEmpty)
+    }
+
+    @Test func aFrameBeforeTheEngineHasTheFileIsAnothersAndIgnored() throws {
         defer { try? FileManager.default.removeItem(at: root) }
         let file = try picked("Achaea.dat", "binary map")
         #expect(run.beginLoad())
-        // A given-up load's end, late, while this one's file is staged in
         run.onMapFile(MapFile(operation: .load, state: .failed, error: "old"))
         run.staged(MapFileRun.stage(file, folder: folder))
         #expect(run.ended?.outcome == .done)
     }
 
-    @Test func oneWhoseEndNeverComesIsGivenUpUnanswered() throws {
+    @Test func oneTheEngineSaysNoEndOfEndsUnanswered() throws {
         defer { try? FileManager.default.removeItem(at: root) }
         session.fileHeard = { _ in }
         load(try picked("Achaea.dat", "binary map"))
-        #expect(run.waiting)
-        run.giveUpWaiting()
         #expect(run.ended?.outcome == .failed(.unanswered))
         #expect(!run.busy)
     }

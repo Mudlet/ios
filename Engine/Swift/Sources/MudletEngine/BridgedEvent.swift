@@ -13,8 +13,8 @@ struct BridgedEvent: Sendable {
         case filePick
         /// A filePick waits no longer, unanswered
         case filePickEnded
-        /// An openProfileLater() is over: number its id, text the refusal or empty
-        case openAnswered
+        /// An openProfileLater(), loadMapFile() or saveMapFile() is over: number its id, text the refusal or empty
+        case answered
         case frontend(FrontendCall)
     }
 
@@ -178,7 +178,7 @@ struct BridgedEvent: Sendable {
         case .hostRequest: kind = .hostRequest
         case .filePick: kind = .filePick
         case .filePickEnded: kind = .filePickEnded
-        case .openAnswered: kind = .openAnswered
+        case .answered: kind = .answered
         default: kind = .frontend(.cleared)
         }
         profile = String(event.profile)

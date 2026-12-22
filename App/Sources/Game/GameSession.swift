@@ -157,7 +157,7 @@ final class GameSession: IFrontend {
         variables = LuaVariables(engine: engine)
         errors = ErrorConsole(engine: engine)
         mapModel = AppMapModel(engine: engine, profile: name)
-        mapperModel = AppMapModel(engine: engine, target: .mapper, profile: name)
+        mapperModel = AppMapModel(engine: engine, target: .mapper, profile: name, files: mapModel.files)
         mapAutoDownload = MapAutoDownloader(profile: name, engine: engine, download: mapModel.download)
         scriptWindows = ScriptWindowsSession(engine: engine, profile: name)
         let downloads = Self.packageDownloads

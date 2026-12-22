@@ -32,9 +32,10 @@ public final class LiveEngineControl: IEngineControl {
     private var frontends: [String: any IFrontend] = [:]
     private var idle: LiveEngine?
     private var stopped = false
-    /// The opens not yet answered, by their ids for mudlet_bridge::openProfileLater()
-    private var opensAwaited: [Int64: @MainActor (EngineRefusal?) -> Void] = [:]
-    private var lastOpen: Int64 = 0
+    /// What was asked of the engine without waiting and is not yet answered (an open, a map file), by the ids the
+    /// bridge was given
+    private var awaited: [Int64: @MainActor (EngineRefusal?) -> Void] = [:]
+    private var lastAwaited: Int64 = 0
     /// The file pick a call of the main actor's waits for, since when, and when that wait was last logged
     private var awaitedPick: (id: Int64, since: Date, logged: Date)?
 
@@ -85,10 +86,10 @@ public final class LiveEngineControl: IEngineControl {
         Self.waiting.removeAll { $0.control == nil || $0.control === self }
         inbox.control = nil
         // The engine tells none of them from here on; told once it no longer runs, so what they call is refused at once
-        let awaited = opensAwaited
-        opensAwaited.removeAll()
+        let unanswered = awaited
+        awaited.removeAll()
         defer {
-            for answered in awaited.values { answered(EngineRefusal("the engine has stopped")) }
+            for answered in unanswered.values { answered(EngineRefusal("the engine has stopped")) }
         }
         guard let engine else { return }
         mudlet_bridge.stop(engine, engineStopped, nil)
@@ -173,10 +174,15 @@ public final class LiveEngineControl: IEngineControl {
             try refuse(nil)
             return
         }
-        lastOpen += 1
-        opensAwaited[lastOpen] = answered
-        mudlet_bridge.openProfileLater(running, lastOpen, std.string(name), std.string(passwords.game),
+        mudlet_bridge.openProfileLater(running, keep(answered), std.string(name), std.string(passwords.game),
                                        std.string(passwords.proxy), connect, alongside)
+    }
+
+    /// Keeps answered for the bridge's answered event of the id it returns, or for the engine's stop
+    func keep(_ answered: @escaping @MainActor (EngineRefusal?) -> Void) -> Int64 {
+        lastAwaited += 1
+        awaited[lastAwaited] = answered
+        return lastAwaited
     }
 
     public func closeProfile(_ name: String) throws(EngineRefusal) {
@@ -250,8 +256,8 @@ public final class LiveEngineControl: IEngineControl {
             host.filePick(id: event.number, folder: event.flag, title: event.text, location: event.key)
         case .filePickEnded:
             host.filePickEnded(id: event.number)
-        case .openAnswered:
-            opensAwaited.removeValue(forKey: event.number)?(event.text.isEmpty ? nil : EngineRefusal(event.text))
+        case .answered:
+            awaited.removeValue(forKey: event.number)?(event.text.isEmpty ? nil : EngineRefusal(event.text))
         case .frontend(let call):
             guard let frontend = event.profile.isEmpty ? host.controlFrontend() : frontends[event.profile] else {
                 return
