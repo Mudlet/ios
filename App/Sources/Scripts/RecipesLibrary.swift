@@ -94,7 +94,11 @@ struct RecipeCardText: View {
                 Color.clear.frame(height: 1)
             }
         }
-        .task(id: key) { library.open(key) }
+        .task(id: key) {
+            // The cards come as the list scrolls, which is not to wait for a map file
+            await library.engine.untilFree()
+            if !Task.isCancelled { library.open(key) }
+        }
     }
 }
 
