@@ -36,6 +36,10 @@ public final class LiveEngineControl: IEngineControl {
     /// bridge was given
     private var awaited: [Int64: @MainActor (EngineRefusal?) -> Void] = [:]
     private var lastAwaited: Int64 = 0
+    /// How many map files the engine has or is to have, while which any call would wait for them
+    private var mapFiles = 0
+    /// The sizes told meanwhile, the last of each kind, told once the engine is done with the files
+    private var putOff: [String: @MainActor () -> Void] = [:]
     /// The file pick a call of the main actor's waits for, since when, and when that wait was last logged
     private var awaitedPick: (id: Int64, since: Date, logged: Date)?
 
@@ -176,6 +180,31 @@ public final class LiveEngineControl: IEngineControl {
         }
         mudlet_bridge.openProfileLater(running, keep(answered), std.string(name), std.string(passwords.game),
                                        std.string(passwords.proxy), connect, alongside)
+    }
+
+    /// As keep(_:), for a map file, while which putOff(_:_:) puts off
+    func keepMapFile(_ answered: @escaping @MainActor (EngineRefusal?) -> Void) -> Int64 {
+        mapFiles += 1
+        return keep { [weak self] refusal in
+            self?.mapFileDone()
+            answered(refusal)
+        }
+    }
+
+    private func mapFileDone() {
+        mapFiles -= 1
+        guard mapFiles == 0 else { return }
+        let calls = putOff.values
+        putOff.removeAll()
+        for call in calls { call() }
+    }
+
+    /// Puts call off while the engine has a map file, in place of the last of the same key, and says whether it did:
+    /// for the sizes the app tells as its window changes, for which it would hold the main thread until the file is done
+    func putOff(_ key: String, _ call: @escaping @MainActor () -> Void) -> Bool {
+        guard mapFiles > 0 else { return false }
+        putOff[key] = call
+        return true
     }
 
     /// Keeps answered for the bridge's answered event of the id it returns, or for the engine's stop

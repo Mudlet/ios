@@ -144,6 +144,7 @@
                             .navigationBarTitleDisplayMode(.inline)
                     })
             },
+            "mapFile": { context in mapFile(context) },
             "scripts": { context in scripts(context) },
             "scriptsWorkbench": { context in
                 // Once an engine, so the library's own row can change it back: the host calls this again as its view
@@ -309,6 +310,24 @@
                     errors: ErrorConsole(engine: engine)
                 )
                 .environment(context.engine))
+        }
+
+        /// The map with a map file loading, held at its first progress, once a game: the host calls this again
+        static func mapFile(_ context: Context) -> AnyView {
+            let model = context.game.mapModel
+            if let fake = context.game.engine as? FakeEngine, !model.files.busy {
+                let session = FakeMapSession(map: .demo)
+                fake.map = session
+                session.holdsFiles = true
+                let file = FileManager.default.temporaryDirectory.appending(path: "held-map.json")
+                try? Data("{}".utf8).write(to: file)
+                if model.files.beginLoad() { model.files.staged(.success(file)) }
+            }
+            return AnyView(
+                NavigationStack {
+                    MapScreen(model: model).navigationTitle(Text(verbatim: context.game.name))
+                }
+                .mapFileCover(model.files))
         }
 
         // A folder of triggers with one in it, once: the host calls the screen's closure again each time it updates

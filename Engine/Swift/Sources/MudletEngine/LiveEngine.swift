@@ -88,6 +88,7 @@ public final class LiveEngine: IEngine {
 
     public func setMainWindowSize(width: Int, height: Int) throws(EngineRefusal) {
         guard let running = control?.running else { throw stopped }
+        if putOff("main", { try? $0.setMainWindowSize(width: width, height: height) }) { return }
         try EngineRefusal.check(String(mudlet_bridge.setMainWindowSize(running, profileName, Int32(clamping: width),
                                                                        Int32(clamping: height))))
     }
@@ -192,11 +193,13 @@ public final class LiveEngine: IEngine {
 
     public func setMapScale(_ scale: Double, density: Double) throws(EngineRefusal) {
         guard let running = control?.running else { throw stopped }
+        if putOff("mapper", { try? $0.setMapScale(scale, density: density) }) { return }
         try EngineRefusal.check(String(mudlet_bridge.setMapScale(running, profileName, scale, density)))
     }
 
     public func setAppMapSize(_ size: Size, scale: Double) throws(EngineRefusal) {
         guard let running = control?.running else { throw stopped }
+        if putOff("map", { try? $0.setAppMapSize(size, scale: scale) }) { return }
         var given = mudlet_bridge.Size()
         given.width = Int32(clamping: size.width)
         given.height = Int32(clamping: size.height)
@@ -398,10 +401,15 @@ public final class LiveEngine: IEngine {
         mudlet_bridge.cancelMapFile(running, mapFile)
     }
 
+    /// A size of this profile's, put off while the engine has a map file (LiveEngineControl.putOff)
+    private func putOff(_ what: String, _ call: @escaping @MainActor (LiveEngine) -> Void) -> Bool {
+        control?.putOff(what + " " + String(profileName)) { [weak self] in self.map(call) } ?? false
+    }
+
     private func keepMapFile(
         _ control: LiveEngineControl, _ answered: @escaping @MainActor (EngineRefusal?) -> Void
     ) -> Int64 {
-        let id = control.keep { [weak self] refusal in
+        let id = control.keepMapFile { [weak self] refusal in
             self?.mapFile = nil
             answered(refusal)
         }

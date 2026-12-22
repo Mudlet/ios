@@ -39,6 +39,8 @@ public final class MapRooms {
     @ObservationIgnored private let engine: any IEngine
     @ObservationIgnored private let mover: MapMover
     @ObservationIgnored private let later: (@escaping @MainActor () -> Void) -> Void
+    /// Whether the engine is not to be asked now, as it would hold the main thread until a map file is done
+    @ObservationIgnored public var held: @MainActor () -> Bool = { false }
     @ObservationIgnored private var player = 0
 
     /// The room picked, as the engine last told it; nil while none is
@@ -183,6 +185,11 @@ public final class MapRooms {
         guard room != nil else { return }
         later { [weak self] in
             guard let self, let shown = self.room else { return }
+            if held() {
+                // The next frame asks
+                player = 0
+                return
+            }
             do throws(EngineRefusal) {
                 try self.ask(shown.id)
             } catch {
