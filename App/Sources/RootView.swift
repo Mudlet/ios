@@ -1,11 +1,11 @@
 import MudletCore
 import SwiftUI
 
-/// The app's navigation, one split view whatever the width: in a regular width the list beside the game it opened, the
-/// game given the room; on an iPhone, or an iPad window as narrow as one, the list with the game pushed over it. Its
-/// one state, the game in front, survives a window resized across the two, and follows the engine's front game
-/// (`OpenGames.front`), so the title above it, which is that game's, and the console under it are one game's. A switch
-/// between the open games shows the game in place of the one shown, the way the list opens one.
+/// The app's navigation, one split view whatever the width: in a regular width the list over the place of a game, which
+/// has the room to itself once picked; on an iPhone, or an iPad window as narrow as one, the list with the game pushed
+/// over it. Its one state, the game in front, survives a window resized across the two, and follows the engine's front
+/// game (`OpenGames.front`), so the title above it, which is that game's, and the console under it are one game's. A
+/// switch between the open games shows the game in place of the one shown, the way the list opens one.
 struct RootView: View {
     let engine: AppEngine
     @State private var transfers: ProfileTransfers
@@ -104,6 +104,14 @@ struct RootView: View {
         .onChange(of: front == nil) { _, none in
             if none { columns = .all }
         }
+        // The player put the list away: a window narrowed then has the game, not the list
+        .onChange(of: columns) { _, shown in
+            if shown == .detailOnly, sizeClass == .regular, front != nil { compactColumn = .detail }
+        }
+        // A window as narrow as an iPhone, widened while the player is at the list, with a game still open
+        .onChange(of: sizeClass) { _, width in
+            if width == .regular, compactColumn == .sidebar { columns = .all }
+        }
         .onChange(of: engine.shown) {
             if let shown = engine.shown, shown.isFor(window: window) {
                 showGame(shown.name)
@@ -184,7 +192,7 @@ struct RootView: View {
     }
 
     /// How much of the place for a game the list is over: `.prominentDetail` lays it over the detail, its margins on
-    /// both sides, where it is not a screen of its own. Not in `.automatic`, a game picked and still opening.
+    /// both sides, where it is not a screen of its own. Not in `.detailOnly`, a game picked and still opening.
     private var listOverPlace: CGFloat {
         sizeClass == .regular && (columns == .all || columns == .doubleColumn) ? listWidth + 20 : 0
     }
@@ -226,8 +234,8 @@ struct RootView: View {
         }
         bringIn(name, switching: switching)
         compactColumn = .detail
-        // Open another game shows the list over the game in a regular width; the game chosen goes back to the room
-        columns = .automatic
+        // Not `.automatic`, which keeps the list over the game on an iPad held sideways, dimming it
+        columns = .detailOnly
     }
 
     /// Shows the game the engine has in front, which a close or the engine's own open may move, in the column shown;
