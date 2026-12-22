@@ -11,7 +11,8 @@ usage: run_engine_smoke.py program <engine_smoke>      the test as a program of 
                                                         this machine's network; with none booted, it boots an
                                                         iPhone of the newest iOS installed
 An app that dies on the simulator leaves nothing in its output: its crash report, which macOS keeps, is printed then.
-Exits 0 when everything passed. In GitHub Actions a failure is also an ::error:: annotation with the end of the report.
+Exits 0 when everything passed. In GitHub Actions a failure is also an ::error:: annotation with the end of the report,
+and in the job's summary: a slow runner drops the last lines of a step's log, an annotation among them.
 """
 import functools
 import glob
@@ -190,6 +191,7 @@ def main():
     print(f"run_engine_smoke.py: {ended}", flush=True)
 
     problems = []
+    died = []
     passed_marker = "engine smoke test passed"
     if passed_marker not in output:
         problems.append(f"the test did not report \"{passed_marker}\"")
@@ -201,11 +203,11 @@ def main():
         if status is not None and "EngineSmoke: FAILED" not in output:
             reports = crash_reports(launched)
             for report in reports:
-                print("run_engine_smoke.py: the app crashed:", *report, sep="\n", flush=True)
+                died += ["the app crashed:", *report]
                 problems.append("the app crashed: " + "\n".join(report[:30]))
             if not reports:
-                print("run_engine_smoke.py: macOS kept no crash report of the app; the simulator's log of it:",
-                      *simulator_log(), sep="\n", flush=True)
+                died = ["macOS kept no crash report of the app; the simulator's log of it:", *simulator_log()]
+            print(f"run_engine_smoke.py: {died[0]}", *died[1:], sep="\n", flush=True)
     if "echo smoke" not in fake_telnet.RECEIVED:
         problems.append(f"the game never received \"echo smoke\"; it received {fake_telnet.RECEIVED!r}")
     # LiveEngineSmoke plays no sound; EngineSmoke asks the game for one, which the engine then fetches
@@ -227,6 +229,10 @@ def main():
         tail = "\n".join(output.splitlines()[-40:] + problems)
         tail = tail.replace("%", "%25").replace("\r", "").replace("\n", "%0A")
         print(f"::error title=Engine smoke test ({kind})::{tail}", flush=True)
+    if summary := os.environ.get("GITHUB_STEP_SUMMARY"):
+        with open(summary, "a") as file:
+            file.write("\n".join([f"### Engine smoke test ({kind}) failed", "", "````", *problems, "",
+                                  *output.splitlines()[-40:], "", *died, "````", ""]))
     return 1
 
 

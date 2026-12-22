@@ -73,7 +73,8 @@ class RunEngineSmoke(unittest.TestCase):
                 file.write(FAKE_TEST)
             os.chmod(fake, 0o755)
             env = {**os.environ, "LINES": str(lines), "ENDS_BY": ends_by}
-            env.pop("GITHUB_ACTIONS", None)
+            for name in ("GITHUB_ACTIONS", "GITHUB_STEP_SUMMARY"):
+                env.pop(name, None)
             read, write = os.pipe()
             os.set_blocking(write, not non_blocking)
             script = subprocess.Popen([sys.executable, SCRIPT, "program", fake], stdout=write, stderr=write, env=env)
@@ -105,11 +106,15 @@ class RunEngineSmoke(unittest.TestCase):
             with open(xcrun, "w") as file:
                 file.write(FAKE_XCRUN)
             os.chmod(xcrun, 0o755)
+            summary = os.path.join(folder, "summary")
             env = {**os.environ, "PATH": folder + os.pathsep + os.environ["PATH"], "HOME": folder, "HEARD": heard,
-                   "REPORT": report}
+                   "REPORT": report, "GITHUB_STEP_SUMMARY": summary}
             env.pop("GITHUB_ACTIONS", None)
             done = subprocess.run([sys.executable, SCRIPT, "simulator", "EngineSmoke.app"], env=env, text=True,
                                   stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+            if os.path.exists(summary):
+                with open(summary) as file:
+                    self.summary = file.read()
             return done.returncode, done.stdout
 
     def test_an_app_that_crashed_is_said_to_have_and_where(self):
@@ -117,6 +122,8 @@ class RunEngineSmoke(unittest.TestCase):
         self.assertIn('exception: {"type": "EXC_BAD_ACCESS", "signal": "SIGSEGV"}\n', output)
         self.assertIn("thread 1 engine\n  EngineSmoke  Host::loadMap() + 12\n  libsystem  0xff\n", output)
         self.assertNotIn("elsewhere", output)
+        self.assertIn("ok: so far\n", self.summary)
+        self.assertIn("  EngineSmoke  Host::loadMap() + 12\n", self.summary)
         self.assertIn("run_engine_smoke.py: FAILED: the app crashed: EngineSmoke-", output)
         self.assertEqual(status, 1)
 
