@@ -238,6 +238,7 @@ private struct RemoteInputLine: View {
             // Mudlet there completes nothing for a phone
             onComplete: { _ in "" },
             clearAfterSend: game.settings.value(AppSetting.clearInputAfterSend),
+            highlightHistory: game.settings.value(AppSetting.highlightHistory),
             onJumpToNewest: onJumpToNewest,
             onCopyConsole: onCopyConsole
         )
