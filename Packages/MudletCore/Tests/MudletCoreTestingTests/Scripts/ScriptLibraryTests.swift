@@ -98,6 +98,20 @@ import Testing
         #expect(library.luaReplaced[hitKey] == 1)
     }
 
+    @Test func aDraftPutOnTheItemUndoneKeepsWhatOnlyTheEngineSays() {
+        func timer(_ command: String, _ time: Int) -> ScriptItem {
+            ScriptItem(id: 1, details: .timer(.init(command: command, time: time, offset: true)))
+        }
+        #expect(timer("b", 5).rebased(from: timer("b", 1), to: timer("a", 1)) == timer("a", 5))
+
+        func key(_ command: String, _ key: Int, _ name: String, _ modifiers: Int = 0) -> ScriptItem {
+            ScriptItem(id: 1, details: .key(.init(command: command, key: key, modifiers: modifiers, keyName: name)))
+        }
+        let alt = KeyModifier.alt.rawValue
+        #expect(key("b", 7, "F7", alt).rebased(from: key("b", 7, "F7"), to: key("a", 7, "F7")) == key("a", 7, "F7", alt))
+        #expect(key("b", 7, "F7", alt).rebased(from: key("b", 7, "F7"), to: key("b", 9, "F9")) == key("b", 9, "F9", alt))
+    }
+
     @Test func luaThatDoesNotCompileIsSavedAndSaysWhereUntilChanged() {
         engine.scripts.luaCheck = { $0.contains("end end") ? LuaProblem(line: 2, message: "'<eof>' expected near 'end'") : nil }
         library.open(hitKey)

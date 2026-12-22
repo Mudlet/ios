@@ -228,9 +228,16 @@ public struct ScriptItem: Sendable, Hashable {
     }
 
     /// This draft of applied, on previous instead: what differs from applied, field by field, and previous's for the rest
-    func rebased(from applied: ScriptItem, to previous: ScriptItem) -> ScriptItem {
+    public func rebased(from applied: ScriptItem, to previous: ScriptItem) -> ScriptItem {
         let old = applied.fields
-        let fields = previous.fields.merging(fields.filter { old[$0.key] != $0.value }) { $1 }
+        var fields = previous.fields.merging(fields.filter { old[$0.key] != $0.value }) { $1 }
+        // What the engine gives and a save leaves out
+        switch (details, previous.details) {
+        case (.timer, .timer(let timer)): fields["offset"] = .bool(timer.offset)
+        case (.key(let now), .key(let key)):
+            fields["keyName"] = .string(fields["key"] == .int(key.key) ? key.keyName : now.keyName)
+        default: break
+        }
         var item = previous
         item.name = name == applied.name ? previous.name : name
         item.script = script == applied.script ? previous.script : script
