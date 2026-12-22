@@ -6,6 +6,8 @@ enum ScriptRoute: Hashable {
     /// A kind's items in a folder, or in an item that holds others; 0 for the top level
     case folder(ScriptItemKind, Int)
     case item(ScriptItemKey)
+    /// A part of an item, in the Recipes design, over the item's own page; line is its Lua's to go to
+    case recipe(ScriptItemKey, RecipePart, line: Int?)
     case variables
     case errors
     /// The page that makes a trigger from a line of the game's text, with the game's recent lines as they were when
@@ -20,7 +22,7 @@ extension [ScriptRoute] {
     mutating func leave(_ gone: (ScriptItemKey) -> Bool) -> Bool {
         let at = firstIndex { route in
             switch route {
-            case .item(let key): gone(key)
+            case .item(let key), .recipe(let key, _, _): gone(key)
             case .folder(let kind, let id): id != 0 && gone(ScriptItemKey(kind, id))
             case .variables, .errors, .triggerFromLine: false
             }
@@ -43,6 +45,7 @@ struct ScriptLibraryView: View {
     @State private var options = ScriptSearchOptions()
     @State private var workbench = WorkbenchPlace()
     @State private var onePage = OnePagePlace()
+    @State private var recipesKind = ScriptItemKind.trigger
     @State private var searchShown = false
     @FocusState private var searching: Bool
     @Environment(\.dismiss) private var dismiss
@@ -55,7 +58,7 @@ struct ScriptLibraryView: View {
         _path = State(initialValue: start)
     }
 
-    private var design: ScriptEditorDesign { engine.settings[AppSetting.scriptEditorDesign].inUse }
+    private var design: ScriptEditorDesign { engine.settings[AppSetting.scriptEditorDesign] }
     private var searched: Bool { !query.trimmingCharacters(in: .whitespaces).isEmpty }
     private var onePageShows: Bool { design == .onePage && !searched && path.isEmpty }
 
@@ -125,7 +128,9 @@ struct ScriptLibraryView: View {
                 WorkbenchLibrary(library: library, errors: errors, place: $workbench, path: $path)
             case .onePage:
                 OnePageLibrary(library: library, errors: errors, place: $onePage, path: $path)
-            case .current, .recipes:
+            case .recipes:
+                RecipesLibrary(library: library, errors: errors, kind: $recipesKind, path: $path)
+            case .current:
                 kinds
             }
         }
@@ -135,13 +140,16 @@ struct ScriptLibraryView: View {
     private func page(_ route: ScriptRoute) -> some View {
         switch route {
         case .folder(let kind, let parent):
-            ScriptFolderView(library: library, kind: kind, parent: parent, path: $path)
+            ScriptFolderView(library: library, kind: kind, parent: parent, path: $path, recipes: design == .recipes)
         case .item(let key):
             if design == .workbench {
                 WorkbenchItemView(library: library, key: key, path: $path) { dismiss() }
             } else {
-                ScriptItemView(library: library, key: key, path: $path)
+                ScriptItemView(library: library, key: key, path: $path, recipes: design == .recipes)
             }
+        case .recipe(let key, let part, let line):
+            RecipePartView(library: library, key: key, part: part, path: $path, line: line)
+                .id(route)
         case .variables:
             VariablesView(variables: variables)
         case .errors:
@@ -260,6 +268,8 @@ struct ScriptFolderView: View {
     let kind: ScriptItemKind
     let parent: Int
     @Binding var path: [ScriptRoute]
+    /// Whether each item is a card of the Recipes design
+    var recipes = false
     @State private var adding: ScriptAddRequest?
 
     private var items: [ScriptItemInfo] { library.lists[kind] ?? [] }
@@ -273,7 +283,9 @@ struct ScriptFolderView: View {
                 Text(verbatim: reason).foregroundStyle(.secondary)
             }
             ForEach(items.children(of: parent), id: \.id) { item in
-                ScriptRow(library: library, kind: kind, item: item, children: items.children(of: item.id).count)
+                ScriptRow(
+                    library: library, kind: kind, item: item, children: items.children(of: item.id).count,
+                    recipe: recipes)
             }
         }
         .overlay {
@@ -313,7 +325,11 @@ struct ScriptFolderView: View {
             }
         }
         .scriptAddAlert($adding, library: library) { key, request in
-            path.append(request.folder ? .folder(kind, key.id) : .item(key))
+            if recipes {
+                path.openRecipe(key, folder: request.folder)
+            } else {
+                path.append(request.folder ? .folder(kind, key.id) : .item(key))
+            }
         }
     }
 
@@ -496,6 +512,8 @@ struct ScriptRow: View {
     let children: Int
     /// Whether it says what was wrong with its Lua as it was last applied, in place of its status
     var saysLuaProblem = false
+    /// Whether it says in words when the item runs and what it does, as a card of the Recipes design
+    var recipe = false
     /// What a tap does in place of opening a page
     var onTap: (() -> Void)?
 
@@ -552,7 +570,9 @@ struct ScriptRow: View {
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 2) {
                 name
-                if !item.summary.isEmpty {
+                if recipe && !item.folder {
+                    RecipeCardText(library: library, key: key, summary: item.summary)
+                } else if !item.summary.isEmpty {
                     // In the primary colour, as the status under it
                     Text(verbatim: item.summary)
                         .font(.footnote.monospaced())
