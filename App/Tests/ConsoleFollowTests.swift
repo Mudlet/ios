@@ -69,6 +69,11 @@ private final class HostedConsole {
     /// A search finds the line, which scrolls to it
     func find(_ line: Int) { space.searchFound = line }
 
+    /// A script clears the console
+    func clear() { context.game.cleared() }
+
+    var following: Bool { context.kept.place.following }
+
     /// The lines that came since the player scrolled back, as Jump to newest counts them
     var unseen: Int { context.kept.place.unseen(linesAdded: context.game.linesAdded) }
 
@@ -180,6 +185,22 @@ struct ConsoleFollowTests {
         let below = try await console.belowTheView()
         #expect(below < 24, "\(below) pt short")
         #expect(console.unseen == 0)
+    }
+
+    // The first line kept is at the view's top at once, with the text's end in view under it
+    @Test func aGameSwitchedBackToWithItsTextAllInViewIsAtItsNewestLine() async throws {
+        let console = try await HostedConsole()
+        defer { console.close() }
+        try console.linkedLines(1..<181)
+        _ = try await console.settled()
+        console.find(60)
+        #expect(try await console.belowTheView() > 500, "scrolled back")
+        try await console.show(false)
+        console.clear()
+        try console.linkedLines(181..<184)
+        try await console.show(true)
+        _ = try await console.settled()
+        #expect(console.following)
     }
 
     // Each question waits for the engine on the main thread, but an answer missing has VoiceOver read a concealed link

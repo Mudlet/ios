@@ -413,9 +413,9 @@ struct ConsoleView: View {
         for _ in 0..<10 {
             proxy.scrollTo(top, anchor: .top)
             guard (try? await Task.sleep(for: .milliseconds(50))) != nil, !placed else { return }
-            if laidOut.top == top { return }
+            if laidOut.top == top { break }
         }
-        // So near the end that the text's end stops it short
+        // The line may be so near the end that the view shows the end too
         if laidOut.atBottom { setFollowing(true) }
     }
 

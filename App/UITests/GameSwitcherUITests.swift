@@ -200,6 +200,10 @@ final class GameSwitcherUITests: UITestCase {
         XCTAssertTrue(search.waitForExistence(timeout: 10))
         XCTAssertEqual(search.value as? String, "welcome")
         XCTAssertEqual(input.value as? String, "look under")
+        let taken = XCTNSPredicateExpectation(
+            predicate: NSPredicate(format: "hasKeyboardFocus == true"), object: search)
+        taken.isInverted = true
+        XCTAssertEqual(XCTWaiter.wait(for: [taken], timeout: 2), .completed, "the search took the keyboard")
     }
 
     @MainActor
