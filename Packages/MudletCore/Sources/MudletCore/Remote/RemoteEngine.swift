@@ -1,8 +1,10 @@
+import Observation
+
 /// The game open in Mudlet on the paired PC, as an engine: what a `RemoteLink` brings goes to the frontend as this
 /// device's own engine would tell it, so the game's screen draws both alike. The PC serves the main console's lines, the
 /// input line and the game's connection, and nothing else (Android's docs/protocol.md, "Playing through Mudlet on a
 /// PC"): the rest is refused here.
-@MainActor
+@MainActor @Observable
 public final class RemoteEngine: IEngine {
     /// What the player is to be told that no frontend's call says
     public enum Notice: Sendable, Hashable {

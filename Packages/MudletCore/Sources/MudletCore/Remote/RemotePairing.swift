@@ -62,9 +62,12 @@ public struct RemotePairing: Sendable, Hashable, CustomStringConvertible, Custom
         let encoder = JSONEncoder()
         encoder.outputFormatting = [.sortedKeys, .withoutEscapingSlashes]
         // Four strings, which JSONEncoder always writes
-        let data = try! encoder.encode(Payload(s: server, id: id, fp: fingerprint, k: Self.base64URLEncoded(secret)))
+        let data = try! encoder.encode(Payload(s: server, id: id, fp: fingerprint, k: secretText))
         return String(decoding: data, as: UTF8.self)
     }
+
+    /// The secret as the link's JSON writes it
+    var secretText: String { Self.base64URLEncoded(secret) }
 
     /// The `mac` of an offer: the hex HMAC-SHA256, keyed with the secret, of this device's own fingerprint in its
     /// offer, which the PC checks before it answers (Mudlet's TRemoteIdentity::macFor).

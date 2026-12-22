@@ -52,17 +52,20 @@ public final class MemorySecrets: SecretItems {
 }
 
 /// The profiles' passwords, the game's and the proxy's, which the app gives the engine with each `openProfile` and the
-/// engine never keeps, as Android's `PasswordStore`. Names match ignoring case, as the engine's do.
+/// engine never keeps, and the pairing with Mudlet on a PC, which only the app uses, as Android's `PasswordStore`. Names match ignoring case, as the engine's do.
 public final class PasswordStore {
-    /// Which of a profile's passwords: the game's, or its proxy's (desktop Mudlet's "proxy" credential)
+    /// Which of a profile's passwords: the game's, or its proxy's (desktop Mudlet's "proxy" credential). Or the pairing
+    /// with Mudlet on a PC (`RemotePlay`), whose secret is one, and whose "profile" is `RemotePlay.storedAs`
     public enum Kind: Sendable {
-        case game, proxy
+        case game, proxy, remote
 
-        // No name made in the app or Mudlet holds a colon (Profile.newNameProblem), so no game's account is a proxy's
+        // No name made in the app or Mudlet holds a colon (Profile.newNameProblem), so no game's account is another
+        // kind's
         var prefix: String {
             switch self {
             case .game: ""
             case .proxy: "proxy:"
+            case .remote: "remote:"
             }
         }
     }
@@ -89,7 +92,7 @@ public final class PasswordStore {
         try read { try items.secret(Self.account(profile, kind)) }
     }
 
-    /// Every stored password, the proxies' too, for a problem report to take out of what it sends; nil if any of them
+    /// Every stored password, the proxies' and the pairing too, for a problem report to take out of what it sends; nil if any of them
     /// cannot be read now.
     public func all() -> [String]? {
         guard let accounts = try? items.accounts() else { return nil }
@@ -119,7 +122,7 @@ public final class PasswordStore {
     }
 
     /// Forgets every one: the Keychain keeps them when the app is deleted, so the app forgets them as it first runs
-    /// with no profile of its own, lest a new profile of an old name be given the old game's password. False if any is
+    /// with no profile of its own, lest a new profile of an old name be given the old game's password, or the app play through an old PC. False if any is
     /// left.
     @discardableResult
     public func forgetAll() -> Bool {

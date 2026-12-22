@@ -4,11 +4,11 @@ import Foundation
     import FoundationXML
 #endif
 
-/// Takes the player's secrets out of a report's text: each of passwords becomes [password] and each of logins
-/// [login], ignoring case, as written and in the escaped forms a log line may carry them in (JSON's or C's
-/// backslashes, a URL's percent-encoding). Each of the profiles' names becomes [profile] and each of their game hosts
-/// [game address] in the same forms, but only where no letter touches it, so that a profile named "a" leaves the words
-/// holding an "a" be.
+/// Takes the player's secrets out of a report's text: each of passwords becomes [password] and each of logins [login],
+/// ignoring case, as written and in the escaped forms a log line may carry them in (JSON's or C's backslashes, a URL's
+/// percent-encoding), and the secret of a kept pairing with a PC on its own too. Each of the profiles' names becomes
+/// [profile] and each of their game hosts [game address] in the same forms, but only where no letter touches it, so
+/// that a profile named "a" leaves the words holding an "a" be.
 public struct Redactor: Sendable {
     private struct Form: Sendable {
         let regex: NSRegularExpression
@@ -26,7 +26,8 @@ public struct Redactor: Sendable {
         var seen = Set<String>()
         var forms: [Form] = []
         for (secrets, label, standsAlone) in [(passwords, Self.password, false), (logins, Self.login, false), (names, Self.profile, true), (hosts, Self.host, true)] {
-            for text in secrets.flatMap(Self.forms) where seen.insert(text.lowercased()).inserted {
+            let parts = secrets.compactMap { RemotePairing(json: $0)?.secretText }
+            for text in (secrets + parts).flatMap(Self.forms) where seen.insert(text.lowercased()).inserted {
                 forms.append(Form(regex: Self.regex(text, standsAlone: standsAlone), label: label))
             }
         }

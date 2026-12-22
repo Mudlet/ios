@@ -1,4 +1,5 @@
 import Foundation
+import Observation
 
 /// Why this device is not playing through the PC it is paired with.
 public enum RemoteFailure: Error, Sendable, Hashable {
@@ -35,10 +36,10 @@ public protocol RemoteChannel: Sendable {
 }
 
 /// Plays through the PC while started: opens a channel, says `hello` with the last line had, hands on what comes, and
-/// opens another when it ends, as Android's `EngineLink` over its `RemoteConnector` does. The app starts it as the
-/// game's screen comes to the front and stops it as it leaves: the PC keeps the game going meanwhile, and each `hello`
+/// opens another when it ends, as Android's `EngineLink` over its `RemoteConnector` does. `RemotePlay` starts it as
+/// a first screen shows the game and stops it as the last goes: the PC keeps the game going meanwhile, and each `hello`
 /// brings only the lines missed. One started goes on until it is stopped, though nothing else holds it.
-@MainActor
+@MainActor @Observable
 public final class RemoteLink {
     /// How long it waits; the defaults are Android's (its docs/protocol.md)
     public struct Timing: Sendable {
