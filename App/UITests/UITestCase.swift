@@ -78,7 +78,7 @@ class UITestCase: XCTestCase {
     @MainActor
     func scrollEitherWay(to element: XCUIElement, in app: XCUIApplication) {
         app.scrollUncovered(element, swipes: 8)
-        for _ in 0..<30 where app.uncovered(element) == nil { app.swipeDown(velocity: .slow) }
+        for _ in 0..<30 where app.uncovered(element) == nil { app.scrolled.swipeDown(velocity: .slow) }
     }
 
     @MainActor
@@ -343,6 +343,17 @@ extension XCUIApplication {
         return !part.isNull && part.height > 0 && part.height >= min(44, frame.height) ? part : nil
     }
 
+    /// What a swipe scrolls: the app's middle, but the profile list where it is beside a game or the room for one, as
+    /// on an iPad, whose middle is then not the list's
+    @MainActor
+    var scrolled: XCUIElement {
+        let bar = navigationBars["Profiles"]
+        guard bar.exists, bar.isHittable, bar.frame.width < windows.firstMatch.frame.width else { return self }
+        let middle = bar.frame.midX
+        return collectionViews.allElementsBoundByIndex.first { $0.frame.minX < middle && middle < $0.frame.maxX }
+            ?? self
+    }
+
     /// Swipes the list until a finger can reach the element, back down a little where a swipe up took it past the
     /// top: a swipe's momentum can carry a row from under the foot to under the navigation bar, or past it
     @MainActor
@@ -353,9 +364,9 @@ extension XCUIApplication {
             let exists = element.exists
             // A lazy list drops a row thrown past the top, so one seen before and gone is above
             if exists ? element.frame.maxY <= reachable.minY + 44 : seen {
-                swipeDown(velocity: .slow)
+                scrolled.swipeDown(velocity: .slow)
             } else {
-                swipeUp()
+                scrolled.swipeUp()
             }
             seen = seen || exists
         }
