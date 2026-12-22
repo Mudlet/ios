@@ -29,7 +29,7 @@ final class FeatureCalloutUITests: XCTestCase {
         let app = launch(["-resetForUITests", "YES"])
         let title = app.staticTexts["Switch between your games"]
         XCTAssertTrue(title.waitForExistence(timeout: 30))
-        app.typeKey(.return, modifierFlags: [])
+        app.pressKey(.return)
         XCTAssertTrue(title.waitForNonExistence(timeout: 10))
         app.terminate()
         let again = launch(["-appRun", "ended"])

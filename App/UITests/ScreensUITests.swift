@@ -91,10 +91,10 @@ final class ScreensUITests: UITestCase {
         let field = app.textFields["Command"]
         XCTAssertTrue(field.waitForExistence(timeout: 30))
         field.tap()
-        app.typeKey(.tab, modifierFlags: [])
+        app.pressKey(.tab)
         let left = XCTNSPredicateExpectation(predicate: NSPredicate(format: "hasKeyboardFocus == false"), object: field)
         XCTAssertEqual(XCTWaiter().wait(for: [left], timeout: 5), .completed, "the caret has the keys")
-        app.typeKey("l", modifierFlags: [])
+        app.pressKey("l")
         let back = XCTNSPredicateExpectation(
             predicate: NSPredicate(format: "hasKeyboardFocus == true AND value == %@", "l"), object: field)
         XCTAssertEqual(
@@ -110,16 +110,16 @@ final class ScreensUITests: UITestCase {
         let field = app.textFields["Command"]
         XCTAssertTrue(field.waitForExistence(timeout: 30))
         field.tap()
-        app.typeKey(.tab, modifierFlags: [])
+        app.pressKey(.tab)
         let left = XCTNSPredicateExpectation(predicate: NSPredicate(format: "hasKeyboardFocus == false"), object: field)
         XCTAssertEqual(XCTWaiter().wait(for: [left], timeout: 5), .completed, "the caret has the keys")
-        app.typeKey(.return, modifierFlags: [])
+        app.pressKey(.return)
         let copy = app.buttons["Copy line"]
         XCTAssertTrue(copy.waitForExistence(timeout: 5), "the line's menu")
-        app.typeKey(.escape, modifierFlags: [])
+        app.pressKey(.escape)
         XCTAssertTrue(copy.waitForNonExistence(timeout: 5))
         // Still in the text: a key that types goes back to the input line
-        app.typeKey("l", modifierFlags: [])
+        app.pressKey("l")
         let back = XCTNSPredicateExpectation(
             predicate: NSPredicate(format: "hasKeyboardFocus == true AND value == %@", "l"), object: field)
         XCTAssertEqual(XCTWaiter().wait(for: [back], timeout: 5), .completed)
@@ -130,13 +130,13 @@ final class ScreensUITests: UITestCase {
         let app = launch(["-uiTestScreen", "game"])
         let scripts = app.buttons["Scripts of Fake"]
         XCTAssertTrue(scripts.waitForExistence(timeout: 30))
-        app.typeKey("e", modifierFlags: .command)
+        app.pressKey("e", modifierFlags: .command)
         let triggers = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Triggers")).firstMatch
         XCTAssertTrue(triggers.waitForExistence(timeout: 10), "the library's kinds")
         // Help's key does nothing behind the library: About cannot show over it, nor come once it has gone
-        app.typeKey("?", modifierFlags: .command)
+        app.pressKey("?", modifierFlags: .command)
         XCTAssertFalse(app.navigationBars["Help and about"].waitForExistence(timeout: 2))
-        app.typeKey(.escape, modifierFlags: [])
+        app.pressKey(.escape)
         XCTAssertTrue(triggers.waitForNonExistence(timeout: 10), "Escape is the library's Done")
         XCTAssertTrue(scripts.waitForExistence(timeout: 10), "back on the game screen")
         XCTAssertFalse(app.navigationBars["Help and about"].waitForExistence(timeout: 2))

@@ -172,19 +172,19 @@ final class GameSwitcherUITests: UITestCase {
     @MainActor
     func testControlTabAndCommandDigitsSwitch_withoutGoingRound() throws {
         let app = openGames()
-        app.typeKey(.tab, modifierFlags: .control)
+        app.pressKey(.tab, modifierFlags: .control)
         showing(app, "3Kingdoms", place: 3)
-        app.typeKey(.tab, modifierFlags: [.control, .shift])
+        app.pressKey(.tab, modifierFlags: [.control, .shift])
         showing(app, "Achaea", place: 2)
-        app.typeKey(.tab, modifierFlags: [.control, .shift])
+        app.pressKey(.tab, modifierFlags: [.control, .shift])
         showing(app, "Abandoned Realms", place: 1)
-        app.typeKey(.tab, modifierFlags: [.control, .shift])
+        app.pressKey(.tab, modifierFlags: [.control, .shift])
         showing(app, "Abandoned Realms", place: 1)
-        app.typeKey(.tab, modifierFlags: .control)
+        app.pressKey(.tab, modifierFlags: .control)
         showing(app, "Achaea", place: 2)
-        app.typeKey("3", modifierFlags: .command)
+        app.pressKey("3", modifierFlags: .command)
         showing(app, "3Kingdoms", place: 3)
-        app.typeKey("1", modifierFlags: .command)
+        app.pressKey("1", modifierFlags: .command)
         showing(app, "Abandoned Realms", place: 1)
     }
 }

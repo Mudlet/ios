@@ -193,7 +193,7 @@ final class InputUITests: UITestCase {
         // By its title, as the game screen's command bar has a "look" button of its own
         let history = app.navigationBars["Command history"]
         XCTAssertTrue(history.waitForExistence(timeout: 10))
-        app.typeKey("e", modifierFlags: .command)
+        app.pressKey("e", modifierFlags: .command)
         // Not Escape: the history opens searching, and Escape ends the search
         app.buttons["Close the history"].firstMatch.tap()
         XCTAssertTrue(history.waitForNonExistence(timeout: 10))
@@ -202,12 +202,12 @@ final class InputUITests: UITestCase {
         let triggers = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Triggers")).firstMatch
         // The cover may come once the sheet has gone; the key and the button must each show it after
         if triggers.waitForExistence(timeout: 2) {
-            app.typeKey(.escape, modifierFlags: [])
+            app.pressKey(.escape)
             XCTAssertTrue(triggers.waitForNonExistence(timeout: 10))
         }
-        app.typeKey("e", modifierFlags: .command)
+        app.pressKey("e", modifierFlags: .command)
         XCTAssertTrue(triggers.waitForExistence(timeout: 10), "the key, the swallowed ask leaving the menu live")
-        app.typeKey(.escape, modifierFlags: [])
+        app.pressKey(.escape)
         XCTAssertTrue(triggers.waitForNonExistence(timeout: 10))
         scripts.tap()
         XCTAssertTrue(triggers.waitForExistence(timeout: 10), "the button")
