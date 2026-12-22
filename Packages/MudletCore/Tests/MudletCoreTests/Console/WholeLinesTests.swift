@@ -51,6 +51,11 @@ struct WholeLinesTests {
         }
     }
 
+    @Test mutating func aScriptThatDeletesTheNewestLeavesABatchWhole() {
+        #expect(whole.among(0..<300, following: true) == 200..<300)
+        #expect(whole.among(0..<205, following: true) == 105..<205)
+    }
+
     @Test mutating func aGameWithFewerLinesStartsAgain() {
         _ = whole.among(0..<5000, following: true)
         #expect(whole.among(0..<40, following: false) == 0..<40)
