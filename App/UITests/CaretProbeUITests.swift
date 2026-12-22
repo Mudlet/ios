@@ -35,4 +35,17 @@ final class CaretProbeUITests: UITestCase {
     }
     /// Option-Tab is the caret key too, and goes by `typeKey`
     @MainActor func testOptionTab() { probe("retry") { $0.pressKey(.tab, modifierFlags: .option) } }
+
+    /// The list with no game open, as an upright iPad shows it
+    @MainActor private func look(_ name: String, _ arguments: [String] = []) {
+        let app = launch(arguments)
+        Thread.sleep(forTimeInterval: 2)
+        screenshot(app, named: "probe-list" + name)
+        XCTFail(
+            "PROBE list\(name): \(app.navigationBars.allElementsBoundByIndex.map { "\($0.identifier) \($0.frame) \($0.isHittable)" }) pick \(app.staticTexts["Pick a game to play it, or add one."].frame)"
+        )
+    }
+    @MainActor func testLook() { look("") }
+    @MainActor func testLookLargest() { look("-largest", Self.largestText) }
+    @MainActor func testLookDouble() { look("-double", Self.doubleLength) }
 }
