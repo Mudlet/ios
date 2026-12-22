@@ -17,7 +17,7 @@ public enum RecipeWhen: Sendable, Hashable {
     case loading
     /// A script's event handlers
     case events([String])
-    /// A timer's time, as the engine's summary writes it, and whether it is an offset timer
+    /// A timer's time, as the desktop editor writes it, and whether it is an offset timer
     case timer(String, offset: Bool)
     /// A key binding's key and the keys held with it, which the app names
     case key(ScriptItemDetails.Key)
@@ -77,9 +77,9 @@ public enum RecipeCard {
         return options
     }
 
-    /// When item runs, in lines: a trigger's first patterns, what an alias matches, a script's events, a timer's time
-    /// (summary, the engine's for the item as listed), a key's keys, how a button is pressed
-    public static func when(_ item: ScriptItem, summary: String) -> [RecipeWhen] {
+    /// When item runs, in lines: a trigger's first patterns, what an alias matches, a script's events, a timer's time,
+    /// a key's keys, how a button is pressed
+    public static func when(_ item: ScriptItem) -> [RecipeWhen] {
         switch item.details {
         case .trigger(let trigger):
             let patterns = trigger.patterns
@@ -89,10 +89,17 @@ public enum RecipeCard {
             return more > 0 ? shown + [.morePatterns(more)] : shown
         case .alias(let alias): return [alias.pattern.isEmpty ? .nothing : .alias(alias.pattern)]
         case .script(let script): return [script.eventHandlers.isEmpty ? .loading : .events(script.eventHandlers)]
-        case .timer(let timer): return [.timer(summary, offset: timer.offset)]
+        case .timer(let timer): return [.timer(time(timer.time), offset: timer.offset)]
         case .key(let key): return [.key(key)]
         case .button(let button): return [button.pushDown ? .pushDown : .click]
         }
+    }
+
+    // Not the engine's summary of the item, which has the time saved and not a draft's
+    private static func time(_ milliseconds: Int) -> String {
+        let seconds = milliseconds / 1000
+        return String(
+            format: "%02d:%02d:%02d.%03d", seconds / 3600, seconds / 60 % 60, seconds % 60, milliseconds % 1000)
     }
 
     /// What item does once it runs, in lines: what it sends, and that it runs its Lua
