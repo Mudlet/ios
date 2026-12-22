@@ -14,9 +14,8 @@ enum ScreenAudit {
         let frame: CGRect
         /// Text typed into it, which no trait says
         var textEntry = false
-        /// Where the list it scrolls in shows it clear of the bars over the list, nil outside one: by the list's own
-        /// insets, which a bar pinned over it adds to
-        var clear: CGRect?
+        /// How far each list it is in can still scroll, the outermost first
+        var travels: [Travel] = []
 
         /// Something a finger or VoiceOver acts on
         var interactive: Bool {
@@ -24,6 +23,13 @@ enum ScreenAudit {
         }
 
         var description: String { "'\(label)' \(frame)" }
+    }
+
+    /// How far a view that scrolls up and down can still move its content, and where it shows it
+    struct Travel: Equatable {
+        let up: CGFloat
+        let down: CGFloat
+        let shown: CGRect
     }
 
     /// What a check found, naming the element
@@ -47,13 +53,14 @@ enum ScreenAudit {
     /// The elements under `view`, in VoiceOver's order: an element's own, or its container's, or its subviews'
     static func elements(in view: UIView) -> [Element] {
         var found: [Element] = []
-        collect(view, clear: nil, into: &found)
+        collect(view, travels: [], into: &found)
         return found
     }
 
-    private static func collect(_ object: NSObject, clear above: CGRect?, into found: inout [Element]) {
+    private static func collect(_ object: NSObject, travels above: [Travel], into found: inout [Element]) {
         // A text view scrolls its text, not itself
-        let clear = object is UITextView ? above : (object as? UIScrollView).flatMap(clearArea) ?? above
+        let scrolls = object is UITextView ? nil : object as? UIScrollView
+        let travels = above + (scrolls.flatMap(travel).map { [$0] } ?? [])
         if let view = object as? UIView, view.isHidden || view.alpha < 0.01 { return }
         if object.accessibilityElementsHidden { return }
         if object.isAccessibilityElement {
@@ -61,7 +68,7 @@ enum ScreenAudit {
                 Element(
                     label: object.accessibilityLabel ?? "", value: object.accessibilityValue ?? "",
                     traits: object.accessibilityTraits, frame: object.accessibilityFrame,
-                    textEntry: object is UITextField || object is UITextView, clear: clear))
+                    textEntry: object is UITextField || object is UITextView, travels: travels))
             return
         }
         var children: [NSObject] = []
@@ -76,7 +83,7 @@ enum ScreenAudit {
         if let modal = children.last(where: \.accessibilityViewIsModal) {
             children = [modal]
         }
-        for child in children { collect(child, clear: clear, into: &found) }
+        for child in children { collect(child, travels: travels, into: &found) }
     }
 
     /// Each check's findings among the elements; `inside` is the window's bounds, outside which nothing is checked, as a
@@ -103,13 +110,13 @@ enum ScreenAudit {
         let controls = shown.filter(\.interactive)
         for (index, first) in controls.enumerated() {
             for second in controls[(index + 1)...] {
-                let shared = overlap(first, second)
+                let shared = first.frame.intersection(second.frame)
                 // Overlapping by more than a sliver, and neither the other's container, as a row holding its button;
                 // one exactly over the other, which hides it, is found too
                 let nested =
                     !same(first.frame, second.frame)
                     && (first.frame.contains(second.frame) || second.frame.contains(first.frame))
-                if !shared.isNull, shared.width > 1, shared.height > 1, !nested {
+                if !shared.isNull, shared.width > 1, shared.height > 1, !nested, !scrollsClear(first, second) {
                     findings.append(Finding(check: .overlappingControls, element: "\(first) and \(second)"))
                 }
             }
@@ -117,20 +124,28 @@ enum ScreenAudit {
         return findings
     }
 
-    /// Where a view that scrolls up and down shows its content clear of what is over its edges, in the window; nil for
-    /// one that does not, as a bar that scrolls sideways, which stays where it is
-    private static func clearArea(_ view: UIScrollView) -> CGRect? {
+    /// Nil for a view that does not scroll up and down, as a bar that scrolls sideways, which stays where it is
+    private static func travel(_ view: UIScrollView) -> Travel? {
         let insets = view.adjustedContentInset
-        guard view.contentSize.height + insets.top + insets.bottom > view.bounds.height + 1 else { return nil }
-        return view.convert(view.bounds.inset(by: insets), to: nil)
+        let up = view.contentSize.height + insets.bottom - view.bounds.height - view.contentOffset.y
+        let down = view.contentOffset.y + insets.top
+        guard up > 1 || down > 1 else { return nil }
+        return Travel(up: up, down: down, shown: view.convert(view.bounds.inset(by: insets), to: nil))
     }
 
-    /// Where two controls lie over each other for good. A row under a bar, or under the search field iOS 26 floats over
-    /// a list, is not covered where the list's insets let it scroll clear: only what covers it within the clear area
-    private static func overlap(_ first: Element, _ second: Element) -> CGRect {
-        let shared = first.frame.intersection(second.frame)
-        guard first.clear != second.clear else { return shared }
-        return [first.clear, second.clear].compactMap { $0 }.reduce(shared) { $0.intersection($1) }
+    /// Whether one is a row that scrolls out from under the other, as from under the search field iOS 26 floats over a
+    /// list's foot, or a bar pinned there: its list has that far to go, and a finger's height of it shows then. A list
+    /// both are in moves the two together
+    private static func scrollsClear(_ first: Element, _ second: Element) -> Bool {
+        [(first, second), (second, first)].contains { row, bar in
+            row.travels.contains { travel in
+                guard !bar.travels.contains(travel) else { return false }
+                let above = row.frame.maxY - bar.frame.minY <= travel.up + 1
+                let below = bar.frame.maxY - row.frame.minY <= travel.down + 1
+                return (above && bar.frame.minY - travel.shown.minY >= leastTarget)
+                    || (below && travel.shown.maxY - bar.frame.maxY >= leastTarget)
+            }
+        }
     }
 
     /// The least height of a line of text, below which a field is squashed
