@@ -1034,6 +1034,13 @@ in a regular width and in place of the game pushed over it, with no push, in a c
 `OpenGames.front`, whose title the game screen shows: when the game shown closes, RootView shows the engine's new front
 game in the same column, or the list once none is open.
 
+Each game's screen is a view of its own, made as the game comes to the front, so what is to outlive a switch is kept
+outside it, in the `GameScreenState` that RootView's `GameScreenStates` has for each open game, one for each of an
+iPad's windows, as Android's `GameScreen` keeps it in a `SaveableStateHolder`: the line typed and not sent with its
+place in the history (`TypedLine`), the search and its query, and where the player is in the text (`ConsolePlace`): at
+the newest line, or scrolled back with a line at the top, which `ConsoleView` scrolls to as it is made, and the count of
+the lines since. A game closed takes its own along. A password being typed is not kept, as on Android.
+
 `App/Sources/Games` shows them, as Android's `GameSheet` and `GameTitle` do.
 
 - `GameSwitcherTitle`, the game screen's title, is the front game's name and state, the state in a few words

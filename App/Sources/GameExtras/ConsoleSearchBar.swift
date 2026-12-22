@@ -17,7 +17,7 @@ struct ConsoleSearchBar: View {
     @FocusState private var focused: Bool
     @State private var announced: LocalizedStringResource?
     // A step since the query last changed: what it found stands, rather than the count of the lines that match
-    @State private var stepped = false
+    private var stepped: Bool { search.found != nil || search.exhausted }
 
     var body: some View {
         HStack(spacing: 4) {
@@ -28,7 +28,6 @@ struct ConsoleSearchBar: View {
                         // Also written unchanged as Return ends editing, after Return's step
                         guard $0 != search.query else { return }
                         search.queryChanged($0)
-                        stepped = false
                     })
             ) {
                 Text(.searchField)
@@ -76,7 +75,6 @@ struct ConsoleSearchBar: View {
     }
 
     private func step(up: Bool) {
-        stepped = true
         search.step(lines.texts, linesAdded: lines.linesAdded, up: up)
         if let found = search.found, !search.exhausted {
             onFound(found)
