@@ -31,7 +31,7 @@ public final class FakeEngineControl: IEngineControl {
     /// The answer to the last save asked for
     private var answering: Task<Void, Never>?
     /// The profiles, by name in any case, that hold more than their connection details, which a delete with
-    /// onlyUnused leaves
+    /// onlyUnused leaves: those opened, and those a test puts here
     public var usedProfiles: Set<String> = []
     /// The settings each game's engine starts with (its `configValues`), which it takes changes to; none by default
     public var settings: [String: Variant] = [:]
@@ -185,6 +185,8 @@ public final class FakeEngineControl: IEngineControl {
         let engine = FakeEngine(game: game)
         engine.configValues = settings
         open.append((profile.name, engine))
+        // Mudlet saves a profile it ran
+        usedProfiles.insert(profile.name)
         passwordsGiven = passwords
         front = profile.name
         let frontend = host?.profileOpened(profile.name, session: engine, state: .starting, passwordGiven: !passwords.game.isEmpty)

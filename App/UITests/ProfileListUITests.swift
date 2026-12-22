@@ -19,8 +19,8 @@ final class ProfileListUITests: UITestCase {
         try audit(app)
 
         scrollTo(game, in: app)
-        game.swipeLeft()
-        app.buttons["Show"].tap()
+        // On its row, as well as its swipe's Show and its menu's
+        app.buttons["Show Abandoned Realms in More games"].tap()
         XCTAssertFalse(showHidden.waitForExistence(timeout: 2))
 
         relaunchKeepingState(app)
@@ -69,14 +69,14 @@ final class ProfileListUITests: UITestCase {
         // An iPhone moves no keyboard focus without Full Keyboard Access
         try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .pad, "an iPad's keyboard focus")
         let app = launch()
-        let first = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Abandoned Realms'")).firstMatch
+        let first = app.buttons.matching(NSPredicate(format: "label BEGINSWITH '3Kingdoms'")).firstMatch
         XCTAssertTrue(first.waitForExistence(timeout: 10))
         app.pressKey(.tab)
         app.pressKey(.downArrow)
         app.pressKey(.downArrow)
         app.pressKey(.return)
         XCTAssertTrue(app.staticTexts["Welcome to Fake MUD!"].waitForExistence(timeout: 10))
-        XCTAssertFalse(app.navigationBars["Abandoned Realms"].exists)
+        XCTAssertFalse(app.navigationBars["3Kingdoms"].exists)
     }
 
     @MainActor
@@ -155,6 +155,24 @@ final class ProfileListUITests: UITestCase {
         XCTAssertTrue(app.staticTexts["Welcome to Fake MUD!"].waitForExistence(timeout: 10))
         backToList(app)
         XCTAssertTrue(profileRow(app, "Abandoned Realms").waitForExistence(timeout: 10))
+    }
+
+    // Android's row of a profile has its Edit; the swipe and the menu have it still
+    @MainActor
+    func testAGamesRowHasItsEdit() throws {
+        let app = launch()
+        let listed = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Abandoned Realms'")).firstMatch
+        XCTAssertTrue(listed.waitForExistence(timeout: 10))
+        listed.tap()
+        XCTAssertTrue(app.staticTexts["Welcome to Fake MUD!"].waitForExistence(timeout: 10))
+        backToList(app)
+        let edit = app.buttons["Edit Abandoned Realms"]
+        XCTAssertTrue(edit.waitForExistence(timeout: 10))
+        XCTAssertGreaterThanOrEqual(edit.frame.width, 44)
+        XCTAssertGreaterThanOrEqual(edit.frame.height, 44)
+        screenshot(app, named: "profile-list-edit")
+        edit.tap()
+        XCTAssertTrue(app.switches["Diagonal directions on the movement pad"].waitForExistence(timeout: 10))
     }
 
     // An open game atop the list shows it and closes after asking; its profile deleted, the game is offered again

@@ -227,6 +227,39 @@ struct AppEngineTests {
         #expect(engine.deleted == nil)
     }
 
+    // As the desktop's Remove, which asks only where something would be lost
+    @Test func aListedGamesProfileWithNothingToLoseIsDeletedUnasked() throws {
+        let (engine, control) = try makeEngineAndControl()
+        let listed = try #require(ListedGames.load().first)
+        let profile = Profile(name: listed.name, host: listed.host)
+        try engine.save(profile, password: nil)
+        try engine.save(Profile(name: "Mine", host: "fake.example"), password: nil)
+        #expect(!engine.deleteIfUnused("Mine", listed: [listed]), "the list would not offer it again")
+        try engine.save(Profile(name: "Alt", host: listed.host, port: listed.port), password: nil)
+        #expect(!engine.deleteIfUnused(listed.name, listed: [listed]), "nor this one, with another at its address")
+        try engine.delete("Alt")
+        #expect(engine.deleteIfUnused(listed.name, listed: [listed]))
+        #expect(engine.deleted == listed.name)
+        #expect(engine.profiles.map(\.name) == ["Mine"])
+
+        try engine.save(profile, password: "secret")
+        #expect(!engine.deleteIfUnused(listed.name, listed: [listed]), "its password would go")
+        #expect(engine.hasPassword(listed.name))
+        try engine.save(profile, password: nil, forgetPassword: true)
+        control.usedProfiles = [listed.name]
+        #expect(!engine.deleteIfUnused(listed.name, listed: [listed]), "it holds more than its connection details")
+        #expect(engine.profiles.count == 2)
+    }
+
+    @Test func whatIsTypedIsSavedWithoutTheSpacesAroundIt() {
+        let typed = Profile(name: " New ", host: " a.example ", login: "Gandalf ")
+        let new = typed.trimmed(named: true)
+        #expect(new.name == "New")
+        #expect(new.host == "a.example")
+        #expect(new.login == "Gandalf")
+        #expect(typed.trimmed(named: false).name == " New ", "a saved one's name is its folder's")
+    }
+
     @Test func deletingAProfileForgetsItsDiagonalDirections() throws {
         let engine = try makeEngine()
         try engine.save(Profile(name: "Fake", host: "fake.example"), password: nil)

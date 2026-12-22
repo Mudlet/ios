@@ -20,7 +20,8 @@ final class GameSwitcherUITests: UITestCase {
         for (i, name) in names.enumerated() {
             if i > 0 { backToList(app) }
             let row = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", name)).firstMatch
-            scrollTo(row, in: app)
+            // Sorted by name, it may be above the last one added
+            scrollEitherWay(to: row, in: app)
             XCTAssertTrue(row.waitForExistence(timeout: 10))
             row.tap()
             XCTAssertTrue(title(app, name, place: i + 1, of: i + 1).waitForExistence(timeout: 10))

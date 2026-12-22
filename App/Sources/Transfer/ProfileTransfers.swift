@@ -247,6 +247,8 @@ final class ProfileTransfers {
         }
         copies[source] = .running
         let files = files
+        // As the copy begins: the source may be opened, and given them, before it ends
+        let awaitsDefaults = engine.settings.awaitsDefaults(source)
         Task {
             let outcome = await Task.detached { () -> Result<ProfileFiles.Copied, any Error> in
                 Result { try files.copy(source, as: name, kind: kind) }
@@ -256,6 +258,8 @@ final class ProfileTransfers {
                 if let unreadable = copied.unreadableSettings {
                     Self.log.notice("Copied settings without the save: \(unreadable, privacy: .private)")
                 }
+                // It has its source's settings or, like one not opened yet, none: it is given what that is still to be
+                engine.settings.setAwaitsDefaults(copied.name, awaitsDefaults)
                 let trouble = copyPasswords(source, to: name, withPassword: withPassword)
                 engine.refresh()
                 copies[source] = .done(

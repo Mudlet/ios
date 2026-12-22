@@ -35,6 +35,8 @@ struct ProfileListView: View {
     /// The game the editor opened, shown once its sheet is gone
     @State private var openedFromEditor: String?
     @State private var deleting: Profile?
+    /// The listed game just added that still loads, for the list to scroll to
+    @State private var added: String?
     @State private var refusal: String?
     @State private var showingSelfTest = false
     @FocusState private var focusedRow: ListRow?
@@ -155,6 +157,11 @@ struct ProfileListView: View {
         .onKeyPress(.upArrow, phases: [.down, .repeat]) { press in
             press.modifiers.isDisjoint(with: Self.heldKeys) ? moveFocus(by: -1, proxy) : .ignored
         }
+        .onChange(of: added) {
+            guard let added else { return }
+            withAnimation(reduceMotion ? nil : .default) { proxy.scrollTo(ListRow.profile(added), anchor: .center) }
+            self.added = nil
+        }
         .navigationTitle(Text(.profilesTitle))
         .toolbar {
             ToolbarItem(placement: .topBarLeading) {
@@ -206,7 +213,7 @@ struct ProfileListView: View {
             ListedGameDetail(game: game) { connectingFromDetails = game }
         }
         .sheet(item: $editing, onDismiss: showOpenedFromEditor) { target in
-            ProfileEditor(engine: engine, profile: target.profile) { openedFromEditor = $0 }
+            ProfileEditor(engine: engine, profile: target.profile, listed: games) { openedFromEditor = $0 }
         }
         .onChange(of: transfers.linkShown) {
             // A game a link opened from another app would be behind them; the editor closes itself when nothing in it
@@ -222,9 +229,7 @@ struct ProfileListView: View {
             titleVisibility: .visible, presenting: deleting
         ) { profile in
             Button(role: .destructive) {
-                if attempt({ try engine.delete(profile.name) }), let stayed {
-                    OpenGameRow.announce(String(localized: .profileDeletedGameStays(stayed.name)))
-                }
+                if attempt({ try engine.delete(profile.name) }) { sayStays() }
             } label: {
                 Text(.profileDelete)
             }
@@ -295,29 +300,54 @@ struct ProfileListView: View {
     }
 
     private func profileRow(_ profile: Profile) -> some View {
-        Button {
-            connect(profile.name)
-        } label: {
-            VStack(alignment: .leading, spacing: 2) {
-                Text(verbatim: profile.name)
-                    .font(.headline)
-                Text(verbatim: "\(profile.host):\(profile.port)")
-                    .font(.subheadline)
-                    .accessibilityLabel(
-                        profile.tls
-                            ? Text(.addressSpokenSecure(profile.host, String(profile.port)))
-                            : Text(.addressSpoken(profile.host, String(profile.port))))
+        HStack {
+            Button {
+                connect(profile.name)
+            } label: {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(verbatim: profile.name)
+                        .font(.headline)
+                    Text(verbatim: "\(profile.host):\(profile.port)")
+                        .font(.subheadline)
+                        .accessibilityLabel(
+                            profile.tls
+                                ? Text(.addressSpokenSecure(profile.host, String(profile.port)))
+                                : Text(.addressSpoken(profile.host, String(profile.port))))
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .contentShape(Rectangle())
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .contentShape(Rectangle())
+            .buttonStyle(.plain)
+            .accessibilityHint(Text(.listedGameConnectHint))
+            .accessibilityFocused($profileFocus, equals: profile.name)
+            .accessibilityAddTraits(isFront(profile.name) ? .isSelected : [])
+            .focused($focusedRow, equals: .profile(profile.name))
+            .contentShape(.hoverEffect, RoundedRectangle(cornerRadius: 8))
+            .hoverEffect(.highlight)
+            if engine.awaitsLoad(profile.name) {
+                // Shown where the player tapped: the game's screen comes once its profile has loaded
+                ProgressView()
+                    .frame(minWidth: 44, minHeight: 44)
+                    .accessibilityLabel(Text(.profileOpening(profile.name)))
+            } else {
+                Button {
+                    editing = EditorTarget(profile: profile)
+                } label: {
+                    Label {
+                        Text(.profileEditLabel(profile.name))
+                    } icon: {
+                        Image(systemName: "pencil")
+                    }
+                    .labelStyle(.iconTarget)
+                }
+                .buttonStyle(.borderless)
+                .hoverEffect(.highlight)
+                .help(Text(.profileEditLabel(profile.name)))
+            }
         }
-        .buttonStyle(.plain)
-        .focused($focusedRow, equals: .profile(profile.name))
-        .contentShape(.hoverEffect, RoundedRectangle(cornerRadius: 8))
-        .hoverEffect(.highlight)
         .swipeActions {
             Button(role: .destructive) {
-                deleting = profile
+                askToDelete(profile)
             } label: {
                 Label {
                     Text(.profileDelete)
@@ -346,7 +376,7 @@ struct ProfileListView: View {
                 }
             }
             Button(role: .destructive) {
-                deleting = profile
+                askToDelete(profile)
             } label: {
                 Label {
                     Text(.profileDelete)
@@ -355,9 +385,21 @@ struct ProfileListView: View {
                 }
             }
         }
-        .accessibilityFocused($profileFocus, equals: profile.name)
-        .accessibilityAddTraits(isFront(profile.name) ? .isSelected : [])
         .listRowBackground(isFront(profile.name) ? Color(.systemFill) : nil)
+    }
+
+    /// Asks first, but for a listed game's profile with nothing to lose, which goes at once as the desktop's Remove
+    /// has it: the list offers the game again
+    private func askToDelete(_ profile: Profile) {
+        guard engine.deleteIfUnused(profile.name, listed: games) else {
+            deleting = profile
+            return
+        }
+        sayStays()
+    }
+
+    private func sayStays() {
+        if let stayed { OpenGameRow.announce(String(localized: .profileDeletedGameStays(stayed.name))) }
     }
 
     /// The engine's names ignore case, as engine.game's lookup does
@@ -365,7 +407,7 @@ struct ProfileListView: View {
         front.map { $0.caseInsensitiveCompare(name) == .orderedSame } ?? false
     }
 
-    private func listedRow(_ game: ListedGame) -> some View {
+    private func listedRow(_ game: ListedGame, hidden isHidden: Bool = false) -> some View {
         HStack(alignment: .top) {
             ListedGameRow(game: game) { add(game) }
                 .focused($focusedRow, equals: .listed(game.name))
@@ -377,6 +419,17 @@ struct ProfileListView: View {
             }
             .buttonStyle(.borderless)
             .accessibilityLabel(Text(.listedGameInfo(game.name)))
+            if isHidden {
+                Button {
+                    hidden.show([game.name])
+                } label: {
+                    Image(systemName: "eye")
+                        .imageScale(.large)
+                }
+                .buttonStyle(.borderless)
+                .accessibilityLabel(Text(.listedGameShowLabel(game.name)))
+                .help(Text(.listedGameShowLabel(game.name)))
+            }
         }
     }
 
@@ -395,18 +448,13 @@ struct ProfileListView: View {
             .id(ListRow.hiddenToggle)
             if listingHidden {
                 ForEach(hiddenOffered) { game in
-                    listedRow(game)
+                    listedRow(game, hidden: true)
                         .id(ListRow.listed(game.name))
                         .swipeActions {
                             showButton(game)
                         }
                         .contextMenu {
                             showButton(game)
-                        }
-                        .accessibilityAction {
-                            hidden.show([game.name])
-                        } label: {
-                            Text(.listedGameShowLabel(game.name))
                         }
                 }
             }
@@ -522,6 +570,8 @@ struct ProfileListView: View {
             try engine.save(Profile(name: game.name, host: game.host, port: game.port, tls: game.tls), password: nil)
         }) {
             connect(game.name)
+            // Its row left More games for the player's games, above; the wait for its load shows there
+            if engine.awaitsLoad(game.name) { added = game.name }
         }
     }
 
@@ -556,7 +606,7 @@ struct ProfileListView: View {
     /// Once the editor's sheet is gone: says a delete made in it (its going moves VoiceOver's focus), then shows the
     /// game it opened
     private func showOpenedFromEditor() {
-        if let stayed { OpenGameRow.announce(String(localized: .profileDeletedGameStays(stayed.name))) }
+        sayStays()
         if let name = openedFromEditor {
             openedFromEditor = nil
             open(name)
@@ -644,7 +694,11 @@ struct ListedGameRow: View {
                 VStack(alignment: .leading, spacing: 4) {
                     Text(verbatim: game.name)
                         .font(.headline)
-                    if !game.summary.isEmpty {
+                    if game.summary.isEmpty {
+                        Text(verbatim: "\(game.host):\(game.port)")
+                            .font(.subheadline)
+                            .accessibilityLabel(Text(.addressSpoken(game.host, String(game.port))))
+                    } else {
                         Text(verbatim: game.summary)
                             .font(.subheadline)
                             .lineLimit(typeSize.isAccessibilitySize ? 6 : 3)
@@ -655,6 +709,7 @@ struct ListedGameRow: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+        .accessibilityHint(Text(.listedGameConnectHint))
         // A plain button draws no pointer hover of its own
         .contentShape(.hoverEffect, RoundedRectangle(cornerRadius: 8))
         .hoverEffect(.highlight)
