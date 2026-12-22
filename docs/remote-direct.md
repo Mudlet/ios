@@ -50,7 +50,7 @@ phone is away, only the fallback, the PC's own network, a name among the address
    **Anyone can send this packet.** Before anything else the PC drops one whose `U` is not 16 to 64 letters and digits,
    whose two names are not `"pc" + U` and `U`, or whose `U` it has had before, by either way in. It puts no unchecked
    `U` in a session description, and takes an exception from libdatachannel here for a refusal: one packet with a `!` in
-   its `U` ended the prototype.
+   its `U` ended the prototype. This check comes with the first code that listens, and with a test that sends that packet.
 3. DTLS, the phone as its client. The phone takes only a certificate whose fingerprint is `fp`. The PC takes any, as it
    cannot know the phone's yet: step 4 does that check.
 4. The PC speaks first on the channel: `{"t":"challenge","nonce":"<32 random bytes, base64url>"}`, new for each channel.
@@ -152,6 +152,27 @@ On the PC, beside "Let a paired phone play through this Mudlet": **Let phones fi
 what they learn under it. Off, the PC connects to no relay, its links have no `r`, and it tells phones so in `addresses`.
 Turned on later, it reaches a phone only once that phone has connected directly, or has the new link.
 
+## What is lost: playing in a browser
+
+The introducing server that #13425 pairs with also serves the page the QR code opens, on which a phone plays in its
+browser with no app. With no server there is no page, so **under this proposal a phone needs the app**.
+
+Whether a static page could take its place, from the specifications and not tried:
+
+- **Over the relays, it looks possible.** A page can open a WebSocket to a relay, and WebCrypto has the HMAC and
+  AES-GCM; Nostr's signature needs a small library of its own. A browser chooses its own ICE name and password, so its
+  sealed event would have to carry them, and the PC to use those in place of ones worked out from `U`.
+- **Directly, not as written here.** The page would have to set the ICE name and password in its own description, which
+  the standard forbids and Chrome is
+  [ending](https://groups.google.com/g/discuss-webrtc/c/PIJZN5MTZF4). libp2p's
+  [WebRTC Direct](https://github.com/libp2p/specs/blob/master/webrtc/webrtc-direct.md) gets round it in its second
+  version: the browser keeps its own, and puts its password in the *PC's* name, which the PC reads from the first packet.
+  The same would do here, with the PC's password still from `k`, and is worth settling before anything is built, as it
+  changes step 1.
+- **Someone still has to serve it.** The page reads the secret, so whoever serves it, or changes it, can play as the
+  player: desktop's open question 3 comes back. A static page on the project's own site is no service that passes
+  players' traffic, but is a thing it hosts and answers for.
+
 ## Limits on the PC
 
 Its port answers the internet, so until step 4 is passed a connection is worth nothing:
@@ -220,3 +241,5 @@ the time limits, the flood limit, a midnight, taking the time from the relays, o
 - Whether the operators are asked first.
 - Whether desktop opens the port with UPnP or NAT-PMP, which needs a library.
 - What the QR code's address part is.
+- Whether playing in a browser with no app is given up, or a static page does it over the relays. If it may come back, the
+  ICE names are to be chosen as in libp2p's second version from the start.
