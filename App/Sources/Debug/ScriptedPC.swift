@@ -3,12 +3,13 @@
     import MudletCore
     import Synchronization
 
-    /// A PC that says what it is given, for the tests and the UI tests' screens: each opening of a channel gets the
-    /// next of `runs`, then no more answer.
+    /// A PC that says what it is given and answers pings, for the tests and the UI tests' screens: each opening of a
+    /// channel gets the next of `runs`, then no more answer.
     final class ScriptedPC: RemoteWayIn {
         private let runs: Mutex<[[String]]>
         private let failure: RemoteFailure
         private let channel = Mutex<Channel?>(nil)
+        private let answering = Mutex(true)
 
         init(_ runs: [[String]], then failure: RemoteFailure = .noAnswer) {
             self.runs = Mutex(runs)
@@ -17,9 +18,15 @@
 
         func open() async throws -> any RemoteChannel {
             guard let run = runs.withLock({ $0.isEmpty ? nil : $0.removeFirst() }) else { throw failure }
-            let channel = Channel(run)
+            let channel = Channel(run, answersPings: answersPings)
             self.channel.withLock { $0 = channel }
             return channel
+        }
+
+        /// Of the channels opened from now on
+        var answersPings: Bool {
+            get { answering.withLock { $0 } }
+            set { answering.withLock { $0 = newValue } }
         }
 
         /// What this device has sent on the channel now open
@@ -60,7 +67,10 @@
             private let message: AsyncStream<String>.Continuation
             private let sent = Mutex<(open: Bool, texts: [String])>((true, []))
 
-            init(_ run: [String]) {
+            private let answersPings: Bool
+
+            init(_ run: [String], answersPings: Bool) {
+                self.answersPings = answersPings
                 (messages, message) = AsyncStream.makeStream()
                 run.forEach { message.yield($0) }
             }
@@ -71,8 +81,13 @@
 
             func send(_ text: String) -> Bool {
                 sent.withLock {
-                    if $0.open { $0.texts.append(text) }
-                    return $0.open
+                    guard $0.open else { return false }
+                    if text.contains(#""t":"ping""#) {
+                        if answersPings { message.yield(text.replacingOccurrences(of: "ping", with: "pong")) }
+                    } else {
+                        $0.texts.append(text)
+                    }
+                    return true
                 }
             }
 

@@ -30,6 +30,12 @@ public final class RemoteEngine: IEngine {
     /// password meanwhile, which `send` would have Mudlet echo and keep in its history. So the input line is to ask
     /// this before it takes a line as sent
     public var isCaughtUp: Bool { link.state == .attached && replay == .over }
+    /// Whether another game has just come to the front there, or the one there closed: a `connection` now is how that
+    /// one's stands, and no change of the last one's. The PC says it with the game's name, or not at all where it is as
+    /// the last one's was, and only then answers a ping
+    public var frontJustChanged: Bool { frontPing != nil }
+    private var frontPing: Int?
+    private var profile = ""
     private var replay = Replay.coming
     private var pings = 0
 
@@ -77,6 +83,7 @@ public final class RemoteEngine: IEngine {
             // says itself
             for key in statusKeys where key != "connection" { frontend?.status(key, value: "") }
             statusKeys = []
+            profile = ""
             // Last, as what is told of it may stop the link
             if attachedBefore { onNotice(.newRun) }
             attachedBefore = true
@@ -103,11 +110,18 @@ public final class RemoteEngine: IEngine {
         case .status("sendError", let why): onNotice(.refused(why))
         case .status(let key, let value):
             statusKeys.insert(key)
+            if key == "profile", value != profile {
+                profile = value
+                pings += 1
+                frontPing = pings
+                link.send(.ping(pings))
+            }
             frontend?.status(key, value: value)
         case .hiddenInput(let wanted): frontend?.hiddenInput(wanted)
         case .error(let why): onNotice(.refused(why))
         case .synced(let seq): if newest >= runStart + seq { caughtUp() } else { askWhetherMoreComes(upTo: seq) }
         case .pong(let id):
+            if id == frontPing { frontPing = nil }
             guard case .asked(let upTo, id, let lineSince) = replay else { break }
             if lineSince { askWhetherMoreComes(upTo: upTo) } else { caughtUp() }
         case .unknown: break
@@ -140,6 +154,8 @@ public final class RemoteEngine: IEngine {
 
     private func caughtUp() {
         replay = .over
+        // A channel that ended before it answered: this one has said all of that
+        frontPing = nil
         onCaughtUp()
     }
 

@@ -1684,7 +1684,8 @@ is the format both ends speak (Mudlet/android#367, followed at dcd207f; desktop'
   `isCaughtUp`, on each channel, the lines are ones missed and the statuses may be old, and nothing the
   player does goes: only then has the PC said which game is in front there and whether it hides input. What no
   frontend's call says, such as that a command went nowhere, comes as its `Notice`; at `newRun`, the screen is to begin
-  its `ConnectionWatch` again. The screen asks `isCaughtUp` before it reads lines out as news or takes a line as sent.
+  its `ConnectionWatch` again. `frontJustChanged` tells how another game's connection stands from a change of
+  the last one's: the PC answers a ping, sent as the game in front changes, only after it has said that. The screen asks `isCaughtUp` before it reads lines out as news or takes a line as sent.
 - `RemotePlay`, as Android's, keeps the one pairing in the Keychain, with the passwords, and the game on that PC, whose
   channel is open while any screen shows it. Another pairing, or forgetting this one, drops that game here; the PC keeps
   it going. The app reads it, and takes a new pairing, only once `installRun` is set: until

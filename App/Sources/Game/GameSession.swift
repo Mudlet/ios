@@ -339,8 +339,8 @@ final class GameSession: IFrontend {
     /// nor the same one after a restart
     private(set) var gamesInFront = 0
     @ObservationIgnored private var loadedThere: String?
-    /// When a PC last brought another game to its front, until its connection's status
-    @ObservationIgnored private var profileChanged: ContinuousClock.Instant?
+    /// Whether a PC brought another game to its front, until its connection's status
+    @ObservationIgnored private var profileChanged = false
 
     private func anotherConnection() {
         retryWait?.cancel()
@@ -552,7 +552,7 @@ final class GameSession: IFrontend {
         // A PC serves whichever game is in front there: another's connection is no drop of the one before
         if key == "profile", was != value, engine is RemoteEngine {
             anotherConnection()
-            profileChanged = .now
+            profileChanged = true
             if value.hasSuffix(" loaded") {
                 if let loadedThere, loadedThere != value { gamesInFront += 1 }
                 loadedThere = value
@@ -565,9 +565,8 @@ final class GameSession: IFrontend {
             openGames?.connectionChanged(name, connection: value)
             readSettings()
             let new = Connection(status: value)
-            // Mudlet there sends the game's connection with its name, or none where it is as the last one's was
-            let own = profileChanged.map { $0.duration(to: .now) < .seconds(1) } == true ? nil : was
-            profileChanged = nil
+            let own = profileChanged && (engine as? RemoteEngine)?.frontJustChanged == true ? nil : was
+            profileChanged = false
             switch watch.status(was: own, now: value, autoReconnect: autoReconnect()) {
             case .start:
                 retryWait?.cancel()
