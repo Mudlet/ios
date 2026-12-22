@@ -15,6 +15,8 @@ final class RemoteGame {
     private(set) var problem: String?
     /// The commands sent, the newest first: the PC does not say its own (Android's keeps them here too)
     private(set) var history: [String] = []
+    /// The number of the line still being written that a line of the app's own last took, which is not that line
+    private(set) var takenTail: Int?
 
     private let settings: AppSettings
     private let ready: () -> Bool
@@ -114,6 +116,7 @@ final class RemoteGame {
         guard game?.engine !== play.engine else { return }
         problem = nil
         history = []
+        takenTail = nil
         guard let engine = play.engine else { return game = nil }
         let game = GameSession(name: String(localized: .remoteTitle), engine: engine, app: settings)
         // Here and not by the screen, which hears of it only once more lines may have come
@@ -143,6 +146,7 @@ final class RemoteGame {
     /// A line of the app's own among the game's, which no script there changes: its number is none of the PC's
     private func mark(_ text: String) {
         let now = Int64(Date().timeIntervalSince1970 * 1000)
+        if let game, game.tailLine != nil { takenTail = game.linesAdded }
         game?.line(text, runs: [], isPrompt: false, time: now, lineId: 0)
     }
 
