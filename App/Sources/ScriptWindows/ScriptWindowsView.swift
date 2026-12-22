@@ -42,9 +42,9 @@ struct ScriptWindowsView: View {
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .overlayPreferenceValue(LabelToolTip.self) { LabelToolTipView(shown: $0) }
-        .task(id: session.toolTipLabel) {
-            guard session.toolTipLabel != nil, (try? await Task.sleep(for: .seconds(4))) != nil else { return }
-            session.toolTipLabel = nil
+        .task(id: session.toolTip) {
+            guard session.toolTip != nil, (try? await Task.sleep(for: .seconds(4))) != nil else { return }
+            session.showToolTip(nil)
         }
     }
 }

@@ -2,7 +2,7 @@
 /// `labelGestures` (ScriptLabel.kt) gives them: a tap is the left button's press and release, and a second one soon
 /// after a double click's; a finger held still is the right button, down until it lifts; a drag is the left button held
 /// as it moves. A mouse's buttons are its own, each sent as it goes down, as the desktop's: the left one held still is no
-/// long press. (In a scroll box it is told from a scroll first, as a finger is.)
+/// long press.
 ///
 /// In a scroll box that scrolls, a drag the box takes is the box's, and the label hears nothing of it, not even the
 /// enter, so that a scroll leaves the engine's hover as it was: `cancelled()` comes for it. One the box has not taken by
@@ -63,7 +63,8 @@ public struct LabelTouch: Sendable {
             lastTap = nil
             return enter() + [event(.press, button, held: button)]
         }
-        if mouse && !inBox {
+        // On the desktop a mouse's drag scrolls no box
+        if mouse {
             defer { phase = .drag }
             return enter() + [click()]
         }
@@ -112,6 +113,11 @@ public struct LabelTouch: Sendable {
     public mutating func up() -> [PointerEvent] {
         defer { phase = .none }
         guard phase == .undecided else { return released }
+        // A swipe too short for either the label or the box is no tap
+        guard !strayed else {
+            lastTap = nil
+            return []
+        }
         return enter() + [click(), event(.release, PointerEvent.leftButton)]
     }
 
