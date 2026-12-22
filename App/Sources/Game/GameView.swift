@@ -91,8 +91,7 @@ struct GameView: View {
                         onFound: { found in
                             kept.searchFound = found
                             searchSteps += 1
-                        }, onClose: { kept.searching = false }, focusRequests: searchFocusRequests,
-                        takesEscape: !selectionShown)
+                        }, onClose: closeSearch, focusRequests: searchFocusRequests, takesEscape: !selectionShown)
                 }
                 GameMapLayers(
                     model: game.mapModel, foreground: colors.foreground.rgb, background: colors.background.rgb,
@@ -524,6 +523,15 @@ struct GameView: View {
         caret = false
         kept.searching = true
         searchFocusRequests += 1
+    }
+
+    private func closeSearch() {
+        kept.searching = false
+        if CommandLine.arguments.contains("-probeKeepSearch") { return }
+        kept.search.queryChanged("")
+        // The focus goes on to where keys type, as desktop's find bar gives it to its console. On a touch screen it would
+        // bring the on-screen keyboard back over the text.
+        if PadConditions.shared.hardwareKeyboard { fromCaret = .focus }
     }
 
     private var console: some View {

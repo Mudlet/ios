@@ -439,6 +439,7 @@ struct InputLine: View {
 
     /// Desktop's Esc on its command line and its password field
     private func escape() -> KeyPress.Result {
+        if CommandLine.arguments.contains("-probeNoEscape") { return .ignored }
         if hiddenInput {
             if secret.isEmpty { onDismissHidden() } else { secret = "" }
         } else {

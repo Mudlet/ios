@@ -99,8 +99,14 @@ final class GameExtrasUITests: UITestCase {
     }
 
     @MainActor
-    func testTheSearchStepsWithCommandGAndClosesWithEscape() throws {
-        let app = openGame()
+    func testTheSearchStepsWithCommandGAndClosesWithEscape() throws { try searchCloses([]) }
+
+    @MainActor
+    func testProbeKeepSearch() throws { try searchCloses(["-probeKeepSearch"]) }
+
+    @MainActor
+    private func searchCloses(_ arguments: [String]) throws {
+        let app = openGame(arguments)
         app.buttons["Game"].tap()
         app.buttons["Search the text"].tap()
         let field = app.textFields["Search the game's text"]
@@ -112,6 +118,15 @@ final class GameExtrasUITests: UITestCase {
         XCTAssertTrue(app.staticTexts["No more above"].waitForExistence(timeout: 5))
         app.pressKey(.escape)
         XCTAssertTrue(field.waitForNonExistence(timeout: 5), "Escape closes the search")
+        let line = app.textFields["Command"]
+        let focused = XCTNSPredicateExpectation(
+            predicate: NSPredicate(format: "hasKeyboardFocus == true"), object: line)
+        XCTAssertEqual(XCTWaiter().wait(for: [focused], timeout: 5), .completed, "the input line takes the keyboard")
+        // Opened again, it is empty, with nothing for its arrows to find
+        app.pressKey("f", modifierFlags: .command)
+        XCTAssertTrue(field.waitForExistence(timeout: 5))
+        XCTAssertFalse(app.buttons["Find older"].isEnabled)
+        XCTAssertFalse(app.buttons["Find newer"].isEnabled)
     }
 
     @MainActor

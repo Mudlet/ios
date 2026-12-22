@@ -143,8 +143,14 @@ final class InputUITests: UITestCase {
 
     // Desktop's Esc: the line is selected whole, and a password is emptied, then given up
     @MainActor
-    func testEscapeSelectsTheLineAndEmptiesThenClosesThePassword() throws {
-        let app = openGame()
+    func testEscapeSelectsTheLineAndEmptiesThenClosesThePassword() throws { try escapes([]) }
+
+    @MainActor
+    func testProbeNoEscape() throws { try escapes(["-probeNoEscape"]) }
+
+    @MainActor
+    private func escapes(_ arguments: [String]) throws {
+        let app = openGame(arguments)
         send(app, "Ann")
         let password = app.secureTextFields["Password"]
         XCTAssertTrue(password.waitForExistence(timeout: 10))
