@@ -222,8 +222,8 @@ struct InputLine: View {
             onCopyConsole()
             return .handled
         }
-        // With nothing to complete, Tab moves the focus on, as Full Keyboard Access needs it to
         .onKeyPress(.escape, phases: .down) { _ in escape() }
+        // With nothing to complete, Tab moves the focus on, as Full Keyboard Access needs it to
         .onKeyPress(.tab, phases: [.down, .repeat]) { press in
             Self.unmodified(press.modifiers) && completed() ? .handled : .ignored
         }
