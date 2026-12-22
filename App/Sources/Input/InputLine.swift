@@ -1,5 +1,6 @@
 import MudletCore
 import SwiftUI
+import UIKit
 
 /// The line the player types commands in, which `typed` keeps. Return or the Send button hands the line to `onSend` and leaves the
 /// keyboard up. The up and down buttons, and a hardware keyboard's arrows, step through `history` (newest first); the
@@ -390,6 +391,22 @@ struct InputLine: View {
         // Sending the same line again leaves it as it was, so it is asked for again
         inputChanged()
         takeFocus()
+        if !text.isEmpty { selectKept(line) }
+    }
+
+    /// Selects the kept line in the field itself: Return ends its editing, and the field that takes the focus back puts
+    /// its cursor at the end, while the selection SwiftUI holds is unchanged and so is not given to it again. Twice, as
+    /// the field may still be giving the focus up the first time.
+    private func selectKept(_ line: String) {
+        Task {
+            var times = 0
+            for _ in 0..<10 where times < 2 {
+                guard (try? await Task.sleep(for: .milliseconds(50))) != nil, !hiddenInput, text == line else { return }
+                guard focused else { continue }
+                let selectAll = #selector(UIResponder.selectAll(_:))
+                if UIApplication.shared.sendAction(selectAll, to: nil, from: nil, for: nil) { times += 1 }
+            }
+        }
     }
 
     /// Gives the line the focus, with what is selected of it now

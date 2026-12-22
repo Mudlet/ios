@@ -101,14 +101,15 @@ final class InputUITests: UITestCase {
         send(app, "look")
         app.pressKey(.upArrow)
         XCTAssertTrue(showsLine(app, "look"), "the field holds \(input(app).value ?? "nothing")")
-        app.pressKey("n")
-        XCTAssertTrue(showsLine(app, "n"), "the field holds \(input(app).value ?? "nothing")")
+        // Letters no suggestion begins with, which the field's value would add
+        app.pressKey("x")
+        XCTAssertTrue(showsLine(app, "x"), "the field holds \(input(app).value ?? "nothing")")
         // With the buttons too, the field keeping the keyboard
         app.pressKey(.downArrow)
         app.buttons["Previous command"].tap()
         XCTAssertTrue(showsLine(app, "look"), "the field holds \(input(app).value ?? "nothing")")
-        app.pressKey("s")
-        XCTAssertTrue(showsLine(app, "s"), "the field holds \(input(app).value ?? "nothing")")
+        app.pressKey("z")
+        XCTAssertTrue(showsLine(app, "z"), "the field holds \(input(app).value ?? "nothing")")
     }
 
     // The suggestion is after the end of the line: with the cursor in it, the arrow only moves the cursor
