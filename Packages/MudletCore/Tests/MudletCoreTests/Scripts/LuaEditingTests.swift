@@ -147,6 +147,16 @@ import Testing
         #expect(indented("ab", 1, 1) == "a  []b", "with nothing selected, where the cursor is")
     }
 
+    @Test func eachLineBreakBecomesANewLineAlone() {
+        let mixed = "a\rb\r\nc\n\rd\n\ne"
+        #expect(LuaEditing.plainBreaks(LuaEdit(mixed, cursor: 0)) == LuaEdit("a\nb\nc\nd\n\ne", cursor: 0))
+        for (cursor, plain) in [(1, 1), (2, 2), (3, 3), (4, 3), (5, 4), (8, 6), (12, 10)] {
+            #expect(LuaEditing.plainBreaks(LuaEdit(mixed, cursor: cursor)).cursor == plain, "\(cursor)")
+        }
+        let alone = LuaEdit("a\nb", cursor: 2)
+        #expect(LuaEditing.plainBreaks(alone) == alone)
+    }
+
     @Test func aReturnAfterANewLineEndsNoLineOfItsOwn() {
         func ends(_ text: String) -> [Int] {
             (0..<text.utf16.count).filter { LuaEditing.returnEndsNoLine(text as NSString, at: $0) }

@@ -37,6 +37,15 @@ import UIKit
         #expect(told.last == view.code)
     }
 
+    @Test func returnBesideAnOldLineEndAddsALine() throws {
+        view.show("a\rb")
+        let text = try #require(field(view))
+        text.selectedRange = NSRange(location: 1, length: 0)
+        #expect(!view.textView(text, shouldChangeTextIn: text.selectedRange, replacementText: "\n"))
+        #expect(view.code == "a\n\nb")
+        #expect(view.selection.location == 2)
+    }
+
     @Test func returnWithNothingToIndentIsTheTextViewsOwn() throws {
         view.show("x = 1")
         let text = try #require(field(view))

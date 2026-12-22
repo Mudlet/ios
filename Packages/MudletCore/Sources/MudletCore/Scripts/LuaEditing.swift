@@ -152,6 +152,25 @@ public enum LuaEditing {
         return starts
     }
 
+    /// edit with each line break, whichever of Lua's it is, as a \n alone, and its cursor on the line it was on
+    public static func plainBreaks(_ edit: LuaEdit) -> LuaEdit {
+        let units = Array(edit.text.utf16)
+        guard units.contains(carriageReturn) else { return edit }
+        var plain: [UInt16] = []
+        var cursor: Int?
+        var at = 0
+        while at < units.count {
+            let unit = units[at]
+            let breaks = unit == newLine || unit == carriageReturn
+            let pair = breaks && at + 1 < units.count && units[at + 1] == (unit == newLine ? carriageReturn : newLine)
+            // Between a pair is before its line break
+            if cursor == nil, edit.cursor < at + (pair ? 2 : 1) { cursor = plain.count }
+            plain.append(breaks ? newLine : unit)
+            at += pair ? 2 : 1
+        }
+        return LuaEdit(string(plain), cursor: cursor ?? plain.count)
+    }
+
     /// Whether the \r at position ends no line, as it goes with the \n before it: Lua takes the two as one break, where
     /// a text view, which knows only \r\n, breaks at each
     public static func returnEndsNoLine(_ text: NSString, at position: Int) -> Bool {
