@@ -256,6 +256,7 @@ extension RecipeWhen {
             case .events(let events): .recipesWhenEvents(events.joined(separator: ", "))
             case .timer(let time, let offset): offset ? .recipesWhenOffset(time) : .recipesWhenTimer(time)
             case .key(let key): .recipesWhenKey(key.combination)
+            case .noKey: .recipesWhenNoKey
             case .click: .recipesWhenClick
             case .pushDown: .recipesWhenPush
             }
@@ -285,6 +286,8 @@ extension RecipeThen {
             case .send(let command): .recipesThenSend(command)
             case .sendUp(let command): .recipesThenSendUp(command)
             case .lua(let lines): .recipesThenLua(String(localized: .recipesLuaLines(lines)))
+            case .highlight: .recipesThenHighlight
+            case .sound: .recipesThenSound
             case .nothing: .recipesThenNone
             }
         return String(localized: words)
@@ -300,6 +303,7 @@ extension RecipeOption {
         case .onlyPassMatches: .scriptsOnlyPassMatches
         case .highlight: .scriptsHighlight
         case .sound: .scriptsSound
+        case .keepFiring(let lines): .scriptsKeepFiring(lines)
         }
     }
 }

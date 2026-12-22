@@ -638,8 +638,7 @@ extension ScriptItemDetails.Key {
     /// The keys held and the key, such as "Control + F1"
     var combination: String {
         let held = heldKeys(modifiers)
-        let name = key == 0 ? LocalizedStringResource.scriptsKeyNone : KeyFields.name(key)
-        let last = key == 0 || QtKeys.pickable.contains(key) ? String(localized: name) : engineKeyName
+        let last = QtKeys.pickable.contains(key) ? String(localized: KeyFields.name(key)) : engineKeyName
         return (KeyModifier.allCases.filter(held.contains).map { String(localized: $0.title) } + [last])
             .joined(separator: " + ")
     }
