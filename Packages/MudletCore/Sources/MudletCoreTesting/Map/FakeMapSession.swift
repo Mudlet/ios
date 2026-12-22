@@ -368,9 +368,7 @@ public final class FakeMapSession {
         let go = heldFile
         heldFile = nil
         go?()
-        let calls = waiting
-        waiting = []
-        for (_, call) in calls { call() }
+        while heldFile == nil, !waiting.isEmpty { waiting.removeFirst().call() }
     }
 
     var hasFile: Bool { heldFile != nil }
@@ -378,6 +376,7 @@ public final class FakeMapSession {
     /// As IEngine.whenFree, while a file is held
     func whenFree(_ key: String, _ call: @escaping @MainActor () -> Void) {
         waiting.removeAll { $0.key == key }
+        guard hasFile else { return call() }
         waiting.append((key, call))
     }
 

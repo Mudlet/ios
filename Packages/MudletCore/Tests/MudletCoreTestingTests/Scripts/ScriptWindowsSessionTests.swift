@@ -332,6 +332,23 @@ import Testing
         #expect(session.retryImages(for: "hp") == third, "nothing missed since, so it draws again no more")
     }
 
+    @Test func aFingerHeldAsAMapFileBeginsIsLiftedOnceItEnds() async throws {
+        let map = FakeMapSession()
+        map.holdsFiles = true
+        engine.map = map
+        session.windows([label("a")], labels: [LabelInfo(name: "a")], textBoxes: [])
+        session.touch("a", [PointerEvent(kind: .press, position: .zero, button: 1, buttons: 1)])
+        let file = FileManager.default.temporaryDirectory.appendingPathComponent("held-\(UUID().uuidString).json")
+        try Data("{}".utf8).write(to: file)
+        defer { try? FileManager.default.removeItem(at: file) }
+        try engine.loadMapFile(file.path) { _ in }
+        session.touch("a", [PointerEvent(kind: .move, position: Point(x: 1, y: 0), button: 0, buttons: 1)])
+        session.touch("a", [PointerEvent(kind: .release, position: Point(x: 1, y: 0), button: 1, buttons: 0)])
+        #expect(pointers == ["a, press"])
+        map.releaseFile()
+        #expect(pointers == ["a, press", "a, move", "a, release"])
+    }
+
     @Test func theMouseLeavesALabelOnceTheEngineHasNoMapFile() async throws {
         let map = FakeMapSession()
         map.holdsFiles = true

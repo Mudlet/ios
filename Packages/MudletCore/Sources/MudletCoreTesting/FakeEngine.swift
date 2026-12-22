@@ -434,7 +434,7 @@ public final class FakeEngine: IEngine {
     public func cancelMapFile() { map?.cancelMapFile() }
     public var isFree: Bool { map?.hasFile != true }
     public func whenFree(_ key: String, _ call: @escaping @MainActor () -> Void) {
-        if let map, map.hasFile { map.whenFree(key, call) } else { call() }
+        if let map { map.whenFree(key, call) } else { call() }
     }
     public func saveMapFile(_ path: String, answered: @escaping @MainActor (EngineRefusal?) -> Void) throws(EngineRefusal) {
         guard let map else { throw refuse() }

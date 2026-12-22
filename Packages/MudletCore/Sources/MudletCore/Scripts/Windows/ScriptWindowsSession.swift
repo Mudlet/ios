@@ -305,6 +305,7 @@ public final class ScriptWindowsSession {
     /// The label the mouse has entered and not left, and where on it the mouse was last
     @ObservationIgnored private var hovered: (label: String, at: Point)?
     @ObservationIgnored private var mouseDown = false
+    @ObservationIgnored private var pointed = 0
     @ObservationIgnored private var leaving: Task<Void, Never>?
     /// The label whose tool tip shows, as a finger is held on it, till the next touch or the app takes it away
     public private(set) var toolTip: ToolTip?
@@ -348,7 +349,7 @@ public final class ScriptWindowsSession {
             default: break
             }
             // The mouse's own is sent by then
-            if event.kind != .enter || !mouse { try? engine.pointer(window: label, event: event) }
+            if event.kind != .enter || !mouse { point(label, event) }
         }
     }
 
@@ -371,7 +372,7 @@ public final class ScriptWindowsSession {
         }
         guard hovered?.at != point else { return }
         hovered?.at = point
-        try? engine.pointer(window: label, event: PointerEvent(kind: .move, position: point))
+        self.point(label, PointerEvent(kind: .move, position: point))
     }
 
     /// The mouse went from the label, or a button of it went down there
@@ -411,17 +412,21 @@ public final class ScriptWindowsSession {
         leaving?.cancel()
         if hovered != nil { leave() }
         hovered = (label, point)
-        try? engine.pointer(window: label, event: PointerEvent(kind: .enter, position: point))
+        self.point(label, PointerEvent(kind: .enter, position: point))
     }
 
     private func leave() {
         leaving?.cancel()
         guard let (label, point) = hovered else { return }
         hovered = nil
-        // By itself, a moment after the mouse went or as the label did
-        engine.whenFree("leave " + label) { [engine] in
-            try? engine.pointer(window: label, event: PointerEvent(kind: .leave, position: point))
-        }
+        self.point(label, PointerEvent(kind: .leave, position: point))
+    }
+
+    // In the order they come once the engine is free: a finger or button already down as it takes a map file still
+    // moves and lifts, and the mouse leaves by itself
+    private func point(_ label: String, _ event: PointerEvent) {
+        pointed += 1
+        engine.whenFree("pointer \(pointed)") { [engine] in try? engine.pointer(window: label, event: event) }
     }
 
     /// The link with that id in a console's text

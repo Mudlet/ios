@@ -34,7 +34,15 @@ private final class MapFileWindow {
         host.view.backgroundColor = .clear
         window.rootViewController = host
         window.accessibilityViewIsModal = true
+        // The player may turn to this scene while the file is on, or have a prompt over this window close
+        NotificationCenter.default.addObserver(
+            self, selector: #selector(sceneWindowBecameKey), name: UIWindow.didBecomeKeyNotification,
+            object: sceneWindow)
         follow()
+    }
+
+    @objc private func sceneWindowBecameKey() {
+        if !window.isHidden { window.makeKey() }
     }
 
     private func follow() {
@@ -48,10 +56,12 @@ private final class MapFileWindow {
         let prompt = window.windowScene?.windows.first { !$0.isHidden && $0.windowLevel == .normal + 1 }
         if busy, window.isHidden {
             window.isHidden = false
-            if prompt == nil { window.makeKey() }
+            // Not where another scene has the keyboard
+            if prompt == nil, sceneWindow?.isKeyWindow == true { window.makeKey() }
         } else if !busy, !window.isHidden {
+            let hadKeys = window.isKeyWindow
             window.isHidden = true
-            (prompt ?? sceneWindow)?.makeKey()
+            if hadKeys { (prompt ?? sceneWindow)?.makeKey() }
         }
     }
 }

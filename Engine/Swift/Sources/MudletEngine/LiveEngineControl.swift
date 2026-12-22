@@ -186,24 +186,24 @@ public final class LiveEngineControl: IEngineControl {
     func keepMapFile(_ answered: @escaping @MainActor (EngineRefusal?) -> Void) -> Int64 {
         mapFiles += 1
         return keep { [weak self] refusal in
-            self?.mapFileDone()
+            // Said to be over before what waited for it, which may take a while
             answered(refusal)
+            self?.mapFileDone()
         }
     }
 
     private func mapFileDone() {
         mapFiles -= 1
-        guard isFree else { return }
-        let calls = waitingForFree
-        waitingForFree = []
-        for (_, call) in calls { call() }
+        // One at a time: a call may run the main loop, as a script's dialog does, and a newer one of a key that waits
+        // then takes its place, or a map file begin
+        while isFree, !waitingForFree.isEmpty { waitingForFree.removeFirst().call() }
     }
 
     public var isFree: Bool { mapFiles == 0 }
 
     public func whenFree(_ key: String, _ call: @escaping @MainActor () -> Void) {
-        guard !isFree else { return call() }
         waitingForFree.removeAll { $0.key == key }
+        guard !isFree else { return call() }
         waitingForFree.append((key, call))
     }
 
