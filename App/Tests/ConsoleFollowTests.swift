@@ -12,6 +12,9 @@ private final class HostedConsole {
     @MainActor @Observable
     final class Space {
         var keyboard: CGFloat = 0
+        /// Whether this game shows, rather than another in its place
+        var shown = true
+        var searchFound: Int?
     }
 
     private struct Screen: View {
@@ -20,10 +23,15 @@ private final class HostedConsole {
         @State private var atBottom = true
 
         var body: some View {
-            ConsoleView(game: context.game, atBottom: $atBottom)
+            if space.shown {
+                ConsoleView(
+                    game: context.game, place: context.kept.place, atBottom: $atBottom, searchFound: space.searchFound,
+                    searchSteps: space.searchFound ?? 0
+                )
                 .padding(.vertical, 100)
                 .padding(.bottom, space.keyboard)
                 .environment(context.engine)
+            }
         }
     }
 
@@ -51,6 +59,18 @@ private final class HostedConsole {
         window.isHidden = true
         window.rootViewController = nil
     }
+
+    /// Another game's console takes this one's place, or this one's comes back
+    func show(_ shown: Bool) async throws {
+        space.shown = shown
+        try await Task.sleep(for: .milliseconds(300))
+    }
+
+    /// A search finds the line, which scrolls to it
+    func find(_ line: Int) { space.searchFound = line }
+
+    /// The lines that came since the player scrolled back, as Jump to newest counts them
+    var unseen: Int { context.kept.place.unseen(linesAdded: context.game.linesAdded) }
 
     /// 55 lines of art that a phone wraps, in one batch, then a question and the prompt
     func burst() { context.game.engine.send("burst") }
@@ -129,6 +149,37 @@ struct ConsoleFollowTests {
         console.burst()
         let below = try await console.belowTheView()
         #expect(below < 24, "\(below) pt short")
+    }
+
+    @Test func aGameSwitchedBackToIsWhereThePlayerScrolledBackTo() async throws {
+        let console = try await HostedConsole()
+        defer { console.close() }
+        try console.linkedLines(1..<181)
+        _ = try await console.settled()
+        console.find(60)
+        let left = try await console.settled().contentOffset.y
+        let below = try await console.belowTheView()
+        #expect(below > 500, "scrolled back")
+        try await console.show(false)
+        try console.linkedLines(181..<201)
+        try await console.show(true)
+        let back = try await console.settled().contentOffset.y
+        // The line at the top was in part above the view: it comes back whole
+        #expect(abs(back - left) < 30, "\(back), and \(left) when left")
+        #expect(console.unseen == 20)
+    }
+
+    @Test func aGameSwitchedBackToFollowsTheNewestLineIfThePlayerDid() async throws {
+        let console = try await HostedConsole()
+        defer { console.close() }
+        try console.linkedLines(1..<181)
+        _ = try await console.settled()
+        try await console.show(false)
+        try console.linkedLines(181..<201)
+        try await console.show(true)
+        let below = try await console.belowTheView()
+        #expect(below < 24, "\(below) pt short")
+        #expect(console.unseen == 0)
     }
 
     // Each question waits for the engine on the main thread, but an answer missing has VoiceOver read a concealed link
