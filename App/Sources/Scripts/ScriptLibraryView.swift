@@ -33,7 +33,7 @@ extension [ScriptRoute] {
 
 /// The profile's script library (Android's ScriptLibraryScreen): its kinds, the Variables view and the error console,
 /// a search over every kind, and each kind's items a folder at a time. The game screen presents it, at the library or
-/// with pages already open over it (`start`), the trigger made from a line of the game's text. Where the window is wide,
+/// with pages already open over it (`start`), the trigger made from a line of the game's text. On an iPad's wide window
 /// an item's page, Variables and the error console open beside the library, as on Android, but in One page, which has
 /// its items in the list.
 struct ScriptLibraryView: View {
@@ -49,6 +49,7 @@ struct ScriptLibraryView: View {
     @FocusState private var searching: Bool
     @Environment(\.dismiss) private var dismiss
     @Environment(\.horizontalSizeClass) private var width
+    @Environment(\.verticalSizeClass) private var height
     @Environment(AppEngine.self) private var engine
 
     init(library: ScriptLibrary, variables: LuaVariables, errors: ErrorConsole, start: [ScriptRoute] = []) {
@@ -62,7 +63,8 @@ struct ScriptLibraryView: View {
     private var searched: Bool { !query.trimmingCharacters(in: .whitespaces).isEmpty }
     private var onePageShows: Bool { design == .onePage && !searched && path.isEmpty }
 
-    private var beside: Bool { width == .regular && design != .onePage }
+    // Not on a large phone on its side, which is as wide: turning it would make the open page anew
+    private var beside: Bool { width == .regular && height == .regular && design != .onePage }
     /// The pages the library's own open and leave, and those a page opened from it does
     private var inLibrary: Binding<[ScriptRoute]> { beside ? $path.inLibrary : $path }
     private var opened: Binding<[ScriptRoute]> { beside ? $path.besideLibrary : $path }
@@ -77,6 +79,17 @@ struct ScriptLibraryView: View {
                 unfoldItemOpened()
             }
             .onChange(of: path) { unfoldItemOpened() }
+            .onChange(of: design) {
+                // Picked with a page open beside the library, which One page would have over its list
+                guard design == .onePage, !path.isEmpty else { return }
+                unfoldItemOpened()
+                path = []
+            }
+            .onChange(of: library.notices.last) {
+                // Beside the library, or its list, an item stays in reach while its delete can still be undone
+                guard beside, case .deleted(let key, _) = library.notices.last else { return }
+                path.leaveEach { library.isIn($0, key) }
+            }
             .onChange(of: onePageShows) {
                 // A search, a page opened over it or another design took its place
                 if !onePageShows { onePage.apply(in: library) }

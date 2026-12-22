@@ -113,7 +113,7 @@ logic is merged and the screen is in a pull request, the line says both.
 
 | Feature | Android | iOS |
 |---|---|---|
-| Script library: tree, folders, search, enable, add, delete with Undo | `ui/scripts/ScriptLibraryScreen.kt` | logic merged (`Core/Scripts/`); screen merged (`App/Sources/Scripts/ScriptLibraryView.swift`), from the game screen's title bar and Command-E (`App/Sources/Game/GameView.swift`); an item beside the library where the window is wide (`ScriptsBeside.swift`) |
+| Script library: tree, folders, search, enable, add, delete with Undo | `ui/scripts/ScriptLibraryScreen.kt` | logic merged (`Core/Scripts/`); screen merged (`App/Sources/Scripts/ScriptLibraryView.swift`), from the game screen's title bar and Command-E (`App/Sources/Game/GameView.swift`); an item beside the library on an iPad where the window is wide (`ScriptsBeside.swift`) |
 | An item's page and the Lua field | `ui/scripts/ScriptItemScreen.kt`, `LuaField.kt` | logic merged (`Core/Scripts/LuaEditing.swift`); screen merged (`App/Sources/Scripts/ScriptItemView.swift`, `LuaField.swift`), from the script library; the field's lines numbered and none wrapped (`LuaEditorView.swift`), with Android's keys over the keyboard and snippets after them |
 | Move an item to another folder | `ui/scripts/ScriptMoveSheet.kt` | merged (`App/Sources/Scripts/`), from the script library |
 | A trigger from a line of the game's text | `ui/scripts/TriggerFromLineScreen.kt` | logic merged (`Core/Scripts/TriggerFromLine.swift`); screen merged (`App/Sources/Scripts/TriggerFromLineView.swift`, #79); opened from a line's menu and VoiceOver's action on the line, merged (#246) (`ConsoleLineMenu`) |
