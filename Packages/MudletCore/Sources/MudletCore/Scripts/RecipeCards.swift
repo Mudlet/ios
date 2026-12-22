@@ -21,6 +21,8 @@ public enum RecipeWhen: Sendable, Hashable {
     case timer(String, offset: Bool)
     /// A key binding's key and the keys held with it, which the app names
     case key(ScriptItemDetails.Key)
+    /// A key binding with no key yet
+    case noKey
     case click
     case pushDown
 }
@@ -32,6 +34,8 @@ public enum RecipeThen: Sendable, Hashable {
     case sendUp(String)
     /// Runs Lua of that many lines
     case lua(lines: Int)
+    /// Highlights what a trigger matched, or plays its sound
+    case highlight, sound
     case nothing
 }
 
@@ -48,6 +52,8 @@ public enum RecipeOption: Sendable, Hashable {
     /// All its patterns have to match, or any one of them
     case matchAll, matchAny
     case everyOccurrence, onlyPassMatches, highlight, sound
+    /// Goes on firing for that many lines after it matched
+    case keepFiring(Int)
 }
 
 public enum RecipeCard {
@@ -57,12 +63,19 @@ public enum RecipeCard {
     /// The most lines of its Lua an item's overview shows before it says how many more there are
     public static let codeLines = 4
 
+    // The most of one text a card or an overview shows: a package's Lua, or a pattern, can be one line of thousands
+    private static let characters = 200
+
+    private static func short(_ text: String) -> String {
+        text.count > characters ? text.prefix(characters) + "…" : text
+    }
+
     /// The first lines of item's Lua, and how many more there are; none without Lua
     public static func code(_ item: ScriptItem) -> (lines: [String], more: Int) {
         let lua = item.script.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !lua.isEmpty else { return ([], 0) }
         let lines = lua.split(omittingEmptySubsequences: false, whereSeparator: \.isNewline).map(String.init)
-        return (Array(lines.prefix(codeLines)), max(lines.count - codeLines, 0))
+        return (lines.prefix(codeLines).map(short), max(lines.count - codeLines, 0))
     }
 
     /// Those of a trigger's options that are on, and with several patterns how many have to match
@@ -72,6 +85,7 @@ public enum RecipeCard {
         if trigger.patterns.count > 1 { options.append(trigger.lineDelta >= 0 ? .matchAll : .matchAny) }
         if trigger.matchAll { options.append(.everyOccurrence) }
         if trigger.filter { options.append(.onlyPassMatches) }
+        if trigger.fireLength > 0 { options.append(.keepFiring(trigger.fireLength)) }
         if trigger.highlight { options.append(.highlight) }
         if trigger.sound { options.append(.sound) }
         return options
@@ -82,15 +96,18 @@ public enum RecipeCard {
     public static func when(_ item: ScriptItem) -> [RecipeWhen] {
         switch item.details {
         case .trigger(let trigger):
-            let patterns = trigger.patterns
+            // One not filled in yet matches nothing
+            let patterns = trigger.patterns.filter { [.color, .prompt, .spacer].contains($0.type) || !$0.text.isEmpty }
             if patterns.isEmpty { return [.nothing] }
-            let shown = patterns.prefix(Self.patterns).map(RecipeWhen.pattern)
+            let shown = patterns.prefix(Self.patterns).map { RecipeWhen.pattern(.init(short($0.text), $0.type)) }
             let more = patterns.count - shown.count
             return more > 0 ? shown + [.morePatterns(more)] : shown
-        case .alias(let alias): return [alias.pattern.isEmpty ? .nothing : .alias(alias.pattern)]
-        case .script(let script): return [script.eventHandlers.isEmpty ? .loading : .events(script.eventHandlers)]
+        case .alias(let alias): return [alias.pattern.isEmpty ? .nothing : .alias(short(alias.pattern))]
+        case .script(let script):
+            let events = script.eventHandlers.filter { !$0.isEmpty }
+            return [events.isEmpty ? .loading : .events(events)]
         case .timer(let timer): return [.timer(time(timer.time), offset: timer.offset)]
-        case .key(let key): return [.key(key)]
+        case .key(let key): return [key.key == 0 ? .noKey : .key(key)]
         case .button(let button): return [button.pushDown ? .pushDown : .click]
         }
     }
@@ -114,12 +131,16 @@ public enum RecipeCard {
             case .key(let key): key.command
             case .button(let button): button.commandDown
             }
-        if !command.isEmpty { lines.append(.send(command)) }
+        if !command.isEmpty { lines.append(.send(short(command))) }
         if case .button(let button) = item.details, button.pushDown, !button.commandUp.isEmpty {
-            lines.append(.sendUp(button.commandUp))
+            lines.append(.sendUp(short(button.commandUp)))
         }
         let lua = item.script.trimmingCharacters(in: .whitespacesAndNewlines)
         if !lua.isEmpty { lines.append(.lua(lines: LuaEditing.lineCount(lua))) }
+        if case .trigger(let trigger) = item.details {
+            if trigger.highlight { lines.append(.highlight) }
+            if trigger.sound { lines.append(.sound) }
+        }
         return lines.isEmpty ? [.nothing] : lines
     }
 }

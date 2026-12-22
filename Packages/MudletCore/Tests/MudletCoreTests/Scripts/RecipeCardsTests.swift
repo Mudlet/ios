@@ -102,4 +102,32 @@ import Testing
         #expect(RecipePart.then.next == .more)
         #expect(RecipePart.more.next == nil)
     }
+
+    @Test func whatIsNotFilledInYetIsNothingYet() {
+        #expect(RecipeCard.when(trigger([""])) == [.nothing])
+        #expect(RecipeCard.when(trigger(["", "b"])) == [.pattern(.init("b", .substring))])
+        let prompt = TriggerPattern("", .prompt)
+        #expect(RecipeCard.when(item(.trigger(.init(patterns: [prompt])))) == [.pattern(prompt)])
+        #expect(RecipeCard.when(item(.script(.init(eventHandlers: [""])))) == [.loading])
+        #expect(RecipeCard.when(item(.key(.init()))) == [.noKey])
+    }
+
+    @Test func aTriggerThatOnlyHighlightsOrSoundsDoesSomething() {
+        var details = ScriptItemDetails.Trigger()
+        details.highlight = true
+        #expect(RecipeCard.then(item(.trigger(details))) == [.highlight])
+        details.sound = true
+        details.command = "eat"
+        #expect(RecipeCard.then(item(.trigger(details))) == [.send("eat"), .highlight, .sound])
+        details.fireLength = 5
+        #expect(RecipeCard.options(item(.trigger(details))).contains(.keepFiring(5)))
+    }
+
+    @Test func aLongTextIsCutShort() {
+        let long = String(repeating: "x", count: 5000)
+        let cut = String(repeating: "x", count: 200) + "…"
+        #expect(RecipeCard.code(item(.alias(.init()), script: long)).lines == [cut])
+        #expect(RecipeCard.when(item(.alias(.init(pattern: long)))) == [.alias(cut)])
+        #expect(RecipeCard.then(item(.alias(.init(command: long)))) == [.send(cut)])
+    }
 }
