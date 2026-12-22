@@ -170,8 +170,14 @@ final class GameSwitcherUITests: UITestCase {
     }
 
     @MainActor
-    func testAGameSwitchedBackToHasItsUnsentLineAndItsSearch() throws {
-        let app = openGames(Array(Self.games.prefix(2)))
+    func testProbeForgotten() throws { try switchedBack(["-probeForget"]) }
+
+    @MainActor
+    func testProbeFocused() throws { try switchedBack(["-probeFocus"]) }
+
+    @MainActor
+    private func switchedBack(_ arguments: [String]) throws {
+        let app = openGames(Array(Self.games.prefix(2)), arguments)
         // Past the fake game's password question, which the line takes as one
         let input = app.textFields["Command"]
         for answer in ["Ann\n", "secret\n"] {

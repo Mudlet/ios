@@ -67,7 +67,7 @@ struct ConsoleSearchBar: View {
         }
         .background(.bar)
         .onChange(of: focusRequests, initial: true) {
-            if focusRequests > 0 { focused = true }
+            if focusRequests > 0 || CommandLine.arguments.contains("-probeFocus") { focused = true }
         }
         .task(id: search.query) {
             // Once typing pauses

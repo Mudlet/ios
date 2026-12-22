@@ -174,6 +174,26 @@ struct ConsoleFollowTests {
         #expect(console.unseen == 20)
     }
 
+    @Test func probeNotBroughtBack() async throws {
+        ConsoleView.probeStays = true
+        defer { ConsoleView.probeStays = false }
+        let console = try await HostedConsole()
+        defer { console.close() }
+        try console.linkedLines(1..<181)
+        _ = try await console.settled()
+        console.find(60)
+        let left = try await console.settled().contentOffset.y
+        let below = try await console.belowTheView()
+        #expect(below > 500, "scrolled back")
+        try await console.show(false)
+        try console.linkedLines(181..<201)
+        try await console.show(true)
+        let back = try await console.settled().contentOffset.y
+        // The line at the top was in part above the view: it comes back whole
+        #expect(abs(back - left) < 30, "\(back), and \(left) when left")
+        #expect(console.unseen == 20)
+    }
+
     @Test func aGameSwitchedBackToFollowsTheNewestLineIfThePlayerDid() async throws {
         let console = try await HostedConsole()
         defer { console.close() }
