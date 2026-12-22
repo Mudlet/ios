@@ -47,8 +47,8 @@ struct GameView: View {
     @State private var settingsShown = false
     /// Whether the console's caret has the keyboard (the game's caret key)
     @State private var caret = false
-    /// Whether the input line has had the focus since this screen came
-    @State private var lineTookFocus = false
+    /// Whether the input line has the keyboard's focus
+    @State private var lineHasFocus = false
     /// What the input line is asked to do as the caret leaves, or as a switch comes to this game
     @State private var fromCaret: InputLine.Request?
     @State private var scriptsShown = false
@@ -159,7 +159,10 @@ struct GameView: View {
                     padFitsOverText: padFitsOverText && !mapInFront,
                     padHeight: $padUnderLine, fromCaret: $fromCaret,
                     // A caret still waiting for the focus would take it back
-                    onFocused: { caret = false; lineTookFocus = true }
+                    onFocused: { focused in
+                        lineHasFocus = focused
+                        if focused { caret = false }
+                    }
                 )
                 .tourTarget(.inputLine)
             }
@@ -565,7 +568,7 @@ struct GameView: View {
     /// still giving the focus up is dropped. Not under the switcher as it leaves, or whatever else covers the screen,
     /// and no more once the player has gone elsewhere: to the caret, the search or the map in front.
     private func giveLineFocus() async {
-        for _ in 0..<20 where !lineTookFocus && !caret && !mapInFront && searchFocusRequests == 0 {
+        for _ in 0..<20 where !lineHasFocus && !caret && !mapInFront && searchFocusRequests == 0 {
             if !cover.covered { fromCaret = .focus }
             guard (try? await Task.sleep(for: .milliseconds(100))) != nil else { return }
         }

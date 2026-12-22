@@ -73,8 +73,8 @@ struct InputLine: View {
     var onJumpToNewest: (() -> Void)?
     var onCopyConsole: (() -> Void)?
     var historyKey = true
-    /// One of its fields took the keyboard's focus
-    var onFocused: () -> Void = {}
+    /// One of its fields took the keyboard's focus, or none has it any more
+    var onFocused: (Bool) -> Void = { _ in }
 
     @State private var secret = ""
     @State private var noCompletion = false
@@ -115,7 +115,7 @@ struct InputLine: View {
             if has { onFocused() }
         }
         .onChange(of: focused || secretFocused) { _, has in
-            if has { onFocused() }
+            onFocused(has)
         }
         .onChange(of: request, initial: true) {
             guard let request else { return }
