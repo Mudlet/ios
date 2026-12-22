@@ -19,6 +19,8 @@ struct ConsoleSearchBar: View {
 
     @FocusState private var focused: Bool
     @State private var announced: LocalizedStringResource?
+    /// Whether the query was typed in this bar, rather than kept with its game
+    @State private var typed = false
     // A step since the query last changed: what it found stands, rather than the count of the lines that match
     private var stepped: Bool { search.found != nil || search.exhausted }
 
@@ -30,6 +32,7 @@ struct ConsoleSearchBar: View {
                     set: {
                         // Also written unchanged as Return ends editing, after Return's step
                         guard $0 != search.query else { return }
+                        typed = true
                         search.queryChanged($0)
                     })
             ) {
@@ -75,7 +78,9 @@ struct ConsoleSearchBar: View {
             // Once typing pauses
             try? await Task.sleep(for: .milliseconds(500))
             guard !Task.isCancelled, !stepped, !search.query.isEmpty else { return }
-            say(.searchMatches(search.matchingLines(lines.texts)))
+            let matches = LocalizedStringResource.searchMatches(search.matchingLines(lines.texts))
+            // Over the name of a game switched back to, VoiceOver would say what the player has heard
+            if typed { say(matches) } else { announced = matches }
         }
         .accessibilityIdentifier("consoleSearch")
     }
