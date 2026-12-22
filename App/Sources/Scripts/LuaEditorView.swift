@@ -376,7 +376,8 @@ extension LuaEditorView: UITextViewDelegate {
     }
 }
 
-extension LuaEditorView: NSLayoutManagerDelegate {
+// UIKit calls it on the main thread, as the text view is laid out there, though the SDK does not say so
+extension LuaEditorView: @preconcurrency NSLayoutManagerDelegate {
     // Lua takes these as space or as part of a string, where the layout manager would start a line, a paragraph or, at a
     // form feed, a page there is none of: the lines would no longer be beside their numbers, or not be drawn
     func layoutManager(
