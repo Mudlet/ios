@@ -432,6 +432,14 @@ import Testing
         #expect(transfers.linkShown == 1)
     }
 
+    @Test func aLinkToAnOpenGameWhoseConnectionEndedConnectsItAgain() throws {
+        let game = try #require(try engine.connect("Game"))
+        game.disconnect()
+        transfers.opened(try #require(URL(string: "telnet://game.example:23")), games: [])
+        #expect(transfers.connectLink(try linkQuestion()) == "Game")
+        #expect(game.connection == .connected)
+    }
+
     @Test func aLinkToAGameAddedMeanwhileAtAnotherAddressIsRefused() throws {
         let game = try #require(ListedGames.load().first)
         transfers.opened(try #require(URL(string: "telnet://\(game.host):\(game.port)")), games: [game])

@@ -11,6 +11,17 @@ struct ConnectionStateTests {
         #expect(!state.canDisconnect)
     }
 
+    @Test func aTapConnectsAGameWhoseConnectionEnded_notOneConnectedOrOnItsWay() {
+        for state in [ConnectionState.disconnected, .lost, .unreachable, .retrying, .failed(reason: "refused")] {
+            #expect(state.takesConnect, "\(state)")
+        }
+        for state in [
+            ConnectionState.noEngine, .connecting(target: nil), .connected, .reconnecting, .other(value: "new"),
+        ] {
+            #expect(!state.takesConnect, "\(state)")
+        }
+    }
+
     @Test func onceMudletIsSeenTryingAgainByItselfItIsRetrying_throughEachAttempt_withTroubleAndStop() {
         for connection in ["disconnected", "connecting", "connecting mud.example.com:23"] {
             let state = ConnectionState.of(engineAttached: true, connection: connection, autoReconnect: true, unreachable: true, retrying: true)

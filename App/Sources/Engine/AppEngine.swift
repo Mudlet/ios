@@ -341,7 +341,7 @@ final class AppEngine: IEngineHost {
     /// open by the time this returns. Its game is `shown`, for `window`, once the engine has loaded it: the real engine
     /// tells profileOpened after this returns, and loads it after that, which a first load takes seconds to. A refusal
     /// the engine gives then is `lateRefusal`. The engine refuses a profile while it closes, so one closing is opened
-    /// once it has closed.
+    /// once it has closed. One open already comes to the front, and connects again if its connection has ended.
     @discardableResult
     func connect(_ name: String, from window: UUID? = nil) throws -> GameSession? {
         let key = name.lowercased()
@@ -363,11 +363,28 @@ final class AppEngine: IEngineHost {
             // Open already: brought to the front, its passwords given when it opened
             setFront(existing.name)
             show(existing.name, window: window)
+            connectAgain(existing.name)
             return existing
         }
+        try checkRoomForAnother()
         openings[key] = Opening(name: name, window: window, afterClose: false)
         try open(name)
         return game(name)
+    }
+
+    /// Connects an open game whose connection has ended (`ConnectionState.takesConnect`) to its own address, as a tap to
+    /// connect it asks. Not one that still loads, whose engine would hold the app until it has, and which connects by
+    /// itself if it was connected.
+    func connectAgain(_ name: String) {
+        guard isLoaded(name), let game = game(name), game.connectionState.takesConnect else { return }
+        game.reconnect(to: profile(named: name))
+    }
+
+    /// Refuses a game beyond `OpenGames.most`, those a connect is opening counted, as Android's engine does
+    private func checkRoomForAnother() throws(EngineRefusal) {
+        let open = Set(openGames.names.map { $0.lowercased() }).union(openings.keys)
+        guard open.count >= OpenGames.most else { return }
+        throw EngineRefusal(String(localized: .gameOpenAnotherFull(OpenGames.most)))
     }
 
     // Without waiting for the engine's load, as connect() is called from the main actor: a profile's first load
@@ -505,6 +522,7 @@ final class AppEngine: IEngineHost {
             return nil
         }
         if game(name) == nil {
+            try checkRoomForAnother()
             try control.openProfile(name, passwords: storedPasswords(name), connect: false, alongside: true)
         }
         // By the name it opened under: the switcher matches names exactly, and the one asked for may differ in case

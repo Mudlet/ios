@@ -312,6 +312,50 @@ struct AppEngineTests {
         #expect(control.open.count == 2)
     }
 
+    // A player's Disconnect, a drop, or Open offline leaves it open
+    @Test func connectingAnOpenGameWhoseConnectionEndedConnectsItAgain() throws {
+        let (engine, control) = try makeEngineAndControl()
+        try engine.save(Profile(name: "Fake", host: "fake.example"), password: nil)
+        let game = try #require(try engine.connect("Fake"))
+        game.disconnect()
+        #expect(game.connection == .disconnected)
+        try engine.connect("fake")
+        #expect(game.connection == .connected)
+        #expect(control.open.count == 1)
+
+        let fake = try #require(game.engine as? FakeEngine)
+        let connects = fake.calls.count { $0.hasPrefix("connectTo") }
+        try engine.connect("Fake")
+        #expect(fake.calls.count { $0.hasPrefix("connectTo") } == connects, "connected already")
+    }
+
+    @Test func anOpenOfflineGameConnectsAsItsProfileIsTapped() throws {
+        let engine = try makeEngine()
+        try engine.save(Profile(name: "Fake", host: "fake.example"), password: nil)
+        let game = try #require(try engine.openOffline("Fake"))
+        #expect(game.connection != .connected)
+        try engine.connect("Fake")
+        #expect(game.connection == .connected)
+    }
+
+    @Test func noMoreGamesOpenThanTheSwitcherSays() throws {
+        let (engine, control) = try makeEngineAndControl()
+        let names = (0...OpenGames.most).map { "Game \($0)" }
+        for name in names { try engine.save(Profile(name: name, host: "fake.example"), password: nil) }
+        for name in names.dropLast() { try engine.connect(name) }
+        let last = try #require(names.last)
+        let refused = try #require(throws: EngineRefusal.self) { try engine.connect(last) }
+        #expect(refused.reason.contains("\(OpenGames.most)"))
+        #expect(throws: EngineRefusal.self) { try engine.openOffline(last) }
+        #expect(control.open.count == OpenGames.most)
+        // One of those open is still shown, and a place that comes free is taken
+        try engine.connect(names[0])
+        #expect(engine.openGames.front == names[0])
+        try engine.close(names[1])
+        try engine.connect(last)
+        #expect(engine.openGames.front == last)
+    }
+
     @Test func aGameIsShownInTheWindowThatConnectedIt() throws {
         let engine = try makeEngine()
         try engine.save(Profile(name: "Fake", host: "fake.example"), password: nil)
