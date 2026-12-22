@@ -26,6 +26,7 @@ struct RootView: View {
     /// Each of an iPad's windows has a RootView of its own: a game is shown in the window whose list or link opened it
     @State private var window: UUID
     @State private var lateRefusal: String?
+    @State private var refusalHeld = false
 
     init(engine: AppEngine) {
         self.engine = engine
@@ -95,7 +96,8 @@ struct RootView: View {
                 lateRefusal = late.text
             }
         }
-        .refusalAlert($lateRefusal)
+        .heldByLaunchNotice($refusalHeld)
+        .refusalAlert(Binding(get: { noticeUp || refusalHeld ? nil : lateRefusal }, set: { lateRefusal = $0 }))
         .onAppear {
             GameNotifications.shared.opened = { show($0, fromRight: nil) }
         }
@@ -131,9 +133,7 @@ struct RootView: View {
         .scriptFileRequests(engine.fileRequests)
     }
 
-    private var noticeUp: Bool {
-        launchNotices.map { $0.notices.busy(in: $0.window) } ?? false
-    }
+    private var noticeUp: Bool { launchNotices?.busy == true }
 
     private func show(_ name: String, fromRight: Bool?) -> Bool {
         guard engine.setFront(name) else { return false }

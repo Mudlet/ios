@@ -66,6 +66,10 @@ final class GameSession: IFrontend {
     }
     /// Called as `online` changes
     @ObservationIgnored var onlineChanged: () -> Void = {}
+    /// Whether it is connected, and not only connecting
+    @ObservationIgnored private(set) var linked = false
+    /// Told each time the engine tells of the connection
+    @ObservationIgnored var connectionTold: () -> Void = {}
     /// Whether the game screen came to this game from another, which its screen says as it shows it
     @ObservationIgnored var switchedTo = false
     /// What the connection's statuses say beyond the last one: dropped, unreachable, Mudlet retrying
@@ -485,10 +489,12 @@ final class GameSession: IFrontend {
             connection = new
             settings.isConnected = new == .connected
             switch new {
-            case .connecting, .connected: online = true
-            case .disconnected: online = false
+            case .connecting, .connected: (online, linked) = (true, new == .connected)
+            case .disconnected: (online, linked) = (false, false)
+            // A connect or a disconnect the engine could not do, which leaves the connection as it was
             case .error: break
             }
+            connectionTold()
         }
     }
     func hiddenInput(_ wanted: Bool) { hidesInput = wanted }

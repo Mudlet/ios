@@ -31,18 +31,31 @@ final class LaunchNotices {
     /// `reportIn` until Report a problem has left the screen, a little after its Close clears that
     private var reportUpIn: UUID?
 
-    /// How many games are connected now, which the run records as the app goes away: the game screen sets it, and
-    /// until it does none are
+    /// How many games are connected now, which the run records as the app goes away: the engine's (`follow`)
     @ObservationIgnored var connectedGames: () -> Int = { 0 }
 
+    /// How the last run ended, which a problem report says
+    let lastEnding: AppRuns.Ending
+
     private let runs: AppRuns
+    @ObservationIgnored private var away = false
 
     /// A UI test's run (`-resetForUITests YES`) starts as after a clean ending, as XCTest ends each run the way a
     /// crash does
     init(defaults: UserDefaults) {
         runs = AppRuns(store: defaults, bootedAt: Self.bootedAt)
-        let ending = runs.started()
-        showing = defaults.bool(forKey: "resetForUITests") ? nil : runs.notice(after: ending)
+        lastEnding = runs.started()
+        showing = defaults.bool(forKey: "resetForUITests") ? nil : runs.notice(after: lastEnding)
+    }
+
+    /// The games that lose their connection if iOS ends the app away are the engine's connected ones, as they are by
+    /// then: one may end, or connect again, in the time the app has left
+    func follow(_ engine: AppEngine) {
+        connectedGames = { [weak engine] in engine?.gamesConnected.count ?? 0 }
+        engine.onConnection = { [weak self] in
+            guard let self, away else { return }
+            runs.moved(front: false, connected: connectedGames())
+        }
     }
 
     /// When the device last started, in seconds since 1970: the kernel's boot time, as the uptime ProcessInfo gives
@@ -59,8 +72,12 @@ final class LaunchNotices {
 
     func moved(to phase: ScenePhase) {
         switch phase {
-        case .active: runs.moved(front: true)
-        case .background: runs.moved(front: false, connected: connectedGames())
+        case .active:
+            away = false
+            runs.moved(front: true)
+        case .background:
+            away = true
+            runs.moved(front: false, connected: connectedGames())
         // Inactive is the app switcher or a call over the app, which is still on the screen
         default: break
         }
@@ -80,6 +97,8 @@ final class LaunchNotices {
     }
 
     func ending() {
+        // What the engine tells of the games from here on is no more the run's
+        away = false
         runs.ending()
     }
 
@@ -158,13 +177,39 @@ struct LaunchNoticeAlerts: ViewModifier {
 struct LaunchNoticesPlace {
     let notices: LaunchNotices
     let window: UUID
+
+    /// What else the view would present waits for this
+    var busy: Bool { notices.busy(in: window) }
 }
 
 extension EnvironmentValues {
     @Entry var launchNotices: LaunchNoticesPlace?
 }
 
+/// Holds a view's own questions while the notice is up in its window, and until its alert has left the screen: SwiftUI
+/// shows neither of one that goes and one asked for in the same moment
+private struct HeldByLaunchNotice: ViewModifier {
+    @Binding var held: Bool
+    @Environment(\.launchNotices) private var place
+
+    func body(content: Content) -> some View {
+        content.task(id: place?.busy == true) {
+            if place?.busy == true {
+                held = true
+            } else if held {
+                guard (try? await Task.sleep(for: .seconds(1))) != nil else { return }
+                held = false
+            }
+        }
+    }
+}
+
 extension View {
+    /// `held` follows the notice a turn after it comes and a second after it goes: a question waits for either
+    func heldByLaunchNotice(_ held: Binding<Bool>) -> some View {
+        modifier(HeldByLaunchNotice(held: held))
+    }
+
     func launchNotices(_ notices: LaunchNotices) -> some View {
         modifier(LaunchNoticeAlerts(notices: notices))
     }
