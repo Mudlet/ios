@@ -27,6 +27,7 @@ struct LabelTouches: ViewModifier {
                 case .ended: session.hoverEnded(name)
                 }
             }
+            .onDisappear { session.gone(name) }
             .anchorPreference(key: LabelToolTip.self, value: .bounds) { bounds in
                 guard session.toolTip?.label == name, let label else { return nil }
                 let text = RichText.parse(label.toolTip, baseSizePx: Float(LabelInfo.defaultFontPx)).plain

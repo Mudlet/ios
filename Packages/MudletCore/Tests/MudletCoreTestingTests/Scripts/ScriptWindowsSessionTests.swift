@@ -263,11 +263,18 @@ import Testing
         #expect(pointers.dropFirst(2) == ["b, enter", "b, leave"])
     }
 
-    @Test func theNextLabelIsLeftAfterOneThatWentAsAButtonWasHeldOnIt() async throws {
+    // By its script, or by the app, as what it is in closes
+    @Test(arguments: [true, false])
+    func theNextLabelIsLeftAfterOneThatWentAsAButtonWasHeldOnIt(byItsScript: Bool) async throws {
         session.windows([label("a"), label("b")], labels: [LabelInfo(name: "a"), LabelInfo(name: "b")], textBoxes: [])
         session.hover("a", at: .zero)
         session.mouseButton("a", down: true)
-        session.windows([label("b")], labels: [LabelInfo(name: "b")], textBoxes: [])
+        if byItsScript {
+            session.windows([label("b")], labels: [LabelInfo(name: "b")], textBoxes: [])
+        } else {
+            session.gone("b")
+            session.gone("a")
+        }
         // Its view went before the button lifted, so nothing says that it did
         session.hover("b", at: .zero)
         session.hoverEnded("b")
