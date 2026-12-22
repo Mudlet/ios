@@ -75,6 +75,7 @@ struct InputLine: View {
     @State private var noCompletion = false
     /// The selection asked for with the focus: a field puts its cursor at the text's end as the focus comes to it
     @State private var focusAsked: (text: String, selection: TextSelection?, at: ContinuousClock.Instant)?
+    @State private var beforeHidden: (text: String, selection: TextSelection?)?
     @FocusState private var focused: Bool
     @FocusState private var secretFocused: Bool
     @AccessibilityFocusState private var completeFocused: Bool
@@ -92,8 +93,13 @@ struct InputLine: View {
             let hadFocus = wasHidden ? secretFocused : focused
             if !hidden { secret = "" }
             noCompletion = false
-            // A field's selection goes with it, as the kept line's did when the password field took its place
-            if !hidden, text == kept { typed.put(text, whole: true) }
+            // The line's field goes while the password's shows, and what was selected in it with it
+            if hidden {
+                beforeHidden = (text, typed.selection)
+            } else if let before = beforeHidden {
+                beforeHidden = nil
+                if before.text == text { typed.selection = before.selection }
+            }
             if hadFocus {
                 if hidden { secretFocused = true } else { takeFocus() }
             }
@@ -121,9 +127,9 @@ struct InputLine: View {
         typed.selected.isEmpty ? ghost(text, typed.selected.upperBound) : nil
     }
 
-    /// The arrow that points at the ghost, from the end of text written the way of its first letter that has one
-    private var towardsGhost: KeyEquivalent {
-        Self.writtenFromTheRight(text, else: layoutDirection == .rightToLeft) ? .leftArrow : .rightArrow
+    /// The way the line runs, and the ghost after it: that of its first letter, or the app's while it has none
+    private var lineDirection: LayoutDirection {
+        Self.writtenFromTheRight(text, else: layoutDirection == .rightToLeft) ? .rightToLeft : .leftToRight
     }
 
     /// The line and where it is selected, for the changes of either
@@ -134,7 +140,8 @@ struct InputLine: View {
 
     // What VoiceOver says of a line that typing replaces, as Android's
     private var selectedHint: Text? {
-        guard typed.selectedWhole else { return nil }
+        // A tap that brings the focus puts the cursor where it is, so before that typing replaces nothing
+        guard focused, typed.selectedWhole else { return nil }
         if text == kept { return Text(.inputKept) }
         return text == typed.recalled ? Text(.inputRecalled) : nil
     }
@@ -158,6 +165,7 @@ struct InputLine: View {
 
     private var field: some View {
         let suggestion = shownGhost
+        let towardsGhost: KeyEquivalent = lineDirection == .rightToLeft ? .leftArrow : .rightArrow
         return TextField(text: $typed.text, selection: $typed.selection, prompt: nil, axis: nil) {
             Text(.gameInput)
         }
@@ -173,6 +181,7 @@ struct InputLine: View {
                 GhostText(typed: text, ghost: suggestion) { accept(suggestion) }
             }
         }
+        .environment(\.layoutDirection, lineDirection)
         // The line's own text first, which a value of the modifier's would otherwise replace, then the suggestion
         .accessibilityValue(suggestion.map { Text(.inputSuggestion(text, text + $0)) } ?? Text(verbatim: text))
         .accessibilityHint(selectedHint ?? Text(verbatim: ""))
