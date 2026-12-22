@@ -111,8 +111,12 @@ final class GameUITests: UITestCase {
         backToList(app)
         app.buttons["Settings"].tap()
         XCTAssertTrue(app.buttons["Close"].firstMatch.waitForExistence(timeout: 10))
-        XCTAssertTrue(
-            app.staticTexts["Abandoned Realms"].waitForExistence(timeout: 5), "the open game's section, first")
+        // The page New games has not, as Mudlet keeps its settings for every game; the game's own name is in the list
+        // behind too
+        let sound = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Sound'")).firstMatch
+        XCTAssertTrue(sound.waitForExistence(timeout: 5), "the open game's section, first")
+        sound.tap()
+        XCTAssertTrue(app.navigationBars["Sound"].waitForExistence(timeout: 10))
     }
 
     // Desktop's main window keys, in the app's Game menu
