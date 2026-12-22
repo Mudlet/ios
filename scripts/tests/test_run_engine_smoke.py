@@ -51,7 +51,8 @@ elif command == "launch":
         os.makedirs(folder)
         path = os.path.join(folder, "EngineSmoke-2026-12-22-172350.ips")
         open(path, "w").close()
-        subprocess.Popen(["/bin/sh", "-c", 'sleep 2; printf %s "$REPORT" > "$0"', path], stdout=subprocess.DEVNULL)
+        subprocess.Popen(["/bin/sh", "-c", 'sleep 2; printf %s "$REPORT" > "$0"', path],
+                         stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 """
 
 REPORT = json.dumps({"app_name": "EngineSmoke"}) + "\n" + json.dumps({

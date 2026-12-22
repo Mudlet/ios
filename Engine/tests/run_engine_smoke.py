@@ -226,7 +226,8 @@ def main():
     for problem in problems:
         print(f"run_engine_smoke.py: FAILED: {problem}", flush=True)
     if os.environ.get("GITHUB_ACTIONS"):
-        tail = "\n".join(output.splitlines()[-40:] + problems)
+        # What failed first, as a long annotation loses its end
+        tail = "\n".join(problems + output.splitlines()[-40:])
         tail = tail.replace("%", "%25").replace("\r", "").replace("\n", "%0A")
         print(f"::error title=Engine smoke test ({kind})::{tail}", flush=True)
     if summary := os.environ.get("GITHUB_STEP_SUMMARY"):
