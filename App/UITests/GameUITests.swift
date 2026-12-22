@@ -190,9 +190,17 @@ final class GameUITests: UITestCase {
     func testThePlayersDisconnectShowsNoBanner() throws {
         let app = openGame()
         app.buttons["Game"].tap()
-        app.buttons["Disconnect"].tap()
+        app.buttons["Disconnect from Abandoned Realms"].tap()
         XCTAssertTrue(title(app, saying: "Disconnected").waitForExistence(timeout: 10))
         XCTAssertFalse(app.staticTexts["Connection to Abandoned Realms lost."].exists)
+        // In its place, the way back
+        let connect = app.buttons["Connect to Abandoned Realms"]
+        XCTAssertTrue(connect.waitForExistence(timeout: 5))
+        screenshot(app, named: "game-screen-not-connected")
+        try audit(app)
+        connect.tap()
+        XCTAssertTrue(title(app, saying: "Connected").waitForExistence(timeout: 10))
+        XCTAssertTrue(connect.waitForNonExistence(timeout: 5))
     }
 
     @MainActor
