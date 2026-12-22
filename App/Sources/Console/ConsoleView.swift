@@ -62,17 +62,14 @@ struct ConsoleView: View {
         ScrollViewReader { proxy in
             let blinkText = game.blinkText
             ScrollView {
-                let whole = wholeFrom
+                let whole = wholeLines.lines.among(game.lines.lazy.map(\.id), following: following)
                 VStack(alignment: .leading, spacing: 0) {
                     LazyVStack(alignment: .leading, spacing: 0) {
-                        ForEach(game.lines[..<whole]) { line in
-                            lineView(line, blinkText: blinkText)
-                                .id(line.id)
-                        }
+                        lineViews(game.lines[..<whole.lowerBound], blinkText: blinkText)
                     }
-                    ForEach(game.lines[whole...]) { line in
-                        lineView(line, blinkText: blinkText)
-                            .id(line.id)
+                    lineViews(game.lines[whole], blinkText: blinkText)
+                    LazyVStack(alignment: .leading, spacing: 0) {
+                        lineViews(game.lines[whole.upperBound...], blinkText: blinkText)
                     }
                     if let tail = game.tailLine {
                         lineView(tail, blinkText: blinkText)
@@ -214,10 +211,11 @@ struct ConsoleView: View {
         }
     }
 
-    /// Where the lines laid out whole start among the game's
-    private var wholeFrom: Int {
-        wholeLines.lines.update(added: game.linesAdded, following: following)
-        return wholeLines.lines.start(in: game.lines.lazy.map(\.id))
+    private func lineViews(_ lines: ArraySlice<ConsoleLine>, blinkText: Bool) -> some View {
+        ForEach(lines) { line in
+            lineView(line, blinkText: blinkText)
+                .id(line.id)
+        }
     }
 
     private func lineView(_ line: ConsoleLine, blinkText: Bool) -> some View {

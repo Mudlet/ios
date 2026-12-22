@@ -1,36 +1,47 @@
-/// Which of a console's lines are laid out whole: its newest, from `batch` to two batches of them, where the older are
+/// Which of a console's lines are laid out whole: its newest, from `batch` to two batches of them, where the others are
 /// laid out only as they come into view. A lazy stack guesses the height of the lines it has not laid out, and a
 /// scroll to a guessed end stops short of the newest line or past it, in empty space.
 ///
-/// By the lines' ids, each its line's place among all the console has had.
+/// While the player is scrolled back the same lines stay whole, as the text being read would move if they changed, and
+/// the lines that come are not: the console is not scrolled to them.
 public struct WholeLines {
     /// How many lines come before the oldest whole ones are let go: laying one out the other way makes its view again,
     /// so they go a few at a time
     public static let batch = 100
-    /// The most lines whole while the player is scrolled back
-    public static let most = 1000
 
-    /// The first whole line's id
-    public private(set) var from = 0
+    /// The whole lines' ids: as places among the lines they would move as the oldest are dropped or a script deletes one
+    private var whole: Range<Int>?
 
     public init() {}
 
-    /// The new first whole line, once a console has had `added` lines. While the player is scrolled back, `following`
-    /// false, it stays, as the lines being read would move with it, until there are more than `most`
-    public mutating func update(added: Int, following: Bool) {
-        // Fewer than there were: another game's lines
-        if following || added - from > Self.most || added < from {
-            from = max((added / Self.batch - 1) * Self.batch, 0)
+    /// Where the whole lines are among a console's, whose `ids` are in order, some of them perhaps gone. `following` is
+    /// whether the console is scrolled to each new line, false while the player is scrolled back.
+    public mutating func among<IDs: RandomAccessCollection<Int>>(_ ids: IDs, following: Bool) -> Range<Int>
+    where IDs.Index == Int {
+        guard let last = ids.last else {
+            whole = nil
+            return ids.startIndex..<ids.startIndex
         }
+        // Fewer than there were: another game's lines
+        if let kept = whole, kept.lowerBound > last { whole = nil }
+        if following || whole == nil {
+            var start = place(of: whole?.lowerBound ?? 0, in: ids)
+            // Counted among the lines kept, not by their ids: a script that deletes most lines would leave few whole
+            if ids.endIndex - start >= 2 * Self.batch { start = ids.endIndex - Self.batch }
+            whole = ids[start]..<last + 1
+        }
+        guard let whole else { return ids.startIndex..<ids.startIndex }
+        return place(of: whole.lowerBound, in: ids)..<place(of: whole.upperBound, in: ids)
     }
 
-    /// Where the whole lines start among `ids`, in order, some of them perhaps gone
-    public func start(in ids: some BidirectionalCollection<Int>) -> Int {
-        var start = ids.count
-        for id in ids.reversed() {
-            guard id >= from else { break }
-            start -= 1
+    /// The place of the first line with this id or a later one
+    private func place<IDs: RandomAccessCollection<Int>>(of id: Int, in ids: IDs) -> Int where IDs.Index == Int {
+        var low = ids.startIndex
+        var high = ids.endIndex
+        while low < high {
+            let middle = (low + high) / 2
+            if ids[middle] < id { low = middle + 1 } else { high = middle }
         }
-        return start
+        return low
     }
 }
