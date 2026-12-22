@@ -181,6 +181,8 @@ struct MapCanvas: View {
         // Told of each move: the state is written, and the map drawn again, only for another touch
         guard secondTouch.isNew(at) else { return }
         secondTouch.down(at, time: value.time.timeIntervalSinceReferenceDate)
+        // The finger a pinch leaves on the map may be told of as another touch
+        if pinched { secondTouch.moves() }
     }
 
     private func moves(_ fit: MapFit?) -> some Gesture {
@@ -193,7 +195,7 @@ struct MapCanvas: View {
                     wentDown(value)
                     secondTouch.moves()
                 }
-                if secondTouch.isSecond {
+                if secondTouch.isSecond, !pinched {
                     zoom(byDrag: value, fit)
                     return
                 }
@@ -262,11 +264,11 @@ struct MapCanvas: View {
     }
 
     // A double tap whose second touch drags zooms the map about where that went down, as Android's does; a second
-    // finger makes it a pinch
+    // finger makes it a pinch, which moves takes on
     private func zoom(byDrag value: DragGesture.Value, _ fit: MapFit) {
         let down = value.translation.height - lastPan.height
         lastPan = value.translation
-        guard !pinched, let about = fit.toMap(value.startLocation.x, value.startLocation.y) else { return }
+        guard let about = fit.toMap(value.startLocation.x, value.startLocation.y) else { return }
         model.run(repeating: true) { () throws(EngineRefusal) in
             try model.mover.move(
                 dx: 0, dy: 0, zoom: MapSecondTouch.zoom(draggedDown: down), about: about, middle: fit.centre)
