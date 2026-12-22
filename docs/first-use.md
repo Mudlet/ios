@@ -7,11 +7,11 @@ a free Apple ID.
 
 ## Get the build
 
-Every push to `main` builds an unsigned `.ipa` for devices, about ten minutes into the App workflow's run:
+Every push to `main` builds an unsigned `.ipa` for devices:
 
-1. Sign in to GitHub, open [the App workflow's runs on main](https://github.com/Mudlet/ios/actions/workflows/app.yml?query=branch%3Amain),
-   and open the newest run whose "Build" step has passed (a red run can still have it: the UI tests come after it).
-2. Under Artifacts, download `mudlet-ipa`. It is a `.zip`: unzip it to get `Mudlet-unsigned.ipa`.
+1. Sign in to GitHub, open [the App workflow's runs for pushes to main](https://github.com/Mudlet/ios/actions/workflows/app.yml?query=branch%3Amain+event%3Apush),
+   and open the newest that has a `mudlet-ipa` under Artifacts (a red run can still have it: the tests come after it).
+2. Download `mudlet-ipa`. It is a `.zip`: unzip it to get `Mudlet-unsigned.ipa`.
 
 The `.ipa` is unsigned: the tool below signs it with your Apple ID as it installs it, as Apple lets anyone do with
 their own apps.
