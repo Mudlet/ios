@@ -256,10 +256,7 @@ private struct OnePageItem: View {
             ScriptNameField(name: binding.name)
             ScriptKindFields(item: binding, siblings: library.lists[key.kind] ?? [], triggerOptions: false)
             if !item.isPackageFolder {
-                // Another field for a Discard's or an Undo's Lua, which this one's cursor may be past the end of
-                ForEach([library.luaReplaced[key, default: 0]], id: \.self) { _ in
-                    LuaField(code: binding.script, problem: library.luaProblem(key))
-                }
+                LuaField(code: binding.script, problem: library.luaProblem(key))
             }
             if key.kind == .trigger && !item.folder {
                 Section {
