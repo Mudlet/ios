@@ -14,6 +14,8 @@ struct ConsoleSearchBar: View {
     /// Each change puts the focus in the field, and so does any before the bar shows. With none, a bar that comes back
     /// with its game leaves the focus, and the keyboard, as they are.
     var focusRequests = 0
+    /// Whether Escape closes it, rather than the selection bar over it
+    var takesEscape = true
 
     @FocusState private var focused: Bool
     @State private var announced: LocalizedStringResource?
@@ -52,7 +54,7 @@ struct ConsoleSearchBar: View {
                 button("chevron.down", .searchDown) { step(up: false) }
                     .keyboardShortcut("g", modifiers: [.command, .shift])
                 button("xmark", .searchClose, action: onClose)
-                    .keyboardShortcut(.cancelAction)
+                    .keyboardShortcut(takesEscape ? KeyboardShortcut.cancelAction : nil)
             }
             .labelStyle(.iconTarget)
         }
