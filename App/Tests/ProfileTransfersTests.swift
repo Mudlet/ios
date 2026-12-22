@@ -97,6 +97,21 @@ import Testing
         #expect(try engine.passwords.password("Without", .proxy) == nil)
     }
 
+    @Test func aCopyOfAGameNotOpenedYetAwaitsTheAppsSettingsAsItDoes() async throws {
+        try writeFolder("Game")
+        engine.settings.setAwaitsDefaults("Game", true)
+        transfers.copy("Game", as: "Copy", kind: .whole, withPassword: false)
+        // Given them as it is opened meanwhile, which the copy is not
+        engine.settings.setAwaitsDefaults("Game", false)
+        try await settled { self.transfers.copies["Game"] != .running }
+        #expect(transfers.copies["Game"] == .done(name: "Copy", settingsUnreadable: false, passwordTrouble: nil))
+        #expect(engine.settings.awaitsDefaults("Copy"))
+        transfers.forgetEndedCopy("Game")
+        transfers.copy("Game", as: "Another", kind: .whole, withPassword: false)
+        try await settled { self.transfers.copies["Game"] != .running }
+        #expect(!engine.settings.awaitsDefaults("Another"))
+    }
+
     @Test func aCopyWhosePasswordCannotBeStoredSaysSo() async throws {
         try writeFolder("Game")
         _ = engine.passwords.set("Game", "secret")

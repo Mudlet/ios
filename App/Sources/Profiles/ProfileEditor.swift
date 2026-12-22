@@ -17,6 +17,9 @@ struct ProfileEditor: View {
     @State private var portText: String
     @State private var password = ""
     @State private var forgetPassword = false
+    /// The movement pad's diagonal directions for this game, kept by the app
+    @State private var diagonals: Bool
+    @State private var diagonalsHeld: Bool
     @State private var refusal: String?
     @State private var askingDelete = false
     @State private var askingCopy: CopyRequest?
@@ -37,20 +40,27 @@ struct ProfileEditor: View {
 
     /// draft: what a new game starts with, as a link from another app fills it in
     init(
-        engine: AppEngine, profile: Profile?, draft: Profile? = nil, onOpenGame: @escaping (String) -> Void = { _ in }
+        engine: AppEngine, profile: Profile?, draft: Profile? = nil, listed: [ListedGame] = [],
+        onOpenGame: @escaping (String) -> Void = { _ in }
     ) {
         self.engine = engine
+        self.listed = listed
         original = profile
         self.onOpenGame = onOpenGame
         fromLink = profile == nil && draft != nil
         _profile = State(initialValue: profile ?? draft ?? Profile())
+        let kept = profile.map { PadSettings.diagonals($0.name) } ?? true
+        _diagonals = State(initialValue: kept)
+        _diagonalsHeld = State(initialValue: kept)
         _portText = State(initialValue: String((profile ?? draft ?? Profile()).port))
     }
 
     private let fromLink: Bool
+    /// The games Mudlet lists, whose unused profile is deleted without a question
+    private let listed: [ListedGame]
 
     private var nameProblem: String {
-        original == nil ? Profile.newNameProblem(profile.name) : ""
+        original == nil ? Profile.newNameProblem(edited.name) : ""
     }
 
     /// Why Save is off: the engine's word on the name, in its English as on Android, or the app's on the address
@@ -107,13 +117,12 @@ struct ProfileEditor: View {
     private var edited: Profile {
         var edited = profile
         edited.port = typedPort
-        edited.host = edited.host.trimmingCharacters(in: .whitespaces)
-        return edited
+        return edited.trimmed(named: original == nil)
     }
 
     private var unsaved: Bool {
         edited != original || !password.isEmpty || forgetPassword || !proxyPassword.isEmpty || forgetProxyPassword
-            || proxyEdited
+            || proxyEdited || diagonals != diagonalsHeld
     }
 
     var body: some View {
@@ -204,6 +213,7 @@ struct ProfileEditor: View {
                 }
                 Section {
                     Toggle(isOn: $profile.autoReconnect) { Text(.editorAutoReconnect) }
+                    Toggle(isOn: $diagonals) { Text(.editorDiagonals) }
                 }
                 proxySection
                 // Not for the self-test's profile, whose screen is the self-test's, from the list
@@ -244,7 +254,11 @@ struct ProfileEditor: View {
                             }
                         }
                         Button(role: .destructive) {
-                            askingDelete = true
+                            if engine.deleteIfUnused(original.name, listed: listed) {
+                                dismiss()
+                            } else {
+                                askingDelete = true
+                            }
                         } label: {
                             Text(.profileDelete)
                         }
@@ -418,6 +432,10 @@ struct ProfileEditor: View {
     /// Saves the profile, its passwords and, for a saved game, its proxy
     private func persist() throws {
         try engine.save(edited, password: password, forgetPassword: forgetPassword && password.isEmpty)
+        if diagonals != diagonalsHeld {
+            PadSettings.setDiagonals(diagonals, game: edited.name)
+            diagonalsHeld = diagonals
+        }
         let proxyPasswordChange = proxyPassword.isEmpty ? (forgetProxyPassword ? "" : nil) : proxyPassword
         let changed = changedProxy
         try engine.setProxy(changed, for: original?.name ?? edited.name, password: proxyPasswordChange)
@@ -499,6 +517,18 @@ struct ProfileEditor: View {
         } catch {
             refusal = String(describing: error)
         }
+    }
+}
+
+extension Profile {
+    /// Without the spaces around what was typed, as Android saves it: the engine sends the character's name as it is,
+    /// and a game knows none with a space after it. The name too for a new one; a saved one's is its folder's.
+    func trimmed(named: Bool) -> Profile {
+        var trimmed = self
+        trimmed.host = host.trimmingCharacters(in: .whitespaces)
+        trimmed.login = login.trimmingCharacters(in: .whitespaces)
+        if named { trimmed.name = name.trimmingCharacters(in: .whitespaces) }
+        return trimmed
     }
 }
 
