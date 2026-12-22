@@ -136,7 +136,13 @@
                         .onAppear { playStyledLines(context.game) })
             },
             "map": { context in
-                AnyView(NavigationStack { MapScreen(model: context.game.mapModel, takesFocus: true) })
+                // Under the game's title, as in the app
+                AnyView(
+                    NavigationStack {
+                        MapScreen(model: context.game.mapModel, takesFocus: true)
+                            .navigationTitle(Text(verbatim: context.game.name))
+                            .navigationBarTitleDisplayMode(.inline)
+                    })
             },
             "scripts": { context in scripts(context) },
             "scriptsWorkbench": { context in
@@ -316,6 +322,8 @@
         }
 
         static func context() throws -> Context? {
+            // What another check of the screens left decided, which a game reads as it opens
+            MapAutoDownloadStore().forget(profile: "Fake")
             let control = FakeEngineControl(host: nil, profiles: [Profile(name: "Fake", host: "fake.example")])
             let engine = AppEngine(
                 passwords: PasswordStore(items: MemorySecrets()), control: control,
