@@ -11389,6 +11389,18 @@
         }
       }
     },
+    "recipesThenHighlight" : {
+      "comment" : "Recipes, a design of the script library. After \"Then\", for a trigger that highlights the text it matched",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Highlight the text it matched"
+          }
+        }
+      }
+    },
     "recipesThenHint" : {
       "comment" : "Recipes, a design of the script library. On the page that changes what an item does once it runs",
       "extractionState" : "manual",
@@ -11445,6 +11457,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Send “%@” when let up"
+          }
+        }
+      }
+    },
+    "recipesThenSound" : {
+      "comment" : "Recipes, a design of the script library. After \"Then\", for a trigger that plays a sound",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Play its sound"
           }
         }
       }
@@ -11601,6 +11625,18 @@
                 }
               }
             }
+          }
+        }
+      }
+    },
+    "recipesWhenNoKey" : {
+      "comment" : "Recipes, a design of the script library. After \"When\", for a key binding whose key is not picked yet",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nothing yet: it needs a key"
           }
         }
       }
