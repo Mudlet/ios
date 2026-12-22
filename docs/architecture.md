@@ -771,6 +771,16 @@ action, but a click-through label's, which takes no touches. A label that takes 
 Full Keyboard Access, and Return or Space on a keyboard's focus click (`ScriptWindowsSession.click`: the pointer's
 entering, press and release at its middle, as Android's TalkBack sends them, and no leaving, which would start the
 closing of a Geyser nested menu the click opened), with an action for the right button.
+
+A finger or a mouse on a label is sent to it as the desktop's label gets a mouse (`App/Sources/ScriptWindows/LabelTouches.swift`,
+whose logic is MudletCore's `LabelTouch`, Android's `labelGestures`): a tap is the left button's
+press and release, a second soon after a double click, a finger held still the right button, with the label's tool tip,
+and a drag the left button held as it moves; a mouse's buttons are its own, and its hovering an enter, moves and a
+leave. In a scroll box that scrolls, a drag the box takes is the box's, and the label hears nothing of it. A clickable
+label takes touches within 44 points about its middle at the least (`LabelTouchArea`), any other where it draws. The
+recognizer is a `UIGestureRecognizer` of the app's own, as SwiftUI's gestures tell neither a mouse's button nor a scroll
+view's pan taking over; a link in the label's text is followed all the same.
+
 Its text is sized in the script's pixels at the label's scale, not by Dynamic Type, as on Android: the script laid the
 label out for that size. A live label's new text is announced, an assertive one's at once and a polite one's after
 what VoiceOver is saying. Each label is drawn from its own `LabelInfo` (and a gauge's back label from its gauge's), in
