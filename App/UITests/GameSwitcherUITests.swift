@@ -206,6 +206,33 @@ final class GameSwitcherUITests: UITestCase {
     }
 
     @MainActor
+    func testASwitchGivesTheInputLineTheKeyboard() throws {
+        let app = openGames(Array(Self.games.prefix(2)))
+        app.pressKey("1", modifierFlags: .command)
+        showing(app, "Abandoned Realms", place: 1, of: 2)
+        let focused = XCTNSPredicateExpectation(
+            predicate: NSPredicate(format: "hasKeyboardFocus == true"), object: app.textFields["Command"])
+        XCTAssertEqual(XCTWaiter.wait(for: [focused], timeout: 5), .completed, "the input line took the keyboard")
+    }
+
+    @MainActor
+    func testTheMapInFrontStaysThereAcrossASwitchWithNoKeyboardOverIt() throws {
+        try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .phone, "a phone's map in front")
+        let app = openGames(Array(Self.games.prefix(2)))
+        let map = app.navigationBars.buttons["Map"]
+        map.tap()
+        XCTAssertTrue(app.textFields["Find a room"].waitForExistence(timeout: 5))
+        app.pressKey("1", modifierFlags: .command)
+        showing(app, "Abandoned Realms", place: 1, of: 2)
+        XCTAssertTrue(app.textFields["Find a room"].waitForExistence(timeout: 5))
+        XCTAssertTrue(map.isSelected)
+        let taken = XCTNSPredicateExpectation(
+            predicate: NSPredicate(format: "hasKeyboardFocus == true"), object: app.textFields["Command"])
+        taken.isInverted = true
+        XCTAssertEqual(XCTWaiter.wait(for: [taken], timeout: 2), .completed, "the input line took the keyboard")
+    }
+
+    @MainActor
     func testControlTabAndCommandDigitsSwitch_withoutGoingRound() throws {
         let app = openGames()
         app.pressKey(.tab, modifierFlags: .control)

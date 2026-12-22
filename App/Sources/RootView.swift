@@ -207,7 +207,13 @@ struct RootView: View {
     /// game opened from the list or its editor is not, as Android's list is another screen than the game's. Only the
     /// action says which: the engine's front moves for both.
     private func bringIn(_ name: String, switching: Bool) {
-        if switching, let front, front != name { engine.game(name)?.switchedTo = true }
+        if let front, front != name {
+            if switching {
+                engine.game(name)?.switchedTo = true
+            } else {
+                screens.map.placement.inFront = false
+            }
+        }
         front = name
     }
 }

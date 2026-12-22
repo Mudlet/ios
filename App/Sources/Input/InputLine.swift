@@ -33,7 +33,7 @@ struct InputLine: View {
         case typed(String)
         /// A hardware Esc, as in desktop's command line
         case escape
-        /// The focus, as after a prompt: link in a label
+        /// The focus, as after a prompt: link in a label, or a switch to this game
         case focus
 
         /// The request after a script's line and the focus a label's prompt: link asks for, which can come together:
@@ -401,7 +401,7 @@ struct InputLine: View {
                 at = HistoryPosition()
             }
         case .focus:
-            if !hiddenInput { focused = true }
+            if hiddenInput { secretFocused = true } else { focused = true }
         }
     }
 }
