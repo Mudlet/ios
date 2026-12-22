@@ -1447,16 +1447,17 @@ its `IFrontend`, and keeps the passwords the engine does not (`PasswordStore`, i
   settings will.
 - The game screen's menu brings the map and puts it away, as the title bar's map button does; it opens the search bar
   (⌘F, `ConsoleSearchBar`), which finds lines of the main console as desktop's search box does (`ConsoleSearch`; ⌘G and
-  ⇧⌘G step, Esc closes it), scrolls to each and says what it found to VoiceOver, and "Game options" (`GameExtrasSheet`):
-  the lag as desktop's latency box shows it, the emergency stop, replay recording, "Share the replay" once a recording
-  is saved and while none runs (`GameSession.shareableReplay`: a copy of it from the log folder, made at the tap, to the
-  share sheet, or an alert if the copy fails, as Android does), "Play a replay" (a picked file copied where the engine
-  reads it, `GameFiles`) and timestamps, each switch following what the engine says, and an alert with why it refused a
-  change. It lists the profile's logs (`LogList`), from its log folder in the engine's `profiles` folder
-  (`GameSession.logFolder`, `LogFiles.folder`, as Android finds it), newest first, each opened in Quick Look or shared
-  from a copy made at the tap, or deleted once the player confirms it, and an alert if the copy or the delete fails. A
-  log deleted while the game is still writing it loses what the game writes after. The profile editor lists them too,
-  under Open offline, so they are there while the game is closed, as Android's editor has them.
+  ⇧⌘G step, Esc closes it for the input line, and it opens empty), scrolls to each and says what it found to VoiceOver,
+  and "Game options" (`GameExtrasSheet`): the lag as desktop's latency box shows it, the emergency stop, replay
+  recording, "Share the replay" once a recording is saved and while none runs (`GameSession.shareableReplay`: a copy of
+  it from the log folder, made at the tap, to the share sheet, or an alert if the copy fails, as Android does), "Play a
+  replay" (a picked file copied where the engine reads it, `GameFiles`) and timestamps, each switch following what the
+  engine says, and an alert with why it refused a change. It lists the profile's logs (`LogList`), from its log folder
+  in the engine's `profiles` folder (`GameSession.logFolder`, `LogFiles.folder`, as Android finds it), newest first,
+  each opened in Quick Look or shared from a copy made at the tap, or deleted once the player confirms it, and an alert
+  if the copy or the delete fails. A log deleted while the game is still writing it loses what the game writes after.
+  The profile editor lists them too, under Open offline, so they are there while the game is closed, as Android's editor
+  has them.
 - The menu's "Select text" opens `SelectLinesSheet` (`App/Sources/GameExtras`) over the game's lines and its prompt not
   ended yet, a sheet of its own so it does not hang on how the console draws: whole lines are selected as Android's
   selection picks them (`LineSelection`, numbered by `ConsoleLine.id`, so a deleted line leaves a gap the copy skips,
