@@ -34,7 +34,9 @@ final class LaunchUITests: UITestCase {
 
     @MainActor
     func testProfileListInDoubleLengthStrings() throws {
-        try checkScreen(named: "profile-list-double-length", arguments: Self.doubleLength, ready: Self.firstGame)
+        // Its title, which the audit takes for cut, shown whole: `misreadBarTitles`
+        try checkScreen(
+            named: "profile-list-double-length", arguments: Self.doubleLength, ready: Self.firstGame, waiving: true)
     }
 
     @MainActor

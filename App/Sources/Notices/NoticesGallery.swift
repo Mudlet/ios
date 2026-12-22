@@ -73,6 +73,8 @@
             } label: {
                 Text(verbatim: "Change a setting")
             }
+            // Clear of the toast at the largest text size, whose audit takes what lies under it for its own
+            .frame(maxHeight: .infinity, alignment: .top)
             .nextConnectionNotice([game])
         }
     }

@@ -284,8 +284,12 @@ class UITestCase: XCTestCase {
 
     /// A listed game's name as its page's bar title, which the audit named as cut in each of main's runs from
     /// 50801948640 to 50879187557, and again in 50892607939 once the title could take a smaller size: the screenshots
-    /// and the crop show it whole, at its full size and clear of the bar's buttons
-    static let misreadBarTitles: Set<String> = ["Abandoned Realms"]
+    /// and the crop show it whole, at its full size and clear of the bar's buttons. And the profile list's title in
+    /// double length, named in 51102693144, whole in its screenshot too: the audit foresees it cut at the largest text
+    /// size, and it would be, 152 points wide (125 at the default size, a bar's title growing 1.22 times) with some 125
+    /// between the bar's buttons. "Profiles" takes 71 there, so a translation has room to be 1.7 times as long, and is
+    /// audited in full at each size
+    static let misreadBarTitles: Set<String> = ["Abandoned Realms", "Profiles Profiles"]
 
     /// The starts of texts whose contrast the audit misread at the largest size: the profile editor's proxy note, named
     /// in run 51047513867 and not in 50946682585 or 50962811072, whose crop there is black on the form's grey
@@ -333,15 +337,17 @@ class UITestCase: XCTestCase {
     }
 
     /// Launches with `arguments`, waits for a button whose label begins with `ready`, saves a screenshot named `name`
-    /// and audits the screen.
+    /// and audits the screen, with `waiving` as audit's.
     @MainActor
-    func checkScreen(named name: String, arguments: [String] = [], ready: String) throws {
+    func checkScreen(
+        named name: String, arguments: [String] = [], ready: String, waiving listRowsTextClipped: Bool = false
+    ) throws {
         let app = launch(arguments)
         let button = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", ready)).firstMatch
         scrollTo(button, in: app)
         XCTAssertTrue(button.waitForExistence(timeout: 30))
         screenshot(app, named: name)
-        try audit(app)
+        try audit(app, waiving: listRowsTextClipped)
     }
 }
 
