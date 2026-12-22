@@ -61,6 +61,7 @@ struct InputLine: View {
     let hiddenInput: Bool
     let history: [String]
     var request: Request?
+    var asks = 0
     var onRequestDone: () -> Void = {}
     /// Each says whether it went: what did not stays on the line
     let onSend: (String) -> Bool
@@ -116,6 +117,10 @@ struct InputLine: View {
         }
         .onChange(of: focused || secretFocused) { _, has in
             onFocused(has)
+        }
+        .onChange(of: asks) {
+            ProbeTrace.add("asks \(asks)")
+            takeFocus()
         }
         .onChange(of: request, initial: true) {
             guard let request else { return }
@@ -208,7 +213,8 @@ struct InputLine: View {
             }
         }
         // Before the key reaches the field, so that what it types replaces the kept line
-        .onKeyPress(phases: .down) { _ in
+        .onKeyPress(phases: .down) { press in
+            ProbeTrace.add("key \(press.key.character) \(press.modifiers.rawValue)")
             selectKeptNow()
             return .ignored
         }
@@ -244,6 +250,7 @@ struct InputLine: View {
             return .handled
         }
         .onChange(of: Edited(text: text, selected: typed.selected)) {
+            ProbeTrace.add("line '\(text)' \(typed.selected)")
             noCompletion = false
             inputChanged()
         }
@@ -516,6 +523,7 @@ struct InputLine: View {
                 takeFocus()
             }
         case .focus:
+            ProbeTrace.add("line asked, focused=\(focused) real=\(ProbeTrace.responderName)")
             if hiddenInput { secretFocused = true } else { takeFocus() }
         }
     }

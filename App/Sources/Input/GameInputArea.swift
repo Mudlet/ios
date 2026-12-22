@@ -17,6 +17,7 @@ struct GameInputArea: View {
     @Binding var fromCaret: InputLine.Request?
     /// The input line took the keyboard's focus, or lost it
     var onFocused: (Bool) -> Void = { _ in }
+    var asks = 0
     /// Whether something over the screen or on it has Esc for its own, asked as the key is pressed
     var escapeTaken: () -> Bool = { false }
 
@@ -46,7 +47,7 @@ struct GameInputArea: View {
                 typed: typed,
                 hiddenInput: game.hidesInput,
                 history: game.historyLines,
-                request: request,
+                request: request, asks: asks,
                 onRequestDone: { request = nil },
                 onSend: {
                     send($0)
@@ -133,7 +134,9 @@ struct GameInputArea: View {
         }
         // At first too: a switch to this game asks for the focus as the screen is made, and what is asked for by then is
         // no change
-        .onChange(of: fromCaret, initial: true) {
+        .onAppear { ProbeTrace.add("area appears, asked=\(String(describing: fromCaret))") }
+        .onChange(of: fromCaret, initial: !ProbeTrace.has("-probeNoInitial")) {
+            ProbeTrace.add("area told \(String(describing: fromCaret))")
             guard let fromCaret else { return }
             // A script's line that came with the focus is still to be put in
             if case .focus = fromCaret {

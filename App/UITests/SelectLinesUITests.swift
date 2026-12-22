@@ -31,8 +31,8 @@ final class SelectLinesUITests: UITestCase {
 
     /// Logs in and looks, so the game's text holds the room's three lines
     @MainActor
-    private func openLookedRoom() -> XCUIApplication {
-        let app = openGame()
+    private func openLookedRoom(_ arguments: [String] = []) -> XCUIApplication {
+        let app = openGame(arguments)
         send(app, "Ann")
         send(app, "secret")
         XCTAssertTrue(app.textFields["Command"].waitForExistence(timeout: 10))
@@ -163,6 +163,44 @@ final class SelectLinesUITests: UITestCase {
         app.buttons["Share"].tap()
         XCTAssertTrue(app.otherElements["ActivityListView"].waitForExistence(timeout: 10))
         screenshot(app, named: "select-lines-share")
+    }
+
+    @MainActor
+    func testProbeShareRepeats() throws { shareRepeats(typed: "") }
+
+    @MainActor
+    func testProbeShareWithALine() throws { shareRepeats(typed: "xx") }
+
+    @MainActor
+    private func shareRepeats(typed: String) {
+        continueAfterFailure = true
+        let app = openLookedRoom(["-probeTrace"])
+        if !typed.isEmpty { app.textFields["Command"].typeText(typed) }
+        openSheet(app)
+        for i in 0..<(typed.isEmpty ? 8 : 2) {
+            app.buttons[Self.fountain].tap()
+            app.pressKey("a", modifierFlags: .command)
+            let allSelected = XCTNSPredicateExpectation(
+                predicate: NSPredicate(format: "isEnabled == false"), object: app.buttons["Select all"])
+            XCTAssertEqual(XCTWaiter().wait(for: [allSelected], timeout: 3), .completed, "time \(i)")
+            app.buttons["Stop selecting"].tap()
+        }
+        print("TRACE", typed, app.staticTexts["trace"].firstMatch.label)
+    }
+
+    @MainActor
+    func testProbeSheetOnce() throws { newestInView(["-probeOnce"]) }
+
+    @MainActor
+    func testProbeSheetTraced() throws { newestInView([]) }
+
+    @MainActor
+    private func newestInView(_ arguments: [String]) {
+        continueAfterFailure = true
+        let app = openLookedRoom(["-probeTrace"] + arguments)
+        openSheet(app)
+        XCTAssertTrue(app.buttons["Exits: north, south"].waitForExistence(timeout: 4))
+        print("TRACE", arguments, app.staticTexts["trace"].firstMatch.label)
     }
 
     @MainActor
