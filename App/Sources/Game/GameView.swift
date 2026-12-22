@@ -338,7 +338,7 @@ struct GameView: View {
             announceWhileVoiceOverRuns()
             heardConnection = game.connectionState
             // As Android's: over the map in front it would open the keyboard
-            if game.switchedTo && !mapInFront { fromCaret = .focus }
+            if game.switchedTo && !mapInFront && !CommandLine.arguments.contains("-probeNoFocus") { fromCaret = .focus }
             if let text = game.appeared(state: game.statuses["connection"] == nil ? nil : game.connectionState) {
                 GameSession.post(text, assertive: false)
             }

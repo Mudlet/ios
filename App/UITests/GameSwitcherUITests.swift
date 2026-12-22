@@ -212,8 +212,14 @@ final class GameSwitcherUITests: UITestCase {
     }
 
     @MainActor
-    func testASwitchGivesTheInputLineTheKeyboard() throws {
-        let app = openGames(Array(Self.games.prefix(2)))
+    func testASwitchGivesTheInputLineTheKeyboard() throws { try aSwitchGivesTheInputLineTheKeyboard([]) }
+
+    @MainActor
+    func testProbeNoFocus() throws { try aSwitchGivesTheInputLineTheKeyboard(["-probeNoFocus"]) }
+
+    @MainActor
+    private func aSwitchGivesTheInputLineTheKeyboard(_ arguments: [String]) throws {
+        let app = openGames(Array(Self.games.prefix(2)), arguments)
         app.pressKey("1", modifierFlags: .command)
         showing(app, "Abandoned Realms", place: 1, of: 2)
         let focused = XCTNSPredicateExpectation(
@@ -223,8 +229,16 @@ final class GameSwitcherUITests: UITestCase {
 
     @MainActor
     func testTheMapInFrontStaysThereAcrossASwitchWithNoKeyboardOverIt() throws {
+        try theMapInFrontStaysThereAcrossASwitchWithNoKeyboardOverIt([])
+    }
+
+    @MainActor
+    func testProbeOwnMap() throws { try theMapInFrontStaysThereAcrossASwitchWithNoKeyboardOverIt(["-probeOwnMap"]) }
+
+    @MainActor
+    private func theMapInFrontStaysThereAcrossASwitchWithNoKeyboardOverIt(_ arguments: [String]) throws {
         try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .phone, "a phone's map in front")
-        let app = openGames(Array(Self.games.prefix(2)))
+        let app = openGames(Array(Self.games.prefix(2)), arguments)
         let map = app.navigationBars.buttons["Map"]
         map.tap()
         XCTAssertTrue(app.textFields["Find a room"].waitForExistence(timeout: 5))
