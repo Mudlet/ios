@@ -188,6 +188,49 @@ import Testing
         #expect(library.lists[.alias]?.isEmpty == true, "and it is listed no more")
     }
 
+    @Test func anItemAScriptDeletedKeepsWhatWasTypedInItUntilDiscarded() throws {
+        var place = OnePagePlace()
+        place.unfold(hit, in: library)
+        try rename(hit, "Hit")
+        try engine.deleteScriptItem(.trigger, item: hit.id)
+        library.ask(.trigger)
+        place.foldHidden(in: library)
+        #expect(place.unfolded == hit)
+        #expect(place.target == hit)
+        #expect(library.item(hit)?.name == "Hit")
+        #expect(library.notices.contains { if case .refused = $0 { true } else { false } }, "and says why")
+        // Neither folding it, unfolding another nor coming back to the page loses it
+        place.fold(in: library)
+        #expect(place.unfolded == hit)
+        place.unfold(kick, in: library)
+        #expect(place.unfolded == hit)
+        #expect(place.target == hit)
+        place.reopen(in: library)
+        #expect(place.unfolded == hit)
+        place.discard(in: library)
+        #expect(place.unfolded == nil)
+        #expect(library.item(hit) == nil)
+    }
+
+    @Test func anItemFoundDeletedAsItFoldsKeepsWhatWasTyped() throws {
+        var place = OnePagePlace()
+        place.unfold(hit, in: library)
+        try rename(hit, "Hit")
+        try engine.deleteScriptItem(.trigger, item: hit.id)
+        place.fold(in: library)
+        #expect(place.unfolded == hit)
+        #expect(library.drafts[hit]?.name == "Hit")
+    }
+
+    @Test func discardingLeavesAnItemStillThereUnfolded() throws {
+        var place = OnePagePlace()
+        place.unfold(hit, in: library)
+        try rename(hit, "Hit")
+        place.discard(in: library)
+        #expect(place.unfolded == hit)
+        #expect(library.drafts[hit] == nil)
+    }
+
     @Test func typingInAnItemWithNoProblemTellsNoReaderOfProblems() async throws {
         library.open(hit)
         let told = Told()

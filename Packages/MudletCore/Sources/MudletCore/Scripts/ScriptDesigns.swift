@@ -209,7 +209,8 @@ public func pageSections(_ entries: [PageEntry], unfolded: ScriptItemKey?) -> [P
 }
 
 /// Where the One page design's list is: the kind it shows, the headings whose items are hidden, and the item unfolded,
-/// which has no Apply button: folding it, unfolding another or leaving the page applies what was changed
+/// which has no Apply button: folding it, unfolding another or leaving the page applies what was changed. One that a
+/// script deleted stays unfolded while it has changes, which nothing else would show, until the player discards them.
 public struct OnePagePlace: Sendable {
     /// The kind shown alone, nil for all
     public var only: ScriptItemKind?
@@ -231,34 +232,60 @@ public struct OnePagePlace: Sendable {
     public mutating func unfold(_ key: ScriptItemKey, in library: ScriptLibrary) {
         target = key
         guard key != unfolded else { return }
-        apply(in: library)
+        guard applied(in: library) else {
+            target = unfolded
+            return
+        }
         unfolded = library.openOrTell(key) ? key : nil
     }
 
     /// Reads the item unfolded again, as the page shows again: the game's scripts may have changed it since
     @MainActor
     public mutating func reopen(in library: ScriptLibrary) {
-        if let key = unfolded, !library.openOrTell(key) { unfolded = nil }
+        if let key = unfolded, !library.openOrTell(key), library.drafts[key] == nil { unfolded = nil }
     }
 
     @MainActor
     public mutating func fold(in library: ScriptLibrary) {
-        apply(in: library)
+        let folds = applied(in: library)
         target = unfolded
-        unfolded = nil
+        if folds { unfolded = nil }
+    }
+
+    /// Drops what was changed in the item unfolded, which folds if that is all there was of it
+    @MainActor
+    public mutating func discard(in library: ScriptLibrary) {
+        guard let key = unfolded else { return }
+        library.discard(key)
+        if !library.isListed(key) { unfolded = nil }
+    }
+
+    /// Applies what was changed in the item unfolded; false where a script deleted it and only the changes are left
+    @MainActor
+    private func applied(in library: ScriptLibrary) -> Bool {
+        guard let key = unfolded, library.drafts[key] != nil, !library.apply(key) else { return true }
+        library.ask(key.kind)
+        return library.isListed(key)
     }
 
     /// Folds the item unfolded and applies nothing, as for one deleted, whose Undo gives its draft back
     public mutating func foldDeleted() { unfolded = nil }
 
     /// Folds the item unfolded where the list no longer shows it: hidden under a heading or with its kind, it is folded
-    /// as by its button, which applies it; deleted, or in what was, it applies nothing
+    /// as by its button, which applies it; deleted, or in what was, it applies nothing. One a script deleted says why
+    /// it is gone and stays while it has changes
     @MainActor
     public mutating func foldHidden(in library: ScriptLibrary) {
         guard let key = unfolded,
             !pageEntries(library.lists, kinds: kinds, collapsed: collapsed).contains(where: { $0.key == key })
         else { return }
-        if library.lists[key.kind]?.contains(where: { $0.id == key.id }) == true { apply(in: library) }
+        if library.lists[key.kind]?.contains(where: { $0.id == key.id }) == true {
+            apply(in: library)
+        } else if !library.isListed(key), library.drafts[key] != nil {
+            _ = library.openOrTell(key)
+            target = key
+            return
+        }
         unfolded = nil
     }
 

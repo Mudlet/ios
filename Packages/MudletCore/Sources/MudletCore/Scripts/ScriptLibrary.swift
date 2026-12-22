@@ -290,6 +290,9 @@ public final class ScriptLibrary {
         commitDeletes()
     }
 
+    /// Whether the engine last listed key, as it still does one whose delete can be undone; not one a script deleted
+    public func isListed(_ key: ScriptItemKey) -> Bool { listed[key.kind]?.contains { $0.id == key.id } == true }
+
     /// Whether key is folder, or is in it or in a folder within it
     public func isIn(_ key: ScriptItemKey, _ folder: ScriptItemKey) -> Bool {
         guard key.kind == folder.kind else { return false }

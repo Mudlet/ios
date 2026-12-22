@@ -36,7 +36,7 @@ struct OnePageLibrary: View {
                         Section { Text(verbatim: reason) }
                     }
                 }
-                ForEach(pageSections(entries, unfolded: place.unfolded)) { section in
+                ForEach(sections(entries, hidden: hidden)) { section in
                     switch section {
                     case .rows(let rows):
                         Section {
@@ -88,6 +88,13 @@ struct OnePageLibrary: View {
         }
         .scriptAddAlert($adding, library: library) { key, _ in place.show(key, in: library) }
         .onAppear { place.reopen(in: library) }
+    }
+
+    private func sections(_ entries: [PageEntry], hidden: Bool) -> [PageSection] {
+        let sections = pageSections(entries, unfolded: place.unfolded)
+        // One a script deleted has no row to be in the place of
+        guard hidden, let gone = place.unfolded, !library.isListed(gone) else { return sections }
+        return [.unfolded(gone)] + sections
     }
 
     @ViewBuilder
@@ -280,7 +287,7 @@ private struct OnePageItem: View {
                 Text(.onePageDone)
             }
             Button {
-                library.discard(key)
+                place.discard(in: library)
             } label: {
                 Text(.scriptsDiscard)
             }
