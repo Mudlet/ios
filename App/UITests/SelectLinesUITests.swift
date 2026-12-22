@@ -102,8 +102,18 @@ final class SelectLinesUITests: UITestCase {
 
     @MainActor
     func testLinesOfTheGameOnAPCAreSelectedWithTheMouseToo() throws {
+        try linesOnAPC([])
+    }
+
+    @MainActor
+    func testProbeNoRemoteBar() throws {
+        try linesOnAPC(["-probeNoBar", "YES"])
+    }
+
+    @MainActor
+    private func linesOnAPC(_ arguments: [String]) throws {
         try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .pad, "an iPad's mouse")
-        let app = launch(["-uiTestScreen", "remoteGame"])
+        let app = launch(["-uiTestScreen", "remoteGame"] + arguments)
         let welcome = "Welcome to Fake MUD!"
         let one = app.staticTexts["1 line selected"]
         XCTAssertTrue(app.staticTexts[welcome].firstMatch.waitForExistence(timeout: 10))

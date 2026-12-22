@@ -160,7 +160,7 @@ private struct RemoteGameView: View {
             RemoteStatusView(remote: remote, game: game)
             ConsoleView(game: game, place: place, atBottom: $atBottom, jumpRequests: jumpRequests)
                 .overlay(alignment: .top) {
-                    if place.selection != nil {
+                    if place.selection != nil, !UserDefaults.standard.bool(forKey: "probeNoBar") {
                         LineSelectionBar(game: game, place: place, copyRequests: copyRequests)
                     }
                 }
