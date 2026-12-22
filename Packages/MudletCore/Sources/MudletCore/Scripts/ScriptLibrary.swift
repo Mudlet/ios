@@ -261,9 +261,12 @@ public final class ScriptLibrary {
         guard deleting.contains(key) else { return }
         deleting.removeAll { $0 == key }
         notices.removeAll { if case .deleted(let deleted, _) = $0 { deleted == key } else { false } }
-        saved[key] = nil
-        drafts[key] = nil
-        problems[key] = nil
+        // With what is in it, which goes too
+        for opened in Set(saved.keys).union(drafts.keys) where isIn(opened, key) {
+            saved[opened] = nil
+            drafts[opened] = nil
+            problems[opened] = nil
+        }
         do throws(EngineRefusal) {
             try engine.deleteScriptItem(key.kind, item: key.id)
         } catch {
@@ -292,6 +295,11 @@ public final class ScriptLibrary {
 
     /// Whether the engine last listed key, as it still does one whose delete can be undone; not one a script deleted
     public func isListed(_ key: ScriptItemKey) -> Bool { listed[key.kind]?.contains { $0.id == key.id } == true }
+
+    /// An item a script deleted while it had changes, which no list shows
+    public var goneWithDraft: ScriptItemKey? {
+        drafts.keys.filter { listed[$0.kind] != nil && !isListed($0) }.min { $0.id < $1.id }
+    }
 
     /// Whether key is folder, or is in it or in a folder within it
     public func isIn(_ key: ScriptItemKey, _ folder: ScriptItemKey) -> Bool {

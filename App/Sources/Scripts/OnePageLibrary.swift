@@ -222,6 +222,7 @@ private struct OnePageItem: View {
     let focus: AccessibilityFocusState<PageSection.ID?>.Binding
     @State private var more = false
     @State private var moving = false
+    @State private var discards = 0
 
     var body: some View {
         if let item = library.item(key) {
@@ -236,7 +237,10 @@ private struct OnePageItem: View {
             ScriptNameField(name: binding.name)
             ScriptKindFields(item: binding, siblings: library.lists[key.kind] ?? [], triggerOptions: false)
             if !item.isPackageFolder {
-                LuaField(code: binding.script, problem: library.luaProblem(key))
+                // Another field after a Discard, as this one's cursor may be past the end of what the Lua goes back to
+                ForEach([discards], id: \.self) { _ in
+                    LuaField(code: binding.script, problem: library.luaProblem(key))
+                }
             }
             if key.kind == .trigger && !item.folder {
                 Section {
@@ -287,6 +291,7 @@ private struct OnePageItem: View {
                 Text(.onePageDone)
             }
             Button {
+                discards += 1
                 place.discard(in: library)
             } label: {
                 Text(.scriptsDiscard)

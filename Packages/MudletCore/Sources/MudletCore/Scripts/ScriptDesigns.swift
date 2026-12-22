@@ -236,13 +236,20 @@ public struct OnePagePlace: Sendable {
             target = unfolded
             return
         }
-        unfolded = library.openOrTell(key) ? key : nil
+        unfolded = library.openOrTell(key) || library.drafts[key] != nil ? key : nil
     }
 
     /// Reads the item unfolded again, as the page shows again: the game's scripts may have changed it since
     @MainActor
     public mutating func reopen(in library: ScriptLibrary) {
         if let key = unfolded, !library.openOrTell(key), library.drafts[key] == nil { unfolded = nil }
+        unfoldGone(in: library)
+    }
+
+    /// Unfolds an item a script deleted while it had changes, where none is unfolded: one left as the library closed
+    @MainActor
+    public mutating func unfoldGone(in library: ScriptLibrary) {
+        if unfolded == nil, let gone = library.goneWithDraft { unfold(gone, in: library) }
     }
 
     @MainActor
@@ -257,7 +264,9 @@ public struct OnePagePlace: Sendable {
     public mutating func discard(in library: ScriptLibrary) {
         guard let key = unfolded else { return }
         library.discard(key)
-        if !library.isListed(key) { unfolded = nil }
+        guard !library.isListed(key) else { return }
+        unfolded = nil
+        unfoldGone(in: library)
     }
 
     /// Applies what was changed in the item unfolded; false where a script deleted it and only the changes are left

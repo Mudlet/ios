@@ -222,6 +222,39 @@ import Testing
         #expect(library.drafts[hit]?.name == "Hit")
     }
 
+    @Test func aDraftOfAnItemDeletedWhileFoldedOrWithTheLibraryClosedStillUnfolds() throws {
+        var place = OnePagePlace()
+        place.unfold(hit, in: library)
+        try rename(hit, "Hit")
+        try engine.deleteScriptItem(.trigger, item: hit.id)
+        // Its row still shows until the triggers are listed again
+        var again = OnePagePlace()
+        again.unfold(hit, in: library)
+        #expect(again.unfolded == hit)
+
+        library.close()
+        library.ask(.trigger)
+        var reopened = OnePagePlace()
+        reopened.unfoldGone(in: library)
+        #expect(reopened.unfolded == hit)
+        #expect(library.item(hit)?.name == "Hit")
+        reopened.discard(in: library)
+        #expect(reopened.unfolded == nil)
+        #expect(library.goneWithDraft == nil)
+    }
+
+    @Test func whatWasTypedInAnItemGoesWithTheFolderThePlayerDeletes() throws {
+        var place = OnePagePlace()
+        place.unfold(hit, in: library)
+        try rename(hit, "Hit")
+        library.deleteLater(combat, name: "Combat")
+        place.foldHidden(in: library)
+        #expect(library.goneWithDraft == nil, "it can be undone")
+        library.commitDelete(combat)
+        #expect(library.goneWithDraft == nil)
+        #expect(library.drafts.isEmpty)
+    }
+
     @Test func discardingLeavesAnItemStillThereUnfolded() throws {
         var place = OnePagePlace()
         place.unfold(hit, in: library)
