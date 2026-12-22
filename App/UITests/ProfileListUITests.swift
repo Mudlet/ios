@@ -89,7 +89,8 @@ final class ProfileListUITests: UITestCase {
             // Below the welcome at the largest text size
             scrollTo(game, in: app)
             XCTAssertTrue(game.waitForExistence(timeout: 10))
-            game.swipeLeft()
+            // The row's actions are at its end, which right to left is its left
+            if name == "-right-to-left" { game.swipeRight() } else { game.swipeLeft() }
             app.buttons["Hide"].tap()
             let hidden = app.staticTexts["Abandoned Realms hidden"]
             XCTAssertTrue(hidden.waitForExistence(timeout: 5))
@@ -99,7 +100,8 @@ final class ProfileListUITests: UITestCase {
             try audit(app, under: hidden.frame.union(undo.frame).insetBy(dx: -16, dy: -12))
             undo.tap()
             XCTAssertTrue(hidden.waitForNonExistence(timeout: 5))
-            scrollEitherWay(to: game, in: app)
+            // Above, if anywhere: the audit draws the text at other sizes, which can leave the list further down
+            for _ in 0..<20 where app.uncovered(game) == nil { app.swipeDown(velocity: .slow) }
             XCTAssertTrue(game.exists)
         }
     }
