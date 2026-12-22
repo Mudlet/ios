@@ -22,6 +22,9 @@ on:
       - Engine/tests/fake_telnet.py
       - scripts/start-fake-game.sh
       - scripts/fetch-engine.sh
+      # What Packages/MudletRtc's library is built by, beside its own scripts
+      - scripts/ios-platform.sh
+      - .github/actions/**
       - docs/release-notes.md
       - project.yml
       - .swift-format
@@ -37,6 +40,9 @@ on:
       - Engine/tests/fake_telnet.py
       - scripts/start-fake-game.sh
       - scripts/fetch-engine.sh
+      # What Packages/MudletRtc's library is built by, beside its own scripts
+      - scripts/ios-platform.sh
+      - .github/actions/**
       - docs/release-notes.md
       - project.yml
       - .swift-format
@@ -254,7 +260,8 @@ jobs:
               differs=0
               # What a push must change to run this workflow ("on" above), less what no UI test shows
               git diff --quiet "$sha" "$1" -- App Packages Engine/Swift Engine/bridge Engine/tests/fake_telnet.py \
-                scripts/start-fake-game.sh scripts/fetch-engine.sh docs/release-notes.md project.yml \
+                scripts/start-fake-game.sh scripts/fetch-engine.sh scripts/ios-platform.sh docs/release-notes.md \
+                project.yml .github/actions \
                 .github/workflows/app.yml || differs=$?
               [ "$differs" -le 1 ] || exit 1
               [ "$differs" = 0 ] || continue
@@ -399,6 +406,9 @@ jobs:
           unzip -q "$RUNNER_TEMP/xcodegen.zip" -d "$RUNNER_TEMP"
           echo "$RUNNER_TEMP/xcodegen/bin" >> "$GITHUB_PATH"
 
+      - name: MudletRtc's library
+        uses: ./.github/actions/rtc
+
       - name: Generate the project
         run: xcodegen generate
 
@@ -501,6 +511,9 @@ jobs:
           echo "$XCODEGEN_SHA256  $RUNNER_TEMP/xcodegen.zip" | shasum -a 256 -c -
           unzip -q "$RUNNER_TEMP/xcodegen.zip" -d "$RUNNER_TEMP"
           echo "$RUNNER_TEMP/xcodegen/bin" >> "$GITHUB_PATH"
+
+      - name: MudletRtc's library
+        uses: ./.github/actions/rtc
 
       - name: Generate the project
         run: xcodegen generate
@@ -648,6 +661,9 @@ jobs:
           echo "$XCODEGEN_SHA256  $RUNNER_TEMP/xcodegen.zip" | shasum -a 256 -c -
           unzip -q "$RUNNER_TEMP/xcodegen.zip" -d "$RUNNER_TEMP"
           echo "$RUNNER_TEMP/xcodegen/bin" >> "$GITHUB_PATH"
+
+      - name: MudletRtc's library
+        uses: ./.github/actions/rtc
 
       - name: Generate the project
         run: xcodegen generate

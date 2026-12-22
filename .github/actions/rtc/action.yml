@@ -1,0 +1,30 @@
+name: MudletRtc's library
+description: >-
+  Puts the XCFramework that Packages/MudletRtc links into Packages/MudletRtc/Built: the one cached for this Xcode and
+  its script, or else built by it and cached for the run's later jobs. After xcode-select, and
+  before anything opens the project or the package.
+runs:
+  using: composite
+  steps:
+    - id: xcode
+      shell: bash
+      run: echo "build=$(xcodebuild -version | awk '/Build version/ {print $3}')" >> "$GITHUB_OUTPUT"
+    - id: cache
+      uses: actions/cache/restore@v6
+      with:
+        path: Packages/MudletRtc/Built
+        key: rtc-ios-${{ steps.xcode.outputs.build }}-${{ hashFiles('Packages/MudletRtc/Scripts/build.sh', 'Packages/MudletRtc/Native/CMakeLists.txt', 'scripts/ios-platform.sh') }}
+    - if: steps.cache.outputs.cache-hit != 'true'
+      shell: bash
+      run: |
+        set -o pipefail
+        pip3 install -q --break-system-packages ninja==1.13.0
+        if ! Packages/MudletRtc/Scripts/build.sh > "$RUNNER_TEMP/rtc-library.log" 2>&1; then
+          .github/scripts/report-failure.sh "MudletRtc's library" "$RUNNER_TEMP/rtc-library.log"
+          exit 1
+        fi
+    - if: steps.cache.outputs.cache-hit != 'true'
+      uses: actions/cache/save@v6
+      with:
+        path: Packages/MudletRtc/Built
+        key: ${{ steps.cache.outputs.cache-primary-key }}

@@ -158,6 +158,13 @@ final class AppEngine: IEngineHost {
     /// The `UserDefaults` key that says this install has run with its engine started: a Bool, true once it has
     static let installRunKey = "installRun"
 
+    #if DEBUG
+        /// The game on the PC this device is paired with, kept while its screen comes and goes
+        @ObservationIgnored private(set) lazy var remoteGame = RemoteGame(passwords: passwords, settings: settings) {
+            [defaults] in defaults.bool(forKey: Self.installRunKey)
+        }
+    #endif
+
     /// The control's host must be set to the AppEngine before it opens a profile, or given it by `startEngine`, which
     /// start() calls.
     init(

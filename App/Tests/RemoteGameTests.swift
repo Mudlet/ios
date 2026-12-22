@@ -41,6 +41,21 @@ struct RemoteGameTests {
         #expect(remote.pair(link: ScriptedPC.link) == String(localized: .remotePairNotReady))
     }
 
+    // The app's own, over the real library: it reaches for no PC, as no screen shows it
+    @Test func theAppsTakesAPairingOnceTheInstallHasRun() throws {
+        let suite = "test-\(UUID())"
+        let defaults = try #require(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let engine = AppEngine(
+            passwords: PasswordStore(items: secrets), control: FakeEngineControl(host: nil),
+            settings: AppSettings(store: MemorySettingsStore()), defaults: defaults)
+        #expect(engine.remoteGame.pair(link: ScriptedPC.link) == String(localized: .remotePairNotReady))
+        engine.start()
+        #expect(engine.remoteGame.pair(link: ScriptedPC.link) == nil)
+        #expect(!secrets.items.isEmpty)
+        #expect(engine.remoteGame === engine.remoteGame)
+    }
+
     @Test func aLineGoesOnlyOnceAllMissedHasCome() async throws {
         let pc = ScriptedPC([[ScriptedPC.hello(), ScriptedPC.line(1, "Welcome")]])
         let remote = remote(pc)
