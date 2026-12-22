@@ -12,6 +12,8 @@ struct LuaField: View {
     /// The line that page asks the field to go to, nil again once it has
     var line: Binding<Int?> = .constant(nil)
     @State private var selection: TextSelection?
+    /// What was last typed in the field, which alone is indented: a Discard or an Undo changes the code too
+    @State private var typed: String?
     @FocusState private var focused: Bool
 
     /// Mudlet's functions, from its lua-function-list.json as Android's assets have it
@@ -32,32 +34,41 @@ struct LuaField: View {
             if let problem {
                 ScriptItemNotice(problem: problem) { go(toLine: $0) }
             }
-            TextEditor(text: $code, selection: $selection)
-                .font(.body.monospaced())
-                .autocorrectionDisabled()
-                .textInputAutocapitalization(.never)
-                .frame(minHeight: 160)
-                .focused($focused)
-                .accessibilityLabel(Text(.scriptsLua))
-                .onChange(of: line.wrappedValue, initial: true) { _, asked in
-                    guard let asked else { return }
-                    line.wrappedValue = nil
-                    // Once the tab it is on has come to the front, before which it takes no focus
-                    Task { @MainActor in go(toLine: asked) }
-                }
-                .onChange(of: code) { before, after in
-                    guard after.utf16.count == before.utf16.count + 1 else { return }
-                    // The field tells its new text and its new cursor one after the other, in an order of its own:
-                    // the cursor is read once both have come
-                    Task { @MainActor in indent(before: before, after: after) }
-                }
-                .toolbar {
-                    if focused {
-                        ToolbarItemGroup(placement: .keyboard) {
-                            keyboardBar
-                        }
+            TextEditor(
+                text: Binding(
+                    get: { code },
+                    set: {
+                        typed = $0
+                        code = $0
+                    }), selection: $selection
+            )
+            .font(.body.monospaced())
+            .autocorrectionDisabled()
+            .textInputAutocapitalization(.never)
+            .frame(minHeight: 160)
+            .focused($focused)
+            .accessibilityLabel(Text(.scriptsLua))
+            .onChange(of: line.wrappedValue, initial: true) { _, asked in
+                guard let asked else { return }
+                line.wrappedValue = nil
+                // Once the tab it is on has come to the front, before which it takes no focus
+                Task { @MainActor in go(toLine: asked) }
+            }
+            .onChange(of: code) { before, after in
+                let wasTyped = typed == after
+                typed = nil
+                guard wasTyped, after.utf16.count == before.utf16.count + 1 else { return }
+                // The field tells its new text and its new cursor one after the other, in an order of its own:
+                // the cursor is read once both have come
+                Task { @MainActor in indent(before: before, after: after) }
+            }
+            .toolbar {
+                if focused {
+                    ToolbarItemGroup(placement: .keyboard) {
+                        keyboardBar
                     }
                 }
+            }
         } header: {
             Text(.scriptsLua).sectionHeading()
         }

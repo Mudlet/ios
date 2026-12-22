@@ -154,6 +154,7 @@ import Testing
         library.edit(draft)
         library.applyUnlessItBreaks(hit)
         #expect(library.drafts[hit]?.script == "end")
+        #expect(library.luaProblem(hit)?.line == 1, "which its row then says")
         #expect(library.saved[hit]?.script == "")
         draft.script = "send('hit')"
         library.edit(draft)
