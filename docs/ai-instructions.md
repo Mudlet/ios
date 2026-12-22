@@ -156,6 +156,8 @@ release) becomes a skill of its own, added to this list.
   - How the app's last run ended (`AppRuns`): `UserDefaults` keys `appRun`, holding `front`, `away`, `awayConnected` or
     `ended`; `appRunBoot`, when the device started as that run read it, in seconds since 1970, a `Double`; and
     `engineStoppedAnswered`, a `Bool`, whether the player answered the notice that iOS stopped Mudlet, Android's key.
+  - iOS's report of the app's last crash (`CrashReports.fileName`): `last-crash.json` in `Application Support`, marked
+    for no backup. The app's own; Android's report has the system's list of exits.
   - Feature callouts (`StoredCallouts`): `UserDefaults` keys `callout:<id>:dismissed` (a `Bool`) and
     `callout:<id>:shown` (an `Int`, the times it appeared), each `id` a `Feature`'s raw value (`gameSwitching`).
     Android's keys.

@@ -1539,6 +1539,7 @@ cloud backup from a transfer to a new phone and sends some data to the new phone
 | `profiles/<name>/password`, `irc_password`, `encryption_key`, `passwords/`, `reconnect` | no | no / no | desktop's secrets and sign-ins (`ProfileArchive.credential`) |
 | `engine-session.json`, `engine-stopped` | no, and forgotten | no / no | this device's engine runs: restored, a new phone would reopen and reconnect games at its first start, or keep the engine stopped |
 | `on-this-device` | no | (none) | its absence tells a restore |
+| `last-crash.json` (`CrashReports`) | no | (none) | this device's crash |
 
 `BackupScope.excluded` lists what is there to mark, and `markExcluded` marks it. A mark is the file's own, and a file
 saved by replacing it, as the engine's and the suggestions' are, loses it. `SuggestFile` marks a suggestions file
@@ -1748,14 +1749,24 @@ the device started (`Packages/MudletCore/Sources/MudletCore/Game/AppRuns.swift`)
 not, or ended, as the scene moves and as iOS sends `willTerminate`. The next run reads it as it starts
 (`App/Sources/Notices`). One that ended away with games connected was stopped by iOS, or closed from the app switcher
 once away, which iOS does the same way, and the app explains it once, as Android's `EngineStoppedExplanation`; a crash
-while away ends the run the same way, and reads as this too, until a crash leaves a mark of its own. One that ended in
-front since the device last started crashed, and the app offers to report it: Report opens Report a problem over the
-window that showed the offer (`LaunchNotices.reportIn`, `App/Sources/Support/CrashReport.swift`), as Android's opens its
-Report screen. The games connected are the engine's (`LaunchNotices.follow`). A report says how the last run ended
-(`AppRuns.Ending.reported`), and the Mudlet its engine is (`EngineInfo`), as Android's says its processes' last exits. A
-UI test's run (`-resetForUITests YES`) shows neither, as XCTest ends each run the way a crash does, nor does a UI test's
-relaunch keeping the app's state (`-appRun ended`). The device's start is the kernel's boot time
-(`LaunchNotices.bootedAt`), not one made from the uptime, which stops while the device sleeps.
+while away ends the run the same way, but for iOS's report of it (below). One that ended in front since the device last
+started crashed, and the app offers to report it: Report opens Report a problem over the window that showed the offer
+(`LaunchNotices.reportIn`, `App/Sources/Support/CrashReport.swift`), as Android's opens its Report screen. The games
+connected are the engine's (`LaunchNotices.follow`). A report says how the last run ended (`AppRuns.Ending.reported`),
+and the Mudlet its engine is (`EngineInfo`), as Android's says its processes' last exits. A UI test's run
+(`-resetForUITests YES`) shows neither, as XCTest ends each run the way a crash does, nor does a UI test's relaunch
+keeping the app's state (`-appRun ended`). The device's start is the kernel's boot time (`LaunchNotices.bootedAt`), not
+one made from the uptime, which stops while the device sleeps.
+
+A device's iOS also keeps a report of each crash, its stack among it, which MetricKit hands the app within moments of
+its next start (`CrashReports`, never on the simulator). The newest is kept in `last-crash.json`, on the device alone
+and in no backup, and Report a problem holds it under the header, as MudletCore's `CrashReport` reads it: the versions,
+the exception and why the run ended, and the stack of the thread that crashed, as offsets that
+`App/Scripts/read-crash.py` names; an exception's message, which may name what is the player's, is redacted as the log
+is and left out where the log is. A start after a run that ended away waits two seconds for one
+(`LaunchNotices.reportWait`), with everything else the start asks waiting too, then offers the crash for a report, or
+explains that iOS stopped the app: shown first and then replaced, neither would show. One that comes later is in the
+next report all the same.
 
 Feature callouts (`App/Sources/Notices/FeatureCallouts.swift`) point out a control once the player could use it, under
 desktop Mudlet's rules (`CalloutRules`), kept in `UserDefaults` (`StoredCallouts`), each with Got it. A screen marks the

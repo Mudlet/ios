@@ -23,6 +23,10 @@ settings:
     LOCALIZATION_PREFERS_STRING_CATALOGS: YES
     STRING_CATALOG_GENERATE_SYMBOLS: YES
     SWIFT_EMIT_LOC_STRINGS: YES
+  configs:
+    Release:
+      # Which build-ipa.sh keeps beside the .ipa, to read a crash with
+      DEBUG_INFORMATION_FORMAT: dwarf-with-dsym
 targets:
   Mudlet:
     type: application

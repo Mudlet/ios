@@ -145,6 +145,7 @@ enum ReportCollector {
         async let source = UpdateSource.current()
         let device = await deviceLines()
         let lastRun = await LaunchNotices.shared.lastEnding
+        let crash = await CrashReports.shared.last
         // The reads and the redaction are detached, so they are off the caller's actor in any concurrency setting
         let read = Task.detached(priority: .userInitiated) { () -> (Redactor, [String]?, [String]) in
             // Each unread secret is named in the report's header as well as in the app's log, which it leaves out
@@ -175,7 +176,7 @@ enum ReportCollector {
                 device: device, lastRun: lastRun)
             + unread.map { "Not read: \($0)" }
         return await Task.detached(priority: .userInitiated) {
-            let (header, text) = redactedReport(header: top, log: logLines, redactor: redactor)
+            let (header, text) = redactedReport(header: top, crash: crash, log: logLines, redactor: redactor)
             return CollectedReport(header: header, text: text)
         }.value
     }

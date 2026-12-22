@@ -96,7 +96,10 @@ struct MudletApp: App {
             }
             .launchNotices(LaunchNotices.shared)
             // Not in init, which iOS runs too as it readies an app nobody has opened: that is no run to record
-            .onAppear { LaunchNotices.shared.follow(engine) }
+            .onAppear {
+                LaunchNotices.shared.follow(engine)
+                CrashReports.shared.follow()
+            }
             .onReceive(NotificationCenter.default.publisher(for: UIApplication.willTerminateNotification)) { _ in
                 LaunchNotices.shared.ending()
             }

@@ -22,7 +22,7 @@ final class LaunchNotices {
     /// for that: iOS presents one thing at a time, and SwiftUI drops the other unshown, as the report was dropped for the
     /// notifications' explanation. A notice no window has claimed yet is up in each: the first is about to
     func busy(in window: UUID) -> Bool {
-        (showing != nil && (shownIn == window || !claimed)) || reportUpIn == window
+        awaitsReport || (showing != nil && (shownIn == window || !claimed)) || reportUpIn == window
     }
 
     /// Whether a window has claimed the notice, which it takes with it if it closes
@@ -45,7 +45,33 @@ final class LaunchNotices {
     init(defaults: UserDefaults) {
         runs = AppRuns(store: defaults, bootedAt: Self.bootedAt)
         lastEnding = runs.started()
-        showing = defaults.bool(forKey: "resetForUITests") ? nil : runs.notice(after: lastEnding)
+        guard !defaults.bool(forKey: "resetForUITests") else { return }
+        guard case .endedAway = lastEnding else {
+            showing = runs.notice(after: lastEnding)
+            return
+        }
+        // iOS stopping the app away and a crash there end a run alike, but for iOS's report of the crash
+        // (`CrashReports`), which comes within moments of the start if at all: nothing else is asked meanwhile, as one
+        // notice put in another's place could show neither
+        awaitsReport = true
+        Task { [weak self] in
+            try? await Task.sleep(for: Self.reportWait)
+            self?.decide(crashed: false)
+        }
+    }
+
+    /// How long a start after a run that ended away waits for iOS's report of a crash
+    static let reportWait = Duration.seconds(2)
+    private var awaitsReport = false
+
+    /// iOS has reported a crash: the last run's, where that is still to be told
+    func crashReported() { decide(crashed: true) }
+
+    /// Shows how a run that ended away did, once that is known, or no report has come
+    func decide(crashed: Bool) {
+        guard awaitsReport else { return }
+        awaitsReport = false
+        showing = crashed ? .crashed : runs.notice(after: lastEnding)
     }
 
     /// The games that lose their connection if iOS ends the app away are the engine's connected ones, as they are by

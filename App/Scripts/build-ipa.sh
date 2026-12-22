@@ -27,3 +27,8 @@ mkdir -p build/Payload
 cp -R build/DerivedData/Build/Products/Release-iphoneos/Mudlet.app build/Payload/
 (cd build && zip -qry Mudlet-unsigned.ipa Payload)
 echo "build/Mudlet-unsigned.ipa"
+
+# The build's symbols, which add lines of code to a crash read with read-crash.py; not in the .ipa, for their size
+rm -f build/Mudlet-dSYM.zip
+(cd build/DerivedData/Build/Products/Release-iphoneos && zip -qry "$OLDPWD/build/Mudlet-dSYM.zip" Mudlet.app.dSYM)
+du -h build/Mudlet-dSYM.zip

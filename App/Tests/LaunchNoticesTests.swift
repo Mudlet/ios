@@ -35,12 +35,20 @@ import Testing
         run.connectedGames = { 2 }
         run.moved(to: .background)
         let next = LaunchNotices(defaults: defaults)
+        #expect(next.showing == nil, "iOS may report a crash yet")
+        #expect(next.busy(in: UUID()), "nothing else is asked meanwhile")
+        next.decide(crashed: false)
         #expect(next.showing == .endedAway)
+        next.crashReported()
+        #expect(next.showing == .endedAway, "too late to take its place")
         next.answer(.endedAway)
         #expect(next.showing == nil)
         next.connectedGames = { 1 }
         next.moved(to: .background)
-        #expect(LaunchNotices(defaults: defaults).showing == nil)
+        let last = LaunchNotices(defaults: defaults)
+        last.decide(crashed: false)
+        #expect(last.showing == nil)
+        #expect(!last.busy(in: UUID()))
     }
 
     // As the app wires it: the games counted are the engine's
@@ -57,7 +65,9 @@ import Testing
         let game = try #require(try engine.connect("Fake"))
         #expect(engine.gamesConnected == ["Fake"])
         run.moved(to: .background)
-        #expect(LaunchNotices(defaults: defaults).showing == .endedAway)
+        let next = LaunchNotices(defaults: defaults)
+        next.decide(crashed: false)
+        #expect(next.showing == .endedAway)
         // One that ends, or only tries to connect, in the time away has nothing to lose
         run.moved(to: .background)
         game.status("connection", value: "connecting fake.example 23")
@@ -75,6 +85,24 @@ import Testing
         run.moved(to: .active)
         game.status("connection", value: "disconnected")
         #expect(LaunchNotices(defaults: defaults).lastEnding == .crashed, "in front, a connection moves nothing")
+    }
+
+    // With games connected or none, and though the notice that iOS stopped Mudlet was answered long ago
+    @Test(arguments: [0, 1]) func aRunThatCrashedAwayIsOfferedForAReport(connected: Int) {
+        let run = LaunchNotices(defaults: defaults)
+        run.answer(.endedAway)
+        run.connectedGames = { connected }
+        run.moved(to: .background)
+        let next = LaunchNotices(defaults: defaults)
+        next.crashReported()
+        #expect(next.showing == .crashed)
+        next.decide(crashed: false)
+        #expect(next.showing == .crashed)
+        // A report that comes late, or again, asks nothing after a clean ending
+        next.ending()
+        let clean = LaunchNotices(defaults: defaults)
+        clean.crashReported()
+        #expect(clean.showing == nil)
     }
 
     @Test func inactiveIsStillOnTheScreen() {
