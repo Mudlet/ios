@@ -86,9 +86,10 @@ struct RootView: View {
         .onChange(of: engine.openGames.front) { _, next in
             follow(next)
         }
-        // With no game shown the list is all there is to act on, and `.automatic` hides it on an upright iPad
+        // With no game shown the list is all there is to act on, and `.automatic` hides it on an upright iPad. Only a
+        // game picked for this window puts it away (`showGame`): one another window opened comes while it is in use
         .onChange(of: front == nil) { _, none in
-            columns = none ? .all : .automatic
+            if none { columns = .all }
         }
         .onChange(of: engine.shown) {
             if let shown = engine.shown, shown.isFor(window: window) {
