@@ -55,11 +55,13 @@ struct ScriptLibraryView: View {
     }
 
     private var design: ScriptEditorDesign { engine.settings[AppSetting.scriptEditorDesign].inUse }
+    private var searched: Bool { !query.trimmingCharacters(in: .whitespaces).isEmpty }
+    private var onePageShows: Bool { design == .onePage && !searched && path.isEmpty }
 
     var body: some View {
         NavigationStack(path: $path) {
             Group {
-                if !query.trimmingCharacters(in: .whitespaces).isEmpty {
+                if searched {
                     ScriptSearchResults(
                         library: library, query: query, options: $options, open: design == .onePage ? showOnPage : nil)
                 } else {
@@ -136,9 +138,12 @@ struct ScriptLibraryView: View {
             unfoldItemOpened()
         }
         .onChange(of: path) { unfoldItemOpened() }
+        .onChange(of: onePageShows) {
+            // A search, a page opened over it or another design took its place
+            if !onePageShows { onePage.apply(in: library) }
+        }
         .onDisappear {
-            // Before the library closes, which takes the apply's Undo off with the other notices
-            if design == .onePage { onePage.apply(in: library) }
+            if design == .onePage, let key = onePage.unfolded { library.applyIfItCompiles(key) }
             library.close()
         }
     }
@@ -146,7 +151,10 @@ struct ScriptLibraryView: View {
     // One page has no page for an item: one opened from the error console, a line of the game's text or the game screen
     // unfolds in the list
     private func unfoldItemOpened() {
-        guard design == .onePage, case .item(let key) = path.last else { return }
+        // One that is gone keeps the page that says so
+        guard design == .onePage, case .item(let key) = path.last,
+            library.lists[key.kind]?.contains(where: { $0.id == key.id }) == true
+        else { return }
         path = []
         onePage.show(key, in: library)
     }
@@ -221,7 +229,7 @@ extension ScriptItemKind {
 
     /// Where the items in the last of folders are, such as "Triggers › Combat"
     func place(_ folders: [ScriptItemInfo]) -> String {
-        ([String(localized: plural)] + folders.map(\.name)).joined(separator: " › ")
+        ([String(localized: plural)] + folders.map(\.shownName)).joined(separator: " › ")
     }
 
     var symbol: String {
@@ -286,7 +294,7 @@ struct ScriptFolderView: View {
                 }
             }
             ToolbarItem(placement: .primaryAction) {
-                ScriptAddMenu(kind: kind, parent: folder, keys: onTop, start: startAdding)
+                ScriptAddMenu(kind: kind, parent: folder, start: startAdding)
             }
         }
         .background {
@@ -357,12 +365,10 @@ struct ScriptAddButtons: View {
     }
 }
 
-/// The title bar's Add: a menu of what can be added to parent, or its one button where that is a toolbar, on
-/// Command-N while keys is true
+/// The title bar's Add: a menu of what can be added to parent, or its one button where that is a toolbar
 struct ScriptAddMenu: View {
     let kind: ScriptItemKind
     let parent: ScriptItemInfo?
-    let keys: Bool
     let start: (Bool) -> Void
 
     var body: some View {
@@ -371,7 +377,6 @@ struct ScriptAddMenu: View {
             EmptyView()
         case .toolbar:
             ScriptAddButtons(kind: kind, parent: parent, start: start)
-                .keyboardShortcut(keys ? KeyboardShortcut("n", modifiers: .command) : nil)
         case .itemAndFolder:
             Menu {
                 ScriptAddButtons(kind: kind, parent: parent, start: start)
@@ -386,34 +391,35 @@ struct ScriptAddMenu: View {
     }
 }
 
-/// The Add menu's choices on keys of their own, for the page on top alone: a shortcut inside a menu is only there
-/// while it is open
+/// The title bar's Add on keys of its own, for the page on top alone: a shortcut inside a menu is only there while it
+/// is open
 struct ScriptAddKeys: View {
     let kind: ScriptItemKind
     let parent: ScriptItemInfo?
     let start: (Bool) -> Void
 
     var body: some View {
-        if ScriptAdds(kind: kind, parent: parent) == .itemAndFolder {
-            Button {
-                start(false)
-            } label: {
-                Text(.scriptsNewItem)
-            }
-            .keyboardShortcut("n", modifiers: .command)
-            .opacity(0)
-            .allowsHitTesting(false)
-            .accessibilityHidden(true)
-            Button {
-                start(true)
-            } label: {
-                Text(kind == .button ? LocalizedStringResource.scriptsNewMenu : .scriptsNewFolder)
-            }
-            .keyboardShortcut("n", modifiers: [.command, .shift])
-            .opacity(0)
-            .allowsHitTesting(false)
-            .accessibilityHidden(true)
+        switch ScriptAdds(kind: kind, parent: parent) {
+        case .nothing:
+            EmptyView()
+        case .toolbar:
+            key(.scriptsNewToolbar, .command, folder: true)
+        case .itemAndFolder:
+            key(.scriptsNewItem, .command, folder: false)
+            key(kind == .button ? .scriptsNewMenu : .scriptsNewFolder, [.command, .shift], folder: true)
         }
+    }
+
+    private func key(_ title: LocalizedStringResource, _ modifiers: EventModifiers, folder: Bool) -> some View {
+        Button {
+            start(folder)
+        } label: {
+            Text(title)
+        }
+        .keyboardShortcut("n", modifiers: modifiers)
+        .opacity(0)
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
     }
 }
 
@@ -485,7 +491,7 @@ struct ScriptRow: View {
 
     private var key: ScriptItemKey { ScriptItemKey(kind, item.id) }
 
-    private var name: Text { item.name.isEmpty ? Text(.scriptsUnnamed) : Text(verbatim: item.name) }
+    private var name: Text { Text(verbatim: item.shownName) }
 
     var body: some View {
         HStack {
@@ -604,7 +610,12 @@ struct ScriptRowStatus: View {
     }
 }
 
+/// What an item named name is called: "(no name)" or the like for an empty one
+func shownScriptName(_ name: String) -> String { name.isEmpty ? String(localized: .scriptsUnnamed) : name }
+
 extension ScriptItemInfo {
+    var shownName: String { shownScriptName(name) }
+
     /// A package's own folder, which its package keeps as it made it
     var isPackageFolderRow: Bool { folder && parent == 0 && !package.isEmpty }
 }

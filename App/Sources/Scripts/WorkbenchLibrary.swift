@@ -61,7 +61,7 @@ struct WorkbenchLibrary: View {
             // A new item goes after those listed, so not before they are
             if items != nil {
                 ToolbarItem(placement: .primaryAction) {
-                    ScriptAddMenu(kind: kind, parent: nil, keys: path.isEmpty, start: startAdding)
+                    ScriptAddMenu(kind: kind, parent: nil, start: startAdding)
                 }
             }
         }
@@ -112,7 +112,7 @@ private struct WorkbenchRow: View {
     private var item: ScriptItemInfo { row.item }
     private var key: ScriptItemKey { ScriptItemKey(kind, item.id) }
     private var holds: Bool { item.holdsItems(children: row.children) }
-    private var name: Text { item.name.isEmpty ? Text(.scriptsUnnamed) : Text(verbatim: item.name) }
+    private var name: Text { Text(verbatim: item.shownName) }
 
     var body: some View {
         HStack {
@@ -142,9 +142,7 @@ private struct WorkbenchRow: View {
                     : Text(verbatim: ""))
             if holds {
                 ScriptHolderMenu(
-                    kind: kind, item: item,
-                    name: item.name.isEmpty ? String(localized: .scriptsUnnamed) : item.name, onAdd: onAdd,
-                    onEdit: onEdit)
+                    kind: kind, item: item, name: item.shownName, onAdd: onAdd, onEdit: onEdit)
             }
             Toggle(isOn: Binding(get: { item.enabled }, set: { library.enable(key, $0) })) {
                 name

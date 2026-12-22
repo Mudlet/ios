@@ -126,6 +126,13 @@ public final class ScriptLibrary {
         return true
     }
 
+    /// Saves key's draft as apply does, but only where its Lua compiles, else it stays a draft: for when the library
+    /// closes, which takes the notice that would say so away, and its Undo
+    public func applyIfItCompiles(_ key: ScriptItemKey) {
+        guard let draft = drafts[key], engine.checkLua(draft.script) == nil else { return }
+        apply(key)
+    }
+
     /// Saves previous over what an apply saved, as the Undo of .applied; what the player changed since stays a draft
     public func undo(_ previous: ScriptItem) {
         do throws(EngineRefusal) {

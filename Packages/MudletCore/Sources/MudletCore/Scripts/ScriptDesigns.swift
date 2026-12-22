@@ -42,19 +42,21 @@ public enum PageEntry: Sendable, Hashable, Identifiable {
     case item(Item)
 
     /// The heading of the last folder of path, of kind, or of the kind's top level for none; count items are in it,
-    /// none of them listed while collapsed
+    /// folders aside, none of them listed while collapsed, and it is empty with no folder in it either
     public struct Heading: Sendable, Hashable {
         public let kind: ScriptItemKind
         /// The folders down to and including the heading's own
         public let path: [ScriptItemInfo]
         public let collapsed: Bool
         public let count: Int
+        public let empty: Bool
 
-        public init(kind: ScriptItemKind, path: [ScriptItemInfo], collapsed: Bool, count: Int) {
+        public init(kind: ScriptItemKind, path: [ScriptItemInfo], collapsed: Bool, count: Int, empty: Bool) {
             self.kind = kind
             self.path = path
             self.collapsed = collapsed
             self.count = count
+            self.empty = empty
         }
 
         public var folder: ScriptItemInfo? { path.last }
@@ -133,7 +135,11 @@ public func pageEntries(
             let parent = path.last?.id ?? 0
             gather(parent, depth: 0)
             let closed = collapsed.contains(ScriptItemKey(kind, parent))
-            entries.append(.heading(PageEntry.Heading(kind: kind, path: path, collapsed: closed, count: listed.count)))
+            entries.append(
+                .heading(
+                    PageEntry.Heading(
+                        kind: kind, path: path, collapsed: closed, count: listed.count,
+                        empty: listed.isEmpty && folders.isEmpty)))
             if closed { return }
             entries += listed.enumerated().map {
                 .item(PageEntry.Item(kind: kind, item: $1.item, index: $0, count: listed.count, depth: $1.depth))
@@ -223,10 +229,10 @@ public struct OnePagePlace: Sendable {
 
     @MainActor
     public mutating func unfold(_ key: ScriptItemKey, in library: ScriptLibrary) {
+        target = key
         guard key != unfolded else { return }
         apply(in: library)
         unfolded = key
-        target = key
         library.open(key)
     }
 
@@ -239,6 +245,17 @@ public struct OnePagePlace: Sendable {
 
     /// Folds the item unfolded and applies nothing, as for one deleted, whose Undo gives its draft back
     public mutating func foldDeleted() { unfolded = nil }
+
+    /// Folds the item unfolded where the list no longer shows it: hidden under a heading or with its kind, it is folded
+    /// as by its button, which applies it; deleted, or in what was, it applies nothing
+    @MainActor
+    public mutating func foldHidden(in library: ScriptLibrary) {
+        guard let key = unfolded,
+            !pageEntries(library.lists, kinds: kinds, collapsed: collapsed).contains(where: { $0.key == key })
+        else { return }
+        if library.lists[key.kind]?.contains(where: { $0.id == key.id }) == true { apply(in: library) }
+        unfolded = nil
+    }
 
     /// Applies what was changed in the item unfolded, which stays so
     @MainActor

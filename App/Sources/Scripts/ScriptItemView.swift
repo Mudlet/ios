@@ -142,6 +142,7 @@ struct ScriptMoveSheet: View {
     let library: ScriptLibrary
     let item: ScriptItem
     let targets: [ScriptItemInfo?]
+    var onMoved: () -> Void = {}
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
@@ -149,6 +150,7 @@ struct ScriptMoveSheet: View {
             List(targets, id: \.?.id) { target in
                 Button {
                     library.move(item.key, into: target?.id ?? 0)
+                    onMoved()
                     dismiss()
                 } label: {
                     if let target {

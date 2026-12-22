@@ -169,4 +169,12 @@ import Testing
         let entries = pageEntries([.trigger: triggers], kinds: [.trigger], collapsed: [])
         #expect(shown(pageSections(entries, unfolded: ScriptItemKey(.trigger, 0))) == ["0 1 2", "3 4", "5 6"])
     }
+
+    @Test func aHeadingIsEmptyOnlyWithNoFolderInItEither() {
+        let items = [node(1, 0, folder: true), node(2, 1, folder: true)]
+        let empty = pageEntries([.trigger: items], kinds: [.trigger], collapsed: []).map {
+            if case .heading(let heading) = $0 { heading.empty } else { false }
+        }
+        #expect(empty == [false, false, true])
+    }
 }

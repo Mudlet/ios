@@ -19,6 +19,7 @@ struct OnePageLibrary: View {
 
     var body: some View {
         let entries = pageEntries(library.lists, kinds: place.kinds, collapsed: place.collapsed)
+        let hidden = place.unfolded.map { key in !entries.contains { $0.key == key } } ?? false
         ScrollViewReader { list in
             List {
                 ScriptLibraryExtras(errors: errors)
@@ -47,6 +48,9 @@ struct OnePageLibrary: View {
                 Section {
                     EditorDesignRow()
                 }
+            }
+            .onChange(of: hidden, initial: true) {
+                if hidden { place.foldHidden(in: library) }
             }
             .onChange(of: place.target, initial: true) { _, target in
                 guard let target else { return }
@@ -85,8 +89,6 @@ struct OnePageLibrary: View {
         .onAppear {
             if let key = place.unfolded { library.open(key) }
         }
-        // For a search, a page opened over this one or another design, all of which take the list's place
-        .onDisappear { place.apply(in: library) }
     }
 
     @ViewBuilder
@@ -101,7 +103,7 @@ struct OnePageLibrary: View {
             )
             .id(PageSection.ID(heading.key, unfolded: false))
             .accessibilityFocused($focus, equals: heading.key)
-            if heading.count == 0 && !heading.collapsed {
+            if heading.empty && !heading.collapsed {
                 Text(.scriptsFolderEmpty)
             }
         case .item(let item):
@@ -188,7 +190,7 @@ private struct OnePageHeading: View {
             ScriptHolderMenu(kind: heading.kind, item: heading.folder, name: place, onAdd: onAdd, onEdit: onEdit)
             if let folder = heading.folder {
                 Toggle(isOn: Binding(get: { folder.enabled }, set: { library.enable(heading.key, $0) })) {
-                    Text(verbatim: folder.name)
+                    Text(verbatim: folder.shownName)
                 }
                 .labelsHidden()
             }
@@ -211,7 +213,8 @@ private struct OnePageItem: View {
         if let item = library.item(key) {
             let binding = Binding<ScriptItem>(get: { library.item(key) ?? item }, set: { library.edit($0) })
             Section {
-                title(Text(verbatim: item.name), name: item.name, symbol: item.folder ? "folder" : key.kind.symbol)
+                let name = shownScriptName(item.name)
+                title(Text(verbatim: name), name: name, symbol: item.folder ? "folder" : key.kind.symbol)
                 // The saved item's: a draft keeps the error there was when it began
                 if let error = library.saved[key]?.error, !error.isEmpty {
                     ScriptItemNotice(error: error)
@@ -246,7 +249,7 @@ private struct OnePageItem: View {
             actions(item)
         } else {
             Section {
-                title(Text(.scriptsItemUnopened), name: "", symbol: key.kind.symbol)
+                title(Text(.scriptsItemUnopened), name: shownScriptName(""), symbol: key.kind.symbol)
                 if let reason = library.unopened[key] { Text(verbatim: reason) }
             }
         }
@@ -295,7 +298,10 @@ private struct OnePageItem: View {
             }
             .disabled(library.moveTargets(key).isEmpty)
             .sheet(isPresented: $moving) {
-                ScriptMoveSheet(library: library, item: item, targets: library.moveTargets(key))
+                ScriptMoveSheet(library: library, item: item, targets: library.moveTargets(key)) {
+                    // Its new folder may be hidden, or far from here
+                    place.show(key, in: library)
+                }
             }
             if !item.isPackageFolder {
                 Button(role: .destructive) {

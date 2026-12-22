@@ -99,4 +99,63 @@ import Testing
         place.toggle(combat)
         #expect(place.collapsed.isEmpty)
     }
+
+    @Test func theItemUnfoldedIsBroughtIntoViewWhenShownAgain() {
+        var place = OnePagePlace()
+        place.show(hit, in: library)
+        place.target = nil
+        place.show(hit, in: library)
+        #expect(place.target == hit)
+        #expect(place.unfolded == hit)
+    }
+
+    @Test func anItemItsHeadingHidesIsFoldedAndApplied() throws {
+        var place = OnePagePlace()
+        place.unfold(hit, in: library)
+        try rename(hit, "Hit")
+        place.foldHidden(in: library)
+        #expect(place.unfolded == hit, "still listed")
+        place.toggle(combat)
+        place.foldHidden(in: library)
+        #expect(place.unfolded == nil)
+        #expect(library.saved[hit]?.name == "Hit")
+    }
+
+    @Test func anItemWhoseKindIsNotShownIsFoldedAndApplied() throws {
+        var place = OnePagePlace()
+        place.unfold(hit, in: library)
+        try rename(hit, "Hit")
+        place.only = .alias
+        place.foldHidden(in: library)
+        #expect(place.unfolded == nil)
+        #expect(library.saved[hit]?.name == "Hit")
+    }
+
+    @Test func anItemInAFolderDeletedIsFoldedAndNotApplied() throws {
+        var place = OnePagePlace()
+        place.unfold(hit, in: library)
+        try rename(hit, "Hit")
+        library.deleteLater(combat, name: "Combat")
+        place.foldHidden(in: library)
+        #expect(place.unfolded == nil)
+        #expect(library.saved[hit]?.name == "You hit")
+        library.commitDelete(combat)
+        #expect(!library.notices.contains { if case .refused = $0 { true } else { false } })
+    }
+
+    @Test func closingTheLibraryKeepsADraftThatDoesNotCompile() throws {
+        engine.scripts.luaCheck = { $0 == "end" ? LuaProblem(line: 1, message: "unexpected symbol") : nil }
+        library.open(hit)
+        var draft = try #require(library.item(hit))
+        draft.script = "end"
+        library.edit(draft)
+        library.applyIfItCompiles(hit)
+        #expect(library.drafts[hit]?.script == "end")
+        #expect(library.saved[hit]?.script == "")
+        draft.script = "send('hit')"
+        library.edit(draft)
+        library.applyIfItCompiles(hit)
+        #expect(library.saved[hit]?.script == "send('hit')")
+        #expect(library.drafts[hit] == nil)
+    }
 }
