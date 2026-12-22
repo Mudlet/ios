@@ -11,7 +11,8 @@ struct ConsoleSearchBar: View {
     @Binding var search: ConsoleSearch
     let onFound: (Int) -> Void
     let onClose: () -> Void
-    /// Each change puts the focus in the field
+    /// Each change puts the focus in the field, and so does any before the bar shows. With none, a bar that comes back
+    /// with its game leaves the focus, and the keyboard, as they are.
     var focusRequests = 0
 
     @FocusState private var focused: Bool
@@ -63,8 +64,9 @@ struct ConsoleSearchBar: View {
             }
         }
         .background(.bar)
-        .onAppear { focused = true }
-        .onChange(of: focusRequests) { focused = true }
+        .onChange(of: focusRequests, initial: true) {
+            if focusRequests > 0 { focused = true }
+        }
         .task(id: search.query) {
             // Once typing pauses
             try? await Task.sleep(for: .milliseconds(500))
