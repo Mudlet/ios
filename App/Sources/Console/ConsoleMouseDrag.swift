@@ -1,3 +1,4 @@
+import MudletCore
 import SwiftUI
 import UIKit
 
