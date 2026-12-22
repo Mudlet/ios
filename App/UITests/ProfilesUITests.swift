@@ -205,7 +205,11 @@ final class ProfilesUITests: UITestCase {
             screenshot(app, named: "profile-editor-proxy")
             try audit(app, growing: Self.profileEditorsLowRows.map(\.label))
         }
-        app.buttons["Save"].tap()
+        let save = app.buttons["Save"]
+        save.tap()
+        // An iPad's number pad is a popover, which the first tap outside it only closes
+        if !save.waitForNonExistence(timeout: 5) { save.tap() }
+        XCTAssertTrue(save.waitForNonExistence(timeout: 10))
 
         XCTAssertTrue(row.waitForExistence(timeout: 10))
         scrollTo(row, in: app)
