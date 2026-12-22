@@ -145,7 +145,8 @@ nothing to tell the wheel's own turn.
 On the desktop the command line has the keyboard after a switch to another game, and on Android the input line takes it,
 with the on-screen keyboard. Here it does only with a hardware keyboard attached (`GameView`,
 `PadConditions.hardwareKeyboard`). The on-screen one would cover half of the text the player switched to read, and the
-movement pad, which shows only while it is down; a tap on the line brings it.
+movement pad, which shows only while it is down. One that was up goes down with the game switched from. A tap on the
+line brings it.
 
 ## A test build does not look for a newer one itself, yet
 
