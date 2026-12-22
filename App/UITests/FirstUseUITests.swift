@@ -152,27 +152,18 @@ final class FirstUseUITests: UITestCase {
         shot(app, "switcher")
         switcher.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", Self.listedGame)).firstMatch.tap()
         XCTAssertTrue(app.navigationBars[Self.listedGame].waitForExistence(timeout: 10), "did not switch")
-        // The game may have ended the connection already, waiting for a name: Disconnect is then off
-        app.buttons["Game"].tap()
-        let disconnect = app.buttons["Disconnect"]
-        XCTAssertTrue(disconnect.waitForExistence(timeout: 10), "no Disconnect in the game menu")
-        if disconnect.isEnabled {
-            disconnect.tap()
-            menu(app, "Reconnect")
-        } else {
-            note("\(Self.listedGame) ended the connection while \(Self.addedGame) was in front")
-            app.buttons["Reconnect"].tap()
-        }
+        connectAnew(app)
         XCTAssertTrue(loggedIn(app), "the stored character and password did not log in")
         shot(app, "logged-in-by-the-profile")
         send(app, "quit")
 
         // The password still stored once the app starts again
         relaunchKeepingState(app)
-        // The app opens again on the game it was showing, as Android's does, and connects to it by itself: over
-        // Profiles, once the engine has started, which on a real game took more than 10 s
-        if app.navigationBars[Self.listedGame].waitForExistence(timeout: 60) {
-            note("The app opened again on \(Self.listedGame), connected")
+        // The app opens again on the game it was showing, as Android's does, over Profiles, once the engine has started,
+        // which on a real game took more than 10 s; and as it was left: not connected, after the quit
+        let reopened = app.navigationBars[Self.listedGame].waitForExistence(timeout: 60)
+        if reopened {
+            note("The app opened again on \(Self.listedGame)")
             shot(app, "reopened-on-the-game")
             backToList(app)
         }
@@ -188,12 +179,33 @@ final class FirstUseUITests: UITestCase {
         shot(app, "password-kept")
         app.buttons["Cancel"].tap()
         again.tap()
+        // A tap on a game that is open only shows it
+        if reopened {
+            XCTAssertTrue(app.navigationBars[Self.listedGame].waitForExistence(timeout: 10), "did not show the game")
+            connectAnew(app)
+        }
         XCTAssertTrue(loggedIn(app), "after a new start the stored password did not log in")
         shot(app, "logged-in-after-a-new-start")
         send(app, "quit")
     }
 
     // MARK: The steps
+
+    /// Connects the game shown again, for its profile to log in. The connection may have ended already, by the game as
+    /// it waited for a name or by a quit: Disconnect is then off.
+    @MainActor
+    private func connectAnew(_ app: XCUIApplication) {
+        app.buttons["Game"].tap()
+        let disconnect = app.buttons["Disconnect"]
+        XCTAssertTrue(disconnect.waitForExistence(timeout: 10), "no Disconnect in the game menu")
+        if disconnect.isEnabled {
+            disconnect.tap()
+            menu(app, "Reconnect")
+        } else {
+            note("Not connected before the reconnect")
+            app.buttons["Reconnect"].tap()
+        }
+    }
 
     @MainActor
     private func takeTheTour(_ app: XCUIApplication) {
