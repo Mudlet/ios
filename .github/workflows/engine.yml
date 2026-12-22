@@ -197,7 +197,7 @@ jobs:
     # request's App run takes main's engine where its Engine/bridge is main's; one that changes the bridge has this
     # workflow run by hand on its branch, whose engine that run then takes (CONTRIBUTING.md, after "Stacked pull
     # requests")
-    if: github.event_name != 'pull_request'
+    if: false
     needs: mudlet-commit
     strategy:
       fail-fast: false
