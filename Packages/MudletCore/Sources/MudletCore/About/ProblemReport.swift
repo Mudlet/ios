@@ -285,10 +285,10 @@ public func composeReport(
 ) -> String {
     var top = header.map(redactor.redact).joined(separator: "\n") + "\n\n"
     if let crash {
+        let message = log == nil ? [] : [crash.message].compactMap(\.self).map { "Message: \($0)" }
         // Cut once redacted, as a cut through a secret would leave a part of it
-        let message = log == nil ? nil : crash.message.map { redactor.redact("Message: \($0)").prefix(CrashReport.mostText) }
-        top += ((["The last crash, as iOS reported it:"] + crash.lines).map(redactor.redact)
-            + [message].compactMap(\.self).map(String.init) + crash.stack).joined(separator: "\n") + "\n\n"
+        let about = (crash.lines + message).map { String(redactor.redact($0).prefix(CrashReport.mostText)) }
+        top += (["The last crash, as iOS reported it:"] + about + crash.stack).joined(separator: "\n") + "\n\n"
     }
     guard let log else { return top + logWithheld + "\n" }
     var room = maxChars - top.utf16.count - logHeading.utf16.count - 1 - leftOut(log.count).utf16.count

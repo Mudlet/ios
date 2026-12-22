@@ -37,7 +37,7 @@ import Testing
         let next = LaunchNotices(defaults: defaults)
         #expect(next.showing == nil, "iOS may report a crash yet")
         #expect(!next.busy(in: UUID()), "what else a start asks does not wait for that")
-        next.decide(crashed: false)
+        next.noReportCame()
         #expect(next.showing == nil)
         #expect(!next.busy(in: UUID()), "nor is it closed for a notice that waits for it to go")
         next.showWaiting()
@@ -51,7 +51,7 @@ import Testing
         next.connectedGames = { 1 }
         next.moved(to: .background)
         let last = LaunchNotices(defaults: defaults)
-        last.decide(crashed: false)
+        last.noReportCame()
         last.showWaiting()
         #expect(last.showing == nil)
         #expect(!last.busy(in: UUID()))
@@ -72,7 +72,7 @@ import Testing
         #expect(engine.gamesConnected == ["Fake"])
         run.moved(to: .background)
         let next = LaunchNotices(defaults: defaults)
-        next.decide(crashed: false)
+        next.noReportCame()
         next.showWaiting()
         #expect(next.showing == .endedAway)
         // One that ends, or only tries to connect, in the time away has nothing to lose
@@ -95,14 +95,20 @@ import Testing
     }
 
     // With games connected or none, and though the notice that iOS stopped Mudlet was answered long ago
-    @Test(arguments: [0, 1]) func aRunThatCrashedAwayIsOfferedForAReport(connected: Int) {
+    @Test(arguments: [0, 1], [true, false])
+    func aRunThatCrashedAwayIsOfferedForAReport(connected: Int, beforeTheWaitEnds: Bool) {
         let run = LaunchNotices(defaults: defaults)
         run.answer(.endedAway)
         run.connectedGames = { connected }
         run.moved(to: .background)
         let next = LaunchNotices(defaults: defaults)
-        next.crashReported()
-        next.decide(crashed: false)
+        if beforeTheWaitEnds {
+            next.crashReported()
+            next.noReportCame()
+        } else {
+            next.noReportCame()
+            next.crashReported()
+        }
         next.showWaiting()
         #expect(next.showing == .crashed)
         // A report that comes late, or again, asks nothing after a clean ending

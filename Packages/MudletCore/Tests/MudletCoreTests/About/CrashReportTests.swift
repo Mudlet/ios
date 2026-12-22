@@ -107,9 +107,10 @@ struct CrashReportTests {
         let withheld = redactedReport(header: ["iOS: 18.0"], crash: crash, log: nil, redactor: redactor).text
         #expect(withheld.contains("  1 Mudlet + 0x1001"))
         #expect(!withheld.contains("no profile"))
-        let named = Redactor(passwords: [], logins: ["10"], names: ["Mudlet"], hosts: [])
+        let named = Redactor(passwords: [], logins: ["10"], names: ["Mudlet", "iOS"], hosts: [])
         let read = redactedReport(header: [], crash: crash, log: nil, redactor: named).text
         #expect(read.contains("\n  1 Mudlet + 0x1001\n"), "no name or login is taken out of the stack")
+        #expect(read.contains("The last crash, as iOS reported it:\n"), "which read-crash.py looks for")
         #expect(!redactedReport(header: ["iOS: 18.0"], log: nil, redactor: redactor).text.contains("crash"))
     }
 }

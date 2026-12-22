@@ -53,35 +53,38 @@ final class LaunchNotices {
         // iOS stopping the app away and a crash there end a run alike, but for iOS's report of the crash
         // (`CrashReports`), which comes within moments of the start if at all. What else the start asks does not wait for
         // it, as the notice waits for that to go
-        awaitsReport = true
+        untold = true
         Task { [weak self] in
             try? await Task.sleep(for: Self.reportWait)
-            self?.decide(crashed: false)
+            self?.noReportCame()
         }
     }
 
     /// How long a start after a run that ended away waits for iOS's report of a crash
     static let reportWait = Duration.seconds(2)
-    private var awaitsReport = false
 
-    /// iOS has reported a crash: the last run's, where that is still to be told
-    func crashReported() { decide(crashed: true) }
-
-    /// How a run that ended away did, once that is known, or no report has come
-    func decide(crashed: Bool) {
-        guard awaitsReport else { return }
-        awaitsReport = false
-        waiting = crashed ? .crashed : runs.notice(after: lastEnding)
-    }
+    /// Whether the last run ended away and nothing has told the player how yet
+    private var untold = false
 
     /// A notice decided a moment into the start, until nothing is over its window: something else may be up by then,
     /// under which SwiftUI would drop it unshown, and which a notice showing would close (`busy`)
     private(set) var waiting: LaunchNotice?
 
+    /// iOS has reported a crash: the last run's, where that is still to be told
+    func crashReported() {
+        if untold { waiting = .crashed }
+    }
+
+    /// iOS has reported no crash in the time it has for that
+    func noReportCame() {
+        if untold, waiting == nil { waiting = runs.notice(after: lastEnding) }
+    }
+
     func showWaiting() {
         guard let waiting else { return }
         showing = waiting
         self.waiting = nil
+        untold = false
     }
 
     /// The games that lose their connection if iOS ends the app away are the engine's connected ones, as they are by
