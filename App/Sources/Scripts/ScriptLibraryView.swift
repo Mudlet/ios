@@ -63,8 +63,11 @@ struct ScriptLibraryView: View {
     private var searched: Bool { !query.trimmingCharacters(in: .whitespaces).isEmpty }
     private var onePageShows: Bool { design == .onePage && !searched && path.isEmpty }
 
-    // Not on a large phone on its side, which is as wide but low
-    private var roomBeside: Bool { width == .regular && height == .regular && design != .onePage }
+    // Not on a large phone on its side, which is as wide but low, nor for a trigger made from a line, a screen of its own
+    // on Android too: a tap in the library would lose what was picked of the line
+    private var roomBeside: Bool {
+        width == .regular && height == .regular && design != .onePage && !path.contains(where: \.isTriggerFromLine)
+    }
     /// Whether pages open beside the library, as there was room when none was last open: one open stays where it is as
     /// the window is resized, since moving it would make it anew, with what was done in it lost
     @State private var besideKept: Bool?
@@ -110,8 +113,8 @@ struct ScriptLibraryView: View {
 
     @ViewBuilder private var columns: some View {
         if beside {
-            // Both always, as Android's: an upright iPad would hide the library otherwise
-            // In a window made too narrow for both, the page open, until it closes
+            // Both always, as Android's: an upright iPad would hide the library otherwise. In a window made too narrow
+            // for both, the page open, until it closes
             NavigationSplitView(columnVisibility: .constant(.all), preferredCompactColumn: .constant(.detail)) {
                 stack
                     .environment(
