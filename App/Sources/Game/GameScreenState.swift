@@ -8,6 +8,10 @@ import Observation
 final class GameScreenState {
     let typed = TypedLine()
     let place = ConsolePlace()
+    let map: WindowMap
+    /// Whether the player switched to the game, whose input line is then to take the keyboard as its screen comes. Not
+    /// `GameSession.switchedTo`, which the next game after a close is too, though the player is elsewhere then.
+    @ObservationIgnored var takesKeyboard = false
     var searching = false
     var search = ConsoleSearch()
     /// The line the search last scrolled to
@@ -15,6 +19,19 @@ final class GameScreenState {
     /// The times the console had been cleared (`GameSession.clears`) when the screen last looked at it: the search's
     /// places and the selection are of lines from before any since
     @ObservationIgnored var clearsSeen: Int?
+
+    init(map: WindowMap = WindowMap()) {
+        self.map = map
+    }
+}
+
+/// Where a window's map is, in front of the console or put away beside it. Not each game's own: a switch leaves it
+/// there, as on Android, with the new game's map.
+@MainActor @Observable
+final class WindowMap {
+    var placement = MapPlacement()
+    /// Whether it fits beside the text, as the last screen's layers measured it (`MapFitsBeside`)
+    var fits = false
 }
 
 /// The input line's text, and where its up and down buttons are in the history
@@ -65,12 +82,13 @@ final class GameScreenStates {
         let state: GameScreenState
     }
 
+    let map = WindowMap()
     private var kept: [String: Kept] = [:]
 
     func state(for game: GameSession) -> GameScreenState {
         if let kept = kept[game.name], kept.game === game { return kept.state }
         kept = kept.filter { $0.value.game != nil }
-        let state = GameScreenState()
+        let state = GameScreenState(map: map)
         kept[game.name] = Kept(game: game, state: state)
         return state
     }

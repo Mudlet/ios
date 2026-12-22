@@ -90,7 +90,7 @@ struct RootView: View {
                     FeatureCallouts.shared.dismiss(.gameSwitching)
                     showingGames = true
                 },
-                arrival: arrival,
+                gamesShown: showingGames, arrival: arrival,
                 arrived: { arrival = nil })
         )
         // Not in MudletApp's init: the engine's start waits for Qt, which would hold the launch screen meanwhile
@@ -133,9 +133,9 @@ struct RootView: View {
         .onAppear {
             // Another game's screen reads from the engine as it appears
             GameNotifications.shared.opened = { name in
-                if engine.control.isFree { return show(name, fromRight: nil) }
+                if engine.control.isFree { return show(name, fromRight: nil, fromGame: false) }
                 guard engine.game(name) != nil else { return false }
-                engine.control.whenFree("notification") { _ = show(name, fromRight: nil) }
+                engine.control.whenFree("notification") { _ = show(name, fromRight: nil, fromGame: false) }
                 return true
             }
         }
@@ -166,7 +166,7 @@ struct RootView: View {
             Text(.notificationsExplainText)
         }
         .profileTransfers(transfers, games: games) { name in
-            _ = show(name, fromRight: nil)
+            _ = show(name, fromRight: nil, fromGame: false)
         }
         .scriptFileRequests(engine.fileRequests)
         .mapFileWindow { [engine] in engine.mapFile }
@@ -174,10 +174,11 @@ struct RootView: View {
 
     private var noticeUp: Bool { launchNotices?.busy == true }
 
-    private func show(_ name: String, fromRight: Bool?) -> Bool {
+    /// Switches to the open game; fromGame while another's screen, or the switcher over it, is where the player did
+    private func show(_ name: String, fromRight: Bool?, fromGame: Bool = true) -> Bool {
         guard engine.setFront(name) else { return false }
         arrival = fromRight.map { GameArrival(name: name, fromRight: $0) }
-        showGame(name, switching: true)
+        showGame(name, switching: true, fromGame: fromGame)
         return true
     }
 
@@ -214,7 +215,14 @@ struct RootView: View {
         }
     }
 
-    private func showGame(_ name: String, switching: Bool = false) {
+    private func showGame(_ name: String, switching: Bool = false, fromGame: Bool = false) {
+        // A game come to from elsewhere than another's screen shows its text: from the list, though it is the one that
+        // was shown, as Android's list is another screen than the game's
+        if !fromGame {
+            screens.map.placement.inFront = false
+        } else if front != name, let game = engine.game(name) {
+            screens.state(for: game).takesKeyboard = true
+        }
         bringIn(name, switching: switching)
         compactColumn = .detail
         // Open another game shows the list over the game in a regular width; the game chosen goes back to the room
