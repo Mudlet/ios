@@ -25,6 +25,8 @@ struct SelectLinesSheet: View {
     @State private var placeKept = false
     @State private var listHeight: CGFloat = 0
     @State private var cover = CoverProbe()
+    /// The line the list was taken to as it opened, the newest then, which a later height keeps at the bottom
+    @State private var openedAt: ConsoleLine.ID?
 
     var body: some View {
         let rows = shown
@@ -50,8 +52,9 @@ struct SelectLinesSheet: View {
                 // sheet had while it opened
                 .task(id: listHeight) {
                     for _ in 0..<10 {
-                        guard !placeKept, let last = shown.last else { return }
-                        proxy.scrollTo(last.id, anchor: .bottom)
+                        guard !placeKept, let last = openedAt ?? shown.last?.id else { return }
+                        openedAt = last
+                        proxy.scrollTo(last, anchor: .bottom)
                         guard (try? await Task.sleep(for: .milliseconds(50))) != nil else { return }
                     }
                 }
