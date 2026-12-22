@@ -98,6 +98,13 @@ final class LuaFieldModel {
     }
 }
 
+/// A text view whose page scrolls for it: the system's Find asks it to show what it found
+final class LuaTextView: UITextView {
+    var found: (NSRange) -> Void = { _ in }
+
+    override func scrollRangeToVisible(_ range: NSRange) { found(range) }
+}
+
 /// The text view, with its lines' numbers beside it
 final class LuaEditorView: UIView {
     var onChange: (String) -> Void = { _ in }
@@ -109,6 +116,8 @@ final class LuaEditorView: UIView {
     private let sideways = UIScrollView()
     private var lines = 0
     private var goesToLine: Int?
+    /// The text as the page last heard of it, or gave it
+    private var known = ""
     private var showing = false
     private var lastSelection = NSRange(location: 0, length: 0)
     /// Whether it was the selection's start that last moved
@@ -132,6 +141,9 @@ final class LuaEditorView: UIView {
         text.smartDashesType = .no
         text.smartInsertDeleteType = .no
         text.inputAccessoryView = LuaKeysBar(keys)
+        text.isFindInteractionEnabled = true
+        text.found = { [weak self] in self?.showFound($0) }
+        text.textStorage.delegate = self
         numbers.isEditable = false
         numbers.isSelectable = false
         numbers.isUserInteractionEnabled = false
@@ -155,8 +167,8 @@ final class LuaEditorView: UIView {
     required init?(coder: NSCoder) { nil }
 
     // TextKit 1, whose layout manager says how wide the longest line is
-    private static func textView() -> UITextView {
-        let view = UITextView(usingTextLayoutManager: false)
+    private static func textView() -> LuaTextView {
+        let view = LuaTextView(usingTextLayoutManager: false)
         view.isScrollEnabled = false
         view.backgroundColor = .clear
         view.textContainerInset = UIEdgeInsets(top: inset, left: 0, bottom: inset, right: 0)
@@ -193,6 +205,7 @@ final class LuaEditorView: UIView {
         showing = true
         defer { showing = false }
         text.text = code
+        known = code
         text.selectedRange = NSRange(location: 0, length: 0)
         sideways.contentOffset = .zero
         style()
@@ -240,7 +253,8 @@ final class LuaEditorView: UIView {
     private func changed() {
         number()
         resized()
-        onChange(text.text)
+        known = text.text
+        onChange(known)
         onCursor()
         showCursor()
     }
@@ -331,14 +345,27 @@ final class LuaEditorView: UIView {
         DispatchQueue.main.async { [weak self] in
             guard let self, text.isFirstResponder, let selected = text.selectedTextRange else { return }
             layoutIfNeeded()
-            let cursor = text.caretRect(for: startMoved ? selected.start : selected.end).insetBy(dx: -12, dy: -12)
-            sideways.scrollRectToVisible(cursor, animated: false)
-            var above = superview
-            while let view = above, !(view is UIScrollView) { above = view.superview }
-            guard let page = above as? UIScrollView else { return }
-            page.layoutIfNeeded()
-            page.scrollRectToVisible(text.convert(cursor, to: page), animated: false)
+            scroll(to: text.caretRect(for: startMoved ? selected.start : selected.end))
         }
+    }
+
+    private func showFound(_ range: NSRange) {
+        guard let from = text.position(from: text.beginningOfDocument, offset: range.location),
+            let to = text.position(from: from, offset: range.length), let found = text.textRange(from: from, to: to)
+        else { return }
+        layoutIfNeeded()
+        scroll(to: text.firstRect(for: found))
+    }
+
+    /// Scrolls the text and the page to part of the text
+    private func scroll(to part: CGRect) {
+        let shown = part.insetBy(dx: -12, dy: -12)
+        sideways.scrollRectToVisible(shown, animated: false)
+        var above = superview
+        while let view = above, !(view is UIScrollView) { above = view.superview }
+        guard let page = above as? UIScrollView else { return }
+        page.layoutIfNeeded()
+        page.scrollRectToVisible(text.convert(shown, to: page), animated: false)
     }
 
     @objc private func keyboardShown() { showCursor() }
@@ -367,7 +394,22 @@ extension LuaEditorView: UITextViewDelegate {
     }
 }
 
-// UIKit calls it on the main thread, as the text view is laid out there, though the SDK does not say so
+// UIKit calls this and the next on the main thread, as the text view is edited and laid out there, though the SDK does
+// not say so
+extension LuaEditorView: @preconcurrency NSTextStorageDelegate {
+    // What the system's Find replaces may come with no word to the text view's delegate, and would not be saved
+    func textStorage(
+        _ storage: NSTextStorage, didProcessEditing edited: NSTextStorage.EditActions, range: NSRange,
+        changeInLength delta: Int
+    ) {
+        guard edited.contains(.editedCharacters), !showing else { return }
+        DispatchQueue.main.async { [weak self] in
+            guard let self, text.text != known else { return }
+            changed()
+        }
+    }
+}
+
 extension LuaEditorView: @preconcurrency NSLayoutManagerDelegate {
     // Lua takes these as space or as part of a string, where the layout manager would start a line, a paragraph or, at a
     // form feed, a page there is none of: the lines would no longer be beside their numbers, or not be drawn
