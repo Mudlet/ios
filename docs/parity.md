@@ -43,6 +43,7 @@ logic is merged and the screen is in a pull request, the line says both.
 | The refused certificate question's Game settings, for a certificate only "Ignore all certificate errors" lets through | `ui/game/GameScreen.kt` | merged (#200) |
 | Lag | `ui/game/GameSheet.kt` | merged (`Core/Game/TimeStamps.swift`, `App/Sources/GameExtras/GameControls.swift`) |
 | A notice that a changed game's details apply at the next connection | `ui/settings/SettingsNotices.kt` | merged (`App/Sources/Notices/ConnectionNotices.swift`, #81), on the settings (`App/Sources/Settings/SettingsView.swift`) |
+| Mudlet on your PC: play the game open in Mudlet on a PC or server, paired by its link | `ui/remote/`, `:protocol` `RemotePairing.kt`, `RemoteLink.kt` (Android #367, not merged) | missing; the pairing link and the messages merged (`Core/Remote/`) |
 
 ## Several games at once
 
@@ -187,7 +188,8 @@ What desktop Mudlet shows a game's text with and both phone apps do not; each to
 ## Not features
 
 The engine runs in the app's process on iOS, so Android's engine process, its socket and `:protocol`'s wire files
-(`Protocol.kt`, `EngineLink.kt`, `LineFrames.kt`) are not on iOS. The contract that takes their place
+(`Protocol.kt`, `EngineLink.kt`, `LineFrames.kt`) are not on iOS. The few of their messages that
+Mudlet on a PC speaks are in `Core/Remote/RemoteMessages.swift`. The contract that takes their place
 (`Core/IEngine.swift` and its siblings, after Android's `native/api/`) and the fake engine
 (`Packages/MudletCore/Sources/MudletCoreTesting/`) are merged; the engine is in `Engine/`, with its bridge to Swift
 (`Engine/bridge`, `Engine/Swift`), and runs the app.

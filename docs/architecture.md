@@ -1625,6 +1625,27 @@ where Android drops it. Qt's looser reading of those rules takes a few such host
 profile at the same address however it is written, and names a new one with "-" for its ":". What a link opened from
 another app does is under "The app".
 
+## Playing through Mudlet on a PC
+
+Being built (#309), and not in the app yet: this device as the screen of a Mudlet running on the player's PC or server,
+which keeps the game, the triggers and the scripts, over a WebRTC data channel. Android's
+[`docs/protocol.md`](https://github.com/Mudlet/android/blob/dcd207f87060c256818c240bae356ee03427bfcb/docs/protocol.md), "Playing through Mudlet on a PC",
+is the format both ends speak (Mudlet/android#367, followed at dcd207f; desktop's end is Mudlet/Mudlet#13425, at
+24d3bbb; neither is merged). `Packages/MudletCore/Sources/MudletCore/Remote` has what of it needs no network:
+
+- `RemotePairing` reads the pairing link desktop's "Play from your phone" makes, and refuses one with any part that
+  cannot be used, or an introducing server not reached over TLS (but for one on this device, as in the tests). It
+  makes the proof an offer carries: the HMAC of this device's own certificate fingerprint under the pairing's secret.
+  The secret is in none of its descriptions, so no log has it. Off Apple's platforms, for the tests alone, the HMAC
+  is `LinuxSHA256`'s, as CryptoKit is not there.
+- `RemoteSDP.fingerprint` reads the certificate a session description holds its sender to, which must be the paired
+  PC's. It takes a description with one fingerprint only, however a second is written, as DTLS might be held to the
+  other: that check is what keeps out an introducing server that answers for the PC.
+- `RemoteMessage` and `RemoteRequest` are the messages: what desktop's `TRemoteEngine` sends and takes, not the rest of
+  the engine's protocol. A message this app does not know is left; one that cannot be read ends the connection, as on
+  Android. Qt writes half of a surrogate pair as an escape on its own, which Foundation reads as no JSON: it is made
+  U+FFFD, or the line, sent again at each reconnect, would end every one.
+
 ## A script's requests
 
 What a script asks of the device, in `App/Sources/ScriptRequests`, as Android's `ui/game/ScriptRequests.kt`:
