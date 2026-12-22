@@ -104,6 +104,21 @@ final class GameUITests: UITestCase {
         XCTAssertTrue(app.staticTexts["Welcome to Fake MUD!"].exists)
     }
 
+    // Android's settings hub: a section for each open game, then New games, then the app
+    @MainActor
+    func testTheListsSettingsHaveTheOpenGamesPagesToo() throws {
+        let app = openGame()
+        backToList(app)
+        app.buttons["Settings"].tap()
+        XCTAssertTrue(app.buttons["Close"].firstMatch.waitForExistence(timeout: 10))
+        // The page New games has not, as Mudlet keeps its settings for every game; the game's own name is in the list
+        // behind too
+        let sound = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Sound'")).firstMatch
+        XCTAssertTrue(sound.waitForExistence(timeout: 5), "the open game's section, first")
+        sound.tap()
+        XCTAssertTrue(app.navigationBars["Sound"].waitForExistence(timeout: 10))
+    }
+
     // Desktop's main window keys, in the app's Game menu
     @MainActor
     func testCommandPOpensTheSettingsAndOptionCommandCTheOpenGames() throws {
