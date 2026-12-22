@@ -62,21 +62,36 @@ struct ConsoleView: View {
         ScrollViewReader { proxy in
             let blinkText = game.blinkText
             ScrollView {
-                let whole = wholeFrom
-                VStack(alignment: .leading, spacing: 0) {
-                    LazyVStack(alignment: .leading, spacing: 0) {
-                        ForEach(game.lines[..<whole]) { line in
-                            lineView(line, blinkText: blinkText)
-                                .id(line.id)
+                Group {
+                    if FollowProbe.variant == 0 {
+                        LazyVStack(alignment: .leading, spacing: 0) {
+                            ForEach(game.lines) { line in
+                                lineView(line, blinkText: blinkText)
+                                    .id(line.id)
+                            }
+                            if let tail = game.tailLine {
+                                lineView(tail, blinkText: blinkText)
+                                    .id(tail.id)
+                            }
                         }
-                    }
-                    ForEach(game.lines[whole...]) { line in
-                        lineView(line, blinkText: blinkText)
-                            .id(line.id)
-                    }
-                    if let tail = game.tailLine {
-                        lineView(tail, blinkText: blinkText)
-                            .id(tail.id)
+                    } else {
+                        let whole = wholeFrom
+                        VStack(alignment: .leading, spacing: 0) {
+                            LazyVStack(alignment: .leading, spacing: 0) {
+                                ForEach(game.lines[..<whole]) { line in
+                                    lineView(line, blinkText: blinkText)
+                                        .id(line.id)
+                                }
+                            }
+                            ForEach(game.lines[whole...]) { line in
+                                lineView(line, blinkText: blinkText)
+                                    .id(line.id)
+                            }
+                            if let tail = game.tailLine {
+                                lineView(tail, blinkText: blinkText)
+                                    .id(tail.id)
+                            }
+                        }
                     }
                 }
                 .font(.system(size: points, design: .monospaced))
@@ -387,6 +402,15 @@ struct ConsoleView: View {
             proxy.scrollTo(last, anchor: .bottom)
         }
     }
+}
+
+/// PROBE, never merged: 0 is main's layout, else the lines of a whole batch
+enum FollowProbe {
+    nonisolated(unsafe) static var variant = {
+        let variant = UserDefaults.standard.integer(forKey: "followVariant")
+        if variant > 0 { WholeLines.batch = variant }
+        return variant
+    }()
 }
 
 /// The console's `WholeLines`, in a class so that a layout can bring them up to date: as the view's state, they would be

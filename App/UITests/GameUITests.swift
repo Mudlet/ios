@@ -260,6 +260,38 @@ final class GameUITests: UITestCase {
         }
     }
 
+    // PROBE, never merged: the burst typed as soon as the password is sent, as in the tests that failed
+    @MainActor
+    private func probeFollow(_ variant: Int) {
+        var counts: [String: Int] = [:]
+        let start = Date.now
+        var turn = 0
+        while Date.now.timeIntervalSince(start) < 760 {
+            turn += 1
+            let app = openGame(["-followVariant", "\(variant)"])
+            send(app, "Ann")
+            send(app, "secret")
+            send(app, "burst")
+            sleep(4)
+            let newest = app.staticTexts["Do you want to continue? (y/n)"]
+            let input = app.textFields["Command"]
+            var state = newest.exists && newest.frame.maxY <= input.frame.minY + 1 ? "good" : "SHORT"
+            if state != "good" {
+                sleep(8)
+                state = newest.exists && newest.frame.maxY <= input.frame.minY + 1 ? "LATE" : "STUCK"
+                screenshot(app, named: "\(state)-v\(variant)-\(turn)")
+            }
+            counts[state, default: 0] += 1
+            print("PROBE v\(variant) turn \(turn) \(state)")
+            app.terminate()
+        }
+        print("PROBE v\(variant) total \(counts.sorted { $0.key < $1.key })")
+        XCTFail("the probe's logs are kept only from a failed run")
+    }
+
+    @MainActor func testFollowProbe0() { probeFollow(0) }
+    @MainActor func testFollowProbe100() { probeFollow(100) }
+
     // While typing, the keyboard up: a burst of lines a phone wraps ends on screen, above the input line, with no jump
     // to the newest offered
     @MainActor
