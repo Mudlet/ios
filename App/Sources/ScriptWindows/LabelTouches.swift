@@ -72,8 +72,8 @@ struct LabelToolTip: PreferenceKey {
     static func reduce(value: inout Shown?, nextValue: () -> Shown?) { value = value ?? nextValue() }
 }
 
-/// A label's tool tip above the label, or below where there is no room, or over it where there is none there either. It takes no touches: the next one may be on the
-/// menu that the finger held on the label opened
+/// A label's tool tip above the label, or below where there is no room, or over it where there is none there either. It
+/// takes no touches: the next one may be on the menu that the finger held on the label opened
 struct LabelToolTipView: View {
     let shown: LabelToolTip.Shown?
     @State private var size = CGSize.zero
@@ -163,6 +163,8 @@ private final class LabelTouchRecognizer: UIGestureRecognizer {
     private var touch = LabelTouch()
     private var finger: UITouch?
     private var mouse = false
+    /// Whether the label was hovered or is now, as a mouse's click or a hovering Pencil's tap ends the hover
+    private var hovers = false
     private var start = CGPoint.zero
     private var last = CGPoint.zero
     private var holding: Task<Void, Never>?
@@ -203,12 +205,14 @@ private final class LabelTouchRecognizer: UIGestureRecognizer {
         mouse = first.type == .indirectPointer
         // Qt's values are UIKit's: the lowest button held, or none for a finger, which is the left one
         let mask = event.buttonMask.rawValue
-        if mouse { gesture.session.mouseButton(gesture.name, down: true) }
+        let entered = gesture.session.isHovered(gesture.name)
+        hovers = mouse || entered
+        if hovers { gesture.session.mouseButton(gesture.name, down: true) }
         send(
             touch.down(
                 at: point, place: Point(x: start.x, y: start.y), time: .seconds(first.timestamp), mouse: mouse,
                 button: mouse && mask != 0 ? mask & -mask : PointerEvent.leftButton, inBox: gesture.inBox,
-                entered: mouse && gesture.session.isHovered(gesture.name)))
+                entered: entered))
         claim()
         guard touch.awaitsLongPress else { return }
         holding = Task { [weak self] in
@@ -225,6 +229,7 @@ private final class LabelTouchRecognizer: UIGestureRecognizer {
     override func touchesMoved(_ touches: Set<UITouch>, with event: UIEvent) {
         super.touchesMoved(touches, with: event)
         guard let finger, touches.contains(finger) else { return }
+        if mouse { send(touch.buttons(held: event.buttonMask.rawValue)) }
         follow(finger)
         claim()
     }
@@ -269,7 +274,7 @@ private final class LabelTouchRecognizer: UIGestureRecognizer {
         let at = converter.localLocation
         finger = nil
         send(events)
-        if mouse {
+        if hovers {
             gesture.session.mouseButton(gesture.name, down: false, inside: gesture.area.contains(at.x, at.y))
         }
     }

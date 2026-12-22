@@ -263,6 +263,18 @@ import Testing
         #expect(pointers.dropFirst(2) == ["b, enter", "b, leave"])
     }
 
+    @Test func theNextLabelIsLeftAfterOneThatWentAsAButtonWasHeldOnIt() async throws {
+        session.windows([label("a"), label("b")], labels: [LabelInfo(name: "a"), LabelInfo(name: "b")], textBoxes: [])
+        session.hover("a", at: .zero)
+        session.mouseButton("a", down: true)
+        session.windows([label("b")], labels: [LabelInfo(name: "b")], textBoxes: [])
+        // Its view went before the button lifted, so nothing says that it did
+        session.hover("b", at: .zero)
+        session.hoverEnded("b")
+        try await Task.sleep(for: ScriptWindowsSession.leaveDelay * 3)
+        #expect(pointers == ["a, enter", "a, leave", "b, enter", "b, leave"])
+    }
+
     @Test func theNextTouchPutsALabelsToolTipAway() {
         session.windows([label("a")], labels: [LabelInfo(name: "a")], textBoxes: [])
         session.showToolTip("a")

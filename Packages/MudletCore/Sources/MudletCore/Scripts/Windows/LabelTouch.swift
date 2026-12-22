@@ -31,7 +31,8 @@ public struct LabelTouch: Sendable {
     /// Whether it has moved further than a finger held still does
     private var strayed = false
     private var mouse = false
-    private var button = PointerEvent.leftButton
+    /// The buttons down, or to go down: Qt's values
+    private var down = PointerEvent.leftButton
     /// What the label is still to be sent before the touch's own events
     private var enters = true
 
@@ -54,7 +55,7 @@ public struct LabelTouch: Sendable {
         downAt = time
         self.place = place
         self.mouse = mouse
-        self.button = button
+        down = button
         self.inBox = inBox
         strayed = false
         enters = !entered
@@ -92,13 +93,28 @@ public struct LabelTouch: Sendable {
                 lastTap = nil
             }
             last = point
-            return [event(.move, held: PointerEvent.leftButton)]
+            return [event(.move, held: down)]
         case .otherButton:
             last = point
-            return [event(.move, held: button)]
+            return [event(.move, held: down)]
         case .none, .longPress:
             return []
         }
+    }
+
+    /// Which of the mouse's buttons are held changed, some still being: Qt's values of those held
+    public mutating func buttons(held now: Int) -> [PointerEvent] {
+        guard mouse, phase == .drag || phase == .otherButton, now != 0, now != down else { return [] }
+        lastTap = nil
+        return Self.each(down ^ now).map { button in
+            down ^= button
+            return event(down & button != 0 ? .press : .release, button, held: down)
+        }
+    }
+
+    // The buttons of a mask of them
+    private static func each(_ mask: Int) -> [Int] {
+        (0..<Int.bitWidth - 1).map { 1 << $0 }.filter { mask & $0 != 0 }
     }
 
     /// It has been held still for `longPress`
@@ -112,7 +128,7 @@ public struct LabelTouch: Sendable {
     /// It lifts
     public mutating func up() -> [PointerEvent] {
         defer { phase = .none }
-        guard phase == .undecided else { return released }
+        guard phase == .undecided else { return released() }
         // A swipe too short for either the label or the box is no tap
         guard !strayed else {
             lastTap = nil
@@ -136,15 +152,18 @@ public struct LabelTouch: Sendable {
     public mutating func cancelled() -> [PointerEvent] {
         defer { phase = .none }
         lastTap = nil
-        return released
+        return released()
     }
 
-    private var released: [PointerEvent] {
+    private mutating func released() -> [PointerEvent] {
         switch phase {
-        case .drag: [event(.release, PointerEvent.leftButton)]
-        case .longPress: [event(.release, PointerEvent.rightButton)]
-        case .otherButton: [event(.release, button)]
-        case .none, .undecided: []
+        case .drag, .otherButton:
+            return Self.each(down).map { button in
+                down ^= button
+                return event(.release, button, held: down)
+            }
+        case .longPress: return [event(.release, PointerEvent.rightButton)]
+        case .none, .undecided: return []
         }
     }
 
