@@ -142,7 +142,9 @@ struct GameView: View {
                 GameInputArea(
                     game: game, onJumpToNewest: atBottom ? nil : { jumpRequests += 1 },
                     padFitsOverText: padFitsOverText && !mapInFront,
-                    padHeight: $padUnderLine, fromCaret: $fromCaret
+                    padHeight: $padUnderLine, fromCaret: $fromCaret,
+                    // A caret still waiting for the focus would take it back
+                    onFocused: { caret = false }
                 )
                 .tourTarget(.inputLine)
             }
@@ -485,6 +487,8 @@ struct GameView: View {
     }
 
     private func openSearch() {
+        // Before the search's field asks for the focus, which a caret still waiting for it would take back
+        caret = false
         searching = true
         searchFocusRequests += 1
     }
