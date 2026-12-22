@@ -149,9 +149,9 @@
                 return scripts(context)
             },
             "scriptsWorkbenchItem": { context in
-                // Once, as a setting set again would draw the screen again, and this with it
-                if !workbenchChosen {
-                    workbenchChosen = true
+                // Once an engine, as a setting set again would draw the screen again, and this with it
+                if workbenchEngine !== context.engine {
+                    workbenchEngine = context.engine
                     context.engine.settings.set(AppSetting.scriptEditorDesign, .workbench)
                 }
                 seedScripts(context.game.engine)

@@ -13,6 +13,8 @@ struct WorkbenchItemView: View {
     @State private var tab = WorkbenchTab.code
     @State private var line: Int?
     @State private var noticeHeight: CGFloat = 0
+    /// The page's, less the keyboard while it is up
+    @State private var pageHeight: CGFloat = 0
     @State private var askDiscard = false
     @State private var moving = false
     @Environment(\.dismiss) private var dismiss
@@ -101,14 +103,23 @@ struct WorkbenchItemView: View {
                 }
             }
         }
+        .onGeometryChange(for: CGFloat.self) {
+            $0.size.height
+        } action: {
+            pageHeight = $0
+        }
     }
+
+    // What the notice may take: the tabs keep 250 points, so on a short screen, a phone's on its side with the keyboard
+    // up, it goes while the Lua is typed
+    private var noticeRoom: CGFloat { min(pageHeight - 250, 200) }
 
     @ViewBuilder private var notice: some View {
         let problem = library.luaProblem(key)
         // The saved item's: a draft keeps the error there was when it began
         let error = library.saved[key]?.error ?? ""
-        if problem != nil || !error.isEmpty {
-            // As tall as what it says, to a height that leaves the tabs room at the largest text sizes
+        if noticeRoom >= 44, problem != nil || !error.isEmpty {
+            // As tall as what it says, scrolled past its room, as at the largest text sizes
             ScrollView {
                 Group {
                     if let problem {
@@ -130,7 +141,7 @@ struct WorkbenchItemView: View {
                 }
             }
             .scrollBounceBehavior(.basedOnSize)
-            .frame(height: min(noticeHeight, 200))
+            .frame(height: min(noticeHeight, noticeRoom))
             .background(Color(.systemGroupedBackground))
         }
     }
