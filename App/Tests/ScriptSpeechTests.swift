@@ -169,7 +169,9 @@ struct ScriptSpeechTests {
     }
 
     @Test func theFrontGamesLinesWaitForTheLastOfThemToBeSaid() async throws {
-        let (_, game) = try connectedGame()
+        let (engine, game) = try connectedGame()
+        // The game does not keep it, and is in front only while it lives
+        defer { withExtendedLifetime(engine) {} }
         var said: [String] = []
         let speech = FrontGameSpeech { said.append($0) }
         var now = 100.0
