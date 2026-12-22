@@ -41,7 +41,11 @@ struct RootView: View {
         NavigationSplitView(columnVisibility: $columns, preferredCompactColumn: $compactColumn) {
             ProfileListView(
                 engine: engine, games: games, front: front, window: window, open: { showGame($0) },
-                close: { try closeShowing($0) }
+                close: {
+                    try closeShowing($0)
+                    // The next game's screen is come to from the list, as one opened is
+                    if closingShown != nil { screens.map.placement.inFront = false }
+                }
             )
             .onGeometryChange(for: CGFloat.self) {
                 $0.size.width
@@ -191,6 +195,13 @@ struct RootView: View {
     }
 
     private func showGame(_ name: String, switching: Bool = false) {
+        if front != name {
+            if switching {
+                if let game = engine.game(name) { screens.state(for: game).takesKeyboard = true }
+            } else {
+                screens.map.placement.inFront = false
+            }
+        }
         bringIn(name, switching: switching)
         compactColumn = .detail
         // Open another game shows the list over the game in a regular width; the game chosen goes back to the room
@@ -227,13 +238,7 @@ struct RootView: View {
     /// game opened from the list or its editor is not, as Android's list is another screen than the game's. Only the
     /// action says which: the engine's front moves for both.
     private func bringIn(_ name: String, switching: Bool) {
-        if let front, front != name {
-            if switching {
-                engine.game(name)?.switchedTo = true
-            } else {
-                screens.map.placement.inFront = false
-            }
-        }
+        if switching, let front, front != name { engine.game(name)?.switchedTo = true }
         front = name
     }
 }

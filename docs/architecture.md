@@ -1041,7 +1041,9 @@ place in the history (`TypedLine`), the search and its query, and where the play
 the newest line, or scrolled back with a line at the top, which `ConsoleView` scrolls to as it is made, and the count of
 the lines since. A game closed takes its own along. A password being typed is not kept, as on Android.
 Where the map is, in front or put away beside the text, is the window's (`WindowMap`): a switch leaves it there, with
-the new game's map. A switch gives the input line the focus, unless the map is in front, as on Android.
+the new game's map, while a game come to from the list shows its text. A switch the player makes gives the input line
+the focus, unless the map is in front, as on Android; a close, after which the player is still in the list or the
+switcher, does not.
 
 `App/Sources/Games` shows them, as Android's `GameSheet` and `GameTitle` do.
 

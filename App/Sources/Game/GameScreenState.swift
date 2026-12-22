@@ -9,6 +9,9 @@ final class GameScreenState {
     let typed = TypedLine()
     let place = ConsolePlace()
     let map: WindowMap
+    /// Whether the player switched to the game, whose input line then takes the keyboard as its screen comes. Not
+    /// `GameSession.switchedTo`, which the next game after a close is too, though the player is elsewhere then.
+    @ObservationIgnored var takesKeyboard = false
     var searching = false
     var search = ConsoleSearch()
     /// The line the search last scrolled to
@@ -27,6 +30,8 @@ final class GameScreenState {
 @MainActor @Observable
 final class WindowMap {
     var placement = MapPlacement()
+    /// Whether it fits beside the text, as the last screen's layers measured it (`MapFitsBeside`)
+    var fits = false
 }
 
 /// The input line's text, and where its up and down buttons are in the history
