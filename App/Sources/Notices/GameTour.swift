@@ -234,6 +234,7 @@ private struct TourCard: View {
                 .frame(maxWidth: 560, maxHeight: room(around))
                 .padding()
         }
+        .background { keys }
         .task(id: step) {
             titleFocused = true
         }
@@ -280,35 +281,49 @@ private struct TourCard: View {
         .padding(20)
     }
 
+    private var previous: TourStep? { TourStep(rawValue: step.rawValue - 1) }
+
+    private func next() {
+        if let next = TourStep(rawValue: step.rawValue + 1) { onStep(next) } else { onClose() }
+    }
+
     @ViewBuilder private func buttons(last: Bool) -> some View {
         if !last {
             Button(action: onClose) { Text(.tourSkip) }
-                .keyboardShortcut(.cancelAction)
         }
-        if let previous = TourStep(rawValue: step.rawValue - 1) {
+        if let previous {
             Button {
                 onStep(previous)
             } label: {
                 Text(.tourBack)
             }
-            // The shortcut's automatic localization mirrors it to the right arrow in a right-to-left layout
-            .keyboardShortcut(.leftArrow, modifiers: [])
         }
-        Button {
-            if let next = TourStep(rawValue: step.rawValue + 1) { onStep(next) } else { onClose() }
-        } label: {
+        Button(action: next) {
             Text(last ? LocalizedStringResource.tourFinish : .tourNext)
         }
         .buttonStyle(.borderedProminent)
-        .keyboardShortcut(.defaultAction)
-        if last {
-            // Escape finishes too where Skip tour, which has it on the other steps, is not; a key alone, for the keyboard
+    }
+
+    /// Return for the next step, the left arrow for the one before, and Escape, which leaves the tour or finishes it.
+    /// Not on the buttons shown: as Back went from among them, back at the first step, Return did nothing any more
+    private var keys: some View {
+        Group {
+            Button(action: next) { EmptyView() }
+                .keyboardShortcut(.defaultAction)
+            Button {
+                if let previous { onStep(previous) }
+            } label: {
+                EmptyView()
+            }
+            // The shortcut's automatic localization mirrors it to the right arrow in a right-to-left layout
+            .keyboardShortcut(.leftArrow, modifiers: [])
             Button(action: onClose) { EmptyView() }
                 .keyboardShortcut(.cancelAction)
-                .frame(width: 0, height: 0)
-                .opacity(0)
-                .accessibilityHidden(true)
         }
+        // Clear rather than .hidden(), which takes a button's keyboard shortcut away with it
+        .opacity(0)
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
     }
 
     /// How tall the card may be: the room on its side of the spotlight, or, where the spotlight leaves little, as a
