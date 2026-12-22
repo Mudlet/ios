@@ -12,6 +12,7 @@ struct LuaEditor: UIViewRepresentable {
     func makeUIView(context: Context) -> LuaEditorView {
         let view = LuaEditorView(keys: LuaKeys(model: model))
         view.show(code)
+        view.find = context.environment.luaFind
         model.attach(view)
         return view
     }
@@ -98,34 +99,35 @@ final class LuaFieldModel {
     }
 }
 
-/// A text view whose page scrolls for it: the system's Find asks it to show what it found
-final class LuaTextView: UITextView {
-    var found: (NSRange) -> Void = { _ in }
-    var allSelected: () -> Void = {}
-    /// The one last typed in
-    private static weak var last: LuaTextView?
-
-    override func becomeFirstResponder() -> Bool {
-        let has = super.becomeFirstResponder()
-        if has { Self.last = self }
-        return has
-    }
+/// The Lua field last typed in of a page whose own search has Command-F too
+@MainActor final class LuaFind {
+    weak var field: LuaTextView?
 
     /// Selects what the find bar looks for, where it finds in the Lua: its field has the cursor then, not the text view,
     /// and its Command-F is the page's. Not from another of the page's fields, as the bar can stay open beside it.
-    static func findsAgain() -> Bool {
-        guard let last, let window = last.window, last.findInteraction?.isFindNavigatorVisible == true,
-            !hasAnotherField(window, than: last)
+    func again() -> Bool {
+        guard let field, let window = field.window, field.findInteraction?.isFindNavigatorVisible == true,
+            !hasAnotherField(window, than: field)
         else { return false }
-        last.findHere()
+        field.findHere()
         return true
     }
 
     // The find bar's own field is in the keyboard's window
-    private static func hasAnotherField(_ view: UIView, than last: LuaTextView) -> Bool {
-        (view.isFirstResponder && view is any UITextInput && view !== last)
-            || view.subviews.contains { hasAnotherField($0, than: last) }
+    private func hasAnotherField(_ view: UIView, than field: LuaTextView) -> Bool {
+        (view.isFirstResponder && view is any UITextInput && view !== field)
+            || view.subviews.contains { hasAnotherField($0, than: field) }
     }
+}
+
+extension EnvironmentValues {
+    @Entry var luaFind: LuaFind?
+}
+
+/// A text view whose page scrolls for it: the system's Find asks it to show what it found
+final class LuaTextView: UITextView {
+    var found: (NSRange) -> Void = { _ in }
+    var allSelected: () -> Void = {}
 
     override func scrollRangeToVisible(_ range: NSRange) { found(range) }
 
@@ -149,6 +151,7 @@ final class LuaTextView: UITextView {
 final class LuaEditorView: UIView {
     var onChange: (String) -> Void = { _ in }
     var onCursor: () -> Void = {}
+    var find: LuaFind?
 
     private let text = LuaEditorView.textView()
     private let numbers = LuaEditorView.textView()
@@ -445,7 +448,10 @@ extension LuaEditorView: UITextViewDelegate {
     }
 
     // A tap at the start of the code moves no cursor, and the keyboard it brings may cover it
-    func textViewDidBeginEditing(_ view: UITextView) { followsSelection = true }
+    func textViewDidBeginEditing(_ view: UITextView) {
+        followsSelection = true
+        find?.field = text
+    }
 
     func textViewDidChange(_ view: UITextView) { changed() }
 
