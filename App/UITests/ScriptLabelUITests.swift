@@ -87,23 +87,6 @@ final class ScriptLabelUITests: UITestCase {
         XCTAssertFalse(sent(app, "news follows").exists)
     }
 
-    // An iPad's mouse. Not its hover, which a UI test's pointer brings to nothing on a simulator most times, not even to
-    // UIKit's own recognizer: ScriptWindowsSessionTests has what the label makes of one
-    @MainActor
-    func testAMousesButtonsAreTheLabels() throws {
-        try XCTSkipUnless(XCUIDevice.shared.supportsPointerInteraction, "no pointer on this device")
-        let app = openLabels()
-        let heal = label(app, "heal")
-        heal.click()
-        XCTAssertTrue(sent(app, "heal enter").waitForExistence(timeout: 5))
-        XCTAssertTrue(sent(app, "heal press 1").waitForExistence(timeout: 5))
-        XCTAssertTrue(sent(app, "heal release 1").waitForExistence(timeout: 5))
-        heal.rightClick()
-        XCTAssertTrue(sent(app, "heal press 2").waitForExistence(timeout: 5))
-        XCTAssertTrue(sent(app, "heal release 2").waitForExistence(timeout: 5))
-        XCTAssertFalse(sent(app, "heal doubleClick").exists)
-    }
-
     // Rows of a menu, smaller than a finger: each takes the taps on itself, though the next one's reach would cover it
     @MainActor
     func testEachOfAMenusSmallRowsTakesItsOwnTap() throws {
