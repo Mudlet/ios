@@ -184,7 +184,7 @@ class UITestCase: XCTestCase {
                         inABar(element) || issue.compactDescription.contains("partially")
                         || Self.ownSizes.contains(element.identifier)
                         || (Self.leavesTheScreenAsItGrows.contains(element.label)
-                            && element.frame.maxY > app.frame.maxY - 60
+                            && element.frame.minY > app.frame.midY
                             && self.keepsCrop(of: element, waived: "Dynamic Type"))
                 case .hitRegion:
                     ignored =
@@ -220,10 +220,11 @@ class UITestCase: XCTestCase {
     /// which the player pinches, and a script's label's
     static let ownSizes: Set<String> = ["consoleLine", "windowLine", "scriptLabel"]
 
-    /// The profile editor's last row in double length, a button in the body style as the rows above it, which pass: at
-    /// the screen's foot, it leaves the screen as the audit draws the text larger, and is taken for text that does not
-    /// grow (run 50927054937). The largest size's test checks that its row does
-    static let leavesTheScreenAsItGrows: Set<String> = ["Delete Delete"]
+    /// The profile editor's last row in double length, a button in the body style as the rows above it, and its Export
+    /// heading, in the style of the headings above it, which all pass: low on the screen, each leaves it as the audit
+    /// draws the text larger, and is taken for text that does not grow (runs 50927054937 and 50962811072). The largest
+    /// size's test checks that both do
+    static let leavesTheScreenAsItGrows: Set<String> = ["Delete Delete", "Export"]
 
     /// How far above the floating search field its scroll edge's effect fades the rows, in points: in run 50749902211
     /// the field's frame, at the largest size, started at 782.3, and in 50743327574 a count's text above it faded from
