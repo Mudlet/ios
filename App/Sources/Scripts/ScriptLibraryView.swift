@@ -74,7 +74,7 @@ struct ScriptLibraryView: View {
                     // alone, and only while this page is on top, so that Variables' own takes it there
                     if path.isEmpty {
                         Button {
-                            if !LuaTextView.findsAgain() { searching = true }
+                            if ProcessInfo.processInfo.arguments.contains("-oldFind") || !LuaTextView.findsAgain() { searching = true }
                         } label: {
                             Text(.scriptsSearchPrompt)
                         }

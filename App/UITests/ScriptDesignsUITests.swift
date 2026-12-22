@@ -28,6 +28,30 @@ final class ScriptDesignsUITests: UITestCase {
     }
 
     @MainActor
+    func testOldCommandFInOnePagesLuaFindsInItAndNotInTheLibrary() throws {
+        let app = launch(["-uiTestScreen", "scriptsOnePage", "-oldFind"])
+        let hit = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'You hit'")).firstMatch
+        XCTAssertTrue(hit.waitForExistence(timeout: 30))
+        hit.tap()
+        let name = app.textFields["Name"]
+        XCTAssertTrue(name.waitForExistence(timeout: 5))
+        let lua = app.textViews["Lua"]
+        scrollTo(lua, in: app)
+        lua.tap()
+        let code = lua.value as? String
+        app.pressKey("f", modifierFlags: .command)
+        app.typeText("hit")
+        screenshot(app, named: "old-one-page-find")
+        XCTAssertEqual(lua.value as? String, code, "typed in the find bar")
+        XCTAssertTrue(name.exists, "the library's search would have put its results in the list's place")
+        app.pressKey("f", modifierFlags: .command)
+        app.typeText("echo")
+        screenshot(app, named: "old-one-page-find-again")
+        XCTAssertEqual(lua.value as? String, code)
+        XCTAssertTrue(name.exists, "nor does it take the key from the find bar")
+    }
+
+    @MainActor
     func testWorkbenchOpensAFolderInPlaceAndItsLastRowGoesBackToTheCurrentDesign() throws {
         let app = launch(["-uiTestScreen", "scriptsWorkbench"])
         let combat = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Combat'")).firstMatch
