@@ -224,6 +224,8 @@ struct RecipePartView: View {
             }
         }
         .onAppear {
+            // As the overview does: opened together with it, that page has not appeared
+            library.open(key)
             if !asked { line = opensAt }
             asked = true
         }
