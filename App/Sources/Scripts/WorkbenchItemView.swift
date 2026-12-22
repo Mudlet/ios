@@ -53,8 +53,8 @@ struct WorkbenchItemView: View {
             ToolbarItem(placement: .confirmationAction) {
                 Button {
                     library.apply(key)
-                    // The keyboard leaves no room on a small screen for the notice of it
-                    if library.luaProblem(key) != nil {
+                    // Only where the keyboard leaves no room for the notice: elsewhere the player types on
+                    if library.luaProblem(key) != nil && noticeRoom == 0 {
                         UIApplication.shared.sendAction(
                             #selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
                     }
@@ -115,15 +115,15 @@ struct WorkbenchItemView: View {
         }
     }
 
-    // What the notice may take: the tabs keep 250 points, so on a short screen, a phone's on its side with the keyboard
-    // up, it goes while the Lua is typed
-    private var noticeRoom: CGFloat { min(pageHeight - 250, 200) }
+    // What the notice may take: what the tabs do without past 250 points, or a line of it. None on a phone on its side
+    // with the keyboard up, whose few lines are the Lua's
+    private var noticeRoom: CGFloat { pageHeight < 180 ? 0 : max(44, min(pageHeight - 250, 200)) }
 
     @ViewBuilder private var notice: some View {
         let problem = library.luaProblem(key)
         // The saved item's: a draft keeps the error there was when it began
         let error = library.saved[key]?.error ?? ""
-        if noticeRoom >= 44, problem != nil || !error.isEmpty {
+        if noticeRoom > 0, problem != nil || !error.isEmpty {
             // As tall as what it says, scrolled past its room, as at the largest text sizes
             ScrollView {
                 Group {
