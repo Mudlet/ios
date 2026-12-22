@@ -366,6 +366,9 @@ public final class ScriptWindowsSession {
         }
     }
 
+    /// Once a leaving that waits is over, for tests
+    public func left() async { await leaving?.value }
+
     /// A button of the mouse goes down on a label, or lifts, `inside` it or not: where it is still on it, the hover comes
     /// again only as it next moves, so the leaving is for that, or for the next label's entering
     public func mouseButton(_ label: String, down: Bool, inside: Bool = true) {

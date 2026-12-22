@@ -228,7 +228,7 @@ import Testing
         // It leaves a moment after the hover's end, and not again
         session.hoverEnded("b")
         #expect(pointers.count == 4)
-        try await Task.sleep(for: ScriptWindowsSession.leaveDelay * 3)
+        await session.left()
         #expect(pointers.dropFirst(4) == ["b, leave"])
     }
 
@@ -239,14 +239,14 @@ import Testing
         session.mouseButton("a", down: true)
         session.hoverEnded("a")
         session.touch("a", touch.down(at: .zero, time: .zero, mouse: true, entered: session.isHovered("a")), mouse: true)
-        try await Task.sleep(for: ScriptWindowsSession.leaveDelay * 3)
+        await session.left()
         session.touch("a", touch.up(), mouse: true)
         session.mouseButton("a", down: false)
         #expect(pointers == ["a, enter", "a, press", "a, release"])
         // Lifted out of it, the mouse has left
         session.mouseButton("a", down: true)
         session.mouseButton("a", down: false, inside: false)
-        try await Task.sleep(for: ScriptWindowsSession.leaveDelay * 3)
+        await session.left()
         #expect(pointers.last == "a, leave")
     }
 
@@ -259,7 +259,7 @@ import Testing
         session.windows([label("b")], labels: [LabelInfo(name: "b", clickThrough: true)], textBoxes: [])
         session.hover("b", at: Point(x: 3, y: 0))
         session.hoverEnded("b")
-        try await Task.sleep(for: ScriptWindowsSession.leaveDelay * 3)
+        await session.left()
         #expect(pointers.dropFirst(2) == ["b, enter", "b, leave"])
     }
 
@@ -278,7 +278,7 @@ import Testing
         // Its view went before the button lifted, so nothing says that it did
         session.hover("b", at: .zero)
         session.hoverEnded("b")
-        try await Task.sleep(for: ScriptWindowsSession.leaveDelay * 3)
+        await session.left()
         #expect(pointers == ["a, enter", "a, leave", "b, enter", "b, leave"])
     }
 
