@@ -91,8 +91,14 @@ private final class HostedConsole {
     }
 
     /// Another game's console takes this one's place, or this one's comes back
-    func show(_ shown: Bool) async throws {
+    func show(_ shown: Bool, stalled: Bool = false, fixedWait: Bool = false) async throws {
         space.shown = shown
+        if stalled { DispatchQueue.main.async { Thread.sleep(forTimeInterval: 1) } }
+        if fixedWait {
+            try await Task.sleep(for: .milliseconds(300))
+            _ = try #require(Self.scrollView(in: window), "the console has no scroll view")
+            return
+        }
         try await until("the console \(shown ? "is not back" : "is still there")") {
             (Self.scrollView(in: window) != nil) == shown
         }
@@ -218,6 +224,21 @@ struct ConsoleFollowTests {
         try await console.show(false)
         try console.linkedLines(181..<201)
         try await console.show(true)
+        let below = try await console.belowTheView()
+        #expect(below < 24, "\(below) pt short")
+        #expect(console.unseen == 0)
+    }
+
+    // fixedWait is expected to fail
+    @Test(arguments: [false, true])
+    func probeStalled(fixedWait: Bool) async throws {
+        let console = try await HostedConsole()
+        defer { console.close() }
+        try console.linkedLines(1..<181)
+        _ = try await console.settled()
+        try await console.show(false)
+        try console.linkedLines(181..<201)
+        try await console.show(true, stalled: true, fixedWait: fixedWait)
         let below = try await console.belowTheView()
         #expect(below < 24, "\(below) pt short")
         #expect(console.unseen == 0)
