@@ -130,7 +130,7 @@
                         .environment(context.engine))
             },
             "scriptLabels": { context in
-                // A script's labels: a small button, one with a link, and two in a scroll box taller than it is. The
+                // A script's labels: a small button, a menu of three, one with a link, and two in a scroll box. The
                 // game's text says what each is sent, but for a pointer's moving over it
                 if let fake = context.game.engine as? FakeEngine, context.game.scriptWindows.state.windows.isEmpty {
                     fake.onPointer = { [weak fake] label, event in
@@ -316,6 +316,9 @@
                 .windows(
                     [
                         label("heal", Rect(x: 20, y: 240, width: 120, height: 20)),
+                        label("north", Rect(x: 460, y: 240, width: 120, height: 20)),
+                        label("south", Rect(x: 460, y: 260, width: 120, height: 20)),
+                        label("east", Rect(x: 460, y: 280, width: 120, height: 20)),
                         label("news", Rect(x: 220, y: 240, width: 200, height: 40)),
                         ScriptWindowInfo(
                             name: "box", kind: WindowKind.scrollBox,
@@ -326,7 +329,7 @@
                     labels: [
                         button("heal", toolTip: "Casts heal on you"),
                         LabelInfo(name: "news", text: "<a href=\"send:news\">Read the news</a>"),
-                        button("first"), button("last"),
+                        button("north"), button("south"), button("east"), button("first"), button("last"),
                     ])
             ]
         }

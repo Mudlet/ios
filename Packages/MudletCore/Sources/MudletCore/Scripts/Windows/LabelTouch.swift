@@ -1,8 +1,8 @@
 /// A finger's or a mouse's touches on a label as the pointer events Mudlet's TLabel is sent, as Android's
 /// `labelGestures` (ScriptLabel.kt) gives them: a tap is the left button's press and release, and a second one soon
 /// after a double click's; a finger held still is the right button, down until it lifts; a drag is the left button held
-/// as it moves. A mouse's buttons are its own: the right one's click is the right button's, and the left one held still
-/// is no long press.
+/// as it moves. A mouse's buttons are its own: another than the left one is sent as itself, and the left one held still is
+/// no long press.
 ///
 /// In a scroll box that scrolls, a drag the box takes is the box's, and the label hears nothing of it, not even the
 /// enter, so that a scroll leaves the engine's hover as it was: `cancelled()` comes for it. One the box has not taken by
@@ -17,57 +17,65 @@ public struct LabelTouch: Sendable {
     /// How soon after a tap the next makes a double click, from one's coming down to the other's, as Android's
     public static let doubleTap = Duration.milliseconds(300)
 
-    private enum Phase { case none, undecided, drag, longPress, rightButton }
+    private enum Phase { case none, undecided, drag, longPress, otherButton }
     private var phase = Phase.none
     private var start = Point.zero
     private var last = Point.zero
     private var downAt = Duration.zero
     private var lastTap: Duration?
+    /// How far this touch moves before it is a drag
+    private var slop = Self.slop
     private var mouse = false
-    private var inBox = false
+    private var button = PointerEvent.leftButton
+    /// What the label is still to be sent before the touch's own events
+    private var enters = true
 
     public init() {}
 
     /// Whether the touch is the label's alone: what else would take it, as a scroll, no longer may
-    public var isTheLabels: Bool { phase == .drag || phase == .longPress || phase == .rightButton }
+    public var isTheLabels: Bool { phase == .drag || phase == .longPress || phase == .otherButton }
 
     /// Whether a touch is down that turns into the right button once held for `longPress`
     public var awaitsLongPress: Bool { phase == .undecided && !mouse }
 
-    /// A touch comes down; `rightButton` for a mouse's
+    /// A finger comes down, or a mouse's button, Qt's value of it. `entered` for a mouse the label has been told is over
+    /// it, which enters it no second time
     public mutating func down(
-        at point: Point, time: Duration, mouse: Bool = false, rightButton: Bool = false, inBox: Bool = false
+        at point: Point, time: Duration, mouse: Bool = false, button: Int = PointerEvent.leftButton,
+        inBox: Bool = false, entered: Bool = false
     ) -> [PointerEvent] {
         start = point
         last = point
         downAt = time
         self.mouse = mouse
-        self.inBox = inBox
-        guard !rightButton else {
-            phase = .rightButton
+        self.button = button
+        slop = (inBox ? 2 : 1) * Self.slop
+        enters = !entered
+        guard button == PointerEvent.leftButton else {
+            phase = .otherButton
             lastTap = nil
-            return [event(.enter), event(.press, PointerEvent.rightButton, held: PointerEvent.rightButton)]
+            return enter() + [event(.press, button, held: button)]
         }
         phase = .undecided
         // In a box the label is entered once the touch is known to be its own
-        return inBox ? [] : [event(.enter)]
+        return inBox ? [] : enter()
     }
 
-    /// It moves to `point`, `distance` points of the screen from where it came down
+    /// It moves to `point`, `distance` points of the screen from where it came down. The point may be the last one, as a
+    /// label its script moves by the drag stays under the finger
     public mutating func moved(to point: Point, distance: Double) -> [PointerEvent] {
         switch phase {
         case .undecided:
-            guard distance > (inBox ? 2 : 1) * Self.slop else { return [] }
+            guard distance > slop else { return [] }
             phase = .drag
             lastTap = nil
-            let pressed = entered + [event(.press, PointerEvent.leftButton, held: PointerEvent.leftButton)]
+            let pressed = enter() + [event(.press, PointerEvent.leftButton, held: PointerEvent.leftButton)]
             last = point
             return pressed + [event(.move, held: PointerEvent.leftButton)]
         case .drag:
-            guard point != last else { return [] }
             last = point
             return [event(.move, held: PointerEvent.leftButton)]
-        case .none, .longPress, .rightButton:
+        case .none, .longPress, .otherButton:
             return []
         }
     }
@@ -77,7 +85,7 @@ public struct LabelTouch: Sendable {
         guard awaitsLongPress else { return [] }
         phase = .longPress
         lastTap = nil
-        return entered + [event(.press, PointerEvent.rightButton, held: PointerEvent.rightButton)]
+        return enter() + [event(.press, PointerEvent.rightButton, held: PointerEvent.rightButton)]
     }
 
     /// It lifts
@@ -86,7 +94,7 @@ public struct LabelTouch: Sendable {
         guard phase == .undecided else { return released }
         let second = lastTap.map { downAt - $0 <= Self.doubleTap } ?? false
         lastTap = second ? nil : downAt
-        return entered + [
+        return enter() + [
             event(second ? .doubleClick : .press, PointerEvent.leftButton, held: PointerEvent.leftButton),
             event(.release, PointerEvent.leftButton),
         ]
@@ -102,14 +110,18 @@ public struct LabelTouch: Sendable {
     private var released: [PointerEvent] {
         switch phase {
         case .drag: [event(.release, PointerEvent.leftButton)]
-        case .longPress, .rightButton: [event(.release, PointerEvent.rightButton)]
+        case .longPress: [event(.release, PointerEvent.rightButton)]
+        case .otherButton: [event(.release, button)]
         case .none, .undecided: []
         }
     }
 
-    private var entered: [PointerEvent] { inBox ? [event(.enter)] : [] }
+    private mutating func enter() -> [PointerEvent] {
+        defer { enters = false }
+        return enters ? [event(.enter)] : []
+    }
 
-    // The right button's stays where it came down, as Android's; a drag's is where it has got to
+    // A click's stays where it came down, as Android's; a drag's is where it has got to
     private func event(_ kind: PointerEvent.Kind, _ button: Int = 0, held: Int = 0) -> PointerEvent {
         PointerEvent(kind: kind, position: phase == .drag ? last : start, button: button, buttons: held)
     }
@@ -121,15 +133,44 @@ public struct LabelTouchArea: Sendable, Hashable {
     public static let least = 44.0
 
     /// From the top left of the label's visible part (`PlacedWindow.rect`): that part, grown about its middle to `least`
-    /// for a clickable one
+    /// for a clickable one, but not over another that takes touches: of rows of small labels, as a menu's, each keeps its
+    /// own
     public let rect: LayoutRect
     private let placed: PlacedWindow
 
-    public init(_ placed: PlacedWindow, clickable: Bool) {
+    /// `others` are the visible parts of the windows beside it that take touches, placed in what the label is placed in.
+    /// One it lies over, as its frame, leaves it its size.
+    public init(_ placed: PlacedWindow, clickable: Bool, others: [LayoutRect] = []) {
         self.placed = placed
-        let w = clickable ? max(placed.rect.w, Self.least) : placed.rect.w
-        let h = clickable ? max(placed.rect.h, Self.least) : placed.rect.h
-        rect = LayoutRect((placed.rect.w - w) / 2, (placed.rect.h - h) / 2, w, h)
+        let own = placed.rect
+        guard clickable, own.w < Self.least || own.h < Self.least else {
+            rect = LayoutRect(0, 0, own.w, own.h)
+            return
+        }
+        let w = max(own.w, Self.least)
+        let h = max(own.h, Self.least)
+        var left = own.x + (own.w - w) / 2
+        var top = own.y + (own.h - h) / 2
+        var right = left + w
+        var bottom = top + h
+        for other in others where other.intersect(own) == nil {
+            guard other.intersect(LayoutRect(left, top, right - left, bottom - top)) != nil else { continue }
+            if other.bottom <= own.y {
+                top = max(top, other.bottom)
+            } else if other.y >= own.bottom {
+                bottom = min(bottom, other.y)
+            } else if other.right <= own.x {
+                left = max(left, other.right)
+            } else {
+                right = min(right, other.x)
+            }
+        }
+        rect = LayoutRect(left - own.x, top - own.y, right - left, bottom - top)
+    }
+
+    /// Whether x and y points from the top left of the label's visible part are in it
+    public func contains(_ x: Double, _ y: Double) -> Bool {
+        x >= rect.x && x < rect.right && y >= rect.y && y < rect.bottom
     }
 
     /// The label's pixel at x and y points from the top left of its visible part, inside it as the engine requires

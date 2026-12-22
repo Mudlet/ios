@@ -70,4 +70,24 @@ final class ScriptLabelUITests: UITestCase {
         label(app, "Read the news").coordinate(withNormalizedOffset: CGVector(dx: 0.2, dy: 0.5)).tap()
         XCTAssertTrue(sent(app, "news follows send:news").waitForExistence(timeout: 5))
     }
+
+    // A finger held on it is the label's right button, which must not send the link's command as it lifts
+    @MainActor
+    func testAFingerHeldOnALabelsLinkDoesNotFollowIt() throws {
+        let app = openLabels()
+        label(app, "Read the news").coordinate(withNormalizedOffset: CGVector(dx: 0.2, dy: 0.5)).press(forDuration: 1)
+        XCTAssertTrue(sent(app, "news release 2").waitForExistence(timeout: 5))
+        Thread.sleep(forTimeInterval: 1)
+        XCTAssertFalse(sent(app, "news follows").exists)
+    }
+
+    // Rows of a menu, smaller than a finger: each takes the taps on itself, though the next one's reach would cover it
+    @MainActor
+    func testEachOfAMenusSmallRowsTakesItsOwnTap() throws {
+        let app = openLabels()
+        for row in ["north", "south", "east"] {
+            label(app, row).tap()
+            XCTAssertTrue(sent(app, "\(row) press 1").waitForExistence(timeout: 5), row)
+        }
+    }
 }

@@ -199,6 +199,18 @@ import Testing
             ], "and no leave, as on Android: a leave would start the close of a Geyser nested menu")
     }
 
+    @Test func aLabelMadeClickThroughAsItIsPressedIsStillLetGo() {
+        func pointers() -> [String] { engine.calls.filter { $0.hasPrefix("pointer") }.map { String($0.dropFirst(8).prefix(12)) } }
+        session.windows([label("nav")], labels: [LabelInfo(name: "nav", accessibleButton: true)], textBoxes: [])
+        #expect(session.takesTouches(label("nav")))
+        session.touch("nav", [PointerEvent(kind: .press, button: 2, buttons: 2)])
+        session.windows([label("nav")], labels: [LabelInfo(name: "nav", clickThrough: true, accessibleButton: true)], textBoxes: [])
+        #expect(!session.takesTouches(label("nav")))
+        session.touch("nav", [PointerEvent(kind: .move, buttons: 2), PointerEvent(kind: .release, button: 2)])
+        session.touch("nav", [PointerEvent(kind: .press, button: 1, buttons: 1), PointerEvent(kind: .release, button: 1)])
+        #expect(pointers() == ["nav, press 0", "nav, release"])
+    }
+
     @Test func anImageNotYetThereIsAskedForAgainAtTheNextChangeOfTheWindows() {
         #expect(session.retryImages(for: "hp") == nil)
         #expect(session.image("hp.png", for: "hp") == nil)
