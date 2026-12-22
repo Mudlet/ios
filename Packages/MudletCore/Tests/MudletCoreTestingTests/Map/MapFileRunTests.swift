@@ -210,6 +210,34 @@ import Testing
         #expect(!FileManager.default.fileExists(atPath: second.path))
     }
 
+    @Test func aSharedMapIsSavedInMudletsFormatAndOfferedAndItsEndSaysNothing() throws {
+        defer { try? FileManager.default.removeItem(at: root) }
+        run.share(folder: folder)
+        let shared = try #require(run.shared)
+        #expect(shared == MapFileStaging.file(folder: folder, format: .dat))
+        #expect(session.savedFiles == [shared.path])
+        #expect(run.saved == nil, "no place to choose for it")
+        #expect(run.busy)
+        run.shareOver()
+        #expect(run.shared == nil)
+        #expect(!run.busy)
+        #expect(run.ended == nil)
+        #expect(FileManager.default.fileExists(atPath: shared.path), "the app it went to may still read it")
+
+        run.save(.json, folder: folder)
+        #expect(!FileManager.default.fileExists(atPath: shared.path), "gone with the next map file")
+    }
+
+    @Test func aMapThatCannotBeSavedIsNotShared() throws {
+        defer { try? FileManager.default.removeItem(at: root) }
+        session.map = FakeMap()
+        run.share(folder: folder)
+        #expect(run.shared == nil)
+        #expect(run.ended?.job == .share)
+        #expect(run.ended?.outcome == .failed(.engine("the map has no rooms")))
+        #expect(!run.busy)
+    }
+
     @Test func aRefusedSaveLeavesNothingToMove() throws {
         defer { try? FileManager.default.removeItem(at: root) }
         session.map = FakeMap()

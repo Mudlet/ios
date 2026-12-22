@@ -29,6 +29,8 @@ struct MapTests {
             String(localized: MapTransfers.text(tooLarge)) == "The map did not load: the file is larger than 256 MB")
         let saved = MapFileRun.Ended(seq: 2, job: .save(.json), outcome: .done)
         #expect(String(localized: MapTransfers.text(saved)) == "Map saved")
+        let unshared = MapFileRun.Ended(seq: 3, job: .share, outcome: .failed(.engine("no rooms")))
+        #expect(String(localized: MapTransfers.text(unshared)) == "The map was not saved: no rooms")
     }
 
     @Test func theMapInfosColoursAreTheEnginesOrNone() {

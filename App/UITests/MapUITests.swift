@@ -73,4 +73,23 @@ final class MapUITests: UITestCase {
         finger.tap()
         XCTAssertTrue(hall.waitForExistence(timeout: 5), "zoomed about the finger")
     }
+
+    @MainActor
+    func testShareMapOffersItToOtherAppsAndTheMenuWorksAfter() throws {
+        let app = launch(["-uiTestScreen", "map"])
+        let menu = app.buttons["Map file"]
+        XCTAssertTrue(menu.waitForExistence(timeout: 30))
+        menu.tap()
+        app.buttons["Share map…"].tap()
+        let apps = app.otherElements["ActivityListView"]
+        XCTAssertTrue(apps.waitForExistence(timeout: 15))
+        screenshot(app, named: "map-share")
+        apps.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.02))
+            .press(forDuration: 0.1, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.98)))
+        XCTAssertTrue(apps.waitForNonExistence(timeout: 10))
+        XCTAssertFalse(app.staticTexts["Map saved"].exists, "nothing was saved where the player chose")
+        XCTAssertFalse(app.staticTexts["Saving the map…"].exists)
+        menu.tap()
+        XCTAssertTrue(app.buttons["Share map…"].waitForExistence(timeout: 5))
+    }
 }
