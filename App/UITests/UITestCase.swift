@@ -238,18 +238,22 @@ class UITestCase: XCTestCase {
     /// 50749902211, and the double-length "Error Console Error Console" in 50757414099; each crop showed the text whole
     /// on one line. Then the report's buttons, "Copy" in 50801948640, "Share" in 50827705157 and "Open a GitHub issue"
     /// in 50879187557, and one of the player's games' address, in each of those runs, whose label is longer than the
-    /// "abandonedrealms.com:9000" it draws. Making the library's rows one element each, a bare label or no
-    /// accessibility value changed only which row it named. Only these texts, each seen whole: at the largest size,
-    /// where a row's text can be cut, all but `misreadRowTextsAtTheLargest` are audited in full
+    /// "abandonedrealms.com:9000" it draws. Then the switcher's "Open another game", at one frame in each of main's
+    /// full runs from 50745168191 to 50962811072, and once it was waived, the double-length "Disconnected Disconnected"
+    /// in 50979810866 and "Open another game Open another game" in 50982373302, whose screenshots show each whole.
+    /// Making the library's rows one element each, a bare label or no accessibility value changed only which row it
+    /// named. Only these texts, each seen whole: at the largest size, where a row's text can be cut, all but
+    /// `misreadRowTextsAtTheLargest` are audited in full
     static let misreadRowTexts: Set<String> = [
         "Keys", "Variables", "Error Console", "Workbench", "Script editor design", "Experimental",
         "Variables Variables", "Error Console Error Console", "Share", "Copy", "Open a GitHub issue",
-        "abandonedrealms.com, port 9000",
+        "abandonedrealms.com, port 9000", "Open another game", "Disconnected Disconnected",
+        "Open another game Open another game",
     ]
 
     /// Of those, the ones seen whole at the largest size too: the report's buttons, "Copy" named in run 50946682585,
-    /// whose screenshot shows all three
-    static let misreadRowTextsAtTheLargest: Set<String> = ["Share", "Copy", "Open a GitHub issue"]
+    /// whose screenshot shows all three, and "Open another game" in 50976931981, on two lines
+    static let misreadRowTextsAtTheLargest: Set<String> = ["Share", "Copy", "Open a GitHub issue", "Open another game"]
 
     /// A listed game's name as its page's bar title, which the audit named as cut in each of main's runs from
     /// 50801948640 to 50879187557, and again in 50892607939 once the title could take a smaller size: the screenshots
