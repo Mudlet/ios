@@ -105,6 +105,7 @@ private struct WorkbenchRow: View {
     let onEdit: () -> Void
     let onAdd: (Bool) -> Void
     @ScaledMetric(relativeTo: .body) private var indent: CGFloat = 16
+    @Environment(\.scriptBeside) private var beside
 
     // A phone has no room for more levels
     private static let deepest = 5
@@ -136,6 +137,7 @@ private struct WorkbenchRow: View {
                 .contentShape(.rect)
             }
             .buttonStyle(.plain)
+            .accessibilityAddTraits(beside?.shown == .item(key) ? .isSelected : [])
             .accessibilityHint(
                 holds
                     ? Text(open ? LocalizedStringResource.workbenchCloseFolder : .workbenchOpenFolder)
@@ -150,6 +152,7 @@ private struct WorkbenchRow: View {
             .labelsHidden()
         }
         .padding(.leading, indent * CGFloat(min(row.depth, Self.deepest)))
+        .markedBeside(.item(key))
     }
 }
 
