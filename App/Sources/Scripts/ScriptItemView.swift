@@ -112,7 +112,10 @@ struct ScriptItemView: View {
             if recipes && !item.folder {
                 if let problem = library.luaProblem(key) {
                     Section {
-                        ScriptItemNotice(problem: problem) { path.append(.recipe(key, .then, line: $0)) }
+                        ScriptItemNotice(problem: problem) { line in
+                            // A second tap as the page comes would open it twice
+                            if path.last == .item(key) { path.append(.recipe(key, .then, line: line)) }
+                        }
                     }
                 }
                 RecipeOverview(library: library, item: item)
