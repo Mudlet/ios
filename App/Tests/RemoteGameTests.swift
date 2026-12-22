@@ -133,10 +133,14 @@ struct RemoteGameTests {
         let game = try #require(remote.game)
         #expect(game.bringsNews())
         #expect(remote.gameInFront == "One")
+        #expect(game.gamesInFront == 0, "what was typed before the first is told stays")
         pc.say(ScriptedPC.status("profile", "Two loaded"))
         pc.say(ScriptedPC.status("connection", "disconnected"))
         try await until { game.statuses["connection"] == "disconnected" }
         #expect(game.connectionState == .disconnected)
+        #expect(game.gamesInFront == 1)
+        pc.say(ScriptedPC.status("profile", "Two closed"))
+        pc.say(ScriptedPC.status("profile", "Two loaded"))
         // Desktop sends its statuses by their names as a channel starts, so the connection's first
         pc.say(ScriptedPC.status("connection", "connected"))
         pc.say(ScriptedPC.status("connection", "disconnected"))
@@ -147,6 +151,7 @@ struct RemoteGameTests {
         pc.drop()
         try await until { remote.play.state != .attached }
         #expect(!game.bringsNews())
+        #expect(game.gamesInFront == 2, "One again, but not Two closed and opened")
         #expect(remote.gameInFront == nil)
     }
 

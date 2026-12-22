@@ -319,6 +319,10 @@ final class GameSession: IFrontend {
         online = false
     }
 
+    /// How many times a PC has brought another game to its front than the one last there: not the first one it tells of,
+    /// nor the same one after a restart
+    private(set) var gamesInFront = 0
+    @ObservationIgnored private var loadedThere: String?
     /// When a PC last brought another game to its front, until its connection's status
     @ObservationIgnored private var profileChanged: ContinuousClock.Instant?
 
@@ -530,6 +534,10 @@ final class GameSession: IFrontend {
         if key == "profile", was != value, engine is RemoteEngine {
             anotherConnection()
             profileChanged = .now
+            if value.hasSuffix(" loaded") {
+                if let loadedThere, loadedThere != value { gamesInFront += 1 }
+                loadedThere = value
+            }
         }
         if key == "profile" && value.hasSuffix(" loaded") { profileLoaded() }
         if key == "connection" {

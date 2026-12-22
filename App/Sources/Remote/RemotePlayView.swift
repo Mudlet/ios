@@ -173,7 +173,7 @@ private struct RemoteGameView: View {
             .padding(.horizontal)
             // A line of its own for each game in front there: what was not sent, a password among it, is not to stay
             // for the next Send to give to another game
-            .id(game.statuses["profile"])
+            .id(game.gamesInFront)
         }
         .onAppear(perform: announceNews)
         .onDisappear { game.setAnnouncer(nil, screen: screen) }
