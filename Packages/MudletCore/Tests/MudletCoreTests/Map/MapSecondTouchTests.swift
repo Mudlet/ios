@@ -10,7 +10,7 @@ import Testing
     private func tapped(_ at: Point, time: Double) -> MapSecondTouch {
         var touch = MapSecondTouch()
         touch.down(at, time: time - 0.05)
-        touch.up(time: time)
+        touch.up(at, time: time)
         return touch
     }
 
@@ -34,15 +34,23 @@ import Testing
         var touch = MapSecondTouch()
         touch.down(room, time: 10)
         touch.moves()
-        touch.up(time: 10.1)
+        touch.up(room, time: 10.1)
         touch.down(room, time: 10.2)
         #expect(!touch.isSecond)
+    }
+
+    @Test func aFlickToldOfFirstAsItLiftsIsNoTap() {
+        var touch = MapSecondTouch()
+        touch.down(room, time: 10)
+        touch.up(Point(x: 100, y: 230), time: 10.05)
+        touch.down(room, time: 10.05)
+        #expect(!touch.isSecond, "the same finger's first move, told of after its lift")
     }
 
     @Test func aFingerThatRestedOnTheMapHasNotTappedIt() {
         var touch = MapSecondTouch()
         touch.down(room, time: 10)
-        touch.up(time: 12)
+        touch.up(room, time: 12)
         touch.down(room, time: 12.1)
         #expect(!touch.isSecond)
     }
@@ -60,7 +68,7 @@ import Testing
     @Test func aThirdTapStartsAfresh() {
         var touch = tapped(room, time: 10)
         touch.down(room, time: 10.1)
-        touch.up(time: 10.2)
+        touch.up(room, time: 10.2)
         touch.down(room, time: 10.3)
         #expect(!touch.isSecond, "a double tap's second tap starts no other")
     }
@@ -78,7 +86,7 @@ import Testing
         var touch = tapped(room, time: 10)
         touch.down(room, time: 10.1)
         touch.moves()
-        touch.up(time: 10.5)
+        touch.up(room, time: 10.5)
         #expect(touch.isSecond && touch.zoomed, "for the gestures that end after it")
         touch.down(room, time: 10.6)
         #expect(!touch.isSecond && !touch.zoomed)

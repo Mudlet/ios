@@ -8,6 +8,8 @@ public struct MapSecondTouch: Sendable {
     public static let within = 0.35
     /// A touch further than this from the tap is one of its own, as Android's double-tap slop has it
     static let reach = 100.0
+    /// A finger that moved this far drags the map, and has not tapped it
+    public static let dragDistance = 8.0
     /// A finger down for longer rests on the map, and has not tapped it: UIKit's long press
     static let tapLength = 0.5
     /// A drag this far down zooms in by e, and up as far out
@@ -46,9 +48,14 @@ public struct MapSecondTouch: Sendable {
     /// The touch dragged or pinched the map, and is no tap wherever it lifts
     public mutating func moves() { moved = true }
 
-    /// The finger lifted. A second touch starts no other: a third tap is a first again.
-    public mutating func up(time: Double) {
-        if let touch, !moved, !isSecond, time - touch.time <= Self.tapLength { tap = Mark(at: touch.at, time: time) }
+    /// The finger lifted at `at`, which may be told before a quick flick's first move. A second touch starts no other: a
+    /// third tap is a first again.
+    public mutating func up(_ at: Point, time: Double) {
+        if let touch, !moved, !isSecond, time - touch.time <= Self.tapLength,
+            hypot(at.x - touch.at.x, at.y - touch.at.y) < Self.dragDistance
+        {
+            tap = Mark(at: touch.at, time: time)
+        }
         touch = nil
     }
 
