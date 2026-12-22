@@ -55,8 +55,8 @@ struct RemoteMessagesTests {
             try read(#"{"prompt":false,"runs":[],"t":"tail","text":"","time":0}"#)
                 == .tail(text: "", runs: [], isPrompt: false, time: 0))
         #expect(
-            try read(#"{"prompt":false,"runs":[[0,4,1]],"seq":6,"t":"lineUpdated","text":"Edit"}"#)
-                == .lineUpdated(seq: 6, text: "Edit", runs: [ColorRun(start: 0, length: 4, fg: 1)], isPrompt: false))
+            try read(#"{"prompt":true,"runs":[[0,4,1]],"seq":6,"t":"lineUpdated","text":"Edit"}"#)
+                == .lineUpdated(seq: 6, text: "Edit", runs: [ColorRun(start: 0, length: 4, fg: 1)], isPrompt: true))
         #expect(try read(#"{"deleted":true,"seq":6,"t":"lineUpdated"}"#) == .lineDeleted(seq: 6))
     }
 
@@ -81,6 +81,9 @@ struct RemoteMessagesTests {
                     seq: 5, text: "\u{1B}[\u{FFFD} lone\u{FFFD}\\ud800𝄞\u{FFFD}",
                     runs: [ColorRun(start: 0, length: 2, fg: 7), ColorRun(start: 8, length: 1, fg: 3)], isPrompt: false,
                     time: 0, replay: false))
+        // Halves side by side, one beside a pair and two that make none
+        #expect(
+            text(try read(#"{"seq":6,"t":"line","text":"\ud800\ud834\udd1e\udc00\udc01"}"#)) == "\u{FFFD}𝄞\u{FFFD}\u{FFFD}")
         #expect(throws: (any Error).self) { try read(#"{"t":"line","seq":1,"text":"\ud8"#) }
     }
 

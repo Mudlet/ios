@@ -41,6 +41,15 @@ struct RemotePairingTests {
         #expect(RemotePairing(json: read.json) == read)
     }
 
+    /// Most secrets have base64url's two letters of its own in them
+    @Test func aSecretAndAnIdWithBase64URLsOwnLettersAreRead() throws {
+        let id = "AAAAAAAA-AAAA_AAAAAAAA"
+        let read = try #require(RemotePairing.parse(link(["id": id, "k": String(repeating: "-_", count: 21) + "8"])))
+        #expect(read.id == id)
+        #expect(read.secret == Data(base64Encoded: String(repeating: "+/", count: 21) + "8="))
+        #expect(RemotePairing(json: read.json) == read)
+    }
+
     /// A pairing kept by one version of the app is read by the next: the Keychain's JSON is a stored form
     @Test func theStoredJSONIsTheLinksAndUnchanged() throws {
         let read = try #require(RemotePairing.parse(link()))
@@ -50,7 +59,7 @@ struct RemotePairingTests {
     }
 
     @Test(arguments: [
-        ["s": "ws://intro.example.org/ws"], ["s": "https://intro.example.org/ws"], ["s": "wss:///ws"], ["s": "wss"],
+        ["s": "ws://intro.example.org/ws"], ["s": "ws://192.168.1.5:8765/ws"], ["s": "https://intro.example.org/ws"], ["s": "wss:///ws"], ["s": "wss"],
         // Names anyone can register, not this device
         ["s": "ws://127.evil.example/ws"], ["s": "ws://127.0.0.1.evil.example/ws"], ["s": "ws://localhost.evil.example/ws"],
         ["s": "ws://localhost@evil.example/ws"], ["s": "ws://127.0.0/ws"], ["s": "wss://intro.example.org/ws#x"],
