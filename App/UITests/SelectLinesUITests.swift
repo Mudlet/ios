@@ -76,7 +76,9 @@ final class SelectLinesUITests: UITestCase {
         app.buttons[Self.fountain].tap()
         XCTAssertTrue(app.buttons["Select all"].isEnabled)
         app.pressKey("a", modifierFlags: .command)
-        XCTAssertFalse(app.buttons["Select all"].isEnabled)
+        let allSelected = XCTNSPredicateExpectation(
+            predicate: NSPredicate(format: "isEnabled == false"), object: app.buttons["Select all"])
+        XCTAssertEqual(XCTWaiter().wait(for: [allSelected], timeout: 5), .completed, "every line selected")
         // The first line, above the list's top until scrolled to, as the list opens at the newest and makes the rows
         // in view alone
         let first = app.buttons["Welcome to Fake MUD!"]
