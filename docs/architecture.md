@@ -606,7 +606,7 @@ whether the app is active, from every window's phase together, as both are the a
 launch from the tap. A game's `IFrontend.notify` is a tell under its name; the engine's own
 (`controlFrontend`) one under none; both through the `GameNotificationPosting` `AppEngine` is given. As the app starts,
 `RootView` explains why it would notify before iOS asks, as Android's `MainActivity` does, while iOS has not asked; Not
-now keeps it from showing again (`notificationsDeclined`).
+now keeps it from showing again on this phone (`notificationsDeclined`), but not on a new one.
 
 With VoiceOver, being passive keeps a game's new text from waking a locked screen and speaking over the player's
 silence, as Android's low-importance channel does; it waits in Notification Center, where VoiceOver reads its title,
@@ -1554,6 +1554,7 @@ cloud backup from a transfer to a new phone and sends some data to the new phone
 | `UserDefaults`: each `AppSetting`, `gamesAwaitingDefaults` | yes | yes / yes | the player's settings: Android's `settings` |
 | `UserDefaults`: `startSizes`, `packageUiShown:<profile>` | forgotten | no / no | this device's screen and engine: Android's `engine` |
 | `UserDefaults`: `ptbLastCheck`, `ptbNewestVersion`, `ptbDismissedVersion` | forgotten | no / no | what this device asked: Android's `ui` |
+| `UserDefaults`: `notificationsDeclined` | forgotten | no / no | Not now to this device's notifications: a new phone asks again, as its iOS has no answer either. Android's `ui` |
 | Keychain `org.mudlet.mudlet.profiles` (`PasswordStore`) | no | no / no | kept on this device only |
 | `mudlet/credentials/`: Mudlet's own sign-in tokens and passwords, and their key | no, and forgotten | no / no | see below |
 | `profiles/<name>/password`, `irc_password`, `encryption_key`, `passwords/`, `reconnect` | no | no / no | desktop's secrets and sign-ins (`ProfileArchive.credential`) |

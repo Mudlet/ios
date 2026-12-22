@@ -81,19 +81,17 @@ final class GameNotifications: NSObject, GameNotificationPosting {
         removeExpiredTells()
     }
 
-    /// `UserDefaults` key, Android's preference of the name: true once the player turned down being asked, with Not now
-    static let declinedKey = "notificationsDeclined"
-
     /// Whether to explain why the app would notify before iOS asks, as Android does: iOS has not asked yet, and the
     /// player has not turned it down. iOS asks only once, so there is no asking again after a refusal, as Android may.
     func shouldExplain(_ defaults: UserDefaults = .standard) async -> Bool {
-        guard !defaults.bool(forKey: Self.declinedKey) else { return false }
+        guard !defaults.bool(forKey: GameNotificationNames.declinedKey) else { return false }
         return await center.notificationSettings().authorizationStatus == .notDetermined
     }
 
-    /// The player turned down being asked: the explanation is not shown again.
+    /// The player turned down being asked: the explanation is not shown again on this device. A new phone, whose iOS has
+    /// not asked either, shows it once more (`BackupScope`).
     func decline(_ defaults: UserDefaults = .standard) {
-        defaults.set(true, forKey: Self.declinedKey)
+        defaults.set(true, forKey: GameNotificationNames.declinedKey)
     }
 
     /// Asks the player whether the app may notify them; an answer they gave stands. Should iOS fail to ask, the

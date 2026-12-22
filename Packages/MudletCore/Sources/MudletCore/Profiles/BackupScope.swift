@@ -20,6 +20,7 @@ public enum BackupScope {
     public static let deviceOnlyKeys: Set<String> = [
         StartSizes.storedKey,
         PtbUpdateCheck.lastCheckKey, PtbUpdateCheck.newestVersionKey, PtbUpdateCheck.dismissedVersionKey,
+        GameNotificationNames.declinedKey,
     ]
 
     /// The beginnings of the device-only keys kept for each profile

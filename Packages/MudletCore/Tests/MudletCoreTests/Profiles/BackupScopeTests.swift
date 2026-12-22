@@ -70,7 +70,10 @@ import Testing
     }
 
     @Test @MainActor func keepsOnThisDeviceWhatAndroidKeepsInItsEngineAndUiPreferences() {
-        for key in ["startSizes", "ptbLastCheck", "ptbNewestVersion", "ptbDismissedVersion", "packageUiShown:my game"] {
+        for key in [
+            "startSizes", "ptbLastCheck", "ptbNewestVersion", "ptbDismissedVersion", "packageUiShown:my game",
+            "notificationsDeclined",
+        ] {
             #expect(BackupScope.deviceOnly(key), "\(key)")
         }
         // Android's `settings`, which travels
@@ -86,6 +89,7 @@ import Testing
         defaults.set(Int64(2), forKey: PtbUpdateCheck.newestVersionKey)
         defaults.set(Int64(3), forKey: PtbUpdateCheck.dismissedVersionKey)
         PackageInterfacePreferences(defaults: defaults).setShownAnyway(["gui"], profile: "My Game")
+        defaults.set(true, forKey: "notificationsDeclined")
         defaults.set(false, forKey: "movementPad")
         defaults.set(["My Game"], forKey: AppSettings.gamesAwaitingDefaultsKey)
         try write("engine-session.json", "{}")
@@ -100,6 +104,7 @@ import Testing
         #expect(defaults.object(forKey: PtbUpdateCheck.newestVersionKey) == nil)
         #expect(defaults.object(forKey: PtbUpdateCheck.dismissedVersionKey) == nil)
         #expect(PackageInterfacePreferences(defaults: defaults).shownAnyway(profile: "My Game").isEmpty)
+        #expect(defaults.object(forKey: "notificationsDeclined") == nil, "a new phone asks again")
         #expect(defaults.object(forKey: "movementPad") as? Bool == false)
         #expect(defaults.stringArray(forKey: AppSettings.gamesAwaitingDefaultsKey) == ["My Game"])
         #expect(!exists("engine-session.json"))
