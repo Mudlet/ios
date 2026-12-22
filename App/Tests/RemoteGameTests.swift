@@ -238,7 +238,8 @@ struct RemoteGameTests {
 
     @Test func eachFailureHasItsOwnWords() {
         let failures: [RemoteFailure] = [
-            .noServer("why"), .noAnswer, .noPath, .notPaired, .wrongPC, .otherVersion, .ended, .failed("why"),
+            .noServer("why"), .noAnswer, .noPath, .notPaired, .wrongPC, .otherVersion, .ended, .replaced,
+            .failed("why"),
         ]
         #expect(Set(failures.map(\.words)).count == failures.count)
         #expect(RemoteFailure.notPaired.words == String(localized: .remoteFailedNotPaired))

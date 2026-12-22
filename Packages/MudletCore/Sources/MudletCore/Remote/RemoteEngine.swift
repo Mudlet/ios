@@ -124,7 +124,8 @@ public final class RemoteEngine: IEngine {
             if id == frontPing { frontPing = nil }
             guard case .asked(let upTo, id, let lineSince) = replay else { break }
             if lineSince { askWhetherMoreComes(upTo: upTo) } else { caughtUp() }
-        case .unknown: break
+        // The link ends on a replaced, and hands none on
+        case .replaced, .unknown: break
         }
     }
 

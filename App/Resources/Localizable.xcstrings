@@ -11341,6 +11341,18 @@
         }
       }
     },
+    "remoteFailedReplaced" : {
+      "comment" : "Shown when another phone or tablet paired with the player's computer began to play through it, which ends it here. Under it is the button \"Try again\"",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Another phone or tablet is playing through your PC now. To play here instead, try again."
+          }
+        }
+      }
+    },
     "remoteFailedVersion" : {
       "comment" : "Shown when the two Mudlets speak different versions of their protocol",
       "extractionState" : "manual",

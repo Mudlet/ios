@@ -15,8 +15,12 @@ public enum RemoteFailure: Error, Sendable, Hashable {
     case wrongPC
     /// The PC's Mudlet speaks another version of the protocol
     case otherVersion
-    /// The channel opened and soon ended: Mudlet was closed there, or another phone took this one's place
+    /// The channel opened and soon ended: Mudlet was closed there, or, where it is too old to say `replaced`, another
+    /// phone took this one's place
     case ended
+    /// Another phone plays through the PC in this one's place. Not tried again until the player asks,
+    /// or comes back to the game's screen
+    case replaced
     /// Anything else, with what is known of it, in English, for the log
     case failed(String)
 }
@@ -165,7 +169,12 @@ public final class RemoteLink {
                 failure = .failed(String(describing: error))
             }
             guard !run.stopped else { return }
-            if let opened, opened.duration(to: .now) >= timing.settled {
+            if failure == .replaced {
+                attempt = 0
+                state = .connecting(after: failure)
+                // The two would take the one place from each other for as long as both are open
+                if !run.stopped { _ = await waited(nil, in: run) }
+            } else if let opened, opened.duration(to: .now) >= timing.settled {
                 attempt = 0
                 state = .connecting(after: nil)
             } else {
@@ -176,10 +185,10 @@ public final class RemoteLink {
         }
     }
 
-    /// True when `retry()` ended the wait, or was asked before it.
-    private func waited(_ time: Duration, in run: Run) async -> Bool {
+    /// True when `retry()` ended the wait, or was asked before it. With no time it is the only end but `stop()`.
+    private func waited(_ time: Duration?, in run: Run) async -> Bool {
         if !run.retryAsked {
-            let wait = Task<Void, Never> { try? await Task.sleep(for: time) }
+            let wait = Task<Void, Never> { try? await Task.sleep(for: time ?? .seconds(Int64(UInt32.max))) }
             run.wait = wait
             await wait.value
             run.wait = nil
@@ -224,6 +233,8 @@ public final class RemoteLink {
                 // Without the message: it may hold the game's text
                 return .failed("a message from the PC could not be read")
             }
+            // Before the hello too, where the other phone's channel opened as soon as this one's had
+            if case .replaced = message { return .replaced }
             guard let same = sameInstance else {
                 guard case .hello(let instance) = message else {
                     if case .error = message { return .otherVersion }

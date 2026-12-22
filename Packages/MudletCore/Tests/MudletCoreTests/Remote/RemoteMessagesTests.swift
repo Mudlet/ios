@@ -19,6 +19,8 @@ struct RemoteMessagesTests {
         #expect(try read(#"{"t":"gap","skipped":12}"#) == .gap(skipped: 12))
         #expect(try read(#"{"t":"error","message":"expected hello with v=54"}"#) == .error("expected hello with v=54"))
         #expect(try read(#"{"t":"error","message":"unknown type x","re":9}"#) == .error("unknown type x"))
+        #expect(try read(#"{"t":"error","message":"another phone took over","reason":"replaced"}"#) == .replaced)
+        #expect(try read(#"{"t":"error","message":"no","reason":"another"}"#) == .error("no"))
     }
 
     @Test func theStateIsRead() throws {

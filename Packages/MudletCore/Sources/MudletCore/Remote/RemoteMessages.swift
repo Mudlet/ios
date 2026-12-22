@@ -2,7 +2,7 @@ import Foundation
 
 // The part of Android's engine protocol (its docs/protocol.md) that Mudlet on a PC speaks on the data channel, as
 // "Playing through Mudlet on a PC" there lists it and desktop's TRemoteEngine implements it: this is the one place in
-// the app that knows the wire format. Followed at Mudlet/android dcd207f (#367) and Mudlet/Mudlet 24d3bbb (#13425), both
+// the app that knows the wire format. Followed at Mudlet/android dcd207f (#367) and Mudlet/Mudlet ff2efa6 (#13425), both
 // not merged yet. Each message on the channel is one JSON object, with no length before it.
 
 /// The protocol's version, which both ends must have (Protocol.kt's PROTOCOL_VERSION).
@@ -28,13 +28,15 @@ public enum RemoteMessage: Sendable, Hashable {
     case gap(skipped: Int64)
     case status(key: String, value: String)
     case hiddenInput(Bool)
-    /// Ends the answer to `hello`: the newest line's `seq` then
+    /// Ends the answer to `hello`: the `seq` of the last line sent then, which is not the newest where the channel is slow
     case synced(seq: Int64)
     /// The answer to the `ping` of that id, sent after all Mudlet had sent before it
     case pong(Int)
     /// A request was refused, as "send: no profile is open", or the `hello`, as "expected hello with v=54".
     /// A `sendHidden` or `dismissHidden` is refused with the status `sendError` instead
     case error(String)
+    /// Another phone has taken this one's place, and the channel ends
+    case replaced
     /// One this app does not know, which it ignores
     case unknown(String)
 
@@ -56,7 +58,7 @@ public enum RemoteMessage: Sendable, Hashable {
         let message: RemoteMessage
 
         private enum Key: String, CodingKey {
-            case t, id, instance, seq, text, runs, prompt, time, replay, deleted, skipped, key, value, wanted, message
+            case t, id, instance, seq, text, runs, prompt, time, replay, deleted, skipped, key, value, wanted, message, reason
         }
 
         init(from decoder: any Decoder) throws {
@@ -93,7 +95,8 @@ public enum RemoteMessage: Sendable, Hashable {
             case "hiddenInput": message = .hiddenInput(try read(.wanted, or: false))
             case "synced": message = .synced(seq: try read(.seq, or: 0))
             case "pong": message = .pong(try read(.id, or: 0))
-            case "error": message = .error(try read(.message, or: ""))
+            case "error":
+                message = try read(.reason, or: "") == "replaced" ? .replaced : .error(try read(.message, or: ""))
             default: message = .unknown(type)
             }
         }
