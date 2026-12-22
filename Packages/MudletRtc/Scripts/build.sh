@@ -46,6 +46,13 @@ fi
 # Each submodule's commit is pinned by libdatachannel's own
 retry git -C "$src" submodule update -q --init --depth 1 "${submodules[@]}"
 
+# Help and about names each one's source, which moves with the pins above
+notices=$top/App/Resources/Licences/notices.json
+for source in "libdatachannel/tree/$libdatachannel_commit" "openssl/releases/tag/openssl-$openssl_version" \
+    $(for module in "${submodules[@]}"; do echo "$(basename "$module")/tree/$(git -C "$src/$module" rev-parse HEAD)"; done); do
+    grep -q "$source\"" "$notices" || { echo "$notices does not name $source, which is built here" >&2; exit 1; }
+done
+
 grep -q 'SSL_VERIFY_PEER | SSL_VERIFY_FAIL_IF_NO_PEER_CERT' "$src/src/impl/dtlstransport.cpp" \
     || { echo "libdatachannel may take a PC that shows no certificate: see this script's first comment" >&2; exit 1; }
 
@@ -53,7 +60,10 @@ grep -q 'SSL_VERIFY_PEER | SSL_VERIFY_FAIL_IF_NO_PEER_CERT' "$src/src/impl/dtlst
 headers() { # folder
     rm -rf "$1"
     mkdir -p "$1/rtc"
-    cp "$src/include/rtc/rtc.h" "$src/include/rtc/version.h" "$1/rtc/"
+    cp "$src/include/rtc/version.h" "$1/rtc/"
+    # Its own includes go above its extern "C": the app is built with C++ interoperability, where the system's headers
+    # are modules, which clang refuses to import inside one
+    { printf '#include <stdbool.h>\n#include <stdint.h>\n' && grep -v '^#include <' "$src/include/rtc/rtc.h"; } > "$1/rtc/rtc.h"
     printf 'module CDataChannel {\n    header "rtc/rtc.h"\n    export *\n}\n' > "$1/module.modulemap"
 }
 

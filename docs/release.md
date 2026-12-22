@@ -29,8 +29,11 @@ is how the same was settled for Google Play.
   - Files come through the system's picker, which needs no permission.
   - Scripts' speech uses VoiceOver or the system's voices.
 - **Export compliance**: `ITSAppUsesNonExemptEncryption` is `NO`. The app's encryption is the system's own TLS (Qt's
-  Secure Transport backend, so no OpenSSL is linked) and the keeping of the player's own passwords. Both are exempt as
+  Secure Transport backend) and the keeping of the player's own passwords. Both are exempt as
   Apple's export compliance questions describe them. A person confirms this in App Store Connect ("Open" below).
+  This holds of a release alone. A debug build also links OpenSSL, for playing through Mudlet on a PC
+  (`docs/architecture.md`): encryption of the app's own, which these answers do not cover. `App/Scripts/build-ipa.sh`
+  fails if a release holds it.
 
 ## Open
 
@@ -54,6 +57,9 @@ is how the same was settled for Google Play.
   - The age rating. Games are other people's servers, where players chat with strangers, and scripts can open web
     pages.
   - The answers to the export compliance questions.
+- **Playing through Mudlet on a PC in a release.** Before the `#if DEBUG` goes from `Packages/MudletRtc` and the app, a
+  person settles whether OpenSSL's DTLS is exempt, and what Apple asks for if it is not: the answer is
+  `ITSAppUsesNonExemptEncryption`'s.
 - **TestFlight.** Whether to have an internal group only, or external testers too, who need a beta review. Also who
   uploads, and from where: CI on a tag, as Android does, or Xcode by hand.
 - **The licence.**

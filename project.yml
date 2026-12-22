@@ -13,6 +13,9 @@ packages:
   # Over Engine/Swift/MudletEngineCore.xcframework, which is not in git: scripts/fetch-engine.sh fetches CI's
   MudletEngine:
     path: Engine/Swift
+  # Over Packages/MudletRtc/Built/MudletRtcCore.xcframework, which is not in git: its Scripts/build.sh builds it
+  MudletRtc:
+    path: Packages/MudletRtc
 settings:
   base:
     SWIFT_VERSION: "6.0"
@@ -50,6 +53,9 @@ targets:
         product: MudletSuggest
       - package: MudletEngine
         product: MudletEngine
+      # Playing through Mudlet on a PC. Empty but in debug builds
+      - package: MudletRtc
+        product: MudletRtc
       # The fake engine, for previews and the UI tests that launch with -fakeEngine YES (AppEngine.make)
       - package: MudletCore
         product: MudletCoreTesting
@@ -88,7 +94,8 @@ targets:
         # Asked as a game's address is on the player's own network; translated in App/Resources/InfoPlist.xcstrings
         INFOPLIST_KEY_NSLocalNetworkUsageDescription: >-
           Mudlet connects to games at addresses on your local network, such as one you run yourself.
-        # Its only encryption is the system's TLS and keeping its own passwords, which are exempt (docs/release.md)
+        # A release's only encryption is the system's TLS and keeping its own passwords, which are exempt
+        # (docs/release.md)
         INFOPLIST_KEY_ITSAppUsesNonExemptEncryption: NO
         INFOPLIST_KEY_UIApplicationSceneManifest_Generation: YES
         # Without it a mouse's or trackpad's click reads as a finger's touch, whatever its button
