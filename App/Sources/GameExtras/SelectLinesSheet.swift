@@ -32,8 +32,9 @@ struct SelectLinesSheet: View {
                 }
                 .listStyle(.plain)
                 .onScrollPhaseChange { _, phase in
-                    // VoiceOver's and a keyboard's scrolls are `.animating`; `scrollTo` below is in no phase
-                    if phase != .idle { placeKept = true }
+                    // VoiceOver's and a keyboard's scrolls are `.animating`; `scrollTo` below is in no phase, and a
+                    // finger only resting on the list, `.tracking`, has not scrolled it
+                    if phase != .idle, phase != .tracking { placeKept = true }
                 }
                 .onGeometryChange(for: CGFloat.self) {
                     $0.size.height
