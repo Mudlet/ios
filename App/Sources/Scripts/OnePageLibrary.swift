@@ -11,7 +11,8 @@ struct OnePageLibrary: View {
     @Binding var place: OnePagePlace
     @Binding var path: [ScriptRoute]
     @State private var adding: ScriptAddRequest?
-    @AccessibilityFocusState private var focus: ScriptItemKey?
+    // By section, as a folder's heading stays beside the folder unfolded
+    @AccessibilityFocusState private var focus: PageSection.ID?
     @ScaledMetric(relativeTo: .body) private var indent: CGFloat = 16
 
     // A phone has no room for more levels
@@ -59,7 +60,7 @@ struct OnePageLibrary: View {
                 // Once the list has the row, unfolded or folded
                 Task { @MainActor in
                     withAnimation { list.scrollTo(id, anchor: .top) }
-                    focus = target
+                    focus = id
                 }
             }
         }
@@ -100,7 +101,7 @@ struct OnePageLibrary: View {
                 onEdit: { place.unfold(heading.key, in: library) }
             )
             .id(PageSection.ID(heading.key, unfolded: false))
-            .accessibilityFocused($focus, equals: heading.key)
+            .accessibilityFocused($focus, equals: PageSection.ID(heading.key, unfolded: false))
             if heading.empty && !heading.collapsed {
                 Text(.scriptsFolderEmpty)
             }
@@ -111,7 +112,7 @@ struct OnePageLibrary: View {
             }
             .padding(.leading, indent * CGFloat(min(item.depth, Self.deepest)))
             .id(PageSection.ID(item.key, unfolded: false))
-            .accessibilityFocused($focus, equals: item.key)
+            .accessibilityFocused($focus, equals: PageSection.ID(item.key, unfolded: false))
         }
     }
 
@@ -211,7 +212,7 @@ private struct OnePageItem: View {
     let library: ScriptLibrary
     let key: ScriptItemKey
     @Binding var place: OnePagePlace
-    let focus: AccessibilityFocusState<ScriptItemKey?>.Binding
+    let focus: AccessibilityFocusState<PageSection.ID?>.Binding
     @State private var more = false
     @State private var moving = false
 
@@ -257,7 +258,7 @@ private struct OnePageItem: View {
                 .font(.headline)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .accessibilityAddTraits(.isHeader)
-                .accessibilityFocused(focus, equals: key)
+                .accessibilityFocused(focus, equals: PageSection.ID(key, unfolded: true))
             Button {
                 place.fold(in: library)
             } label: {
