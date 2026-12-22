@@ -73,7 +73,8 @@ final class AppMapModel {
         mover = MapMover(target: target, engine: engine)
         rooms = MapRooms(target: target, engine: engine, mover: mover)
         download = MapDownloadState(engine: engine)
-        files = MapFileRun(engine: engine)
+        // MapFileWindow comes up in the main loop's next turn
+        files = MapFileRun(engine: engine) { OverlayWindow.later(0.05, $0) }
         // A profile's name may hold a slash or begin with a dot, which a folder's must not; "%" escaped first, so no
         // two names meet
         let name = profile.lowercased().replacingOccurrences(of: "%", with: "%25")
@@ -118,6 +119,10 @@ final class AppMapModel {
     /// changes. The app's map is drawn at that size, none stopping it; the mapper window's at its own (windowSize), as
     /// sharp as it is shown there, with its rooms laid out in points, as the app's map's are.
     func ask(size: CGSize, scale: CGFloat) {
+        engine.whenFree("size of \(target)") { [weak self] in self?.askNow(size: size, scale: scale) }
+    }
+
+    private func askNow(size: CGSize, scale: CGFloat) {
         let wanted: Size
         let within = min(max(Double(scale), 1), EngineLimits.maxAppMapScale)
         if target == .mapper {
@@ -154,9 +159,14 @@ final class AppMapModel {
     /// Runs a request of the map, keeping why the engine refused it to show. False when refused. One that repeats, as a
     /// drag's moves and the size as the view's changes do, leaves the refusal shown when it goes through having sent
     /// nothing, as a move held back to send with the next does, so it does not come and go as the moves do; a move
-    /// the engine took clears it.
+    /// the engine took clears it. The moves of a drag that a map file began in wait for it, as the engine does nothing
+    /// else meanwhile.
     @discardableResult
     func run(repeating: Bool = false, _ request: () throws(EngineRefusal) -> Void) -> Bool {
+        if repeating, !engine.isFree {
+            engine.whenFree("moves of \(target)") { [weak self] in self?.flushMoves() }
+            return false
+        }
         if !repeating { requests += 1 }
         let sentBefore = mover.sent
         do {
@@ -232,7 +242,8 @@ final class AppMapModel {
     /// as desktop's map does (MapWheel), five times as far with control, at once while there is a view to move, and
     /// else by the engine, as Android's mapWheel does
     func wheel(notches: Double, control: Bool, at: MapPoint, centre: MapPoint) {
-        guard notches != 0 else { return }
+        // A wheel still turned as the engine takes a map file, whose map it is not for
+        guard notches != 0, engine.isFree else { return }
         run { () throws(EngineRefusal) in
             if try mover.move(
                 dx: 0, dy: 0, zoom: MapWheel.zoom(notches: notches, control: control), about: at, middle: centre,

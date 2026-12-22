@@ -94,7 +94,7 @@ struct MapTransfers: View {
         download.label.isEmpty ? Text(.mapDownloadRunning(download.host)) : Text(verbatim: download.label)
     }
 
-    private static func label(_ job: MapFileRun.Job, progress: MapFile?) -> Text {
+    static func label(_ job: MapFileRun.Job, progress: MapFile?) -> Text {
         if let label = progress?.label, !label.isEmpty { return Text(verbatim: label) }
         let resource: LocalizedStringResource = job == .load ? .mapFileLoading : .mapFileSaving
         return Text(resource)
@@ -157,14 +157,19 @@ struct MapTransferAnnouncements: ViewModifier {
             }
             .onChange(of: model.files.ended) { _, ended in
                 guard let ended else { return }
-                AccessibilityNotification.Announcement(String(localized: MapTransfers.text(ended))).post()
+                // Not cut off as the window that showed its progress goes and VoiceOver moves to what is under it
+                var said = AttributedString(localized: MapTransfers.text(ended))
+                said.accessibilitySpeechAnnouncementPriority = .high
+                AccessibilityNotification.Announcement(said).post()
             }
     }
 }
 
 /// What runs, with its progress, which VoiceOver reads under its own name, and Cancel where it can be stopped
-private struct MapProgressBar: View {
+struct MapProgressBar: View {
     let label: Text
+    /// Whether it names what is on screen, alone there
+    var isHeading = false
     let progress: Text
     let fraction: Double?
     let cancel: Text?
@@ -172,7 +177,7 @@ private struct MapProgressBar: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
-            label
+            label.accessibilityAddTraits(isHeading ? .isHeader : [])
             HStack {
                 Group {
                     if let fraction {
@@ -273,9 +278,8 @@ struct MapFilesMenu: View {
             .labelStyle(.iconOnly)
             .frame(minWidth: 44, minHeight: 44)
         }
-        // A saved map waiting for its mover, or a run waiting for an end, holds nothing back: one whose mover or end
-        // never came is given up by the next
-        .disabled(model.files.busy && model.files.saved == nil && !model.files.waiting)
+        // A saved map waiting for its mover holds nothing back: one whose mover never came is given up by the next
+        .disabled(model.files.busy && model.files.saved == nil)
         .fileImporter(isPresented: $picking, allowedContentTypes: [.data]) { result in
             guard case .success(let picked) = result, model.files.beginLoad() else { return }
             let folder = model.filesFolder
@@ -314,7 +318,6 @@ struct MapFilesMenu: View {
 
     private func dropUnmoved() {
         if model.files.saved != nil { model.files.moveCancelled() }
-        model.files.giveUpWaiting()
     }
 
     private func save(_ format: MapFileStaging.Format) {

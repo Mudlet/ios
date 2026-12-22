@@ -679,6 +679,7 @@ struct ScriptSearchResults: View {
         .task(id: [query, String(options.caseSensitive), String(options.wholeWord)]) {
             // Typing goes on: the engine is asked once it pauses
             try? await Task.sleep(for: .milliseconds(300))
+            await library.engine.untilFree()
             guard !Task.isCancelled else { return }
             library.search(query, options: options)
         }
@@ -737,6 +738,7 @@ struct ScriptNoticeBar: View {
             .task(id: notice) {
                 AccessibilityNotification.Announcement(announcement(notice)).post()
                 try? await Task.sleep(for: .seconds(8))
+                await library.engine.untilFree()
                 guard !Task.isCancelled else { return }
                 finish(notice)
             }

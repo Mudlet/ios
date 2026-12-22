@@ -197,6 +197,7 @@
                             .navigationBarTitleDisplayMode(.inline)
                     })
             },
+            "mapFile": { context in mapFile(context) },
             "scripts": { context in scripts(context) },
             "scriptsWorkbench": { context in scripts(context, design: .workbench) },
             "scriptsWorkbenchItem": { context in scripts(context, design: .workbench, atItem: true) },
@@ -418,6 +419,22 @@
                     errors: ErrorConsole(engine: engine), start: atItem ? hit.map { [.item($0.key)] } ?? [] : []
                 )
                 .environment(context.engine))
+        }
+
+        /// A map file loading, held at its first progress, once a game: the host calls this again
+        static func mapFile(_ context: Context) -> AnyView {
+            let model = context.game.mapModel
+            if let fake = context.game.engine as? FakeEngine, !model.files.busy {
+                let session = FakeMapSession(map: .demo)
+                fake.map = session
+                session.holdsFiles = true
+                let file = FileManager.default.temporaryDirectory.appending(path: "held-map.json")
+                try? Data("{}".utf8).write(to: file)
+                if model.files.beginLoad() { model.files.staged(.success(file)) }
+            }
+            // What the window over the app shows: the window itself is made over a scene's. The game is held, as the
+            // engine tells it of the file a moment from now
+            return AnyView(MapFileCard(run: { context.game.mapModel.files }))
         }
 
         // A folder of triggers with one in it, once: the host calls the screen's closure again each time it updates

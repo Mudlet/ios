@@ -13,10 +13,10 @@ final class CoverProbe {
     var covered: Bool {
         guard let view, let window = view.window, var top = window.rootViewController else { return false }
         // The windows over the scene's (`OverlayWindow`: the transfers' and a script's file pick's) present their
-        // questions and sheets there; a keyboard's windows present nothing
+        // questions and sheets there; a keyboard's windows present nothing. A map file's holds the scene by itself
         let above = window.windowScene?.windows.contains {
             $0 !== window && !$0.isHidden && $0.windowLevel > window.windowLevel
-                && $0.rootViewController?.presentedViewController != nil
+                && ($0 is HoldingWindow || $0.rootViewController?.presentedViewController != nil)
         }
         if above == true { return true }
         while let presented = top.presentedViewController { top = presented }

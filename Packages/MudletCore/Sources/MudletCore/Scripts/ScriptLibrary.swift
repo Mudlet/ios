@@ -20,7 +20,7 @@ public enum ScriptNotice: Sendable, Hashable {
 /// call at once, on the main thread.
 @MainActor @Observable
 public final class ScriptLibrary {
-    private let engine: any IEngine
+    public let engine: any IEngine
 
     /// Each kind's items as the engine last listed them, without those whose delete can still be undone; absent until
     /// first asked for

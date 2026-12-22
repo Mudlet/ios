@@ -9,6 +9,8 @@ internal import MudletBridge
 public final class LiveEngine: IEngine {
     private weak var control: LiveEngineControl?
     private let profileName: std.string
+    /// The id of the map file the bridge loads or saves, for cancelMapFile(); one at a time
+    private var mapFile: Int64?
 
     init(control: LiveEngineControl, profile: String) {
         self.control = control
@@ -377,32 +379,41 @@ public final class LiveEngine: IEngine {
                                                                        Int32(clamping: x), Int32(clamping: y))))
     }
 
-    public func loadMapFile(_ path: String, cancelAsked: () -> Bool) throws(EngineRefusal) {
-        guard let running = control?.running else { throw stopped }
-        try EngineRefusal.check(Self.runMapFile(cancelAsked) { ask, context in
-            mudlet_bridge.loadMapFile(running, profileName, std.string(path), ask, context)
-        })
+    public func loadMapFile(
+        _ path: String, answered: @escaping @MainActor (EngineRefusal?) -> Void
+    ) throws(EngineRefusal) {
+        guard let control, let running = control.running else { throw stopped }
+        mudlet_bridge.loadMapFile(running, keepMapFile(control, answered), profileName, std.string(path))
     }
 
-    public func saveMapFile(_ path: String, cancelAsked: () -> Bool) throws(EngineRefusal) {
-        guard let running = control?.running else { throw stopped }
-        try EngineRefusal.check(Self.runMapFile(cancelAsked) { ask, context in
-            mudlet_bridge.saveMapFile(running, profileName, std.string(path), ask, context)
-        })
+    public func saveMapFile(
+        _ path: String, answered: @escaping @MainActor (EngineRefusal?) -> Void
+    ) throws(EngineRefusal) {
+        guard let control, let running = control.running else { throw stopped }
+        mudlet_bridge.saveMapFile(running, keepMapFile(control, answered), profileName, std.string(path))
     }
 
-    /// Runs a load or save with cancelAsked as the bridge's callback, which the bridge calls on this thread within the
-    /// call, so the closure need not escape
-    private static func runMapFile(_ cancelAsked: () -> Bool,
-                                   _ run: (mudlet_bridge.CancelAsked, UnsafeMutableRawPointer) -> std.string) -> String {
-        withoutActuallyEscaping(cancelAsked) { asked in
-            var asked = asked
-            return withUnsafeMutablePointer(to: &asked) { pointer in
-                String(run({ context in
-                    context!.assumingMemoryBound(to: (() -> Bool).self).pointee()
-                }, UnsafeMutableRawPointer(pointer)))
-            }
+    public func cancelMapFile() {
+        guard let running = control?.running, let mapFile else { return }
+        mudlet_bridge.cancelMapFile(running, mapFile)
+    }
+
+    public var isFree: Bool { control?.isFree ?? true }
+
+    public func whenFree(_ key: String, _ call: @escaping @MainActor () -> Void) {
+        guard let control else { return call() }
+        control.whenFree(String(profileName) + " " + key, call)
+    }
+
+    private func keepMapFile(
+        _ control: LiveEngineControl, _ answered: @escaping @MainActor (EngineRefusal?) -> Void
+    ) -> Int64 {
+        let id = control.keepMapFile { [weak self] refusal in
+            self?.mapFile = nil
+            answered(refusal)
         }
+        mapFile = id
+        return id
     }
 
     public func deleteMap() throws(EngineRefusal) {

@@ -12,6 +12,12 @@ import os
 /// Task, runs until it returns.
 @MainActor
 final class OverlayWindow {
+    /// Under a map file's window (MapFileWindow), as what it presents asks the engine, which does nothing else meanwhile
+    static let underAMapFile = UIWindow.Level.normal + 0.25
+    static let aMapFiles = UIWindow.Level.normal + 0.5
+    /// Over it: what a script asks as the map loads, whose answer the load waits for
+    static let overAMapFile = UIWindow.Level.normal + 1
+
     private let window: UIWindow
     private weak var sceneWindow: UIWindow?
     private let log: Logger
@@ -24,7 +30,8 @@ final class OverlayWindow {
     /// while with nothing presented in it, as SwiftUI drops a presentation UIKit refuses: first to present it afresh,
     /// then, `last`, to drop what it holds, as the window then hides.
     init?(
-        over sceneWindow: UIWindow, log: Logger, root: some View, presenting: @escaping @MainActor () -> Bool,
+        over sceneWindow: UIWindow, level: UIWindow.Level, log: Logger, root: some View,
+        presenting: @escaping @MainActor () -> Bool,
         unshown: @escaping @MainActor (_ last: Bool) -> Void
     ) {
         guard let windowScene = sceneWindow.windowScene else {
@@ -37,7 +44,7 @@ final class OverlayWindow {
         self.unshown = unshown
         window = PassThroughWindow(windowScene: windowScene)
         // Over the scene's window and all it presents; the system's own alerts stay above
-        window.windowLevel = .normal + 1
+        window.windowLevel = level
         window.backgroundColor = .clear
         let host = UIHostingController(rootView: root)
         host.view.backgroundColor = .clear
@@ -60,8 +67,7 @@ final class OverlayWindow {
             // After SwiftUI's dismissal, which a hidden window would leave half done
             Self.later(0.5) { [weak self] in
                 guard let self, !self.presenting() else { return }
-                window.isHidden = true
-                sceneWindow?.makeKey()
+                hide()
             }
         }
     }
@@ -78,11 +84,17 @@ final class OverlayWindow {
                 self.check(check, retry: false)
             } else {
                 log.error("A window over the scene's had nothing up; dropped what it held")
-                window.isHidden = true
-                sceneWindow?.makeKey()
+                hide()
                 unshown(true)
             }
         }
+    }
+
+    // The keys go back to the scene's window, or to one that still holds the scene
+    private func hide() {
+        window.isHidden = true
+        let holding = window.windowScene?.windows.first { $0 is HoldingWindow && !$0.isHidden }
+        (holding ?? sceneWindow)?.makeKey()
     }
 
     /// Runs work on the main run loop after delay seconds, in its common modes, which its nested runs serve too. From no
@@ -116,7 +128,7 @@ private struct OverlayWindowHost<Kept>: ViewModifier {
 
 /// Lets a touch outside what the window presents through to the scene's, so a presentation SwiftUI dropped leaves the
 /// app usable
-private final class PassThroughWindow: UIWindow {
+final class PassThroughWindow: UIWindow {
     override func hitTest(_ point: CGPoint, with event: UIEvent?) -> UIView? {
         let hit = super.hitTest(point, with: event)
         return hit === rootViewController?.view ? nil : hit

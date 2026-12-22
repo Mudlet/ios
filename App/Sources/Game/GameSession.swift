@@ -197,7 +197,8 @@ final class GameSession: IFrontend {
         links = MainConsoleLinks(engine: engine)
         playerExits = PlayerExits(
             roomInfo: { [engine] (room: Int) throws(EngineRefusal) -> RoomDetails in try engine.roomInfo(room) },
-            onChange: { [weak self] in self?.roomExits = $0 })
+            onChange: { [weak self] in self?.roomExits = $0 },
+            later: { [engine] ask in Task { @MainActor in engine.whenFree("exits", ask) } })
         // A label's web link opens in the app the system gives it to, as Android's does, which logs when none does
         scriptWindows.openWeb = { [log = Self.log] url in
             UIApplication.shared.open(url) { opened in
@@ -519,12 +520,15 @@ final class GameSession: IFrontend {
     /// Reads the game's settings from Mudlet again, as the game screen shows and as the connection changes, where a
     /// script's setConfig() may have changed one. If Mudlet refuses, the values read last stay.
     func readSettings() {
-        do {
-            try settings.refresh()
-        } catch {
-            Self.log.error("\(self.name, privacy: .private) settings not read: \(error.reason, privacy: .private)")
+        engine.whenFree("settings") { [weak self] in
+            guard let self else { return }
+            do throws(EngineRefusal) {
+                try settings.refresh()
+            } catch {
+                Self.log.error("\(self.name, privacy: .private) settings not read: \(error.reason, privacy: .private)")
+            }
+            trimLines()
         }
-        trimLines()
     }
 
     /// As Android's ProfileSession: a game added in the app is given the app's settings as its profile loads
@@ -554,7 +558,9 @@ final class GameSession: IFrontend {
                 loadedThere = value
             }
         }
-        if key == "profile" && value.hasSuffix(" loaded") { profileLoaded() }
+        if key == "profile" && value.hasSuffix(" loaded") {
+            engine.whenFree("loaded") { [weak self] in self?.profileLoaded() }
+        }
         if key == "connection" {
             openGames?.connectionChanged(name, connection: value)
             readSettings()
@@ -645,7 +651,9 @@ final class GameSession: IFrontend {
     }
     func mapFile(_ file: MapFile) { mapModel.files.onMapFile(file) }
     func sounds(_ sounds: Sounds) { self.sounds = sounds }
-    func packagesChanged() { packages.packagesChanged() }
+    func packagesChanged() {
+        engine.whenFree("packages") { [weak self] in self?.packages.packagesChanged() }
+    }
     func packageInstalled(_ path: String, result: PackageInstallResult, error: String) {
         packages.packageInstalled(path, result: result, error: error)
     }

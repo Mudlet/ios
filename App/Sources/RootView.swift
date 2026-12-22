@@ -114,7 +114,13 @@ struct RootView: View {
         .heldByLaunchNotice($refusalHeld)
         .refusalAlert(Binding(get: { noticeUp || refusalHeld ? nil : lateRefusal }, set: { lateRefusal = $0 }))
         .onAppear {
-            GameNotifications.shared.opened = { show($0, fromRight: nil) }
+            // Another game's screen reads from the engine as it appears
+            GameNotifications.shared.opened = { name in
+                if engine.control.isFree { return show(name, fromRight: nil) }
+                guard engine.game(name) != nil else { return false }
+                engine.control.whenFree("notification") { _ = show(name, fromRight: nil) }
+                return true
+            }
         }
         .onChange(of: engine.openGames.names) { GameNotifications.shared.gamesChanged() }
         // Shown as the app starts, as Android's MainActivity does before Android asks, once this window's notice of how
@@ -146,6 +152,7 @@ struct RootView: View {
             _ = show(name, fromRight: nil)
         }
         .scriptFileRequests(engine.fileRequests)
+        .mapFileWindow { [engine] in engine.mapFile }
     }
 
     private var noticeUp: Bool { launchNotices?.busy == true }

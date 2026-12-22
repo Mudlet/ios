@@ -51,6 +51,9 @@ public protocol IEngineControl: AnyObject {
     func restorePending() -> Bool
     /// The open profile the player now looks at, as a desktop tab brought forward
     func setFront(_ name: String)
+    /// As IEngine's, for what is asked of no one profile
+    var isFree: Bool { get }
+    func whenFree(_ key: String, _ call: @escaping @MainActor () -> Void)
     /// The UI's console in characters, Mudlet's main window in pixels and what it is drawn on, as each profile opened
     /// later starts with them until it is given its own: kept, not given to the profiles open now
     func setStartScreenSize(columns: Int, rows: Int)

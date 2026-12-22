@@ -61,6 +61,9 @@ public final class ScriptWindowsSession {
     @ObservationIgnored private var drawnAt: [String: Int] = [:]
     @ObservationIgnored private var retriedAt: [String: Int] = [:]
     @ObservationIgnored private var windowsChanges = 0
+    /// How often the engine was free again after an image or a link was asked for while it had a map file: for a task
+    /// that asks to run again
+    public private(set) var timesFreed = 0
 
     /// Asked as the label draws: the last change of the windows after a copy of the label missed an image as it drew,
     /// which differs from what a copy drawn before it was given, so that the label, drawn from its own
@@ -81,7 +84,11 @@ public final class ScriptWindowsSession {
     ) {
         self.engine = engine
         self.preferences = preferences
-        zooms = ConsoleZooms(profile: profile, store: zoomStore) { engine.runLua($0) }
+        zooms = ConsoleZooms(profile: profile, store: zoomStore) { code in
+            guard !engine.isFree else { return engine.runLua(code) }
+            engine.whenFree(code) { engine.runLua(code) }
+            return true
+        }
         shownAnyway = preferences.shownAnyway(profile: profile)
         self.profile = profile
     }
@@ -147,16 +154,20 @@ public final class ScriptWindowsSession {
     public func setMainWindowSize(_ size: Size) {
         wantedSize = size
         updateLargeWindow()
-        guard size != sentSize else { return }
-        sentSize = (try? engine.setMainWindowSize(width: size.width, height: size.height)) != nil ? size : nil
+        engine.whenFree("main window") { [weak self] in
+            guard let self, size != sentSize else { return }
+            sentSize = (try? engine.setMainWindowSize(width: size.width, height: size.height)) != nil ? size : nil
+        }
     }
 
     /// Tells Mudlet what its main window is drawn on, unless the engine knows already
     public func setMainWindowDevice(_ device: MainWindowDevice) {
         wantedDevice = device
         updateLargeWindow()
-        guard device != sentDevice else { return }
-        sentDevice = (try? engine.setMainWindowDevice(device)) != nil ? device : nil
+        engine.whenFree("device") { [weak self] in
+            guard let self, device != sentDevice else { return }
+            sentDevice = (try? engine.setMainWindowDevice(device)) != nil ? device : nil
+        }
     }
 
     private func updateLargeWindow() {
@@ -166,10 +177,13 @@ public final class ScriptWindowsSession {
 
     /// Tells the engine where each user window is, as the layout placed them, unless it was told already
     public func place(_ placements: [String: Placement]) {
-        for (name, placement) in placements where sentPlacements[name] != placement {
-            sentPlacements[name] =
-                (try? engine.placeUserWindow(name, geometry: placement.geometry, floating: placement.floating)) != nil
-                ? placement : nil
+        engine.whenFree("placements") { [weak self] in
+            guard let self else { return }
+            for (name, placement) in placements where sentPlacements[name] != placement {
+                let placed = try? engine.placeUserWindow(
+                    name, geometry: placement.geometry, floating: placement.floating)
+                sentPlacements[name] = placed != nil ? placement : nil
+            }
         }
     }
 
@@ -200,6 +214,10 @@ public final class ScriptWindowsSession {
 
     // Whether the engine took what was typed in the box; what it refused is kept to send again
     @discardableResult private func send(_ name: String) -> Bool {
+        guard engine.isFree else {
+            engine.whenFree("typing") { [weak self] in self?.flushTyping() }
+            return false
+        }
         guard let text = typing.removeValue(forKey: name), state.textBoxes[name]?.readOnly == false else { return false }
         guard let kept = try? engine.setTextBoxText(name, text: text) else {
             typing[name] = text
@@ -287,6 +305,7 @@ public final class ScriptWindowsSession {
     /// The label the mouse has entered and not left, and where on it the mouse was last
     @ObservationIgnored private var hovered: (label: String, at: Point)?
     @ObservationIgnored private var mouseDown = false
+    @ObservationIgnored private var pointed = 0
     /// Whether a button lifted on the hovered label, whose hover has not come again
     @ObservationIgnored private var hoverOwed = false
     @ObservationIgnored private var leaving: Task<Void, Never>?
@@ -332,7 +351,7 @@ public final class ScriptWindowsSession {
             default: break
             }
             // The mouse's own is sent by then
-            if event.kind != .enter || !mouse { try? engine.pointer(window: label, event: event) }
+            if event.kind != .enter || !mouse { point(label, event) }
         }
     }
 
@@ -356,7 +375,7 @@ public final class ScriptWindowsSession {
         }
         guard hovered?.at != point else { return }
         hovered?.at = point
-        try? engine.pointer(window: label, event: PointerEvent(kind: .move, position: point))
+        self.point(label, PointerEvent(kind: .move, position: point))
     }
 
     /// The mouse went from the label, or a button of it went down there
@@ -405,7 +424,7 @@ public final class ScriptWindowsSession {
         leaving?.cancel()
         if hovered != nil { leave() }
         hovered = (label, point)
-        try? engine.pointer(window: label, event: PointerEvent(kind: .enter, position: point))
+        self.point(label, PointerEvent(kind: .enter, position: point))
     }
 
     private func leave() {
@@ -413,11 +432,29 @@ public final class ScriptWindowsSession {
         guard let (label, point) = hovered else { return }
         hovered = nil
         hoverOwed = false
-        try? engine.pointer(window: label, event: PointerEvent(kind: .leave, position: point))
+        self.point(label, PointerEvent(kind: .leave, position: point))
+    }
+
+    // In the order they come once the engine is free: a finger or button already down as it takes a map file still
+    // moves and lifts, and the mouse leaves by itself
+    private func point(_ label: String, _ event: PointerEvent) {
+        pointed += 1
+        engine.whenFree("pointer \(pointed)") { [engine] in try? engine.pointer(window: label, event: event) }
     }
 
     /// The link with that id in a console's text
-    public func link(window: String, id: Int) -> ConsoleLink? { try? engine.link(window: window, id: id) }
+    public func link(window: String, id: Int) -> ConsoleLink? {
+        free() ? try? engine.link(window: window, id: id) : nil
+    }
+
+    /// Whether the engine can be asked now. While it cannot, a view that asked as it drew draws again once it can, as
+    /// this reads timesFreed for it.
+    private func free() -> Bool {
+        if engine.isFree { return true }
+        _ = timesFreed
+        engine.whenFree("drawing") { [weak self] in self?.timesFreed &+= 1 }
+        return false
+    }
 
     /// As MainConsoleLinks.follow, for a link in a window's text
     public func followLink(window: String, id: Int, item: Int? = nil) -> Bool {
@@ -439,6 +476,7 @@ public final class ScriptWindowsSession {
             imageOrder.append(key)
             return kept
         }
+        guard free() else { return nil }
         guard let image = try? engine.image(path: path, size: size, frame: frame) else {
             if let label { missedAt[label] = windowsChanges }
             return nil

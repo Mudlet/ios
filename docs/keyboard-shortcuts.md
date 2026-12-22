@@ -59,4 +59,4 @@ not taken; the game sheet and the map are reached from the game menu instead.
 | ⌘−, ⌘= | Zoom the map out and in | map (map lane) |
 | ⌘F | Find a room | map (map lane) |
 | ⌘L | Follow the player again, once the map was moved away | map (map lane) |
-| Return, Esc | A sheet's default and cancel buttons, where it has them | sheets |
+| Return, Esc | A sheet's default and cancel buttons, where it has them, and Esc a map file's Cancel | sheets, a map file's progress |

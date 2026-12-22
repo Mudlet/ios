@@ -427,8 +427,19 @@ public final class FakeEngine: IEngine {
     public func stopReplay() throws(EngineRefusal) { throw refuse() }
     public func changeReplaySpeed(faster: Bool) throws(EngineRefusal) { throw refuse() }
     public func dropOnMainConsole(paths: [String], text: String, x: Int, y: Int) throws(EngineRefusal) { throw refuse() }
-    public func loadMapFile(_ path: String, cancelAsked: () -> Bool) throws(EngineRefusal) { guard let map else { throw refuse() }; try map.loadMapFile(path, cancelAsked: cancelAsked) }
-    public func saveMapFile(_ path: String, cancelAsked: () -> Bool) throws(EngineRefusal) { guard let map else { throw refuse() }; try map.saveMapFile(path, cancelAsked: cancelAsked) }
+    public func loadMapFile(_ path: String, answered: @escaping @MainActor (EngineRefusal?) -> Void) throws(EngineRefusal) {
+        guard let map else { throw refuse() }
+        map.loadMapFile(path, answered: answered)
+    }
+    public func cancelMapFile() { map?.cancelMapFile() }
+    public var isFree: Bool { map?.hasFile != true }
+    public func whenFree(_ key: String, _ call: @escaping @MainActor () -> Void) {
+        if let map { map.whenFree(key, call) } else { call() }
+    }
+    public func saveMapFile(_ path: String, answered: @escaping @MainActor (EngineRefusal?) -> Void) throws(EngineRefusal) {
+        guard let map else { throw refuse() }
+        map.saveMapFile(path, answered: answered)
+    }
     public func deleteMap() throws(EngineRefusal) { throw refuse() }
 
     public func proxy() throws(EngineRefusal) -> Proxy {
