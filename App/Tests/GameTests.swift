@@ -200,7 +200,7 @@ struct GameSessionTests {
         game.engine.send("Ann")
         game.engine.sendHidden("secret")
         game.engine.send("look")
-        try await Task.sleep(for: .milliseconds(400))
+        await game.linesRead()
         #expect(said.count == 1)
         #expect(said.first?.contains("A fountain splashes here.") == true)
     }
@@ -212,7 +212,7 @@ struct GameSessionTests {
         var said: [String] = []
         game.announcer = { said.append($0) }
         for _ in 0..<3 { game.engine.send("look") }
-        try await Task.sleep(for: .milliseconds(600))
+        await game.linesRead()
         #expect(said.count == 1)
         let spoken = try #require(said.first)
         // The count first, then the last three lines alone
@@ -230,7 +230,7 @@ struct GameSessionTests {
         game.engine.send("nonsense")
         let huh = try #require(game.lines.last { $0.text == "Huh?" })
         game.lineUpdated(huh.lineId, text: "", runs: [], isPrompt: false, deleted: true)
-        try await Task.sleep(for: .milliseconds(600))
+        await game.linesRead()
         #expect(!said.joined().contains("Huh?"))
     }
 
@@ -243,7 +243,7 @@ struct GameSessionTests {
         game.setAnnouncer({ said.append("second: " + $0) }, screen: second)
         game.setAnnouncer(nil, screen: second)
         game.engine.send("look")
-        try await Task.sleep(for: .milliseconds(600))
+        await game.linesRead()
         #expect(said.count == 1)
         #expect(said.allSatisfy { $0.hasPrefix("first: ") })
         game.setAnnouncer(nil, screen: first)
