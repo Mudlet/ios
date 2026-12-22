@@ -157,9 +157,9 @@ struct RootView: View {
     }
 
     /// How much of the place for a game the list is over: `.prominentDetail` lays it over the detail, its margins on
-    /// both sides, where it is not a screen of its own
+    /// both sides, where it is not a screen of its own. Not in `.automatic`, a game picked and still opening.
     private var listOverPlace: CGFloat {
-        sizeClass == .regular && columns != .detailOnly ? listWidth + 20 : 0
+        sizeClass == .regular && (columns == .all || columns == .doubleColumn) ? listWidth + 20 : 0
     }
 
     private func showProfiles() {
