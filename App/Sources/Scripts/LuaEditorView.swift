@@ -383,8 +383,10 @@ extension LuaEditorView: NSLayoutManagerDelegate {
         forControlCharacterAt at: Int
     ) -> NSLayoutManager.ControlCharacterAction {
         guard let storage = manager.textStorage, at < storage.length else { return action }
-        return switch (storage.string as NSString).character(at: at) {
+        let text = storage.string as NSString
+        return switch text.character(at: at) {
         case 0x0B, 0x0C, 0x85, 0x2028, 0x2029: .zeroAdvancement
+        case 0x0D where LuaEditing.returnEndsNoLine(text, at: at): .zeroAdvancement
         default: action
         }
     }

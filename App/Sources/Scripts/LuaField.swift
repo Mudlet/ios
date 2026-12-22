@@ -15,16 +15,20 @@ struct LuaField: View {
 
     var body: some View {
         Section {
-            if let problem {
-                ScriptItemNotice(problem: problem) { model.go(toLine: $0) }
-            }
-            LuaEditor(code: $code, model: model)
-                .onChange(of: line.wrappedValue, initial: true) { _, asked in
-                    guard let asked else { return }
-                    line.wrappedValue = nil
-                    // Once the tab it is on has come to the front, before which it takes no focus
-                    Task { @MainActor in model.go(toLine: asked) }
+            // One row, as a list makes a row only near the screen: its button would have no Lua to go to
+            VStack(alignment: .leading, spacing: 8) {
+                if let problem {
+                    ScriptItemNotice(problem: problem) { model.go(toLine: $0) }
+                    Divider()
                 }
+                LuaEditor(code: $code, model: model)
+            }
+            .onChange(of: line.wrappedValue, initial: true) { _, asked in
+                guard let asked else { return }
+                line.wrappedValue = nil
+                // Once the tab it is on has come to the front, before which it takes no focus
+                Task { @MainActor in model.go(toLine: asked) }
+            }
         } header: {
             Text(.scriptsLua).sectionHeading()
         }
@@ -48,9 +52,9 @@ struct LuaKeys: View {
             if !model.offered.isEmpty {
                 row {
                     ForEach(model.offered, id: \.self) { function in
-                        key(function.signature.isEmpty ? function.name : function.signature) {
-                            model.complete(function)
-                        }
+                        // Its name alone, as some of the signatures are many screens wide and start with a result
+                        key(function.name) { model.complete(function) }
+                            .accessibilityHint(Text(verbatim: function.signature))
                     }
                 }
             }
