@@ -6,6 +6,34 @@ import UIKit
 
 @testable import Mudlet
 
+/// Waits until it holds, as the simulator stops for seconds at a time on CI
+@MainActor
+private func until(_ what: Comment, _ holds: () -> Bool) async throws {
+    let end = ContinuousClock.now + .seconds(30)
+    while !holds() {
+        try #require(ContinuousClock.now < end, what)
+        try await Task.sleep(for: .milliseconds(50))
+    }
+}
+
+/// The frames the screen has shown: none while the simulator stands still
+@MainActor
+private final class Frames: NSObject {
+    private(set) var shown = 0
+    private var link: CADisplayLink?
+
+    override init() {
+        super.init()
+        link = CADisplayLink(target: self, selector: #selector(count))
+        link?.add(to: .main, forMode: .common)
+    }
+
+    /// The link holds this until then
+    func stop() { link?.invalidate() }
+
+    @objc private func count() { shown += 1 }
+}
+
 /// The console in a window of its own, over a fake game logged in to, in the space a screen's bars and keyboard leave
 @MainActor
 private final class HostedConsole {
@@ -38,6 +66,7 @@ private final class HostedConsole {
     private let window: UIWindow
     private let context: UITestScreens.Context
     private let space = Space()
+    private let frames = Frames()
 
     /// height is the window's, the screen's by default
     init(height: CGFloat? = nil) async throws {
@@ -58,12 +87,15 @@ private final class HostedConsole {
     func close() {
         window.isHidden = true
         window.rootViewController = nil
+        frames.stop()
     }
 
     /// Another game's console takes this one's place, or this one's comes back
     func show(_ shown: Bool) async throws {
         space.shown = shown
-        try await Task.sleep(for: .milliseconds(300))
+        try await until("the console \(shown ? "is not back" : "is still there")") {
+            (Self.scrollView(in: window) != nil) == shown
+        }
     }
 
     /// A search finds the line, which scrolls to it
@@ -102,16 +134,20 @@ private final class HostedConsole {
     /// The keyboard opens, animated as the system's
     func openKeyboard() { withAnimation(.easeOut(duration: 0.25)) { space.keyboard = 290 } }
 
-    /// The console's scroll view, once it has kept still for half a second
+    /// The console's scroll view, once it has kept still for half a second of the frames shown
     func settled() async throws -> UIScrollView {
-        let scroll = try #require(Self.scrollView(in: window), "the console has no scroll view")
+        try await until("the console has no scroll view") { Self.scrollView(in: window) != nil }
+        let scroll = try #require(Self.scrollView(in: window))
         var last = (CGPoint.zero, CGSize.zero)
         var still = 0
-        for _ in 0..<100 where still < 10 {
-            try await Task.sleep(for: .milliseconds(50))
+        var seen = frames.shown
+        try await until("the console does not come to rest") {
+            guard frames.shown > seen else { return false }
+            seen = frames.shown
             let now = (scroll.contentOffset, scroll.contentSize)
             still = now == last ? still + 1 : 0
             last = now
+            return still == 10
         }
         return scroll
     }
@@ -260,10 +296,11 @@ struct ConsolePulseTests {
             window.isHidden = true
             window.rootViewController = nil
         }
-        try await Task.sleep(for: .milliseconds(500))
-        drawn.times = [:]
-        try await Task.sleep(for: .seconds(1))
-        #expect(drawn.times[0, default: 0] >= 3, "the line in view")
+        // The line below is drawn too until it is known to be out of view
+        for _ in 0..<2 {
+            drawn.times = [:]
+            try await until("the line in view is not drawn again") { drawn.times[0, default: 0] >= 5 }
+        }
         #expect(drawn.times[1, default: 0] == 0, "the line below it")
     }
 }
