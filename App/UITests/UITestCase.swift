@@ -111,11 +111,14 @@ class UITestCase: XCTestCase {
     ///   attached to the result for a person to check (`keepsCrop`).
     /// - with `notice`, the frame of a notice the app shows over a list, the contrast of text partly under it, which
     ///   the audit measures against the notice.
+    /// - with `growing`, the starts of labels, the text size of those low on the screen, which leave it as the audit
+    ///   draws the text larger and are then taken for text that does not grow: only for text that the test sees grow at
+    ///   the largest size. Each one's crop is attached.
     /// Each finding is logged with its element, as the audit's own message does not name it.
     @MainActor
     func audit(
         _ app: XCUIApplication, waiving listRowsTextClipped: Bool = false, atTheLargest: Bool = false,
-        under notice: CGRect = .null
+        under notice: CGRect = .null, growing: [String] = []
     ) throws {
         let bars = app.navigationBars.allElementsBoundByIndex.map(\.frame)
         let keyboard = app.keyboards.firstMatch
@@ -183,7 +186,7 @@ class UITestCase: XCTestCase {
                     ignored =
                         inABar(element) || issue.compactDescription.contains("partially")
                         || Self.ownSizes.contains(element.identifier)
-                        || (Self.leavesTheScreenAsItGrows.contains(element.label)
+                        || (growing.contains { element.label.hasPrefix($0) }
                             && element.frame.minY > app.frame.midY
                             && self.keepsCrop(of: element, waived: "Dynamic Type"))
                 case .hitRegion:
@@ -219,12 +222,6 @@ class UITestCase: XCTestCase {
     /// Text whose size is not a text style's: the main console's, which the app scales itself, a script's console's,
     /// which the player pinches, and a script's label's
     static let ownSizes: Set<String> = ["consoleLine", "windowLine", "scriptLabel"]
-
-    /// The profile editor's last row in double length, a button in the body style as the rows above it, and its Export
-    /// heading, in the style of the headings above it, which all pass: low on the screen, each leaves it as the audit
-    /// draws the text larger, and is taken for text that does not grow (runs 50927054937 and 50962811072). The largest
-    /// size's test checks that both do
-    static let leavesTheScreenAsItGrows: Set<String> = ["Delete Delete", "Export"]
 
     /// How far above the floating search field its scroll edge's effect fades the rows, in points: in run 50749902211
     /// the field's frame, at the largest size, started at 782.3, and in 50743327574 a count's text above it faded from
