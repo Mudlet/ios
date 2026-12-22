@@ -79,6 +79,7 @@ jobs:
   # The engine, the bridge and the Swift side on Linux, against libmudlet built for the host: the same smoke tests as the
   # simulator's, back in minutes where the macOS jobs wait an hour for a runner. Swift's own image pins the toolchain.
   engine-linux:
+    if: false
     runs-on: ubuntu-24.04
     container: swift:6.2.3-noble
     timeout-minutes: 90
@@ -205,23 +206,18 @@ jobs:
         # x86_64's on Intel, where the smoke test runs it without Rosetta; the device's there too, as the Apple silicon
         # runners' queue is long. arm64's on Apple silicon, where its smoke test runs
         include:
-          - build: device
-            platform: device
-            arch: arm64
-            runner: macos-26-intel
           - build: simulator-x86_64
             platform: simulator
             arch: x86_64
             runner: macos-26-intel
-          - build: simulator-arm64
-            platform: simulator
-            arch: arm64
-            runner: macos-26
     runs-on: ${{ matrix.runner }}
     # The arm64 simulator's first build of Qt takes half an hour more
     timeout-minutes: 210
     env:
       IOS_PLATFORM: ${{ matrix.platform }}
+      # Lines in the crash report
+      CFLAGS: -gline-tables-only
+      CXXFLAGS: -gline-tables-only
       IOS_SIMULATOR_ARCH: ${{ matrix.arch }}
       BUILD: ${{ matrix.build }}
       # The runner is the job's alone: all its cores (the Apple silicon runner has three)
@@ -298,7 +294,7 @@ jobs:
         uses: actions/cache/restore@v6
         with:
           path: out
-          key: libmudlet-ios-${{ matrix.build }}-${{ steps.tools.outputs.mudlet }}-${{ steps.tools.outputs.xcode }}-${{ hashFiles('scripts/install-qt.sh', 'scripts/build-qt-ios-simulator.sh', 'scripts/ios-platform.sh', 'scripts/build-mudlet-deps.sh', 'scripts/build-libmudlet.sh', 'scripts/export-libmudlet.py', 'scripts/write-engine-info.py', 'scripts/apply-mudlet-patches.sh', 'scripts/mudlet-patches/**') }}
+          key: probe-with-lines-libmudlet-ios-${{ matrix.build }}-${{ steps.tools.outputs.mudlet }}-${{ steps.tools.outputs.xcode }}-${{ hashFiles('scripts/install-qt.sh', 'scripts/build-qt-ios-simulator.sh', 'scripts/ios-platform.sh', 'scripts/build-mudlet-deps.sh', 'scripts/build-libmudlet.sh', 'scripts/export-libmudlet.py', 'scripts/write-engine-info.py', 'scripts/apply-mudlet-patches.sh', 'scripts/mudlet-patches/**') }}
 
       # restore and save are separate steps so the prefix is kept even when Mudlet then fails to build
       - name: Restore dependencies
@@ -342,22 +338,17 @@ jobs:
       - name: Build the engine
         run: scripts/build-engine.sh out build-engine 2>&1 | tee "$RUNNER_TEMP/engine.log"
 
-      # Each simulator build on a runner of its own architecture
-      - name: Engine smoke test on the simulator
-        if: matrix.platform == 'simulator'
-        timeout-minutes: 20
+      - name: The smoke app until it crashes
+        timeout-minutes: 75
         run: |
-          python3 Engine/tests/run_engine_smoke.py simulator build-engine/tests/EngineSmoke.app
-
-      # One library of everything the engine links, for the package job's XCFramework
-      - name: Merge the engine into one library
-        run: python3 scripts/merge-engine-lib.py build-engine engine-lib
+          sed -i '' 's/^TIMEOUT_S = 240/TIMEOUT_S = 1500/' Engine/tests/run_engine_smoke.py
+          python3 probe-mac.py
 
       - uses: actions/upload-artifact@v7
+        if: always()
         with:
-          name: engine-ios-${{ matrix.build }}
-          path: engine-lib
-          if-no-files-found: error
+          name: crash
+          path: crash
           retention-days: 14
 
       # The check run's annotations carry what failed, for readers who cannot open the job's log
@@ -398,6 +389,7 @@ jobs:
   # XCFrameworks beside it, the Swift package over them (Engine/Swift), and LiveEngineTests, the Swift engine against the
   # fake game, on the simulator
   package:
+    if: false
     needs: engine
     # Apple silicon: the Swift engine's test runs the simulator slice's arm64 half, which the app's simulator builds on
     # Apple silicon take; the x86_64 half's engine is tested on Intel by its own smoke test
