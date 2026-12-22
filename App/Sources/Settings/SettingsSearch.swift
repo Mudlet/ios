@@ -30,7 +30,7 @@ enum SettingsSearch {
         }
         var texts = resources.map { String(localized: $0) }
         // Each by its own name and by its name in the app's language, as a player may search either
-        if case .appLanguage = row.kind {
+        if case .appLanguage = row.kind, false {
             texts += AppLanguageList.languages.flatMap { language in
                 [language.name, Locale.current.localizedString(forIdentifier: language.tag)].compactMap(\.self)
             }

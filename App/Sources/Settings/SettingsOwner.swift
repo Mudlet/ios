@@ -51,19 +51,17 @@ extension ProfileSettings: SettingsOwner {
         try reset(settings.map { $0 as any AnySetting })
     }
 
-    func offers(_ action: SettingsAction) -> Bool { true }
+    func offers(_ action: SettingsAction) -> Bool { action == .clearBorders }
 
     func perform(_ action: SettingsAction) throws(EngineRefusal) {
         switch action {
         case .clearBorders: try resetToMudlets(AppSetting.borders)
         case .clearStoredMedia:
-            try clearStoredMedia(
-                cleared: String(localized: .settingsClearMediaDone),
-                failed: { String(localized: .settingsClearMediaFailed($0)) })
+            break
         }
     }
 
-    func reread() { refreshIfAnswered() }
+    func reread() {}
 }
 
 /// The bindings a settings row's controls change their owner's values through.
