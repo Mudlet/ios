@@ -11845,6 +11845,30 @@
         }
       }
     },
+    "restoreFailed" : {
+      "comment" : "In an alert as the app starts, after Mudlet crashed or iOS stopped it, when a game that was open then could not be opened again; %1$@ is the game's name, %2$@ the engine's reason, in English",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mudlet could not open %1$@ again after it was stopped: %2$@"
+          }
+        }
+      }
+    },
+    "restoreGaveUp" : {
+      "comment" : "In an alert as the app starts, after Mudlet crashed or was stopped again and again: it opens the games that were open again by itself, but not a fourth time in ten minutes, as one of them may be why. %1$@ is how many times it did, %2$@ in how many minutes",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mudlet keeps stopping: it opened your games again %1$@ times in %2$@ minutes. This time it left them closed. Open the game you want from the list."
+          }
+        }
+      }
+    },
     "roomClose" : {
       "comment" : "Closes the details of the room picked on the map",
       "extractionState" : "manual",
