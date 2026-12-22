@@ -41,13 +41,7 @@ struct RootView: View {
         NavigationSplitView(columnVisibility: $columns, preferredCompactColumn: $compactColumn) {
             ProfileListView(
                 engine: engine, games: games, front: front, window: window, open: { showGame($0) },
-                close: {
-                    try closeShowing($0)
-                    // The next game's screen is come to from the list, as one opened is
-                    if closingShown != nil, !CommandLine.arguments.contains("-probeKeepMap") {
-                        screens.map.placement.inFront = false
-                    }
-                }
+                close: { try closeShowing($0) }
             )
             .onGeometryChange(for: CGFloat.self) {
                 $0.size.width
@@ -93,7 +87,7 @@ struct RootView: View {
                     FeatureCallouts.shared.dismiss(.gameSwitching)
                     showingGames = true
                 },
-                arrival: arrival,
+                gamesShown: showingGames, arrival: arrival,
                 arrived: { arrival = nil })
         )
         // Not in MudletApp's init: the engine's start waits for Qt, which would hold the launch screen meanwhile
@@ -118,7 +112,7 @@ struct RootView: View {
         }
         .refusalAlert($lateRefusal)
         .onAppear {
-            GameNotifications.shared.opened = { show($0, fromRight: nil) }
+            GameNotifications.shared.opened = { show($0, fromRight: nil, fromGame: false) }
         }
         .onChange(of: engine.openGames.names) { GameNotifications.shared.gamesChanged() }
         // Shown as the app starts, as Android's MainActivity does before Android asks, once this window's notice of how
@@ -147,7 +141,7 @@ struct RootView: View {
             Text(.notificationsExplainText)
         }
         .profileTransfers(transfers, games: games) { name in
-            _ = show(name, fromRight: nil)
+            _ = show(name, fromRight: nil, fromGame: false)
         }
         .scriptFileRequests(engine.fileRequests)
     }
@@ -156,10 +150,11 @@ struct RootView: View {
         launchNotices.map { $0.notices.busy(in: $0.window) } ?? false
     }
 
-    private func show(_ name: String, fromRight: Bool?) -> Bool {
+    /// Switches to the open game; fromGame while another's screen, or the switcher over it, is where the player did
+    private func show(_ name: String, fromRight: Bool?, fromGame: Bool = true) -> Bool {
         guard engine.setFront(name) else { return false }
         arrival = fromRight.map { GameArrival(name: name, fromRight: $0) }
-        showGame(name, switching: true)
+        showGame(name, switching: true, fromGame: fromGame)
         return true
     }
 
@@ -196,13 +191,13 @@ struct RootView: View {
         }
     }
 
-    private func showGame(_ name: String, switching: Bool = false) {
-        if front != name {
-            if switching {
-                if let game = engine.game(name) { screens.state(for: game).takesKeyboard = true }
-            } else {
-                screens.map.placement.inFront = false
-            }
+    private func showGame(_ name: String, switching: Bool = false, fromGame: Bool = false) {
+        // A game come to from elsewhere than another's screen shows its text: from the list, though it is the one that
+        // was shown, as Android's list is another screen than the game's
+        if !fromGame {
+            if !CommandLine.arguments.contains("-probeKeepMap") { screens.map.placement.inFront = false }
+        } else if front != name, let game = engine.game(name) {
+            screens.state(for: game).takesKeyboard = true
         }
         bringIn(name, switching: switching)
         compactColumn = .detail

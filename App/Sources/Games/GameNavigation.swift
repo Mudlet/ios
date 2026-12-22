@@ -11,6 +11,8 @@ struct GameNavigation {
     var showProfiles: () -> Void = {}
     /// Shows the game switcher
     var showGames: () -> Void = {}
+    /// Whether the switcher shows, over the game a pick in it brings
+    var gamesShown = false
     /// The game a key last brought, until its title has slid in
     var arrival: GameArrival?
     var arrived: () -> Void = {}

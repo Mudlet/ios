@@ -340,15 +340,20 @@ struct GameView: View {
             game.readSettings()
             announceWhileVoiceOverRuns()
             heardConnection = game.connectionState
-            // As Android's: over the map in front it would open the keyboard
-            if kept.takesKeyboard && !mapInFront && !CommandLine.arguments.contains("-probeNoFocus") {
-                fromCaret = .focus
+            if let text = game.appeared(state: game.statuses["connection"] == nil ? nil : game.connectionState) {
+                // Over what VoiceOver says of the input line taking the keyboard, or of the map in front as it comes;
+                // after a close, not over what says so
+                GameSession.post(text, assertive: kept.takesKeyboard)
+            }
+        }
+        // Once the switcher has let go of the focus, and this game's map has been measured
+        .task(id: navigation.gamesShown) {
+            guard kept.takesKeyboard, !navigation.gamesShown || CommandLine.arguments.contains("-probeNoWait") else {
+                return
             }
             kept.takesKeyboard = false
-            if let text = game.appeared(state: game.statuses["connection"] == nil ? nil : game.connectionState) {
-                // Over what VoiceOver says of the input line taking the keyboard, or of the map in front as it comes
-                GameSession.post(text, assertive: true)
-            }
+            // As Android's: over the map in front it would open the keyboard
+            if !mapInFront, !CommandLine.arguments.contains("-probeNoFocus") { fromCaret = .focus }
         }
         // The game's own status rather than `OpenGames`', which would draw the screen again for every line of every game
         .onChange(of: game.connectionState) { _, now in

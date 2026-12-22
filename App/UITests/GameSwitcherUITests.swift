@@ -240,6 +240,24 @@ final class GameSwitcherUITests: UITestCase {
     }
 
     @MainActor
+    func testAPickInTheSwitcherGivesTheInputLineTheKeyboard() throws { try aPickInTheSwitcher([]) }
+
+    @MainActor
+    func testProbeNoWait() throws { try aPickInTheSwitcher(["-probeNoWait"]) }
+
+    @MainActor
+    private func aPickInTheSwitcher(_ arguments: [String]) throws {
+        let app = openGames(Array(Self.games.prefix(2)), arguments)
+        title(app, Self.games[1], place: 2, of: 2).tap()
+        XCTAssertTrue(switcher(app).waitForExistence(timeout: 10))
+        row(app, Self.games[0]).tap()
+        showing(app, Self.games[0], place: 1, of: 2)
+        let focused = XCTNSPredicateExpectation(
+            predicate: NSPredicate(format: "hasKeyboardFocus == true"), object: app.textFields["Command"])
+        XCTAssertEqual(XCTWaiter.wait(for: [focused], timeout: 5), .completed, "the input line took the keyboard")
+    }
+
+    @MainActor
     func testTheMapInFrontStaysThereAcrossASwitchWithNoKeyboardOverIt() throws {
         try theMapInFrontStaysThereAcrossASwitchWithNoKeyboardOverIt([])
     }
