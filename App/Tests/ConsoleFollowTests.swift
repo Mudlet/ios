@@ -65,16 +65,22 @@ private final class HostedConsole {
 
     /// Lines from the game of one link each, numbered as the line
     func linkedLines(_ numbers: Range<Int>) throws {
-        let engine = try #require(context.game.engine as? FakeEngine)
+        try nameLinks(numbers, "first")
         for number in numbers {
-            engine.links[number] = ConsoleLink()
             context.game.line(
                 "A link", runs: [ColorRun(start: 0, length: 6, link: number)], isPrompt: false, time: 0, lineId: 0)
         }
     }
 
-    /// Whether the console has asked the engine about the link
-    func asked(_ link: Int) -> Bool { context.game.links.info(link) != nil }
+    /// The game's scripts give these links another tool tip
+    func nameLinks(_ links: Range<Int>, _ tooltip: String) throws {
+        let engine = try #require(context.game.engine as? FakeEngine)
+        for link in links { engine.links[link] = ConsoleLink(tooltip: tooltip) }
+        context.game.links.linksChanged([])
+    }
+
+    /// The link's tool tip as the engine last told the console; nil for one not asked about
+    func told(_ link: Int) -> String? { context.game.links.info(link)?.tooltip }
 
     /// Scrolls back by hand, as far as a finger's drag goes
     func scrollBack(_ distance: CGFloat) async throws {
@@ -172,14 +178,18 @@ struct ConsoleFollowTests {
         #expect(try await console.upperHalf() == read)
     }
 
-    // Each is a call to the engine on the main thread, again whenever a script changes the links
-    @Test func onlyTheLinksInViewAreAskedAbout() async throws {
+    // Each question waits for the engine on the main thread, but an answer missing has VoiceOver read a concealed link
+    @Test func changedLinksAreAskedAboutAgainOnlyInView() async throws {
         let console = try await HostedConsole()
         defer { console.close() }
         try console.linkedLines(1..<181)
         _ = try await console.settled()
-        #expect(console.asked(180))
-        #expect((1..<181).count(where: console.asked) < 90)
+        #expect((1..<181).allSatisfy { console.told($0) == "first" })
+        try console.nameLinks(1..<181, "second")
+        _ = try await console.settled()
+        #expect(console.told(180) == "second")
+        #expect((1..<181).count { console.told($0) == "second" } < 90)
+        #expect(console.told(1) == "first")
     }
 }
 
