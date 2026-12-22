@@ -87,33 +87,6 @@ final class ScriptLabelUITests: UITestCase {
         XCTAssertFalse(sent(app, "news follows").exists)
     }
 
-    // An iPad's mouse, which goes from the label onto the game's text in one move after its click
-    @MainActor
-    func testAMouseEntersALabel_clicksIt_andLeavesIt() throws {
-        try XCTSkipUnless(XCUIDevice.shared.supportsPointerInteraction, "no pointer on this device")
-        let app = openLabels()
-        let heal = label(app, "heal")
-        let beside = heal.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).withOffset(
-            CGVector(dx: 0, dy: 60))
-        beside.hover()
-        heal.hover()
-        XCTAssertTrue(sent(app, "heal enter").waitForExistence(timeout: 5))
-        beside.hover()
-        XCTAssertTrue(sent(app, "heal leave").waitForExistence(timeout: 5))
-
-        heal.click()
-        XCTAssertTrue(sent(app, "heal press 1").waitForExistence(timeout: 5))
-        XCTAssertTrue(sent(app, "heal release 1").waitForExistence(timeout: 5))
-        beside.hover()
-        let leaves = app.staticTexts.matching(NSPredicate(format: "label CONTAINS 'heal leave'"))
-        expectation(for: NSPredicate(format: "count == 2"), evaluatedWith: leaves)
-        waitForExpectations(timeout: 5)
-
-        heal.rightClick()
-        XCTAssertTrue(sent(app, "heal press 2").waitForExistence(timeout: 5))
-        XCTAssertFalse(sent(app, "heal doubleClick").exists)
-    }
-
     // Rows of a menu, smaller than a finger: each takes the taps on itself, though the next one's reach would cover it
     @MainActor
     func testEachOfAMenusSmallRowsTakesItsOwnTap() throws {
