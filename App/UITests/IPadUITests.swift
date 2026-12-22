@@ -43,6 +43,49 @@ final class IPadUITests: UITestCase {
     }
 
     @MainActor
+    func testAnUprightIPadGivesAGameTheScreen() throws {
+        try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .pad, "an iPad's layout")
+        openAndCloseAGame()
+    }
+
+    @MainActor
+    func testAnIPadHeldSidewaysGivesAGameTheScreen() throws {
+        try landscapeOnAnIPad()
+        openAndCloseAGame()
+    }
+
+    /// The list goes as a game is picked, and is back from its button and once the game is closed
+    @MainActor
+    private func openAndCloseAGame() {
+        let app = launch()
+        let add = app.buttons["Add a game"]
+        XCTAssertTrue(add.waitForExistence(timeout: 30))
+        // In the list: the title of the game under it begins with the name too
+        let game = app.collectionViews.buttons.matching(
+            NSPredicate(format: "label BEGINSWITH 'Abandoned Realms'")
+        ).firstMatch
+        game.tap()
+        XCTAssertTrue(app.staticTexts["Welcome to Fake MUD!"].waitForExistence(timeout: 10))
+        XCTAssertTrue(add.waitForNonExistence(timeout: 5), "the list is still over the game")
+        screenshot(app, named: "ipad-game-has-the-screen")
+
+        app.buttons["Show Sidebar"].firstMatch.tap()
+        XCTAssertTrue(add.waitForExistence(timeout: 5))
+        game.tap()
+        XCTAssertTrue(add.waitForNonExistence(timeout: 5), "the list is still over the game picked again")
+
+        app.buttons["Game"].tap()
+        app.buttons["Games…"].tap()
+        let close = app.buttons["Close Abandoned Realms"].firstMatch
+        XCTAssertTrue(close.waitForExistence(timeout: 10))
+        close.tap()
+        let confirm = app.buttons["Close game"]
+        XCTAssertTrue(confirm.waitForExistence(timeout: 10))
+        confirm.tap()
+        XCTAssertTrue(add.waitForExistence(timeout: 10), "no list with no game open")
+    }
+
+    @MainActor
     func testAListedGamesDetailsInLandscape() throws {
         try landscapeOnAnIPad()
         let app = launch()
