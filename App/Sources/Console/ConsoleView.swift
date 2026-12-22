@@ -52,6 +52,7 @@ struct ConsoleView: View {
     // Whether a drag of the mouse selects lines, which has them say where they are, and those it has selected so far
     @State private var dragging = false
     @State private var dragged: LineSelection?
+    @State private var drags = 0
     // The caret's line by its id once it moves; nil for the last, which new lines carry it to
     @State private var caretAt: Int?
     @FocusState private var caretFocused: Bool
@@ -115,16 +116,23 @@ struct ConsoleView: View {
             .gesture(ConsoleWheelScroll { notches, shift, control in turned(notches, shift: shift, control: control) })
             .coordinateSpace(.named(Self.space))
             .gesture(
-                ConsoleMouseDrag(width: consoleSize.width) { from, to, ended in
-                    laidOut.drag = MouseSelection(from: from, to: to, ended: ended, anchor: laidOut.drag?.anchor)
-                    dragging = true
+                ConsoleMouseDrag(width: consoleSize.width) { from, to, state in
+                    if state == .began {
+                        laidOut.drag = MouseSelection(from: from, to: to)
+                        dragging = true
+                        drags += 1
+                    } else {
+                        laidOut.drag?.to = to
+                        laidOut.drag?.ended = state != .changed
+                    }
                 }
             )
-            .task(id: dragging) { await selectDragged() }
+            .task(id: drags) { await selectDragged() }
             // The lines a drag has selected so far are gone, and a new one may take the number of the line being
-            // written
+            // written: it selects nothing more until the button goes down again
             .onChange(of: game.clears) {
                 laidOut.drag = nil
+                laidOut.drawn = [:]
                 dragged = nil
             }
             // Before a line's links
@@ -354,7 +362,8 @@ struct ConsoleView: View {
                 waits -= 1
                 if waits == 0 { break }
             }
-            guard (try? await Task.sleep(for: .milliseconds(16))) != nil else { break }
+            // A drag that has begun since has a loop of its own
+            guard (try? await Task.sleep(for: .milliseconds(16))) != nil else { return }
         }
         if let dragged { place.selection = dragged }
         dragged = nil
