@@ -164,6 +164,32 @@ import UIKit
         #expect(took < .seconds(10), "\(took)")
     }
 
+    @Test func selectAllLeavesThePageWhereItIs() async throws {
+        let scene = try #require(
+            UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first,
+            "the test host has no window scene")
+        let window = UIWindow(windowScene: scene)
+        window.frame = CGRect(x: 0, y: 0, width: 300, height: 400)
+        view.frame = window.bounds
+        window.addSubview(view)
+        window.makeKeyAndVisible()
+        defer { window.isHidden = true }
+        view.show(String(repeating: "x", count: 200))
+        view.layoutIfNeeded()
+        let text = try #require(field(view))
+        let sideways = try #require(text.superview as? UIScrollView)
+        #expect(text.becomeFirstResponder())
+        text.selectedRange = NSRange(location: 2, length: 0)
+        try await Task.sleep(for: .milliseconds(100))
+        text.selectAll(nil)
+        try await Task.sleep(for: .milliseconds(100))
+        #expect(text.selectedRange.length == 200)
+        #expect(sideways.contentOffset.x < 50)
+        text.selectedRange = NSRange(location: 200, length: 0)
+        try await Task.sleep(for: .milliseconds(100))
+        #expect(sideways.contentOffset.x > 1_000, "a cursor that moves is followed")
+    }
+
     // As a list's row is updated late while the player types on
     @Test func theCodeAsItWasAKeyEarlierIsNotPutBack() async throws {
         view.show("x =")
