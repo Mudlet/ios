@@ -83,7 +83,7 @@ struct GameView: View {
                     ConnectionBannerView(
                         name: game.name, banner: banner, focused: $bannerFocused,
                         reconnect: { game.reconnect(to: profile) }, stop: { game.disconnect() })
-                } else if notConnected && offersConnect {
+                } else if notConnected && (offersConnect || engine.connectWaits(game.name)) {
                     NotConnectedBar(
                         name: game.name, profile: profile, waits: engine.connectWaits(game.name),
                         refusals: engine.connectRefusals(game.name), connect: connect)
