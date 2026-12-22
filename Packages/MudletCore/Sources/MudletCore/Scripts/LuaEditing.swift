@@ -109,20 +109,47 @@ public enum LuaEditing {
         return insert(function.name + "(", in: text, from: cursor - prefix.utf16.count, to: cursor)
     }
 
-    /// Where line, from 1, starts in text; the last line's start for a line past it
-    public static func lineStart(_ text: String, line: Int) -> Int {
+    /// text with each line that the selection from start to end is on a step deeper, and the selection as it then is:
+    /// from the start of its first line where it began there. An empty selection gets the step where it is.
+    public static func indent(_ text: String, from start: Int, to end: Int) -> (text: String, selected: Range<Int>) {
         let units = Array(text.utf16)
-        var start = 0
-        for _ in 0..<max(line - 1, 0) {
-            guard let next = units[start...].firstIndex(of: newLine) else { return start }
-            start = next + 1
+        let from = clamp(min(start, end), units.count)
+        let to = clamp(max(start, end), units.count)
+        let step = indent.utf16.count
+        if from == to {
+            return (insert(indent, in: text, from: from, to: from).text, (from + step)..<(from + step))
         }
-        return start
+        let first = (units[..<from].lastIndex(of: newLine) ?? -1) + 1
+        // A selection that ends at a line's start has none of that line
+        let starts = [first] + (first..<max(to - 1, first)).filter { units[$0] == newLine }.map { $0 + 1 }
+        var deeper = units
+        for at in starts.reversed() { deeper.insert(contentsOf: Array(indent.utf16), at: at) }
+        return (string(deeper), (from == first ? from : from + step)..<(to + step * starts.count))
     }
 
-    /// How many lines text has: one more than its line breaks
-    public static func lineCount(_ text: String) -> Int {
-        text.utf16.reduce(1) { $1 == newLine ? $0 + 1 : $0 }
+    /// Where line, from 1, starts in text; the last line's start for a line past it
+    public static func lineStart(_ text: String, line: Int) -> Int {
+        let starts = lineStarts(text)
+        return starts[clamp(line - 1, starts.count - 1)]
+    }
+
+    /// How many lines text has, as it is shown: one more than its line breaks
+    public static func lineCount(_ text: String) -> Int { lineStarts(text).count }
+
+    // Where each line starts. Pasted code can hold line breaks other than \n: a \r alone, which Lua counts too, and
+    // Unicode's line and paragraph separators, at which a text view breaks a line all the same
+    private static func lineStarts(_ text: String) -> [Int] {
+        let units = Array(text.utf16)
+        let carriageReturn = UInt16(UInt8(ascii: "\r"))
+        return [0]
+            + units.indices.filter {
+                switch units[$0] {
+                case newLine, 0x2028, 0x2029: true
+                case carriageReturn: $0 + 1 == units.count || units[$0 + 1] != newLine
+                default: false
+                }
+            }
+            .map { $0 + 1 }
     }
 
     /// The line, from 1, that position is on
