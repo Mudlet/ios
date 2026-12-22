@@ -163,8 +163,11 @@ final class ProfilesUITests: UITestCase {
         let whileOpen = app.staticTexts["A game's proxy can be set while the game is open."]
         scrollTo(whileOpen, in: app)
         XCTAssertTrue(whileOpen.waitForExistence(timeout: 10))
+        // Under it, and not there at the largest text size until scrolled to
+        let password = app.secureTextFields["Proxy password"]
+        scrollTo(password, in: app)
+        XCTAssertTrue(password.exists)
         XCTAssertFalse(app.switches["Connect through a proxy"].exists)
-        XCTAssertTrue(app.secureTextFields["Proxy password"].exists)
         let openOffline = app.buttons["Open offline"]
         scrollTo(openOffline, in: app)
         screenshot(app, named: "profile-editor-closed-game" + name)

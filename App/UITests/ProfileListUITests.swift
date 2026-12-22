@@ -100,8 +100,10 @@ final class ProfileListUITests: UITestCase {
             try audit(app, under: hidden.frame.union(undo.frame).insetBy(dx: -16, dy: -12))
             undo.tap()
             XCTAssertTrue(hidden.waitForNonExistence(timeout: 5))
-            // Above, if anywhere: the audit draws the text at other sizes, which can leave the list further down
-            for _ in 0..<20 where app.uncovered(game) == nil { app.scrolled.swipeDown(velocity: .slow) }
+            // Above, if anywhere: the audit draws the text at other sizes, which can leave the list much further down. Past
+            // it to the top, if a fast swipe goes over it, then down to it
+            for _ in 0..<20 where app.uncovered(game) == nil { app.scrolled.swipeDown() }
+            scrollTo(game, in: app)
             XCTAssertTrue(game.exists)
         }
     }
