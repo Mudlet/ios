@@ -13,7 +13,9 @@ struct RootView: View {
     @State private var front: String?
     @State private var screens = GameScreenStates()
     @State private var compactColumn = NavigationSplitViewColumn.sidebar
-    @State private var columns = NavigationSplitViewVisibility.automatic
+    @State private var columns = NavigationSplitViewVisibility.all
+    @State private var listWidth: CGFloat = 0
+    @Environment(\.horizontalSizeClass) private var sizeClass
     @State private var arrival: GameArrival?
     @State private var showingGames = false
     @State private var closeRefusal: String?
@@ -40,7 +42,13 @@ struct RootView: View {
         NavigationSplitView(columnVisibility: $columns, preferredCompactColumn: $compactColumn) {
             ProfileListView(
                 engine: engine, games: games, front: front, window: window, open: { showGame($0) },
-                close: { try closeShowing($0) })
+                close: { try closeShowing($0) }
+            )
+            .onGeometryChange(for: CGFloat.self) {
+                $0.size.width
+            } action: {
+                listWidth = $0
+            }
         } detail: {
             NavigationStack {
                 if let front, let game = engine.game(front) {
@@ -54,6 +62,7 @@ struct RootView: View {
                             Image(systemName: "gamecontroller")
                         }
                     }
+                    .padding(.leading, listOverPlace)
                 }
             }
             // Over the stack, so that it dims and holds the navigation bar too, and waits for a game's screen. Held, as
@@ -86,6 +95,11 @@ struct RootView: View {
         .task { engine.start() }
         .onChange(of: engine.openGames.front) { _, next in
             follow(next)
+        }
+        // With no game shown the list is all there is to act on, and `.automatic` hides it on an upright iPad. Only a
+        // game picked for this window puts it away (`showGame`): one another window opened comes while it is in use
+        .onChange(of: front == nil) { _, none in
+            if none { columns = .all }
         }
         .onChange(of: engine.shown) {
             if let shown = engine.shown, shown.isFor(window: window) {
@@ -141,6 +155,12 @@ struct RootView: View {
         arrival = fromRight.map { GameArrival(name: name, fromRight: $0) }
         showGame(name, switching: true)
         return true
+    }
+
+    /// How much of the place for a game the list is over: `.prominentDetail` lays it over the detail, its margins on
+    /// both sides, where it is not a screen of its own. Not in `.automatic`, a game picked and still opening.
+    private var listOverPlace: CGFloat {
+        sizeClass == .regular && (columns == .all || columns == .doubleColumn) ? listWidth + 20 : 0
     }
 
     private func showProfiles() {

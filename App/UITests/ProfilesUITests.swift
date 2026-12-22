@@ -205,7 +205,11 @@ final class ProfilesUITests: UITestCase {
             screenshot(app, named: "profile-editor-proxy")
             try audit(app, growing: Self.profileEditorsLowRows.map(\.label))
         }
-        app.buttons["Save"].tap()
+        let save = app.buttons["Save"]
+        save.tap()
+        // An iPad's number pad is a popover, which the first tap outside it only closes
+        if !save.waitForNonExistence(timeout: 5) { save.tap() }
+        XCTAssertTrue(save.waitForNonExistence(timeout: 10))
 
         XCTAssertTrue(row.waitForExistence(timeout: 10))
         scrollTo(row, in: app)
@@ -215,7 +219,10 @@ final class ProfilesUITests: UITestCase {
         scrollTo(savedHost, in: app)
         XCTAssertTrue(savedHost.waitForExistence(timeout: 10))
         XCTAssertEqual(savedHost.value as? String, "proxy.example")
-        XCTAssertEqual(app.textFields["Proxy port"].value as? String, "1080")
+        // Under the address, which an iPad's sheet has at its foot, and so made only once scrolled to
+        let savedPort = app.textFields["Proxy port"]
+        scrollTo(savedPort, in: app)
+        XCTAssertEqual(savedPort.value as? String, "1080")
         if !name.isEmpty {
             screenshot(app, named: "profile-editor-proxy" + name)
             try audit(app, atTheLargest: true, growing: Self.profileEditorsLowRows.map(\.label))

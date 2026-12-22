@@ -101,7 +101,7 @@ final class ProfileListUITests: UITestCase {
             undo.tap()
             XCTAssertTrue(hidden.waitForNonExistence(timeout: 5))
             // Above, if anywhere: the audit draws the text at other sizes, which can leave the list further down
-            for _ in 0..<20 where app.uncovered(game) == nil { app.swipeDown(velocity: .slow) }
+            for _ in 0..<20 where app.uncovered(game) == nil { app.scrolled.swipeDown(velocity: .slow) }
             XCTAssertTrue(game.exists)
         }
     }
