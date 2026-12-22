@@ -33,6 +33,8 @@ final class GameSession: IFrontend {
     private(set) var linesAdded = 0
     /// How many times a script has cleared the main console, so a search over it starts again
     private(set) var clears = 0
+    /// The number of the line still being written that a line of the app's own last took (`ownLine`)
+    private(set) var takenTail: Int?
     /// How many times a script has changed the text of a line already added
     private(set) var rewrites = 0
     private(set) var tailLine: ConsoleLine?
@@ -370,6 +372,13 @@ final class GameSession: IFrontend {
         }
         openGames?.line(name, text: text, isPrompt: isPrompt, lineId: lineId)
         speak(text, lineId: lineId)
+    }
+
+    /// A line of the app's own among the game's, which no script changes. The line still being written is not it, though
+    /// it takes its number, and shows again only if the engine says it again
+    func ownLine(_ text: String) {
+        if tailLine != nil { takenTail = linesAdded }
+        line(text, runs: [], isPrompt: false, time: Int64(Date().timeIntervalSince1970 * 1000), lineId: 0)
     }
 
     // Android's Announcer's: lines this close together are said as one, a steady stream still each MAX_WAIT, and a

@@ -137,10 +137,9 @@ struct ConsoleView: View {
                 dragged = nil
             }
             // A script deleted the line being written: the next line takes its number, not its place in the selection
-            .onChange(of: lastNumber) { _, last in
-                laidOut.drag?.cut(to: last)
-                dragged = dragged?.cut(to: last)
-                if let selection = place.selection { place.selection = selection.cut(to: last) }
+            .onChange(of: lastNumber) { _, last in cutSelection(to: last) }
+            .onChange(of: game.takenTail) { _, taken in
+                if let taken { cutSelection(to: Int64(taken) - 1) }
             }
             // Before a line's links
             .highPriorityGesture(
@@ -348,6 +347,13 @@ struct ConsoleView: View {
             laidOut.inView.contains($0.index) || (game.tailLine != nil && $0.index == game.linesAdded)
         }
         return LineSelection.lineUnder(Int(y.rounded()), drawn: drawn.sorted { $0.index < $1.index }).map { Int64($0) }
+    }
+
+    /// Keeps the selection, and the drag that makes one, to the lines up to last
+    private func cutSelection(to last: Int64) {
+        laidOut.drag?.cut(to: last)
+        dragged = dragged?.cut(to: last)
+        if let selection = place.selection { place.selection = selection.cut(to: last) }
     }
 
     private var scrolledTo: MouseSelection.ScrolledTo? {

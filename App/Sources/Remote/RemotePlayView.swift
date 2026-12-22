@@ -177,10 +177,6 @@ private struct RemoteGameView: View {
         }
         // Else a selection of the line being written would go on to the next line, which takes its number
         .onChange(of: game.clears) { place.selection = nil }
-        .onChange(of: remote.takenTail) { _, taken in
-            guard let taken, let selection = place.selection else { return }
-            place.selection = selection.cut(to: Int64(taken) - 1)
-        }
         .onAppear(perform: announceNews)
         .onDisappear { game.setAnnouncer(nil, screen: screen) }
         .onChange(of: voiceOver) { announceNews() }

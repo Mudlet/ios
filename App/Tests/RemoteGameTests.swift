@@ -113,7 +113,7 @@ struct RemoteGameTests {
             game.lines.map(\.text) == [
                 "before", String(localized: .remoteNewRun), String(localized: .remoteLinesMissed(3)), "after",
             ])
-        #expect(remote.takenTail == 1, "the prompt's number is the new run's line's")
+        #expect(game.takenTail == 1, "the prompt's number is the new run's line's")
         #expect(game.connectionState == .disconnected, "not lost")
         pc.say(ScriptedPC.status("connection", "connected"))
         try await until { game.online }
