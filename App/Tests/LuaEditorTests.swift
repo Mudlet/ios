@@ -164,15 +164,21 @@ import UIKit
         #expect(took < .seconds(10), "\(took)")
     }
 
-    @Test func selectAllLeavesThePageWhereItIs() async throws {
+    /// A window with page in it, for what only a field on the screen does; hidden, it is gone
+    private func show(_ page: UIView) throws -> UIWindow {
         let scene = try #require(
             UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first,
             "the test host has no window scene")
         let window = UIWindow(windowScene: scene)
         window.frame = CGRect(x: 0, y: 0, width: 300, height: 400)
-        view.frame = window.bounds
-        window.addSubview(view)
+        page.frame = window.bounds
+        window.addSubview(page)
         window.makeKeyAndVisible()
+        return window
+    }
+
+    @Test func selectAllLeavesThePageWhereItIs() async throws {
+        let window = try show(view)
         defer { window.isHidden = true }
         view.show(String(repeating: "x", count: 200))
         view.layoutIfNeeded()
@@ -185,9 +191,41 @@ import UIKit
         try await Task.sleep(for: .milliseconds(100))
         #expect(text.selectedRange.length == 200)
         #expect(sideways.contentOffset.x < 50)
+        model.indent()
+        try await Task.sleep(for: .milliseconds(100))
+        #expect(view.code.hasPrefix("  x"))
+        #expect(sideways.contentOffset.x < 50, "nor does an edit of all that is selected follow its end")
         text.selectedRange = NSRange(location: 200, length: 0)
         try await Task.sleep(for: .milliseconds(100))
         #expect(sideways.contentOffset.x > 1_000, "a cursor that moves is followed")
+    }
+
+    // One page's Discard is under the Lua, whose field may still have the focus
+    @Test func codeThatGoesBackLeavesThePageWhereItIs() async throws {
+        let page = UIScrollView()
+        let window = try show(page)
+        defer { window.isHidden = true }
+        page.addSubview(view)
+        func fit() {
+            view.frame = CGRect(x: 0, y: 0, width: 300, height: view.fittingHeight)
+            page.contentSize = view.frame.size
+            view.layoutIfNeeded()
+        }
+        let code = String(repeating: "a()\n", count: 100)
+        view.show(code + "b()\nc()")
+        fit()
+        let text = try #require(field(view))
+        #expect(text.becomeFirstResponder())
+        text.selectedRange = NSRange(location: text.text.utf16.count, length: 0)
+        try await Task.sleep(for: .milliseconds(100))
+        #expect(page.contentOffset.y > 1_000, "the cursor is followed")
+        view.show(code)
+        fit()
+        try await Task.sleep(for: .milliseconds(100))
+        #expect(page.contentOffset.y > 1_000)
+        view.go(toLine: 1)
+        try await Task.sleep(for: .milliseconds(100))
+        #expect(page.contentOffset.y < 50, "a line asked for is gone to")
     }
 
     // As a list's row is updated late while the player types on
