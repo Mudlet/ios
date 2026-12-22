@@ -187,6 +187,7 @@ final class FirstUseUITests: UITestCase {
         XCTAssertTrue(loggedIn(app), "after a new start the stored password did not log in")
         shot(app, "logged-in-after-a-new-start")
         send(app, "quit")
+        XCTFail("probe: a failed test keeps its recording")
     }
 
     // MARK: The steps
@@ -375,7 +376,15 @@ final class FirstUseUITests: UITestCase {
         // menu too, the picker can show as a submenu of its own, the second of the name
         let classic = app.buttons["Classic"]
         let design = app.buttons.matching(NSPredicate(format: "label == 'Movement pad design'"))
+        print("TRACE pad design:", design.count, design.firstMatch.frame, design.firstMatch.isHittable, pad.frame)
         design.firstMatch.tap()
+        for look in 0..<3 {
+            screenshot(app, named: "probe-design-\(look)")
+            let tree = XCTAttachment(string: app.debugDescription)
+            tree.name = "probe-design-tree-\(look).txt"
+            tree.lifetime = .keepAlways
+            add(tree)
+        }
         if !classic.waitForExistence(timeout: 5) && design.count > 1 {
             note("The movement pad's designs are in a submenu of its menu")
             shot(app, "design-submenu")
@@ -406,6 +415,7 @@ final class FirstUseUITests: UITestCase {
         sleep(3)
         // The game's own windows scroll too, and can come first
         let console = app.scrollViews.containing(.staticText, identifier: "consoleLine").firstMatch
+        print("TRACE scroll views:", app.scrollViews.allElementsBoundByIndex.map(\.frame), "console:", console.frame)
         console.swipeDown()
         console.swipeDown()
         shot(app, "scrolled-back")
