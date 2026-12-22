@@ -5,6 +5,7 @@ import os
 /// The sheet the game screen's menu opens for the game in front: desktop Mudlet's controls for it, and its lag
 struct GameExtrasSheet: View {
     let game: GameSession
+    let profile: Profile?
 
     @Environment(\.dismiss) private var dismiss
     @AppStorage(PadSettings.shown) private var padOn = true
@@ -16,9 +17,11 @@ struct GameExtrasSheet: View {
     var body: some View {
         NavigationStack {
             Form {
-                if let lag = Lag.of(game.statuses["lag"]) {
+                let lag = Lag.of(game.statuses["lag"])
+                if profile != nil || lag != nil {
                     Section {
-                        LagText(lag: lag)
+                        if let profile { ProfileAddressText(profile: profile) }
+                        if let lag { LagText(lag: lag) }
                     }
                 }
                 GameControls(

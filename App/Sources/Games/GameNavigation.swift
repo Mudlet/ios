@@ -14,6 +14,8 @@ struct GameNavigation {
     /// The game a key last brought, until its title has slid in
     var arrival: GameArrival?
     var arrived: () -> Void = {}
+    /// The window the view is in, which is to say what the engine refuses later (`AppEngine.lateRefusal`)
+    var window: UUID?
 }
 
 extension EnvironmentValues {

@@ -399,8 +399,10 @@ struct AppEngineTests {
         try engine.connect("Fake")
         try engine.connect("fake")
         #expect(game.connection == .disconnected, "a call into the engine would wait for the load")
+        #expect(engine.connectWaits("fake"))
         try await Task.sleep(for: .seconds(2))
         #expect(game.connection == .connected)
+        #expect(!engine.connectWaits("Fake"))
         #expect(engine.openGames.front == "Fake")
         let fake = try #require(game.engine as? FakeEngine)
         #expect(fake.calls.count { $0.hasPrefix("connectTo") } == 2, "its open's, and one for both taps")
@@ -432,7 +434,9 @@ struct AppEngineTests {
         control.loadTime = .milliseconds(500)
         try engine.connect("Loading")
         try engine.connect("Fake")
+        #expect(engine.connectWaits("Fake"))
         game.disconnect()
+        #expect(!engine.connectWaits("Fake"), "nor is it said to")
         try await Task.sleep(for: .seconds(2))
         #expect(game.connection == .disconnected)
     }
@@ -457,6 +461,7 @@ struct AppEngineTests {
         #expect(game.connection != .connected)
         try engine.connect("Fake")
         #expect(game.connection == .connected)
+        #expect(!engine.connectWaits("Fake"))
     }
 
     @Test func noMoreGamesOpenThanTheSwitcherSays() throws {

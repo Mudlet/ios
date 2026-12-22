@@ -81,7 +81,8 @@ struct RootView: View {
                     showingGames = true
                 },
                 arrival: arrival,
-                arrived: { arrival = nil })
+                arrived: { arrival = nil },
+                window: window)
         )
         // Not in MudletApp's init: the engine's start waits for Qt, which would hold the launch screen meanwhile
         .task { engine.start() }
