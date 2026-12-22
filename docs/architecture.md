@@ -1422,10 +1422,13 @@ its `IFrontend`, and keeps the passwords the engine does not (`PasswordStore`, i
   (`complete(_:fromHistory: false)`), a Tab with nothing to complete moving the focus on as Full Keyboard Access needs;
   with Shift, Control, Option or Command held these keys are left to what they make, such as a selection, the number
   pad's flag UIKit puts on every arrow not counting; ⌘↓ is Jump to newest while there is newer text. It shows the rest
-  of the best suggestion greyed after the cursor, drawn over the field rather than put in its text, so the keyboard and
-  VoiceOver read only what was typed; the right arrow, a tap on it or VoiceOver's action accepts it. The History button
-  or Control-R opens `HistorySheet`: the pinned commands and the history's, searched as typed; a row puts its command on
-  the line, its button sends it, and its swipes, context menu and VoiceOver actions pin, unpin or forget it.
+  of the best suggestion greyed after the cursor while that is at the end of the line with nothing selected, drawn over
+  the field rather than put in its text, so the keyboard and VoiceOver read only what was typed; the right arrow (the
+  left one after text written from the right), a tap on it or VoiceOver's action accepts it. A line kept once sent is
+  selected whole (`TypedLine.selection`), so typing replaces it, and so is a command brought back from the history while
+  "Highlight history" is on. The History button or Control-R opens `HistorySheet`: the pinned commands and the
+  history's, searched as typed; a row puts its command on the line, its button sends it, and its swipes, context menu
+  and VoiceOver actions pin, unpin or forget it.
   `CommandSuggestions` keeps one `SuggestionSession` and `PinnedCommands` per profile, in `Application Support/suggest`,
   saved as the app goes to the background. The movement pad (`MovementPad`: Swipe, Thumb, Classic, or Room exits, whose
   keys are the ways out of the player's room, `GameSession.roomExits`, every key while the map does not know the room,
