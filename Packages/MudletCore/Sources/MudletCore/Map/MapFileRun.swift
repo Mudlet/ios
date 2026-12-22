@@ -60,11 +60,8 @@ public final class MapFileRun {
     public private(set) var ended: Ended?
     /// The player asked to stop it, which the engine does at its next step
     public private(set) var cancelAsked = false
-    /// Whether the engine has the file and has not answered: a call that waits for the engine would hold the main
-    /// thread until it does, so the map makes none meanwhile
+    /// Whether the engine has the file and has not answered, while which the app shows it over everything
     public private(set) var engineBusy = false
-    /// Called each time engineBusy ends, for what was put off meanwhile
-    @ObservationIgnored public var whenIdle: [@MainActor () -> Void] = []
 
     public init(engine: any IEngine) {
         self.engine = engine
@@ -143,7 +140,6 @@ public final class MapFileRun {
     // A loaded file is deleted, a saved one waits for the player to choose where it goes
     private func complete(_ file: URL, _ outcome: Outcome) {
         engineBusy = false
-        defer { for call in whenIdle { call() } }
         if case .save = job, outcome == .done, FileManager.default.fileExists(atPath: file.path) {
             saved = file
             return

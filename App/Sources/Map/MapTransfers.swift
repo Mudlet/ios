@@ -157,7 +157,10 @@ struct MapTransferAnnouncements: ViewModifier {
             }
             .onChange(of: model.files.ended) { _, ended in
                 guard let ended else { return }
-                AccessibilityNotification.Announcement(String(localized: MapTransfers.text(ended))).post()
+                // Not cut off as the window that showed its progress goes and VoiceOver moves to what is under it
+                var said = AttributedString(localized: MapTransfers.text(ended))
+                said.accessibilitySpeechAnnouncementPriority = .high
+                AccessibilityNotification.Announcement(said).post()
             }
     }
 }

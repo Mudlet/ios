@@ -64,7 +64,6 @@ public final class LiveEngine: IEngine {
 
     public func setScreenSize(columns: Int, rows: Int) {
         guard let running = control?.running else { return }
-        if putOff("screen", { $0.setScreenSize(columns: columns, rows: rows) }) { return }
         _ = mudlet_bridge.setScreenSize(running, profileName, Int32(clamping: columns), Int32(clamping: rows))
     }
 
@@ -89,14 +88,12 @@ public final class LiveEngine: IEngine {
 
     public func setMainWindowSize(width: Int, height: Int) throws(EngineRefusal) {
         guard let running = control?.running else { throw stopped }
-        if putOff("main", { try? $0.setMainWindowSize(width: width, height: height) }) { return }
         try EngineRefusal.check(String(mudlet_bridge.setMainWindowSize(running, profileName, Int32(clamping: width),
                                                                        Int32(clamping: height))))
     }
 
     public func setMainWindowDevice(_ device: MainWindowDevice) throws(EngineRefusal) {
         guard let running = control?.running else { throw stopped }
-        if putOff("device", { try? $0.setMainWindowDevice(device) }) { return }
         try EngineRefusal.check(String(mudlet_bridge.setMainWindowDevice(running, profileName,
                                                                          mudlet_bridge.MainWindowDevice(device))))
     }
@@ -111,7 +108,6 @@ public final class LiveEngine: IEngine {
 
     public func placeUserWindow(_ name: String, geometry: Rect, floating: Bool) throws(EngineRefusal) {
         guard let running = control?.running else { throw stopped }
-        if putOff("window " + name, { try? $0.placeUserWindow(name, geometry: geometry, floating: floating) }) { return }
         try EngineRefusal.check(String(mudlet_bridge.placeUserWindow(running, profileName, std.string(name),
                                                                      mudlet_bridge.Rect(geometry), floating)))
     }
@@ -196,13 +192,11 @@ public final class LiveEngine: IEngine {
 
     public func setMapScale(_ scale: Double, density: Double) throws(EngineRefusal) {
         guard let running = control?.running else { throw stopped }
-        if putOff("mapper", { try? $0.setMapScale(scale, density: density) }) { return }
         try EngineRefusal.check(String(mudlet_bridge.setMapScale(running, profileName, scale, density)))
     }
 
     public func setAppMapSize(_ size: Size, scale: Double) throws(EngineRefusal) {
         guard let running = control?.running else { throw stopped }
-        if putOff("map", { try? $0.setAppMapSize(size, scale: scale) }) { return }
         var given = mudlet_bridge.Size()
         given.width = Int32(clamping: size.width)
         given.height = Int32(clamping: size.height)
@@ -404,9 +398,11 @@ public final class LiveEngine: IEngine {
         mudlet_bridge.cancelMapFile(running, mapFile)
     }
 
-    /// A size of this profile's, put off while the engine has a map file (LiveEngineControl.putOff)
-    private func putOff(_ what: String, _ call: @escaping @MainActor (LiveEngine) -> Void) -> Bool {
-        control?.putOff(what + " " + String(profileName)) { [weak self] in self.map(call) } ?? false
+    public var isFree: Bool { control?.isFree ?? true }
+
+    public func whenFree(_ key: String, _ call: @escaping @MainActor () -> Void) {
+        guard let control else { return call() }
+        control.whenFree(String(profileName) + " " + key, call)
     }
 
     private func keepMapFile(

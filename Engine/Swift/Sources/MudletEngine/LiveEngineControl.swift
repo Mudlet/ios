@@ -38,8 +38,8 @@ public final class LiveEngineControl: IEngineControl {
     private var lastAwaited: Int64 = 0
     /// How many map files the engine has or is to have, while which any call would wait for them
     private var mapFiles = 0
-    /// The sizes told meanwhile, the last of each kind, told once the engine is done with the files
-    private var putOff: [String: @MainActor () -> Void] = [:]
+    /// What whenFree was given meanwhile, in the order asked
+    private var waitingForFree: [(key: String, call: @MainActor () -> Void)] = []
     /// The file pick a call of the main actor's waits for, since when, and when that wait was last logged
     private var awaitedPick: (id: Int64, since: Date, logged: Date)?
 
@@ -182,7 +182,7 @@ public final class LiveEngineControl: IEngineControl {
                                        std.string(passwords.proxy), connect, alongside)
     }
 
-    /// As keep(_:), for a map file, while which putOff(_:_:) puts off
+    /// As keep(_:), for a map file, while which whenFree(_:_:) waits
     func keepMapFile(_ answered: @escaping @MainActor (EngineRefusal?) -> Void) -> Int64 {
         mapFiles += 1
         return keep { [weak self] refusal in
@@ -193,18 +193,18 @@ public final class LiveEngineControl: IEngineControl {
 
     private func mapFileDone() {
         mapFiles -= 1
-        guard mapFiles == 0 else { return }
-        let calls = putOff.values
-        putOff.removeAll()
-        for call in calls { call() }
+        guard isFree else { return }
+        let calls = waitingForFree
+        waitingForFree = []
+        for (_, call) in calls { call() }
     }
 
-    /// Puts call off while the engine has a map file, in place of the last of the same key, and says whether it did:
-    /// for the sizes and places the app tells as its window changes, for which it would hold the main thread until the file is done
-    func putOff(_ key: String, _ call: @escaping @MainActor () -> Void) -> Bool {
-        guard mapFiles > 0 else { return false }
-        putOff[key] = call
-        return true
+    public var isFree: Bool { mapFiles == 0 }
+
+    public func whenFree(_ key: String, _ call: @escaping @MainActor () -> Void) {
+        guard !isFree else { return call() }
+        waitingForFree.removeAll { $0.key == key }
+        waitingForFree.append((key, call))
     }
 
     /// Keeps answered for the bridge's answered event of the id it returns, or for the engine's stop

@@ -60,8 +60,7 @@ final class OverlayWindow {
             // After SwiftUI's dismissal, which a hidden window would leave half done
             Self.later(0.5) { [weak self] in
                 guard let self, !self.presenting() else { return }
-                window.isHidden = true
-                sceneWindow?.makeKey()
+                hide()
             }
         }
     }
@@ -78,11 +77,17 @@ final class OverlayWindow {
                 self.check(check, retry: false)
             } else {
                 log.error("A window over the scene's had nothing up; dropped what it held")
-                window.isHidden = true
-                sceneWindow?.makeKey()
+                hide()
                 unshown(true)
             }
         }
+    }
+
+    // The keys go back to the scene's window, or to one that still holds the scene
+    private func hide() {
+        window.isHidden = true
+        let holding = window.windowScene?.windows.first { $0 is HoldingWindow && !$0.isHidden }
+        (holding ?? sceneWindow)?.makeKey()
     }
 
     /// Runs work on the main run loop after delay seconds, in its common modes, which its nested runs serve too. From no

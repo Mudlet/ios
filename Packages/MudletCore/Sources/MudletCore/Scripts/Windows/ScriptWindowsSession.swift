@@ -141,16 +141,20 @@ public final class ScriptWindowsSession {
     public func setMainWindowSize(_ size: Size) {
         wantedSize = size
         updateLargeWindow()
-        guard size != sentSize else { return }
-        sentSize = (try? engine.setMainWindowSize(width: size.width, height: size.height)) != nil ? size : nil
+        engine.whenFree("main window") { [weak self] in
+            guard let self, size != sentSize else { return }
+            sentSize = (try? engine.setMainWindowSize(width: size.width, height: size.height)) != nil ? size : nil
+        }
     }
 
     /// Tells Mudlet what its main window is drawn on, unless the engine knows already
     public func setMainWindowDevice(_ device: MainWindowDevice) {
         wantedDevice = device
         updateLargeWindow()
-        guard device != sentDevice else { return }
-        sentDevice = (try? engine.setMainWindowDevice(device)) != nil ? device : nil
+        engine.whenFree("device") { [weak self] in
+            guard let self, device != sentDevice else { return }
+            sentDevice = (try? engine.setMainWindowDevice(device)) != nil ? device : nil
+        }
     }
 
     private func updateLargeWindow() {
@@ -160,10 +164,13 @@ public final class ScriptWindowsSession {
 
     /// Tells the engine where each user window is, as the layout placed them, unless it was told already
     public func place(_ placements: [String: Placement]) {
-        for (name, placement) in placements where sentPlacements[name] != placement {
-            sentPlacements[name] =
-                (try? engine.placeUserWindow(name, geometry: placement.geometry, floating: placement.floating)) != nil
-                ? placement : nil
+        engine.whenFree("placements") { [weak self] in
+            guard let self else { return }
+            for (name, placement) in placements where sentPlacements[name] != placement {
+                let placed = try? engine.placeUserWindow(
+                    name, geometry: placement.geometry, floating: placement.floating)
+                sentPlacements[name] = placed != nil ? placement : nil
+            }
         }
     }
 

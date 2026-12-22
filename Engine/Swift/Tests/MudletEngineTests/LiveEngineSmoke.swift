@@ -946,19 +946,19 @@ private func checkMap(_ session: (any IEngine)?, answering: ReenteringHost,
                   && mapFiles().last?.operation == .load && mapFiles().last?.state == .cancelled,
               "the save and the first load were done and the second load stopped: "
                   + "\(mapFiles().map { ($0.operation, $0.state) })")
-        // A size told while the engine has the file waits for nothing and is told once the file is done
+        // What the app asks by itself while the engine has the file is asked once it is done
         let maps = frontendEvents().count
         _ = try run("a load the map's size changes in") { answered throws(EngineRefusal) in
             try session?.loadMapFile(path, answered: answered)
-            let told = Date()
-            try session?.setAppMapSize(Size(width: 321, height: 123), scale: 1)
-            check(Date().timeIntervalSince(told) < 0.05, "setAppMapSize() did not wait for the load")
+            check(session?.isFree == false, "the engine is not free while it has a map file")
+            session?.whenFree("size") { try? session?.setAppMapSize(Size(width: 321, height: 123), scale: 1) }
         }
+        check(session?.isFree == true, "the engine is free once the file is done")
         check(wait(30) {
             frontendEvents().dropFirst(maps).contains {
                 if case let .appMap(frame?) = $0 { frame.size == Size(width: 321, height: 123) } else { false }
             }
-        }, "the size told during the load was taken after it")
+        }, "the size asked for during the load was taken after it")
         check(try run("a load of no file") { answered throws(EngineRefusal) in
             try session?.loadMapFile("no/whole/path.json", answered: answered)
         } != nil, "a load that cannot begin says why")
