@@ -43,7 +43,9 @@ private final class MapFileWindow {
     // main thread: a recogniser turned off lets go of its touches
     private func cancelTouches() {
         func cancel(in view: UIView) {
-            for recogniser in view.gestureRecognizers ?? [] where recogniser.numberOfTouches > 0 {
+            // A wheel's or a trackpad's scroll has no touches
+            for recogniser in view.gestureRecognizers ?? []
+            where recogniser.numberOfTouches > 0 || [.began, .changed].contains(recogniser.state) {
                 recogniser.isEnabled = false
                 recogniser.isEnabled = true
             }
