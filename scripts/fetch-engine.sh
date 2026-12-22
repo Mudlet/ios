@@ -12,9 +12,9 @@
 # the old ones, or where that fails too, says where they were left. With --check it only prints the commit of the run
 # it would take, before the headers are compared. Exits 3 when no engine of this bridge has been kept, as until the
 # Engine run of a change to the bridge has passed, or when the one taken has other headers than the checkout's, 0 once
-# done, and on any other failure with another code: gh's and unzip's own become 1. Needs gh, signed in with read access
-# to the repository's Actions (or GH_TOKEN, as on CI), unzip, and in a git checkout the commits the runs were at (a
-# clone with its history, not a shallow one).
+# done, and on any other failure with another code: gh's and unzip's own become 1. A call GitHub fails for a moment is
+# tried again (scripts/gh-api.sh). Needs gh, signed in with read access to the repository's Actions (or GH_TOKEN, as on
+# CI), unzip, and in a git checkout the commits the runs were at (a clone with its history, not a shallow one).
 set -euo pipefail
 cd "$(dirname "$0")/.." || exit 1
 
@@ -35,7 +35,7 @@ info_dir=Engine/Info
 
 # gh's own exit code may be anything, 3 among them, which the caller reads as no engine kept
 api() {
-    if ! gh api "$@"; then
+    if ! scripts/gh-api.sh "$@"; then
         echo "gh api $1 failed" >&2
         exit 1
     fi
