@@ -31,7 +31,6 @@ struct GameView: View {
     // ⌘C and ⌘A there while the lines' sheet is up, under which it keeps the keyboard's focus
     @State private var sheetCopies = 0
     @State private var sheetSelectAlls = 0
-    // Not `selectingLines`, which stays set where SwiftUI drops the sheet for another presentation
     @State private var linesSheetUp = false
     @State private var padFitsOverText = true
     @State private var padOverText: PxRect?
@@ -87,6 +86,10 @@ struct GameView: View {
         map = kept.map
         _linkNotSent = State(initialValue: linkNotSent)
     }
+
+    /// Both flags: `selectingLines` stays set where SwiftUI drops the sheet for another presentation, and the sheet goes
+    /// only once it has slid away
+    private var linesSheetHasKeys: Bool { selectingLines && linesSheetUp }
 
     var body: some View {
         BoundKeys(
@@ -176,9 +179,9 @@ struct GameView: View {
                 Divider()
                 GameInputArea(
                     game: game, typed: kept.typed, onJumpToNewest: atBottom ? nil : { jumpRequests += 1 },
-                    onCopyConsole: linesSheetUp
+                    onCopyConsole: linesSheetHasKeys
                         ? { sheetCopies += 1 } : selectionShown ? { copyRequests += 1 } : nil,
-                    onSelectAllLines: linesSheetUp ? { sheetSelectAlls += 1 } : nil,
+                    onSelectAllLines: linesSheetHasKeys ? { sheetSelectAlls += 1 } : nil,
                     padFitsOverText: padFitsOverText && !mapInFront,
                     padHeight: $padUnderLine, fromCaret: $fromCaret,
                     // A caret still waiting for the focus would take it back
