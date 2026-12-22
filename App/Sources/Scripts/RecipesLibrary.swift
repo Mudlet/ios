@@ -163,13 +163,17 @@ struct RecipePartView: View {
     let key: ScriptItemKey
     let part: RecipePart
     @Binding var path: [ScriptRoute]
-    /// The Lua's line to go to, as the page opened for one
-    @State var line: Int?
+    /// The Lua's line the page opened to go to, nil where it opened for the part
+    let opensAt: Int?
+    @State private var line: Int?
+    @State private var asked = false
 
     var body: some View {
         Form {
             if let item = library.item(key) {
                 let binding = Binding<ScriptItem>(get: { library.item(key) ?? item }, set: { library.edit($0) })
+                // First where the page opened for a line of it, as a list makes no row still below the screen
+                if part == .then && opensAt != nil { lua(binding.script) }
                 Section {
                     Text(part.explanation(of: key.kind))
                 } header: {
@@ -177,12 +181,7 @@ struct RecipePartView: View {
                 }
                 if part == .more { ScriptNameField(name: binding.name) }
                 ScriptKindFields(item: binding, siblings: library.lists[key.kind] ?? [], only: part)
-                if part == .then {
-                    if let problem = library.luaProblem(key) {
-                        Section { ScriptItemNotice(problem: problem) { line = $0 } }
-                    }
-                    LuaField(code: binding.script, line: $line)
-                }
+                if part == .then && opensAt == nil { lua(binding.script) }
                 Section {
                     Button(action: goOn) {
                         Text(next)
@@ -194,6 +193,14 @@ struct RecipePartView: View {
             }
         }
         .barTitle(Text(part.title))
+        .onAppear {
+            if !asked { line = opensAt }
+            asked = true
+        }
+    }
+
+    private func lua(_ code: Binding<String>) -> some View {
+        LuaField(code: code, problem: library.luaProblem(key), line: $line)
     }
 
     private var next: LocalizedStringResource {
