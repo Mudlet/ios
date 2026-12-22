@@ -164,11 +164,44 @@ struct RemoteGameTests {
         pc.say(ScriptedPC.status("profile", "One loaded"))
         try await until { game.statuses["profile"] == "One loaded" }
         #expect(game.connectionState == .disconnected)
+        // Connected as the game before was, of which nothing is said, and then dropped
+        pc.say(ScriptedPC.status("connection", "connected"))
+        pc.say(ScriptedPC.status("profile", "Two loaded"))
+        try await until { game.statuses["profile"] == "Two loaded" && remote.play.engine?.frontJustChanged == false }
+        pc.say(ScriptedPC.status("connection", "disconnected"))
+        try await until { game.statuses["connection"] == "disconnected" }
+        #expect(game.connectionState == .lost)
         pc.drop()
         try await until { remote.play.state != .attached }
         #expect(!game.bringsNews())
-        #expect(game.gamesInFront == 2, "One again, but not Two closed and opened")
+        #expect(game.gamesInFront == 3, "One and Two again, but not Two closed and opened")
         #expect(remote.gameInFront == nil)
+    }
+
+    // Mudlet sends the two statuses together, so the channel ended between them
+    @Test func aChannelLostAsAnotherGameComesToTheFrontIsNoLostConnection() async throws {
+        let pc = ScriptedPC([
+            [
+                ScriptedPC.hello(), ScriptedPC.status("connection", "connected"),
+                ScriptedPC.status("profile", "One loaded"), ScriptedPC.synced(0),
+            ],
+            [
+                ScriptedPC.hello(), ScriptedPC.status("connection", "disconnected"),
+                ScriptedPC.status("profile", "Two loaded"), ScriptedPC.synced(0),
+            ],
+        ])
+        pc.answersPings = false
+        let remote = remote(pc)
+        #expect(remote.pair(link: ScriptedPC.link) == nil)
+        remote.start(for: screen)
+        defer { remote.stop(for: screen) }
+        try await until { remote.play.isCaughtUp }
+        let game = try #require(remote.game)
+        pc.say(ScriptedPC.status("profile", "Two loaded"))
+        try await until { game.statuses["profile"] == "Two loaded" }
+        pc.drop()
+        try await until { game.statuses["connection"] == "disconnected" }
+        #expect(game.connectionState == .disconnected)
     }
 
     @Test func aKeptPairingIsPlayedAtTheNextLaunch() {

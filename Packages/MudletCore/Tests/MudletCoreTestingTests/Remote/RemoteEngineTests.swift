@@ -23,6 +23,14 @@ struct RemoteEngineTests {
         while frontend.statuses["mark"] != mark { try await Task.sleep(for: .milliseconds(1)) }
     }
 
+    /// The next ping of the engine's own: the link's, which only keep the channel, are all 0
+    private func asked(_ channel: FakePCChannel) async throws -> Int? {
+        while true {
+            let id = try await channel.heard(pings: true)["id"] as? Int
+            if id != 0 { return id }
+        }
+    }
+
     private func attached(_ instance: String = "pc-1") async throws -> FakePCChannel {
         let channel = try await wayIn.next()
         channel.hello(instance)
@@ -78,6 +86,39 @@ struct RemoteEngineTests {
         #expect(try await pc.heard() == ["t": "dismissHidden"])
         #expect(try await pc.heard() == ["t": "connect"], "the PC's own profile has the address")
         #expect(try await pc.heard() == ["t": "disconnect"])
+    }
+
+    // However long either takes: the PC says how the game's connection stands before it answers
+    @Test func aGameNewInFrontIsSoUntilThePCAnswers() async throws {
+        engine.link.start()
+        defer { engine.link.stop() }
+        let pc = try await attached()
+        try await settled(pc, "a")
+        #expect(!engine.frontJustChanged)
+        pc.say(#"{"t":"status","key":"profile","value":"One closed"}"#)
+        pc.say(#"{"t":"status","key":"profile","value":"Two loaded"}"#)
+        #expect(try await asked(pc) == 1)
+        #expect(try await asked(pc) == 2)
+        pc.say(#"{"t":"pong","id":1}"#)
+        try await settled(pc, "b")
+        #expect(engine.frontJustChanged, "that answers for the one before")
+        pc.say(#"{"t":"pong","id":2}"#)
+        try await settled(pc, "c")
+        #expect(!engine.frontJustChanged)
+        pc.say(#"{"t":"status","key":"profile","value":"Two loaded"}"#)
+        try await settled(pc, "d")
+        #expect(!engine.frontJustChanged)
+        pc.say(#"{"t":"status","key":"profile","value":"One loaded"}"#)
+        try await settled(pc, "e")
+        #expect(engine.frontJustChanged)
+        // The next channel says how the connection stands, and then that this is all
+        pc.close()
+        let next = try await attached()
+        try await settled(next, "f")
+        #expect(engine.frontJustChanged)
+        next.say(#"{"t":"synced","seq":0}"#)
+        try await settled(next, "g")
+        #expect(!engine.frontJustChanged)
     }
 
     @Test func whatIsSentWithNoChannelIsSaidToGoNowhere() async throws {

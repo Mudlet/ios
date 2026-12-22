@@ -286,8 +286,7 @@
             init(engine: AppEngine, pc: ScriptedPC?) {
                 self.engine = engine
                 var timing = RemoteLink.Timing()
-                // Still for as long as a check takes: this PC answers no ping
-                timing.ping = .seconds(3600)
+                // Still for as long as a check takes
                 timing.retry = { _ in .seconds(3600) }
                 let play = RemotePlay(passwords: PasswordStore(items: MemorySecrets()), timing: timing) { _ in
                     pc ?? ScriptedPC([])
