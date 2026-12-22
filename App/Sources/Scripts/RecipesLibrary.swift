@@ -268,6 +268,7 @@ extension RecipeWhen {
     fileprivate var words: String {
         let words: LocalizedStringResource =
             switch self {
+            case .all: .recipesWhenAll
             case .pattern(let pattern): pattern.words
             case .morePatterns(let count): .recipesWhenMore(count)
             case .nothing: .recipesWhenNone

@@ -24,6 +24,14 @@ import Testing
         #expect(RecipeCard.when(trigger([])) == [.nothing])
     }
 
+    @Test func aTriggerThatNeedsAllItsPatternsSaysSo() {
+        let two = [TriggerPattern("a", .substring), TriggerPattern("b", .substring)]
+        #expect(
+            RecipeCard.when(item(.trigger(.init(patterns: two, lineDelta: 0))))
+                == [.all, .pattern(two[0]), .pattern(two[1])])
+        #expect(RecipeCard.when(item(.trigger(.init(patterns: [two[0]], lineDelta: 0)))) == [.pattern(two[0])])
+    }
+
     @Test func anAliasSaysWhatItMatches() {
         #expect(RecipeCard.when(item(.alias(.init(pattern: "^k (.+)$")))) == [.alias("^k (.+)$")])
         #expect(RecipeCard.when(item(.alias(.init()))) == [.nothing])
