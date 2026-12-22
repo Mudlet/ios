@@ -49,7 +49,7 @@ logic is merged and the screen is in a pull request, the line says both.
 
 | Feature | Android | iOS |
 |---|---|---|
-| Game sheet: the open games, switch, close, open another, at most four | `ui/game/GameSheet.kt`, `GameTitle.kt` | logic merged (`Core/Profiles/OpenGames.swift`); sheet merged (`App/Sources/Games/GameSwitcherSheet.swift`), shown from the title and Games… (#134); the front game's own controls, which Android has in this sheet, are in the game menu and Game options, but for its address, missing; a fifth game refused wherever it is opened (`App/Sources/Engine/AppEngine.swift`) |
+| Game sheet: the open games, switch, close, open another, at most four | `ui/game/GameSheet.kt`, `GameTitle.kt` | logic merged (`Core/Profiles/OpenGames.swift`); sheet merged (`App/Sources/Games/GameSwitcherSheet.swift`), shown from the title and Games… (#134); the front game's own controls, which Android has in this sheet, are in the game menu and Game options, its address too; Connect, which Android has in its title bar while disconnected, is in the banner's place (`NotConnectedBar`); a fifth game refused wherever it is opened (`App/Sources/Engine/AppEngine.swift`) |
 | Switch games by a swipe of the name, or Ctrl+Tab | `ui/game/GameSwipe.kt`, `KeyboardShortcuts.kt` | logic merged (`Core/Input/GameSwipe`, `GameShortcuts`); a tap, the swipe and VoiceOver's actions merged (`App/Sources/Games/GameSwitcherTitle.swift`, #87, #134); Ctrl+Tab and ⌘1–9 merged (`App/Sources/Game/GameCommands.swift`, #134); the caret key beside them merged (#261) |
 
 ## The game's text

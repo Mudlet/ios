@@ -144,9 +144,16 @@ public final class FakeEngineControl: IEngineControl {
         if answersBeforeLoad {
             answered(nil)
         }
+        loads += 1
         Task { [loadTime, answersBeforeLoad] in
             try? await Task.sleep(for: loadTime)
             load()
+            loads -= 1
+            if loads == 0 {
+                let due = afterLoads
+                afterLoads = []
+                for connect in due { connect() }
+            }
             if !answersBeforeLoad {
                 answered(nil)
             }
@@ -220,14 +227,21 @@ public final class FakeEngineControl: IEngineControl {
 
     /// A profile opened while open keeps its session, as the engine's openAgain: its passwords are told to the host,
     /// and a connect connects it where it is not
+    /// The loads that take loadTime under way, and the connects of open profiles that wait for them, as the engine's do
+    private var loads = 0
+    private var afterLoads: [() -> Void] = []
+
     private func openAgain(
         _ already: (name: String, engine: FakeEngine), profile: Profile, passwords: ProfilePasswords, connect: Bool
     ) {
         passwordsGiven = passwords
         host?.profilePasswordGiven(already.name, given: !passwords.game.isEmpty)
-        if connect, already.engine.connection == .disconnected {
+        guard connect else { return }
+        let connects = {
+            guard already.engine.connection == .disconnected else { return }
             already.engine.connectTo(host: profile.host, port: profile.port, tls: profile.tls)
         }
+        if loads > 0 { afterLoads.append(connects) } else { connects() }
     }
 
     public func closeProfile(_ name: String) throws(EngineRefusal) {

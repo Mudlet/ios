@@ -65,6 +65,8 @@ struct GameView: View {
     /// sheet has gone
     @State private var settingsOpening: SettingsDestination?
     @AccessibilityFocusState private var bannerFocused: Bool
+    /// Whether Connect shows in the banner's place (`NotConnectedBar`)
+    @State private var offersConnect = false
     @Environment(\.accessibilityVoiceOverEnabled) private var voiceOver
     @Environment(AppEngine.self) private var engine
     @Environment(\.gameNavigation) private var navigation
@@ -85,6 +87,10 @@ struct GameView: View {
                     ConnectionBannerView(
                         name: game.name, banner: banner, focused: $bannerFocused,
                         reconnect: { game.reconnect(to: profile) }, stop: { game.disconnect() })
+                } else if notConnected && (offersConnect || engine.connectWaits(game.name)) {
+                    NotConnectedBar(
+                        name: game.name, profile: profile, waits: engine.connectWaits(game.name),
+                        refusals: engine.connectRefusals(game.name), connect: connect)
                 }
                 if kept.searching {
                     ConsoleSearchBar(
@@ -269,7 +275,8 @@ struct GameView: View {
                         game.reconnect(to: profile)
                     } label: {
                         Label {
-                            Text(.gameReconnect)
+                            // Which game, as Android's menu says: another may be connected behind it
+                            Text(.gameReconnectTo(game.name))
                         } icon: {
                             Image(systemName: "arrow.clockwise")
                         }
@@ -282,7 +289,7 @@ struct GameView: View {
                             if case .connecting = game.connectionState {
                                 Text(.gameStopTo(game.name))
                             } else {
-                                Text(.gameDisconnect)
+                                Text(.gameDisconnectFrom(game.name))
                             }
                         } icon: {
                             Image(systemName: "xmark.circle")
@@ -404,7 +411,7 @@ struct GameView: View {
             .onAppear { scriptsUp = true }
             .onDisappear { scriptsUp = false }
         }
-        .sheet(isPresented: $extrasShown) { GameExtrasSheet(game: game) }
+        .sheet(isPresented: $extrasShown) { GameExtrasSheet(game: game, profile: profile) }
         .aboutScreen(isPresented: $aboutShown, engine: engine)
         // Not nil while the library or the package manager is up, which would leave the key to the profile list's,
         // whose About cannot show over it: blocked instead, so the menu's item is disabled. Not under anything else
@@ -423,6 +430,16 @@ struct GameView: View {
         }
         .onDisappear { game.setAnnouncer(nil, screen: screen) }
         .heldByLaunchNotice($questionsHeld)
+        .task(id: [notConnected, mayConnectItself]) {
+            guard notConnected else {
+                offersConnect = false
+                return
+            }
+            guard !offersConnect, !mayConnectItself else { return }
+            // A moment, in which a connect just asked for, or the engine's own as the game has loaded, begins
+            guard (try? await Task.sleep(for: .seconds(1))) != nil else { return }
+            offersConnect = true
+        }
         .alert(
             Text(.secureOfferTitle),
             // The alert's own closing changes nothing: each button says what it does, "Not now" (Escape too)
@@ -544,6 +561,23 @@ struct GameView: View {
         fromCaret = typed.isEmpty ? .focus : .typed(typed)
     }
 
+    /// The player disconnected it or opened it offline, or it was not connected before the engine restored it
+    private var notConnected: Bool { engine.isLoaded(game.name) && game.connectionState == .disconnected }
+
+    /// Told of no connection yet, the engine may be about to connect it, once it has loaded the others it restores
+    private var mayConnectItself: Bool { game.statuses["connection"] == nil && engine.loadsAny }
+
+    /// As a tap on the game in the profile list, which connects one opened offline too; false where it was refused
+    private func connect() -> Bool {
+        do {
+            try engine.connectAgain(game.name, from: navigation.window)
+            return true
+        } catch {
+            refusal = String(describing: error)
+            return false
+        }
+    }
+
     private func answerSecureOffer(_ accept: Bool) {
         do {
             try game.answerSecureOffer(accept)
@@ -562,6 +596,81 @@ struct GameView: View {
                 ? { text in AccessibilityNotification.Announcement(text).post() }
                 : nil,
             screen: screen)
+    }
+}
+
+/// In the banner's place while the game is not connected and nothing is wrong, after the player's Disconnect or an Open
+/// offline: its address, and Connect, which Android has in its title bar, whose room a phone's needs for the title here
+struct NotConnectedBar: View {
+    let name: String
+    let profile: Profile?
+    /// Connect was asked for, and waits for another game to load
+    let waits: Bool
+    /// How many of the game's connects have been refused after they were asked for
+    let refusals: Int
+    /// False where that was refused, which the player is told
+    let connect: () -> Bool
+    /// Just tapped, or its wait just over: the engine tells that it connects a moment later, in which a second tap would
+    /// dial twice
+    @State private var tapped = false
+
+    var body: some View {
+        ViewThatFits(in: .horizontal) {
+            HStack {
+                address
+                Spacer()
+                button
+            }
+            VStack(alignment: .leading, spacing: 8) {
+                address
+                button
+            }
+        }
+        .padding(.horizontal)
+        .padding(.vertical, 8)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(Color(.secondarySystemBackground))
+        // Its wait over, wherever it was asked for, it is about to be dialled, unless it was refused
+        .onChange(of: [waits ? 1 : 0, refusals]) { was, now in
+            if now[1] != was[1] { tapped = false } else if now[0] < was[0] { tapped = true }
+        }
+        .task(id: [tapped, waits]) {
+            // Again where nothing came of it
+            guard tapped, !waits, (try? await Task.sleep(for: .seconds(5))) != nil else { return }
+            tapped = false
+        }
+    }
+
+    @ViewBuilder private var address: some View {
+        if let profile { ProfileAddressText(profile: profile) }
+    }
+
+    private var button: some View {
+        let connecting = waits || tapped
+        return Button {
+            tapped = connect()
+        } label: {
+            HStack(spacing: 8) {
+                if connecting { ProgressView() }
+                Text(connecting ? LocalizedStringResource.connectionConnecting : .gameConnect)
+            }
+        }
+        .buttonStyle(FilledButtonStyle())
+        .disabled(connecting)
+        .accessibilityLabel(connecting ? Text(.connectionConnecting) : Text(.gameConnectTo(name)))
+    }
+}
+
+/// A profile's host and port, said as words
+struct ProfileAddressText: View {
+    let profile: Profile
+
+    var body: some View {
+        Text(verbatim: "\(profile.host):\(profile.port)")
+            .accessibilityLabel(
+                profile.tls
+                    ? Text(.addressSpokenSecure(profile.host, String(profile.port)))
+                    : Text(.addressSpoken(profile.host, String(profile.port))))
     }
 }
 

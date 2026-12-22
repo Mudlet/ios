@@ -8,6 +8,12 @@ import UIKit
 
 @MainActor
 struct AppEngineTests {
+    /// Waits for what a test then checks, rather than so long: CI's simulator can stand still for seconds
+    private func until(_ done: () -> Bool) async throws {
+        let deadline = ContinuousClock.now + .seconds(60)
+        while !done(), ContinuousClock.now < deadline { try await Task.sleep(for: .milliseconds(20)) }
+    }
+
     private func makeEngine(webPages: ScriptWebPageOpener = ScriptWebPageOpener()) throws -> AppEngine {
         try makeEngineAndControl(webPages: webPages).engine
     }
@@ -200,7 +206,7 @@ struct AppEngineTests {
             let engine = try makeEngine()
             #expect(try engine.selfTest.connect(engine.control, host: "fake.example", port: "23", tls: false))
             #expect(engine.selfTestSession != nil)
-            try await Task.sleep(for: .milliseconds(100))
+            try await until { engine.selfTestSession == nil }
             #expect(engine.selfTestSession == nil)
         }
     #endif
@@ -399,8 +405,10 @@ struct AppEngineTests {
         try engine.connect("Fake")
         try engine.connect("fake")
         #expect(game.connection == .disconnected, "a call into the engine would wait for the load")
-        try await Task.sleep(for: .seconds(2))
+        #expect(engine.connectWaits("fake"))
+        try await until { game.connection == .connected }
         #expect(game.connection == .connected)
+        #expect(!engine.connectWaits("Fake"))
         #expect(engine.openGames.front == "Fake")
         let fake = try #require(game.engine as? FakeEngine)
         #expect(fake.calls.count { $0.hasPrefix("connectTo") } == 2, "its open's, and one for both taps")
@@ -422,6 +430,38 @@ struct AppEngineTests {
         #expect(control.open.count == 2)
     }
 
+    // The engine answers the connect of one opened offline at once, and dials once the other has loaded
+    @Test func anOfflineGameTappedDuringAnothersLoadWaitsUntilItConnects() async throws {
+        let (engine, control) = try makeEngineAndControl()
+        for name in ["Fake", "Loading"] {
+            try engine.save(Profile(name: name, host: "fake.example"), password: nil)
+        }
+        let game = try #require(try engine.openOffline("Fake"))
+        control.loadTime = .milliseconds(500)
+        try engine.connect("Loading")
+        try engine.connect("Fake")
+        #expect(game.connection != .connected)
+        #expect(engine.connectWaits("Fake"))
+        try await until { game.connection == .connected }
+        #expect(game.connection == .connected)
+        try await until { !engine.connectWaits("Fake") }
+        #expect(!engine.connectWaits("Fake"))
+    }
+
+    @Test func aConnectRefusedLateIsCountedForItsGameAlone() throws {
+        let (engine, control) = try makeEngineAndControl()
+        for name in ["Fake", "Other"] {
+            try engine.save(Profile(name: name, host: "fake.example"), password: nil)
+            try engine.openOffline(name)
+        }
+        control.openRefusal = EngineRefusal("refused")
+        try engine.connect("Fake")
+        #expect(engine.lateRefusal?.text == "refused")
+        #expect(engine.connectRefusals("fake") == 1)
+        #expect(engine.connectRefusals("Other") == 0)
+        #expect(!engine.connectWaits("Fake"))
+    }
+
     @Test func aConnectThatWaitsIsDroppedOnceThePlayerStopsTheGame() async throws {
         let (engine, control) = try makeEngineAndControl()
         for name in ["Fake", "Loading"] {
@@ -432,7 +472,9 @@ struct AppEngineTests {
         control.loadTime = .milliseconds(500)
         try engine.connect("Loading")
         try engine.connect("Fake")
+        #expect(engine.connectWaits("Fake"))
         game.disconnect()
+        #expect(!engine.connectWaits("Fake"), "nor is it said to")
         try await Task.sleep(for: .seconds(2))
         #expect(game.connection == .disconnected)
     }
@@ -457,6 +499,7 @@ struct AppEngineTests {
         #expect(game.connection != .connected)
         try engine.connect("Fake")
         #expect(game.connection == .connected)
+        #expect(!engine.connectWaits("Fake"))
     }
 
     @Test func noMoreGamesOpenThanTheSwitcherSays() throws {
@@ -494,17 +537,14 @@ struct AppEngineTests {
         try engine.save(Profile(name: "Fake", host: "fake.example"), password: nil)
         control.loadTime = .seconds(2)
         let window = UUID()
-        let took = try ContinuousClock().measure { try engine.connect("Fake", from: window) }
-        #expect(took < .seconds(1), "the connect waited for the load")
-        #expect(engine.shown == nil)
+        try engine.connect("Fake", from: window)
+        // However long that took: nothing ends the load but on this actor, which has not been let go
+        #expect(engine.shown == nil, "the connect waited for the load")
         let starting = try #require(engine.openGames.game("Fake"))
         #expect(starting.state == .starting)
         #expect(engine.connectionState(of: starting) == .connecting(target: nil))
         #expect(!engine.setFront("Fake"), "its screen would wait for the load")
-        let deadline = ContinuousClock.now + .seconds(10)
-        while engine.shown == nil, ContinuousClock.now < deadline {
-            try await Task.sleep(for: .milliseconds(50))
-        }
+        try await until { engine.shown != nil }
         #expect(engine.shown?.name == "Fake")
         #expect(engine.shown?.window == window)
         #expect(engine.openGames.game("Fake")?.state == .loaded)
@@ -524,7 +564,7 @@ struct AppEngineTests {
         #expect(engine.openGames.front == "Front", "the front's screen is still the one shown")
         #expect(control.front == "Front", "the engine's open made the loading game its front")
         #expect(engine.setFront("Other"))
-        try await Task.sleep(for: .seconds(2))
+        try await until { !engine.awaitsLoad("Loading") }
         #expect(engine.openGames.game("Loading")?.state == .loaded)
         #expect(engine.shown?.name == "Front")
         #expect(engine.openGames.front == "Other")
@@ -535,7 +575,7 @@ struct AppEngineTests {
         try engine.save(Profile(name: "Later", host: "fake.example"), password: nil)
         try engine.connect("Later")
         try engine.openOffline("Offline")
-        try await Task.sleep(for: .seconds(2))
+        try await until { !engine.awaitsLoad("Later") }
         #expect(engine.openGames.game("Later")?.state == .loaded)
         #expect(engine.openGames.front == "Offline")
     }
@@ -569,7 +609,7 @@ struct AppEngineTests {
         control.openRefusal = nil
         #expect(engine.lateRefusal?.text == "refused")
         #expect(!engine.setFront("Gone"))
-        try await Task.sleep(for: .seconds(2))
+        try await until { engine.shown?.name == "Loading" }
         #expect(engine.shown?.name == "Loading")
     }
 
@@ -593,7 +633,7 @@ struct AppEngineTests {
         #expect(sides("Third").previous == "First")
         // From the loading game, as when the one shown closed and left it in front
         #expect(sides("Loading") == GameSides(previous: "First", next: "Third"))
-        try await Task.sleep(for: .seconds(2))
+        try await until { sides("First").next == "Loading" }
         #expect(sides("First").next == "Loading")
     }
 
@@ -608,7 +648,7 @@ struct AppEngineTests {
         try engine.connect("Loading")
         #expect(engine.setFront("Front"))
         #expect(!engine.setFront("Loading"))
-        try await Task.sleep(for: .seconds(2))
+        try await until { engine.shown?.name == "Loading" }
         #expect(engine.shown?.name == "Loading")
         #expect(engine.openGames.front == "Loading")
     }
@@ -623,7 +663,7 @@ struct AppEngineTests {
         try engine.connect("Fake")
         #expect(engine.shown == nil)
         #expect(engine.awaitsLoad("Fake"))
-        try await Task.sleep(for: .seconds(2))
+        try await until { engine.shown?.name == "Fake" }
         #expect(engine.shown?.name == "Fake")
         #expect(!engine.awaitsLoad("Fake"))
     }
@@ -639,7 +679,7 @@ struct AppEngineTests {
         try engine.connect("First")
         try await Task.sleep(for: .milliseconds(100))
         try engine.connect("Second")
-        try await Task.sleep(for: .seconds(1))
+        try await until { engine.shown?.name == "Second" && !engine.awaitsLoad("First") }
         #expect(engine.shown?.name == "Second")
         #expect(engine.openGames.front == "Second")
         #expect(control.front == "Second")
@@ -657,9 +697,12 @@ struct AppEngineTests {
         control.loadTime = .seconds(2)
         try engine.connect("Fake")
         try await Task.sleep(for: .milliseconds(800))
-        #expect(engine.shown == nil, "shown on the first load's answer")
-        #expect(engine.awaitsLoad("Fake"))
-        try await Task.sleep(for: .seconds(2))
+        // Unless the machine stood still so long that its own is over too
+        if engine.openGames.game("Fake")?.state != .loaded {
+            #expect(engine.shown == nil, "shown on the first load's answer")
+            #expect(engine.awaitsLoad("Fake"))
+        }
+        try await until { engine.shown?.name == "Fake" }
         #expect(engine.shown?.name == "Fake")
     }
 
@@ -675,7 +718,7 @@ struct AppEngineTests {
         #expect(try engine.openOffline("Fake") == nil)
         #expect(engine.shown == nil)
         #expect(control.open.count == 1)
-        try await Task.sleep(for: .seconds(2))
+        try await until { engine.shown?.name == "Fake" }
         #expect(engine.shown?.name == "Fake")
         #expect(engine.shown?.window == later)
         #expect(try engine.openOffline("Fake") != nil)

@@ -205,9 +205,29 @@ final class GameUITests: UITestCase {
     func testThePlayersDisconnectShowsNoBanner() throws {
         let app = openGame()
         app.buttons["Game"].tap()
-        app.buttons["Disconnect"].tap()
+        app.buttons["Disconnect from Abandoned Realms"].tap()
         XCTAssertTrue(title(app, saying: "Disconnected").waitForExistence(timeout: 10))
         XCTAssertFalse(app.staticTexts["Connection to Abandoned Realms lost."].exists)
+        // In its place, the way back
+        let connect = app.buttons["Connect to Abandoned Realms"]
+        XCTAssertTrue(connect.waitForExistence(timeout: 5))
+        screenshot(app, named: "game-screen-not-connected")
+        // As in the profile list, drawn "abandonedrealms.com:9000" (run 51086524907); in full at the largest size, below
+        try audit(app, whole: ["abandonedrealms.com, port 9000"])
+        connect.tap()
+        XCTAssertTrue(title(app, saying: "Connected").waitForExistence(timeout: 10))
+        XCTAssertTrue(connect.waitForNonExistence(timeout: 5))
+    }
+
+    @MainActor
+    func testConnectAtTheLargestTextSizeAndRightToLeft() throws {
+        for (name, arguments) in [("largest-text", Self.largestText), ("right-to-left", Self.rightToLeft)] {
+            let app = openGame(arguments)
+            app.pressKey("d", modifierFlags: .command)
+            XCTAssertTrue(app.buttons["Connect to Abandoned Realms"].waitForExistence(timeout: 10))
+            screenshot(app, named: "game-screen-not-connected-" + name)
+            try audit(app, whole: name == "largest-text" ? [] : ["abandonedrealms.com, port 9000"])
+        }
     }
 
     @MainActor

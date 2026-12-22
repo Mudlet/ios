@@ -794,13 +794,13 @@
       }
     },
     "calloutSwitchGames" : {
-      "comment" : "The text of the callout titled calloutSwitchGamesTitle, at the game's name, which a tap opens the list of open games from and VoiceOver's actions switch with. Ctrl+Tab is the key on a hardware keyboard",
+      "comment" : "The text of the callout titled calloutSwitchGamesTitle, at the game's name. Do not name a direction: the next game is on the other side in right-to-left languages. Ctrl+Tab is the key on a hardware keyboard",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tap the game's name to switch to another open game. With a keyboard, Ctrl+Tab does it too."
+            "value" : "Swipe the game's name sideways to bring another open game to the front, or tap it to see them all. With a keyboard, Ctrl+Tab does it too."
           }
         }
       }
@@ -813,6 +813,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Switch between your games"
+          }
+        }
+      }
+    },
+    "calloutSwitchGamesVoiceOver" : {
+      "comment" : "The text of the callout titled calloutSwitchGamesTitle while VoiceOver is on, which takes the swipe for itself. The game's name has VoiceOver actions for the next and previous game",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The game's name has actions for the next and the previous game, and a double tap on it shows all your open games."
           }
         }
       }
@@ -2817,6 +2829,30 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ closed"
+          }
+        }
+      }
+    },
+    "gameConnect" : {
+      "comment" : "The button on the game screen, beside the game's address, that connects to a game the player disconnected from or opened offline",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Connect"
+          }
+        }
+      }
+    },
+    "gameConnectTo" : {
+      "comment" : "What VoiceOver says for the button gameConnect; %@ is the game's (profile's) name",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Connect to %@"
           }
         }
       }
