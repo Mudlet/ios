@@ -61,8 +61,9 @@ public final class ScriptWindowsSession {
     @ObservationIgnored private var drawnAt: [String: Int] = [:]
     @ObservationIgnored private var retriedAt: [String: Int] = [:]
     @ObservationIgnored private var windowsChanges = 0
-    /// How often the engine was free again after an image was asked for while it had a map file
-    private var timesFreed = 0
+    /// How often the engine was free again after an image or a link was asked for while it had a map file: for a task
+    /// that asks to run again
+    public private(set) var timesFreed = 0
 
     /// Asked as the label draws: the last change of the windows after a copy of the label missed an image as it drew,
     /// which differs from what a copy drawn before it was given, so that the label, drawn from its own
@@ -417,7 +418,18 @@ public final class ScriptWindowsSession {
     }
 
     /// The link with that id in a console's text
-    public func link(window: String, id: Int) -> ConsoleLink? { try? engine.link(window: window, id: id) }
+    public func link(window: String, id: Int) -> ConsoleLink? {
+        free() ? try? engine.link(window: window, id: id) : nil
+    }
+
+    /// Whether the engine can be asked now. While it cannot, a view that asked as it drew draws again once it can, as
+    /// this reads timesFreed for it.
+    private func free() -> Bool {
+        if engine.isFree { return true }
+        _ = timesFreed
+        engine.whenFree("drawing") { [weak self] in self?.timesFreed &+= 1 }
+        return false
+    }
 
     /// As MainConsoleLinks.follow, for a link in a window's text
     public func followLink(window: String, id: Int, item: Int? = nil) -> Bool {
@@ -439,12 +451,7 @@ public final class ScriptWindowsSession {
             imageOrder.append(key)
             return kept
         }
-        guard engine.isFree else {
-            // Read, so that what draws the image draws it again once the engine is free
-            _ = timesFreed
-            engine.whenFree("images") { [weak self] in self?.timesFreed &+= 1 }
-            return nil
-        }
+        guard free() else { return nil }
         guard let image = try? engine.image(path: path, size: size, frame: frame) else {
             if let label { missedAt[label] = windowsChanges }
             return nil

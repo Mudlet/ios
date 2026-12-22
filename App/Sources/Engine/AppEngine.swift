@@ -553,10 +553,13 @@ final class AppEngine: IEngineHost {
             }
     }
 
+    // Asked again whether one loads once a map file is done: the list's read would wait for it
     private func refreshUnlessLoading() {
-        guard !loading else { return }
-        refresh()
-        connectWaiting()
+        control.whenFree("list") { [weak self] in
+            guard let self, !loading else { return }
+            refresh()
+            connectWaiting()
+        }
     }
 
     /// Whether the engine loads any profile, one it restores too
