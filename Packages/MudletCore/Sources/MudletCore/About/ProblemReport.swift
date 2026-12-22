@@ -270,15 +270,25 @@ public func newestLines(_ lines: some Sequence<String>, keeping count: Int) -> [
 
 /// A report's header and its whole text, each redacted from the raw header once: redacting them again would take a
 /// profile named as a placeholder's word, such as "profile", out of the placeholder
-public func redactedReport(header: [String], log: [String]?, redactor: Redactor) -> (header: [String], text: String) {
-    (header.map(redactor.redact), composeReport(header: header, log: log, redactor: redactor))
+public func redactedReport(
+    header: [String], crash: CrashReport? = nil, log: [String]?, redactor: Redactor
+) -> (header: [String], text: String) {
+    (header.map(redactor.redact), composeReport(header: header, crash: crash, log: log, redactor: redactor))
 }
 
-/// The text of a report: header (the versions, the device, the recent exits) and then as many of log's newest lines
-/// as fit in maxChars UTF-16 units, every line through redactor first. A nil log is left out, as when a secret could
+/// The text of a report: header (the versions, the device, the recent exits), the last crash, if iOS reported one, and
+/// then as many of log's newest lines as fit in maxChars UTF-16 units, every line but the crash's stack through redactor
+/// first. A nil log is left out, as when a secret could
 /// not be read and so could not be taken out of it.
-public func composeReport(header: [String], log: [String]?, redactor: Redactor, maxChars: Int = maxReportChars) -> String {
-    let top = header.map(redactor.redact).joined(separator: "\n") + "\n\n"
+public func composeReport(
+    header: [String], crash: CrashReport? = nil, log: [String]?, redactor: Redactor, maxChars: Int = maxReportChars
+) -> String {
+    var top = header.map(redactor.redact).joined(separator: "\n") + "\n\n"
+    if let crash {
+        // Cut once redacted, as a cut through a secret would leave a part of it
+        let about = crash.lines.map { String(redactor.redact($0).prefix(CrashReport.mostText)) }
+        top += (["The last crash, as iOS reported it:"] + about + crash.stack).joined(separator: "\n") + "\n\n"
+    }
     guard let log else { return top + logWithheld + "\n" }
     var room = maxChars - top.utf16.count - logHeading.utf16.count - 1 - leftOut(log.count).utf16.count
     var kept: [String] = []

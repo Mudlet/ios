@@ -150,7 +150,7 @@ logic is merged and the screen is in a pull request, the line says both.
 | "New game text" and tells notifications | `:engine-service` `EngineNotifications.kt` | merged (#187, `Core/Profiles/GameNotices.swift`, `App/Sources/Notifications`): tells, each game's new text while away, a tap opening the game |
 | Asking to notify, explained first | `ui/MainActivity.kt` (`NotificationsExplanation`) | merged (#187), as the app starts; iOS asks only once, so not again after a refusal as Android may |
 | Notice that the system stopped the engine | `ui/EngineStopped.kt` | merged (#72; shown where games were connected, `LaunchNotices.follow`), with how the last run ended (`Core/Game/AppRuns.swift`), without Android's Battery settings, which iOS has nothing like |
-| Offer to report a problem after a crash | `ui/EngineCrash.kt` | merged (#72); the offer's Report opens Report a problem, as Android's (#226, `App/Sources/Support/CrashReport.swift`) |
+| Offer to report a problem after a crash | `ui/EngineCrash.kt` | merged (#72); the offer's Report opens Report a problem, as Android's (#226, `App/Sources/Support/CrashReport.swift`); a crash away from the screen too, by iOS's own report of it, which a problem report holds (`App/Sources/Support/CrashReports.swift`) |
 
 ## Accessibility and first steps
 

@@ -18,11 +18,17 @@ settings:
     SWIFT_VERSION: "6.0"
     MARKETING_VERSION: "0.1"
     CURRENT_PROJECT_VERSION: "1"
+    # The commit a build is of, which build-ipa.sh gives, for a problem report to say
+    MUDLET_COMMIT: ""
     DEVELOPMENT_TEAM: ""
     ENABLE_USER_SCRIPT_SANDBOXING: YES
     LOCALIZATION_PREFERS_STRING_CATALOGS: YES
     STRING_CATALOG_GENERATE_SYMBOLS: YES
     SWIFT_EMIT_LOC_STRINGS: YES
+  configs:
+    Release:
+      # Which build-ipa.sh keeps beside the .ipa, to read a crash with
+      DEBUG_INFORMATION_FORMAT: dwarf-with-dsym
 targets:
   Mudlet:
     type: application
@@ -60,6 +66,7 @@ targets:
         # XcodeGen writes its own 1.0 and 1 otherwise, which the build would keep over the settings
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        MudletCommit: $(MUDLET_COMMIT)
         # Links to games from other apps, as desktop Mudlet registers them (ProfileTransfersModifier)
         CFBundleURLTypes:
           - CFBundleURLName: org.mudlet.mudlet.telnet

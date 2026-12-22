@@ -120,6 +120,30 @@ after 7 days until it is installed again. To build it on a Mac, after `xcodegen 
 App/Scripts/build-ipa.sh               # build/Mudlet-unsigned.ipa
 ```
 
+## Reading a crash report
+
+A problem report made after Mudlet crashed on an iPhone or iPad holds iOS's report of it ("The last crash, as iOS
+reported it"), whose stack is of offsets into the app. `App/Scripts/read-crash.py` names the functions, on Linux with
+LLVM or Swift's toolchain, or on a Mac, given the app of the same build: unzip the `mudlet-ipa` artifact of the App run
+of its commit, and the `.ipa` in it. The report's second line names the commit of the app that made the report, which
+may be newer than the one that crashed. The crash's own is in the name of its symbols' artifact, with the UUID that the
+crash's "Binaries" give Mudlet, if it was a build of `main`:
+
+```sh
+gh api --paginate "repos/Mudlet/ios/actions/artifacts?per_page=100" --jq '.artifacts[].name' | grep <the UUID>
+```
+
+Then, with the problem report in `report.txt`:
+
+```sh
+App/Scripts/read-crash.py Payload/Mudlet.app/Mudlet report.txt
+```
+
+It fails if the app is another build's. A run on `main` also keeps the build's symbols, as
+`mudlet-dsym-<commit>-<UUID>`: given `Mudlet.app.dSYM/Contents/Resources/DWARF/Mudlet` from it, the script says the
+lines of code too. iOS hands the app its report on a device alone, never the simulator; a debug build's self-test (at
+the foot of the profile list) can crash the app to try it.
+
 ## Building the engine
 
 The engine is Mudlet's own core, libmudlet (`mudlet_core` and `mudlet_headless`, through `THeadlessSession`), built

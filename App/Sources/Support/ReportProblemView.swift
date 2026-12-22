@@ -72,8 +72,13 @@ struct ReportProblemView: View {
         .textSelection(.enabled)
         .readableWidth()
         .navigationTitle(Text(.reportTitle))
-        .task {
-            report = await ReportCollector.collect(ReportCollector.engineKnows(engine))
+        // Again when iOS hands over its report of a crash, which the crash's offer may open this before
+        .task(id: CrashReports.shared.taken) {
+            let collected = await ReportCollector.collect(ReportCollector.engineKnows(engine))
+            guard !Task.isCancelled else { return }
+            report = collected
+            // What was copied is the one before
+            copied = false
             // Said once, as the buttons above come on
             AccessibilityNotification.Announcement(String(localized: .reportReady)).post()
         }
@@ -145,6 +150,7 @@ enum ReportCollector {
         async let source = UpdateSource.current()
         let device = await deviceLines()
         let lastRun = await LaunchNotices.shared.lastEnding
+        let crash = await CrashReports.shared.last
         // The reads and the redaction are detached, so they are off the caller's actor in any concurrency setting
         let read = Task.detached(priority: .userInitiated) { () -> (Redactor, [String]?, [String]) in
             // Each unread secret is named in the report's header as well as in the app's log, which it leaves out
@@ -175,7 +181,7 @@ enum ReportCollector {
                 device: device, lastRun: lastRun)
             + unread.map { "Not read: \($0)" }
         return await Task.detached(priority: .userInitiated) {
-            let (header, text) = redactedReport(header: top, log: logLines, redactor: redactor)
+            let (header, text) = redactedReport(header: top, crash: crash, log: logLines, redactor: redactor)
             return CollectedReport(header: header, text: text)
         }.value
     }
@@ -203,8 +209,11 @@ enum ReportCollector {
             case nil: "source unknown"
             }
         func orUnknown(_ text: String) -> String { text.isEmpty ? "unknown" : text }
+        // build-ipa.sh's builds have it: each has the same version
+        let commit = info["MudletCommit"] as? String ?? ""
         return [
-            "Mudlet for iOS problem report, \(now.ISO8601Format())", "App: \(id) \(version) (\(build)), \(from)",
+            "Mudlet for iOS problem report, \(now.ISO8601Format())",
+            "App: \(id) \(version) (\(build)), \(from)" + (commit.isEmpty ? "" : ", commit \(commit)"),
             "Engine: Mudlet \(orUnknown(engine.version)), commit \(orUnknown(engine.commit))",
         ] + device + ["Last run: \(lastRun.reported)"]
     }
