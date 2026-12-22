@@ -126,10 +126,11 @@ public final class ScriptLibrary {
         return true
     }
 
-    /// Saves key's draft as apply does, but only where its Lua compiles, else it stays a draft: for when the library
-    /// closes, which takes the notice that would say so away, and its Undo
-    public func applyIfItCompiles(_ key: ScriptItemKey) {
-        guard let draft = drafts[key], engine.checkLua(draft.script) == nil else { return }
+    /// Saves key's draft as apply does, but where its Lua was changed and does not compile it stays a draft: for when
+    /// the library closes, which takes the notice that would say so away, and its Undo
+    public func applyUnlessItBreaks(_ key: ScriptItemKey) {
+        guard let draft = drafts[key], draft.script == saved[key]?.script || engine.checkLua(draft.script) == nil
+        else { return }
         apply(key)
     }
 

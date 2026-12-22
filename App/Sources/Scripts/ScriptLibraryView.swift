@@ -144,7 +144,7 @@ struct ScriptLibraryView: View {
             if !onePageShows { onePage.apply(in: library) }
         }
         .onDisappear {
-            if design == .onePage, let key = onePage.unfolded { library.applyIfItCompiles(key) }
+            if design == .onePage, let key = onePage.unfolded { library.applyUnlessItBreaks(key) }
             library.close()
         }
     }

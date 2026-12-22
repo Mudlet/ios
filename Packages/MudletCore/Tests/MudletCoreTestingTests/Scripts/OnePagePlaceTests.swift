@@ -151,13 +151,26 @@ import Testing
         var draft = try #require(library.item(hit))
         draft.script = "end"
         library.edit(draft)
-        library.applyIfItCompiles(hit)
+        library.applyUnlessItBreaks(hit)
         #expect(library.drafts[hit]?.script == "end")
         #expect(library.saved[hit]?.script == "")
         draft.script = "send('hit')"
         library.edit(draft)
-        library.applyIfItCompiles(hit)
+        library.applyUnlessItBreaks(hit)
         #expect(library.saved[hit]?.script == "send('hit')")
+        #expect(library.drafts[hit] == nil)
+    }
+
+    @Test func closingTheLibrarySavesWhatElseWasChangedOfAnItemWhoseLuaNeverCompiled() throws {
+        engine.scripts.luaCheck = { $0 == "end" ? LuaProblem(line: 1, message: "unexpected symbol") : nil }
+        library.open(hit)
+        var draft = try #require(library.item(hit))
+        draft.script = "end"
+        library.edit(draft)
+        library.apply(hit)
+        try rename(hit, "Hit")
+        library.applyUnlessItBreaks(hit)
+        #expect(library.saved[hit]?.name == "Hit")
         #expect(library.drafts[hit] == nil)
     }
 }
