@@ -6,11 +6,10 @@ import SwiftUI
 struct GameView: View {
     let game: GameSession
     let profile: Profile?
+    /// What this screen keeps while another game's shows in its place
+    @Bindable var kept: GameScreenState
 
     @State private var atBottom = true
-    @State private var searching = false
-    @State private var search = ConsoleSearch()
-    @State private var searchFound: Int?
     // Counts the finds, so finding the same line again scrolls to it again
     @State private var searchSteps = 0
     @State private var searchFocusRequests = 0
@@ -80,13 +79,13 @@ struct GameView: View {
                         name: game.name, banner: banner, focused: $bannerFocused,
                         reconnect: { game.reconnect(to: profile) }, stop: { game.disconnect() })
                 }
-                if searching {
+                if kept.searching {
                     ConsoleSearchBar(
-                        lines: SearchedLines(game.lines, linesAdded: game.linesAdded), search: $search,
+                        lines: SearchedLines(game.lines, linesAdded: game.linesAdded), search: $kept.search,
                         onFound: { found in
-                            searchFound = found
+                            kept.searchFound = found
                             searchSteps += 1
-                        }, onClose: { searching = false }, focusRequests: searchFocusRequests)
+                        }, onClose: { kept.searching = false }, focusRequests: searchFocusRequests)
                 }
                 GameMapLayers(
                     model: game.mapModel, foreground: colors.foreground.rgb, background: colors.background.rgb,
@@ -127,7 +126,7 @@ struct GameView: View {
                             }
                         }
                     }
-                    .environment(\.escapeTaken, searching || mapInFront)
+                    .environment(\.escapeTaken, kept.searching || mapInFront)
                     .environment(\.appMapInFront, mapInFront)
                 }
                 // The action is not isolated to the main actor in the SDK, though SwiftUI calls it there
@@ -140,7 +139,7 @@ struct GameView: View {
                 }
                 Divider()
                 GameInputArea(
-                    game: game, onJumpToNewest: atBottom ? nil : { jumpRequests += 1 },
+                    game: game, typed: kept.typed, onJumpToNewest: atBottom ? nil : { jumpRequests += 1 },
                     padFitsOverText: padFitsOverText && !mapInFront,
                     padHeight: $padUnderLine, fromCaret: $fromCaret,
                     // A caret still waiting for the focus would take it back
@@ -351,9 +350,12 @@ struct GameView: View {
                 Task { if game.banner != nil { bannerFocused = true } }
             }
         }
-        .onChange(of: game.clears) {
-            search.queryChanged(search.query)
-            searchFound = nil
+        // As the screen shows too, for a clear while another game's showed
+        .onChange(of: game.clears, initial: true) { _, clears in
+            defer { kept.clearsSearched = clears }
+            guard let searched = kept.clearsSearched, searched != clears else { return }
+            kept.search.queryChanged(kept.search.query)
+            kept.searchFound = nil
         }
         // None while the library or the package manager is up: the menu's keys would act on the game behind it, and a
         // presentation asked for then is not shown, its flag left set
@@ -489,13 +491,14 @@ struct GameView: View {
     private func openSearch() {
         // Before the search's field asks for the focus, which a caret still waiting for it would take back
         caret = false
-        searching = true
+        kept.searching = true
         searchFocusRequests += 1
     }
 
     private var console: some View {
         ConsoleView(
-            game: game, atBottom: $atBottom, jumpRequests: jumpRequests, searchFound: searchFound,
+            game: game, place: kept.place, atBottom: $atBottom, jumpRequests: jumpRequests,
+            searchFound: kept.searchFound,
             searchSteps: searchSteps, padOverText: padOverText,
             lineActions: ConsoleLineActions(
                 search: openSearch,

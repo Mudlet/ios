@@ -11,6 +11,7 @@ struct RootView: View {
     @State private var transfers: ProfileTransfers
     @State private var games = ListedGames.load()
     @State private var front: String?
+    @State private var screens = GameScreenStates()
     @State private var compactColumn = NavigationSplitViewColumn.sidebar
     @State private var columns = NavigationSplitViewVisibility.automatic
     @State private var arrival: GameArrival?
@@ -43,7 +44,7 @@ struct RootView: View {
         } detail: {
             NavigationStack {
                 if let front, let game = engine.game(front) {
-                    GameView(game: game, profile: engine.profile(named: front))
+                    GameView(game: game, profile: engine.profile(named: front), kept: screens.state(for: game))
                         .id(front)
                 } else {
                     ContentUnavailableView {

@@ -6,6 +6,7 @@ import SwiftUI
 /// pad. ⌘↓ on the input line calls `onJumpToNewest`, while there is one.
 struct GameInputArea: View {
     let game: GameSession
+    let typed: TypedLine
     var onJumpToNewest: (() -> Void)?
     /// Whether the console holds the pad over the text whole; where it does not, the pad is here instead
     var padFitsOverText = true
@@ -39,6 +40,7 @@ struct GameInputArea: View {
                     onStop: { try? game.engine.stopReplay() })
             }
             InputLine(
+                typed: typed,
                 hiddenInput: game.hidesInput,
                 history: game.historyLines,
                 request: request,
