@@ -189,6 +189,13 @@ import Testing
         #expect(!session.focusInput)
     }
 
+    @Test func aWindowsLinkRefusedForGmcpIsSaidToHaveSentNothing() {
+        engine.links[3] = ConsoleLink(tooltip: "target the rat")
+        #expect(!session.followLink(window: "main", id: 3))
+        engine.gmcpLinks = [3]
+        #expect(session.followLink(window: "main", id: 3))
+    }
+
     @Test func aLabelsClickIsThePointerEnteringPressingAndReleasingAtItsMiddle() {
         var nav = label("nav")
         nav.geometry = Rect(x: 5, y: 7, width: 40, height: 21)

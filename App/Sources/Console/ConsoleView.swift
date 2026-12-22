@@ -31,6 +31,7 @@ struct ConsoleView: View {
     var onCaretLeft: (_ typed: String?) -> Void = { _ in }
 
     @Environment(AppEngine.self) private var appEngine
+    @Environment(\.unsentLinks) private var unsentLinks
     // A hundred, so the scale keeps its fraction
     @ScaledMetric(relativeTo: .body) private var dynamicTypePercent: CGFloat = 100
     @State private var unseen = 0
@@ -179,7 +180,7 @@ struct ConsoleView: View {
                 OpenURLAction { url in
                     MainActor.assumeIsolated {
                         guard let link = ConsoleRendering.linkID(url) else { return .systemAction }
-                        game.links.follow(link, item: nil)
+                        if game.links.follow(link, item: nil) { unsentLinks?.add() }
                         return .handled
                     }
                 }

@@ -251,6 +251,8 @@ struct ConsoleRowView: View {
     let window: String
     let row: WindowText.Row
 
+    @Environment(\.unsentLinks) private var unsentLinks
+
     var body: some View {
         let ids = Array(Set(row.runs.map(\.link).filter { $0 != 0 })).sorted()
         let links = ids.compactMap { id in session.link(window: window, id: id).map { (id, $0) } }
@@ -262,7 +264,7 @@ struct ConsoleRowView: View {
                         let id = Int(url.absoluteString.split(separator: ":").last ?? "")
                     else { return .discarded }
                     if links.first(where: { $0.0 == id })?.1.disabled != true {
-                        session.followLink(window: window, id: id)
+                        follow(id)
                     }
                     return .handled
                 }
@@ -273,7 +275,7 @@ struct ConsoleRowView: View {
                         ForEach(Array(link.items.enumerated()), id: \.offset) { index, item in
                             if !item.separator {
                                 Button {
-                                    session.followLink(window: window, id: id, item: index)
+                                    follow(id, item: index)
                                 } label: {
                                     Text(verbatim: item.label)
                                 }
@@ -288,12 +290,16 @@ struct ConsoleRowView: View {
             .accessibilityActions {
                 ForEach(links.filter { !$0.1.disabled }, id: \.0) { id, link in
                     Button {
-                        session.followLink(window: window, id: id)
+                        follow(id)
                     } label: {
                         Text(.windowsFollowLink(link.tooltip.isEmpty ? Self.text(of: id, in: row) : link.tooltip))
                     }
                 }
             }
+    }
+
+    private func follow(_ id: Int, item: Int? = nil) {
+        if session.followLink(window: window, id: id, item: item) { unsentLinks?.add() }
     }
 
     /// What of the row the link's runs hold

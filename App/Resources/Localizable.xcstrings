@@ -4477,6 +4477,42 @@
         }
       }
     },
+    "linkGmcpNotAgreed" : {
+      "comment" : "Shown for a while over the game's text as the player follows a link the game sent, which sends the game a message over GMCP (a game protocol; keep \"GMCP\"), which the game itself has not turned on for this connection.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This link sends a GMCP message, which the game has not turned on for this connection."
+          }
+        }
+      }
+    },
+    "linkGmcpNotConnected" : {
+      "comment" : "Shown for a while over the game's text as the player follows a link the game sent, which sends the game a message over GMCP (a game protocol; keep \"GMCP\"), while the game is not connected.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This link sends a GMCP message, which can only reach the game while it is connected."
+          }
+        }
+      }
+    },
+    "linkGmcpOff" : {
+      "comment" : "Shown for a while over the game's text as the player follows a link the game sent, which sends the game a message over GMCP (a game protocol; keep \"GMCP\"), while GMCP is off in the game's settings. \"Connection\" is the settings page the switch is on, as settingsConnection has it.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This link sends a GMCP message, and GMCP is off for this game. Turn it on in the game's settings, under Connection, and reconnect."
+          }
+        }
+      }
+    },
     "listedGameAddress" : {
       "comment" : "The heading of a known game's address (host name and port) in its details",
       "extractionState" : "manual",

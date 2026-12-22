@@ -11,5 +11,7 @@ request's description; drop each from this list once a copy brings it back:
 
 - Mudlet/ios#205: the game's secure offer is made again after an answer refused as busy (api/IEngine.h,
   api/IFrontend.h, host/MudletProfile).
+- Mudlet/ios#PENDING: a link that sends GMCP while it is off for the connection is refused as "gmcpOff"
+  (host/MudletProfile).
 - Mudlet/ios#180: every save() gets one answer, "saved" or "not saved: " and why, in order (api/IEngineControl.h,
   api/IEngineHost.h, host/MudletEngine, host/MudletProfile).

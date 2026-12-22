@@ -403,12 +403,18 @@ public final class ScriptWindowsSession {
         try? engine.pointer(window: label, event: PointerEvent(kind: .leave, position: point))
     }
 
-    /// The link with that id in a console's text, and following it, or an item of its menu
+    /// The link with that id in a console's text
     public func link(window: String, id: Int) -> ConsoleLink? { try? engine.link(window: window, id: id) }
 
-    public func followLink(window: String, id: Int, item: Int? = nil) {
+    /// As MainConsoleLinks.follow, for a link in a window's text
+    public func followLink(window: String, id: Int, item: Int? = nil) -> Bool {
         flushTyping()
-        try? engine.followLink(window: window, id: id, item: item)
+        do {
+            try engine.followLink(window: window, id: id, item: item)
+            return false
+        } catch {
+            return error.reason == UnsentLink.reason
+        }
     }
 
     /// A label's image file at size (empty for its own), or a frame of an animated one, kept for the next time it is

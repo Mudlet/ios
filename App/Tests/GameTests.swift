@@ -64,6 +64,21 @@ struct GameSessionTests {
         #expect(game.connection == .connected)
     }
 
+    @Test func aLinkThatSendsGmcpWhileItIsOffSaysWhyNothingWasSent() throws {
+        let (_, game) = try connectedGame()
+        let fake = try #require(game.engine as? FakeEngine)
+        #expect(game.whyLinkSentNothing() == String(localized: .linkGmcpNotAgreed))
+        // A connect the engine could not do leaves the game connected
+        game.status("connection", value: "error: no address")
+        #expect(game.whyLinkSentNothing() == String(localized: .linkGmcpNotAgreed))
+        // As a script turns it off, which the app is not told of
+        fake.configValues[AppSetting.gmcp.key] = .bool(false)
+        #expect(game.whyLinkSentNothing() == String(localized: .linkGmcpOff))
+        fake.configValues[AppSetting.gmcp.key] = .bool(true)
+        game.disconnect()
+        #expect(game.whyLinkSentNothing() == String(localized: .linkGmcpNotConnected))
+    }
+
     @Test(arguments: [true, false])
     func theSecurePortsAnswerEndsTheConnectionWithNoBanner(_ accept: Bool) throws {
         let (engine, game) = try connectedGame()
@@ -174,7 +189,7 @@ struct GameSessionTests {
         let changes = game.links.changes
         game.linksChanged([1])
         #expect(game.links.changes == changes + 1)
-        game.links.follow(2, item: 1)
+        #expect(!game.links.follow(2, item: 1))
         #expect(game.lines.contains { $0.text == "The Square" })
     }
 

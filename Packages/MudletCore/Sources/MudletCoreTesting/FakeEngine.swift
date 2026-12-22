@@ -29,6 +29,8 @@ public final class FakeEngine: IEngine {
     private var historyLines: [String] = []
     /// The links the console's runs name, by id, over the game's own, and each console window's rows, by name
     public var links: [Int: ConsoleLink] = [:]
+    /// Those of the links that send GMCP, which is off for the connection
+    public var gmcpLinks: Set<Int> = []
     public private(set) var windowRows: [String: [WindowText.Row]] = [:]
     private var bars: [ButtonBar] = []
     public private(set) var screenSize = Size.zero
@@ -270,6 +272,9 @@ public final class FakeEngine: IEngine {
         let link = try link(window: window, id: id)
         if link.disabled {
             throw EngineRefusal("disabled")
+        }
+        if gmcpLinks.contains(id) {
+            throw EngineRefusal(UnsentLink.reason)
         }
         calls.append("followLink(\(id))")
         if let sends = game.links[id]?.sends, let command = sends.dropFirst(item ?? 0).first {
