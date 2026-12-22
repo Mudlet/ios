@@ -179,7 +179,7 @@ struct LaunchNoticesPlace {
     let window: UUID
 
     /// What else the view would present waits for this
-    var busy: Bool { notices.busy(in: window) }
+    @MainActor var busy: Bool { notices.busy(in: window) }
 }
 
 extension EnvironmentValues {
