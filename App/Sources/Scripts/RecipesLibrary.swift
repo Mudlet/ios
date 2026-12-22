@@ -77,26 +77,23 @@ extension [ScriptRoute] {
     }
 }
 
-/// When item runs and what it does then, in words, as its card says it. It asks for the item's fields once, as the
-/// list has only its name.
+/// When item runs and what it does then, in words, as its card says it. It reads the item's fields as it
+/// appears, as the list has only its name and the game's scripts may have changed it since.
 struct RecipeCardText: View {
     let library: ScriptLibrary
     let key: ScriptItemKey
-    let summary: String
 
     var body: some View {
         Group {
             if let item = library.item(key) {
-                RecipeLines(title: .recipesWhen, lines: RecipeCard.when(item, summary: summary).map(\.words))
+                RecipeLines(title: .recipesWhen, lines: RecipeCard.when(item).map(\.words))
                 RecipeLines(title: .recipesThen, lines: RecipeCard.then(item).map(\.words))
             } else {
                 // Something to appear, for the asking
                 Color.clear.frame(height: 1)
             }
         }
-        .task(id: key) {
-            if library.saved[key] == nil && library.unopened[key] == nil { library.open(key) }
-        }
+        .task(id: key) { library.open(key) }
     }
 }
 
@@ -122,12 +119,11 @@ struct RecipeOverview: View {
     let item: ScriptItem
 
     var body: some View {
-        let listed = library.lists[item.kind]?.first { $0.id == item.id }
         let code = RecipeCard.code(item)
         Section {
             ScriptItemSwitch(library: library, item: item)
         }
-        part(.when, RecipeCard.when(item, summary: listed?.summary ?? "").map(\.words))
+        part(.when, RecipeCard.when(item).map(\.words))
         part(.then, RecipeCard.then(item).map(\.words), code: code.lines, more: code.more)
         part(.more, [shownScriptName(item.name)] + RecipeCard.options(item).map { String(localized: $0.words) })
     }
@@ -206,6 +202,8 @@ struct RecipePartView: View {
 
     // Next takes this page's place, so that Back goes to the overview from each
     private func goOn() {
+        // A second tap as the page goes would take the overview with it, and what it asks of changes not applied
+        guard case .recipe(key, part, _) = path.last else { return }
         path.removeLast()
         if let next = part.next { path.append(.recipe(key, next, line: nil)) }
     }
