@@ -6,8 +6,8 @@
 public final class RemoteEngine: IEngine {
     /// What the player is to be told that no frontend's call says
     public enum Notice: Sendable, Hashable {
-        /// The PC's Mudlet is another run than the one before, whose lines and statuses the frontend still has: told
-        /// before anything of the new one, as what was made of its connection's statuses, such as a drop, is over
+        /// The PC's Mudlet is another run than the one before, whose lines the frontend still has: told before anything
+        /// of the new one, as what was made of the old one's connection, such as a drop, is over
         case newRun
         /// That many lines came and went on the PC while this device was away, before the next one here
         case linesMissed(Int64)
@@ -68,14 +68,14 @@ public final class RemoteEngine: IEngine {
     private func take(_ message: RemoteMessage, sameRun: Bool) {
         switch message {
         case .hello:
-            if !sameRun {
-                if attachedBefore { onNotice(.newRun) }
-                runStart = newest
-                // The new run says only what it has: with no profile open, nothing of a profile. Its connection it always
-                // says, and one ended here would read as the game's drop
-                for key in statusKeys where key != "connection" { frontend?.status(key, value: "") }
-                statusKeys = []
-            }
+            guard !sameRun else { break }
+            runStart = newest
+            // The new run says only what it has: with no profile open, nothing of a profile. Its connection it always
+            // says, and one ended here would read as the game's drop
+            for key in statusKeys where key != "connection" { frontend?.status(key, value: "") }
+            statusKeys = []
+            // Last, as what is told of it may stop the link
+            if attachedBefore { onNotice(.newRun) }
             attachedBefore = true
         case .line(let seq, let text, let runs, let isPrompt, let time, _):
             newest = max(newest, runStart + seq)

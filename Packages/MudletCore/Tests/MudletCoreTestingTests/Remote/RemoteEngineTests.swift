@@ -277,7 +277,8 @@ struct RemoteEngineTests {
         var notices: [RemoteEngine.Notice] = []
         engine.onNotice = { [frontend] in
             notices.append($0)
-            #expect(frontend.statuses["profile"] == "Foo loaded", "told before anything of the new run")
+            #expect(frontend.statuses["profile"] == "", "told last, so that a stop from it is the end")
+            #expect(frontend.statuses["mark"] == "", "and before anything of the new run")
         }
         engine.link.start()
         defer { engine.link.stop() }
