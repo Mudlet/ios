@@ -18,10 +18,9 @@ struct SelectLinesSheet: View {
     @Environment(\.dismiss) private var dismiss
     @State private var selection: LineSelection?
     @State private var tooLong = false
-    @State private var scrolledByPlayer = false
+    /// The player has scrolled the list or selected in it, which keeps it where it is from then on
+    @State private var placeKept = false
     @State private var listHeight: CGFloat = 0
-    /// The list has been taken to its newest line, and is the player's from then on
-    @State private var opened = false
 
     var body: some View {
         let rows = shown
@@ -33,7 +32,8 @@ struct SelectLinesSheet: View {
                 }
                 .listStyle(.plain)
                 .onScrollPhaseChange { _, phase in
-                    if phase == .interacting { scrolledByPlayer = true }
+                    // VoiceOver's and a keyboard's scrolls are `.animating`; `scrollTo` below is in no phase
+                    if phase != .idle { placeKept = true }
                 }
                 .onGeometryChange(for: CGFloat.self) {
                     $0.size.height
@@ -44,13 +44,11 @@ struct SelectLinesSheet: View {
                 // it opens, and where the list is cannot be asked, as its scroll geometry goes on giving a height the
                 // sheet had while it opened
                 .task(id: listHeight) {
-                    guard !opened else { return }
                     for _ in 0..<10 {
-                        guard selection == nil, !scrolledByPlayer, let last = shown.last else { break }
+                        guard !placeKept, let last = shown.last else { return }
                         proxy.scrollTo(last.id, anchor: .bottom)
                         guard (try? await Task.sleep(for: .milliseconds(50))) != nil else { return }
                     }
-                    opened = true
                 }
             }
             .navigationTitle(title(picked))
@@ -90,6 +88,7 @@ struct SelectLinesSheet: View {
         }
         .onChange(of: selection) { _, now in
             guard now != nil else { return }
+            placeKept = true
             announce(.selectLinesCount(SelectedLines(shown, now).lines.count))
         }
         // Lines a script deleted or a clear took leave nothing to select, which ends it, as on Android
