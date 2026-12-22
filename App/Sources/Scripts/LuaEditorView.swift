@@ -71,6 +71,7 @@ final class LuaFieldModel {
     /// Moves the lines selected a step deeper, or types the step where nothing is
     func indent() {
         guard let view else { return }
+        view.endComposing()
         let at = view.selection
         let deeper = LuaEditing.indent(view.code, from: at.location, to: NSMaxRange(at))
         view.apply(
@@ -78,6 +79,7 @@ final class LuaFieldModel {
     }
 
     func complete(_ function: LuaFunction) {
+        view?.endComposing()
         guard let view, LuaEditing.completionPrefix(view.code, cursor: NSMaxRange(view.selection)) != nil else {
             return
         }
@@ -90,6 +92,7 @@ final class LuaFieldModel {
 
     private func edit(_ change: (String, NSRange) -> LuaEdit) {
         guard let view else { return }
+        view.endComposing()
         view.apply(change(view.code, view.selection))
     }
 }
@@ -108,6 +111,9 @@ final class LuaEditorView: UIView {
     private var goesToLine: Int?
     private var showing = false
     private var lastSelection = NSRange(location: 0, length: 0)
+    /// Whether it was the selection's start that last moved
+    private var startMoved = false
+    private var lastHeight: CGFloat = 0
 
     private static let inset: CGFloat = 8
     private static let leastHeight: CGFloat = 160
@@ -118,6 +124,7 @@ final class LuaEditorView: UIView {
         // Lua reads from the left in every language
         semanticContentAttribute = .forceLeftToRight
         text.delegate = self
+        text.layoutManager.delegate = self
         text.accessibilityLabel = String(localized: .scriptsLua)
         text.autocorrectionType = .no
         text.autocapitalizationType = .none
@@ -183,6 +190,11 @@ final class LuaEditorView: UIView {
 
     var code: String { text.text }
     var selection: NSRange { text.selectedRange }
+
+    /// Keeps what an input method is composing as it is, as an edit beside it would garble it
+    func endComposing() {
+        if text.markedTextRange != nil { text.unmarkText() }
+    }
 
     /// The code as something other than typing here made it: an Undo, a Discard, another item's. The cursor starts over.
     func show(_ code: String) {
@@ -309,14 +321,21 @@ final class LuaEditorView: UIView {
         let size = CGSize(width: max(longest.rounded(.up) + 16, sideways.bounds.width), height: bounds.height)
         text.frame = CGRect(origin: .zero, size: size)
         sideways.contentSize = size
+        // The page can give the field its new height later than the cursor's line was shown, as after a long paste
+        if bounds.height != lastHeight {
+            lastHeight = bounds.height
+            showCursor()
+        }
     }
 
     /// Keeps the cursor's line in what shows of the page, and the cursor in what shows of the line; of a selection, the
     /// end that moved
     private func showCursor() {
         let now = text.selectedRange
-        let startMoved = now.location != lastSelection.location && NSMaxRange(now) == NSMaxRange(lastSelection)
-        lastSelection = now
+        if now != lastSelection {
+            startMoved = now.location != lastSelection.location && NSMaxRange(now) == NSMaxRange(lastSelection)
+            lastSelection = now
+        }
         // Once the page has given the field its new height
         DispatchQueue.main.async { [weak self] in
             guard let self, text.isFirstResponder, let selected = text.selectedTextRange else { return }
@@ -326,6 +345,7 @@ final class LuaEditorView: UIView {
             var above = superview
             while let view = above, !(view is UIScrollView) { above = view.superview }
             guard let page = above as? UIScrollView else { return }
+            page.layoutIfNeeded()
             page.scrollRectToVisible(text.convert(cursor, to: page), animated: false)
         }
     }
@@ -352,5 +372,20 @@ extension LuaEditorView: UITextViewDelegate {
         view.typingAttributes = textStyle
         onCursor()
         showCursor()
+    }
+}
+
+extension LuaEditorView: NSLayoutManagerDelegate {
+    // Lua takes these as space or as part of a string, where the layout manager would start a line, a paragraph or, at a
+    // form feed, a page there is none of: the lines would no longer be beside their numbers, or not be drawn
+    func layoutManager(
+        _ manager: NSLayoutManager, shouldUse action: NSLayoutManager.ControlCharacterAction,
+        forControlCharacterAt at: Int
+    ) -> NSLayoutManager.ControlCharacterAction {
+        guard let storage = manager.textStorage, at < storage.length else { return action }
+        return switch (storage.string as NSString).character(at: at) {
+        case 0x0B, 0x0C, 0x85, 0x2028, 0x2029: .zeroAdvancement
+        default: action
+        }
     }
 }

@@ -74,6 +74,10 @@ struct LuaKeys: View {
             }
         }
         .tint(.primary)
+        // Lua's in every language: a bracket would otherwise be drawn turned round
+        .environment(\.layoutDirection, .leftToRight)
+        // Two rows of them over a keyboard leave a phone on its side little of the code
+        .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
     }
 
     private func row(@ViewBuilder _ keys: () -> some View) -> some View {
