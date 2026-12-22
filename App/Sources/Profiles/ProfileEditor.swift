@@ -169,8 +169,12 @@ struct ProfileEditor: View {
                         Text(.editorCharacter)
                     }
                     LabeledContent {
+                        // Not .password: iOS takes a form with a name and a password to be filled in for a new
+                        // account's, and as the password is typed puts its offer of a strong one in the keyboard's
+                        // place, which takes the letters after the first. It offers none for a code, nor a password
+                        // saved in Passwords, the lesser loss: a password cut short is saved without a word
                         SecureField(text: $password) { Text(.editorPassword) }
-                            .textContentType(.password)
+                            .textContentType(.oneTimeCode)
                     } label: {
                         Text(.editorPassword)
                     }
@@ -363,7 +367,9 @@ struct ProfileEditor: View {
             }
             // Kept by the app and given as the game opens, so it can be set while the game is closed
             LabeledContent {
+                // A code for the same reason as the game's password
                 SecureField(text: $proxyPassword) { Text(.editorProxyPassword) }
+                    .textContentType(.oneTimeCode)
             } label: {
                 Text(.editorProxyPassword)
             }

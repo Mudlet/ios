@@ -11,8 +11,11 @@ final class ProfilesUITests: UITestCase {
         name.typeText("Test Game")
         app.textFields["Address"].tap()
         app.textFields["Address"].typeText("fake.example")
-        app.secureTextFields["Password"].tap()
-        app.secureTextFields["Password"].typeText("secret")
+        let password = app.secureTextFields["Password"]
+        password.tap()
+        password.typeText("secret")
+        // iOS's offer of a strong password would take the letters after the first
+        XCTAssertEqual((password.value as? String)?.count, 6, "each letter typed, as a dot")
         screenshot(app, named: "profile-editor-new")
         try audit(app)
         app.buttons["Save"].tap()
