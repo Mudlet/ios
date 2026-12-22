@@ -232,9 +232,9 @@ class UITestCase: XCTestCase {
     }
 
     /// The profile editor's Copy and Export and what is under them, from the top: at the default size a heading is 40
-    /// points high, a button 52, and the notes two lines and five. The audit named "Delete" in run 50927054937, "Export"
-    /// in 50962811072 and "Export to a file" in 50994332183, a different one as their places on the screen change,
-    /// though all are in the styles of the rows above, which pass. ProfileTransferUITests sees each grow
+    /// points high, a button 52, and the notes two lines and five. The audit named "Delete" in run 50927054937,
+    /// "Export" in 50962811072 and "Export to a file" in 50994332183, a different one as their places on the screen
+    /// change, though all are in the styles of the rows above, which pass. ProfileTransferUITests sees each grow
     static let profileEditorsLowRows = [
         LowRow(kind: .heading, label: "Copy", grown: 60), LowRow(kind: .button, label: "Copy", grown: 70),
         LowRow(kind: .button, label: "Copy settings only", grown: 70),

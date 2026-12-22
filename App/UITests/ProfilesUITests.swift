@@ -203,7 +203,7 @@ final class ProfilesUITests: UITestCase {
         // 50936823989): it is audited opened again, below
         if name.isEmpty {
             screenshot(app, named: "profile-editor-proxy")
-            try audit(app)
+            try audit(app, growing: Self.profileEditorsLowRows.map(\.label))
         }
         app.buttons["Save"].tap()
 
@@ -218,7 +218,7 @@ final class ProfilesUITests: UITestCase {
         XCTAssertEqual(app.textFields["Proxy port"].value as? String, "1080")
         if !name.isEmpty {
             screenshot(app, named: "profile-editor-proxy" + name)
-            try audit(app)
+            try audit(app, growing: Self.profileEditorsLowRows.map(\.label))
         }
         app.buttons["Cancel"].tap()
     }
