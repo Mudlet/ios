@@ -619,16 +619,21 @@ struct ScriptNoticeBar: View {
                         library.shown(notice)
                     } label: {
                         Text(.scriptsUndo)
+                            .frame(minWidth: 44, minHeight: 44)
+                            .contentShape(.rect)
                     }
                 }
                 Button {
                     finish(notice)
                 } label: {
                     Image(systemName: "xmark")
+                        .frame(minWidth: 44, minHeight: 44)
+                        .contentShape(.rect)
                         .accessibilityLabel(Text(.scriptsDismiss))
                 }
             }
-            .padding()
+            .padding(.horizontal)
+            .padding(.vertical, 8)
             .background(.regularMaterial, in: .rect(cornerRadius: 12))
             .padding(.horizontal)
             .task(id: notice) {

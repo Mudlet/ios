@@ -154,7 +154,7 @@ struct ScriptItemNotice: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
+        VStack(alignment: .leading, spacing: 0) {
             Label {
                 Text(text)
             } icon: {
@@ -165,6 +165,8 @@ struct ScriptItemNotice: View {
                     go(line)
                 } label: {
                     Text(.scriptsLuaGoToLine(line))
+                        .frame(minHeight: 44)
+                        .contentShape(.rect)
                 }
                 .buttonStyle(.borderless)
             }
