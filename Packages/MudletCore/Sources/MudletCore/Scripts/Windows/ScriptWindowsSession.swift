@@ -114,8 +114,7 @@ public final class ScriptWindowsSession {
         // that would say so, or that the button lifted, is gone
         if let hovered, !windows.contains(where: { $0.kind == WindowKind.label && $0.name == hovered.label && $0.shown })
         {
-            mouseDown = false
-            leave()
+            gone(hovered.label)
         }
         let consoles = windows.filter { $0.console != nil }
         let consoleNames = Set(consoles.map(\.name))
@@ -376,6 +375,14 @@ public final class ScriptWindowsSession {
         } else if !inside {
             hoverEnded(label)
         }
+    }
+
+    /// The label is drawn no more, by its script or as the player closes what it is in: the mouse over it is told so, as
+    /// SwiftUI may not
+    public func gone(_ label: String) {
+        guard isHovered(label) else { return }
+        mouseDown = false
+        leave()
     }
 
     // One label is left before another is entered, as on the desktop
