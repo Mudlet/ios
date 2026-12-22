@@ -71,7 +71,7 @@ struct ScriptLibraryView: View {
                     // alone, and only while this page is on top, so that Variables' own takes it there
                     if path.isEmpty {
                         Button {
-                            searching = true
+                            if !LuaTextView.findsAgain() { searching = true }
                         } label: {
                             Text(.scriptsSearchPrompt)
                         }

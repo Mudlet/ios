@@ -102,6 +102,22 @@ final class LuaFieldModel {
 final class LuaTextView: UITextView {
     var found: (NSRange) -> Void = { _ in }
     var allSelected: () -> Void = {}
+    /// The one last typed in
+    private static weak var last: LuaTextView?
+
+    override func becomeFirstResponder() -> Bool {
+        let has = super.becomeFirstResponder()
+        if has { Self.last = self }
+        return has
+    }
+
+    /// Puts the cursor back in the find bar where it finds in the Lua: its field has the cursor then, not the text view,
+    /// and its Command-F is the page's
+    static func findsAgain() -> Bool {
+        guard let last, last.findInteraction?.isFindNavigatorVisible == true else { return false }
+        last.findHere()
+        return true
+    }
 
     override func scrollRangeToVisible(_ range: NSRange) { found(range) }
 

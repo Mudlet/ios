@@ -20,6 +20,11 @@ final class ScriptDesignsUITests: UITestCase {
         screenshot(app, named: "one-page-find")
         XCTAssertEqual(lua.value as? String, code, "typed in the find bar")
         XCTAssertTrue(name.exists, "the library's search would have put its results in the list's place")
+        app.pressKey("f", modifierFlags: .command)
+        app.typeText("echo")
+        screenshot(app, named: "one-page-find-again")
+        XCTAssertEqual(lua.value as? String, code)
+        XCTAssertTrue(name.exists, "nor does it take the key from the find bar")
     }
 
     @MainActor
