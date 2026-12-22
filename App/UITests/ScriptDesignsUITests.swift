@@ -25,6 +25,13 @@ final class ScriptDesignsUITests: UITestCase {
         screenshot(app, named: "one-page-find-again")
         XCTAssertEqual(lua.value as? String, code)
         XCTAssertTrue(name.exists, "nor does it take the key from the find bar")
+
+        // The bar may close as another field takes the cursor, or stay
+        scrollEitherWay(to: name, in: app)
+        name.tap()
+        app.pressKey("f", modifierFlags: .command)
+        app.typeText("hit")
+        XCTAssertTrue(name.waitForNonExistence(timeout: 5), "from another field, the library's search")
     }
 
     @MainActor
