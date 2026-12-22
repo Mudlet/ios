@@ -187,8 +187,9 @@ struct ConsoleFollowTests {
         #expect(console.unseen == 0)
     }
 
-    // The first line kept is at the view's top at once, with the text's end in view under it
-    @Test func aGameSwitchedBackToWithItsTextAllInViewIsAtItsNewestLine() async throws {
+    // Once with all of its text in view, once with more than fits
+    @Test(arguments: [184, 281])
+    func aGameClearedWhileAwayIsAtItsNewestLine(upTo end: Int) async throws {
         let console = try await HostedConsole()
         defer { console.close() }
         try console.linkedLines(1..<181)
@@ -197,9 +198,9 @@ struct ConsoleFollowTests {
         #expect(try await console.belowTheView() > 500, "scrolled back")
         try await console.show(false)
         console.clear()
-        try console.linkedLines(181..<184)
+        try console.linkedLines(181..<end)
         try await console.show(true)
-        _ = try await console.settled()
+        #expect(try await console.belowTheView() < 24)
         #expect(console.following)
     }
 

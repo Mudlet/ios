@@ -163,9 +163,15 @@ struct ConsoleView: View {
                 // None as the view goes, which leaves the place as it was
                 guard let top = ids.min() else { return }
                 laidOut.top = top
-                if placed { place.top = top }
+                if placed { place.shows(top: top, clears: game.clears) }
             }
             .task { await bringBack(proxy) }
+            // The scroll that would say where it ended goes with the view
+            .onDisappear {
+                guard playerScrolling else { return }
+                playerScrolling = false
+                setFollowing(laidOut.atBottom)
+            }
             .onChange(of: jumpRequests) { jumpToNewest(proxy) }
             .onChange(of: searchSteps) {
                 guard let searchFound else { return }
@@ -404,9 +410,13 @@ struct ConsoleView: View {
 
     /// Scrolls a view made for a player scrolled back to the line that was at its top, or the next one kept after it
     private func bringBack(_ proxy: ScrollViewProxy) async {
+        guard !placed else { return }
         defer { placed = true }
-        guard !following else { return }
-        guard let top = place.top.flatMap({ top in game.lines.first { $0.id >= top } })?.id else {
+        guard !following else {
+            if let top = laidOut.top { place.shows(top: top, clears: game.clears) }
+            return
+        }
+        guard let top = place.top(clears: game.clears).flatMap({ top in game.lines.first { $0.id >= top } })?.id else {
             jumpToNewest(proxy)
             return
         }
