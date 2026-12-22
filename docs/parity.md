@@ -43,7 +43,7 @@ logic is merged and the screen is in a pull request, the line says both.
 | The refused certificate question's Game settings, for a certificate only "Ignore all certificate errors" lets through | `ui/game/GameScreen.kt` | merged (#200) |
 | Lag | `ui/game/GameSheet.kt` | merged (`Core/Game/TimeStamps.swift`, `App/Sources/GameExtras/GameControls.swift`) |
 | A notice that a changed game's details apply at the next connection | `ui/settings/SettingsNotices.kt` | merged (`App/Sources/Notices/ConnectionNotices.swift`, #81), on the settings (`App/Sources/Settings/SettingsView.swift`) |
-| Mudlet on your PC: play the game open in Mudlet on a PC or server, paired by its link | `ui/remote/`, `:protocol` `RemotePairing.kt`, `RemoteLink.kt` (Android #367, not merged) | missing; the pairing link and the messages merged (`Core/Remote/`) |
+| Mudlet on your PC: play the game open in Mudlet on a PC or server, paired by its link | `ui/remote/`, `:protocol` `RemotePairing.kt`, `RemoteLink.kt` (Android #367, not merged) | missing; the pairing link, the messages, reconnecting and the PC as an engine merged (`Core/Remote/`) |
 
 ## Several games at once
 
@@ -156,7 +156,7 @@ logic is merged and the screen is in a pull request, the line says both.
 
 | Feature | Android | iOS |
 |---|---|---|
-| The screen reader reads new text, scripts' speech and their `announce()`, a background game's with its name | `ui/game/Announcer.kt`, `ui/ProfileSession.kt` | logic merged (`Core/Game/SpeechEchoes.swift`); new text merged (`App/Sources/Game/GameView.swift`); scripts' speech merged (#43); `announce()` merged (#188, `Core/Game/ScriptAnnouncement.swift`) |
+| The screen reader reads new text, scripts' speech and their `announce()`, a background game's with its name | `ui/game/Announcer.kt`, `ui/ProfileSession.kt` | logic merged (`Core/Game/SpeechEchoes.swift`); new text merged (`App/Sources/Game/GameView.swift`); scripts' speech merged (#43); their two settings, and the front game read with any screen up (`FrontGameSpeech`); `announce()` merged (#188, `Core/Game/ScriptAnnouncement.swift`) |
 | Asked on the first run with a screen reader whether to tell games | `ui/AppNavigation.kt` | merged (`App/Sources/Profiles/ScreenReaderOffer.swift`) |
 | A new connection state, and the game after a switch, said by the screen reader | `ui/game/GameScreen.kt` | merged (`App/Sources/Game/GameView.swift`, `App/Sources/Games/GameSwitcherText.swift`) |
 | "New activity in" a game behind that asks for the player, said by the screen reader | `ui/ProfileSession.kt` | merged (`App/Sources/Game/GameSession.swift`) |
@@ -168,7 +168,7 @@ logic is merged and the screen is in a pull request, the line says both.
 
 | Feature | Android | iOS |
 |---|---|---|
-| About and licences | `ui/about/AboutScreen.kt`, `LicenceScreen.kt` | parser merged (`Core/About/Licences.swift`); screens merged (`App/Sources/About/AboutView.swift`, `LicenceView.swift`), opened from the profile list's top bar, the game menu and Command-?; the engine's version and commit, the source of that Mudlet, and how to rebuild the app with another Qt, merged (#243) (`EngineInfo`, #242) |
+| About and licences | `ui/about/AboutScreen.kt`, `LicenceScreen.kt` | parser merged (`Core/About/Licences.swift`); screens merged (`App/Sources/About/AboutView.swift`, `LicenceView.swift`), opened from the profile list's top bar, the game menu and Command-?; the engine's version and commit, the source of that Mudlet, and how to rebuild the app with another Qt, merged (#243) (`EngineInfo`, #242); the licences of the engine's libraries and of the code inside Qt (`docs/licences.md`) |
 | Help links | `ui/about/Help.kt` | merged (`App/Sources/About/AboutView.swift`) |
 | Changelog | `ui/about/ChangelogScreen.kt` | parser merged (`Core/About/ReleaseNotes.swift`); screen merged (`App/Sources/Support/ChangelogView.swift`), in Help and about |
 | Report a problem, its secrets redacted | `ui/report/ReportProblemScreen.kt` | report merged (`Core/About/ProblemReport.swift`); screen merged (`App/Sources/Support/ReportProblemView.swift`), in Help and about |

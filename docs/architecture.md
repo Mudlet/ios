@@ -1391,13 +1391,16 @@ its `IFrontend`, and keeps the passwords the engine does not (`PasswordStore`, i
   to the offer the engine refuses puts the offer away, as asked again at once a refusal that does not clear would loop;
   when the profile is busy as a profile loads, the engine offers it again once no profile loads. An "Accept
   and connect" it refuses leaves its question to be answered again, and is not put away.
-- VoiceOver says the game's new text as it comes (`GameSession.announcer`, set while a game screen shows the game,
-  VoiceOver runs and its window is not in the background; one for each screen, `setAnnouncer`, as an iPad's windows can
-  show the same game and one leaving keeps the other's), as Android's `Announcer` has TalkBack say it: the lines of a
+- VoiceOver says the game's new text as it comes, while it runs, the app is not in the background and the game's "Read
+  new text aloud" is on (`GameSession.announcer`): the game in front wherever the player is in the app, the list,
+  Settings or Help up, as Android's `Announcer` has TalkBack say it (`FrontGameSpeech`, after what VoiceOver is saying
+  of that screen, the lines that come before it ends said together), and another one an iPad's window shows (one for
+  each screen, `setAnnouncer`, as windows can show the same game and one leaving keeps the other's). The lines of a
   burst are said together once the game pauses for 300 ms, and a game that never pauses every 2 s, so one is not cut off
   by the next; a burst of more than five as its count and its last three. Empty lines are skipped, and a line a script
   gags or rewrites before it is said is said as it now reads, if at all. A prompt with no line's end is said once it
-  ends, as on Android.
+  ends, as on Android. A script's `setConfig()` of "Read new text aloud" counts once the game's settings are read again,
+  as on Android.
 - The bottom of the game screen is `GameInputArea` (`App/Sources/Input`): the replay bar while a replay plays, the input
   line, the row of the folded Thumb pad's walking figure, the Sound button and the pinned commands, and the movement
   pad. The input line's buttons go beside its field while they leave it half the line, else on a row of their own under
@@ -1452,10 +1455,10 @@ its `IFrontend`, and keeps the passwords the engine does not (`PasswordStore`, i
   scroll by UIKit's distance; a trackpad's scroll, which UIKit tells apart as continuous, stays the scroll view's, with
   its glide. A script's console scrolls by desktop's rows as well, by its rows' numbers (`ConsoleFollow`). Links' menus
   and tool tips wait for the console's renderer, which draws the runs `MainConsoleLinks` needs.
-- A script's speech (`ttsSpeak()`, `IEngineHost.speakForScripts`) is said by VoiceOver while the game screen shows
-  and VoiceOver runs (`GameSession.scriptSpeech`), so it does not talk over VoiceOver in a second voice; a game line
-  and speech of the same words are read once (`SpeechEchoes`), and lines waiting before the one it says go first.
-  Otherwise, and in the background, the engine's own text to speech says it.
+- A script's speech (`ttsSpeak()`, `IEngineHost.speakForScripts`) is said by VoiceOver while it runs and the game is in
+  front or shows (`GameSession.scriptSpeech`), unless "Scripts speak through VoiceOver" is off, so it does not talk over
+  VoiceOver in a second voice; a game line and speech of the same words are read once (`SpeechEchoes`), and lines
+  waiting before the one it says go first. Otherwise, and in the background, the engine's own text to speech says it.
 - A script's `announce()` (`IFrontend.announce`) is posted to VoiceOver from any open game while the app is not in the
   background, wherever the player is in the app (`GameSession.announce`), as Android's screen reader is told it: an
   assertive one at high priority, interrupting what VoiceOver is saying, and any other at low priority, after it, as
@@ -1592,10 +1595,10 @@ as the focus leaves it, once, not when its row scrolls off (`SettingsTyped.annou
 
 `App/Sources/About/AboutView.swift` is "Help and about": the version, desktop's Help menu's pages, the source code,
 Qt's notice and the licence list `Licences.parse` reads, each component opening its licences' full text
-(`LicenceView`). The list is `App/Resources/Licences/notices.json`, written by hand, and each licence's text
-`App/Resources/Licences/texts/<SPDX id>.txt`; Xcode copies them to the top of the app's bundle. `AboutTests` checks
-the list reads and has a text for every licence it names. The engine's libraries and Qt's third-party code join the
-list as the engine lands.
+(`LicenceView`). The list is `App/Resources/Licences/notices.json`, written by hand, and `qt-third-party.json`, the code
+from others inside Qt, which a script writes, and each licence's text `App/Resources/Licences/texts/<SPDX id>.txt`;
+Xcode copies them to the top of the app's bundle. `AboutTests` checks the list reads and has a text for every licence it
+names; [`licences.md`](licences.md) says how to change it, and what holds it to what the app ships.
 
 Every row that opens a web page is a `Link`, so VoiceOver says it leaves the app. At regular width a licence's text
 keeps to UIKit's readable width (672 points at the default text size, scaled with Dynamic Type), centred by
@@ -1643,7 +1646,7 @@ Being built (#309), and not in the app yet: this device as the screen of a Mudle
 which keeps the game, the triggers and the scripts, over a WebRTC data channel. Android's
 [`docs/protocol.md`](https://github.com/Mudlet/android/blob/dcd207f87060c256818c240bae356ee03427bfcb/docs/protocol.md), "Playing through Mudlet on a PC",
 is the format both ends speak (Mudlet/android#367, followed at dcd207f; desktop's end is Mudlet/Mudlet#13425, at
-24d3bbb; neither is merged). `Packages/MudletCore/Sources/MudletCore/Remote` has what of it needs no network:
+24d3bbb; neither is merged). `Packages/MudletCore/Sources/MudletCore/Remote` has all of it but the network and the screen:
 
 - `RemotePairing` reads the pairing link desktop's "Play from your phone" makes, and refuses one with any part that
   cannot be used, or an introducing server not reached over TLS (but for one on this device, as in the tests). It
@@ -1657,6 +1660,19 @@ is the format both ends speak (Mudlet/android#367, followed at dcd207f; desktop'
   the engine's protocol. A message this app does not know is left; one that cannot be read ends the connection, as on
   Android. Qt writes half of a surrogate pair as an escape on its own, which Foundation reads as no JSON: it is made
   U+FFFD, or the line, sent again at each reconnect, would end every one.
+- `RemoteLink` keeps a channel to the PC while it is started, as Android's `EngineLink` over its `RemoteConnector`: it
+  says `hello` with the last line it has, so a return to the app brings only the lines missed; pings, and gives up a
+  path gone quiet, which WebRTC notices only after 18 to 30 s; and waits longer after each failed attempt, up to 30 s.
+  How a channel is opened is `RemoteWayIn`'s alone, as how the two find each other is still being decided. The app is
+  to start it as the game's screen comes to the front and stop it as it leaves.
+- `RemoteEngine` is the game open there as an `IEngine`, so the game's screen draws it as it does one of this device's.
+  It refuses what the PC does not serve (the map, windows, scripts, packages and settings). Lines keep numbers of
+  their own when Mudlet is started again there, as the PC counts each run's from 1 and the console knows a line by its
+  number. A masked input line stays masked while there is no channel, as the rest of a password may be typed on. Until
+  `isCaughtUp`, on each channel, the lines are ones missed and the statuses may be old, and nothing the
+  player does goes: only then has the PC said which game is in front there and whether it hides input. What no
+  frontend's call says, such as that a command went nowhere, comes as its `Notice`; at `newRun`, the screen is to begin
+  its `ConnectionWatch` again. The screen asks `isCaughtUp` before it reads lines out as news or takes a line as sent.
 
 ## A script's requests
 

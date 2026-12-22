@@ -45,6 +45,7 @@ run "strings check tests" python3 App/Scripts/test_check_strings.py
 run "translation import tests" python3 App/Scripts/test_import_android_translations.py
 run "UI test shards tests" python3 App/Scripts/test_ui_test_shards.py
 run "strings check" python3 App/Scripts/check-strings.py
+run licences python3 scripts/check-licences.py
 run shellcheck shellcheck -f gcc App/Scripts/*.sh .github/scripts/*.sh
 run actionlint actionlint .github/workflows/*.yml
 # Android's translations of the same English, from a checkout at the commit android-translations.json names: so a

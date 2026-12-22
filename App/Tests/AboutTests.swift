@@ -25,6 +25,15 @@ struct AboutTests {
         #expect(components.first { $0.id == "mudlet-ios" }?.licence == "GPL-3.0-or-later")
     }
 
+    // Some of what the engine brings, which scripts/check-licences.py holds to what the build pins
+    @Test func theLicenceListHasTheEnginesLibrariesAndTheCodeInsideQt() throws {
+        let components = LicenceListState.load(from: bundle).components
+        let ids = Set(components.map(\.id))
+        #expect(ids.isSuperset(of: ["lua51", "pcre2", "sqlite", "hunspell", "qtkeychain", "ttf-bitstream-vera-1.10"]))
+        let insideQt = Set(components.filter { $0.group == .qt }.map(\.id))
+        #expect(insideQt.isSuperset(of: ["qt-qtmultimedia-ffmpeg", "qt-qtbase-harfbuzz-ng", "qt-qtbase-freetype"]))
+    }
+
     @Test func eachHelpLinkIsAWebPage() {
         for link in HelpLink.all {
             #expect(link.url.scheme == "https")
