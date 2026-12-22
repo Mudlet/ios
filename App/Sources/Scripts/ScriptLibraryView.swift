@@ -61,75 +61,40 @@ struct ScriptLibraryView: View {
 
     var body: some View {
         NavigationStack(path: $path) {
-            Group {
-                if searched {
-                    ScriptSearchResults(
-                        library: library, query: query, options: $options, open: design == .onePage ? showOnPage : nil)
-                } else {
-                    switch design {
-                    case .workbench:
-                        WorkbenchLibrary(library: library, errors: errors, place: $workbench, path: $path)
-                    case .onePage:
-                        OnePageLibrary(library: library, errors: errors, place: $onePage, path: $path)
-                    case .current, .recipes:
-                        kinds
+            top
+                .navigationTitle(Text(.scriptsTitle))
+                .navigationBarTitleDisplayMode(.inline)
+                .searchable(text: $query, isPresented: $searchShown, prompt: Text(.scriptsSearchPrompt))
+                .searchFocused($searching)
+                .background {
+                    // Command-F, as a search field takes it in Apple's apps: a button no one sees, for its key command
+                    // alone, and only while this page is on top, so that Variables' own takes it there
+                    if path.isEmpty {
+                        Button {
+                            searching = true
+                        } label: {
+                            Text(.scriptsSearchPrompt)
+                        }
+                        .keyboardShortcut("f", modifiers: .command)
+                        .opacity(0)
+                        .allowsHitTesting(false)
+                        .accessibilityHidden(true)
                     }
                 }
-            }
-            .navigationTitle(Text(.scriptsTitle))
-            .navigationBarTitleDisplayMode(.inline)
-            .searchable(text: $query, isPresented: $searchShown, prompt: Text(.scriptsSearchPrompt))
-            .searchFocused($searching)
-            .background {
-                // Command-F, as a search field takes it in Apple's apps: a button no one sees, for its key command
-                // alone, and only while this page is on top, so that Variables' own takes it there
-                if path.isEmpty {
-                    Button {
-                        searching = true
-                    } label: {
-                        Text(.scriptsSearchPrompt)
+                .toolbar {
+                    ToolbarItem(placement: .cancellationAction) {
+                        Button {
+                            dismiss()
+                        } label: {
+                            Text(.scriptsDone)
+                        }
+                        .keyboardShortcut(.cancelAction)
                     }
-                    .keyboardShortcut("f", modifiers: .command)
-                    .opacity(0)
-                    .allowsHitTesting(false)
-                    .accessibilityHidden(true)
-                }
-            }
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button {
-                        dismiss()
-                    } label: {
-                        Text(.scriptsDone)
-                    }
-                    .keyboardShortcut(.cancelAction)
-                }
-                ToolbarItem(placement: .primaryAction) {
-                    ScriptHelpMenu()
-                }
-            }
-            .navigationDestination(for: ScriptRoute.self) { route in
-                switch route {
-                case .folder(let kind, let parent):
-                    ScriptFolderView(library: library, kind: kind, parent: parent, path: $path)
-                case .item(let key):
-                    if design == .workbench {
-                        WorkbenchItemView(library: library, key: key, path: $path) { dismiss() }
-                    } else {
-                        ScriptItemView(library: library, key: key, path: $path)
-                    }
-                case .variables:
-                    VariablesView(variables: variables)
-                case .errors:
-                    ErrorConsoleView(errors: errors, library: library, path: $path)
-                case .triggerFromLine(let line, let recent):
-                    TriggerFromLineView(library: library, line: line, recent: recent) { key in
-                        // The trigger's page takes the maker's place, as on Android: Back from it is not Make again
-                        if case .triggerFromLine = path.last { path.removeLast() }
-                        path.append(.item(key))
+                    ToolbarItem(placement: .primaryAction) {
+                        ScriptHelpMenu()
                     }
                 }
-            }
+                .navigationDestination(for: ScriptRoute.self) { page($0) }
         }
         .safeAreaInset(edge: .bottom) {
             ScriptNoticeBar(library: library, path: $path)
@@ -146,6 +111,46 @@ struct ScriptLibraryView: View {
         .onDisappear {
             if design == .onePage, let key = onePage.unfolded { library.applyUnlessItBreaks(key) }
             library.close()
+        }
+    }
+
+    @ViewBuilder private var top: some View {
+        if searched {
+            let open: ((ScriptItemKey) -> Void)? = design == .onePage ? { showOnPage($0) } : nil
+            ScriptSearchResults(library: library, query: query, options: $options, open: open)
+        } else {
+            switch design {
+            case .workbench:
+                WorkbenchLibrary(library: library, errors: errors, place: $workbench, path: $path)
+            case .onePage:
+                OnePageLibrary(library: library, errors: errors, place: $onePage, path: $path)
+            case .current, .recipes:
+                kinds
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func page(_ route: ScriptRoute) -> some View {
+        switch route {
+        case .folder(let kind, let parent):
+            ScriptFolderView(library: library, kind: kind, parent: parent, path: $path)
+        case .item(let key):
+            if design == .workbench {
+                WorkbenchItemView(library: library, key: key, path: $path) { dismiss() }
+            } else {
+                ScriptItemView(library: library, key: key, path: $path)
+            }
+        case .variables:
+            VariablesView(variables: variables)
+        case .errors:
+            ErrorConsoleView(errors: errors, library: library, path: $path)
+        case .triggerFromLine(let line, let recent):
+            TriggerFromLineView(library: library, line: line, recent: recent) { key in
+                // The trigger's page takes the maker's place, as on Android: Back from it is not Make again
+                if case .triggerFromLine = path.last { path.removeLast() }
+                path.append(.item(key))
+            }
         }
     }
 
