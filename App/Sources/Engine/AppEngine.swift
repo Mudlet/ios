@@ -335,6 +335,30 @@ final class AppEngine: IEngineHost {
             guard putBack() else { throw PasswordNotKept() }
             throw error
         }
+        forgetKept(by: name)
+    }
+
+    /// Deletes, unasked, a profile named after one of the games `listed` that holds only its connection details, with no
+    /// password stored: the desktop's Remove, as on Android. False for any other, or where the engine refuses, which a
+    /// delete asked for then says.
+    func deleteIfUnused(_ name: String, listed: [ListedGame]) -> Bool {
+        let others = profiles.filter { $0.name.caseInsensitiveCompare(name) != .orderedSame }
+            .map { ProfileAddress(name: $0.name, host: $0.host, port: $0.port) }
+        // Not where another profile is the game too, by its address: the list would not offer it again
+        guard ListedGames.stays(deleted: name, games: listed, profiles: others) != nil,
+            // The engine's answer would wait for a profile it loads: the question then comes at once
+            !loadsAny,
+            // One that cannot be read may be there
+            (try? passwords.has(name)) == false, (try? passwords.has(name, .proxy)) == false,
+            (try? control.deleteProfile(name, onlyUnused: true)) != nil,
+            !control.profiles().contains(where: { $0.name.caseInsensitiveCompare(name) == .orderedSame })
+        else { return false }
+        forgetKept(by: name)
+        return true
+    }
+
+    /// What the app keeps by the name of a profile deleted, so that one added again by it starts as a new one does
+    private func forgetKept(by name: String) {
         // A profile of this name made later, not in the app, as an import, must not be given the app's settings
         settings.setAwaitsDefaults(name, false)
         CommandSuggestions.forget(name)

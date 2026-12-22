@@ -110,6 +110,13 @@ struct GameMovementPad<Move: View>: View {
             diagonals = PadSettings.diagonals(game.name)
             watchExits()
         }
+        // The game's editor changes it too, beside the game on an iPad. Not @AppStorage, which is told of no change to a
+        // key with a dot in it, as a game's name may have
+        .onReceive(
+            NotificationCenter.default.publisher(for: UserDefaults.didChangeNotification).receive(on: RunLoop.main)
+        ) { _ in
+            diagonals = PadSettings.diagonals(game.name)
+        }
         .onChange(of: design) { watchExits() }
         .onDisappear { game.watchRoomExits(false, by: watcher) }
     }

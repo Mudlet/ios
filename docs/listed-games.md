@@ -1,15 +1,15 @@
 # The games the profile list offers
 
-Below the player's own games, under "More games", the profile list offers the games of Mudlet's connection dialog, each
-with its logo, name and the first paragraph of its description, in the game's own English, untranslated as on the
-desktop. A tap saves a profile of the game's name, address and TLS choice and connects it, as on Android; its info
+Below the player's own games, under "More games", the profile list offers the games of Mudlet's connection dialog, by
+name as the player's language sorts them, each with its logo, name and the first paragraph of its description, or its
+address where it has none, in the game's own English, untranslated as on the desktop. A tap saves a profile of the game's name, address and TLS choice and connects it, as on Android; its info
 button shows the whole description, the address and the game's links, with Connect, which does the same as the tap. The
 name is the desktop's own, so Mudlet treats the profile as that game, as it does one made from its connection dialog. A
 game the player has a profile for, of its name or at its address (any of its hosts, and its port), is left out
 (`ListedGames.offered`).
 
 A swipe on a game, or VoiceOver's Hide action, hides it: `HiddenGames` keeps its name in `UserDefaults` as
-`hiddenGames`, Android's name. "Show N hidden games" ends the section and lists them below it, each with Show. A hidden
+`hiddenGames`, Android's name. "Show N hidden games" ends the section and lists them below it, each with Show, on its row, its swipe and its menu. A hidden
 game the player now has a profile for is forgotten (`ListedGames.hiddenWithProfile`), so it is offered again once that
 profile is deleted. After a hide, "<game> hidden" and Undo show below the list until the list is next used (connecting,
 editing or hiding a game, or showing an open one) or the game is shown again. Android's snackbar goes after a while;
@@ -18,7 +18,8 @@ list stays beside the game, whose input line's undo that would take.
 
 Deleting the profile of a listed game's name, from the list or the editor, says above the list, and to VoiceOver,
 "Removed everything saved for <game>. The game itself stays in the list, ready to play again." as Android does
-(`AppEngine.deleted`, `ListedGames.stays`), until the list is next used. The game is never hidden then: a hidden game
+(`AppEngine.deleted`, `ListedGames.stays`), until the list is next used. One that holds only its connection details,
+with no password stored, goes without a question, as the desktop's Remove (`AppEngine.deleteIfUnused`). The game is never hidden then: a hidden game
 with a profile was forgotten as hidden.
 
 ## Where the list comes from

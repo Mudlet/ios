@@ -1981,6 +1981,18 @@
         }
       }
     },
+    "editorDiagonals" : {
+      "comment" : "A switch in the profile editor: whether the movement pad has the diagonal directions (northeast, southwest and so on) in this game",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Diagonal directions on the movement pad"
+          }
+        }
+      }
+    },
     "editorForgetPassword" : {
       "comment" : "The profile editor's button that removes the stored password once the game is saved",
       "extractionState" : "manual",
@@ -4497,6 +4509,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Connect"
+          }
+        }
+      }
+    },
+    "listedGameConnectHint" : {
+      "comment" : "What VoiceOver adds, after a pause, to a game's row in the profile list, one of the player's or one under More games: what a double tap does",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Connects to the game"
           }
         }
       }
@@ -10423,6 +10447,18 @@
         }
       }
     },
+    "profileEditLabel" : {
+      "comment" : "What VoiceOver, and the pointer over it, say for the pencil button on one of the player's games in the profile list, which opens its editor; %@ is the game's (profile's) name",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Edit %@"
+          }
+        }
+      }
+    },
     "profileExport" : {
       "comment" : "The button that writes the profile to a .zip file",
       "extractionState" : "manual",
@@ -10795,6 +10831,18 @@
         }
       }
     },
+    "profileOpening" : {
+      "comment" : "What VoiceOver says for the turning wheel on one of the player's games in the profile list, from the tap on it until its screen shows; %@ is the game's (profile's) name",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Opening %@"
+          }
+        }
+      }
+    },
     "profileTransferWhileOpen" : {
       "comment" : "Under the Copy and Export headings while the profile's game is open",
       "extractionState" : "manual",
@@ -10814,7 +10862,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "No games of your own yet. Each game below is a world made of text that you play together with other people."
+            "value" : "No games of your own yet. Each game below is a world made of text that you play together with other people. Tap one to connect: the game then asks you to make a character, or to log in to one you have. You can also add a game by its address."
           }
         }
       }

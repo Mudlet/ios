@@ -95,7 +95,12 @@
                     Color(uiColor: .systemBackground).ignoresSafeArea()
                         .sheet(isPresented: .constant(true)) { AppLanguageSheet() })
             },
-            "listedGame": { _ in AnyView(ListedGameDetail(game: ListedGames.load()[0], connect: {})) },
+            "listedGame": { _ in
+                // One with a description and links
+                let games = ListedGames.load()
+                return AnyView(
+                    ListedGameDetail(game: games.first { $0.name == "Abandoned Realms" } ?? games[0], connect: {}))
+            },
             "mapAutoDownload": { context in
                 // A profile with no map, whose game offers one: it downloads it by itself, the notice over the text.
                 // Once: the closure runs again as the host's view does

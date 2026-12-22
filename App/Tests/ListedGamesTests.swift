@@ -14,6 +14,12 @@ struct ListedGamesTests {
         #expect(FileManager.default.fileExists(atPath: icon.path))
     }
 
+    @Test func theyAreSortedAsTheLanguageSortsThem() {
+        let names = games.map(\.name)
+        #expect(names == names.sorted { $0.localizedStandardCompare($1) == .orderedAscending })
+        #expect(names != names.sorted { $0 > $1 })
+    }
+
     @Test func theSummaryIsTheFirstParagraph() throws {
         let json = """
             {"games": [{"name": "G", "host": "g.org", "port": 23, "tls": false, "links": [],
