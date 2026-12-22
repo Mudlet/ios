@@ -606,7 +606,7 @@ whether the app is active, from every window's phase together, as both are the a
 launch from the tap. A game's `IFrontend.notify` is a tell under its name; the engine's own
 (`controlFrontend`) one under none; both through the `GameNotificationPosting` `AppEngine` is given. As the app starts,
 `RootView` explains why it would notify before iOS asks, as Android's `MainActivity` does, while iOS has not asked; Not
-now keeps it from showing again (`notificationsDeclined`).
+now keeps it from showing again on this phone (`notificationsDeclined`), but not on a new one.
 
 With VoiceOver, being passive keeps a game's new text from waking a locked screen and speaking over the player's
 silence, as Android's low-importance channel does; it waits in Notification Center, where VoiceOver reads its title,
@@ -1559,6 +1559,12 @@ cloud backup from a transfer to a new phone and sends some data to the new phone
 | `UserDefaults`: each `AppSetting`, `gamesAwaitingDefaults` | yes | yes / yes | the player's settings: Android's `settings` |
 | `UserDefaults`: `startSizes`, `packageUiShown:<profile>` | forgotten | no / no | this device's screen and engine: Android's `engine` |
 | `UserDefaults`: `ptbLastCheck`, `ptbNewestVersion`, `ptbDismissedVersion` | forgotten | no / no | what this device asked: Android's `ui` |
+| `UserDefaults`: `notificationsDeclined` | forgotten | no / no | Not now to this device's notifications: a new phone asks again, as its iOS has no answer either. Android's `ui` |
+| `UserDefaults`: `appRun`, `appRunBoot`, `engineStoppedAnswered` | forgotten | no / no | how this device's last run ended, and the answer to the notice of it (`AppRuns`). Android's `ui` has the answer |
+| `UserDefaults`: `hiddenGames`, `movementPadOverTextX`, `movementPadOverTextY`, `movementPadDiagonals:<game>`, `consoleZoom:<profile>:<console>` | yes | no / no | the player's own choices (`docs/divergences.md`). Android's `ui` and `engine` |
+| `UserDefaults`: `mapAutoDownload:<profile>` | yes | no / no | the profile's first map, already decided: the map goes with the profile, and the game's offer is not to be decided anew. Android's `engine` |
+| `UserDefaults`: `callout:<id>:dismissed`, `callout:<id>:shown`, `gameTourShown` | yes | no / no | what the player has been shown: the same player has it once. Android's `ui` |
+| `UserDefaults`: `installRun` | yes | (none) | that this install has run (`AppEngine.installRunKey`): nothing on a new phone needs it to be otherwise |
 | Keychain `org.mudlet.mudlet.profiles` (`PasswordStore`) | no | no / no | kept on this device only |
 | `mudlet/credentials/`: Mudlet's own sign-in tokens and passwords, and their key | no, and forgotten | no / no | see below |
 | `profiles/<name>/password`, `irc_password`, `encryption_key`, `passwords/`, `reconnect` | no | no / no | desktop's secrets and sign-ins (`ProfileArchive.credential`) |

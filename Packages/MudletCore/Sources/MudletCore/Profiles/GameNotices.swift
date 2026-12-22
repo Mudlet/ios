@@ -67,6 +67,8 @@ public enum GameNotificationNames {
     public static let profileKey = "profile"
     /// The key of a tell's `userInfo` holding when it goes, in seconds since 1970, which outlives the app
     public static let expiresKey = "expires"
+    /// `UserDefaults` key, Android's preference of the name: true once the player turned down being asked, with Not now
+    public static let declinedKey = "notificationsDeclined"
 
     /// The one "new game text" notification of a game, replaced as its count changes
     public static func newTextIdentifier(_ game: String) -> String {

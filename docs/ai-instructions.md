@@ -145,7 +145,7 @@ release) becomes a skill of its own, added to this list.
     `profile` key of a notification's `userInfo`, and its `expires` key, when a tell or the warning goes, in seconds
     since 1970 as a `Double` (`GameNotificationNames`).
   - `UserDefaults` `notificationsDeclined`, true once the player turned down the notifications' explanation with Not
-    now (`GameNotifications.declinedKey`), Android's preference of the name.
+    now (`GameNotificationNames.declinedKey`), Android's preference of the name.
   - `UserDefaults` "packageUiShown:" + a profile's name in lower case: the names of the packages whose interface the
     player shows on a phone anyway, as Android's preference of the same name (`PackageInterfacePreferences`).
   - `UserDefaults` "mapAutoDownload:" + a profile's name in lower case: `true` once the profile's first offered map

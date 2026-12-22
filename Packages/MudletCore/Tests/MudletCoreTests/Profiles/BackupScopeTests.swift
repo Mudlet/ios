@@ -70,11 +70,22 @@ import Testing
     }
 
     @Test @MainActor func keepsOnThisDeviceWhatAndroidKeepsInItsEngineAndUiPreferences() {
-        for key in ["startSizes", "ptbLastCheck", "ptbNewestVersion", "ptbDismissedVersion", "packageUiShown:my game"] {
+        for key in [
+            "startSizes", "ptbLastCheck", "ptbNewestVersion", "ptbDismissedVersion", "packageUiShown:my game",
+            "notificationsDeclined", "appRun", "appRunBoot", "engineStoppedAnswered",
+        ] {
             #expect(BackupScope.deviceOnly(key), "\(key)")
         }
         // Android's `settings`, which travels
         for key in AppSetting.all.map(\.key) + [AppSettings.gamesAwaitingDefaultsKey] {
+            #expect(!BackupScope.deviceOnly(key), "\(key)")
+        }
+        // Android's `ui` and `engine`, which do not: `docs/divergences.md`
+        for key in [
+            "hiddenGames", "movementPadOverTextX", "movementPadOverTextY", "movementPadDiagonals:my game",
+            "consoleZoom:my+game:main", "mapAutoDownload:my game", "gameTourShown", "installRun",
+            StoredCallouts.dismissedKey("gameSwitching"), StoredCallouts.shownKey("gameSwitching"),
+        ] {
             #expect(!BackupScope.deviceOnly(key), "\(key)")
         }
     }
@@ -86,6 +97,10 @@ import Testing
         defaults.set(Int64(2), forKey: PtbUpdateCheck.newestVersionKey)
         defaults.set(Int64(3), forKey: PtbUpdateCheck.dismissedVersionKey)
         PackageInterfacePreferences(defaults: defaults).setShownAnyway(["gui"], profile: "My Game")
+        defaults.set(true, forKey: "notificationsDeclined")
+        let oldPhone = AppRuns(store: defaults, bootedAt: 1_000)
+        oldPhone.moved(front: false, connected: 1)
+        oldPhone.stoppedAnswered = true
         defaults.set(false, forKey: "movementPad")
         defaults.set(["My Game"], forKey: AppSettings.gamesAwaitingDefaultsKey)
         try write("engine-session.json", "{}")
@@ -100,6 +115,10 @@ import Testing
         #expect(defaults.object(forKey: PtbUpdateCheck.newestVersionKey) == nil)
         #expect(defaults.object(forKey: PtbUpdateCheck.dismissedVersionKey) == nil)
         #expect(PackageInterfacePreferences(defaults: defaults).shownAnyway(profile: "My Game").isEmpty)
+        #expect(defaults.object(forKey: "notificationsDeclined") == nil, "a new phone asks again")
+        let newPhone = AppRuns(store: defaults, bootedAt: 1_000)
+        #expect(newPhone.started() == .clean, "the old phone's last run")
+        #expect(!newPhone.stoppedAnswered)
         #expect(defaults.object(forKey: "movementPad") as? Bool == false)
         #expect(defaults.stringArray(forKey: AppSettings.gamesAwaitingDefaultsKey) == ["My Game"])
         #expect(!exists("engine-session.json"))
