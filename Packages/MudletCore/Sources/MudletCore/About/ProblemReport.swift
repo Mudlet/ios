@@ -276,18 +276,17 @@ public func redactedReport(
     (header.map(redactor.redact), composeReport(header: header, crash: crash, log: log, redactor: redactor))
 }
 
-/// The text of a report: header (the versions, the device, the recent exits), the last crash, if iOS reported one, its
-/// message only with the log, as it may hold what that is left out for, and then as many of log's newest lines
-/// as fit in maxChars UTF-16 units, every line through redactor first. A nil log is left out, as when a secret could
+/// The text of a report: header (the versions, the device, the recent exits), the last crash, if iOS reported one, and
+/// then as many of log's newest lines as fit in maxChars UTF-16 units, every line but the crash's stack through redactor
+/// first. A nil log is left out, as when a secret could
 /// not be read and so could not be taken out of it.
 public func composeReport(
     header: [String], crash: CrashReport? = nil, log: [String]?, redactor: Redactor, maxChars: Int = maxReportChars
 ) -> String {
     var top = header.map(redactor.redact).joined(separator: "\n") + "\n\n"
     if let crash {
-        let message = log == nil ? [] : [crash.message].compactMap(\.self).map { "Message: \($0)" }
         // Cut once redacted, as a cut through a secret would leave a part of it
-        let about = (crash.lines + message).map { String(redactor.redact($0).prefix(CrashReport.mostText)) }
+        let about = crash.lines.map { String(redactor.redact($0).prefix(CrashReport.mostText)) }
         top += (["The last crash, as iOS reported it:"] + about + crash.stack).joined(separator: "\n") + "\n\n"
     }
     guard let log else { return top + logWithheld + "\n" }

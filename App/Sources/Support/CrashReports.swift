@@ -20,6 +20,9 @@ final class CrashReports: NSObject {
     /// How many this run has taken: a problem report open as one comes is collected afresh
     private(set) var taken = 0
 
+    /// This run's, which may not have been kept, as on a full device
+    @ObservationIgnored private var newest: CrashReport?
+
     private let file: URL
     private let reported: () -> Void
     @ObservationIgnored private var following = false
@@ -39,7 +42,8 @@ final class CrashReports: NSObject {
 
     /// Keeps payload in place of the one before, if a crash is in it
     func take(_ payload: Data) {
-        guard CrashReport(payload: payload) != nil else { return }
+        guard let crash = CrashReport(payload: payload) else { return }
+        newest = crash
         do {
             try FileManager.default.createDirectory(
                 at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
@@ -57,7 +61,7 @@ final class CrashReports: NSObject {
     }
 
     /// The last crash iOS reported, for a problem report
-    var last: CrashReport? { (try? Data(contentsOf: file)).flatMap(CrashReport.init(payload:)) }
+    var last: CrashReport? { newest ?? (try? Data(contentsOf: file)).flatMap(CrashReport.init(payload:)) }
 }
 
 extension CrashReports: MXMetricManagerSubscriber {

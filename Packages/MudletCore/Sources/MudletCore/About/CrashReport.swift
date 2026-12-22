@@ -9,8 +9,6 @@ public struct CrashReport: Sendable, Hashable {
     /// The stack and its binaries, with nothing of the player's in them: a report has them as they are, as a profile
     /// named Mudlet, or a login of two hexadecimal digits, taken out of them would leave them unreadable
     public var stack: [String]
-    /// The message of an exception, which may name what is the player's: for a report that can take that out
-    public var message: String?
 
     /// The most frames of the stack told: a crash by endless recursion has as many as fit in memory
     static let mostFrames = 128
@@ -41,8 +39,11 @@ public struct CrashReport: Sendable, Hashable {
         ]
         if let reason = text("terminationReason") { lines.append("Ended for: \(reason)") }
         if let region = text("virtualMemoryRegionInfo") { lines.append("Memory: \(region)") }
-        message = (about["objectiveCexceptionReason"] as? [String: Any])
-            .flatMap { $0["composedMessage"] as? String }.map(Self.oneLine)
+        // Not its message, which may name what is the player's, some of it since renamed or deleted: no redaction finds that
+        if let thrown = about["objectiveCexceptionReason"] as? [String: Any] {
+            let named = [thrown["exceptionName"], thrown["className"]].map { $0 as? String ?? "?" }
+            lines.append("Exception \(named[0]), of class \(named[1])")
+        }
         stack = Self.stack(crash["callStackTree"] as? [String: Any] ?? [:])
     }
 

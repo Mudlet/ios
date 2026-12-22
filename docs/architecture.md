@@ -1762,13 +1762,12 @@ A device's iOS also keeps a report of each crash, its stack among it, which Metr
 its next start (`CrashReports`, never on the simulator). The newest is kept in `last-crash.json`, on the device alone
 and in no backup, and Report a problem holds it under the header, as MudletCore's `CrashReport` reads it: the versions,
 the exception and why the run ended, and the stack of the thread that crashed, as offsets that
-`App/Scripts/read-crash.py` names; an exception's message, which may name what is the player's, is redacted as the log
-is and left out where the log is. A start after a run that ended away waits two seconds for one
-(`LaunchNotices.reportWait`), then offers the crash for a report, or explains that iOS stopped the app: shown first and
-then replaced, neither would show. Either waits for what else is up by then, asked by the start or opened by the player,
-to close. A crash's report that comes later is in the next problem report all the same, or in the one
-open. `build-ipa.sh` puts the commit it builds in the app (`MudletCommit`), which a report's header names, as every
-build has the same version.
+`App/Scripts/read-crash.py` names. An exception's message, which may name what is the player's, is left out. A start
+after a run that ended away waits two seconds for one (`LaunchNotices.reportWait`), then offers the crash for a report,
+or explains that iOS stopped the app: shown first and then replaced, neither would show. Either waits for what else is
+up by then, asked by the start or opened by the player, to close. A crash's report that comes before the player has been
+told is still offered, and one after that is in the next problem report, or in the one open. `build-ipa.sh` puts the
+commit it builds in the app (`MudletCommit`), which a report's header names, as every build has the same version.
 
 Feature callouts (`App/Sources/Notices/FeatureCallouts.swift`) point out a control once the player could use it, under
 desktop Mudlet's rules (`CalloutRules`), kept in `UserDefaults` (`StoredCallouts`), each with Got it. A screen marks the

@@ -29,7 +29,7 @@ struct CrashReportTests {
                 "deviceType": "iPhone16,2", "platformArchitecture": "arm64e", "regionFormat": "SE",
                 "exceptionType": 6, "exceptionCode": 0, "signal": 5,
                 "terminationReason": "Namespace SIGNAL,\n Code 5",
-                "objectiveCexceptionReason": ["composedMessage": "no profile Dark Realm", "exceptionName": "X"],
+                "objectiveCexceptionReason": ["composedMessage": "no profile Dark Realm", "exceptionName": "NSRangeException", "className": "NSException"],
             ],
         ]
         let root: [String: Any] = [
@@ -46,6 +46,7 @@ struct CrashReportTests {
                 "Between 2026-12-22 09:00:00 and 2026-12-22 09:01:00",
                 "Exception type 6, code 0, signal 5",
                 "Ended for: Namespace SIGNAL, Code 5",
+                "Exception NSRangeException, of class NSException",
             ])
         #expect(
             report.stack == [
@@ -56,7 +57,6 @@ struct CrashReportTests {
                 "  libsystem_kernel.dylib AAAAAAAA-0000-0000-0000-000000000000",
                 "  Mudlet BBBBBBBB-0000-0000-0000-000000000000",
             ])
-        #expect(report.message == "no profile Dark Realm")
     }
 
     @Test func aStackWithoutEndIsCut() throws {
@@ -72,14 +72,13 @@ struct CrashReportTests {
     }
 
     @Test func longTextsAreCutOnceTheirSecretsAreOut() throws {
-        let long = String(repeating: "x", count: 100_000)
-        let json = #"{"crashDiagnostics": [{"diagnosticMetaData": {"terminationReason": ""# + long + #""}}]}"#
-        var crash = try #require(CrashReport(payload: Data(json.utf8)))
         // The cut falls within the name
-        crash.message = String(repeating: "y", count: CrashReport.mostText - 15) + " Dark Realm " + long
+        let reason = String(repeating: "y", count: CrashReport.mostText - 16) + " Dark Realm " + String(repeating: "x", count: 100_000)
+        let json = #"{"crashDiagnostics": [{"diagnosticMetaData": {"terminationReason": ""# + reason + #""}}]}"#
+        let crash = try #require(CrashReport(payload: Data(json.utf8)))
         let redactor = Redactor(passwords: [], logins: [], names: ["Dark Realm"], hosts: [])
         let text = redactedReport(header: [], crash: crash, log: ["a line"], redactor: redactor).text
-        #expect(text.utf16.count < 3000)
+        #expect(text.utf16.count < 2000)
         #expect(text.hasSuffix("\na line\n"))
         #expect(!text.contains("Dark"))
     }
@@ -97,20 +96,14 @@ struct CrashReportTests {
         #expect(bare?.stack == ["No stack"])
     }
 
-    @Test func aReportHasItsMessageOnlyWhereEverySecretIsTakenOut() throws {
+    @Test func aReportHasItUnderItsHeaderAndTheLogAfter() throws {
         let crash = try #require(CrashReport(payload: Self.payload()))
-        let redactor = Redactor(passwords: [], logins: [], names: ["Dark Realm"], hosts: [])
-        let whole = redactedReport(header: ["iOS: 18.0"], crash: crash, log: ["a line"], redactor: redactor).text
-        #expect(whole.hasPrefix("iOS: 18.0\n\nThe last crash, as iOS reported it:\nMudlet 0.1 (7)"), "\(whole)")
-        #expect(whole.contains("Message: no profile \(Redactor.profile)"))
-        #expect(whole.contains("\n\nLog (newest last):\na line"), "\(whole)")
-        let withheld = redactedReport(header: ["iOS: 18.0"], crash: crash, log: nil, redactor: redactor).text
-        #expect(withheld.contains("  1 Mudlet + 0x1001"))
-        #expect(!withheld.contains("no profile"))
-        let named = Redactor(passwords: [], logins: ["10"], names: ["Mudlet", "iOS"], hosts: [])
-        let read = redactedReport(header: [], crash: crash, log: nil, redactor: named).text
-        #expect(read.contains("\n  1 Mudlet + 0x1001\n"), "no name or login is taken out of the stack")
-        #expect(read.contains("The last crash, as iOS reported it:\n"), "which read-crash.py looks for")
-        #expect(!redactedReport(header: ["iOS: 18.0"], log: nil, redactor: redactor).text.contains("crash"))
+        let redactor = Redactor(passwords: [], logins: ["10"], names: ["Mudlet", "iOS"], hosts: [])
+        let text = redactedReport(header: ["Device: 18.0"], crash: crash, log: ["a line"], redactor: redactor).text
+        #expect(text.hasPrefix("Device: 18.0\n\nThe last crash, as iOS reported it:\n"), "which read-crash.py looks for")
+        #expect(text.contains("\n  1 Mudlet + 0x1001\n"), "no name or login is taken out of the stack")
+        #expect(text.contains("\n\nLog (newest last):\na line"), "\(text)")
+        #expect(!text.contains("Dark Realm"), "an exception's message is the player's")
+        #expect(!redactedReport(header: [], log: nil, redactor: redactor).text.contains("crash"))
     }
 }
