@@ -15,6 +15,8 @@ struct GameInputArea: View {
     @Binding var padHeight: CGFloat
     /// What the input line is asked to do as the console's caret leaves, taken and cleared
     @Binding var fromCaret: InputLine.Request?
+    /// The input line took the keyboard's focus
+    var onFocused: () -> Void = {}
 
     @AppStorage(PadSettings.shown) private var padOn = true
     @AppStorage(PadSettings.overText) private var padOverText = true
@@ -55,7 +57,8 @@ struct GameInputArea: View {
                 onJumpToNewest: onJumpToNewest,
                 onCopyConsole: onCopyConsole,
                 // A binding on its key comes first, as on Android
-                historyKey: !game.keyBindings.contains { $0 == GameShortcuts.binding(.history) }
+                historyKey: !game.keyBindings.contains { $0 == GameShortcuts.binding(.history) },
+                onFocused: onFocused
             )
             .padding(.horizontal)
             QuickBar(pinned: game.hidesInput ? [] : suggestions?.pinned ?? [], onSend: send) {
