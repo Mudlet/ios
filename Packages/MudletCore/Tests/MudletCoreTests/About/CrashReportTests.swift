@@ -46,6 +46,9 @@ struct CrashReportTests {
                 "Between 2026-12-22 09:00:00 and 2026-12-22 09:01:00",
                 "Exception type 6, code 0, signal 5",
                 "Ended for: Namespace SIGNAL, Code 5",
+            ])
+        #expect(
+            report.stack == [
                 "Stack:",
                 "  0 libsystem_kernel.dylib + 0x1000",
                 "  1 Mudlet + 0x1001",
@@ -58,8 +61,8 @@ struct CrashReportTests {
 
     @Test func aStackWithoutEndIsCut() throws {
         let report = try #require(CrashReport(payload: Self.payload(depth: 300)))
-        #expect(report.lines.count { $0.contains("Mudlet + 0x") } == CrashReport.mostFrames - 1)
-        #expect(report.lines.contains("  (more frames left out)"))
+        #expect(report.stack.count { $0.contains("Mudlet + 0x") } == CrashReport.mostFrames - 1)
+        #expect(report.stack.contains("  (more frames left out)"))
     }
 
     @Test func whatIsQuotedIsNoNesting() {
@@ -83,7 +86,7 @@ struct CrashReportTests {
 
     @Test func withNoThreadNamedTheFirstIsTold() throws {
         let report = try #require(CrashReport(payload: Self.payload(attributed: false)))
-        #expect(report.lines.contains("  0 Other + ?"))
+        #expect(report.stack.contains("  0 Other + ?"))
     }
 
     @Test func aPayloadWithNoCrashIsNone() {
@@ -91,7 +94,7 @@ struct CrashReportTests {
         #expect(CrashReport(payload: Data("no JSON".utf8)) == nil)
         let bare = CrashReport(payload: Data(#"{"crashDiagnostics": [{}]}"#.utf8))
         #expect(bare?.lines.first == "Mudlet ? (?), ?, ?")
-        #expect(bare?.lines.last == "No stack")
+        #expect(bare?.stack == ["No stack"])
     }
 
     @Test func aReportHasItsMessageOnlyWhereEverySecretIsTakenOut() throws {
@@ -104,6 +107,9 @@ struct CrashReportTests {
         let withheld = redactedReport(header: ["iOS: 18.0"], crash: crash, log: nil, redactor: redactor).text
         #expect(withheld.contains("  1 Mudlet + 0x1001"))
         #expect(!withheld.contains("no profile"))
+        let named = Redactor(passwords: [], logins: ["10"], names: ["Mudlet"], hosts: [])
+        let read = redactedReport(header: [], crash: crash, log: nil, redactor: named).text
+        #expect(read.contains("\n  1 Mudlet + 0x1001\n"), "no name or login is taken out of the stack")
         #expect(!redactedReport(header: ["iOS: 18.0"], log: nil, redactor: redactor).text.contains("crash"))
     }
 }

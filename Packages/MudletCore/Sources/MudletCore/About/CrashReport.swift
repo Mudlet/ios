@@ -4,8 +4,11 @@ import Foundation
 /// the JSON of an `MXDiagnosticPayload`. Its stack is of offsets into the app's binaries, which the build's dSYM turns
 /// into names (`CONTRIBUTING.md`, "Reading a crash report").
 public struct CrashReport: Sendable, Hashable {
-    /// What it says, in English, as the issues a report goes to are, with nothing of the player's in it
+    /// What it says, in English, as the issues a report goes to are
     public var lines: [String]
+    /// The stack and its binaries, with nothing of the player's in them: a report has them as they are, as a profile
+    /// named Mudlet, or a login of two hexadecimal digits, taken out of them would leave them unreadable
+    public var stack: [String]
     /// The message of an exception, which may name what is the player's: for a report that can take that out
     public var message: String?
 
@@ -40,7 +43,7 @@ public struct CrashReport: Sendable, Hashable {
         if let region = text("virtualMemoryRegionInfo") { lines.append("Memory: \(region.prefix(Self.mostText))") }
         message = (about["objectiveCexceptionReason"] as? [String: Any])
             .flatMap { $0["composedMessage"] as? String }.map(Self.oneLine)
-        lines += Self.stack(crash["callStackTree"] as? [String: Any] ?? [:])
+        stack = Self.stack(crash["callStackTree"] as? [String: Any] ?? [:])
     }
 
     /// The stack of the thread that crashed, each frame as "Mudlet + 0x1a2b", then the binaries' UUIDs, which say whose

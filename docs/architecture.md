@@ -1764,9 +1764,9 @@ and in no backup, and Report a problem holds it under the header, as MudletCore'
 the exception and why the run ended, and the stack of the thread that crashed, as offsets that
 `App/Scripts/read-crash.py` names; an exception's message, which may name what is the player's, is redacted as the log
 is and left out where the log is. A start after a run that ended away waits two seconds for one
-(`LaunchNotices.reportWait`), with everything else the start asks waiting too, then offers the crash for a report, or
-explains that iOS stopped the app: shown first and then replaced, neither would show. Either waits for what the player
-has opened by then to close. A crash's report that comes later is in the next problem report all the same, or in the one
+(`LaunchNotices.reportWait`), then offers the crash for a report, or explains that iOS stopped the app: shown first and
+then replaced, neither would show. Either waits for what else is up by then, asked by the start or opened by the player,
+to close. A crash's report that comes later is in the next problem report all the same, or in the one
 open. `build-ipa.sh` puts the commit it builds in the app (`MudletCommit`), which a report's header names, as every
 build has the same version.
 

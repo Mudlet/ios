@@ -35,3 +35,9 @@ echo "build/Mudlet-unsigned.ipa"
 rm -f build/Mudlet-dSYM.zip
 (cd build/DerivedData/Build/Products/Release-iphoneos && zip -qry "$OLDPWD/build/Mudlet-dSYM.zip" Mudlet.app.dSYM)
 du -h build/Mudlet-dSYM.zip
+# Which build they are of, as a crash's report has it: CI names their artifact by it
+if [ -n "${GITHUB_OUTPUT:-}" ]; then
+  uuid=$(dwarfdump --uuid build/Payload/Mudlet.app/Mudlet | awk '{ print $2; exit }')
+  [ -n "$uuid" ] || { echo "The app has no UUID" >&2; exit 1; }
+  echo "uuid=$uuid" >> "$GITHUB_OUTPUT"
+fi

@@ -212,8 +212,8 @@ enum ReportCollector {
         // build-ipa.sh's builds have it: each has the same version
         let commit = info["MudletCommit"] as? String ?? ""
         return [
-            "Mudlet for iOS problem report, \(now.ISO8601Format())", "App: \(id) \(version) (\(build)), \(from)"
-                + (commit.isEmpty ? "" : ", commit \(commit)"),
+            "Mudlet for iOS problem report, \(now.ISO8601Format())",
+            "App: \(id) \(version) (\(build)), \(from)" + (commit.isEmpty ? "" : ", commit \(commit)"),
             "Engine: Mudlet \(orUnknown(engine.version)), commit \(orUnknown(engine.commit))",
         ] + device + ["Last run: \(lastRun.reported)"]
     }

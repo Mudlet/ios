@@ -537,7 +537,7 @@ jobs:
         if: ${{ !cancelled() && steps.ipa.outcome == 'success' && github.ref == 'refs/heads/main' }}
         uses: actions/upload-artifact@v7
         with:
-          name: mudlet-dsym-${{ needs.when.outputs.commit }}
+          name: mudlet-dsym-${{ needs.when.outputs.commit }}-${{ steps.ipa.outputs.uuid }}
           path: build/Mudlet-dSYM.zip
           if-no-files-found: error
 

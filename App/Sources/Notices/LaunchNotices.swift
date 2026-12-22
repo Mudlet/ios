@@ -22,7 +22,7 @@ final class LaunchNotices {
     /// for that: iOS presents one thing at a time, and SwiftUI drops the other unshown, as the report was dropped for the
     /// notifications' explanation. A notice no window has claimed yet is up in each: the first is about to
     func busy(in window: UUID) -> Bool {
-        awaitsReport || (showing != nil && (shownIn == window || !claimed)) || reportUpIn == window
+        (showing != nil && (shownIn == window || !claimed)) || reportUpIn == window
     }
 
     /// Whether a window has claimed the notice, which it takes with it if it closes
@@ -51,8 +51,8 @@ final class LaunchNotices {
             return
         }
         // iOS stopping the app away and a crash there end a run alike, but for iOS's report of the crash
-        // (`CrashReports`), which comes within moments of the start if at all: nothing else is asked meanwhile, as one
-        // notice put in another's place could show neither
+        // (`CrashReports`), which comes within moments of the start if at all. What else the start asks does not wait for
+        // it, as the notice waits for that to go
         awaitsReport = true
         Task { [weak self] in
             try? await Task.sleep(for: Self.reportWait)
@@ -191,8 +191,8 @@ struct LaunchNoticeAlerts: ViewModifier {
             }
             .environment(\.launchNotices, LaunchNoticesPlace(notices: notices, window: window))
             .coverProbe(cover)
-            // One decided a moment into the start may find something the player has opened meanwhile, under which SwiftUI
-            // would drop it unshown, and what waits for it wait for good
+            // One decided a moment into the start may find something else up, under which SwiftUI would drop it unshown,
+            // and what waits for it wait for good
             .task(id: due) {
                 clear = nil
                 while cover.covered {
