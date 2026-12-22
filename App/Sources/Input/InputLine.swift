@@ -74,6 +74,8 @@ struct InputLine: View {
 
     @State private var secret = ""
     @State private var noCompletion = false
+    /// While a line kept once sent is still to be selected in the field
+    @State private var selectingKept: Task<Void, Never>?
     /// The selection asked for with the focus: a field puts its cursor at the text's end as the focus comes to it
     @State private var focusAsked: (text: String, selection: TextSelection?, at: ContinuousClock.Instant)?
     @State private var beforeHidden: (text: String, selection: TextSelection?)?
@@ -194,6 +196,11 @@ struct InputLine: View {
                     Text(.inputAcceptSuggestion(text + suggestion))
                 }
             }
+        }
+        // Before the key reaches the field, so that what it types replaces the kept line
+        .onKeyPress(phases: .down) { _ in
+            selectKeptNow()
+            return .ignored
         }
         // A held modifier leaves the key to what it makes: ⇧→ a selection, ⇧Tab the focus back
         .onKeyPress(.upArrow, phases: [.down, .repeat]) { press in
@@ -396,17 +403,30 @@ struct InputLine: View {
 
     /// Selects the kept line in the field itself: Return ends its editing, and the field that takes the focus back puts
     /// its cursor at the end, while the selection SwiftUI holds is unchanged and so is not given to it again. Twice, as
-    /// the field may still be giving the focus up the first time.
+    /// the field may still be giving the focus up the first time; a key pressed before then selects it at once.
     private func selectKept(_ line: String) {
-        Task {
+        selectingKept?.cancel()
+        selectingKept = Task {
             var times = 0
             for _ in 0..<10 where times < 2 {
-                guard (try? await Task.sleep(for: .milliseconds(50))) != nil, !hiddenInput, text == line else { return }
-                guard focused else { continue }
-                let selectAll = #selector(UIResponder.selectAll(_:))
-                if UIApplication.shared.sendAction(selectAll, to: nil, from: nil, for: nil) { times += 1 }
+                guard (try? await Task.sleep(for: .milliseconds(50))) != nil else { return }
+                guard !hiddenInput, text == line else { break }
+                if focused && Self.selectAll() { times += 1 }
             }
+            selectingKept = nil
         }
+    }
+
+    private func selectKeptNow() {
+        guard let selecting = selectingKept else { return }
+        selecting.cancel()
+        selectingKept = nil
+        _ = Self.selectAll()
+    }
+
+    /// Whether the field with the focus selected its whole text
+    private static func selectAll() -> Bool {
+        UIApplication.shared.sendAction(#selector(UIResponder.selectAll(_:)), to: nil, from: nil, for: nil)
     }
 
     /// Gives the line the focus, with what is selected of it now
