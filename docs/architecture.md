@@ -1247,7 +1247,8 @@ its `IFrontend`, and keeps the passwords the engine does not (`PasswordStore`, i
 - `RootView` is one `NavigationSplitView` driven by the game in front, so a window resized across the widths keeps
   it: compact (an iPhone, or an iPad window as narrow), the game is pushed over the profile list; regular, the list
   and the game it opened are side by side, the game given the room (`.prominentDetail`), with "Pick a game to play
-  it, or add one." until a game is open. The list marks the game in front as selected, for VoiceOver too.
+  it, or add one." until a game is open, and the list kept in view until then, as an upright iPad otherwise hides it.
+  The list marks the game in front as selected, for VoiceOver too.
 - The profile list (`App/Sources/Profiles/ProfileListView.swift`) shows the games open, with the switcher's row
   (`OpenGameRow`), then the engine's profiles, in the engine's order, then "More games"
   ([`listed-games.md`](listed-games.md)). A tap on an open game shows it, and its close asks first while it is connected
