@@ -80,7 +80,7 @@ struct ScriptKindFields: View {
         case .trigger:
             if !item.folder {
                 TriggerFields(trigger: $item.trigger, only: only)
-                if triggerOptions && shows(.more) { TriggerOptions(trigger: $item.trigger) }
+                if triggerOptions && only != .when { TriggerOptions(trigger: $item.trigger, only: only) }
             }
         case .alias: if !item.folder { AliasFields(alias: $item.alias, only: only) }
         case .script:
@@ -158,44 +158,53 @@ private struct TriggerFields: View {
     }
 }
 
-/// How a trigger matches and fires, which few triggers change
+/// How a trigger matches and fires, and what it does beyond its command and Lua, which few triggers change
 struct TriggerOptions: View {
     @Binding var trigger: ScriptItemDetails.Trigger
+    var only: RecipePart?
 
     var body: some View {
         Section {
-            if trigger.patterns.count > 1 {
-                Toggle(isOn: Binding(get: { trigger.lineDelta >= 0 }, set: { trigger = trigger.withMatchAll($0) })) {
-                    Text(.scriptsMatchAll)
+            if only != .then { firing }
+            if only != .more { effects }
+        }
+    }
+
+    @ViewBuilder private var firing: some View {
+        if trigger.patterns.count > 1 {
+            Toggle(isOn: Binding(get: { trigger.lineDelta >= 0 }, set: { trigger = trigger.withMatchAll($0) })) {
+                Text(.scriptsMatchAll)
+            }
+            if trigger.lineDelta >= 0 {
+                Stepper(value: $trigger.lineDelta, in: 0...ScriptItemDetails.Trigger.maxMatchLines) {
+                    Text(.scriptsMatchWithin(trigger.lineDelta))
                 }
-                if trigger.lineDelta >= 0 {
-                    Stepper(value: $trigger.lineDelta, in: 0...ScriptItemDetails.Trigger.maxMatchLines) {
-                        Text(.scriptsMatchWithin(trigger.lineDelta))
-                    }
-                }
             }
-            Toggle(isOn: $trigger.matchAll) {
-                Text(.scriptsEveryOccurrence)
-            }
-            Toggle(isOn: $trigger.filter) {
-                Text(.scriptsOnlyPassMatches)
-            }
-            Stepper(value: $trigger.fireLength, in: 0...ScriptItemDetails.Trigger.maxFireLines) {
-                Text(.scriptsKeepFiring(trigger.fireLength))
-            }
-            Toggle(isOn: $trigger.highlight) {
-                Text(.scriptsHighlight)
-            }
-            if trigger.highlight {
-                RGBPicker(title: .scriptsHighlightText, color: $trigger.highlightFg)
-                RGBPicker(title: .scriptsHighlightBackground, color: $trigger.highlightBg)
-            }
-            Toggle(isOn: $trigger.sound) {
-                Text(.scriptsSound)
-            }
-            if trigger.sound {
-                CommandField(title: .scriptsSoundFile, text: $trigger.soundFile)
-            }
+        }
+        Toggle(isOn: $trigger.matchAll) {
+            Text(.scriptsEveryOccurrence)
+        }
+        Toggle(isOn: $trigger.filter) {
+            Text(.scriptsOnlyPassMatches)
+        }
+        Stepper(value: $trigger.fireLength, in: 0...ScriptItemDetails.Trigger.maxFireLines) {
+            Text(.scriptsKeepFiring(trigger.fireLength))
+        }
+    }
+
+    @ViewBuilder private var effects: some View {
+        Toggle(isOn: $trigger.highlight) {
+            Text(.scriptsHighlight)
+        }
+        if trigger.highlight {
+            RGBPicker(title: .scriptsHighlightText, color: $trigger.highlightFg)
+            RGBPicker(title: .scriptsHighlightBackground, color: $trigger.highlightBg)
+        }
+        Toggle(isOn: $trigger.sound) {
+            Text(.scriptsSound)
+        }
+        if trigger.sound {
+            CommandField(title: .scriptsSoundFile, text: $trigger.soundFile)
         }
     }
 }
