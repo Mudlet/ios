@@ -5,6 +5,8 @@ import Foundation
 
 /// A line of a card's "When": when its item runs
 public enum RecipeWhen: Sendable, Hashable {
+    /// Before a trigger's patterns, where all of them have to match and not any one
+    case all
     /// One of a trigger's patterns
     case pattern(TriggerPattern)
     /// How many of a trigger's patterns the card leaves out
@@ -105,9 +107,10 @@ public enum RecipeCard {
                 }
             }
             if patterns.isEmpty { return [.nothing] }
+            let all: [RecipeWhen] = patterns.count > 1 && trigger.lineDelta >= 0 ? [.all] : []
             let shown = patterns.prefix(Self.patterns).map { RecipeWhen.pattern(.init(short($0.text), $0.type)) }
             let more = patterns.count - shown.count
-            return more > 0 ? shown + [.morePatterns(more)] : shown
+            return all + shown + (more > 0 ? [.morePatterns(more)] : [])
         case .alias(let alias): return [alias.pattern.isEmpty ? .nothing : .alias(short(alias.pattern))]
         case .script(let script):
             let events = script.eventHandlers.filter { !$0.isEmpty }
