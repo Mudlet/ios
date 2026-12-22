@@ -148,7 +148,7 @@ struct ScriptLibraryView: View {
                 ScriptItemView(library: library, key: key, path: $path, recipes: design == .recipes)
             }
         case .recipe(let key, let part, let line):
-            RecipePartView(library: library, key: key, part: part, path: $path, line: line)
+            RecipePartView(library: library, key: key, part: part, path: $path, opensAt: line)
                 .id(route)
         case .variables:
             VariablesView(variables: variables)
