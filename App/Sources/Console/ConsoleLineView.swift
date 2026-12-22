@@ -28,6 +28,7 @@ struct ConsoleLineView: View {
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.accessibilityVoiceOverEnabled) private var voiceOver
+    @Environment(\.unsentLinks) private var unsentLinks
     @State private var inView = false
 
     var body: some View {
@@ -91,13 +92,13 @@ struct ConsoleLineView: View {
                     }
                     ForEach(Self.actions(reachable, answers: answers, text: line.text)) { action in
                         Button {
-                            links.follow(action.link, item: action.item)
+                            follow(action.link, item: action.item)
                         } label: {
                             Text(verbatim: action.label)
                         }
                     }
                 }
-                .linkMenus(menus, line: line.text, actions: actions) { links.follow($0, item: $1) }
+                .linkMenus(menus, line: line.text, actions: actions) { follow($0, item: $1) }
                 .linkHint(Self.hint(reachable, answers: answers))
             }
             .onScrollVisibilityChange(threshold: 0.01) { inView = $0 }
@@ -106,6 +107,10 @@ struct ConsoleLineView: View {
                     links.request(span.link)
                 }
             }
+    }
+
+    private func follow(_ link: Int, item: Int?) {
+        if links.follow(link, item: item) { unsentLinks?.add() }
     }
 
     /// Whether the line asks about a link of its that may have changed, last what the engine last said of it

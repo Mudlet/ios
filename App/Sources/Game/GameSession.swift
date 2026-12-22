@@ -222,6 +222,17 @@ final class GameSession: IFrontend {
         }
     }
 
+    /// Why a link the player followed sent nothing, as desktop Mudlet says it in the game's window
+    func whyLinkSentNothing() -> String {
+        // A script may have changed the setting since it was read
+        readSettings()
+        return switch UnsentLink(setting: settings.value(AppSetting.gmcp), connected: linked) {
+        case .settingOff: String(localized: .linkGmcpOff)
+        case .notConnected: String(localized: .linkGmcpNotConnected)
+        case .gameWithoutGmcp: String(localized: .linkGmcpNotAgreed)
+        }
+    }
+
     /// "Not now": the question goes, unanswered, till the game's next offer
     func postponeSecureOffer() {
         secureOffered = false
@@ -563,13 +574,13 @@ final class GameSession: IFrontend {
             case .keep: break
             }
             connection = new
-            settings.isConnected = new == .connected
             switch new {
             case .connecting, .connected: (online, linked) = (true, new == .connected)
             case .disconnected: (online, linked) = (false, false)
             // A connect or a disconnect the engine could not do, which leaves the connection as it was
             case .error: break
             }
+            settings.isConnected = linked
             connectionTold()
         }
     }

@@ -230,6 +230,7 @@ struct ScreenChecksTests {
             ("packagesUpdates", "Generic Mapper", "Packages"),
             ("history", "Command history", nil), ("map", "Find a room", nil), ("mapAutoDownload", "No map yet", nil),
             ("game", "Welcome to Fake MUD!", nil), ("gameScriptWindows", "say hello", nil),
+            ("gameLinkNotSent", "This link sends", nil),
             ("consoleStyles", "Overlined", nil), ("remotePairing", "Pairing link", nil),
             ("remoteGame", "Connected to Mudlet on your PC", nil),
             ("remoteFailed", "Mudlet on your PC is not answering", nil),

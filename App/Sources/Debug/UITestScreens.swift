@@ -64,6 +64,17 @@
                     NavigationStack { GameView(game: context.game, profile: context.engine.profiles.first) }
                         .environment(context.engine))
             },
+            "gameLinkNotSent": { context in
+                // The longest of its messages
+                AnyView(
+                    NavigationStack {
+                        GameView(
+                            game: context.game, profile: context.engine.profiles.first,
+                            linkNotSent: ToastMessage(String(localized: .linkGmcpOff)))
+                    }
+                    .environment(\.toastStaysForTests, true)
+                    .environment(context.engine))
+            },
             "profileEditor": { context in
                 AnyView(
                     ProfileEditor(engine: context.engine, profile: context.engine.profiles.first)

@@ -1,10 +1,19 @@
 import MudletCore
 import SwiftUI
 
-/// A message that shows for a while at the bottom of the screen and goes, as Android's snackbar: with a Close button,
+/// What a toast says; each is new, so one that says the same again is read again and stays its whole time
+struct ToastMessage: Equatable {
+    let text: String
+    private let id = UUID()
+
+    init(_ text: String) { self.text = text }
+}
+
+/// A message that shows for a while at an edge of the screen and goes, as Android's snackbar: with a Close button,
 /// and read by VoiceOver as it comes. message is set to show one, and set back to nil as it goes.
 struct ToastNotice: ViewModifier {
-    @Binding var message: String?
+    @Binding var message: ToastMessage?
+    let edge: Alignment
 
     @Environment(\.accessibilityVoiceOverEnabled) private var voiceOver
     @Environment(\.toastStaysForTests) private var staysForTests
@@ -13,11 +22,24 @@ struct ToastNotice: ViewModifier {
         content
             // The toast spans the screen the modifier is on, however narrow what is in it
             .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .overlay(alignment: .bottom) {
+            .overlay(alignment: edge) {
                 if let message {
                     ViewThatFits(in: .horizontal) {
-                        HStack(alignment: .firstTextBaseline) { parts(message) }
-                        VStack(alignment: .leading) { parts(message) }
+                        HStack(alignment: .firstTextBaseline) {
+                            text(message)
+                            close
+                        }
+                        // Scrolled where the screen has no room for all its lines, Close always in view
+                        ViewThatFits(in: .vertical) {
+                            VStack(alignment: .leading) {
+                                text(message)
+                                close
+                            }
+                            VStack(alignment: .leading) {
+                                ScrollView { text(message) }
+                                close
+                            }
+                        }
                     }
                     .padding()
                     // The shadow is the toast's, not its text's
@@ -31,7 +53,7 @@ struct ToastNotice: ViewModifier {
                     .accessibilityElement(children: .contain)
                     .accessibilityIdentifier("toast")
                     .task(id: message) {
-                        AccessibilityNotification.Announcement(message).post()
+                        AccessibilityNotification.Announcement(message.text).post()
                     }
                     // Android's snackbar goes after 4 seconds, longer where its accessibility settings ask for more
                     // time; iOS has no such setting, so the toast stays twice as long, and until Close for VoiceOver,
@@ -45,11 +67,19 @@ struct ToastNotice: ViewModifier {
             }
     }
 
-    @ViewBuilder private func parts(_ message: String) -> some View {
-        Text(verbatim: message)
+    private func text(_ message: ToastMessage) -> some View {
+        Text(verbatim: message.text)
             .fixedSize(horizontal: false, vertical: true)
             .frame(maxWidth: .infinity, alignment: .leading)
-        Button(.noticeClose) { self.message = nil }
+    }
+
+    private var close: some View {
+        Button {
+            message = nil
+        } label: {
+            Text(.noticeClose)
+                .frame(minWidth: 44, minHeight: 44)
+        }
     }
 }
 
@@ -59,8 +89,8 @@ extension EnvironmentValues {
 }
 
 extension View {
-    func toastNotice(_ message: Binding<String?>) -> some View {
-        modifier(ToastNotice(message: message))
+    func toastNotice(_ message: Binding<ToastMessage?>, at edge: Alignment = .bottom) -> some View {
+        modifier(ToastNotice(message: message, edge: edge))
     }
 }
 
@@ -79,7 +109,7 @@ extension ProfileSettings: AwaitsConnection {}
 struct NextConnectionNotice: ViewModifier {
     let games: [any AwaitsConnection]
 
-    @State private var message: String?
+    @State private var message: ToastMessage?
 
     private var waiting: Bool { games.contains { $0.settingAwaitsConnection } }
 
@@ -87,7 +117,7 @@ struct NextConnectionNotice: ViewModifier {
         content
             .onChange(of: waiting, initial: true) { _, isWaiting in
                 guard isWaiting else { return }
-                message = String(localized: .settingsNextConnection)
+                if message == nil { message = ToastMessage(String(localized: .settingsNextConnection)) }
                 for game in games where game.settingAwaitsConnection { game.settingAwaitsConnectionShown() }
             }
             .toastNotice($message)
