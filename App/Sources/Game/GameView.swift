@@ -81,7 +81,7 @@ struct GameView: View {
                         reconnect: { game.reconnect(to: profile) }, stop: { game.disconnect() })
                 }
                 if selectionShown {
-                    LineSelectionBar(game: game, place: kept.place, copyRequests: copyRequests)
+                    LineSelectionBar(game: game, place: kept.place, copyRequests: copyRequests, takesEscape: !caret)
                 }
                 if kept.searching {
                     ConsoleSearchBar(
@@ -134,6 +134,7 @@ struct GameView: View {
                     .environment(\.escapeTaken, kept.searching || selectionShown || mapInFront)
                     .environment(\.appMapInFront, mapInFront)
                 }
+                .environment(\.escapeTaken, kept.searching || selectionShown)
                 // The action is not isolated to the main actor in the SDK, though SwiftUI calls it there
                 .onPreferenceChange(MapFitsBeside.self) { fits in MainActor.assumeIsolated { mapFits = fits } }
                 .onPreferenceChange(WindowsOverConsole.self) { rects in
@@ -356,10 +357,12 @@ struct GameView: View {
         }
         // As the screen shows too, for a clear while another game's showed
         .onChange(of: game.clears, initial: true) { _, clears in
-            defer { kept.clearsSearched = clears }
-            guard let searched = kept.clearsSearched, searched != clears else { return }
+            defer { kept.clearsSeen = clears }
+            guard let seen = kept.clearsSeen, seen != clears else { return }
             kept.search.queryChanged(kept.search.query)
             kept.searchFound = nil
+            // Else a selection of the line being written would go on to the next line, which takes its number
+            kept.place.selection = nil
         }
         // None while the library or the package manager is up: the menu's keys would act on the game behind it, and a
         // presentation asked for then is not shown, its flag left set
