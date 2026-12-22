@@ -571,7 +571,7 @@ struct ScriptRow: View {
             VStack(alignment: .leading, spacing: 2) {
                 name
                 if recipe && !item.folder {
-                    RecipeCardText(library: library, key: key, summary: item.summary)
+                    RecipeCardText(library: library, key: key)
                 } else if !item.summary.isEmpty {
                     // In the primary colour, as the status under it
                     Text(verbatim: item.summary)
