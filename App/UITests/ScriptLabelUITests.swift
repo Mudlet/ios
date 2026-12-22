@@ -123,4 +123,38 @@ final class ScriptLabelUITests: UITestCase {
             XCTAssertTrue(sent(app, "\(row) press 1").waitForExistence(timeout: 5), row)
         }
     }
+
+    // Probe: what a UI test's pointer reaches, each printed, so that one that misses hides none of the rest
+    @MainActor
+    func testProbeWhatAPointerReaches() throws {
+        try XCTSkipUnless(XCUIDevice.shared.supportsPointerInteraction, "no pointer on this device")
+        continueAfterFailure = true
+        let app = openLabels()
+        var missed: [String] = []
+        func check(_ what: String, _ said: String) {
+            let came = sent(app, said).waitForExistence(timeout: 3)
+            print("PROBE \(what): \(came)")
+            if !came { missed.append(what) }
+        }
+        for name in ["onhover", "continuous", "shaped", "gestured", "helped", "uikit"] {
+            app.descendants(matching: .any).matching(identifier: "hover-" + name).firstMatch.hover()
+            check("hover \(name)", "\(name) entered")
+        }
+        label(app, "first").hover()
+        check("hover a label", "first enter")
+        let heal = label(app, "heal")
+        heal.hover()
+        check("hover heal", "heal enter")
+        screenshot(app, named: "probe-hover")
+        heal.click()
+        check("click heal, press", "heal press 1")
+        check("click heal, release", "heal release 1")
+        check("click heal, enter", "heal enter")
+        app.descendants(matching: .any).matching(identifier: "hover-onhover").firstMatch.hover()
+        check("hover away, leave", "heal leave")
+        heal.rightClick()
+        check("right click heal", "heal press 2")
+        screenshot(app, named: "probe-end")
+        XCTAssertEqual(missed, [])
+    }
 }

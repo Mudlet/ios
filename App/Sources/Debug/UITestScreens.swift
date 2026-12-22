@@ -144,7 +144,12 @@
                 }
                 return AnyView(
                     NavigationStack { GameView(game: context.game, profile: context.engine.profiles.first) }
-                        .environment(context.engine))
+                        .environment(context.engine)
+                        .overlay(alignment: .trailing) {
+                            HoverControls { said in
+                                (context.game.engine as? FakeEngine)?.play(.line(FakeText(said)))
+                            }
+                        })
             },
             "consoleStyles": { context in
                 AnyView(
@@ -434,5 +439,67 @@
                 }
             }
         }
+    }
+
+    /// Probe: boxes beside the script's labels that say in the game's text when a pointer comes over them, each told in
+    /// another way, to see which of them a UI test's hover reaches
+    struct HoverControls: View {
+        let say: @MainActor (String) -> Void
+
+        var body: some View {
+            VStack(spacing: 30) {
+                box("onhover").onHover { if $0 { say("onhover entered") } }
+                box("continuous").onContinuousHover { if case .active = $0 { say("continuous entered") } }
+                Text(verbatim: "shaped").frame(width: 120, height: 50)
+                    .background { Color.clear.contentShape(.interaction, Rectangle()) }
+                    .onContinuousHover { if case .active = $0 { say("shaped entered") } }
+                    .accessibilityIdentifier("hover-shaped")
+                box("gestured").gesture(ProbeTap())
+                    .onContinuousHover { if case .active = $0 { say("gestured entered") } }
+                box("helped").help(Text(verbatim: "Help"))
+                    .onContinuousHover { if case .active = $0 { say("helped entered") } }
+                ProbeHoverView { say("uikit entered") }
+                    .frame(width: 120, height: 50)
+                    .accessibilityElement()
+                    .accessibilityIdentifier("hover-uikit")
+            }
+            .padding()
+        }
+
+        private func box(_ name: String) -> some View {
+            Text(verbatim: name).frame(width: 120, height: 50).background(Color.orange)
+                .accessibilityIdentifier("hover-" + name)
+        }
+    }
+
+    private struct ProbeTap: UIGestureRecognizerRepresentable {
+        func makeUIGestureRecognizer(context: Context) -> UITapGestureRecognizer {
+            let tap = UITapGestureRecognizer()
+            tap.cancelsTouchesInView = false
+            return tap
+        }
+    }
+
+    private struct ProbeHoverView: UIViewRepresentable {
+        let entered: @MainActor () -> Void
+
+        final class Coordinator: NSObject {
+            var entered: @MainActor () -> Void = {}
+            @MainActor @objc func hover(_ recognizer: UIHoverGestureRecognizer) {
+                if recognizer.state == .began { entered() }
+            }
+        }
+
+        func makeCoordinator() -> Coordinator { Coordinator() }
+
+        func makeUIView(context: Context) -> UIView {
+            let view = UIView()
+            view.backgroundColor = .systemOrange
+            view.addGestureRecognizer(
+                UIHoverGestureRecognizer(target: context.coordinator, action: #selector(Coordinator.hover(_:))))
+            return view
+        }
+
+        func updateUIView(_ view: UIView, context: Context) { context.coordinator.entered = entered }
     }
 #endif
