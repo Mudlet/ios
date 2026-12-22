@@ -234,7 +234,7 @@ private final class ScriptFileWindow {
         let id = UUID()
         guard
             let overlay = OverlayWindow(
-                over: sceneWindow, log: Self.log,
+                over: sceneWindow, level: OverlayWindow.overAMapFile, log: Self.log,
                 root: Color.clear.ignoresSafeArea().modifier(ScriptFileRequestPrompt(requests: requests, scene: id)),
                 // Each step, the prompt, the picker and the alert, so that each is checked as it is presented
                 presenting: {

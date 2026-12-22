@@ -435,7 +435,12 @@ struct MapPlaceBar: View {
                 .frame(minWidth: 44, minHeight: 44)
                 .contentShape(Rectangle())
         }
-        .onAppear { model.run { () throws(EngineRefusal) in try model.rooms.askAreas() } }
+        // As the layout changes too, while a map file may be on
+        .onAppear {
+            model.engine.whenFree("areas") { [model] in
+                model.run { () throws(EngineRefusal) in try model.rooms.askAreas() }
+            }
+        }
     }
 
     @ViewBuilder

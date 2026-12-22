@@ -26,18 +26,16 @@ private final class MapFileWindow {
         self.sceneWindow = sceneWindow
         self.run = run
         window = HoldingWindow(windowScene: windowScene)
-        // Over all the scene presents, and under OverlayWindow's prompts, whichever came first: a script that runs as
-        // the map loads may ask for a file, and the load waits for the answer
-        window.windowLevel = .normal + 0.5
+        // Over all the scene presents but a script's prompt, whichever came first
+        window.windowLevel = OverlayWindow.aMapFiles
         window.backgroundColor = .clear
         let host = UIHostingController(rootView: MapFileCard(run: run))
         host.view.backgroundColor = .clear
         window.rootViewController = host
         window.accessibilityViewIsModal = true
-        // The player may turn to this scene while the file is on, or have a prompt over this window close
+        // The player may turn to this scene while the file is on, or a link to a game bring its window up
         NotificationCenter.default.addObserver(
-            self, selector: #selector(sceneWindowBecameKey), name: UIWindow.didBecomeKeyNotification,
-            object: sceneWindow)
+            self, selector: #selector(windowBecameKey), name: UIWindow.didBecomeKeyNotification, object: nil)
         follow()
     }
 
@@ -51,14 +49,17 @@ private final class MapFileWindow {
             }
             view.subviews.forEach(cancel)
         }
-        for other in window.windowScene?.windows ?? [] where other !== window && other.windowLevel < window.windowLevel
-        {
-            cancel(in: other)
-        }
+        for other in under { cancel(in: other) }
     }
 
-    @objc private func sceneWindowBecameKey() {
-        if !window.isHidden { window.makeKey() }
+    /// The scene's windows this one is over, the lowest first
+    private var under: [UIWindow] {
+        (window.windowScene?.windows ?? []).filter { !$0.isHidden && $0.windowLevel < window.windowLevel }
+            .sorted { $0.windowLevel < $1.windowLevel }
+    }
+
+    @objc private func windowBecameKey(_ told: Notification) {
+        if !window.isHidden, under.contains(where: { $0 === told.object as? UIWindow }) { window.makeKey() }
     }
 
     private func follow() {
@@ -68,17 +69,15 @@ private final class MapFileWindow {
             // Told before the change is made
             OverlayWindow.later(0) { self?.follow() }
         }
-        // A prompt over this one, a link's or a script's (OverlayWindow), has the keys while it is up
-        let prompt = window.windowScene?.windows.first { !$0.isHidden && $0.windowLevel == .normal + 1 }
         if busy, window.isHidden {
             cancelTouches()
             window.isHidden = false
-            // Not where another scene has the keyboard
-            if prompt == nil, sceneWindow?.isKeyWindow == true { window.makeKey() }
+            // Not where another scene has the keyboard, or a script's prompt over this window
+            if under.contains(where: \.isKeyWindow) { window.makeKey() }
         } else if !busy, !window.isHidden {
             let hadKeys = window.isKeyWindow
             window.isHidden = true
-            if hadKeys { (prompt ?? sceneWindow)?.makeKey() }
+            if hadKeys { (under.last { $0 is PassThroughWindow } ?? sceneWindow)?.makeKey() }
         }
     }
 }

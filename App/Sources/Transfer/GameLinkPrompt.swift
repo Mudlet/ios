@@ -42,7 +42,7 @@ private struct ProfileTransfersModifier: ViewModifier {
             // scene's, as a sheet, cover or alert up in the scene's window would cover them
             .overlayWindow { [transfers] found in
                 OverlayWindow(
-                    over: found, log: Self.log,
+                    over: found, level: OverlayWindow.underAMapFile, log: Self.log,
                     root: Color.clear.ignoresSafeArea().transferHost(root: true).environment(transfers),
                     presenting: { transfers.presenting },
                     unshown: { last in
