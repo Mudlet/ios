@@ -11,6 +11,9 @@ public final class ProfileSettings {
     @ObservationIgnored private let app: AppSettings
     private var values: [String: Variant] = [:]
 
+    /// Whether the engine answers at once now, for `refreshIfAnswered()`: a call into it waits for a profile it loads
+    @ObservationIgnored public var answersAtOnce: () -> Bool = { true }
+
     /// Whether the game is connected now, which `GameSession` keeps up to date from the engine's status. As it ends,
     /// what waited for the next connection no longer does: Mudlet reads it as the game connects again.
     public var isConnected = false {
@@ -53,6 +56,12 @@ public final class ProfileSettings {
         values = try engine.settings(AppSetting.mudletSettings.map(\.key))
     }
 
+    /// Reads them again as they are about to be shown, unless that would hold the screen up or Mudlet refuses: those read
+    /// last stay.
+    public func refreshIfAnswered() {
+        if answersAtOnce() { try? refresh() }
+    }
+
     /// This game's value of `setting`, one of `AppSetting.mudletSettings`, as Mudlet last gave it; until then, or for
     /// one Mudlet does not know, the app's.
     public func value<Value>(_ setting: Setting<Value>) -> Value {
@@ -67,6 +76,14 @@ public final class ProfileSettings {
     /// Puts this game's `settings` back to what Mudlet starts a profile with, in one call.
     public func reset(_ settings: [any AnySetting]) throws(EngineRefusal) {
         try give(Dictionary(uniqueKeysWithValues: settings.map { ($0.key, $0.mudletDefaultVariant) }))
+    }
+
+    /// Desktop Mudlet's "Clear stored media": empties this game's media cache and says so in its main console, in
+    /// these messages (`MediaCache`).
+    public func clearStoredMedia(cleared: String, failed: (_ reason: String) -> String) throws(EngineRefusal) {
+        guard engine.runLua(MediaCache.clearLua(cleared: cleared, failed: failed)) else {
+            throw EngineRefusal("the engine has stopped")
+        }
     }
 
     public func settingAwaitsConnectionShown() {

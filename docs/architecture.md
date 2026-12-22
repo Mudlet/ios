@@ -1580,10 +1580,12 @@ hold each of Mudlet's settings to exactly one game page. `App/Sources/Settings` 
 sections (each open game's, "New games" unless opened from a game, the app's) with a search over each row's label, hint,
 keywords and options; `SettingsPageView`, one page's rows in a `Form`; and `SettingsText`, the app's strings for each
 row by its `id`. A `SettingsOwner` is whose values a page changes: `AppSettings` for "New games" and the app's own
-pages, `ProfileSettings` for an open game's. The profile list's navigation bar opens `SettingsView` with the app's
-values; the game menu's Settings opens the game's pages and the app's, as Android's game menu does, and the refused
-certificate question's "Game settings" opens them at its row. Nothing reads the app's values yet: the game screen does
-not follow them, and no game added in the app is given the "New games" ones (`ProfileSettings.loaded`).
+pages, `ProfileSettings` for an open game's. The profile list's navigation bar opens `SettingsView` with the pages of
+every open game that has loaded, "New games" and the app's; the game menu's Settings opens the game's pages and the
+app's, as Android's game menu does, and the refused certificate question's "Game settings" opens them at its row. Each
+owner's values are read again as they are to be shown (`SettingsOwner.reread`), as a script or the movement pad's own
+menu may have changed them, but a game's not while a profile loads, which the engine's answer would wait for. A game
+added in the app is given the "New games" values as it first loads (`ProfileSettings.loaded`).
 
 `settingsScreen` always presents `SettingsView` as a full-screen cover, never on the caller's stack: the profile list is
 a split view's sidebar, whose size class is not the window's, and an iPad sheet is a compact form sheet. Inside, the

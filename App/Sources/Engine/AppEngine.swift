@@ -800,6 +800,7 @@ final class AppEngine: IEngineHost {
             return frontGameSpeech
         }
         game.connectionTold = { [weak self] in self?.onConnection() }
+        game.settings.answersAtOnce = { [weak self] in self?.loadsAny == false }
         games.removeAll { $0.name == name }
         games.append(game)
         let front = openGames.front
