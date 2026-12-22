@@ -581,6 +581,8 @@ jobs:
         env:
           ONLY_TESTING: >-
             MudletUITests/SelectLinesUITests/testPutOnCommandLineEditsTheLine
+            MudletUITests/IPadUITests/testAGameOpenedPutsTheListAway
+            MudletUITests/IPadUITests/testProbeListStays
             MudletUITests/SelectLinesUITests/testTwoTapsSelectTheLinesBetweenAndCopyCopiesThem
             MudletUITests/SelectLinesUITests/testShareOffersTheLinesAndSelectAllTakesEveryLine
             MudletUITests/SelectLinesUITests/testLinesOfTheGameOnAPCAreSelectedWithTheMouseToo

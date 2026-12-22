@@ -44,9 +44,15 @@ final class IPadUITests: UITestCase {
 
     /// Upright, there is room for the list or a game's text, not both
     @MainActor
-    func testAGameOpenedPutsTheListAway() throws {
+    func testProbeListStays() throws { try gameOpened(["-probeListStays", "YES"]) }
+
+    @MainActor
+    func testAGameOpenedPutsTheListAway() throws { try gameOpened([]) }
+
+    @MainActor
+    private func gameOpened(_ arguments: [String]) throws {
         try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .pad, "an iPad's layout")
-        let app = launch()
+        let app = launch(arguments)
         let add = app.buttons["Add a game"]
         XCTAssertTrue(add.waitForExistence(timeout: 30))
         app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Abandoned Realms'")).firstMatch.tap()

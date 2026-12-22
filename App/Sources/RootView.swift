@@ -202,7 +202,7 @@ struct RootView: View {
         bringIn(name, switching: switching)
         compactColumn = .detail
         // Open another game shows the list over the game in a regular width; the game chosen goes back to the room
-        columns = .automatic
+        columns = UserDefaults.standard.bool(forKey: "probeListStays") ? .all : .automatic
     }
 
     /// Shows the game the engine has in front, which a close or the engine's own open may move, in the column shown;
