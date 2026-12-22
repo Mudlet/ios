@@ -40,7 +40,10 @@ struct CommandsMenu: View {
                 }
             }
             .help(title)
-            .task(id: EngineImages.Request(paths: [session.commands.map(\.icon)], enabled: enabled)) {
+            .task(
+                id: EngineImages.Request(
+                    paths: [session.commands.map(\.icon)], enabled: enabled, freed: session.timesFreed)
+            ) {
                 images.load(
                     session.commands.map(\.icon), from: session, iconSide: BarMetrics.icon, scale: displayScale)
             }

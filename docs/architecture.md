@@ -240,7 +240,7 @@ thread.
   every touch and key meanwhile, as desktop's dialog does (`MapFileWindow`), and what the app
   asks by itself, as a frame comes, a window changes size, a notification or a link opens a game, goes through
   `IEngine.whenFree`, which keeps it until the file is done. `setAppState` waits for nothing, as `setFront`. What is left waits: going to
-  the background, which saves the profiles.
+  the background, which saves the profiles, and giving an open game its password.
 - **C++ interoperability** is on for `MudletEngine`, and so must be for what imports it: Swift records in a module the
   C++ modules it was built with, though `MudletEngine` imports them `internal`. In Xcode that is the target's "C++ and
   Objective-C Interoperability" set to C++ (`SWIFT_OBJC_INTEROP_MODE = objcxx`).

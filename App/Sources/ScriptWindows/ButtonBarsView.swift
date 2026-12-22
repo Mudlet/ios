@@ -169,7 +169,7 @@ struct BarGridView: View {
         .modifier(BarFrame(style: barStyle, border: CGFloat(border), images: images))
         .accessibilityElement(children: .contain)
         .accessibilityLabel(placed.bar.name.isEmpty ? Text(.barsBarUnnamed) : Text(.barsBar(placed.bar.name)))
-        .task(id: EngineImages.Request(paths: [sheetImages], enabled: enabled)) {
+        .task(id: EngineImages.Request(paths: [sheetImages], enabled: enabled, freed: session.timesFreed)) {
             images.load(sheetImages, from: session)
         }
     }
@@ -258,7 +258,9 @@ struct BarButtonView: View {
         .disabled(!enabled)
         .modifier(UnnamedLabel(unnamed: button.name.isEmpty ? unnamed : nil))
         .accessibilityShowsLargeContentViewer()
-        .task(id: EngineImages.Request(paths: [icons, sheetImages], enabled: enabled)) {
+        .task(
+            id: EngineImages.Request(paths: [icons, sheetImages], enabled: enabled, freed: session.timesFreed)
+        ) {
             images.load(icons, from: session, iconSide: BarMetrics.icon, scale: displayScale)
             images.load(sheetImages, from: session)
         }
@@ -598,11 +600,13 @@ struct EngineImages {
     private var images: [String: UIImage] = [:]
     private var icons: [String: UIImage] = [:]
 
-    /// The id of the task a view loads its images in: their paths, and whether there is an engine to ask, so that an
-    /// image that did not come while there was none is asked for again once there is
+    /// The id of the task a view loads its images in: their paths, whether there is an engine to ask, and how often it
+    /// was free again (`ScriptWindowsSession.timesFreed`), so that an image that did not come while it could not be
+    /// asked is asked for again once it can
     struct Request: Hashable {
         let paths: [[String]]
         let enabled: Bool
+        let freed: Int
     }
 
     /// A style sheet's image at its own size

@@ -44,12 +44,13 @@ private final class MapFileWindow {
             // Told before the change is made
             OverlayWindow.later(0) { self?.follow() }
         }
+        // A prompt over this one, a link's or a script's (OverlayWindow), has the keys while it is up
+        let prompt = window.windowScene?.windows.first { !$0.isHidden && $0.windowLevel == .normal + 1 }
         if busy, window.isHidden {
-            window.makeKeyAndVisible()
+            window.isHidden = false
+            if prompt == nil { window.makeKey() }
         } else if !busy, !window.isHidden {
             window.isHidden = true
-            // Or to a prompt over this one, a link's or a script's (OverlayWindow)
-            let prompt = window.windowScene?.windows.first { !$0.isHidden && $0.windowLevel == .normal + 1 }
             (prompt ?? sceneWindow)?.makeKey()
         }
     }
