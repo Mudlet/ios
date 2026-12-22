@@ -39,9 +39,6 @@ public final class MapRooms {
     @ObservationIgnored private let engine: any IEngine
     @ObservationIgnored private let mover: MapMover
     @ObservationIgnored private let later: (@escaping @MainActor () -> Void) -> Void
-    /// Whether the engine is not to be asked now, as it would hold the main thread until a map file is done
-    @ObservationIgnored public var held: @MainActor () -> Bool = { false }
-    @ObservationIgnored private var asksHeld = false
     @ObservationIgnored private var player = 0
 
     /// The room picked, as the engine last told it; nil while none is
@@ -184,29 +181,15 @@ public final class MapRooms {
         guard let now = view?.playerRoom, now != player else { return }
         player = now
         guard room != nil else { return }
-        later { [weak self] in
-            guard let self, let shown = self.room else { return }
-            if held() {
-                asksHeld = true
-                return
+        later { [weak self, engine, target] in
+            engine.whenFree("room of \(target)") {
+                guard let self, let shown = self.room else { return }
+                do throws(EngineRefusal) {
+                    try self.ask(shown.id)
+                } catch {
+                    self.refusal = error.reason
+                }
             }
-            do throws(EngineRefusal) {
-                try self.ask(shown.id)
-            } catch {
-                self.refusal = error.reason
-            }
-        }
-    }
-
-    /// Asks again for the room shown where a frame's ask was held, as it no longer is
-    public func askHeld() {
-        guard asksHeld else { return }
-        asksHeld = false
-        guard let shown = room else { return }
-        do throws(EngineRefusal) {
-            try ask(shown.id)
-        } catch {
-            refusal = error.reason
         }
     }
 

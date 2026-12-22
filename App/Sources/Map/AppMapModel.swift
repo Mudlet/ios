@@ -66,28 +66,20 @@ final class AppMapModel {
     @ObservationIgnored private var latest: MapFrame?
 
     /// profile names the map's folder in the caches, so a profile's files left by a run that ended mid-save are the
-    /// next run's to empty, not left for ever. The profile's two maps share its files, as either's requests wait for
-    /// the engine while it loads or saves one
-    init(engine: any IEngine, target: MapTarget = .app, profile: String = "", files: MapFileRun? = nil) {
+    /// next run's to empty, not left for ever
+    init(engine: any IEngine, target: MapTarget = .app, profile: String = "") {
         self.engine = engine
         self.target = target
         mover = MapMover(target: target, engine: engine)
         rooms = MapRooms(target: target, engine: engine, mover: mover)
         download = MapDownloadState(engine: engine)
-        self.files = files ?? MapFileRun(engine: engine)
+        files = MapFileRun(engine: engine)
         // A profile's name may hold a slash or begin with a dot, which a folder's must not; "%" escaped first, so no
         // two names meet
         let name = profile.lowercased().replacingOccurrences(of: "%", with: "%25")
             .replacingOccurrences(of: "/", with: "%2F")
         filesFolder = MapFileStaging.folder(caches: URL.cachesDirectory).appending(
             path: "_" + name, directoryHint: .isDirectory)
-        self.files.whenIdle.append { [weak self] in
-            guard let self else { return }
-            // The end of a drag the file began in, which would leave the map drawn as far out of place
-            flushMoves()
-            rooms.askHeld()
-        }
-        rooms.held = { [files = self.files] in files.engineBusy }
     }
 
     /// A frame from IFrontend.appMap, or IFrontend.map for the mapper window. Shown once decoded, with its view, so the
@@ -126,6 +118,10 @@ final class AppMapModel {
     /// changes. The app's map is drawn at that size, none stopping it; the mapper window's at its own (windowSize), as
     /// sharp as it is shown there, with its rooms laid out in points, as the app's map's are.
     func ask(size: CGSize, scale: CGFloat) {
+        engine.whenFree("size of \(target)") { [weak self] in self?.askNow(size: size, scale: scale) }
+    }
+
+    private func askNow(size: CGSize, scale: CGFloat) {
         let wanted: Size
         let within = min(max(Double(scale), 1), EngineLimits.maxAppMapScale)
         if target == .mapper {
@@ -140,7 +136,7 @@ final class AppMapModel {
         }
         if let asked, asked.size == wanted, asked.scale == within { return }
         // A refused size is asked for again the next time the view asks, as the engine took none
-        let sent = run(repeating: true, evenBusy: true) { () throws(EngineRefusal) in
+        let sent = run(repeating: true) { () throws(EngineRefusal) in
             if target == .mapper {
                 try engine.setMapScale(Double(wanted.width) / 100, density: within)
             } else {
@@ -162,14 +158,14 @@ final class AppMapModel {
     /// Runs a request of the map, keeping why the engine refused it to show. False when refused. One that repeats, as a
     /// drag's moves and the size as the view's changes do, leaves the refusal shown when it goes through having sent
     /// nothing, as a move held back to send with the next does, so it does not come and go as the moves do; a move
-    /// the engine took clears it. None is made while the engine loads or saves a map file, which the app then
-    /// shows over everything (mapFileWindow): it would hold the main thread until that is over, and Cancel with it.
-    /// The map's own size is, as the engine's LiveEngine puts it off itself (evenBusy).
+    /// the engine took clears it. The moves of a drag that a map file began in wait for it, as the engine does nothing
+    /// else meanwhile.
     @discardableResult
-    func run(
-        repeating: Bool = false, evenBusy: Bool = false, _ request: () throws(EngineRefusal) -> Void
-    ) -> Bool {
-        if files.engineBusy && !evenBusy { return false }
+    func run(repeating: Bool = false, _ request: () throws(EngineRefusal) -> Void) -> Bool {
+        if repeating, !engine.isFree {
+            engine.whenFree("moves of \(target)") { [weak self] in self?.flushMoves() }
+            return false
+        }
         if !repeating { requests += 1 }
         let sentBefore = mover.sent
         do {

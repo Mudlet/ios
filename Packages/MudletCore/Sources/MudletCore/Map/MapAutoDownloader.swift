@@ -68,9 +68,11 @@ public final class MapAutoDownloader {
         }
         guard auto.offered(next) else { return }
         let asked = instance
-        later { [weak self] in
-            guard let self, self.instance == asked else { return }
-            self.answer()
+        later { [weak self, engine] in
+            engine.whenFree("offered map") {
+                guard let self, self.instance == asked else { return }
+                self.answer()
+            }
         }
     }
 

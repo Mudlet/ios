@@ -281,6 +281,7 @@ public final class FakeMapSession {
     /// Whether a map file stops after its first progress until releaseFile(), as the live engine's goes on after the call
     public var holdsFiles = false
     private var heldFile: (@MainActor () -> Void)?
+    private var waiting: [(key: String, call: @MainActor () -> Void)] = []
     private var fileCancelAsked = false
     /// Given each IFrontend.mapDownload and mapFile as the frontend is, for a test to hand them on as the app's session
     /// hands them to its map, from inside the engine's call
@@ -367,6 +368,17 @@ public final class FakeMapSession {
         let go = heldFile
         heldFile = nil
         go?()
+        let calls = waiting
+        waiting = []
+        for (_, call) in calls { call() }
+    }
+
+    var hasFile: Bool { heldFile != nil }
+
+    /// As IEngine.whenFree, while a file is held
+    func whenFree(_ key: String, _ call: @escaping @MainActor () -> Void) {
+        waiting.removeAll { $0.key == key }
+        waiting.append((key, call))
     }
 
     // The file's first progress, then the rest of it and its answer, at once or once released

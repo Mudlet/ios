@@ -34,7 +34,9 @@ private struct ProfileTransfersModifier: ViewModifier {
     func body(content: Content) -> some View {
         content
             .environment(transfers)
-            .onOpenURL { transfers.opened($0, games: games) }
+            .onOpenURL { url in
+                transfers.engine.control.whenFree("link") { transfers.opened(url, games: games) }
+            }
             .onAppear { transfers.show = open }
             // What a file or link another app opened raises, and the list's Import's sheet, show in a window over the
             // scene's, as a sheet, cover or alert up in the scene's window would cover them

@@ -255,6 +255,8 @@ public final class FakeEngineControl: IEngineControl {
     public func defaultSession() -> (any IEngine)? { nil }
     public func restorePending() -> Bool { false }
 
+    public func whenFree(_ key: String, _ call: @escaping @MainActor () -> Void) { call() }
+
     public func setFront(_ name: String) {
         if let shown = open.first(where: { $0.name.caseInsensitiveCompare(name) == .orderedSame }) {
             front = shown.name

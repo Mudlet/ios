@@ -43,19 +43,23 @@ import Testing
 
     @Test func theAppGoesOnWhileTheEngineHasTheFile() throws {
         defer { try? FileManager.default.removeItem(at: root) }
-        var idle = 0
-        run.whenIdle.append { idle += 1 }
+        var asked: [String] = []
         session.holdsFiles = true
+        engine.whenFree("early") { asked.append("early") }
+        #expect(asked == ["early"], "at once, as the engine is free")
         load(try picked("map.json", "{\"areas\": []}"))
         #expect(run.engineBusy, "the call returned, and the engine is still at it")
         #expect(run.fraction == 0)
         #expect(run.ended == nil)
-        #expect(idle == 0)
+        #expect(!engine.isFree)
+        for ask in ["size", "place", "size"] { engine.whenFree(ask) { [count = asked.count] in asked.append(ask + " \(count)") } }
+        #expect(asked == ["early"])
         session.releaseFile()
+        #expect(asked == ["early", "place 1", "size 1"], "in the order asked, the last of a key alone")
         #expect(run.ended?.outcome == .done)
         #expect(!run.busy)
         #expect(!run.engineBusy)
-        #expect(idle == 1)
+        #expect(engine.isFree)
     }
 
     @Test func oneIsStoppedWhileTheEngineHasIt() throws {

@@ -145,6 +145,13 @@ public protocol IEngine: AnyObject {
     func saveMapFile(_ path: String, answered: @escaping @MainActor (EngineRefusal?) -> Void) throws(EngineRefusal)
     /// Stops the map file loading or saving at its next step, where IFrontend.mapFile says it can be
     func cancelMapFile()
+    /// Whether the engine has no map file, of any profile: while it has one, any call but cancelMapFile holds the main
+    /// thread until it is done
+    var isFree: Bool { get }
+    /// Runs call now, or once the engine is free: what waits then runs in the order it was asked, the last alone of
+    /// those of one key. For what the app asks by itself, as a frame comes or a window changes size; the player's own
+    /// asks need it not, as the app takes none meanwhile.
+    func whenFree(_ key: String, _ call: @escaping @MainActor () -> Void)
     /// Empties the profile's map as the Mapper tab's "Delete map" does, keeping the map files saved before
     func deleteMap() throws(EngineRefusal)
     func proxy() throws(EngineRefusal) -> Proxy

@@ -172,7 +172,9 @@ struct ConsoleView: View {
             .task(id: screen) {
                 try? await Task.sleep(for: Self.screenSizeSettle)
                 guard !Task.isCancelled, let screen else { return }
-                game.engine.setScreenSize(columns: screen.columns, rows: screen.rows)
+                game.engine.whenFree("screen") { [engine = game.engine] in
+                    engine.setScreenSize(columns: screen.columns, rows: screen.rows)
+                }
             }
             .simultaneousGesture(pinch)
             .environment(

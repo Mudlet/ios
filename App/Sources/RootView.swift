@@ -97,7 +97,10 @@ struct RootView: View {
         }
         .refusalAlert($lateRefusal)
         .onAppear {
-            GameNotifications.shared.opened = { show($0, fromRight: nil) }
+            // Another game's screen reads from the engine as it appears
+            GameNotifications.shared.opened = { name in
+                engine.control.whenFree("notification") { _ = show(name, fromRight: nil) }
+            }
         }
         .onChange(of: engine.openGames.names) { GameNotifications.shared.gamesChanged() }
         // Shown as the app starts, as Android's MainActivity does before Android asks, once this window's notice of how
