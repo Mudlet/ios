@@ -132,7 +132,8 @@ struct ConsoleFollowTests {
         console.openKeyboard()
         try await Task.sleep(for: .milliseconds(delay))
         console.burst()
-        #expect(try await console.belowTheView() < 24)
+        let below = try await console.belowTheView()
+        #expect(below < 24, "\(below) pt short")
     }
 
     // Past the lines laid out whole, the older are let go
