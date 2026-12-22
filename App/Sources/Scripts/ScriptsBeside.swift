@@ -33,6 +33,7 @@ extension [ScriptRoute] {
 
 extension ScriptRoute {
     fileprivate var isFolder: Bool { if case .folder = self { true } else { false } }
+    var isTriggerFromLine: Bool { if case .triggerFromLine = self { true } else { false } }
 }
 
 /// What a row of the library beside its pages does in place of going to a page over itself
