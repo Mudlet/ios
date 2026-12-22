@@ -93,6 +93,9 @@ struct ScreenChecksTests {
         arguments: [
             ("about", "Version", nil), ("changelog", "No release notes yet", nil),
             ("report", "Share", "Below is everything a report holds"),
+            ("profileEditor", "Address", nil), ("newProfile", "Address", nil), ("listedGame", "Close", nil),
+            ("switcher", "Open games", nil), ("certificate", "Certificate not trusted", nil),
+            ("certificateOthers", "Certificate not trusted", nil), ("selfTest", "Self-test", nil),
         ] as [(String, String, String?)])
     func theScreenPassesEachCheck(_ name: String, ready: String, readyLargest: String?) async throws {
         let findings = try await ScreenHost.check(name, ready: ready, readyLargest: readyLargest)
