@@ -148,6 +148,10 @@ jobs:
       - name: A killed engine restores its session
         run: python3 Engine/tests/run_engine_restore.py build-engine/tests/engine_restore
 
+      - name: Each Lua module, font and library Mudlet builds in is among the licences
+        if: ${{ !cancelled() }}
+        run: python3 scripts/check-licences.py --mudlet-source mudlet
+
       - name: Annotate the failure
         if: failure()
         run: |
@@ -473,3 +477,20 @@ jobs:
             ${{ runner.temp }}/fake-game.log
           if-no-files-found: ignore
           retention-days: 14
+
+  # A job of its own: the app's builds take the engine of a run whose package job passed (scripts/fetch-engine.sh), and
+  # a version out of date in a list is no reason to pass one over
+  licence-versions:
+    needs: package
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/download-artifact@v7
+        with:
+          name: mudlet-engine-xcframework
+          path: Engine/Swift
+
+      - name: The licences list the versions the engine holds
+        run: python3 scripts/check-licences.py --engine Engine/Swift

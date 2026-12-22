@@ -1,5 +1,5 @@
 {
-  "_comment": "What the app bundles and under which licence, read by the About screen (docs/architecture.md, \"About and the licences\"), in Mudlet for Android's format. Each licence's text is Licences/texts/<SPDX id>.txt. The engine's libraries and Qt's third-party code join it as the Engine lands.",
+  "_comment": "What the app bundles and under which licence, read by the About screen, in Mudlet for Android's format, by hand: docs/licences.md says how to change it and what checks it. The code from others inside Qt is qt-third-party.json, which scripts/qt-attributions.py writes. Each licence's text is Licences/texts/<SPDX id>.txt.",
   "components": [
     {
       "id": "mudlet-ios",
@@ -15,8 +15,10 @@
       "group": "app",
       "name": "Mudlet",
       "licence": "GPL-2.0-or-later",
-      "texts": ["GPL-3.0-only"],
-      "copyright": "Copyright (C) 2008-2026 Heiko Köhn and the Mudlet developers",
+      "texts": [
+        "GPL-3.0-only"
+      ],
+      "copyright": "Copyright (C) 2008-2026 Heiko Köhn and the Mudlet developers\nTelnet code from KMuddy: Copyright (C) 2002-2005 by Tomas Mecir - kmuddy@kmuddy.com",
       "url": "https://www.mudlet.org/",
       "source": "https://github.com/Mudlet/Mudlet"
     },
@@ -26,7 +28,9 @@
       "name": "Qt",
       "version": "6.12.0",
       "licence": "LGPL-3.0-only",
-      "texts": ["GPL-3.0-only"],
+      "texts": [
+        "GPL-3.0-only"
+      ],
       "copyright": "Copyright (C) The Qt Company Ltd. and other contributors",
       "url": "https://www.qt.io/",
       "source": "https://download.qt.io/archive/qt/6.12/6.12.0/single/"
@@ -35,11 +39,295 @@
       "id": "zipfoundation",
       "group": "native",
       "name": "ZIPFoundation",
-      "version": "0.9",
+      "version": "0.9.21",
       "licence": "MIT",
       "copyright": "Copyright (c) 2017-2026 Thomas Zoechling (https://www.peakstep.com)",
       "url": "https://github.com/weichsel/ZIPFoundation",
-      "source": "https://github.com/weichsel/ZIPFoundation"
+      "source": "https://github.com/weichsel/ZIPFoundation/tree/0.9.21"
+    },
+    {
+      "id": "mudlet-game-logos",
+      "group": "native",
+      "name": "The games' logos (in the profile list)",
+      "licence": "GPL-2.0-or-later",
+      "copyright": "Each logo is its game's, as Mudlet's repository ships it",
+      "url": "https://www.mudlet.org/",
+      "source": "https://github.com/Mudlet/Mudlet/tree/development/src/icons"
+    },
+    {
+      "id": "lua51",
+      "group": "native",
+      "name": "Lua",
+      "version": "5.1.5",
+      "licence": "MIT",
+      "copyright": "Copyright (C) 1994-2012 Lua.org, PUC-Rio",
+      "url": "https://www.lua.org/",
+      "source": "https://github.com/Mudlet/Mudlet/tree/development/3rdparty/lua51"
+    },
+    {
+      "id": "pcre2",
+      "group": "native",
+      "name": "PCRE2",
+      "version": "10.47",
+      "licence": "BSD-3-Clause WITH PCRE2-exception",
+      "copyright": "Copyright (c) 1997-2007 University of Cambridge\nCopyright (c) 2007-2024 Philip Hazel\nCopyright (c) 2010-2024 Zoltan Herczeg (JIT)\nCopyright (c) 2009-2024 Zoltan Herczeg (stack-less JIT compiler)",
+      "url": "https://pcre2project.github.io/pcre2/",
+      "source": "https://github.com/PCRE2Project/pcre2/releases/tag/pcre2-10.47",
+      "ownText": true
+    },
+    {
+      "id": "pugixml",
+      "group": "native",
+      "name": "pugixml",
+      "version": "1.15",
+      "licence": "MIT",
+      "copyright": "Copyright (c) 2006-2025 Arseny Kapoulkine\nBased on the pugxml parser, Copyright (C) 2003, by Kristen Wegner (kristen@tima.net)",
+      "url": "https://pugixml.org/",
+      "source": "https://github.com/zeux/pugixml/releases/tag/v1.15"
+    },
+    {
+      "id": "libzip",
+      "group": "native",
+      "name": "libzip",
+      "version": "1.11.4",
+      "licence": "BSD-3-Clause",
+      "copyright": "Copyright (C) 1999-2025 Dieter Baron and Thomas Klausner",
+      "url": "https://libzip.org/",
+      "source": "https://github.com/nih-at/libzip/releases/tag/v1.11.4",
+      "ownText": true
+    },
+    {
+      "id": "yajl",
+      "group": "native",
+      "name": "YAJL",
+      "version": "2.1.0",
+      "licence": "ISC",
+      "copyright": "Copyright (c) 2007-2014, Lloyd Hilaiel <me@lloyd.io>\nCopyright (c) 2010-2011  Florian Forster  <ff at octo.it>",
+      "url": "https://lloyd.github.io/yajl/",
+      "source": "https://github.com/lloyd/yajl/tree/2.1.0"
+    },
+    {
+      "id": "hunspell",
+      "group": "native",
+      "name": "Hunspell",
+      "version": "1.7.2",
+      "licence": "MPL-1.1 OR GPL-2.0-or-later OR LGPL-2.1-or-later",
+      "copyright": "Copyright (C) 2002-2022 Németh László\nCopyright 2002 Kevin B. Hendricks, Stratford, Ontario, Canada And Contributors\nCopyright (C) 2000 Bjoern Jacke",
+      "url": "https://hunspell.github.io/",
+      "source": "https://github.com/hunspell/hunspell/releases/tag/v1.7.2",
+      "texts": [
+        "MySpell"
+      ]
+    },
+    {
+      "id": "sqlite",
+      "group": "native",
+      "name": "SQLite",
+      "version": "3.50.4",
+      "licence": "blessing",
+      "copyright": "The authors disclaim copyright to the source code (public domain)",
+      "url": "https://www.sqlite.org/",
+      "source": "https://www.sqlite.org/2025/sqlite-amalgamation-3500400.zip"
+    },
+    {
+      "id": "qtkeychain",
+      "group": "native",
+      "name": "QtKeychain",
+      "version": "0.18.0",
+      "licence": "BSD-3-Clause",
+      "copyright": "Copyright (C) 2011-2015 Frank Osterfeld <frank.osterfeld@gmail.com>\nCopyright (C) 2016 Mathias Hasselmann <mathias.hasselmann@kdab.com>",
+      "url": "https://github.com/frankosterfeld/qtkeychain",
+      "source": "https://github.com/frankosterfeld/qtkeychain/tree/e86bc3cbb50b172be61ed857803a372412b6ad85",
+      "ownText": true
+    },
+    {
+      "id": "boost",
+      "group": "native",
+      "name": "Boost (headers)",
+      "version": "1.89.0",
+      "licence": "BSL-1.0",
+      "copyright": "Copyright the Boost authors",
+      "url": "https://www.boost.org/",
+      "source": "https://archives.boost.io/release/1.89.0/source/"
+    },
+    {
+      "id": "communi",
+      "group": "native",
+      "name": "Communi IRC library",
+      "licence": "BSD-3-Clause",
+      "copyright": "Copyright (C) 2008-2020 The Communi Project\nParts of irctextformat.cpp: Copyright (C) 2002 Dario Abatianni, (C) 2004 Peter Simonsson, (C) 2006-2008 Eike Hein, (C) 2004-2009 Eli Mackenzie",
+      "url": "https://communi.github.io/",
+      "source": "https://github.com/Mudlet/Mudlet/tree/development/3rdparty/communi",
+      "ownText": true
+    },
+    {
+      "id": "lfs",
+      "group": "native",
+      "name": "LuaFileSystem",
+      "version": "1.9.0",
+      "licence": "MIT",
+      "copyright": "Copyright (C) 2003-2010 Kepler Project\nCopyright (C) 2010-2022 The LuaFileSystem authors",
+      "url": "https://lunarmodules.github.io/luafilesystem/",
+      "source": "https://github.com/lunarmodules/luafilesystem/tree/a186cca5833691e830ed255e38ace8ff6b870dbf"
+    },
+    {
+      "id": "lpeg",
+      "group": "native",
+      "name": "LPeg",
+      "version": "1.1.0",
+      "licence": "MIT",
+      "copyright": "Copyright (C) 2007-2023 Lua.org, PUC-Rio",
+      "url": "https://www.inf.puc-rio.br/~roberto/lpeg/",
+      "source": "https://github.com/roberto-ieru/LPeg/tree/73a96935337d78d0e1015d7ccce6cf7470c192c4"
+    },
+    {
+      "id": "lrexlib",
+      "group": "native",
+      "name": "Lrexlib (PCRE2)",
+      "version": "2.9.4",
+      "licence": "MIT",
+      "copyright": "Copyright (C) Reuben Thomas 2000-2026\nCopyright (C) Shmuel Zeigerman 2004-2024",
+      "url": "https://github.com/rrthomas/lrexlib",
+      "source": "https://github.com/rrthomas/lrexlib/tree/d2bae6c69b0c1ce5442eab103b9782c9d13ba479"
+    },
+    {
+      "id": "luautf8",
+      "group": "native",
+      "name": "luautf8",
+      "version": "0.3.0",
+      "licence": "MIT",
+      "copyright": "Copyright (c) 2018 Xavier Wang",
+      "url": "https://github.com/starwing/luautf8",
+      "source": "https://github.com/starwing/luautf8/tree/a845c5b7f89995b7e1f10e34608fd2fa37ea9d87"
+    },
+    {
+      "id": "lua_zip",
+      "group": "native",
+      "name": "lua-zip",
+      "version": "0.2.0",
+      "licence": "MIT",
+      "copyright": "Copyright (c) 2009 Brian Maher",
+      "url": "https://github.com/brimworks/lua-zip",
+      "source": "https://github.com/brimworks/lua-zip/tree/e01fac77e7ebf1feceed8f95a5de96aa2758e06f"
+    },
+    {
+      "id": "lua_yajl",
+      "group": "native",
+      "name": "lua-yajl",
+      "version": "2.1",
+      "licence": "MIT",
+      "copyright": "Copyright (c) 2009-2024 Brian Maher",
+      "url": "https://github.com/brimworks/lua-yajl",
+      "source": "https://github.com/brimworks/lua-yajl/tree/167c294046d5bbdc5bc4a791e6397439b6c825df"
+    },
+    {
+      "id": "luasql",
+      "group": "native",
+      "name": "LuaSQL (SQLite3)",
+      "version": "2.6.0",
+      "licence": "MIT",
+      "copyright": "Copyright (C) 2003-2019 The Kepler Project",
+      "url": "https://lunarmodules.github.io/luasql/",
+      "source": "https://github.com/lunarmodules/luasql/tree/22d4a911f35cf851af9db71124e3998d96fb3fa1"
+    },
+    {
+      "id": "inspect-lua",
+      "group": "native",
+      "name": "inspect.lua",
+      "licence": "MIT",
+      "copyright": "Copyright (c) 2013 Enrique García Cota\nCopyright (c) 2022 Enrique García Cota",
+      "url": "https://github.com/kikito/inspect.lua",
+      "source": "https://github.com/Mudlet/Mudlet/tree/development/src/mudlet-lua/lua"
+    },
+    {
+      "id": "utf8-filenames-lua",
+      "group": "native",
+      "name": "utf8_filenames.lua",
+      "licence": "MIT",
+      "copyright": "Copyright (c) 2019  Egor Skriptunoff\nCopyright (c) 2019  Vadim Peretokin <vperetokin@gmail.com>\nCopyright (c) 2021  Stephen Lyons <slysven1@pm.me>",
+      "url": "https://gist.github.com/Egor-Skriptunoff/2458547aa3b9210a8b5f686ac08ecbf0",
+      "source": "https://github.com/Mudlet/Mudlet/tree/development/src/mudlet-lua/lua"
+    },
+    {
+      "id": "kdtoolbox",
+      "group": "native",
+      "name": "KDToolBox (singleshot_connect.h)",
+      "licence": "MIT",
+      "copyright": "Copyright (C) 2020 Klarälvdalens Datakonsult AB, a KDAB Group company <info@kdab.com>",
+      "url": "https://github.com/KDAB/KDToolBox",
+      "source": "https://github.com/Mudlet/Mudlet/tree/development/3rdparty/kdtoolbox"
+    },
+    {
+      "id": "lucide",
+      "group": "native",
+      "name": "Lucide icons",
+      "licence": "ISC AND MIT",
+      "copyright": "Copyright (c) 2026 Lucide Icons and Contributors\nIcons derived from Feather: Copyright (c) 2013-present Cole Bemis",
+      "url": "https://lucide.dev/",
+      "source": "https://github.com/lucide-icons/lucide"
+    },
+    {
+      "id": "oxygen-icons",
+      "group": "native",
+      "name": "Oxygen icons",
+      "licence": "LGPL-3.0-or-later",
+      "texts": [
+        "LGPL-3.0-only",
+        "GPL-3.0-only"
+      ],
+      "ownText": true,
+      "copyright": "Copyright (C) 2007 Nuno Pinheiro <nuno@oxygen-icons.org>\nCopyright (C) 2007 David Vignoni <david@icon-king.com>\nCopyright (C) 2007 David Miller <miller@oxygen-icons.org>\nCopyright (C) 2007 Johann Ollivier Lapeyre <johann@oxygen-icons.org>\nCopyright (C) 2007 Kenneth Wimer <kwwii@bootsplash.org>\nCopyright (C) 2007 Riccardo Iaconelli <riccardo@oxygen-icons.org>\nand others",
+      "url": "https://github.com/KDE/oxygen-icons",
+      "source": "https://github.com/Mudlet/Mudlet/tree/development/src/icons"
+    },
+    {
+      "id": "simple-icons",
+      "group": "native",
+      "name": "Simple Icons (Discord, GitHub and Patreon marks)",
+      "licence": "CC0-1.0",
+      "copyright": "The Simple Icons contributors, who waive their rights; each mark is its owner's",
+      "url": "https://simpleicons.org",
+      "source": "https://github.com/Mudlet/Mudlet/tree/development/src/icons"
+    },
+    {
+      "id": "sword-3d-model",
+      "group": "native",
+      "name": "Sword (3D model)",
+      "licence": "CC-BY-4.0",
+      "copyright": "minghauLoh (https://sketchfab.com/minghau)",
+      "url": "https://sketchfab.com/3d-models/sword-07463a2658e04d6ab8a42b5639a35d63",
+      "source": "https://github.com/Mudlet/Mudlet/tree/development/src/3d-models/sword"
+    },
+    {
+      "id": "semver-lua",
+      "group": "native",
+      "name": "semver.lua",
+      "version": "1.2.1",
+      "licence": "MIT",
+      "copyright": "Copyright (c) 2015 Enrique García Cota",
+      "url": "https://github.com/kikito/semver.lua",
+      "source": "https://github.com/Mudlet/Mudlet/tree/development/src/packages/mpkg"
+    },
+    {
+      "id": "ttf-bitstream-vera-1.10",
+      "group": "native",
+      "name": "Bitstream Vera fonts",
+      "version": "1.10",
+      "licence": "Bitstream-Vera",
+      "copyright": "Copyright (c) 2003 by Bitstream, Inc.",
+      "url": "https://www.gnome.org/fonts/",
+      "source": "https://github.com/Mudlet/Mudlet/tree/development/src/fonts",
+      "ownText": true
+    },
+    {
+      "id": "ubuntu-font-family-0.83",
+      "group": "native",
+      "name": "Ubuntu Font Family",
+      "version": "0.83",
+      "licence": "Ubuntu-font-1.0",
+      "copyright": "Copyright 2010, 2011 Canonical Ltd.",
+      "url": "https://design.ubuntu.com/font",
+      "source": "https://github.com/Mudlet/Mudlet/tree/development/src/fonts"
     }
   ]
 }

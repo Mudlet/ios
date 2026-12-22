@@ -11,7 +11,8 @@ public enum LicenceGroup: String, Sendable, Hashable, CaseIterable, Comparable {
     }
 }
 
-/// Something the app bundles, under licence, an SPDX expression; texts are the licence texts to show for it
+/// Something the app bundles, under licence, an SPDX expression; texts are the licence texts to show for it, the first
+/// named by the component's own id where its own file words the licence otherwise than the licence's text does
 public struct Component: Sendable, Hashable {
     public var id: String
     public var group: LicenceGroup
@@ -114,7 +115,8 @@ public enum Licences {
             throw LicencesError(description: "\(o["id"] as? String ?? "") has a group there is no heading for")
         }
         var texts: [String] = []
-        for text in licenceIds(licence) + extra where !texts.contains(text) { texts.append(text) }
+        let own = o["ownText"] as? Bool == true
+        for text in (own ? [try string("id")] : licenceIds(licence)) + extra where !texts.contains(text) { texts.append(text) }
         return Component(
             id: try string("id"), group: resolved, name: try string("name"), version: o["version"] as? String ?? "", licence: licence,
             texts: texts, copyright: o["copyright"] as? String ?? "", url: o["url"] as? String ?? "", source: o["source"] as? String ?? ""
