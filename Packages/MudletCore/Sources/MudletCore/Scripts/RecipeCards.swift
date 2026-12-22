@@ -35,9 +35,47 @@ public enum RecipeThen: Sendable, Hashable {
     case nothing
 }
 
+/// The parts of an item, each changed on a page of its own, in the order a new item is led through them
+public enum RecipePart: Int, Sendable, Hashable, CaseIterable {
+    case when, then, more
+
+    /// The part Next goes to, nil after the last
+    public var next: RecipePart? { RecipePart(rawValue: rawValue + 1) }
+}
+
+/// What a trigger's overview says of the options few triggers change, under its name
+public enum RecipeOption: Sendable, Hashable {
+    /// All its patterns have to match, or any one of them
+    case matchAll, matchAny
+    case everyOccurrence, onlyPassMatches, highlight, sound
+}
+
 public enum RecipeCard {
     /// The most patterns a card shows before it says how many more there are
     public static let patterns = 2
+
+    /// The most lines of its Lua an item's overview shows before it says how many more there are
+    public static let codeLines = 4
+
+    /// The first lines of item's Lua, and how many more there are; none without Lua
+    public static func code(_ item: ScriptItem) -> (lines: [String], more: Int) {
+        let lua = item.script.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !lua.isEmpty else { return ([], 0) }
+        let lines = lua.split(omittingEmptySubsequences: false, whereSeparator: \.isNewline).map(String.init)
+        return (Array(lines.prefix(codeLines)), max(lines.count - codeLines, 0))
+    }
+
+    /// Those of a trigger's options that are on, and with several patterns how many have to match
+    public static func options(_ item: ScriptItem) -> [RecipeOption] {
+        guard case .trigger(let trigger) = item.details else { return [] }
+        var options: [RecipeOption] = []
+        if trigger.patterns.count > 1 { options.append(trigger.lineDelta >= 0 ? .matchAll : .matchAny) }
+        if trigger.matchAll { options.append(.everyOccurrence) }
+        if trigger.filter { options.append(.onlyPassMatches) }
+        if trigger.highlight { options.append(.highlight) }
+        if trigger.sound { options.append(.sound) }
+        return options
+    }
 
     /// When item runs, in lines: a trigger's first patterns, what an alias matches, a script's events, a timer's time
     /// (summary, the engine's for the item as listed), a key's keys, how a button is pressed

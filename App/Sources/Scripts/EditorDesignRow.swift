@@ -9,10 +9,10 @@ struct EditorDesignRow: View {
     @Environment(AppEngine.self) private var engine
 
     var body: some View {
-        let chosen = engine.settings[AppSetting.scriptEditorDesign].inUse
+        let chosen = engine.settings[AppSetting.scriptEditorDesign]
         Menu {
             Section {
-                ForEach(ScriptEditorDesign.offered, id: \.self) { design in
+                ForEach(ScriptEditorDesign.allCases, id: \.self) { design in
                     Toggle(
                         isOn: Binding(
                             get: { design == chosen },
@@ -55,8 +55,7 @@ extension ScriptEditorDesign {
         case .current: .settingsScriptEditorCurrent
         case .workbench: .settingsScriptEditorWorkbench
         case .onePage: .settingsScriptEditorOnePage
-        // Not offered yet, so never shown: the library opens as the current design (inUse)
-        case .recipes: .settingsScriptEditorCurrent
+        case .recipes: .settingsScriptEditorRecipes
         }
     }
 
@@ -66,8 +65,7 @@ extension ScriptEditorDesign {
         case .current: .settingsScriptEditorCurrentHint
         case .workbench: .settingsScriptEditorWorkbenchHint
         case .onePage: .settingsScriptEditorOnePageHint
-        // As name
-        case .recipes: .settingsScriptEditorCurrentHint
+        case .recipes: .settingsScriptEditorRecipesHint
         }
     }
 }
