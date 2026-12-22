@@ -12,9 +12,9 @@ final class GameScreenState {
     var search = ConsoleSearch()
     /// The line the search last scrolled to
     var searchFound: Int?
-    /// The times the console had been cleared (`GameSession.clears`) when the search last looked at it: its lines'
-    /// places are from before any since
-    @ObservationIgnored var clearsSearched: Int?
+    /// The times the console had been cleared (`GameSession.clears`) when the screen last looked at it: the search's
+    /// places and the selection are of lines from before any since
+    @ObservationIgnored var clearsSeen: Int?
 }
 
 /// The input line's text, and where its up and down buttons are in the history
