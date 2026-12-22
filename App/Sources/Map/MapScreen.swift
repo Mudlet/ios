@@ -80,6 +80,7 @@ private struct MapSearchBar: View {
             TextField(text: $text, prompt: Text(.mapSearchPlaceholder)) {
                 Text(.mapSearchPlaceholder)
             }
+            .accessibilityLabel(Text(.mapSearchPlaceholder))
             .textFieldStyle(.roundedBorder)
             .submitLabel(.search)
             .autocorrectionDisabled()
@@ -122,9 +123,9 @@ private struct MapSearchBar: View {
                     Image(systemName: "pencil")
                 }
             }
+            // The target on the label, as a frame around the toggle leaves the button itself its icon's size
             .toggleStyle(.button)
-            .labelStyle(.iconOnly)
-            .frame(minWidth: 44, minHeight: 44)
+            .labelStyle(.iconTarget)
             .disabled(model.frame == nil)
             if files {
                 MapFilesMenu(model: model)
@@ -433,6 +434,8 @@ struct MapPlaceBar: View {
             }
         } label: {
             Text(.mapArea(view.areaName))
+                .frame(minWidth: 44, minHeight: 44)
+                .contentShape(Rectangle())
         }
         .onAppear { model.run { () throws(EngineRefusal) in try model.rooms.askAreas() } }
     }
