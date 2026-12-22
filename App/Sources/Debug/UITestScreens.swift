@@ -248,6 +248,16 @@
                             errors: ["The host name did not match any of the valid hosts for this certificate"]),
                         accept: { nil }, openSettings: { _ in }, cancel: {}))
             },
+            "remotePairing": { context in AnyView(RemoteScreen(engine: context.engine, pc: nil)) },
+            "remoteGame": { context in
+                let run = [
+                    ScriptedPC.hello(), ScriptedPC.line(1, "Welcome to Fake MUD!"),
+                    ScriptedPC.status("profile", "Fake loaded"), ScriptedPC.status("connection", "connected"),
+                    ScriptedPC.synced(1),
+                ]
+                return AnyView(RemoteScreen(engine: context.engine, pc: ScriptedPC([run])))
+            },
+            "remoteFailed": { context in AnyView(RemoteScreen(engine: context.engine, pc: ScriptedPC([]))) },
             "selfTest": { context in
                 AnyView(
                     NavigationStack {
@@ -256,6 +266,31 @@
                     })
             },
         ]
+
+        /// Playing through Mudlet on a PC that says what it is given; not paired for none
+        private struct RemoteScreen: View {
+            let engine: AppEngine
+            // Kept from the first time: the host runs a screen's closure again as its view updates
+            @State private var remote: RemoteGame
+
+            init(engine: AppEngine, pc: ScriptedPC?) {
+                self.engine = engine
+                var timing = RemoteLink.Timing()
+                // Still for as long as a check takes: this PC answers no ping
+                timing.ping = .seconds(3600)
+                timing.retry = { _ in .seconds(3600) }
+                let play = RemotePlay(passwords: PasswordStore(items: MemorySecrets()), timing: timing) { _ in
+                    pc ?? ScriptedPC([])
+                }
+                let remote = RemoteGame(play: play, settings: engine.settings) { true }
+                if pc != nil { _ = remote.pair(link: ScriptedPC.link) }
+                _remote = State(initialValue: remote)
+            }
+
+            var body: some View {
+                NavigationStack { RemotePlayView(remote: remote) }.environment(engine)
+            }
+        }
 
         /// An item's Lua on its own, empty, for a test that types in it
         private struct LuaFieldScreen: View {
