@@ -171,6 +171,38 @@ final class GameSwitcherUITests: UITestCase {
     }
 
     @MainActor
+    func testAGameSwitchedBackToHasItsUnsentLineAndItsSearch() throws {
+        let app = openGames(Array(Self.games.prefix(2)))
+        // Past the fake game's password question, which the line takes as one
+        let input = app.textFields["Command"]
+        for answer in ["Ann\n", "secret\n"] {
+            let field = input.exists ? input : app.secureTextFields["Password"]
+            field.tap()
+            field.typeText(answer)
+        }
+        XCTAssertTrue(input.waitForExistence(timeout: 10))
+        input.tap()
+        input.typeText("look under")
+        app.buttons["Game"].tap()
+        app.buttons["Search the text"].tap()
+        let search = app.textFields["Search the game's text"]
+        XCTAssertTrue(search.waitForExistence(timeout: 10))
+        search.typeText("welcome")
+
+        app.pressKey("1", modifierFlags: .command)
+        showing(app, "Abandoned Realms", place: 1, of: 2)
+        XCTAssertFalse(search.exists, "the other game has no search")
+        let other = app.textFields["Command"]
+        XCTAssertFalse(other.exists && other.value as? String == "look under", "nor the line")
+
+        app.pressKey("2", modifierFlags: .command)
+        showing(app, "Achaea", place: 2, of: 2)
+        XCTAssertTrue(search.waitForExistence(timeout: 10))
+        XCTAssertEqual(search.value as? String, "welcome")
+        XCTAssertEqual(input.value as? String, "look under")
+    }
+
+    @MainActor
     func testControlTabAndCommandDigitsSwitch_withoutGoingRound() throws {
         let app = openGames()
         app.pressKey(.tab, modifierFlags: .control)
