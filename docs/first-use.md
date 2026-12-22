@@ -85,7 +85,8 @@ with passwords and addresses taken out: Copy, and paste it under the step's numb
    character's name and password, and Save. iOS may offer to keep the password in its Passwords app: Not Now or
    Save, either is fine.
 3. Tap Aardwolf, then Game > Disconnect and Game > Reconnect: it logs you in by itself.
-4. Close Mudlet from the app switcher, open it again, tap Aardwolf: still logged in by itself, the password kept.
+4. Close Mudlet from the app switcher and open it again: it opens on Aardwolf and logs in by itself, the password
+   kept. (Had you quit the game first, it opens on it without connecting: Game > Reconnect.)
 
 **5. A second game**
 
@@ -104,13 +105,8 @@ with passwords and addresses taken out: Copy, and paste it under the step's numb
 
 ## Known not to work yet
 
-Found by the machines' walkthrough on Aardwolf; each is with the developers.
+Found by the machines' walkthrough on Aardwolf.
 
-- **Connect can take a while, with nothing on the screen meanwhile.** The first time, the game screen took from ten
-  seconds to well over a minute to open after Connect, and the app does not answer until it does. Wait for it rather
-  than tapping again.
-- **The text leaves the newest lines by itself.** After you send a command, the game's answer often arrives below
-  where the screen stays, with a "↓ new lines" button over it. Tap the button to see the answer.
 - **Text drawn for 80 letters wraps on a phone,** as it does on Android: make the text smaller (Settings > Appearance >
   Text size), or turn the phone sideways.
 
