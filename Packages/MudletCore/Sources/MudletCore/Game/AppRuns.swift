@@ -17,6 +17,16 @@ public final class AppRuns {
         case endedAway(connected: Bool)
         /// In front
         case crashed
+
+        /// What a problem report says of it, in English, as the issues it goes to are
+        public var reported: String {
+            switch self {
+            case .clean: "ended normally, or none since the device started"
+            case .endedAway(connected: false): "ended while away, no game connected"
+            case .endedAway(connected: true): "ended while away, with games connected"
+            case .crashed: "ended in front: a crash, or stopped for not responding"
+            }
+        }
     }
 
     /// What a run records, by its stored value

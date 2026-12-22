@@ -1,4 +1,6 @@
 import Foundation
+import MudletCore
+import MudletCoreTesting
 import SwiftUI
 import Testing
 
@@ -39,6 +41,40 @@ import Testing
         next.connectedGames = { 1 }
         next.moved(to: .background)
         #expect(LaunchNotices(defaults: defaults).showing == nil)
+    }
+
+    // As the app wires it: the games counted are the engine's
+    @Test func aRunEndedAwayWithAGameTheEngineHasConnectedIsExplained() throws {
+        let control = FakeEngineControl(host: nil, profiles: [Profile(name: "Fake", host: "fake.example")])
+        let engine = AppEngine(
+            passwords: PasswordStore(items: MemorySecrets()), control: control,
+            settings: AppSettings(store: MemorySettingsStore()))
+        control.host = engine
+        let run = LaunchNotices(defaults: defaults)
+        run.follow(engine)
+        run.moved(to: .background)
+        #expect(LaunchNotices(defaults: defaults).lastEnding == .endedAway(connected: false))
+        let game = try #require(try engine.connect("Fake"))
+        #expect(engine.gamesConnected == ["Fake"])
+        run.moved(to: .background)
+        #expect(LaunchNotices(defaults: defaults).showing == .endedAway)
+        // One that ends, or only tries to connect, in the time away has nothing to lose
+        run.moved(to: .background)
+        game.status("connection", value: "connecting fake.example 23")
+        #expect(LaunchNotices(defaults: defaults).lastEnding == .endedAway(connected: false))
+        run.moved(to: .background)
+        game.status("connection", value: "connected")
+        #expect(LaunchNotices(defaults: defaults).lastEnding == .endedAway(connected: true))
+        run.moved(to: .background)
+        game.status("connection", value: "error: busy")
+        #expect(LaunchNotices(defaults: defaults).lastEnding == .endedAway(connected: true), "it stays connected")
+        run.moved(to: .background)
+        run.ending()
+        game.status("connection", value: "connected")
+        #expect(LaunchNotices(defaults: defaults).lastEnding == .clean)
+        run.moved(to: .active)
+        game.status("connection", value: "disconnected")
+        #expect(LaunchNotices(defaults: defaults).lastEnding == .crashed, "in front, a connection moves nothing")
     }
 
     @Test func inactiveIsStillOnTheScreen() {
