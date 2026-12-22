@@ -363,6 +363,7 @@ enum SettingsText {
         case ("scriptEditorDesign", "CURRENT"): .settingsScriptEditorCurrent
         case ("scriptEditorDesign", "WORKBENCH"): .settingsScriptEditorWorkbench
         case ("scriptEditorDesign", "ONE_PAGE"): .settingsScriptEditorOnePage
+        case ("scriptEditorDesign", "RECIPES"): .settingsScriptEditorRecipes
         default: nil
         }
     }
@@ -377,6 +378,7 @@ enum SettingsText {
         case ("scriptEditorDesign", "CURRENT"): .settingsScriptEditorCurrentHint
         case ("scriptEditorDesign", "WORKBENCH"): .settingsScriptEditorWorkbenchHint
         case ("scriptEditorDesign", "ONE_PAGE"): .settingsScriptEditorOnePageHint
+        case ("scriptEditorDesign", "RECIPES"): .settingsScriptEditorRecipesHint
         default: nil
         }
     }
