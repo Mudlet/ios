@@ -204,6 +204,7 @@ final class LuaEditorView: UIView {
         defer { showing = false }
         text.text = code
         text.selectedRange = NSRange(location: 0, length: 0)
+        sideways.contentOffset = .zero
         style()
         number()
         resized()

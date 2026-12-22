@@ -60,7 +60,10 @@ import UIKit
         text.selectedRange = NSRange(location: 9, length: 0)
         text.insertText("\nsend('b')")
         #expect(view.selection.location == 19)
+        let sideways = try #require(text.superview as? UIScrollView)
+        sideways.contentOffset.x = 40
         view.show("send('a')")
+        #expect(sideways.contentOffset == .zero)
         #expect(view.code == "send('a')")
         #expect(view.selection == NSRange(location: 0, length: 0))
     }
