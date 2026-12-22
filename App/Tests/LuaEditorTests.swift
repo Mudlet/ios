@@ -132,6 +132,8 @@ import UIKit
         view.show("send('a')")
         let text = try #require(field(view))
         #expect(text.isFindInteractionEnabled)
+        let key = try #require(text.keyCommands?.first { $0.input == "f" })
+        #expect(key.modifierFlags == .command && key.wantsPriorityOverSystemBehavior)
         var told: [String] = []
         view.onChange = { told.append($0) }
         text.textStorage.replaceCharacters(in: NSRange(location: 6, length: 1), with: "b")
@@ -150,6 +152,16 @@ import UIKit
         #expect(sideways.contentOffset.x > 1_000)
         text.scrollRangeToVisible(NSRange(location: 0, length: 1))
         #expect(sideways.contentOffset.x < 50)
+    }
+
+    // Each line's end asks the layout manager's delegate about the text
+    @Test func aLongScriptIsLaidOutAtOnce() throws {
+        view.frame = CGRect(x: 0, y: 0, width: 300, height: 400)
+        let started = ContinuousClock.now
+        view.show(String(repeating: "\tsend('a line of a long script, as long as most')\n", count: 10_000))
+        view.layoutIfNeeded()
+        let took = ContinuousClock.now - started
+        #expect(took < .seconds(10), "\(took)")
     }
 
     // As a list's row is updated late while the player types on

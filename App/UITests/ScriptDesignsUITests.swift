@@ -2,6 +2,26 @@ import XCTest
 
 // The script editor's designs other than the current one, and the library's row that picks between them
 final class ScriptDesignsUITests: UITestCase {
+    // The library's own search has the key too
+    @MainActor
+    func testCommandFInOnePagesLuaFindsInItAndNotInTheLibrary() throws {
+        let app = launch(["-uiTestScreen", "scriptsOnePage"])
+        let hit = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'You hit'")).firstMatch
+        XCTAssertTrue(hit.waitForExistence(timeout: 30))
+        hit.tap()
+        let name = app.textFields["Name"]
+        XCTAssertTrue(name.waitForExistence(timeout: 5))
+        let lua = app.textViews["Lua"]
+        scrollTo(lua, in: app)
+        lua.tap()
+        let code = lua.value as? String
+        app.pressKey("f", modifierFlags: .command)
+        app.typeText("hit")
+        screenshot(app, named: "one-page-find")
+        XCTAssertEqual(lua.value as? String, code, "typed in the find bar")
+        XCTAssertTrue(name.exists, "the library's search would have put its results in the list's place")
+    }
+
     @MainActor
     func testWorkbenchOpensAFolderInPlaceAndItsLastRowGoesBackToTheCurrentDesign() throws {
         let app = launch(["-uiTestScreen", "scriptsWorkbench"])
