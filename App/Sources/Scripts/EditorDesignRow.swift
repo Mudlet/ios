@@ -54,8 +54,9 @@ extension ScriptEditorDesign {
         switch self {
         case .current: .settingsScriptEditorCurrent
         case .workbench: .settingsScriptEditorWorkbench
+        case .onePage: .settingsScriptEditorOnePage
         // Not offered yet, so never shown: the library opens as the current design (inUse)
-        case .onePage, .recipes: .settingsScriptEditorCurrent
+        case .recipes: .settingsScriptEditorCurrent
         }
     }
 
@@ -64,8 +65,9 @@ extension ScriptEditorDesign {
         switch self {
         case .current: .settingsScriptEditorCurrentHint
         case .workbench: .settingsScriptEditorWorkbenchHint
+        case .onePage: .settingsScriptEditorOnePageHint
         // As name
-        case .onePage, .recipes: .settingsScriptEditorCurrentHint
+        case .recipes: .settingsScriptEditorCurrentHint
         }
     }
 }

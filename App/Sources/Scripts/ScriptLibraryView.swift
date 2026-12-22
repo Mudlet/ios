@@ -42,6 +42,8 @@ struct ScriptLibraryView: View {
     @State private var query = ""
     @State private var options = ScriptSearchOptions()
     @State private var workbench = WorkbenchPlace()
+    @State private var onePage = OnePagePlace()
+    @State private var searchShown = false
     @FocusState private var searching: Bool
     @Environment(\.dismiss) private var dismiss
     @Environment(AppEngine.self) private var engine
@@ -53,81 +55,124 @@ struct ScriptLibraryView: View {
         _path = State(initialValue: start)
     }
 
+    private var design: ScriptEditorDesign { engine.settings[AppSetting.scriptEditorDesign].inUse }
+    private var searched: Bool { !query.trimmingCharacters(in: .whitespaces).isEmpty }
+    private var onePageShows: Bool { design == .onePage && !searched && path.isEmpty }
+
     var body: some View {
         NavigationStack(path: $path) {
-            Group {
-                if !query.trimmingCharacters(in: .whitespaces).isEmpty {
-                    ScriptSearchResults(library: library, query: query, options: $options)
-                } else if engine.settings[AppSetting.scriptEditorDesign].inUse == .workbench {
-                    WorkbenchLibrary(library: library, errors: errors, place: $workbench, path: $path)
-                } else {
-                    kinds
-                }
-            }
-            .navigationTitle(Text(.scriptsTitle))
-            .navigationBarTitleDisplayMode(.inline)
-            .searchable(text: $query, prompt: Text(.scriptsSearchPrompt))
-            .searchFocused($searching)
-            .background {
-                // Command-F, as a search field takes it in Apple's apps: a button no one sees, for its key command
-                // alone, and only while this page is on top, so that Variables' own takes it there
-                if path.isEmpty {
-                    Button {
-                        searching = true
-                    } label: {
-                        Text(.scriptsSearchPrompt)
-                    }
-                    .keyboardShortcut("f", modifiers: .command)
-                    .opacity(0)
-                    .allowsHitTesting(false)
-                    .accessibilityHidden(true)
-                }
-            }
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button {
-                        dismiss()
-                    } label: {
-                        Text(.scriptsDone)
-                    }
-                    .keyboardShortcut(.cancelAction)
-                }
-                ToolbarItem(placement: .primaryAction) {
-                    ScriptHelpMenu()
-                }
-            }
-            .navigationDestination(for: ScriptRoute.self) { route in
-                switch route {
-                case .folder(let kind, let parent):
-                    ScriptFolderView(library: library, kind: kind, parent: parent, path: $path)
-                case .item(let key):
-                    if engine.settings[AppSetting.scriptEditorDesign].inUse == .workbench {
-                        WorkbenchItemView(library: library, key: key, path: $path) { dismiss() }
-                    } else {
-                        ScriptItemView(library: library, key: key, path: $path)
-                    }
-                case .variables:
-                    VariablesView(variables: variables)
-                case .errors:
-                    ErrorConsoleView(errors: errors, library: library, path: $path)
-                case .triggerFromLine(let line, let recent):
-                    TriggerFromLineView(library: library, line: line, recent: recent) { key in
-                        // The trigger's page takes the maker's place, as on Android: Back from it is not Make again
-                        if case .triggerFromLine = path.last { path.removeLast() }
-                        path.append(.item(key))
+            top
+                .navigationTitle(Text(.scriptsTitle))
+                .navigationBarTitleDisplayMode(.inline)
+                .searchable(text: $query, isPresented: $searchShown, prompt: Text(.scriptsSearchPrompt))
+                .searchFocused($searching)
+                .background {
+                    // Command-F, as a search field takes it in Apple's apps: a button no one sees, for its key command
+                    // alone, and only while this page is on top, so that Variables' own takes it there
+                    if path.isEmpty {
+                        Button {
+                            searching = true
+                        } label: {
+                            Text(.scriptsSearchPrompt)
+                        }
+                        .keyboardShortcut("f", modifiers: .command)
+                        .opacity(0)
+                        .allowsHitTesting(false)
+                        .accessibilityHidden(true)
                     }
                 }
-            }
+                .toolbar {
+                    ToolbarItem(placement: .cancellationAction) {
+                        Button {
+                            dismiss()
+                        } label: {
+                            Text(.scriptsDone)
+                        }
+                        .keyboardShortcut(.cancelAction)
+                    }
+                    ToolbarItem(placement: .primaryAction) {
+                        ScriptHelpMenu()
+                    }
+                }
+                .navigationDestination(for: ScriptRoute.self) { page($0) }
         }
         .safeAreaInset(edge: .bottom) {
             ScriptNoticeBar(library: library, path: $path)
         }
         .onAppear {
             for kind in ScriptItemKind.allCases { library.ask(kind) }
+            unfoldItemOpened()
+        }
+        .onChange(of: path) { unfoldItemOpened() }
+        .onChange(of: onePageShows) {
+            // A search, a page opened over it or another design took its place
+            if !onePageShows { onePage.apply(in: library) }
         }
         .onDisappear {
+            if design == .onePage, let key = onePage.unfolded { library.applyUnlessItBreaks(key) }
             library.close()
         }
+    }
+
+    @ViewBuilder private var top: some View {
+        if searched {
+            let open: ((ScriptItemKey, Bool) -> Void)? =
+                design == .onePage ? { showOnPage($0, unfoldsFolder: $1) } : nil
+            ScriptSearchResults(library: library, query: query, options: $options, open: open)
+        } else {
+            switch design {
+            case .workbench:
+                WorkbenchLibrary(library: library, errors: errors, place: $workbench, path: $path)
+            case .onePage:
+                OnePageLibrary(library: library, errors: errors, place: $onePage, path: $path)
+            case .current, .recipes:
+                kinds
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func page(_ route: ScriptRoute) -> some View {
+        switch route {
+        case .folder(let kind, let parent):
+            ScriptFolderView(library: library, kind: kind, parent: parent, path: $path)
+        case .item(let key):
+            if design == .workbench {
+                WorkbenchItemView(library: library, key: key, path: $path) { dismiss() }
+            } else {
+                ScriptItemView(library: library, key: key, path: $path)
+            }
+        case .variables:
+            VariablesView(variables: variables)
+        case .errors:
+            ErrorConsoleView(errors: errors, library: library, path: $path)
+        case .triggerFromLine(let line, let recent):
+            TriggerFromLineView(library: library, line: line, recent: recent) { key in
+                // The trigger's page takes the maker's place, as on Android: Back from it is not Make again
+                if case .triggerFromLine = path.last { path.removeLast() }
+                path.append(.item(key))
+            }
+        }
+    }
+
+    // One page has no page for an item: one opened from the error console, a line of the game's text or the game screen
+    // unfolds in the list
+    private func unfoldItemOpened() {
+        // One that is gone keeps the page that says so
+        guard design == .onePage, case .item(let key) = path.last,
+            library.lists[key.kind]?.contains(where: { $0.id == key.id }) == true
+        else { return }
+        path = []
+        // A folder too, as its Lua may be what raised the error
+        onePage.show(key, in: library, unfoldsFolder: true)
+    }
+
+    // As what the search found does
+    private func showOnPage(_ key: ScriptItemKey, unfoldsFolder: Bool) {
+        query = ""
+        // Else the field keeps the keyboard over the item, as no page opens over the search
+        searchShown = false
+        onePage.show(key, in: library, unfoldsFolder: unfoldsFolder)
     }
 
     private var kinds: some View {
@@ -192,6 +237,11 @@ extension ScriptItemKind {
         }
     }
 
+    /// Where the items in the last of folders are, such as "Triggers › Combat"
+    func place(_ folders: [ScriptItemInfo]) -> String {
+        ([String(localized: plural)] + folders.map(\.shownName)).joined(separator: " › ")
+    }
+
     var symbol: String {
         switch self {
         case .trigger: "bolt"
@@ -254,7 +304,7 @@ struct ScriptFolderView: View {
                 }
             }
             ToolbarItem(placement: .primaryAction) {
-                ScriptAddMenu(kind: kind, parent: folder, keys: onTop, start: startAdding)
+                ScriptAddMenu(kind: kind, parent: folder, start: startAdding)
             }
         }
         .background {
@@ -325,12 +375,10 @@ struct ScriptAddButtons: View {
     }
 }
 
-/// The title bar's Add: a menu of what can be added to parent, or its one button where that is a toolbar, on
-/// Command-N while keys is true
+/// The title bar's Add: a menu of what can be added to parent, or its one button where that is a toolbar
 struct ScriptAddMenu: View {
     let kind: ScriptItemKind
     let parent: ScriptItemInfo?
-    let keys: Bool
     let start: (Bool) -> Void
 
     var body: some View {
@@ -339,7 +387,6 @@ struct ScriptAddMenu: View {
             EmptyView()
         case .toolbar:
             ScriptAddButtons(kind: kind, parent: parent, start: start)
-                .keyboardShortcut(keys ? KeyboardShortcut("n", modifiers: .command) : nil)
         case .itemAndFolder:
             Menu {
                 ScriptAddButtons(kind: kind, parent: parent, start: start)
@@ -354,34 +401,35 @@ struct ScriptAddMenu: View {
     }
 }
 
-/// The Add menu's choices on keys of their own, for the page on top alone: a shortcut inside a menu is only there
-/// while it is open
+/// The title bar's Add on keys of its own, for the page on top alone: a shortcut inside a menu is only there while it
+/// is open
 struct ScriptAddKeys: View {
     let kind: ScriptItemKind
     let parent: ScriptItemInfo?
     let start: (Bool) -> Void
 
     var body: some View {
-        if ScriptAdds(kind: kind, parent: parent) == .itemAndFolder {
-            Button {
-                start(false)
-            } label: {
-                Text(.scriptsNewItem)
-            }
-            .keyboardShortcut("n", modifiers: .command)
-            .opacity(0)
-            .allowsHitTesting(false)
-            .accessibilityHidden(true)
-            Button {
-                start(true)
-            } label: {
-                Text(kind == .button ? LocalizedStringResource.scriptsNewMenu : .scriptsNewFolder)
-            }
-            .keyboardShortcut("n", modifiers: [.command, .shift])
-            .opacity(0)
-            .allowsHitTesting(false)
-            .accessibilityHidden(true)
+        switch ScriptAdds(kind: kind, parent: parent) {
+        case .nothing:
+            EmptyView()
+        case .toolbar:
+            key(.scriptsNewToolbar, .command, folder: true)
+        case .itemAndFolder:
+            key(.scriptsNewItem, .command, folder: false)
+            key(kind == .button ? .scriptsNewMenu : .scriptsNewFolder, [.command, .shift], folder: true)
         }
+    }
+
+    private func key(_ title: LocalizedStringResource, _ modifiers: EventModifiers, folder: Bool) -> some View {
+        Button {
+            start(folder)
+        } label: {
+            Text(title)
+        }
+        .keyboardShortcut("n", modifiers: modifiers)
+        .opacity(0)
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
     }
 }
 
@@ -439,35 +487,36 @@ private struct ScriptAddAlert: ViewModifier {
 }
 
 /// An item's row: its name, what it matches or sends, the one thing most worth saying of it, and its switch. A tap goes
-/// into what holds items and opens the rest. VoiceOver reads it as one, with the switch as its value.
+/// into what holds items and opens the rest, or does what the page around it says. VoiceOver reads it as one, with the
+/// switch as its value.
 struct ScriptRow: View {
     let library: ScriptLibrary
     let kind: ScriptItemKind
     let item: ScriptItemInfo
     let children: Int
+    /// Whether it says what was wrong with its Lua as it was last applied, in place of its status
+    var saysLuaProblem = false
+    /// What a tap does in place of opening a page
+    var onTap: (() -> Void)?
 
     private var key: ScriptItemKey { ScriptItemKey(kind, item.id) }
 
-    private var name: Text { item.name.isEmpty ? Text(.scriptsUnnamed) : Text(verbatim: item.name) }
+    private var name: Text { Text(verbatim: item.shownName) }
 
     var body: some View {
         HStack {
-            NavigationLink(value: item.holdsItems(children: children) ? ScriptRoute.folder(kind, item.id) : .item(key))
-            {
-                HStack(alignment: .firstTextBaseline) {
-                    Image(systemName: item.folder ? "folder" : kind.symbol)
-                        .foregroundStyle(.secondary)
-                        .accessibilityHidden(true)
-                    VStack(alignment: .leading, spacing: 2) {
-                        name
-                        if !item.summary.isEmpty {
-                            Text(verbatim: item.summary)
-                                .font(.footnote.monospaced())
-                                .foregroundStyle(.secondary)
-                                .lineLimit(2)
-                        }
-                        ScriptRowStatus(library: library, key: key, item: item, children: children)
-                    }
+            if let onTap {
+                Button(action: onTap) {
+                    label
+                        .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                        .contentShape(.rect)
+                }
+                .buttonStyle(.plain)
+            } else {
+                NavigationLink(
+                    value: item.holdsItems(children: children) ? ScriptRoute.folder(kind, item.id) : .item(key)
+                ) {
+                    label
                 }
             }
             Toggle(isOn: Binding(get: { item.enabled }, set: { library.enable(key, $0) })) {
@@ -496,6 +545,25 @@ struct ScriptRow: View {
         }
     }
 
+    private var label: some View {
+        HStack(alignment: .firstTextBaseline) {
+            Image(systemName: item.folder ? "folder" : kind.symbol)
+                .foregroundStyle(.secondary)
+                .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 2) {
+                name
+                if !item.summary.isEmpty {
+                    // In the primary colour, as the status under it
+                    Text(verbatim: item.summary)
+                        .font(.footnote.monospaced())
+                        .lineLimit(2)
+                }
+                ScriptRowStatus(
+                    library: library, key: key, item: item, children: children, saysLuaProblem: saysLuaProblem)
+            }
+        }
+    }
+
     private var deleteButton: some View {
         Button(role: .destructive) {
             library.deleteLater(key, name: item.name)
@@ -517,18 +585,31 @@ struct ScriptRowStatus: View {
     let item: ScriptItemInfo
     let children: Int
     var saysOff = true
+    var saysHolds = true
+    /// Whether what is wrong with the item's Lua is said in place of the rest
+    var saysLuaProblem = false
 
     var body: some View {
         if library.drafts[key] != nil {
             Text(.scriptsRowDraft).font(.footnote).foregroundStyle(.orange)
         }
-        // The plain lines in the primary colour: the secondary grey, at the footnote's size, falls short of the contrast
-        // the accessibility audit asks
+        if saysLuaProblem, let problem = library.luaProblem(key) {
+            ScriptItemNotice(problem: problem).font(.footnote)
+        } else {
+            status
+        }
+    }
+
+    // The plain lines in the primary colour: the secondary grey, at the footnote's size, falls short of the contrast
+    // the accessibility audit asks
+    @ViewBuilder private var status: some View {
         switch item.rowStatus(children: children) {
         case .notRunning(let error):
             Text(.scriptsRowError(error)).font(.footnote).foregroundStyle(.red)
         case .holds(let count):
-            Text(.scriptsRowHolds(count)).font(.footnote)
+            if saysHolds {
+                Text(.scriptsRowHolds(count)).font(.footnote)
+            }
         case .off:
             if saysOff {
                 Text(.scriptsRowOff).font(.footnote)
@@ -543,7 +624,12 @@ struct ScriptRowStatus: View {
     }
 }
 
+/// What an item named name is called: "(no name)" or the like for an empty one
+func shownScriptName(_ name: String) -> String { name.isEmpty ? String(localized: .scriptsUnnamed) : name }
+
 extension ScriptItemInfo {
+    var shownName: String { shownScriptName(name) }
+
     /// A package's own folder, which its package keeps as it made it
     var isPackageFolderRow: Bool { folder && parent == 0 && !package.isEmpty }
 }
@@ -553,6 +639,8 @@ struct ScriptSearchResults: View {
     let library: ScriptLibrary
     let query: String
     @Binding var options: ScriptSearchOptions
+    /// What a tap on a result does in place of opening its page: whether the text is in more of it than its name
+    var open: ((ScriptItemKey, Bool) -> Void)?
 
     var body: some View {
         let results = searchScripts(query, lists: library.lists, options: options, found: library.found)
@@ -568,22 +656,17 @@ struct ScriptSearchResults: View {
             Section {
                 ForEach(results, id: \.self) { result in
                     let key = ScriptItemKey(result.kind, result.item.id)
-                    NavigationLink(value: ScriptRoute.item(key)) {
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text(verbatim: result.item.name)
-                            Text(
-                                verbatim: ([String(localized: result.kind.plural)] + result.folders.map(\.name))
-                                    .joined(separator: " › ")
-                            )
-                            .font(.footnote)
-                            .foregroundStyle(.secondary)
-                            ForEach(Array(result.places.prefix(3).enumerated()), id: \.offset) { _, place in
-                                Text(verbatim: place.text.trimmingCharacters(in: .whitespaces))
-                                    .font(.footnote.monospaced())
-                                    .lineLimit(1)
-                            }
+                    if let open {
+                        Button {
+                            open(key, !result.places.isEmpty)
+                        } label: {
+                            row(result)
                         }
-                        .accessibilityElement(children: .combine)
+                        .tint(.primary)
+                    } else {
+                        NavigationLink(value: ScriptRoute.item(key)) {
+                            row(result)
+                        }
                     }
                 }
             }
@@ -600,6 +683,21 @@ struct ScriptSearchResults: View {
             guard !Task.isCancelled else { return }
             library.search(query, options: options)
         }
+    }
+
+    private func row(_ result: ScriptSearchResult) -> some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text(verbatim: result.item.name)
+            Text(verbatim: result.kind.place(result.folders))
+                .font(.footnote)
+                .foregroundStyle(.secondary)
+            ForEach(Array(result.places.prefix(3).enumerated()), id: \.offset) { _, place in
+                Text(verbatim: place.text.trimmingCharacters(in: .whitespaces))
+                    .font(.footnote.monospaced())
+                    .lineLimit(1)
+            }
+        }
+        .accessibilityElement(children: .combine)
     }
 }
 

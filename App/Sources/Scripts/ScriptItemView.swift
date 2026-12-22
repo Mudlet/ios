@@ -106,14 +106,7 @@ struct ScriptItemView: View {
             if let error = library.saved[key]?.error, !error.isEmpty {
                 Section { ScriptItemNotice(error: error) }
             }
-            Section {
-                TextField(text: binding.name) {
-                    Text(.scriptsName)
-                }
-                .autocorrectionDisabled()
-            } header: {
-                Text(.scriptsName).sectionHeading()
-            }
+            ScriptNameField(name: binding.name)
             ScriptKindFields(item: binding, siblings: library.lists[key.kind] ?? [])
             if !item.isPackageFolder {
                 LuaField(code: binding.script, problem: library.luaProblem(key))
@@ -142,6 +135,7 @@ struct ScriptMoveSheet: View {
     let library: ScriptLibrary
     let item: ScriptItem
     let targets: [ScriptItemInfo?]
+    var onMoved: () -> Void = {}
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
@@ -149,6 +143,7 @@ struct ScriptMoveSheet: View {
             List(targets, id: \.?.id) { target in
                 Button {
                     library.move(item.key, into: target?.id ?? 0)
+                    onMoved()
                     dismiss()
                 } label: {
                     if let target {
