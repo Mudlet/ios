@@ -348,8 +348,12 @@ final class LuaEditorView: UIView {
     private func showCursor() {
         let now = text.selectedRange
         if now != lastSelection {
+            let bothMoved = now.location != lastSelection.location && NSMaxRange(now) != NSMaxRange(lastSelection)
+            let isAll = now == NSRange(location: 0, length: text.textStorage.length)
             startMoved = now.location != lastSelection.location && NSMaxRange(now) == NSMaxRange(lastSelection)
             lastSelection = now
+            // Neither end of all the text, nor of a selection made elsewhere at once, is where the player reads
+            if now.length > 0, bothMoved || isAll { return }
         }
         // Once the page has given the field its new height
         DispatchQueue.main.async { [weak self] in
