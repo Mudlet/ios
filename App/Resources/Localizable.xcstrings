@@ -11509,6 +11509,18 @@
         }
       }
     },
+    "recipesWhenAll" : {
+      "comment" : "Recipes, a design of the script library. After \"When\", for a trigger, before its patterns, one a line: every one of them has to match",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "All of these match:"
+          }
+        }
+      }
+    },
     "recipesWhenButtonHint" : {
       "comment" : "Recipes, a design of the script library. On the page that changes how a button is pressed",
       "extractionState" : "manual",
@@ -11666,13 +11678,13 @@
       }
     },
     "recipesWhenOffset" : {
-      "comment" : "Recipes, a design of the script library. After \"When\", for an offset timer, which runs once, that long after its folder's timer. %@ is its time, such as \"00:00:05.000\"",
+      "comment" : "Recipes, a design of the script library. After \"When\", for an offset timer: one inside another timer, which runs once, that long after that one. %@ is its time, such as \"00:00:05.000\"",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ after its folder's timer"
+            "value" : "%@ after the timer it is in"
           }
         }
       }
