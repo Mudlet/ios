@@ -80,7 +80,7 @@ struct ConsoleSearchBar: View {
             guard !Task.isCancelled, !stepped, !search.query.isEmpty else { return }
             let matches = LocalizedStringResource.searchMatches(search.matchingLines(lines.texts))
             // Over the name of a game switched back to, VoiceOver would say what the player has heard
-            if typed { say(matches) } else { announced = matches }
+            if typed || focusRequests > 0 { say(matches) } else { announced = matches }
         }
         .accessibilityIdentifier("consoleSearch")
     }

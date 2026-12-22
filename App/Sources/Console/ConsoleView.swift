@@ -563,9 +563,8 @@ struct ConsoleView: View {
 
     /// Scrolls a view made for a player scrolled back to the line that was at its top, or the next one kept after it
     private func bringBack(_ proxy: ScrollViewProxy) async {
-        guard !placed else { return }
-        defer { placed = true }
         guard !following, !Self.probeStays else {
+            placed = true
             if let top = laidOut.top { place.shows(top: top, clears: game.clears) }
             return
         }
@@ -573,12 +572,15 @@ struct ConsoleView: View {
             jumpToNewest(proxy)
             return
         }
+        // A view kept while another screen showed is still there
+        guard !placed else { return }
         // More than once, as the first scroll goes by the heights guessed for lines not laid out
         for _ in 0..<10 {
             proxy.scrollTo(top, anchor: .top)
             guard (try? await Task.sleep(for: .milliseconds(50))) != nil, !placed else { return }
-            if laidOut.top == top { return }
+            if laidOut.top == top { break }
         }
+        placed = true
         // The line may be so near the end that the view shows the end too
         if laidOut.atBottom { setFollowing(true) }
     }
