@@ -276,9 +276,32 @@ public final class ScriptWindowsSession {
         _ = send(.release, button: button)
     }
 
+    /// The labels a finger or a mouse's button is down on
+    @ObservationIgnored private var pressedLabels: Set<String> = []
+
+    /// Whether a window takes a touch where it is: any but a label that is no button, and a scroll box, whose windows do
+    public func takesTouches(_ window: ScriptWindowInfo) -> Bool {
+        switch window.kind {
+        case WindowKind.scrollBox: false
+        case WindowKind.label: state.labels[window.name].map { $0.accessibleButton && !$0.clickThrough } ?? false
+        default: true
+        }
+    }
+
     /// A finger's or a mouse's touch on a label, as `LabelTouch` gives it, or a mouse moving over it
     public func touch(_ label: String, _ events: [PointerEvent]) {
-        guard state.labels[label]?.clickThrough != true else { return }
+        var events = events
+        if state.labels[label]?.clickThrough == true {
+            // Its script made it so as it was pressed: the button is let go all the same
+            events = pressedLabels.contains(label) ? events.filter { $0.kind == .release } : []
+        }
+        for event in events {
+            switch event.kind {
+            case .press, .doubleClick: pressedLabels.insert(label)
+            case .release: pressedLabels.remove(label)
+            default: break
+            }
+        }
         // A script the press runs may read what the player typed
         if events.contains(where: { $0.button != 0 }) { flushTyping() }
         for event in events { try? engine.pointer(window: label, event: event) }

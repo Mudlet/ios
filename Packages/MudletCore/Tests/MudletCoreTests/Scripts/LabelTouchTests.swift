@@ -52,7 +52,9 @@ import Testing
                 == [event(.press, Self.left, held: Self.left), event(.move, held: Self.left, at: near)])
         #expect(touch.isTheLabels && !touch.awaitsLongPress)
         #expect(touch.held() == [])
-        #expect(touch.moved(to: near, distance: 15) == [], "has not moved")
+        #expect(
+            touch.moved(to: near, distance: 25) == [event(.move, held: Self.left, at: near)],
+            "a label its script moves stays under the finger")
         #expect(touch.moved(to: far, distance: 35) == [event(.move, held: Self.left, at: far)])
         #expect(touch.up() == [event(.release, Self.left, at: far)])
         // No double click with the tap after it
@@ -63,13 +65,25 @@ import Testing
     @Test func aMousesRightButtonIsItsOwn_andItsLeftHeldStillIsNoLongPress() {
         var touch = LabelTouch()
         #expect(
-            touch.down(at: at, time: .zero, mouse: true, rightButton: true)
+            touch.down(at: at, time: .zero, mouse: true, button: Self.right)
                 == [event(.enter), event(.press, Self.right, held: Self.right)])
         #expect(touch.up() == [event(.release, Self.right)])
         _ = touch.down(at: at, time: .seconds(1), mouse: true)
         #expect(!touch.awaitsLongPress)
         #expect(touch.held() == [])
         #expect(touch.up().map(\.kind) == [.press, .release])
+        // The middle one is no left click
+        #expect(touch.down(at: at, time: .seconds(2), mouse: true, button: 4).last == event(.press, 4, held: 4))
+        #expect(touch.up() == [event(.release, 4)])
+    }
+
+    @Test func aMouseTheLabelKnowsIsOverItEntersItNoSecondTime() {
+        var touch = LabelTouch()
+        #expect(touch.down(at: at, time: .zero, mouse: true, entered: true) == [])
+        #expect(touch.up().map(\.kind) == [.press, .release])
+        _ = touch.down(at: at, time: .seconds(1), mouse: true, inBox: true, entered: true)
+        #expect(touch.up().map(\.kind) == [.press, .release])
+        #expect(touch.down(at: at, time: .seconds(2), mouse: true, button: Self.right, entered: true).map(\.kind) == [.press])
     }
 
     @Test func aDragAScrollBoxTakesIsNotTheLabels() {
@@ -123,6 +137,24 @@ import Testing
         #expect(area.rect == LayoutRect(-2, -17, 44, 44))
         #expect(area.point(-2, -17) == Point(x: 16, y: 0))
         #expect(area.point(0, 26) == Point(x: 20, y: 19))
+    }
+
+    // Rows of 20 points, as a Geyser menu's, over their frame, with a text box right of them
+    @Test func aSmallLabelsTouchesDoNotReachOverAnother() {
+        let frame = LayoutRect(0, 0, 200, 200)
+        let rows = (0..<3).map { LayoutRect(10, 50 + Double($0) * 20, 30, 20) }
+        let field = LayoutRect(42, 50, 100, 60)
+        func area(_ row: Int) -> LayoutRect {
+            LabelTouchArea(
+                placed(rows[row], full: rows[row]), clickable: true, others: [frame, field] + rows
+            ).rect
+        }
+        #expect(area(0) == LayoutRect(-7, -12, 39, 32), "up to the field, and to the row under it")
+        #expect(area(1) == LayoutRect(-7, 0, 39, 20))
+        #expect(area(2) == LayoutRect(-7, 0, 39, 32))
+    }
+
+    @Test func aLargeLabelTakesTouchesWhereItIs() {
         let large = LabelTouchArea(
             placed(LayoutRect(0, 0, 100, 60), full: LayoutRect(0, 0, 100, 60)), clickable: true)
         #expect(large.rect == LayoutRect(0, 0, 100, 60))
