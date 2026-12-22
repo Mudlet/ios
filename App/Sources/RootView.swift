@@ -13,7 +13,7 @@ struct RootView: View {
     @State private var front: String?
     @State private var screens = GameScreenStates()
     @State private var compactColumn = NavigationSplitViewColumn.sidebar
-    @State private var columns = NavigationSplitViewVisibility.automatic
+    @State private var columns = NavigationSplitViewVisibility.all
     @State private var arrival: GameArrival?
     @State private var showingGames = false
     @State private var closeRefusal: String?
@@ -85,6 +85,10 @@ struct RootView: View {
         .task { engine.start() }
         .onChange(of: engine.openGames.front) { _, next in
             follow(next)
+        }
+        // With no game shown the list is all there is to act on, and `.automatic` hides it on an upright iPad
+        .onChange(of: front == nil) { _, none in
+            columns = none ? .all : .automatic
         }
         .onChange(of: engine.shown) {
             if let shown = engine.shown, shown.isFor(window: window) {
