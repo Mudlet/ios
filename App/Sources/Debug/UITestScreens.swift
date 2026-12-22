@@ -55,7 +55,7 @@
                 }
                 return AnyView(
                     NavigationStack { GameView(game: context.game, profile: context.engine.profiles.first) }
-                        .environment(context.engine))
+                        .environment(context.engine).overlay(alignment: .top) { CaretProbeText() })
             },
             "gameRefusedCertificate": { context in
                 context.game.certificateRefused(

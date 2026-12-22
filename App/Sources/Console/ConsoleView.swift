@@ -87,8 +87,9 @@ struct ConsoleView: View {
                 wheelRoom = room
             }
             .gesture(ConsoleWheelScroll { notches, shift, control in turned(notches, shift: shift, control: control) })
-            .focusable(caret)
+            .focusable(caret && CaretProbe.mode != "responder")
             .focused($caretFocused)
+            .background { if CaretProbe.mode == "responder" { CaretProbeCatcher(active: caret) } }
             .onKeyPress(phases: [.down, .repeat, .up]) { press in caretKey(press, proxy) }
             .onChange(of: caret, initial: true) { startCaret(proxy) }
             // The focus asked for once the console is focusable, after the update that made it so. Without Full
@@ -97,8 +98,29 @@ struct ConsoleView: View {
             // cancelled, rather than one that would read the caret as it was.
             .task(id: caret) {
                 guard caret, !caretLines.isEmpty else { return }
+                let probe = CaretProbe.shared
+                if CaretProbe.mode == "responder" { return }
+                if CaretProbe.mode == "resign" {
+                    CaretProbe.resign()
+                    probe.note("resigned")
+                    try? await Task.sleep(for: .milliseconds(50))
+                }
+                probe.note("asking")
                 caretFocused = true
-                guard (try? await Task.sleep(for: .milliseconds(250))) != nil, !caretFocused else { return }
+                if CaretProbe.mode != "now" {
+                    for _ in 0..<40 {
+                        guard (try? await Task.sleep(for: .milliseconds(100))) != nil else { return }
+                        if caretFocused {
+                            probe.note("focused")
+                            return
+                        }
+                        caretFocused = true
+                    }
+                    probe.note("gave up")
+                }
+                guard (try? await Task.sleep(for: .milliseconds(250))) != nil else { return }
+                probe.note("250 ms on, focused \(caretFocused)")
+                guard !caretFocused else { return }
                 onCaretLeft("")
             }
             .onChange(of: caretLine) {
@@ -110,6 +132,7 @@ struct ConsoleView: View {
             }
             .onChange(of: caretFocused) { wasFocused, focused in
                 // The line's menu takes the focus while it shows
+                CaretProbe.shared.note("caretFocused \(focused)")
                 if caret && wasFocused && !focused && !caretMenu { onCaretLeft(nil) }
             }
             .task(id: caretMenu) {
@@ -281,6 +304,7 @@ struct ConsoleView: View {
             return .handled
         }
         guard press.phase != .up else { return .ignored }
+        CaretProbe.shared.note("onKeyPress \(press.key == .downArrow ? "down" : press.characters)")
         let step: HardwareKeys.CaretStep? =
             switch press.key {
             case .upArrow: .up
