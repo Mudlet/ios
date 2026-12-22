@@ -22,7 +22,8 @@ private struct BarTitle: ViewModifier {
                     ViewThatFits(in: .horizontal) {
                         title.font(.headline)
                         title.font(.footnote.weight(.semibold))
-                        title.font(.footnote.weight(.semibold)).minimumScaleFactor(0.5)
+                        // To about half the headline's size and no smaller: past it, a long name's start is read
+                        title.font(.footnote.weight(.semibold)).minimumScaleFactor(0.65)
                     }
                     .lineLimit(1)
                     // At most the size a bar's title grows to, which the bar's height holds
