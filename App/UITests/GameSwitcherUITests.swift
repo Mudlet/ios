@@ -268,8 +268,16 @@ final class GameSwitcherUITests: UITestCase {
     // keyboard waits for the input line
     @MainActor
     func testAGameComeToAfterACloseInTheListShowsItsTextWithoutTheKeyboard() throws {
+        try aGameComeToAfterACloseInTheList([])
+    }
+
+    @MainActor
+    func testProbeKeepMap() throws { try aGameComeToAfterACloseInTheList(["-probeKeepMap"]) }
+
+    @MainActor
+    private func aGameComeToAfterACloseInTheList(_ arguments: [String]) throws {
         try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .phone, "a phone's map in front")
-        let app = openGames(Array(Self.games.prefix(2)))
+        let app = openGames(Array(Self.games.prefix(2)), arguments)
         app.navigationBars.buttons["Map"].tap()
         XCTAssertTrue(app.textFields["Find a room"].waitForExistence(timeout: 5))
         backToList(app)

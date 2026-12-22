@@ -44,7 +44,9 @@ struct RootView: View {
                 close: {
                     try closeShowing($0)
                     // The next game's screen is come to from the list, as one opened is
-                    if closingShown != nil { screens.map.placement.inFront = false }
+                    if closingShown != nil, !CommandLine.arguments.contains("-probeKeepMap") {
+                        screens.map.placement.inFront = false
+                    }
                 }
             )
             .onGeometryChange(for: CGFloat.self) {

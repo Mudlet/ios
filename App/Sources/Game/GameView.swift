@@ -341,7 +341,9 @@ struct GameView: View {
             announceWhileVoiceOverRuns()
             heardConnection = game.connectionState
             // As Android's: over the map in front it would open the keyboard
-            if kept.takesKeyboard && !mapInFront && !CommandLine.arguments.contains("-probeNoFocus") { fromCaret = .focus }
+            if kept.takesKeyboard && !mapInFront && !CommandLine.arguments.contains("-probeNoFocus") {
+                fromCaret = .focus
+            }
             kept.takesKeyboard = false
             if let text = game.appeared(state: game.statuses["connection"] == nil ? nil : game.connectionState) {
                 // Over what VoiceOver says of the input line taking the keyboard, or of the map in front as it comes
