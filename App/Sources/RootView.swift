@@ -26,7 +26,9 @@ struct RootView: View {
     /// Each of an iPad's windows has a RootView of its own: a game is shown in the window whose list or link opened it
     @State private var window: UUID
     @State private var lateRefusal: String?
-    @State private var refusalHeld = false
+    /// Those still to be told, in turn: more than one game may not come back as the app starts
+    @State private var refusalsWaiting: [String] = []
+    @State private var cover = CoverProbe()
 
     init(engine: AppEngine) {
         self.engine = engine
@@ -91,13 +93,28 @@ struct RootView: View {
                 showGame(shown.name)
             }
         }
-        .onChange(of: engine.lateRefusal) {
-            if let late = engine.lateRefusal, late.isFor(window: window) {
-                lateRefusal = late.text
+        .onChange(of: engine.lateRefusals) { told, all in
+            for late in all.dropFirst(told.count) where late.isFor(window: window) {
+                // One reason for each of the games restored, as a locked Keychain, is said once
+                guard late.text != lateRefusal, !refusalsWaiting.contains(late.text) else { continue }
+                refusalsWaiting.append(late.text)
             }
         }
-        .heldByLaunchNotice($refusalHeld)
-        .refusalAlert(Binding(get: { noticeUp || refusalHeld ? nil : lateRefusal }, set: { lateRefusal = $0 }))
+        .refusalAlert($lateRefusal)
+        .coverProbe(cover)
+        // Once nothing else is up, or about to be as the app starts: SwiftUI drops an alert asked for under another
+        .task(id: refusalsWaiting) {
+            guard !refusalsWaiting.isEmpty else { return }
+            var clear = 0
+            while true {
+                let busy = lateRefusal != nil || noticeUp || explanationDue == nil || cover.covered
+                clear = busy ? 0 : clear + 1
+                // One due comes a moment after the notice before it goes, but never where SwiftUI dropped it
+                if clear > (explanationDue == true ? 2 : 0) { break }
+                guard (try? await Task.sleep(for: .milliseconds(500))) != nil else { return }
+            }
+            lateRefusal = refusalsWaiting.removeFirst()
+        }
         .onAppear {
             GameNotifications.shared.opened = { show($0, fromRight: nil) }
         }

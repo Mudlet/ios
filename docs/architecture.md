@@ -919,9 +919,9 @@ copy draws once more after a change at which one missed what another found.
   `ServerEncodings` the encodings `serverEncoding` takes; `MediaCache` the Lua of the desktop's "Clear stored media";
   `ConnectionState` the connection as the player sees it, from status `connection` and what the app saw of its changes,
   which `ConnectionWatch` follows as Android's `ProfileSession` does; `EngineRestore` what status `restore` says of a
-  profile brought back after the engine restarted; `StartSizes` the sizes the app gives `IEngineControl`'s `setStart`
-  calls, and keeps between runs; `fontFamily` the kind of the device's fonts a family a script names is drawn in. The
-  words for each are the app's localized strings.
+  profile brought back after the engine restarted, which the app tells where none came back; `StartSizes` the sizes the
+  app gives `IEngineControl`'s `setStart` calls, and keeps between runs; `fontFamily` the kind of the device's fonts a
+  family a script names is drawn in. The words for each are the app's localized strings.
 
 ## About, reports and updates
 

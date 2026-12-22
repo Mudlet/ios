@@ -151,6 +151,7 @@ logic is merged and the screen is in a pull request, the line says both.
 | Asking to notify, explained first | `ui/MainActivity.kt` (`NotificationsExplanation`) | merged (#187), as the app starts; iOS asks only once, so not again after a refusal as Android may |
 | Notice that the system stopped the engine | `ui/EngineStopped.kt` | merged (#72; shown where games were connected, `LaunchNotices.follow`), with how the last run ended (`Core/Game/AppRuns.swift`), without Android's Battery settings, which iOS has nothing like |
 | Offer to report a problem after a crash | `ui/EngineCrash.kt` | merged (#72); the offer's Report opens Report a problem, as Android's (#226, `App/Sources/Support/CrashReport.swift`); a crash away from the screen too, by iOS's own report of it, which a problem report holds (`App/Sources/Support/CrashReports.swift`) |
+| How bringing the games back after a kill went | `protocol/.../EngineRestore.kt`, `ui/EngineClient.kt` | an alert where no game came back to tell it: Mudlet gave up after three times in ten minutes, or could not open one (`AppEngine.restoreTold`). The connection's part is the game's own banner's, where Android adds a line to the front game's text for each phase |
 
 ## Accessibility and first steps
 
