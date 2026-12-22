@@ -156,8 +156,8 @@ struct RecipeOverview: View {
 }
 
 /// One part of an item on a page of its own: which part it is and what it is for, its fields, and Next, which goes to
-/// the part after it and from the last back to the overview. What is changed is the item's draft, which the overview's
-/// Apply saves.
+/// the part after it and from the last back to the overview. What is changed is the item's draft, which Apply saves, here
+/// or on the overview.
 struct RecipePartView: View {
     let library: ScriptLibrary
     let key: ScriptItemKey
@@ -193,6 +193,17 @@ struct RecipePartView: View {
             }
         }
         .barTitle(Text(part.title))
+        .toolbar {
+            ToolbarItem(placement: .confirmationAction) {
+                Button {
+                    library.apply(key)
+                } label: {
+                    Text(.scriptsApply)
+                }
+                .disabled(library.drafts[key] == nil)
+                .keyboardShortcut("s", modifiers: .command)
+            }
+        }
         .onAppear {
             if !asked { line = opensAt }
             asked = true
