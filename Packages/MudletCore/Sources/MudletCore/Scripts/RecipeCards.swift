@@ -19,6 +19,8 @@ public enum RecipeWhen: Sendable, Hashable {
     case events([String])
     /// A timer's time, as the desktop editor writes it, and whether it is an offset timer
     case timer(String, offset: Bool)
+    /// A timer with no time yet, which Mudlet does not run; an offset timer may have none
+    case noTime
     /// A key binding's key and the keys held with it, which the app names
     case key(ScriptItemDetails.Key)
     /// A key binding with no key yet
@@ -110,6 +112,7 @@ public enum RecipeCard {
         case .script(let script):
             let events = script.eventHandlers.filter { !$0.isEmpty }
             return [events.isEmpty ? .loading : .events(events)]
+        case .timer(let timer) where timer.time == 0 && !timer.offset: return [.noTime]
         case .timer(let timer): return [.timer(time(timer.time), offset: timer.offset)]
         case .key(let key): return [key.key == 0 ? .noKey : .key(key)]
         case .button(let button): return [button.pushDown ? .pushDown : .click]
@@ -143,7 +146,7 @@ public enum RecipeCard {
         if !lua.isEmpty { lines.append(.lua(lines: LuaEditing.lineCount(lua))) }
         if case .trigger(let trigger) = item.details {
             if trigger.highlight { lines.append(.highlight) }
-            if trigger.sound { lines.append(.sound) }
+            if trigger.sound && !trigger.soundFile.isEmpty { lines.append(.sound) }
         }
         return lines.isEmpty ? [.nothing] : lines
     }
