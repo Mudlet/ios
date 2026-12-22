@@ -38,6 +38,8 @@ struct ScriptWindowsArea<Console: View, OverConsole: View>: View {
             }
         }
         .coordinateSpace(.named(WindowsMetrics.space))
+        // Over a label too, whose own hover then comes as well
+        .onContinuousHover { _ in session.mouseMoved() }
     }
 }
 
