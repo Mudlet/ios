@@ -1,5 +1,6 @@
 import Foundation
 import MudletCore
+import MudletCoreTesting
 import Testing
 
 @testable import Mudlet
