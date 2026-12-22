@@ -90,10 +90,12 @@ import Testing
         var touch = LabelTouch()
         #expect(touch.down(at: at, time: .zero, inBox: true) == [])
         #expect(touch.moved(to: Point(x: 5, y: 20), distance: 13) == [], "the box's till twice the slop")
+        #expect(touch.held() == [], "it is not held still")
         #expect(touch.cancelled() == [])
         // One the box leaves is the label's, which is entered first; so is a tap, and a finger held still
         _ = touch.down(at: at, time: .seconds(1), inBox: true)
-        #expect(touch.moved(to: Point(x: 30, y: 7), distance: 25).map(\.kind) == [.enter, .press, .move])
+        #expect(touch.moved(to: Point(x: 30, y: 7), distance: 25) == [], "a flick this far at once may be the box's")
+        #expect(touch.moved(to: Point(x: 32, y: 7), distance: 27).map(\.kind) == [.enter, .press, .move])
         _ = touch.up()
         _ = touch.down(at: at, time: .seconds(2), inBox: true)
         #expect(touch.up().map(\.kind) == [.enter, .press, .release])
@@ -152,6 +154,11 @@ import Testing
         #expect(area(0) == LayoutRect(-7, -12, 39, 32), "up to the field, and to the row under it")
         #expect(area(1) == LayoutRect(-7, 0, 39, 20))
         #expect(area(2) == LayoutRect(-7, 0, 39, 32))
+        // At 0.7 points to a pixel, a row's foot is a sliver under the next one's top
+        let upper = LayoutRect(0, 160 * 0.7, 50, 20 * 0.7)
+        let lower = LayoutRect(0, 180 * 0.7, 50, 20 * 0.7)
+        #expect(upper.intersect(lower) != nil)
+        #expect(LabelTouchArea(placed(lower, full: lower), clickable: true, others: [upper]).rect.y == 0)
     }
 
     @Test func aLargeLabelTakesTouchesWhereItIs() {

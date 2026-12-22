@@ -30,7 +30,7 @@ struct LabelTouches: ViewModifier {
                 LabelGesture(
                     inBox: inBox,
                     entered: { hover.over },
-                    pressed: { hover.pressed() },
+                    pressed: { hover.pressed(at: $0) },
                     lifted: { hover.lifted(inside: $0) },
                     held: { toolTip = label.flatMap(Self.toolTip) },
                     send: { session.touch(name, $0) },
@@ -44,10 +44,8 @@ struct LabelTouches: ViewModifier {
                 case .ended: hover.ended()
                 }
             }
-            .popover(isPresented: showsToolTip) {
-                Text(verbatim: toolTip ?? "")
-                    .padding()
-                    .presentationCompactAdaptation(.popover)
+            .anchorPreference(key: LabelToolTip.self, value: .bounds) { bounds in
+                toolTip.map { LabelToolTip.Shown(text: $0, label: bounds) }
             }
             .task(id: toolTip) {
                 guard toolTip != nil, (try? await Task.sleep(for: .seconds(4))) != nil else { return }
@@ -55,17 +53,54 @@ struct LabelTouches: ViewModifier {
             }
     }
 
-    private var showsToolTip: Binding<Bool> {
-        Binding {
-            toolTip != nil
-        } set: {
-            if !$0 { toolTip = nil }
-        }
-    }
-
     private static func toolTip(_ label: LabelInfo) -> String? {
         let text = RichText.parse(label.toolTip, baseSizePx: Float(LabelInfo.defaultFontPx)).plain
         return text.isEmpty ? nil : text
+    }
+}
+
+/// The tool tip of the label a finger is held on, for the script windows to show over all of them
+/// (`LabelToolTipView`)
+struct LabelToolTip: PreferenceKey {
+    struct Shown {
+        let text: String
+        let label: Anchor<CGRect>
+    }
+
+    static var defaultValue: Shown? { nil }
+
+    static func reduce(value: inout Shown?, nextValue: () -> Shown?) { value = value ?? nextValue() }
+}
+
+/// A label's tool tip above the label, or below where there is no room. It takes no touches: the next one may be on the
+/// menu that the finger held on the label opened
+struct LabelToolTipView: View {
+    let shown: LabelToolTip.Shown?
+    @State private var size = CGSize.zero
+
+    var body: some View {
+        GeometryReader { proxy in
+            if let shown {
+                let label = proxy[shown.label]
+                let above = label.minY - size.height - 4
+                let half = size.width / 2
+                Text(verbatim: shown.text)
+                    .font(.callout)
+                    .padding(8)
+                    .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 8))
+                    .frame(maxWidth: max(proxy.size.width - 16, 0))
+                    .fixedSize(horizontal: false, vertical: true)
+                    .onGeometryChange(for: CGSize.self) {
+                        $0.size
+                    } action: {
+                        size = $0
+                    }
+                    .position(
+                        x: min(max(label.midX, half), max(proxy.size.width - half, half)),
+                        y: (above >= 0 ? above : label.maxY + 4) + size.height / 2)
+            }
+        }
+        .allowsHitTesting(false)
     }
 }
 
@@ -113,9 +148,13 @@ private final class LabelHover {
         }
     }
 
-    func pressed() {
+    /// A finger comes down, or a mouse's button, at point, which enters the label where the hover has not
+    func pressed(at point: Point?) {
         down = true
         leaving?.cancel()
+        guard let point else { return }
+        over = true
+        last = point
     }
 
     /// The button lifts, inside the label, where the pointer hovers again as it next moves, or out of it
@@ -131,7 +170,8 @@ private struct LabelGesture: UIGestureRecognizerRepresentable {
     let inBox: Bool
     /// Whether the label has been told a mouse is over it
     let entered: () -> Bool
-    let pressed: () -> Void
+    /// Where, for a mouse
+    let pressed: (Point?) -> Void
     /// Whether it lifted inside the label
     let lifted: (Bool) -> Void
     let held: () -> Void
@@ -183,7 +223,7 @@ private struct LabelGesture: UIGestureRecognizerRepresentable {
 private final class LabelTouchRecognizer: UIGestureRecognizer {
     var inBox = false
     var entered: () -> Bool = { false }
-    var pressed: () -> Void = {}
+    var pressed: (Point?) -> Void = { _ in }
     var lifted: (Bool) -> Void = { _ in }
     var held: () -> Void = {}
     var send: ([PointerEvent]) -> Void = { _ in }
@@ -219,7 +259,7 @@ private final class LabelTouchRecognizer: UIGestureRecognizer {
         let mask = event.buttonMask.rawValue
         let button = mouse && mask != 0 ? mask & -mask : PointerEvent.leftButton
         let known = mouse && entered()
-        pressed()
+        pressed(mouse ? point() : nil)
         send(
             touch.down(
                 at: point(), time: .seconds(first.timestamp), mouse: mouse, button: button, inBox: inBox,
@@ -227,9 +267,10 @@ private final class LabelTouchRecognizer: UIGestureRecognizer {
         claim()
         guard touch.awaitsLongPress else { return }
         holding = Task { [weak self] in
-            guard (try? await Task.sleep(for: LabelTouch.longPress)) != nil, let self, touch.awaitsLongPress else {
-                return
-            }
+            // Failed once a scroll box's pan has the touch, though UIKit may tell it so only as the finger lifts
+            guard (try? await Task.sleep(for: LabelTouch.longPress)) != nil, let self, state == .possible,
+                touch.awaitsLongPress
+            else { return }
             send(touch.held())
             claim()
             held()

@@ -278,27 +278,32 @@ public final class ScriptWindowsSession {
 
     /// The labels a finger or a mouse's button is down on
     @ObservationIgnored private var pressedLabels: Set<String> = []
+    /// The labels a pointer has entered and not left
+    @ObservationIgnored private var enteredLabels: Set<String> = []
 
-    /// Whether a window takes a touch where it is: any but a label that is no button, and a scroll box, whose windows do
+    /// Whether a window takes a tap where it is: any but a label that is neither a button nor has a link in its text
     public func takesTouches(_ window: ScriptWindowInfo) -> Bool {
-        switch window.kind {
-        case WindowKind.scrollBox: false
-        case WindowKind.label: state.labels[window.name].map { $0.accessibleButton && !$0.clickThrough } ?? false
-        default: true
-        }
+        guard window.kind == WindowKind.label else { return true }
+        guard let label = state.labels[window.name], !label.clickThrough else { return false }
+        return label.accessibleButton || label.text.range(of: "href", options: .caseInsensitive) != nil
     }
 
     /// A finger's or a mouse's touch on a label, as `LabelTouch` gives it, or a mouse moving over it
     public func touch(_ label: String, _ events: [PointerEvent]) {
         var events = events
         if state.labels[label]?.clickThrough == true {
-            // Its script made it so as it was pressed: the button is let go all the same
-            events = pressedLabels.contains(label) ? events.filter { $0.kind == .release } : []
+            // Its script made it so as it was pressed or entered: the button is let go and the pointer leaves all the same
+            events.removeAll {
+                !($0.kind == .release && pressedLabels.contains(label))
+                    && !($0.kind == .leave && enteredLabels.contains(label))
+            }
         }
         for event in events {
             switch event.kind {
             case .press, .doubleClick: pressedLabels.insert(label)
             case .release: pressedLabels.remove(label)
+            case .enter: enteredLabels.insert(label)
+            case .leave: enteredLabels.remove(label)
             default: break
             }
         }

@@ -6,7 +6,8 @@
 ///
 /// In a scroll box that scrolls, a drag the box takes is the box's, and the label hears nothing of it, not even the
 /// enter, so that a scroll leaves the engine's hover as it was: `cancelled()` comes for it. One the box has not taken by
-/// twice the slop, as along an axis it does not scroll on, is the label's.
+/// twice the slop and a move later, as along an axis it does not scroll on, is the label's: a flick may go as far in one
+/// move, the same in which the box takes it.
 ///
 /// Times are any clock's that only goes forward; points are the label's own pixels (`LabelTouchArea.point`).
 public struct LabelTouch: Sendable {
@@ -23,8 +24,9 @@ public struct LabelTouch: Sendable {
     private var last = Point.zero
     private var downAt = Duration.zero
     private var lastTap: Duration?
-    /// How far this touch moves before it is a drag
-    private var slop = Self.slop
+    private var inBox = false
+    /// Whether it has moved further than a finger held still does
+    private var strayed = false
     private var mouse = false
     private var button = PointerEvent.leftButton
     /// What the label is still to be sent before the touch's own events
@@ -36,7 +38,7 @@ public struct LabelTouch: Sendable {
     public var isTheLabels: Bool { phase == .drag || phase == .longPress || phase == .otherButton }
 
     /// Whether a touch is down that turns into the right button once held for `longPress`
-    public var awaitsLongPress: Bool { phase == .undecided && !mouse }
+    public var awaitsLongPress: Bool { phase == .undecided && !mouse && !strayed }
 
     /// A finger comes down, or a mouse's button, Qt's value of it. `entered` for a mouse the label has been told is over
     /// it, which enters it no second time
@@ -49,7 +51,8 @@ public struct LabelTouch: Sendable {
         downAt = time
         self.mouse = mouse
         self.button = button
-        slop = (inBox ? 2 : 1) * Self.slop
+        self.inBox = inBox
+        strayed = false
         enters = !entered
         guard button == PointerEvent.leftButton else {
             phase = .otherButton
@@ -66,7 +69,9 @@ public struct LabelTouch: Sendable {
     public mutating func moved(to point: Point, distance: Double) -> [PointerEvent] {
         switch phase {
         case .undecided:
-            guard distance > slop else { return [] }
+            let strayedBefore = strayed
+            if distance > Self.slop { strayed = true }
+            guard strayed, !inBox || (strayedBefore && distance > 2 * Self.slop) else { return [] }
             phase = .drag
             lastTap = nil
             let pressed = enter() + [event(.press, PointerEvent.leftButton, held: PointerEvent.leftButton)]
@@ -138,6 +143,9 @@ public struct LabelTouchArea: Sendable, Hashable {
     public let rect: LayoutRect
     private let placed: PlacedWindow
 
+    /// How far two windows side by side may overlap, in points, as rounding leaves them
+    private static let sliver = 1.5
+
     /// `others` are the visible parts of the windows beside it that take touches, placed in what the label is placed in.
     /// One it lies over, as its frame, leaves it its size.
     public init(_ placed: PlacedWindow, clickable: Bool, others: [LayoutRect] = []) {
@@ -153,16 +161,15 @@ public struct LabelTouchArea: Sendable, Hashable {
         var top = own.y + (own.h - h) / 2
         var right = left + w
         var bottom = top + h
-        for other in others where other.intersect(own) == nil {
-            guard other.intersect(LayoutRect(left, top, right - left, bottom - top)) != nil else { continue }
-            if other.bottom <= own.y {
-                top = max(top, other.bottom)
-            } else if other.y >= own.bottom {
-                bottom = min(bottom, other.y)
-            } else if other.right <= own.x {
-                left = max(left, other.right)
-            } else {
-                right = min(right, other.x)
+        for other in others where other.intersect(LayoutRect(left, top, right - left, bottom - top)) != nil {
+            if other.bottom <= own.y + Self.sliver {
+                top = max(top, min(other.bottom, own.y))
+            } else if other.y >= own.bottom - Self.sliver {
+                bottom = min(bottom, max(other.y, own.bottom))
+            } else if other.right <= own.x + Self.sliver {
+                left = max(left, min(other.right, own.x))
+            } else if other.x >= own.right - Self.sliver {
+                right = min(right, max(other.x, own.right))
             }
         }
         rect = LayoutRect(left - own.x, top - own.y, right - left, bottom - top)
