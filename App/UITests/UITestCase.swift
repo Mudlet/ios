@@ -72,6 +72,20 @@ class UITestCase: XCTestCase {
         app.scrollUncovered(element, swipes: 20)
     }
 
+    /// Taps an item of a menu once the menu has opened to its size: a tap as it grows can miss, and closes it
+    @MainActor
+    func tapOnceStill(_ element: XCUIElement) {
+        XCTAssertTrue(element.waitForExistence(timeout: 5))
+        var last = CGRect.null
+        for _ in 0..<20 {
+            let frame = element.frame
+            if frame == last, element.isHittable { break }
+            last = frame
+            Thread.sleep(forTimeInterval: 0.2)
+        }
+        element.tap()
+    }
+
     /// Scrolls to an element that may be above or below, as an audit, which draws the text at other sizes, leaves a
     /// list elsewhere: down to the list's foot, then back up, which meets the element before the list's top, where a
     /// swipe would drag a sheet away

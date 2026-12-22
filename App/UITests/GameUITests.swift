@@ -138,7 +138,7 @@ final class GameUITests: UITestCase {
     func testAGamesSettingChangedWhileConnectedSaysItWaitsForTheNextConnection() throws {
         let app = openGame()
         app.navigationBars.buttons["Game"].tap()
-        app.buttons["gameMenuSettings"].tap()
+        tapOnceStill(app.buttons["gameMenuSettings"])
         let search = app.searchFields["Search settings"]
         XCTAssertTrue(search.waitForExistence(timeout: 10))
         search.tap()
