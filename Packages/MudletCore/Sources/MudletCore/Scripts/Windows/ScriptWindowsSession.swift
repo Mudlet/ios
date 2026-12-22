@@ -110,9 +110,11 @@ public final class ScriptWindowsSession {
         for (name, missed) in missedAt where names.contains(name) && missed >= drawnAt[name, default: -1] {
             retriedAt[name] = windowsChanges
         }
-        // A label hidden or gone under the mouse is left, as the desktop leaves it; the view that would say so is gone
+        // A label hidden or gone under the mouse is left, as the desktop leaves it, a button held on it or not; the view
+        // that would say so, or that the button lifted, is gone
         if let hovered, !windows.contains(where: { $0.kind == WindowKind.label && $0.name == hovered.label && $0.shown })
         {
+            mouseDown = false
             leave()
         }
         let consoles = windows.filter { $0.console != nil }

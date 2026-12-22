@@ -188,4 +188,21 @@ import Testing
             placed(LayoutRect(0, 0, 100, 60), full: LayoutRect(0, 0, 100, 60)), clickable: true)
         #expect(large.rect == LayoutRect(0, 0, 100, 60))
     }
+
+    @Test func aSecondMouseButtonIsPressedAndLetGoAsTheFirstIsHeld() {
+        var touch = LabelTouch()
+        _ = touch.down(at: at, time: .zero, mouse: true)
+        #expect(touch.buttons(held: 1) == [])
+        #expect(touch.buttons(held: 3) == [event(.press, Self.right, held: 3)])
+        #expect(touch.moved(to: at, distance: 1) == [event(.move, held: 3)])
+        #expect(touch.buttons(held: 2) == [event(.release, 1, held: 2)])
+        #expect(touch.up() == [event(.release, Self.right)])
+        // Both lifted at once
+        _ = touch.down(at: at, time: .seconds(1), mouse: true)
+        _ = touch.buttons(held: 3)
+        #expect(touch.up() == [event(.release, 1, held: 2), event(.release, Self.right)])
+        // A finger has none
+        _ = touch.down(at: at, time: .seconds(2))
+        #expect(touch.buttons(held: 3) == [])
+    }
 }

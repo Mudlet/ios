@@ -134,7 +134,7 @@
                 // game's text says what each is sent, but for a pointer's moving over it
                 if let fake = context.game.engine as? FakeEngine, context.game.scriptWindows.state.windows.isEmpty {
                     fake.onPointer = { [weak fake] label, event in
-                        guard event.button != 0 else { return }
+                        guard event.kind != .move else { return }
                         fake?.play(.line(FakeText("\(label) \(event.kind) \(event.button)")))
                     }
                     fake.onLabelLink = { [weak fake] label, href in
