@@ -527,12 +527,18 @@ struct GameView: View {
         fromCaret = typed.isEmpty ? .focus : .typed(typed)
     }
 
-    /// Asks for the input line's focus until it comes: a request made while the last game's line, or the switcher, is
+    /// Asks for the input line's focus until it stays: a request made while the last game's line, or the switcher, is
     /// still giving the focus up is dropped. Not under the switcher as it leaves, or whatever else covers the screen,
     /// and no more once the player has gone elsewhere: to the caret, the search or the map in front.
     private func giveLineFocus() async {
-        for _ in 0..<20 where !lineHasFocus && !caret && !mapInFront && searchFocusRequests == 0 {
-            if !cover.covered { fromCaret = .focus }
+        var looksHeld = 0
+        for _ in 0..<20 where looksHeld < 2 && !caret && !mapInFront && searchFocusRequests == 0 {
+            if lineHasFocus {
+                looksHeld += 1
+            } else if !cover.covered {
+                looksHeld = 0
+                fromCaret = .focus
+            }
             guard (try? await Task.sleep(for: .milliseconds(100))) != nil else { return }
         }
     }
