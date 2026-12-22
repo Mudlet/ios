@@ -88,9 +88,25 @@ final class GameSession: IFrontend {
     let scripts: ScriptLibrary
     let variables: LuaVariables
     let errors: ErrorConsole
-    /// What VoiceOver is to say of the game's new text and scripts' speech: one of the game screens' (`setAnnouncer`),
-    /// each set while it shows the game, VoiceOver runs and its window is not in the background
-    var announcer: ((String) -> Void)?
+    /// What says the game's new text and scripts' speech by VoiceOver: one of the game screens' (`setAnnouncer`), each
+    /// set while it shows the game, VoiceOver runs and its window is not in the background; else, of the game in front,
+    /// the app's (`frontSpeech`)
+    var announcer: ((String) -> Void)? {
+        get {
+            if let screensAnnouncer { return screensAnnouncer }
+            guard openGames?.front == name, let speech = frontSpeech() else { return nil }
+            return { speech.say($0) }
+        }
+        set { screensAnnouncer = newValue }
+    }
+    private var screensAnnouncer: ((String) -> Void)?
+    /// The app's, for the front game while no screen shows it, as with the profile list, Settings or Help up: Android's
+    /// `Announcer` is the app's, not its game screen's. nil while VoiceOver does not run or the app is away
+    @ObservationIgnored var frontSpeech: () -> FrontGameSpeech? = { nil }
+    /// Whether the lines not said yet wait for the last of the front game's said over another screen to end
+    private var waitsForSpeech: Bool {
+        false
+    }
     /// The announcers of the game screens showing the game, one each, as an iPad's windows can show the same game and
     /// one leaving keeps the other's
     private var screenAnnouncers: [UUID: (String) -> Void] = [:]
@@ -106,7 +122,13 @@ final class GameSession: IFrontend {
     /// When the lines not said yet began to come: a game that never pauses is still heard
     private var unannouncedSince: ContinuousClock.Instant?
     /// A game line and a script's speech of the same words are read once
-    private var echoes = SpeechEchoes()
+    private var echoes: SpeechEchoes {
+        get { heard.echoes }
+        set { heard.echoes = newValue }
+    }
+    /// The app's, one for all its games, as Android's `Announcer` has: speech may be said by another game than its own
+    @ObservationIgnored var heard = Heard()
+    final class Heard { var echoes = SpeechEchoes() }
     /// The clock, in milliseconds, that a line and speech of the same words are matched by; tests hold it still
     @ObservationIgnored var nowMs: () -> Int = { Int(Date().timeIntervalSince1970 * 1000) }
     /// What VoiceOver is told of a script's announce(), with whether it is to interrupt; tests take it
@@ -312,11 +334,12 @@ final class GameSession: IFrontend {
     static let burstLines = 5
     static let burstTail = 3
     static let unannouncedLimit = 200
+    static let speechCheck = Duration.milliseconds(250)
 
     /// VoiceOver says the game's new lines a moment after they stop coming, as one announcement, so a burst is not
     /// cut off line by line, as Android's TalkBack does.
     private func speak(_ text: String, lineId: Int64) {
-        guard announcer != nil, !text.trimmingCharacters(in: .whitespaces).isEmpty else { return }
+        guard readsNewText, !text.trimmingCharacters(in: .whitespaces).isEmpty else { return }
         if echoes.lineEchoesSpeech(text, nowMs: nowMs()) { return }
         if unannounced.count == Self.unannouncedLimit {
             unannounced.removeFirst()
@@ -329,24 +352,28 @@ final class GameSession: IFrontend {
         let wait = min(Self.quiet, max(.zero, since + Self.maxWait - now))
         announcing?.cancel()
         // Past the longest wait, said now: a task a next line would cancel might never run in a flood
-        if wait == .zero {
+        if wait == .zero, !waitsForSpeech {
             sayUnannounced()
             return
         }
         announcing = Task { [weak self] in
             try? await Task.sleep(for: wait)
+            while !Task.isCancelled, self?.waitsForSpeech == true { try? await Task.sleep(for: Self.speechCheck) }
             guard !Task.isCancelled, let self else { return }
             self.sayUnannounced()
         }
     }
+
+    // Asked as a line comes and again as it is said, as on Android: the player may have turned it off meanwhile
+    private var readsNewText: Bool { announcer != nil && settings.value(AppSetting.readNewText) }
 
     private func sayUnannounced() {
         if let said = takeUnannounced() { announcer?(said) }
     }
 
     // The first `first` lines not said yet (all of them by default), and those dropped before them, as one
-    // announcement; nil for none, or with no announcer. Only the lines said are recorded as read, so a script's speech
-    // of the others is not taken for their echo.
+    // announcement; nil for none, or where none are to be said. Only the lines said are recorded as read, so a script's
+    // speech of the others is not taken for their echo.
     private func takeUnannounced(first: Int? = nil) -> String? {
         let taken = first ?? unannounced.count
         let count = taken + unannouncedDropped
@@ -354,7 +381,7 @@ final class GameSession: IFrontend {
         unannounced.removeFirst(taken)
         unannouncedDropped = 0
         if unannounced.isEmpty { unannouncedSince = nil }
-        guard !lines.isEmpty, announcer != nil else { return nil }
+        guard !lines.isEmpty, readsNewText else { return nil }
         let said = count <= Self.burstLines ? lines : Array(lines.suffix(Self.burstTail))
         for line in said { echoes.lineRead(line, nowMs: nowMs()) }
         let text = said.joined(separator: "\n")
@@ -364,17 +391,23 @@ final class GameSession: IFrontend {
     /// Sets the announcer of one game screen, nil as it goes, and `announcer` to one of those left
     func setAnnouncer(_ announcer: ((String) -> Void)?, screen: UUID) {
         screenAnnouncers[screen] = announcer
-        self.announcer = screenAnnouncers.values.first
+        screensAnnouncer = screenAnnouncers.values.first
     }
+
+    /// Whether a line of the same words as a script's speech waits to be read
+    func awaitsReading(_ text: String) -> Bool { SpeechEchoes.indexOfSame(unannounced.map(\.text), text) >= 0 }
 
     /// Once the lines waiting to be read are read
     func linesRead() async { await announcing?.value }
 
-    /// A script's ttsSpeak(), said by VoiceOver while the game screen shows and VoiceOver runs (`announcer`); false
+    /// A script's ttsSpeak(), said by VoiceOver while it runs and the game shows or is in front (`announcer`); false
     /// for the engine's own text to speech to say it. A line still waiting to be read is said by the speech instead,
-    /// after the lines that came before it, and speech of a line just read is dropped.
+    /// after the lines that came before it, and speech of a line just read is dropped. Never kept waiting itself, as
+    /// lines are for `waitsForSpeech`: nothing else would say it once the app is away or another game in front.
     func scriptSpeech(_ text: String) -> Bool {
-        guard let announcer else { return false }
+        guard let linesAnnouncer = announcer else { return false }
+        // Not one of those the lines wait for: a script that never stops speaking would keep them unread
+        let announcer = screensAnnouncer ?? frontSpeech().map { speech in { speech.sayBeside($0) } } ?? linesAnnouncer
         let waiting = SpeechEchoes.indexOfSame(unannounced.map(\.text), text)
         if waiting >= 0 {
             // The line is answered here: a record of the speech would take the game's next same line too
@@ -432,9 +465,12 @@ final class GameSession: IFrontend {
         lines.removeAll()
         tailLine = nil
         clears += 1
-        // What came before the clear is still said, now, and the next burst starts afresh
-        announcing?.cancel()
-        sayUnannounced()
+        // What came before the clear is still said, now, and the next burst starts afresh; or, where it waits for the
+        // last to end, then
+        if !waitsForSpeech {
+            announcing?.cancel()
+            sayUnannounced()
+        }
     }
 
     /// Reads the game's settings from Mudlet again, as the game screen shows and as the connection changes, where a
