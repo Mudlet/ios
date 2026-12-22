@@ -70,8 +70,14 @@ final class ScreensUITests: UITestCase {
 
     // Desktop's "Auto clear the input line after you sent text", off for this game: the line sent stays
     @MainActor
-    func testASentLineStaysWhileTheGameKeepsIt() throws {
-        let app = launch(["-uiTestScreen", "gameKeepsSentLine"])
+    func testASentLineStaysWhileTheGameKeepsIt() throws { try sentLineStays([]) }
+
+    @MainActor
+    func testProbeSentLineAppends() throws { try sentLineStays(["-probeAtEnd"]) }
+
+    @MainActor
+    private func sentLineStays(_ arguments: [String]) throws {
+        let app = launch(["-uiTestScreen", "gameKeepsSentLine"] + arguments)
         let field = app.textFields["Command"]
         XCTAssertTrue(field.waitForExistence(timeout: 30))
         field.tap()

@@ -95,8 +95,14 @@ final class InputUITests: UITestCase {
 
     // Desktop's "Highlight history", on as it comes: what is typed next replaces the command brought back
     @MainActor
-    func testTypingReplacesACommandBroughtBack() throws {
-        let app = openGame()
+    func testTypingReplacesACommandBroughtBack() throws { try typingReplaces([]) }
+
+    @MainActor
+    func testProbeAppends() throws { try typingReplaces(["-probeAtEnd"]) }
+
+    @MainActor
+    private func typingReplaces(_ arguments: [String]) throws {
+        let app = openGame(arguments)
         logIn(app)
         send(app, "look")
         app.pressKey(.upArrow)
@@ -113,8 +119,14 @@ final class InputUITests: UITestCase {
 
     // The suggestion is after the end of the line: with the cursor in it, the arrow only moves the cursor
     @MainActor
-    func testTheRightArrowTakesTheSuggestionOnlyAtTheEndOfTheLine() throws {
-        let app = openGame()
+    func testTheRightArrowTakesTheSuggestionOnlyAtTheEndOfTheLine() throws { try arrowAtTheEnd([]) }
+
+    @MainActor
+    func testProbeArrowAnywhere() throws { try arrowAtTheEnd(["-probeAtEnd"]) }
+
+    @MainActor
+    private func arrowAtTheEnd(_ arguments: [String]) throws {
+        let app = openGame(arguments)
         logIn(app)
         send(app, "wave at guard")
         let field = input(app)

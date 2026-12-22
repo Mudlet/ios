@@ -50,6 +50,7 @@ final class TypedLine {
     /// says, and while what it said is of a longer text than this
     var selected: Range<Int> {
         let end = text.utf16.count
+        if Self.probeAtEnd { return end..<end }
         guard case .selection(let range)? = selection?.indices, range.upperBound <= text.endIndex else {
             return end..<end
         }
@@ -60,7 +61,10 @@ final class TypedLine {
     var selectedWhole: Bool { !text.isEmpty && selected == 0..<text.utf16.count }
 
     /// Replaces the line, with the cursor at its end or all of it selected
-    func put(_ line: String, whole: Bool = false) {
+    static let probeAtEnd = CommandLine.arguments.contains("-probeAtEnd")
+
+    func put(_ line: String, whole asked: Bool = false) {
+        let whole = asked && !Self.probeAtEnd
         text = line
         selection = TextSelection(range: (whole ? line.startIndex : line.endIndex)..<line.endIndex)
     }
