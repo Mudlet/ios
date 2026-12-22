@@ -77,7 +77,7 @@ struct CertificateQuestion: View {
                     }
                 }
             }
-            .barTitle(Text(.certificateBarTitle))
+            .barTitle(Text(.certificateBarTitle), short: true)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button {

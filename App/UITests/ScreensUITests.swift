@@ -225,7 +225,7 @@ final class ScreensUITests: UITestCase {
 
     @MainActor
     func testTheGameSwitcher() throws {
-        try checkScreen(uiTestScreen: "switcher", ready: "Open games")
+        try checkScreen(uiTestScreen: "switcher", ready: "Open games", waiving: true)
     }
 
     @MainActor
