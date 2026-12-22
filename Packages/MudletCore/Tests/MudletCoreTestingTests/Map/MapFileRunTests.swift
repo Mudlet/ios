@@ -62,6 +62,26 @@ import Testing
         #expect(engine.isFree)
     }
 
+    @Test func whatIsAskedAWhileAfterThePlayerDidWaitsForTheFile() async throws {
+        defer { try? FileManager.default.removeItem(at: root) }
+        // At once where the engine has no file
+        await engine.untilFree()
+        session.holdsFiles = true
+        load(try picked("Achaea.dat", "binary map"))
+        #expect(!engine.isFree)
+        var waited = false
+        let search = Task {
+            await engine.untilFree()
+            waited = true
+        }
+        await Task.yield()
+        #expect(!waited)
+        session.releaseFile()
+        await search.value
+        #expect(waited)
+        #expect(engine.isFree)
+    }
+
     @Test func oneIsStoppedWhileTheEngineHasIt() throws {
         defer { try? FileManager.default.removeItem(at: root) }
         session.holdsFiles = true

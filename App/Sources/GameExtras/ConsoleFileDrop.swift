@@ -123,6 +123,9 @@ struct ConsoleFileDrop: ViewModifier {
                     problem = .gameDropFailed
                 }
             }
+            // It may have taken until after the engine took a map file to read them. The copies come then too, as each
+            // drop's take the place of the last one's
+            await game.engine.untilFree()
             drop(files, text: ConsoleDrop.text(texts), at: location)
         }
     }
@@ -139,15 +142,11 @@ struct ConsoleFileDrop: ViewModifier {
             return
         }
         let at = ConsoleDrop.pixels(location.x, location.y, perPoint: displayScale)
-        // What was dropped may have taken until after the engine took a map file to be read
-        let engine = game.engine
-        engine.whenFree("drop \(UUID().uuidString)") {
-            do {
-                try engine.dropOnMainConsole(paths: copies.map(\.path), text: text, x: at.x, y: at.y)
-            } catch {
-                Self.log.notice("the engine refused a drop: \(error.reason, privacy: .private)")
-                problem = .gameDropRefused(error.reason)
-            }
+        do {
+            try game.engine.dropOnMainConsole(paths: copies.map(\.path), text: text, x: at.x, y: at.y)
+        } catch {
+            Self.log.notice("the engine refused a drop: \(error.reason, privacy: .private)")
+            problem = .gameDropRefused(error.reason)
         }
     }
 

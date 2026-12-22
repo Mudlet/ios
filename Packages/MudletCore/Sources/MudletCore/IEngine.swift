@@ -1,3 +1,5 @@
+import Foundation
+
 /// What the host asks of one profile's session, as native/api's IEngine (MudletEngine's MudletProfile);
 /// IEngineControl has what is the whole engine's.
 ///
@@ -192,4 +194,16 @@ public protocol IEngine: AnyObject {
     /// EngineLimits' maxErrorConsole limits
     func errorConsole() -> [ErrorConsoleEntry]
     func clearErrorConsole()
+}
+
+extension IEngine {
+    /// Returns once the engine is free, which it then is until the caller next waits: for what is asked a while after
+    /// the player did, as a search once typing pauses or a drop once its files are read
+    public func untilFree() async {
+        while !isFree {
+            await withCheckedContinuation { freed in
+                whenFree("until \(UUID().uuidString)") { freed.resume() }
+            }
+        }
+    }
 }

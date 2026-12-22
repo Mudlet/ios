@@ -41,6 +41,22 @@ private final class MapFileWindow {
         follow()
     }
 
+    // A finger already down still lifts in the window it went down in, and what that asks of the engine would hold the
+    // main thread: a recogniser turned off lets go of its touches
+    private func cancelTouches() {
+        func cancel(in view: UIView) {
+            for recogniser in view.gestureRecognizers ?? [] where recogniser.numberOfTouches > 0 {
+                recogniser.isEnabled = false
+                recogniser.isEnabled = true
+            }
+            view.subviews.forEach(cancel)
+        }
+        for other in window.windowScene?.windows ?? [] where other !== window && other.windowLevel < window.windowLevel
+        {
+            cancel(in: other)
+        }
+    }
+
     @objc private func sceneWindowBecameKey() {
         if !window.isHidden { window.makeKey() }
     }
@@ -55,6 +71,7 @@ private final class MapFileWindow {
         // A prompt over this one, a link's or a script's (OverlayWindow), has the keys while it is up
         let prompt = window.windowScene?.windows.first { !$0.isHidden && $0.windowLevel == .normal + 1 }
         if busy, window.isHidden {
+            cancelTouches()
             window.isHidden = false
             // Not where another scene has the keyboard
             if prompt == nil, sceneWindow?.isKeyWindow == true { window.makeKey() }
