@@ -17,6 +17,8 @@ struct GameInputArea: View {
     @Binding var fromCaret: InputLine.Request?
     /// The input line took the keyboard's focus, or lost it
     var onFocused: (Bool) -> Void = { _ in }
+    /// Whether something over the screen or on it has Esc for its own, asked as the key is pressed
+    var escapeTaken: () -> Bool = { false }
 
     @AppStorage(PadSettings.shown) private var padOn = true
     @AppStorage(PadSettings.overText) private var padOverText = true
@@ -57,6 +59,7 @@ struct GameInputArea: View {
                 onHistory: game.hidesInput || suggestions == nil ? nil : { historyShown = true },
                 onJumpToNewest: onJumpToNewest,
                 onCopyConsole: onCopyConsole,
+                escapeTaken: escapeTaken,
                 // A binding on its key comes first, as on Android
                 historyKey: !game.keyBindings.contains { $0 == GameShortcuts.binding(.history) },
                 onFocused: onFocused

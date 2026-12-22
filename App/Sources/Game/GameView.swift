@@ -36,6 +36,7 @@ struct GameView: View {
     /// keeps clear of
     @State private var windowsOverConsole: [CGRect] = []
     @State private var scriptMapperDrawn = false
+    @State private var mapTakesEscape = false
     private var mapInFront: Bool { map.placement.place(fits: map.fits) == .inFront }
     /// Whether lines of the console are selected, and not under the map in front
     private var selectionShown: Bool { kept.place.selection != nil && !mapInFront }
@@ -144,6 +145,7 @@ struct GameView: View {
                     .environment(\.escapeTaken, kept.searching || selectionShown || mapInFront)
                     .environment(\.appMapInFront, mapInFront)
                 }
+                // For the app's own map, which is not under itself in front
                 .environment(\.escapeTaken, kept.searching || selectionShown)
                 // The action is not isolated to the main actor in the SDK, though SwiftUI calls it there
                 .onPreferenceChange(MapFitsBeside.self) { fits in MainActor.assumeIsolated { map.fits = fits } }
@@ -152,6 +154,9 @@ struct GameView: View {
                 }
                 .onPreferenceChange(ScriptMapperDrawn.self) { drawn in
                     MainActor.assumeIsolated { scriptMapperDrawn = drawn }
+                }
+                .onPreferenceChange(MapTakesEscape.self) { takes in
+                    MainActor.assumeIsolated { mapTakesEscape = takes }
                 }
                 Divider()
                 GameInputArea(
@@ -163,6 +168,9 @@ struct GameView: View {
                     onFocused: { focused in
                         lineHasFocus = focused
                         if focused { caret = false }
+                    },
+                    escapeTaken: {
+                        cover.covered || selectionShown || kept.searching || mapInFront || mapTakesEscape
                     }
                 )
                 .tourTarget(.inputLine)
