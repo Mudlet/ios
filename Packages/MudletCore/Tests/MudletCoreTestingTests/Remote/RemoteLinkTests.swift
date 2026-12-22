@@ -340,6 +340,25 @@ struct RemoteLinkTests {
         #expect(told.count == 2)
     }
 
+    /// A first attach can bring a hundred thousand lines: the screen is drawn, and the link can be stopped, meanwhile
+    @Test func aLongScrollbackLeavesTheMainActorTurns() async throws {
+        let wayIn = FakeWayIn()
+        let link = RemoteLink(wayIn: wayIn, timing: quick())
+        var told = 0
+        link.onMessage = { [weak link] _, _ in
+            told += 1
+            // As lines take longer to show than to read, so that the next ones are always there
+            usleep(1000)
+            if told == 1 { Task { link?.stop() } }
+        }
+        link.start()
+        let channel = try await wayIn.next()
+        channel.hello()
+        for seq in 1...600 { channel.line(seq) }
+        while link.state != .stopped { try await Task.sleep(for: .milliseconds(1)) }
+        #expect(told < 300, "\(told) of 601 messages before another turn")
+    }
+
     // Which attempt each wait was asked for
     private final class Waits: Sendable {
         private let asked = Mutex<[Int]>([])

@@ -152,6 +152,9 @@ struct RemoteEngineTests {
             #expect(!engine.isCaughtUp)
             #expect(told.count == time - 1)
             engine.send("hunter2")
+            // Another game may be in front there now, at its own password
+            engine.sendHidden("hunter2")
+            engine.dismissHidden()
             pc.say(##"{"t":"synced","seq":\##(time)}"##)
             try await settled(pc, "late \(time)")
             #expect(engine.isCaughtUp)
@@ -160,7 +163,7 @@ struct RemoteEngineTests {
             #expect(try await pc.heard() == ["t": "send", "text": "look"])
             pc.close()
         }
-        #expect(notices == [.notConnected, .notConnected])
+        #expect(notices == Array(repeating: .notConnected, count: 6))
         #expect(told == [true, true])
         let last = try await attached()
         last.say(#"{"t":"synced","seq":2}"#)
@@ -213,6 +216,32 @@ struct RemoteEngineTests {
         pc.line(5)
         try await settled(pc, "b")
         #expect(told == 1)
+    }
+
+    /// The PC sends the line being written only as it changes, and a frontend drops it at each line
+    @Test func aPromptWrittenAgainAsItWasStaysShown() async throws {
+        engine.link.start()
+        defer { engine.link.stop() }
+        let pc = try await attached()
+        pc.line(1)
+        pc.say(#"{"t":"tail","text":"> ","runs":[[0,1,2]],"prompt":true,"time":7}"#)
+        pc.line(2)
+        try await settled(pc, "a")
+        let tail = FrontendEvent.tail(text: "> ", runs: [ColorRun(start: 0, length: 1, fg: 2)], isPrompt: true, time: 7)
+        #expect(frontend.events.suffix(2).first == tail)
+        #expect(frontend.events.count { $0 == tail } == 2)
+        // Emptied, it has none, and says nothing of that
+        pc.say(#"{"t":"clear"}"#)
+        pc.line(3)
+        try await settled(pc, "b")
+        #expect(frontend.events.count { $0 == tail } == 2)
+        pc.say(#"{"t":"tail","text":"> ","runs":[[0,1,2]],"prompt":true,"time":7}"#)
+        try await settled(pc, "c")
+        pc.close()
+        let again = try await attached()
+        again.line(4)
+        try await settled(again, "d")
+        #expect(frontend.events.count { $0 == tail } == 3, "the last channel's is not this one's")
     }
 
     /// Mudlet there may have no profile open now, and says nothing of what it has not

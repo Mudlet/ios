@@ -46,6 +46,8 @@ public final class RemoteEngine: IEngine {
     private var newest: Int64 = 0
     /// The statuses the frontend has of this run
     private var statusKeys: Set<String> = []
+    /// This channel's last `tail`, but for an empty one
+    private var tail: RemoteMessage?
 
     public init(link: RemoteLink) {
         self.link = link
@@ -53,6 +55,7 @@ public final class RemoteEngine: IEngine {
         link.onState = { [weak self] state in
             // The frontend is left as it was: a masked line unmasked here would show the rest of a password typed on
             self?.replay = .coming
+            self?.tail = nil
             self?.onState(state)
         }
     }
@@ -70,6 +73,10 @@ public final class RemoteEngine: IEngine {
         case .line(let seq, let text, let runs, let isPrompt, let time, _):
             newest = max(newest, runStart + seq)
             frontend?.line(text, runs: runs, isPrompt: isPrompt, time: time, lineId: runStart + seq)
+            // The PC sends the line being written only as it changes, and a frontend drops it at each finished one
+            if case .tail(let text, let runs, let isPrompt, let time)? = tail {
+                frontend?.tail(text, runs: runs, isPrompt: isPrompt, time: time)
+            }
             if case .asked(let upTo, let ping, _) = replay {
                 if seq >= upTo { caughtUp() } else { replay = .asked(upTo: upTo, ping: ping, lineSince: true) }
             }
@@ -78,8 +85,11 @@ public final class RemoteEngine: IEngine {
         case .lineDeleted(let seq):
             frontend?.lineUpdated(runStart + seq, text: "", runs: [], isPrompt: false, deleted: true)
         case .tail(let text, let runs, let isPrompt, let time):
+            tail = text.isEmpty ? nil : message
             frontend?.tail(text, runs: runs, isPrompt: isPrompt, time: time)
-        case .clear: frontend?.cleared()
+        case .clear:
+            tail = nil
+            frontend?.cleared()
         case .gap(let skipped): onNotice(.linesMissed(skipped))
         case .status("sendError", let why): onNotice(.refused(why))
         case .status(let key, let value):
@@ -113,12 +123,15 @@ public final class RemoteEngine: IEngine {
     /// Connects to the address the PC's own profile has, whatever is given: the PC takes no other
     public func connectTo(host: String, port: Int, tls: Bool?) { ask(.connect) }
     public func disconnectFromGame() { ask(.disconnect) }
-    public func send(_ line: String) {
+    public func send(_ line: String) { say(.send(line)) }
+    public func sendHidden(_ line: String) { say(.sendHidden(line)) }
+    public func dismissHidden() { say(.dismissHidden) }
+
+    /// What is typed goes only once the PC has said what it is typed into, which may be another game than before
+    private func say(_ request: RemoteRequest) {
         guard isCaughtUp else { return onNotice(.notConnected) }
-        ask(.send(line))
+        ask(request)
     }
-    public func sendHidden(_ line: String) { ask(.sendHidden(line)) }
-    public func dismissHidden() { ask(.dismissHidden) }
 
     // What the PC does not serve
 
