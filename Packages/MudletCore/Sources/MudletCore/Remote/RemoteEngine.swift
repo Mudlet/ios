@@ -6,7 +6,8 @@
 public final class RemoteEngine: IEngine {
     /// What the player is to be told that no frontend's call says
     public enum Notice: Sendable, Hashable {
-        /// The PC's Mudlet is another run than the one the lines before came from
+        /// The PC's Mudlet is another run than the one before, whose lines and statuses the frontend still has: told
+        /// before anything of the new one, as what was made of its connection's statuses, such as a drop, is over
         case newRun
         /// That many lines came and went on the PC while this device was away, before the next one here
         case linesMissed(Int64)
@@ -44,6 +45,7 @@ public final class RemoteEngine: IEngine {
     // later run's go on from the last
     private var runStart: Int64 = 0
     private var newest: Int64 = 0
+    private var attachedBefore = false
     /// The statuses the frontend has of this run
     private var statusKeys: Set<String> = []
     /// This channel's last `tail`, but for an empty one
@@ -64,15 +66,19 @@ public final class RemoteEngine: IEngine {
         switch message {
         case .hello:
             if !sameRun {
-                if newest > 0 { onNotice(.newRun) }
+                if attachedBefore { onNotice(.newRun) }
                 runStart = newest
-                // The new run says only what it has: with no profile open, nothing of a profile
-                for key in statusKeys { frontend?.status(key, value: key == "connection" ? "disconnected" : "") }
+                // The new run says only what it has: with no profile open, nothing of a profile. Its connection it always
+                // says, and one ended here would read as the game's drop
+                for key in statusKeys where key != "connection" { frontend?.status(key, value: "") }
                 statusKeys = []
             }
+            attachedBefore = true
         case .line(let seq, let text, let runs, let isPrompt, let time, _):
             newest = max(newest, runStart + seq)
             frontend?.line(text, runs: runs, isPrompt: isPrompt, time: time, lineId: runStart + seq)
+            // It may have stopped the link
+            guard link.state == .attached else { break }
             // The PC sends the line being written only as it changes, and a frontend drops it at each finished one
             if case .tail(let text, let runs, let isPrompt, let time)? = tail {
                 frontend?.tail(text, runs: runs, isPrompt: isPrompt, time: time)

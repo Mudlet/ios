@@ -46,6 +46,9 @@ public final class RecordingFrontend: IFrontend {
     /// The last value of each status key, as the engine keeps them
     public private(set) var statuses: [String: String] = [:]
 
+    /// Called once a line is kept, for a frontend that does something of its own at one
+    public var onLine: () -> Void = {}
+
     public init() {}
 
     /// The main console's lines' text, in order, prompts included
@@ -61,6 +64,7 @@ public final class RecordingFrontend: IFrontend {
 
     public func line(_ text: String, runs: [ColorRun], isPrompt: Bool, time: Int64, lineId: Int64) {
         events.append(.line(text: text, runs: runs, isPrompt: isPrompt, time: time, lineId: lineId))
+        onLine()
     }
 
     public func lineUpdated(_ lineId: Int64, text: String, runs: [ColorRun], isPrompt: Bool, deleted: Bool) {

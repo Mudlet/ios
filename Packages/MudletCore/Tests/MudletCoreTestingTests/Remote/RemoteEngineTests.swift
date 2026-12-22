@@ -246,8 +246,14 @@ struct RemoteEngineTests {
         #expect(frontend.events.count { $0 == tail } == 3, "the last channel's is not this one's")
     }
 
-    /// Mudlet there may have no profile open now, and says nothing of what it has not
+    /// Mudlet there may have no profile open now, and says nothing of what it has not. The connection it always says,
+    /// and a made-up end of it would read as the game's drop
     @Test func aLaterRunLeavesNoStatusOfTheOneBefore() async throws {
+        var notices: [RemoteEngine.Notice] = []
+        engine.onNotice = { [frontend] in
+            notices.append($0)
+            #expect(frontend.statuses["profile"] == "Foo loaded", "told before anything of the new run")
+        }
         engine.link.start()
         defer { engine.link.stop() }
         let pc = try await attached()
@@ -262,7 +268,24 @@ struct RemoteEngineTests {
         let restarted = try await attached("pc-2")
         restarted.say(#"{"t":"status","key":"scrollback","value":"2000"}"#)
         try await settled(restarted, "c")
-        #expect(frontend.statuses == ["profile": "", "connection": "disconnected", "scrollback": "2000", "mark": "c"])
+        #expect(frontend.statuses == ["profile": "", "connection": "connected", "scrollback": "2000", "mark": "c"])
+        #expect(notices == [.newRun], "though the run before had no lines")
+    }
+
+    @Test func aStopFromALineIsTheLastThingTold() async throws {
+        var told = 0
+        engine.onCaughtUp = { told += 1 }
+        engine.link.start()
+        let pc = try await attached()
+        pc.say(#"{"t":"tail","text":"> ","runs":[],"prompt":true,"time":7}"#)
+        pc.say(#"{"t":"synced","seq":1}"#)
+        try await settled(pc, "a")
+        frontend.onLine = { [engine] in engine.link.stop() }
+        pc.line(1)
+        while engine.link.state != .stopped { try await Task.sleep(for: .milliseconds(1)) }
+        try await Task.sleep(for: .milliseconds(20))
+        #expect(frontend.events.last == .line(text: "line 1", runs: [], isPrompt: false, time: 0, lineId: 1))
+        #expect(told == 0)
     }
 
     @Test func whatThePCDoesNotServeIsRefused() {
