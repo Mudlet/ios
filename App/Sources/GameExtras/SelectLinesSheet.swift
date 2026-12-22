@@ -19,6 +19,7 @@ struct SelectLinesSheet: View {
     @State private var selection: LineSelection?
     @State private var tooLong = false
     @State private var scrolledByPlayer = false
+    @State private var atNewest = false
 
     var body: some View {
         let rows = shown
@@ -32,10 +33,20 @@ struct SelectLinesSheet: View {
                 .onScrollPhaseChange { _, phase in
                     if phase == .interacting { scrolledByPlayer = true }
                 }
-                // Asked for again while an iPad's sheet comes, which drops a scroll asked for as it appears
+                .onScrollGeometryChange(for: Bool.self) { list in
+                    list.contentSize.height > 0 && list.visibleRect.maxY >= list.contentSize.height - 1
+                } action: { _, now in
+                    atNewest = now
+                }
+                // Asked for until the list stays there: an iPad's sheet drops a scroll asked for as it appears
                 .task {
-                    for _ in 0..<15 where selection == nil && !scrolledByPlayer {
-                        if let last = shown.last { proxy.scrollTo(last.id, anchor: .bottom) }
+                    var looksThere = 0
+                    for _ in 0..<40 where looksThere < 3 && selection == nil && !scrolledByPlayer {
+                        if atNewest {
+                            looksThere += 1
+                        } else if let last = shown.last {
+                            proxy.scrollTo(last.id, anchor: .bottom)
+                        }
                         guard (try? await Task.sleep(for: .milliseconds(50))) != nil else { return }
                     }
                 }
