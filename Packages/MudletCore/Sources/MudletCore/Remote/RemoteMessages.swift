@@ -14,14 +14,15 @@ public enum RemoteProtocol {
 public enum RemoteMessage: Sendable, Hashable {
     /// The answer to `hello`: `instance` differs for each run of the PC's engine, whose lines' `seq` start again at 1
     case hello(instance: String)
-    /// A finished line; `time` is when it came, in milliseconds since the epoch, and `replay` true for one sent again
+    /// A finished line; `time` is when it came, in milliseconds since the epoch, and `replay` true for one in the answer
+    /// to `hello`, whether or not this device had it
     case line(seq: Int64, text: String, runs: [ColorRun], isPrompt: Bool, time: Int64, replay: Bool)
     /// A script changed that line where it stands
     case lineUpdated(seq: Int64, text: String, runs: [ColorRun], isPrompt: Bool)
     case lineDeleted(seq: Int64)
     /// The line still being written below the last one; empty for none
     case tail(text: String, runs: [ColorRun], isPrompt: Bool, time: Int64)
-    /// The console was emptied
+    /// The console was emptied, the tail with it: no empty `tail` need follow
     case clear
     /// That many lines were let go of before this device could be sent them; they came before the next line
     case gap(skipped: Int64)
@@ -30,111 +31,80 @@ public enum RemoteMessage: Sendable, Hashable {
     /// Ends the answer to `hello`: the newest line's `seq` then
     case synced(seq: Int64)
     case pong
-    /// A request was refused, as "send: no profile is open", or the `hello`, as "expected hello with v=54"
+    /// A request was refused, as "send: no profile is open", or the `hello`, as "expected hello with v=54".
+    /// A `sendHidden` or `dismissHidden` is refused with the status `sendError` instead
     case error(String)
     /// One this app does not know, which it ignores
     case unknown(String)
 
     /// A message as it came off the channel. Throws for what is not one, which ends the connection, as on Android.
     public init(json: String) throws {
-        let wire: Wire
         do {
-            wire = try Self.decoder.decode(Wire.self, from: Data(json.utf8))
+            self = try Self.decoder.decode(Wire.self, from: Data(json.utf8)).message
         } catch {
             // Qt writes half of a surrogate pair, which a script or a game can put in a line, as an escape on its own,
             // and Foundation reads no JSON with one: such a line, sent again at each reconnect, would keep it from
             // ever connecting
             guard let mended = Self.withoutLoneSurrogates(json) else { throw error }
-            wire = try Self.decoder.decode(Wire.self, from: Data(mended.utf8))
-        }
-        let text = wire.text ?? ""
-        switch wire.t {
-        case "hello": self = .hello(instance: wire.instance ?? "")
-        case "line":
-            guard let seq = wire.seq, wire.text != nil else { throw Malformed(type: wire.t) }
-            self = .line(
-                seq: seq, text: text, runs: try wire.colorRuns(), isPrompt: wire.prompt ?? false, time: wire.time ?? 0,
-                replay: wire.replay ?? false)
-        case "lineUpdated":
-            guard let seq = wire.seq else { throw Malformed(type: wire.t) }
-            self =
-                wire.deleted == true
-                ? .lineDeleted(seq: seq)
-                : .lineUpdated(seq: seq, text: text, runs: try wire.colorRuns(), isPrompt: wire.prompt ?? false)
-        case "tail":
-            self = .tail(text: text, runs: try wire.colorRuns(), isPrompt: wire.prompt ?? false, time: wire.time ?? 0)
-        case "clear": self = .clear
-        case "gap": self = .gap(skipped: wire.skipped ?? 0)
-        case "status":
-            guard let key = wire.key else { throw Malformed(type: wire.t) }
-            self = .status(key: key, value: wire.value ?? "")
-        case "hiddenInput": self = .hiddenInput(wire.wanted ?? false)
-        case "synced": self = .synced(seq: wire.seq ?? 0)
-        case "pong": self = .pong
-        case "error": self = .error(wire.message ?? "")
-        default: self = .unknown(wire.t)
+            self = try Self.decoder.decode(Wire.self, from: Data(mended.utf8)).message
         }
     }
 
-    /// A message without a field it must have.
-    public struct Malformed: Error, Sendable, Hashable {
-        public var type: String
-    }
-
-    // Every field the messages above have; each has the same type in all of them
+    // Not RemoteMessage's own Decodable, which would be a way past init(json:)'s mending
     private struct Wire: Decodable {
-        var t: String
-        var instance: String?
-        var seq: Int64?
-        var text: String?
-        var runs: [[Int]]?
-        var prompt: Bool?
-        var time: Int64?
-        var replay: Bool?
-        var deleted: Bool?
-        var skipped: Int64?
-        var key: String?
-        var value: String?
-        var wanted: Bool?
-        var message: String?
+        let message: RemoteMessage
 
         private enum Key: String, CodingKey {
             case t, instance, seq, text, runs, prompt, time, replay, deleted, skipped, key, value, wanted, message
         }
 
-        // Only what the message's type has is read: another field of a type this app does not know may be of any kind
         init(from decoder: any Decoder) throws {
             let fields = try decoder.container(keyedBy: Key.self)
-            func read<T: Decodable>(_ key: Key) throws -> T? { try fields.decodeIfPresent(T.self, forKey: key) }
-            t = try fields.decode(String.self, forKey: .t)
-            switch t {
-            case "hello": instance = try read(.instance)
-            case "line", "lineUpdated", "tail":
-                seq = try read(.seq)
-                text = try read(.text)
-                runs = try read(.runs)
-                prompt = try read(.prompt)
-                time = try read(.time)
-                replay = try read(.replay)
-                deleted = try read(.deleted)
-            case "gap": skipped = try read(.skipped)
+            func read<T: Decodable>(_ key: Key, or absent: T) throws -> T {
+                try fields.decodeIfPresent(T.self, forKey: key) ?? absent
+            }
+            let type = try fields.decode(String.self, forKey: .t)
+            switch type {
+            case "hello": message = .hello(instance: try read(.instance, or: ""))
+            case "line":
+                let text = try fields.decode(String.self, forKey: .text)
+                message = .line(
+                    seq: try fields.decode(Int64.self, forKey: .seq), text: text, runs: try Self.runs(fields, of: text),
+                    isPrompt: try read(.prompt, or: false), time: try read(.time, or: 0), replay: try read(.replay, or: false))
+            case "lineUpdated":
+                let seq = try fields.decode(Int64.self, forKey: .seq)
+                if try read(.deleted, or: false) {
+                    message = .lineDeleted(seq: seq)
+                } else {
+                    let text = try read(.text, or: "")
+                    message = .lineUpdated(
+                        seq: seq, text: text, runs: try Self.runs(fields, of: text), isPrompt: try read(.prompt, or: false))
+                }
+            case "tail":
+                let text = try read(.text, or: "")
+                message = .tail(
+                    text: text, runs: try Self.runs(fields, of: text), isPrompt: try read(.prompt, or: false),
+                    time: try read(.time, or: 0))
+            case "clear": message = .clear
+            case "gap": message = .gap(skipped: try read(.skipped, or: 0))
             case "status":
-                key = try read(.key)
-                value = try read(.value)
-            case "hiddenInput": wanted = try read(.wanted)
-            case "synced": seq = try read(.seq)
-            case "error": message = try read(.message)
-            default: break
+                message = .status(key: try fields.decode(String.self, forKey: .key), value: try read(.value, or: ""))
+            case "hiddenInput": message = .hiddenInput(try read(.wanted, or: false))
+            case "synced": message = .synced(seq: try read(.seq, or: 0))
+            case "pong": message = .pong
+            case "error": message = .error(try read(.message, or: ""))
+            default: message = .unknown(type)
             }
         }
 
         // [start, length, fg], then bg and attributes, then link (docs/protocol.md, "Runs"). The PC serves no links, so
         // one is dropped, as nothing could follow it. A run past the text's end is cut to it: the console draws by them
-        func colorRuns() throws -> [ColorRun] {
-            guard let runs, !runs.isEmpty else { return [] }
-            let end = (text ?? "").utf16.count
-            return try runs.compactMap { run in
-                guard run.count >= 3 else { throw Malformed(type: t) }
+        private static func runs(_ fields: KeyedDecodingContainer<Key>, of text: String) throws -> [ColorRun] {
+            let end = text.utf16.count
+            return try (fields.decodeIfPresent([[Int]].self, forKey: .runs) ?? []).compactMap { run in
+                guard run.count >= 3 else {
+                    throw DecodingError.dataCorruptedError(forKey: .runs, in: fields, debugDescription: "a run of \(run.count)")
+                }
                 guard (0..<end).contains(run[0]), run[1] > 0 else { return nil }
                 return ColorRun(
                     start: run[0], length: min(run[1], end - run[0]), fg: run[2], bg: run.count > 3 ? run[3] : -1,

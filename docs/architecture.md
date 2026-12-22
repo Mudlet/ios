@@ -1628,7 +1628,7 @@ another app does is under "The app".
 
 Being built (#309), and not in the app yet: this device as the screen of a Mudlet running on the player's PC or server,
 which keeps the game, the triggers and the scripts, over a WebRTC data channel. Android's
-[`docs/protocol.md`](https://github.com/Mudlet/android/blob/main/docs/protocol.md), "Playing through Mudlet on a PC",
+[`docs/protocol.md`](https://github.com/Mudlet/android/blob/dcd207f87060c256818c240bae356ee03427bfcb/docs/protocol.md), "Playing through Mudlet on a PC",
 is the format both ends speak (Mudlet/android#367, followed at dcd207f; desktop's end is Mudlet/Mudlet#13425, at
 24d3bbb; neither is merged). `Packages/MudletCore/Sources/MudletCore/Remote` has what of it needs no network:
 

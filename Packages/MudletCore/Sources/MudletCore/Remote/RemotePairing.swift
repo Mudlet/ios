@@ -47,7 +47,7 @@ public struct RemotePairing: Sendable, Hashable, CustomStringConvertible, Custom
         guard let payload = try? JSONDecoder().decode(Payload.self, from: Data(json.utf8)),
               let secret = Self.base64URLDecoded(payload.k[...]), secret.count >= 16,
               (16...64).contains(payload.id.utf8.count), payload.id.allSatisfy(Self.isBase64URL),
-              let fingerprint = RemoteSDP.sha256(payload.fp), Self.webSocketAllowed(payload.s)
+              let fingerprint = RemoteSDP.normalizedFingerprint(payload.fp), Self.webSocketAllowed(payload.s)
         else { return nil }
         // Written one way, so that the same pairing is equal however its link was
         let scheme = payload.s.prefix { $0 != ":" }
@@ -137,13 +137,13 @@ public enum RemoteSDP {
             guard line.lowercased().hasPrefix(attribute + ":") else { continue }
             let fields = line.dropFirst(attribute.count + 1).split(separator: " ", omittingEmptySubsequences: false)
             guard fields.count == 2, fields[0].lowercased() == "sha-256" else { return nil }
-            return sha256(String(fields[1]))
+            return normalizedFingerprint(String(fields[1]))
         }
         return nil
     }
 
     /// A SHA-256 fingerprint in upper case, 32 bytes in hex with colons between them; nil for anything else.
-    static func sha256(_ text: String) -> String? {
+    static func normalizedFingerprint(_ text: String) -> String? {
         let bytes = text.uppercased().split(separator: ":", omittingEmptySubsequences: false)
         guard bytes.count == 32,
               bytes.allSatisfy({ $0.utf8.count == 2 && $0.utf8.allSatisfy { (48...57).contains($0) || (65...70).contains($0) } })
@@ -152,10 +152,8 @@ public enum RemoteSDP {
     }
 
     private static func occurrences(of word: String, in text: String) -> Int {
-        let word = Array(word.utf8)
         let text = text.utf8.map { (65...90).contains($0) ? $0 + 32 : $0 }
-        guard text.count >= word.count else { return 0 }
-        return (0...(text.count - word.count)).count { text[$0] == word[0] && text[$0..<($0 + word.count)].elementsEqual(word) }
+        return text.indices.count { text[$0...].starts(with: word.utf8) }
     }
 }
 
