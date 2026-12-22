@@ -121,6 +121,8 @@ struct ScriptLibraryView: View {
                         \.scriptBeside,
                         ScriptBeside(shown: path.besideLibrary.first) { path.besideLibrary = [$0] }
                     )
+                    // Its keys too, under a page that covers it in a narrow window
+                    .disabled(width == .compact && !path.besideLibrary.isEmpty)
                     .toolbar(removing: .sidebarToggle)
                     .navigationSplitViewColumnWidth(min: 300, ideal: 360, max: 420)
             } detail: {
