@@ -17,6 +17,7 @@ import http.server
 import json
 import ssl
 import os
+import signal
 import subprocess
 import sys
 import tempfile
@@ -38,7 +39,25 @@ FETCHED = []
 
 def run(cmd, **kwargs):
     print("+", " ".join(cmd), flush=True)
-    return subprocess.run(cmd, **kwargs)
+    try:
+        return subprocess.run(cmd, **kwargs)
+    finally:
+        # A command may leave the output it shares with this script non-blocking: a report longer than the pipe holds
+        # then ends this script partway, saying neither how the test ended nor what failed
+        for stream in (sys.stdout, sys.stderr):
+            os.set_blocking(stream.fileno(), True)
+
+
+def ending(status):
+    """How a program ended, from subprocess's returncode, or None for one stopped at TIMEOUT_S."""
+    if status is None:
+        return f"was stopped, not having ended after {TIMEOUT_S} s"
+    if status >= 0:
+        return f"exited with {status}"
+    try:
+        return f"was ended by {signal.Signals(-status).name}"
+    except ValueError:
+        return f"was ended by signal {-status}"
 
 
 def ensure_booted():
@@ -110,16 +129,18 @@ def main():
             output, status = result.stdout, result.returncode
         except subprocess.TimeoutExpired as e:
             output = e.stdout.decode(errors="replace") if isinstance(e.stdout, bytes) else (e.stdout or "")
-            output += f"\nno end after {TIMEOUT_S} s"
             status = None
     print(output, flush=True)
+    # The simulator's launch does not give the app's own status, which the app's report has
+    ended = ("the test " if kind == "program" else "simctl launch ") + ending(status)
+    print(f"run_engine_smoke.py: {ended}", flush=True)
 
     problems = []
     passed_marker = "engine smoke test passed"
     if passed_marker not in output:
         problems.append(f"the test did not report \"{passed_marker}\"")
-    if kind == "program" and status != 0:
-        problems.append(f"the test exited with {status}")
+    if status is None or (kind == "program" and status != 0):
+        problems.append(ended)
     if kind == "simulator" and "EngineSmoke: passed" not in output:
         problems.append("the app did not report \"EngineSmoke: passed\"")
     if "echo smoke" not in fake_telnet.RECEIVED:
