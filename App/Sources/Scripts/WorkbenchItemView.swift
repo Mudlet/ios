@@ -53,8 +53,9 @@ struct WorkbenchItemView: View {
             ToolbarItem(placement: .confirmationAction) {
                 Button {
                     library.apply(key)
-                    // Only where the keyboard leaves no room for the notice: elsewhere the player types on
-                    if library.luaProblem(key) != nil && noticeRoom == 0 {
+                    // Only where the keyboard leaves no room for the notice, once the library's "Saved" bar has taken
+                    // its 80 points or so: elsewhere the player types on
+                    if library.luaProblem(key) != nil && pageHeight < 260 {
                         UIApplication.shared.sendAction(
                             #selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
                     }
