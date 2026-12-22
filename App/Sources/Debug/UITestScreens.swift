@@ -412,8 +412,9 @@
                 try? Data("{}".utf8).write(to: file)
                 if model.files.beginLoad() { model.files.staged(.success(file)) }
             }
-            // What the window over the app shows: the window itself is made over a scene's
-            return AnyView(MapFileCard(run: { model.files }))
+            // What the window over the app shows: the window itself is made over a scene's. The game is held, as the
+            // engine tells it of the file a moment from now
+            return AnyView(MapFileCard(run: { context.game.mapModel.files }))
         }
 
         // A folder of triggers with one in it, once: the host calls the screen's closure again each time it updates
