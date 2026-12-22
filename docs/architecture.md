@@ -1649,8 +1649,8 @@ is the format both ends speak (Mudlet/android#367, followed at dcd207f; desktop'
 - `RemoteLink` keeps a channel to the PC while it is started, as Android's `EngineLink` over its `RemoteConnector`: it
   says `hello` with the last line it has, so a return to the app brings only the lines missed; pings, and gives up a
   path gone quiet, which WebRTC notices only after 18 to 30 s; and waits longer after each failed attempt, up to 30 s.
-  How a channel is opened is `RemoteWayIn`'s alone, as how the two find each other is still being decided. The app is
-  to start it as the game's screen comes to the front and stop it as it leaves.
+  How a channel is opened is `RemoteWayIn`'s alone, as how the two find each other is still being decided. `RemotePlay`
+  starts and stops it with the screens.
 - `RemoteEngine` is the game open there as an `IEngine`, so the game's screen draws it as it does one of this device's.
   It refuses what the PC does not serve (the map, windows, scripts, packages and settings). Lines keep numbers of
   their own when Mudlet is started again there, as the PC counts each run's from 1 and the console knows a line by its
@@ -1659,6 +1659,10 @@ is the format both ends speak (Mudlet/android#367, followed at dcd207f; desktop'
   player does goes: only then has the PC said which game is in front there and whether it hides input. What no
   frontend's call says, such as that a command went nowhere, comes as its `Notice`; at `newRun`, the screen is to begin
   its `ConnectionWatch` again. The screen asks `isCaughtUp` before it reads lines out as news or takes a line as sent.
+- `RemotePlay`, as Android's, keeps the one pairing in the Keychain, with the passwords, and the game on that PC, whose
+  channel is open while any screen shows it. Another pairing, or forgetting this one, drops that game here; the PC keeps
+  it going. The app is to `read()` it, and to take a new pairing, only once `installRun` is set: until
+  then the Keychain may hold an earlier install's, and is still to be emptied.
 
 `Packages/MudletRtc` is the network, over libdatachannel's C interface (`CDataChannel`). The app does not link it yet:
 

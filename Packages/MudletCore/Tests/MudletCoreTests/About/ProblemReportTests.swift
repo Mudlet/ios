@@ -21,6 +21,14 @@ struct ProblemReportTests {
         #expect(text.hasPrefix("header \(Redactor.login)\n"), "\(text)")
     }
 
+    @Test func takesOutAPairingsSecretOnItsOwn() throws {
+        let key = String(repeating: "kEy-", count: 10) + "AAA"
+        let fingerprint = Array(repeating: "AB", count: 32).joined(separator: ":")
+        let json = #"{"s":"wss://intro.example.org/ws","id":"BBBBBBBBBBBBBBBBBBBBBB","fp":"\#(fingerprint)","k":"\#(key)"}"#
+        let redactor = Redactor(passwords: [try #require(RemotePairing(json: json)).json], logins: [], names: [], hosts: [])
+        #expect(redactor.redact("k=\(key).") == "k=[password].")
+    }
+
     @Test func aSecretThatHoldsAnotherGoesWhole() {
         #expect(Redactor(passwords: ["hero2024"], logins: ["hero"], names: [], hosts: []).redact("x hero2024 y") == "x [password] y")
         #expect(Redactor(passwords: [""], logins: ["hero", ""], names: [], hosts: []).redact("hero ok") == "[login] ok")

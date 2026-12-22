@@ -49,6 +49,7 @@ import Testing
         // Stored names: a device's Keychain keeps them
         #expect(PasswordStore.account("My Game") == "my game")
         #expect(PasswordStore.account("My Game", .proxy) == "proxy:my game")
+        #expect(PasswordStore.account(RemotePlay.storedAs, .remote) == "remote:pc")
         store.set("Achaea", "a")
         store.set("Aardwolf", "b", .proxy)
         #expect(items.items == ["achaea": "a", "proxy:aardwolf": "b"])

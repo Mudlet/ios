@@ -171,7 +171,9 @@ release) becomes a skill of its own, added to this list.
   - The self-test's profile, `Self-test` (`SelfTest.profile`), Android's name, in debug builds.
   - Keychain: the profiles' passwords are generic passwords under the service `org.mudlet.mudlet.profiles`, each
     account the profile's name in lower case, `proxy:` before it for the proxy's (`PasswordStore.account`, Android's
-    keys), kept on this device only (`kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly`).
+    keys). The pairing with Mudlet on a PC, its secret in it, is `remote:pc` beside them (`PasswordStore.Kind.remote`
+    and `RemotePlay.storedAs`), Android's key too. All are kept on this device only
+    (`kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly`).
   - `UserDefaults` `hiddenGames`: the names of the games the player hid from "More games", an array of strings
     (`HiddenGames`), as Android's preference of that name.
   - A profile's backup and copies (`Packages/MudletCore/Sources/MudletCore/Profiles`), desktop's and Android's
