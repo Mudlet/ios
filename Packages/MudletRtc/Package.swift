@@ -16,6 +16,11 @@ import PackageDescription
     let links: [LinkerSetting] = [.linkedLibrary("c++")]
 #endif
 
+// REMOTE_PLAY is in debug builds, and in a release only where App/Scripts/build-ipa.sh --remote-play asks for it: without
+// it the package is empty, and no OpenSSL is linked
+var settings: [SwiftSetting] = [.define("REMOTE_PLAY", .when(configuration: .debug))]
+if Context.environment["MUDLET_REMOTE_PLAY"] == "REMOTE_PLAY" { settings = [.define("REMOTE_PLAY")] }
+
 let package = Package(
     name: "MudletRtc",
     platforms: [.iOS(.v18)],
@@ -30,6 +35,7 @@ let package = Package(
         .target(
             name: "MudletRtc",
             dependencies: ["CDataChannel", .product(name: "MudletCore", package: "MudletCore")],
+            swiftSettings: settings,
             linkerSettings: links
         ),
         .testTarget(name: "MudletRtcTests", dependencies: ["MudletRtc", "CDataChannel"]),

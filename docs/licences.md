@@ -19,11 +19,11 @@ A component's `licence` is an SPDX expression; the app shows the text of each id
 wording the app has to carry: a component with `ownText` shows `texts/<its id>.txt`, its own licence file, in place of
 the identifiers' texts.
 
-libdatachannel, OpenSSL and the three libraries inside libdatachannel are listed though only debug builds hold them for
-now. `Packages/MudletRtc/Scripts/build.sh`, which pins them, fails while the list names another source of one.
+libdatachannel, OpenSSL and the three libraries inside libdatachannel are listed though no release holds them
+yet. `Packages/MudletRtc/Scripts/build.sh`, which pins them, fails while the list names another source of one.
 
-What differs from Android: OpenSSL for playing through a PC alone (Qt uses Apple's Secure Transport), no libc++, zlib or Material icons (the
-system's, or none), no Vulkan, `QProcess`, Qt SQL or spatial audio (Qt for iOS has none, or the engine links none), and
+What differs from Android: OpenSSL for playing through a PC alone (Qt uses Apple's Secure Transport), no libc++, zlib or
+Material icons (the system's, or none), no Vulkan, `QProcess`, Qt SQL or spatial audio (Qt for iOS has none, or the engine links none), and
 FFmpeg as Qt for iOS ships it.
 
 ## The versions inside Qt's prebuilt libraries

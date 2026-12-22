@@ -32,7 +32,7 @@ is how the same was settled for Google Play.
 - **Export compliance**: `ITSAppUsesNonExemptEncryption` is `NO`. The app's encryption is the system's own TLS (Qt's
   Secure Transport backend) and the keeping of the player's own passwords. Both are exempt as
   Apple's export compliance questions describe them. A person confirms this in App Store Connect ("Open" below).
-  This holds of a release alone. A debug build also links OpenSSL, for playing through Mudlet on a PC
+  This holds of a release alone. A debug build, and the one to try it with (`remote-play.md`), also link OpenSSL, for playing through Mudlet on a PC
   (`docs/architecture.md`): encryption of the app's own, which these answers do not cover. `App/Scripts/build-ipa.sh`
   fails if a release holds it.
 
@@ -58,7 +58,7 @@ is how the same was settled for Google Play.
   - The age rating. Games are other people's servers, where players chat with strangers, and scripts can open web
     pages.
   - The answers to the export compliance questions.
-- **Playing through Mudlet on a PC in a release.** Before the `#if DEBUG` goes from `Packages/MudletRtc` and the app, a
+- **Playing through Mudlet on a PC in a release.** Before the `#if REMOTE_PLAY` goes from `Packages/MudletRtc` and the app, a
   person settles whether OpenSSL's DTLS is exempt, and what Apple asks for if it is not: the answer is
   `ITSAppUsesNonExemptEncryption`'s. The App Privacy answers and the privacy policy are read again too: the
   introducing server sees the device's internet address and the ones in its offer, a public STUN server of Google's its

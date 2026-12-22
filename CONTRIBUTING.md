@@ -16,7 +16,7 @@ Coding agents' instructions are in [`docs/ai-instructions.md`](docs/ai-instructi
 | `App/Sources/Debug/` | Debug builds only: `UITestScreens`, the screens a UI test opens by name with `-uiTestScreen <name>`, over a fake engine with one game connected |
 | `App/Scripts/` | `lint.sh` and what it runs: `check-strings.py` with its tests; `ci-test.sh`, which runs the tests on one simulator as CI does; `copy-android-games.sh`, which copies the games the profile list offers from Mudlet/android; `import-android-translations.py` with its tests, which fills the app's text with Mudlet/android's translations of the same English; `build-ipa.sh`, the unsigned `.ipa` to sideload; `ui-test-shards.py` with its tests, which splits the UI tests into CI's shards by `App/Scripts/ui-test-timings.json` |
 | `.github/workflows/app.yml` | The app's CI: the lint on Linux; on macOS the `build` job, which compiles the app and its tests (with the engine `scripts/fetch-engine.sh` fetches) in minutes with main's build restored, then with what it built the unit tests and MudletCore's on an iPhone simulator; on `main`'s pushes and by hand, the unsigned `.ipa`; and the UI tests: those a run by hand names in the test job, all of them, every four hours if the app on `main` has changed or in a run by hand that names none, in the `ui` job's four shards side by side, on the iPhone and on an iPad while its `IPAD_TESTS` is `"true"`, which `ui-summary` sums up |
-| `Packages/MudletRtc` | The WebRTC data channel to Mudlet on a PC, over libdatachannel, which its `Scripts/build.sh` builds ("Playing through Mudlet on a PC" in `docs/architecture.md`). The app links it in debug builds only, for now. Its CI is `.github/workflows/rtc.yml` |
+| `Packages/MudletRtc` | The WebRTC data channel to Mudlet on a PC, over libdatachannel, which its `Scripts/build.sh` builds ("Playing through Mudlet on a PC" in `docs/architecture.md`). The app links it in debug builds and in the one to try it with (`docs/remote-play.md`), for now. Its CI is `.github/workflows/rtc.yml` |
 | `docs/` | [`ai-instructions.md`](docs/ai-instructions.md), [`divergences.md`](docs/divergences.md) (where the app differs from Mudlet desktop on purpose), [`app-icon.md`](docs/app-icon.md), [`listed-games.md`](docs/listed-games.md), [`release.md`](docs/release.md) (what a TestFlight or App Store release has, and what is still open) |
 
 ## Setting up
@@ -53,10 +53,10 @@ The engine's simulator slice is arm64 and x86_64, so the app builds and runs nat
 silicon Mac or an Intel one. A generic simulator destination builds both; CI, on Apple silicon, adds
 `ARCHS=arm64 ONLY_ACTIVE_ARCH=NO` to build only its own.
 
-A debug build links libdatachannel and OpenSSL too, for playing through Mudlet on a PC, and no build goes without their
-XCFramework, which is not in git either. Build it from their sources once, and again when what it is built by changes
-(`Packages/MudletRtc/Scripts/build.sh`, `Packages/MudletRtc/Native/CMakeLists.txt` or `scripts/ios-platform.sh`). It
-needs cmake and ninja (`brew install cmake ninja`); CI does it with `.github/actions/rtc`:
+A debug build, and the one `App/Scripts/build-ipa.sh --remote-play` makes, link libdatachannel and OpenSSL too, for
+playing through Mudlet on a PC, and no build goes without their XCFramework, which is not in git either. Build it from
+their sources once, and again when what it is built by changes (`Packages/MudletRtc/Scripts/build.sh`,
+`Packages/MudletRtc/Native/CMakeLists.txt` or `scripts/ios-platform.sh`). It needs cmake and ninja (`brew install cmake ninja`); CI does it with `.github/actions/rtc`:
 
 ```sh
 Packages/MudletRtc/Scripts/build.sh
@@ -130,6 +130,8 @@ after 7 days until it is installed again. To build it on a Mac, after `xcodegen 
 ```sh
 App/Scripts/build-ipa.sh               # build/Mudlet-unsigned.ipa
 ```
+
+The one to try playing through Mudlet on a PC with is built by hand only: `docs/remote-play.md`.
 
 ## Building the engine
 

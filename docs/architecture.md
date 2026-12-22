@@ -1662,8 +1662,9 @@ another app does is under "The app".
 
 ## Playing through Mudlet on a PC
 
-Being built (#309), and in debug builds only for now: this device as the screen of a Mudlet running on the player's PC or server,
-which keeps the game, the triggers and the scripts, over a WebRTC data channel. Android's
+Being built (#309), and in no release yet, only in debug builds and the one to try it with
+([`remote-play.md`](remote-play.md)): this device as the screen of a Mudlet running on the player's PC or server, which
+keeps the game, the triggers and the scripts, over a WebRTC data channel. Android's
 [`docs/protocol.md`](https://github.com/Mudlet/android/blob/dcd207f87060c256818c240bae356ee03427bfcb/docs/protocol.md), "Playing through Mudlet on a PC",
 is the format both ends speak (Mudlet/android#367, followed at dcd207f; desktop's end is Mudlet/Mudlet#13425, at
 24d3bbb; neither is merged). `Packages/MudletCore/Sources/MudletCore/Remote` has all of it but the network, which is
@@ -1700,7 +1701,7 @@ is the format both ends speak (Mudlet/android#367, followed at dcd207f; desktop'
   it going. The app reads it, and takes a new pairing, only once `installRun` is set: until
   then the Keychain may hold an earlier install's, and is still to be emptied.
 
-The screens are in `App/Sources/Remote`. A debug build's list of profiles opens them, under its self-test, over
+The screens are in `App/Sources/Remote`. The list of profiles opens them, where the build has them, over
 `AppEngine.remoteGame`; the UI tests' screens (`UITestScreens`) show them over `ScriptedPC`, a PC that says what it is
 given:
 
@@ -1712,8 +1713,8 @@ given:
   and what to do about it, the text, and the input line. It closes the channel in the background. A line sent before the PC has said
   what is in front there stays on the input line, and VoiceOver reads only what comes after the lines missed.
 
-`Packages/MudletRtc` is the network, over libdatachannel's C interface (`CDataChannel`). The app links it in debug builds
-only; in a release its sources are empty, so no OpenSSL is in it (`docs/release.md`, "Export compliance"):
+`Packages/MudletRtc` is the network, over libdatachannel's C interface (`CDataChannel`). The app links it only
+where `REMOTE_PLAY` is set; in a release its sources are empty, so no OpenSSL is in it (`docs/release.md`, "Export compliance"):
 
 - `RtcPeer` is one connection with its data channel, a `RemoteChannel`. libdatachannel calls back on threads of its own,
   naming a connection by a number it never uses again, so a call about one already closed finds nothing. Closing is

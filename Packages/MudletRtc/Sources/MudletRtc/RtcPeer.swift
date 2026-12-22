@@ -1,5 +1,5 @@
-// Empty but in debug builds, as is the whole package: docs/release.md, "Export compliance"
-#if DEBUG
+// Empty but in builds with remote play, as is the whole package: docs/release.md, "Export compliance"
+#if REMOTE_PLAY
     internal import CDataChannel
     import Foundation
     import MudletCore
