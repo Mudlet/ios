@@ -1,0 +1,68 @@
+import MudletCore
+import Observation
+
+/// What a window keeps of a game's screen while another game's shows in its place, as Android's `GameScreen` keeps it
+/// in a `SaveableStateHolder`: the line typed and not sent, the place in the text, and the search. A password being
+/// typed is not kept.
+@MainActor @Observable
+final class GameScreenState {
+    let typed = TypedLine()
+    let place = ConsolePlace()
+    var searching = false
+    var search = ConsoleSearch()
+    /// The line the search last scrolled to
+    var searchFound: Int?
+    /// The times the console had been cleared (`GameSession.clears`) when the search last looked at it: its lines'
+    /// places are from before any since
+    @ObservationIgnored var clearsSearched: Int?
+}
+
+/// The input line's text, and where its up and down buttons are in the history
+@MainActor @Observable
+final class TypedLine {
+    var text = ""
+    var at = HistoryPosition()
+    /// The line as it was sent and kept
+    var kept: String?
+}
+
+/// Where the player is in the main console's text: at its newest line, which is followed, or scrolled back
+@MainActor @Observable
+final class ConsolePlace {
+    /// Whether new text is followed, which only the player's own scrolls end; the view's geometry alone would read a
+    /// batch of lines laid out before the scroll to them as a scroll back
+    private(set) var following = true
+    /// The lines the game had added (`GameSession.linesAdded`) as the following ended: those since are new to the player
+    private var seenUpTo = 0
+    /// The line at the view's top, by its id, to come back to it while scrolled back
+    @ObservationIgnored var top: Int?
+
+    func follow(_ follows: Bool, linesAdded: Int) {
+        guard follows != following else { return }
+        if !follows { seenUpTo = linesAdded }
+        following = follows
+    }
+
+    func unseen(linesAdded: Int) -> Int { following ? 0 : max(linesAdded - seenUpTo, 0) }
+}
+
+/// A window's `GameScreenState` for each open game. A class of its own rather than state the screen draws from, so that
+/// asking for a game's makes it without drawing the screen again.
+@MainActor
+final class GameScreenStates {
+    // The game itself, not its name alone: one closed and opened again starts anew
+    private struct Kept {
+        weak var game: GameSession?
+        let state: GameScreenState
+    }
+
+    private var kept: [String: Kept] = [:]
+
+    func state(for game: GameSession) -> GameScreenState {
+        if let kept = kept[game.name], kept.game === game { return kept.state }
+        kept = kept.filter { $0.value.game != nil }
+        let state = GameScreenState()
+        kept[game.name] = Kept(game: game, state: state)
+        return state
+    }
+}
