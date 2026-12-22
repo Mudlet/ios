@@ -199,8 +199,12 @@ final class ProfilesUITests: UITestCase {
         port.tap()
         port.typeText("1080")
         XCTAssertTrue(app.buttons["Save"].isEnabled)
-        screenshot(app, named: "profile-editor-proxy" + name)
-        try audit(app)
+        // At the largest size XCTest's audit never ends while the number pad shows, the app idle (runs 50927054937 and
+        // 50936823989): it is audited opened again, below
+        if name.isEmpty {
+            screenshot(app, named: "profile-editor-proxy")
+            try audit(app)
+        }
         app.buttons["Save"].tap()
 
         XCTAssertTrue(row.waitForExistence(timeout: 10))
@@ -212,6 +216,10 @@ final class ProfilesUITests: UITestCase {
         XCTAssertTrue(savedHost.waitForExistence(timeout: 10))
         XCTAssertEqual(savedHost.value as? String, "proxy.example")
         XCTAssertEqual(app.textFields["Proxy port"].value as? String, "1080")
+        if !name.isEmpty {
+            screenshot(app, named: "profile-editor-proxy" + name)
+            try audit(app)
+        }
         app.buttons["Cancel"].tap()
     }
 

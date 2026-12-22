@@ -7,6 +7,7 @@ struct ProfileNameSheet<Extra: View>: View {
     let title: Text
     let explanation: Text
     let details: Text?
+    /// The button's word, and the bar's title
     let confirm: Text
     let taken: [String]
     let onConfirm: (String) -> Void
@@ -37,6 +38,10 @@ struct ProfileNameSheet<Extra: View>: View {
         NavigationStack {
             Form {
                 Section {
+                    // Here, where it wraps: the bar holds one line, which a game's name outruns
+                    title
+                        .font(.headline)
+                        .accessibilityAddTraits(.isHeader)
                     explanation
                     if let details {
                         details
@@ -61,8 +66,7 @@ struct ProfileNameSheet<Extra: View>: View {
                     }
                 }
             }
-            .navigationTitle(title)
-            .navigationBarTitleDisplayMode(.inline)
+            .barTitle(confirm)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button(action: onCancel) { Text(.cancel) }
