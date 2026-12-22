@@ -1,0 +1,121 @@
+name: Rtc
+
+# MudletRtc, the WebRTC data channel to Mudlet on a PC (docs/architecture.md, "Playing through Mudlet on a PC"):
+# libdatachannel and OpenSSL built from their sources (Packages/MudletRtc/Scripts/build.sh), then the package's tests on
+# Linux, against the fake PC too, and on an iPhone simulator. What the script builds is cached until the script changes.
+# The iPhone's job runs on a pull request only once it is ready and based on main, as app.yml's.
+# MudletCore's changes outside Remote run neither
+on:
+  push:
+    branches: [main]
+    paths: &paths
+      - Packages/MudletRtc/**
+      - Packages/MudletCore/Sources/MudletCore/Remote/**
+      - scripts/ios-platform.sh
+      - .github/workflows/rtc.yml
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+    paths: *paths
+  workflow_dispatch:
+
+concurrency:
+  group: rtc-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+    working-directory: Packages/MudletRtc
+
+jobs:
+  linux:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - name: ShellCheck
+        run: |
+          pip install -q shellcheck-py==0.11.0.1
+          cd ../.. && shellcheck -x Packages/MudletRtc/Scripts/*.sh
+      # It fetches from raw.githubusercontent.com, so an outage there fails the job before the tests
+      - name: The fake PC is Android's
+        run: Scripts/check-fake-pc.sh
+      - name: Restore the library
+        id: cache
+        uses: actions/cache/restore@v6
+        with:
+          path: Packages/MudletRtc/Built
+          key: rtc-linux-${{ hashFiles('Packages/MudletRtc/Scripts/build.sh', 'Packages/MudletRtc/Native/**') }}
+      - name: Build the library
+        if: steps.cache.outputs.cache-hit != 'true'
+        run: |
+          sudo apt-get update -q && sudo apt-get install -yq cmake ninja-build libssl-dev
+          Scripts/build.sh
+      - name: Save the library
+        if: steps.cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v6
+        with:
+          path: Packages/MudletRtc/Built
+          key: ${{ steps.cache.outputs.cache-primary-key }}
+      - name: Build
+        run: |
+          set -o pipefail
+          swift build --build-tests 2>&1 | tee "$RUNNER_TEMP/rtc.log"
+      - name: Test
+        run: |
+          set -o pipefail
+          swift test --skip-build 2>&1 | tee -a "$RUNNER_TEMP/rtc.log"
+      - name: Report a failure
+        if: failure()
+        run: ../../.github/scripts/report-failure.sh "MudletRtc on Linux" "$RUNNER_TEMP/rtc.log"
+
+  iphone:
+    if: github.event_name != 'pull_request' || (github.base_ref == 'main' && !github.event.pull_request.draft)
+    runs-on: macos-26
+    timeout-minutes: 60
+    env:
+      # app.yml's
+      XCODE: /Applications/Xcode_26.5.app
+    steps:
+      - uses: actions/checkout@v7
+      - name: Xcode
+        id: xcode
+        run: |
+          sudo xcode-select -s "$XCODE"
+          echo "build=$(xcodebuild -version | awk '/Build version/ {print $3}')" >> "$GITHUB_OUTPUT"
+      - name: Restore the library
+        id: cache
+        uses: actions/cache/restore@v6
+        with:
+          path: Packages/MudletRtc/Built
+          key: rtc-ios-${{ steps.xcode.outputs.build }}-${{ hashFiles('Packages/MudletRtc/Scripts/build.sh', 'Packages/MudletRtc/Native/CMakeLists.txt', 'scripts/ios-platform.sh') }}
+      - name: Build the library
+        if: steps.cache.outputs.cache-hit != 'true'
+        run: |
+          set -o pipefail
+          pip3 install -q --break-system-packages ninja==1.13.0
+          JOBS=$(sysctl -n hw.ncpu) Scripts/build.sh 2>&1 | tee "$RUNNER_TEMP/rtc.log"
+      - name: Save the library
+        if: steps.cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v6
+        with:
+          path: Packages/MudletRtc/Built
+          key: ${{ steps.cache.outputs.cache-primary-key }}
+      # The tests are linked for a device too, which nothing here runs: a library alone would link nothing
+      - name: Link for a device
+        run: |
+          set -o pipefail
+          xcodebuild build-for-testing -scheme MudletRtc -destination generic/platform=iOS -jobs 2 CODE_SIGNING_ALLOWED=NO \
+            2>&1 | tee -a "$RUNNER_TEMP/rtc.log"
+      - name: Test
+        run: |
+          set -o pipefail
+          id=$(xcrun simctl list devices available --json | python3 ../../.github/scripts/newest-iphone.py)
+          xcodebuild test -scheme MudletRtc -destination "id=$id" -jobs 2 2>&1 | tee -a "$RUNNER_TEMP/rtc.log"
+          grep -E 'Test run with [1-9][0-9]* test' "$RUNNER_TEMP/rtc.log" >> "$GITHUB_STEP_SUMMARY"
+      - name: Report a failure
+        if: failure()
+        run: ../../.github/scripts/report-failure.sh "MudletRtc on an iPhone" "$RUNNER_TEMP/rtc.log"

@@ -64,6 +64,11 @@ is; a tap still follows the link under it, and VoiceOver offers each link and ea
   draws the left and right sides only and moves the text in by their width. Drawing each side apart, in Qt's dashes,
   dots, grooves and ridges, would take a border of four parts for sheets that almost always give one style to all
   four. As on Android (its `docs/divergences.md`, "A label's border").
+- A mouse is over a clickable label, and clicks it, up to 22 points from its middle where the label is smaller than that
+  and nothing else that takes touches is there, as a finger's tap is (`LabelTouchArea`); on the desktop a label is
+  under the mouse where it draws alone. SwiftUI has one area for a control's touches and its pointer, iPadOS's own
+  small buttons take both about them, and one that lit up for the pointer only where a tap would work anyway is what a
+  player expects of it there.
 
 ## A game stays connected only a short while once the app leaves the screen
 
