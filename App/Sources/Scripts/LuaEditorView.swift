@@ -338,10 +338,12 @@ final class LuaEditorView: UIView {
 extension LuaEditorView: UITextViewDelegate {
     func textView(_ view: UITextView, shouldChangeTextIn range: NSRange, replacementText typed: String) -> Bool {
         guard typed == "\n", view.markedTextRange == nil else { return true }
-        let before = LuaEditing.insert("", in: view.text, from: range.location, to: NSMaxRange(range))
-        let after = LuaEditing.insert(typed, in: view.text, from: range.location, to: NSMaxRange(range))
+        let taken = LuaEditing.insert("", in: view.text, from: range.location, to: NSMaxRange(range))
+        // Beside a \r the \n would be one line break with it, and Return would add no line
+        let before = LuaEditing.plainBreaks(taken)
+        let after = LuaEditing.insert(typed, in: before.text, from: before.cursor, to: before.cursor)
         let edit = LuaEditing.autoIndent(before: before.text, after: after)
-        guard edit != after else { return true }
+        guard edit != after || before != taken else { return true }
         apply(edit)
         return false
     }
@@ -403,7 +405,15 @@ final class LuaKeysBar: UIInputView {
 
     required init?(coder: NSCoder) { nil }
 
-    override var intrinsicContentSize: CGSize { CGSize(width: UIView.noIntrinsicMetric, height: height) }
+    // At the foot of the screen, as with a hardware keyboard, the keys stay above the home indicator
+    override var intrinsicContentSize: CGSize {
+        CGSize(width: UIView.noIntrinsicMetric, height: height + safeAreaInsets.bottom)
+    }
+
+    override func safeAreaInsetsDidChange() {
+        super.safeAreaInsetsDidChange()
+        invalidateIntrinsicContentSize()
+    }
 
     private func grow(to height: CGFloat) {
         guard height != self.height else { return }
