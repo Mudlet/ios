@@ -38,8 +38,10 @@ struct ScriptWindowsArea<Console: View, OverConsole: View>: View {
             }
         }
         .coordinateSpace(.named(WindowsMetrics.space))
-        // Over a label too, whose own hover then comes as well
-        .onContinuousHover { _ in session.mouseMoved() }
+        // Over a label too, whose own hover then comes as well. Not as it ends, which a button going down does too
+        .onContinuousHover { phase in
+            if case .active = phase { session.mouseMoved() }
+        }
     }
 }
 
