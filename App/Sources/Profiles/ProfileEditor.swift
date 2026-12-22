@@ -123,6 +123,7 @@ struct ProfileEditor: View {
                     if original == nil {
                         LabeledContent {
                             TextField(text: $profile.name) { Text(.editorName) }
+                                .accessibilityLabel(Text(.editorName))
                                 .textInputAutocapitalization(.words)
                                 .autocorrectionDisabled()
                                 // Saved under it already, so renamed it would be a second game
@@ -144,6 +145,7 @@ struct ProfileEditor: View {
                         // As text, read as the port wherever it is needed: a number field writes its value back only
                         // as the edit commits, which a Return in it need not wait for
                         TextField(text: $portText) { Text(.editorPort) }
+                            .accessibilityLabel(Text(.editorPort))
                             .keyboardType(.numberPad)
                     } label: {
                         Text(.editorPort)
@@ -162,6 +164,7 @@ struct ProfileEditor: View {
                 Section {
                     LabeledContent {
                         TextField(text: $profile.login) { Text(.editorCharacter) }
+                            .accessibilityLabel(Text(.editorCharacter))
                             .textInputAutocapitalization(.never)
                             .autocorrectionDisabled()
                             .textContentType(.username)
@@ -174,6 +177,7 @@ struct ProfileEditor: View {
                         // place, which takes the letters after the first. It offers none for a code, nor a password
                         // saved in Passwords, the lesser loss: a password cut short is saved without a word
                         SecureField(text: $password) { Text(.editorPassword) }
+                            .accessibilityLabel(Text(.editorPassword))
                             .textContentType(.oneTimeCode)
                     } label: {
                         Text(.editorPassword)
@@ -343,6 +347,7 @@ struct ProfileEditor: View {
                 Toggle(isOn: $proxyForm.use) { Text(.editorProxyUse) }
                 LabeledContent {
                     TextField(text: $proxyForm.host) { Text(.editorProxyHost) }
+                        .accessibilityLabel(Text(.editorProxyHost))
                         .keyboardType(.URL)
                         .textInputAutocapitalization(.never)
                         .autocorrectionDisabled()
@@ -351,12 +356,14 @@ struct ProfileEditor: View {
                 }
                 LabeledContent {
                     TextField(text: $proxyForm.port) { Text(.editorProxyPort) }
+                        .accessibilityLabel(Text(.editorProxyPort))
                         .keyboardType(.numberPad)
                 } label: {
                     Text(.editorProxyPort)
                 }
                 LabeledContent {
                     TextField(text: $proxyForm.user) { Text(.editorProxyUser) }
+                        .accessibilityLabel(Text(.editorProxyUser))
                         .textInputAutocapitalization(.never)
                         .autocorrectionDisabled()
                 } label: {
@@ -369,6 +376,7 @@ struct ProfileEditor: View {
             LabeledContent {
                 // A code for the same reason as the game's password
                 SecureField(text: $proxyPassword) { Text(.editorProxyPassword) }
+                    .accessibilityLabel(Text(.editorProxyPassword))
                     .textContentType(.oneTimeCode)
             } label: {
                 Text(.editorProxyPassword)
