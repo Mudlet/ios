@@ -14,6 +14,8 @@ struct RootView: View {
     @State private var screens = GameScreenStates()
     @State private var compactColumn = NavigationSplitViewColumn.sidebar
     @State private var columns = NavigationSplitViewVisibility.all
+    @State private var listWidth: CGFloat = 0
+    @Environment(\.horizontalSizeClass) private var sizeClass
     @State private var arrival: GameArrival?
     @State private var showingGames = false
     @State private var closeRefusal: String?
@@ -40,7 +42,13 @@ struct RootView: View {
         NavigationSplitView(columnVisibility: $columns, preferredCompactColumn: $compactColumn) {
             ProfileListView(
                 engine: engine, games: games, front: front, window: window, open: { showGame($0) },
-                close: { try closeShowing($0) })
+                close: { try closeShowing($0) }
+            )
+            .onGeometryChange(for: CGFloat.self) {
+                $0.size.width
+            } action: {
+                listWidth = $0
+            }
         } detail: {
             NavigationStack {
                 if let front, let game = engine.game(front) {
@@ -54,6 +62,7 @@ struct RootView: View {
                             Image(systemName: "gamecontroller")
                         }
                     }
+                    .padding(.leading, listOverPlace)
                 }
             }
             // Over the stack, so that it dims and holds the navigation bar too, and waits for a game's screen. Held, as
@@ -147,6 +156,12 @@ struct RootView: View {
         arrival = fromRight.map { GameArrival(name: name, fromRight: $0) }
         showGame(name, switching: true, fromGame: fromGame)
         return true
+    }
+
+    /// How much of the place for a game the list is over: `.prominentDetail` lays it over the detail, its margins on
+    /// both sides, where it is not a screen of its own
+    private var listOverPlace: CGFloat {
+        sizeClass == .regular && columns != .detailOnly ? listWidth + 20 : 0
     }
 
     private func showProfiles() {
