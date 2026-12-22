@@ -90,6 +90,8 @@ import Testing
         #expect(place.collapsed.isEmpty)
         #expect(place.unfolded == nil)
         #expect(place.target == combat)
+        place.show(combat, in: library, unfoldsFolder: true)
+        #expect(place.unfolded == combat, "as for an error its Lua raised")
     }
 
     @Test func aHeadingTurnsWhatIsUnderItOffAndOn() {

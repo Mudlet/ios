@@ -178,8 +178,17 @@ private struct OnePageHeading: View {
                 HStack(alignment: .firstTextBaseline) {
                     Image(systemName: heading.collapsed ? "chevron.forward" : "chevron.down")
                         .accessibilityHidden(true)
-                    Text(verbatim: place)
-                        .frame(maxWidth: .infinity, alignment: .leading)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(verbatim: place)
+                        if let folder = heading.folder {
+                            ScriptRowStatus(
+                                library: library, key: heading.key, item: folder, children: heading.count,
+                                saysHolds: false, problem: library.luaProblem(heading.key)
+                            )
+                            .fontWeight(.regular)
+                        }
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
                 }
                 .font(.headline)
                 .contentShape(.rect)

@@ -264,14 +264,14 @@ public struct OnePagePlace: Sendable {
     }
 
     /// Goes to key, new or found by a search, whatever hides it now: an item unfolds, and a folder's heading shows what
-    /// is under it
+    /// is under it, or the folder unfolds too where unfoldsFolder
     @MainActor
-    public mutating func show(_ key: ScriptItemKey, in library: ScriptLibrary) {
+    public mutating func show(_ key: ScriptItemKey, in library: ScriptLibrary, unfoldsFolder: Bool = false) {
         if only != nil { only = key.kind }
         let items = library.lists[key.kind] ?? []
         collapsed.remove(ScriptItemKey(key.kind, 0))
         for above in items.path(to: key.id) { collapsed.remove(ScriptItemKey(key.kind, above.id)) }
-        if items.first(where: { $0.id == key.id })?.folder == true {
+        if !unfoldsFolder && items.first(where: { $0.id == key.id })?.folder == true {
             target = key
         } else {
             unfold(key, in: library)

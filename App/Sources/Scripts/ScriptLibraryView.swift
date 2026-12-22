@@ -43,6 +43,7 @@ struct ScriptLibraryView: View {
     @State private var options = ScriptSearchOptions()
     @State private var workbench = WorkbenchPlace()
     @State private var onePage = OnePagePlace()
+    @State private var searchShown = false
     @FocusState private var searching: Bool
     @Environment(\.dismiss) private var dismiss
     @Environment(AppEngine.self) private var engine
@@ -77,7 +78,7 @@ struct ScriptLibraryView: View {
             }
             .navigationTitle(Text(.scriptsTitle))
             .navigationBarTitleDisplayMode(.inline)
-            .searchable(text: $query, prompt: Text(.scriptsSearchPrompt))
+            .searchable(text: $query, isPresented: $searchShown, prompt: Text(.scriptsSearchPrompt))
             .searchFocused($searching)
             .background {
                 // Command-F, as a search field takes it in Apple's apps: a button no one sees, for its key command
@@ -156,12 +157,15 @@ struct ScriptLibraryView: View {
             library.lists[key.kind]?.contains(where: { $0.id == key.id }) == true
         else { return }
         path = []
-        onePage.show(key, in: library)
+        // A folder too, as its Lua may be what raised the error
+        onePage.show(key, in: library, unfoldsFolder: true)
     }
 
     // As what the search found does
     private func showOnPage(_ key: ScriptItemKey) {
         query = ""
+        // Else the field keeps the keyboard over the item, as no page opens over the search
+        searchShown = false
         onePage.show(key, in: library)
     }
 
@@ -574,6 +578,7 @@ struct ScriptRowStatus: View {
     let item: ScriptItemInfo
     let children: Int
     var saysOff = true
+    var saysHolds = true
     /// What is wrong with the item's Lua, said in place of the rest
     var problem: LuaProblem?
 
@@ -595,7 +600,9 @@ struct ScriptRowStatus: View {
         case .notRunning(let error):
             Text(.scriptsRowError(error)).font(.footnote).foregroundStyle(.red)
         case .holds(let count):
-            Text(.scriptsRowHolds(count)).font(.footnote)
+            if saysHolds {
+                Text(.scriptsRowHolds(count)).font(.footnote)
+            }
         case .off:
             if saysOff {
                 Text(.scriptsRowOff).font(.footnote)

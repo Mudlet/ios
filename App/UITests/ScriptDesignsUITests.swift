@@ -133,7 +133,7 @@ final class ScriptDesignsUITests: UITestCase {
         scrollTo(lua, in: app)
         lua.tap()
         lua.typeText("(")
-        app.typeKey("s", modifierFlags: .command)
+        app.pressKey("s", modifierFlags: .command)
         XCTAssertTrue(name.waitForNonExistence(timeout: 5), "folded")
         XCTAssertTrue(
             app.staticTexts["Saved “You hits”"].waitForExistence(timeout: 5), "which applied it, with Undo offered")
@@ -144,5 +144,13 @@ final class ScriptDesignsUITests: UITestCase {
         app.buttons["Undo"].tap()
         XCTAssertTrue(problem.firstMatch.waitForNonExistence(timeout: 5))
         XCTAssertTrue(hit.exists)
+
+        app.pressKey("f", modifierFlags: .command)
+        app.typeText("hit")
+        let found = app.buttons.matching(NSPredicate(format: "label CONTAINS 'Triggers › Combat'")).firstMatch
+        XCTAssertTrue(found.waitForExistence(timeout: 5))
+        found.tap()
+        XCTAssertTrue(name.waitForExistence(timeout: 5), "what the search found unfolds in the list")
+        XCTAssertTrue(app.keyboards.firstMatch.waitForNonExistence(timeout: 5), "and the search is over")
     }
 }
