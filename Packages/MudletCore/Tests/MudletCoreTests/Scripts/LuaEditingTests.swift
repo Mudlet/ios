@@ -143,7 +143,7 @@ import Testing
         #expect(indented("abc\nb", 1, 5) == "  a[bc\n  b]", "from the middle of a line")
         #expect(indented("a\nb\nc", 0, 2) == "[  a\n]b\nc", "none of the line the selection only reaches")
         #expect(indented("a\nb\nc", 3, 0) == "[  a\n  b]\nc", "whichever end comes first")
-        #expect(indented("a\rb\rc", 4, 5) == "a\rb\r  [c]", "a \\r alone ends a line")
+        #expect(indented("a\rb\rc", 4, 5) == "a\rb\r[  c]", "a \\r alone ends a line")
         #expect(indented("ab", 1, 1) == "a  []b", "with nothing selected, where the cursor is")
     }
 
