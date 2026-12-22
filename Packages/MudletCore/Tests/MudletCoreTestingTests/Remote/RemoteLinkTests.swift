@@ -476,6 +476,27 @@ struct RemoteLinkTests {
         #expect(!broken.isOpen)
     }
 
+    /// Settled or not: two phones that each took the place back would never let one another play
+    @Test(arguments: [(Duration.zero, true), (.seconds(60), true), (.seconds(60), false)])
+    func anotherPhoneInItsPlaceIsLeftThereUntilThePlayerAsks(settled: Duration, greeted: Bool) async throws {
+        let wayIn = FakeWayIn()
+        let link = RemoteLink(wayIn: wayIn, timing: quick(settled: settled))
+        let told = Told(link)
+        link.start()
+        defer { link.stop() }
+        let channel = try await wayIn.next()
+        if greeted { channel.hello() }
+        channel.say(#"{"t":"error","message":"another phone took over","reason":"replaced"}"#)
+        #expect(await told.failure() == .replaced)
+        // Fifty times the wait after any other failure
+        try await Task.sleep(for: .milliseconds(50))
+        #expect(link.state == .connecting(after: .replaced))
+        #expect(!channel.isOpen)
+        link.retry()
+        try await wayIn.next().hello()
+        #expect(await told.state { $0 == .attached } == .attached)
+    }
+
     @Test func aRetryEndsTheWait() async throws {
         let wayIn = FakeWayIn(failures: [.noAnswer, .noAnswer])
         var timing = quick()

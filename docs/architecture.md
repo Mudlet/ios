@@ -1670,7 +1670,7 @@ Being built (#309), and in no release yet, only in debug builds and the one to t
 keeps the game, the triggers and the scripts, over a WebRTC data channel. Android's
 [`docs/protocol.md`](https://github.com/Mudlet/android/blob/dcd207f87060c256818c240bae356ee03427bfcb/docs/protocol.md), "Playing through Mudlet on a PC",
 is the format both ends speak (Mudlet/android#367, followed at dcd207f; desktop's end is Mudlet/Mudlet#13425, at
-24d3bbb; neither is merged). `Packages/MudletCore/Sources/MudletCore/Remote` has all of it but the network, which is
+ff2efa6; neither is merged). `Packages/MudletCore/Sources/MudletCore/Remote` has all of it but the network, which is
 `Packages/MudletRtc`'s, and the screen:
 
 - `RemotePairing` reads the pairing link desktop's "Play from your phone" makes, and refuses one with any part that
@@ -1688,8 +1688,8 @@ is the format both ends speak (Mudlet/android#367, followed at dcd207f; desktop'
 - `RemoteLink` keeps a channel to the PC while it is started, as Android's `EngineLink` over its `RemoteConnector`: it
   says `hello` with the last line it has, so a return to the app brings only the lines missed; pings, and gives up a
   path gone quiet, which WebRTC notices only after 18 to 30 s; and waits longer after each failed attempt, up to 30 s.
-  How a channel is opened is `RemoteWayIn`'s alone. `RemotePlay`
-  starts and stops it with the screens.
+  A phone told that another has taken its place leaves it there until the player asks for it back, or comes back to the
+  screen here. How a channel is opened is `RemoteWayIn`'s alone. `RemotePlay` starts and stops it with the screens.
 - `RemoteEngine` is the game open there as an `IEngine`, so the game's screen draws it as it does one of this device's.
   It refuses what the PC does not serve (the map, windows, scripts, packages and settings). Lines keep numbers of
   their own when Mudlet is started again there, as the PC counts each run's from 1 and the console knows a line by its

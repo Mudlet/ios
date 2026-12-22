@@ -157,6 +157,7 @@ extension RemoteFailure {
         case .wrongPC: String(localized: .remoteFailedWrongPc)
         case .otherVersion: String(localized: .remoteFailedVersion)
         case .ended: String(localized: .remoteFailedEnded)
+        case .replaced: String(localized: .remoteFailedReplaced)
         // Its reason is in the log
         case .failed: String(localized: .remoteFailedOther)
         }
