@@ -1,5 +1,11 @@
 {
   "android": "64abf64b52a198df7dadbb8930d5bbd1fd26d7f6",
-  "match": {},
+  "match": {
+    "scriptsNewTrigger": "scripts_new_trigger",
+    "scriptsNewAlias": "scripts_new_alias",
+    "scriptsNewScript": "scripts_new_script",
+    "scriptsNewTimer": "scripts_new_timer",
+    "scriptsNewKey": "scripts_new_key"
+  },
   "skip": []
 }

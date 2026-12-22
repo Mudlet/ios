@@ -51,7 +51,11 @@ struct WorkbenchLibrary: View {
         }
         .listStyle(.plain)
         .safeAreaInset(edge: .bottom) {
-            WorkbenchKindBar(kind: $place.kind, lists: library.lists)
+            ScriptKindBar(
+                kind: Binding(get: { place.kind }, set: { if let kind = $0 { place.kind = kind } }),
+                lists: library.lists
+            )
+            .background(.bar)
         }
         .toolbar {
             // A new item goes after those listed, so not before they are
@@ -137,23 +141,10 @@ private struct WorkbenchRow: View {
                     ? Text(open ? LocalizedStringResource.workbenchCloseFolder : .workbenchOpenFolder)
                     : Text(verbatim: ""))
             if holds {
-                Menu {
-                    ScriptAddButtons(kind: kind, parent: item, start: onAdd)
-                    Button(action: onEdit) {
-                        Label {
-                            Text(item.folder ? LocalizedStringResource.scriptsFolderEdit : .scriptsEdit)
-                        } icon: {
-                            Image(systemName: "pencil")
-                        }
-                    }
-                } label: {
-                    Image(systemName: "ellipsis.circle")
-                        .frame(minWidth: 44, minHeight: 44)
-                        .contentShape(.rect)
-                        .accessibilityLabel(
-                            Text(.workbenchMenu(item.name.isEmpty ? String(localized: .scriptsUnnamed) : item.name)))
-                }
-                .buttonStyle(.borderless)
+                ScriptHolderMenu(
+                    kind: kind, item: item,
+                    name: item.name.isEmpty ? String(localized: .scriptsUnnamed) : item.name, onAdd: onAdd,
+                    onEdit: onEdit)
             }
             Toggle(isOn: Binding(get: { item.enabled }, set: { library.enable(key, $0) })) {
                 name
@@ -164,23 +155,61 @@ private struct WorkbenchRow: View {
     }
 }
 
-/// A button for each kind, with its symbol and, once listed, how many items it has, folders aside; they scroll across
-/// where the screen is narrow
-private struct WorkbenchKindBar: View {
-    @Binding var kind: ScriptItemKind
+/// The menu of a row that holds items, item, or of a kind's top level for none: what can be added in it, then its page
+struct ScriptHolderMenu: View {
+    let kind: ScriptItemKind
+    let item: ScriptItemInfo?
+    let name: String
+    let onAdd: (Bool) -> Void
+    let onEdit: () -> Void
+
+    var body: some View {
+        Menu {
+            ScriptAddButtons(kind: kind, parent: item, start: onAdd)
+            if let item {
+                Button(action: onEdit) {
+                    Label {
+                        Text(item.folder ? LocalizedStringResource.scriptsFolderEdit : .scriptsEdit)
+                    } icon: {
+                        Image(systemName: "pencil")
+                    }
+                }
+            }
+        } label: {
+            Image(systemName: "ellipsis.circle")
+                .frame(minWidth: 44, minHeight: 44)
+                .contentShape(.rect)
+                .accessibilityLabel(Text(.workbenchMenu(name)))
+        }
+        .buttonStyle(.borderless)
+    }
+}
+
+/// A button for each kind, with its symbol and, once listed, how many items it has, folders aside, after one for them
+/// all where a design shows them together; they scroll across where the screen is narrow
+struct ScriptKindBar: View {
+    /// The kind shown, nil for all
+    @Binding var kind: ScriptItemKind?
+    var offersAll = false
     let lists: [ScriptItemKind: [ScriptItemInfo]]
+
+    private var choices: [ScriptItemKind?] { (offersAll ? [nil] : []) + ScriptItemKind.allCases }
 
     var body: some View {
         ScrollView(.horizontal) {
             HStack {
-                ForEach(ScriptItemKind.allCases, id: \.self) { each in
+                ForEach(choices, id: \.self) { each in
                     let button = Button {
                         kind = each
                     } label: {
-                        Label {
-                            Text(title(each))
-                        } icon: {
-                            Image(systemName: each.symbol)
+                        if let each {
+                            Label {
+                                Text(title(each))
+                            } icon: {
+                                Image(systemName: each.symbol)
+                            }
+                        } else {
+                            Text(.onePageAll)
                         }
                     }
                     .accessibilityAddTraits(each == kind ? .isSelected : [])
@@ -195,7 +224,6 @@ private struct WorkbenchKindBar: View {
             .padding(.vertical, 8)
         }
         .scrollIndicators(.hidden)
-        .background(.bar)
     }
 
     private func title(_ of: ScriptItemKind) -> LocalizedStringResource {

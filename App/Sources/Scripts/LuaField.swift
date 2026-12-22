@@ -132,14 +132,14 @@ struct LuaField: View {
     }
 }
 
-/// Why an item does not run: what Apply's check of its Lua found, with a button that goes to its line, or what Mudlet
-/// says of it. The symbol alone is red, which text in is too faint on a page's background
+/// Why an item does not run: what Apply's check of its Lua found, with a button that goes to its line where the Lua is
+/// there, or what Mudlet says of it. The symbol alone is red, which text in is too faint on a page's background
 struct ScriptItemNotice: View {
     private let text: LocalizedStringResource
     private let line: Int
-    private let go: (Int) -> Void
+    private let go: ((Int) -> Void)?
 
-    init(problem: LuaProblem, go: @escaping (Int) -> Void) {
+    init(problem: LuaProblem, go: ((Int) -> Void)? = nil) {
         text =
             problem.line > 0
             ? .scriptsLuaProblemAt(problem.line, problem.message) : .scriptsLuaProblem(problem.message)
@@ -150,7 +150,7 @@ struct ScriptItemNotice: View {
     init(error: String) {
         text = .scriptsItemNotRunning(error)
         line = 0
-        go = { _ in }
+        go = nil
     }
 
     var body: some View {
@@ -160,7 +160,7 @@ struct ScriptItemNotice: View {
             } icon: {
                 Image(systemName: "exclamationmark.triangle").foregroundStyle(.red)
             }
-            if line > 0 {
+            if let go, line > 0 {
                 Button {
                     go(line)
                 } label: {

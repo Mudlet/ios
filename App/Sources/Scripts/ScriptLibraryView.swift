@@ -42,6 +42,7 @@ struct ScriptLibraryView: View {
     @State private var query = ""
     @State private var options = ScriptSearchOptions()
     @State private var workbench = WorkbenchPlace()
+    @State private var onePage = OnePagePlace()
     @FocusState private var searching: Bool
     @Environment(\.dismiss) private var dismiss
     @Environment(AppEngine.self) private var engine
@@ -53,15 +54,23 @@ struct ScriptLibraryView: View {
         _path = State(initialValue: start)
     }
 
+    private var design: ScriptEditorDesign { engine.settings[AppSetting.scriptEditorDesign].inUse }
+
     var body: some View {
         NavigationStack(path: $path) {
             Group {
                 if !query.trimmingCharacters(in: .whitespaces).isEmpty {
-                    ScriptSearchResults(library: library, query: query, options: $options)
-                } else if engine.settings[AppSetting.scriptEditorDesign].inUse == .workbench {
-                    WorkbenchLibrary(library: library, errors: errors, place: $workbench, path: $path)
+                    ScriptSearchResults(
+                        library: library, query: query, options: $options, open: design == .onePage ? showOnPage : nil)
                 } else {
-                    kinds
+                    switch design {
+                    case .workbench:
+                        WorkbenchLibrary(library: library, errors: errors, place: $workbench, path: $path)
+                    case .onePage:
+                        OnePageLibrary(library: library, errors: errors, place: $onePage, path: $path)
+                    case .current, .recipes:
+                        kinds
+                    }
                 }
             }
             .navigationTitle(Text(.scriptsTitle))
@@ -101,7 +110,7 @@ struct ScriptLibraryView: View {
                 case .folder(let kind, let parent):
                     ScriptFolderView(library: library, kind: kind, parent: parent, path: $path)
                 case .item(let key):
-                    if engine.settings[AppSetting.scriptEditorDesign].inUse == .workbench {
+                    if design == .workbench {
                         WorkbenchItemView(library: library, key: key, path: $path) { dismiss() }
                     } else {
                         ScriptItemView(library: library, key: key, path: $path)
@@ -124,10 +133,28 @@ struct ScriptLibraryView: View {
         }
         .onAppear {
             for kind in ScriptItemKind.allCases { library.ask(kind) }
+            unfoldItemOpened()
         }
+        .onChange(of: path) { unfoldItemOpened() }
         .onDisappear {
+            // Before the library closes, which takes the apply's Undo off with the other notices
+            if design == .onePage { onePage.apply(in: library) }
             library.close()
         }
+    }
+
+    // One page has no page for an item: one opened from the error console, a line of the game's text or the game screen
+    // unfolds in the list
+    private func unfoldItemOpened() {
+        guard design == .onePage, case .item(let key) = path.last else { return }
+        path = []
+        onePage.show(key, in: library)
+    }
+
+    // As what the search found does
+    private func showOnPage(_ key: ScriptItemKey) {
+        query = ""
+        onePage.show(key, in: library)
     }
 
     private var kinds: some View {
@@ -190,6 +217,11 @@ extension ScriptItemKind {
         case .key: .scriptsKindKeys
         case .button: .scriptsKindButtons
         }
+    }
+
+    /// Where the items in the last of folders are, such as "Triggers › Combat"
+    func place(_ folders: [ScriptItemInfo]) -> String {
+        ([String(localized: plural)] + folders.map(\.name)).joined(separator: " › ")
     }
 
     var symbol: String {
@@ -439,12 +471,17 @@ private struct ScriptAddAlert: ViewModifier {
 }
 
 /// An item's row: its name, what it matches or sends, the one thing most worth saying of it, and its switch. A tap goes
-/// into what holds items and opens the rest. VoiceOver reads it as one, with the switch as its value.
+/// into what holds items and opens the rest, or does what the page around it says. VoiceOver reads it as one, with the
+/// switch as its value.
 struct ScriptRow: View {
     let library: ScriptLibrary
     let kind: ScriptItemKind
     let item: ScriptItemInfo
     let children: Int
+    /// What was wrong with its Lua as it was last applied, said in place of its status
+    var problem: LuaProblem?
+    /// What a tap does in place of opening a page
+    var onTap: (() -> Void)?
 
     private var key: ScriptItemKey { ScriptItemKey(kind, item.id) }
 
@@ -452,22 +489,18 @@ struct ScriptRow: View {
 
     var body: some View {
         HStack {
-            NavigationLink(value: item.holdsItems(children: children) ? ScriptRoute.folder(kind, item.id) : .item(key))
-            {
-                HStack(alignment: .firstTextBaseline) {
-                    Image(systemName: item.folder ? "folder" : kind.symbol)
-                        .foregroundStyle(.secondary)
-                        .accessibilityHidden(true)
-                    VStack(alignment: .leading, spacing: 2) {
-                        name
-                        if !item.summary.isEmpty {
-                            Text(verbatim: item.summary)
-                                .font(.footnote.monospaced())
-                                .foregroundStyle(.secondary)
-                                .lineLimit(2)
-                        }
-                        ScriptRowStatus(library: library, key: key, item: item, children: children)
-                    }
+            if let onTap {
+                Button(action: onTap) {
+                    label
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .contentShape(.rect)
+                }
+                .buttonStyle(.plain)
+            } else {
+                NavigationLink(
+                    value: item.holdsItems(children: children) ? ScriptRoute.folder(kind, item.id) : .item(key)
+                ) {
+                    label
                 }
             }
             Toggle(isOn: Binding(get: { item.enabled }, set: { library.enable(key, $0) })) {
@@ -496,6 +529,24 @@ struct ScriptRow: View {
         }
     }
 
+    private var label: some View {
+        HStack(alignment: .firstTextBaseline) {
+            Image(systemName: item.folder ? "folder" : kind.symbol)
+                .foregroundStyle(.secondary)
+                .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 2) {
+                name
+                if !item.summary.isEmpty {
+                    // In the primary colour, as the status under it
+                    Text(verbatim: item.summary)
+                        .font(.footnote.monospaced())
+                        .lineLimit(2)
+                }
+                ScriptRowStatus(library: library, key: key, item: item, children: children, problem: problem)
+            }
+        }
+    }
+
     private var deleteButton: some View {
         Button(role: .destructive) {
             library.deleteLater(key, name: item.name)
@@ -517,13 +568,23 @@ struct ScriptRowStatus: View {
     let item: ScriptItemInfo
     let children: Int
     var saysOff = true
+    /// What is wrong with the item's Lua, said in place of the rest
+    var problem: LuaProblem?
 
     var body: some View {
         if library.drafts[key] != nil {
             Text(.scriptsRowDraft).font(.footnote).foregroundStyle(.orange)
         }
-        // The plain lines in the primary colour: the secondary grey, at the footnote's size, falls short of the contrast
-        // the accessibility audit asks
+        if let problem {
+            ScriptItemNotice(problem: problem).font(.footnote)
+        } else {
+            status
+        }
+    }
+
+    // The plain lines in the primary colour: the secondary grey, at the footnote's size, falls short of the contrast
+    // the accessibility audit asks
+    @ViewBuilder private var status: some View {
         switch item.rowStatus(children: children) {
         case .notRunning(let error):
             Text(.scriptsRowError(error)).font(.footnote).foregroundStyle(.red)
@@ -553,6 +614,8 @@ struct ScriptSearchResults: View {
     let library: ScriptLibrary
     let query: String
     @Binding var options: ScriptSearchOptions
+    /// What a tap on a result does in place of opening its page
+    var open: ((ScriptItemKey) -> Void)?
 
     var body: some View {
         let results = searchScripts(query, lists: library.lists, options: options, found: library.found)
@@ -568,22 +631,17 @@ struct ScriptSearchResults: View {
             Section {
                 ForEach(results, id: \.self) { result in
                     let key = ScriptItemKey(result.kind, result.item.id)
-                    NavigationLink(value: ScriptRoute.item(key)) {
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text(verbatim: result.item.name)
-                            Text(
-                                verbatim: ([String(localized: result.kind.plural)] + result.folders.map(\.name))
-                                    .joined(separator: " › ")
-                            )
-                            .font(.footnote)
-                            .foregroundStyle(.secondary)
-                            ForEach(Array(result.places.prefix(3).enumerated()), id: \.offset) { _, place in
-                                Text(verbatim: place.text.trimmingCharacters(in: .whitespaces))
-                                    .font(.footnote.monospaced())
-                                    .lineLimit(1)
-                            }
+                    if let open {
+                        Button {
+                            open(key)
+                        } label: {
+                            row(result)
                         }
-                        .accessibilityElement(children: .combine)
+                        .tint(.primary)
+                    } else {
+                        NavigationLink(value: ScriptRoute.item(key)) {
+                            row(result)
+                        }
                     }
                 }
             }
@@ -599,6 +657,21 @@ struct ScriptSearchResults: View {
             guard !Task.isCancelled else { return }
             library.search(query, options: options)
         }
+    }
+
+    private func row(_ result: ScriptSearchResult) -> some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text(verbatim: result.item.name)
+            Text(verbatim: result.kind.place(result.folders))
+                .font(.footnote)
+                .foregroundStyle(.secondary)
+            ForEach(Array(result.places.prefix(3).enumerated()), id: \.offset) { _, place in
+                Text(verbatim: place.text.trimmingCharacters(in: .whitespaces))
+                    .font(.footnote.monospaced())
+                    .lineLimit(1)
+            }
+        }
+        .accessibilityElement(children: .combine)
     }
 }
 

@@ -9493,6 +9493,102 @@
         }
       }
     },
+    "onePageAll" : {
+      "comment" : "One page, a design of the script library. The first button over the list: it shows every kind of item together",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "All"
+          }
+        }
+      }
+    },
+    "onePageDone" : {
+      "comment" : "One page, a design of the script library. The button at the end of an item unfolded in the list: it folds the item again, which applies what was changed",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Done"
+          }
+        }
+      }
+    },
+    "onePageFewer" : {
+      "comment" : "One page, a design of the script library. The button in a trigger unfolded in the list that shows the options few triggers use, while they show: it hides them",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fewer options"
+          }
+        }
+      }
+    },
+    "onePageFold" : {
+      "comment" : "One page, a design of the script library. The button on the first row of an item unfolded in the list, read by VoiceOver: it folds the item again, which applies what was changed. %@ is the item's name",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fold and apply %@"
+          }
+        }
+      }
+    },
+    "onePageHide" : {
+      "comment" : "One page, a design of the script library. What VoiceOver says a tap on a heading does while its items show: it hides them",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "hide its items"
+          }
+        }
+      }
+    },
+    "onePageHint" : {
+      "comment" : "One page, a design of the script library. Under the buttons that pick a kind of item: how the page is used. Folding an item applies what was changed, with an Undo offered",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tap an item to change it where it is. Folding it again applies it."
+          }
+        }
+      }
+    },
+    "onePageMore" : {
+      "comment" : "One page, a design of the script library. The button in a trigger unfolded in the list: it shows the options few triggers use",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "More options"
+          }
+        }
+      }
+    },
+    "onePageShow" : {
+      "comment" : "One page, a design of the script library. What VoiceOver says a tap on a heading does while its items are hidden: it shows them",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "show its items"
+          }
+        }
+      }
+    },
     "packagesAuthor" : {
       "comment" : "A package's author",
       "extractionState" : "manual",
@@ -13244,7 +13340,7 @@
       }
     },
     "scriptsKindCount" : {
-      "comment" : "A button of the script library's Workbench design, once the items are listed: %1$@ is the kind (\"Triggers\"), %2$lld how many items it has",
+      "comment" : "A button of the script library's Workbench and One page designs, once the items are listed: %1$@ is the kind (\"Triggers\"), %2$lld how many items it has",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
@@ -13447,6 +13543,18 @@
         }
       }
     },
+    "scriptsNewAlias" : {
+      "comment" : "The One page design's Add menu: makes an alias",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "New Alias"
+          }
+        }
+      }
+    },
     "scriptsNewFolder" : {
       "comment" : "Adds a folder to the script library where it is",
       "extractionState" : "manual",
@@ -13471,6 +13579,18 @@
         }
       }
     },
+    "scriptsNewKey" : {
+      "comment" : "The One page design's Add menu: makes a key binding",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "New Key"
+          }
+        }
+      }
+    },
     "scriptsNewMenu" : {
       "comment" : "Adds a folder of buttons inside a toolbar, which shows as a menu",
       "extractionState" : "manual",
@@ -13483,6 +13603,30 @@
         }
       }
     },
+    "scriptsNewScript" : {
+      "comment" : "The One page design's Add menu: makes a script",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "New Script"
+          }
+        }
+      }
+    },
+    "scriptsNewTimer" : {
+      "comment" : "The One page design's Add menu: makes a timer",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "New Timer"
+          }
+        }
+      }
+    },
     "scriptsNewToolbar" : {
       "comment" : "Adds a toolbar, a folder of buttons, at the buttons' top level",
       "extractionState" : "manual",
@@ -13491,6 +13635,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "New Toolbar"
+          }
+        }
+      }
+    },
+    "scriptsNewTrigger" : {
+      "comment" : "The One page design's Add menu: makes a trigger",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "New Trigger"
           }
         }
       }
@@ -20671,6 +20827,30 @@
         }
       }
     },
+    "settingsScriptEditorOnePage" : {
+      "comment" : "The third choice of \"Script editor design\": a design with every item on one page",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "One page"
+          }
+        }
+      }
+    },
+    "settingsScriptEditorOnePageHint" : {
+      "comment" : "Under \"One page\" of \"Script editor design\": what that design is like. Folding an item saves it, and an Undo is offered",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Every item in one list, changed where it is and saved as you fold it"
+          }
+        }
+      }
+    },
     "settingsScriptEditorWorkbench" : {
       "comment" : "The second choice of \"Script editor design\": a design for those who write much Lua, named after a desk with tools to hand",
       "extractionState" : "manual",
@@ -22094,7 +22274,7 @@
       }
     },
     "workbenchMenu" : {
-      "comment" : "Workbench, a design of the script library. The menu button on a folder's row, read by VoiceOver: it opens a menu that adds an item in the folder or opens the folder's page. %@ is the folder's name",
+      "comment" : "Workbench and One page, designs of the script library. The menu button on a folder's row, read by VoiceOver: it opens a menu that adds an item in the folder or opens the folder to edit. %@ is the folder's name, or on One page where it is, such as \"Triggers › Combat\"",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {

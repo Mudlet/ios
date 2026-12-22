@@ -167,31 +167,10 @@
                     })
             },
             "scripts": { context in scripts(context) },
-            "scriptsWorkbench": { context in
-                // Once an engine, so the library's own row can change it back: the host calls this again as its view
-                // updates, and the in-process checks make an engine for each way they show the screen
-                if workbenchEngine !== context.engine {
-                    workbenchEngine = context.engine
-                    context.engine.settings.set(AppSetting.scriptEditorDesign, .workbench)
-                }
-                return scripts(context)
-            },
-            "scriptsWorkbenchItem": { context in
-                // Once an engine, as a setting set again would draw the screen again, and this with it
-                if workbenchEngine !== context.engine {
-                    workbenchEngine = context.engine
-                    context.engine.settings.set(AppSetting.scriptEditorDesign, .workbench)
-                }
-                seedScripts(context.game.engine)
-                let engine = context.game.engine
-                let hit = (engine as? FakeEngine)?.scripts.items[.trigger]?.first { $0.name == "You hit" }
-                return AnyView(
-                    ScriptLibraryView(
-                        library: ScriptLibrary(engine: engine), variables: LuaVariables(engine: engine),
-                        errors: ErrorConsole(engine: engine), start: hit.map { [.item($0.key)] } ?? []
-                    )
-                    .environment(context.engine))
-            },
+            "scriptsWorkbench": { context in scripts(context, design: .workbench) },
+            "scriptsWorkbenchItem": { context in scripts(context, design: .workbench, atItem: true) },
+            "scriptsOnePage": { context in scripts(context, design: .onePage) },
+            "scriptsOnePageItem": { context in scripts(context, design: .onePage, atItem: true) },
             "luaField": { _ in AnyView(NavigationStack { LuaFieldScreen() }) },
             "variables": { context in
                 seedVariables(context.game.engine)
@@ -354,15 +333,23 @@
 
         /// Globals with a table in them, so the Variables screen has rows to audit: the fake engine has none of its own,
         /// and refuses a read of a path it has no table at
-        private static weak var workbenchEngine: AppEngine?
+        private static weak var designEngine: AppEngine?
 
-        static func scripts(_ context: Context) -> AnyView {
+        /// The script library in design, or as the settings have it, at its top or at the trigger "You hit"
+        static func scripts(_ context: Context, design: ScriptEditorDesign? = nil, atItem: Bool = false) -> AnyView {
+            // Once an engine, so the library's own row can change it back: the host calls this again as its view
+            // updates, and the in-process checks make an engine for each way they show the screen
+            if let design, designEngine !== context.engine {
+                designEngine = context.engine
+                context.engine.settings.set(AppSetting.scriptEditorDesign, design)
+            }
             seedScripts(context.game.engine)
             let engine = context.game.engine
+            let hit = (engine as? FakeEngine)?.scripts.items[.trigger]?.first { $0.name == "You hit" }
             return AnyView(
                 ScriptLibraryView(
                     library: ScriptLibrary(engine: engine), variables: LuaVariables(engine: engine),
-                    errors: ErrorConsole(engine: engine)
+                    errors: ErrorConsole(engine: engine), start: atItem ? hit.map { [.item($0.key)] } ?? [] : []
                 )
                 .environment(context.engine))
         }

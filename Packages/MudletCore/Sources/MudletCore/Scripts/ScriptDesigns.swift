@@ -144,3 +144,120 @@ public func pageEntries(
     }
     return entries
 }
+
+/// A part of the One page design's list: rows one under another, or an item unfolded, its page where its row was
+public enum PageSection: Sendable, Hashable, Identifiable {
+    case rows([PageEntry])
+    case unfolded(ScriptItemKey)
+
+    public struct ID: Sendable, Hashable {
+        public let key: ScriptItemKey
+        public let unfolded: Bool
+
+        public init(_ key: ScriptItemKey, unfolded: Bool) {
+            self.key = key
+            self.unfolded = unfolded
+        }
+    }
+
+    /// The first row's, as no two sections have a row in common
+    public var id: ID {
+        switch self {
+        case .rows(let entries): ID(entries[0].key, unfolded: false)
+        case .unfolded(let key): ID(key, unfolded: true)
+        }
+    }
+}
+
+/// entries in sections, one for each heading and what is under it, with the item unfolded in one of its own: in its
+/// row's place, or for a folder after its heading, which stays
+public func pageSections(_ entries: [PageEntry], unfolded: ScriptItemKey?) -> [PageSection] {
+    var sections: [PageSection] = []
+    var rows: [PageEntry] = []
+
+    func end() {
+        if !rows.isEmpty { sections.append(.rows(rows)) }
+        rows = []
+    }
+    for entry in entries {
+        switch entry {
+        case .heading(let heading):
+            end()
+            rows.append(entry)
+            // The top level's heading is no item, so it is never the one unfolded
+            if heading.folder != nil && entry.key == unfolded {
+                end()
+                sections.append(.unfolded(entry.key))
+            }
+        case .item:
+            if entry.key == unfolded {
+                end()
+                sections.append(.unfolded(entry.key))
+            } else {
+                rows.append(entry)
+            }
+        }
+    }
+    end()
+    return sections
+}
+
+/// Where the One page design's list is: the kind it shows, the headings whose items are hidden, and the item unfolded,
+/// which has no Apply button: folding it, unfolding another or leaving the page applies what was changed
+public struct OnePagePlace: Sendable {
+    /// The kind shown alone, nil for all
+    public var only: ScriptItemKind?
+    public private(set) var collapsed: Set<ScriptItemKey> = []
+    public private(set) var unfolded: ScriptItemKey?
+    /// The row to bring into view, as one unfolded is taller than it was; nil again once it is
+    public var target: ScriptItemKey?
+
+    public init() {}
+
+    public var kinds: [ScriptItemKind] { only.map { [$0] } ?? ScriptItemKind.allCases }
+
+    /// Hides or shows what is under a heading
+    public mutating func toggle(_ heading: ScriptItemKey) {
+        if collapsed.remove(heading) == nil { collapsed.insert(heading) }
+    }
+
+    @MainActor
+    public mutating func unfold(_ key: ScriptItemKey, in library: ScriptLibrary) {
+        guard key != unfolded else { return }
+        apply(in: library)
+        unfolded = key
+        target = key
+        library.open(key)
+    }
+
+    @MainActor
+    public mutating func fold(in library: ScriptLibrary) {
+        apply(in: library)
+        target = unfolded
+        unfolded = nil
+    }
+
+    /// Folds the item unfolded and applies nothing, as for one deleted, whose Undo gives its draft back
+    public mutating func foldDeleted() { unfolded = nil }
+
+    /// Applies what was changed in the item unfolded, which stays so
+    @MainActor
+    public func apply(in library: ScriptLibrary) {
+        if let unfolded, library.drafts[unfolded] != nil { library.apply(unfolded) }
+    }
+
+    /// Goes to key, new or found by a search, whatever hides it now: an item unfolds, and a folder's heading shows what
+    /// is under it
+    @MainActor
+    public mutating func show(_ key: ScriptItemKey, in library: ScriptLibrary) {
+        if only != nil { only = key.kind }
+        let items = library.lists[key.kind] ?? []
+        collapsed.remove(ScriptItemKey(key.kind, 0))
+        for above in items.path(to: key.id) { collapsed.remove(ScriptItemKey(key.kind, above.id)) }
+        if items.first(where: { $0.id == key.id })?.folder == true {
+            target = key
+        } else {
+            unfold(key, in: library)
+        }
+    }
+}

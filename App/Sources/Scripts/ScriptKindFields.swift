@@ -52,10 +52,16 @@ struct ScriptKindFields: View {
     @Binding var item: ScriptItem
     /// The item's kind as listed, for which part of a toolbar a button item is
     let siblings: [ScriptItemInfo]
+    /// Whether a trigger's options follow its patterns and command, or the page has them elsewhere
+    var triggerOptions = true
 
     var body: some View {
         switch item.kind {
-        case .trigger: if !item.folder { TriggerFields(trigger: $item.trigger) }
+        case .trigger:
+            if !item.folder {
+                TriggerFields(trigger: $item.trigger)
+                if triggerOptions { TriggerOptions(trigger: $item.trigger) }
+            }
         case .alias: if !item.folder { AliasFields(alias: $item.alias) }
         case .script: if !item.folder { EventHandlerFields(handlers: $item.scriptDetails.eventHandlers) }
         case .timer: if !item.folder { TimerFields(timer: $item.timer) }
@@ -114,6 +120,14 @@ private struct TriggerFields: View {
         } header: {
             Text(.scriptsCommand).sectionHeading()
         }
+    }
+}
+
+/// How a trigger matches and fires, which few triggers change
+struct TriggerOptions: View {
+    @Binding var trigger: ScriptItemDetails.Trigger
+
+    var body: some View {
         Section {
             if trigger.patterns.count > 1 {
                 Toggle(isOn: Binding(get: { trigger.lineDelta >= 0 }, set: { trigger = trigger.withMatchAll($0) })) {
