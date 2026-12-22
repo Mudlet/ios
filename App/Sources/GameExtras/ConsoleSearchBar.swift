@@ -46,8 +46,10 @@ struct ConsoleSearchBar: View {
             Group {
                 button("chevron.up", .searchUp) { step(up: true) }
                     .keyboardShortcut("g", modifiers: .command)
+                    .disabled(search.query.isEmpty)
                 button("chevron.down", .searchDown) { step(up: false) }
                     .keyboardShortcut("g", modifiers: [.command, .shift])
+                    .disabled(search.query.isEmpty)
                 button("xmark", .searchClose, action: onClose)
                     .keyboardShortcut(.cancelAction)
             }
