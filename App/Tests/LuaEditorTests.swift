@@ -128,6 +128,26 @@ import UIKit
             abs(text.caretRect(for: text.endOfDocument).midY - numbers.caretRect(for: numbers.endOfDocument).midY) < 1)
     }
 
+    // As a list's row is updated late while the player types on
+    @Test func theCodeAsItWasAKeyEarlierIsNotPutBack() async throws {
+        view.show("x =")
+        let text = try #require(field(view))
+        var page = view.code
+        view.onChange = { page = $0 }
+        text.selectedRange = NSRange(location: 3, length: 0)
+        text.insertText(" ")
+        view.follow("x =") { page }
+        #expect(view.code == "x = ")
+        try await Task.sleep(for: .milliseconds(100))
+        #expect(view.code == "x = ")
+        #expect(view.selection.location == 4)
+        page = "y"
+        view.follow(page) { page }
+        try await Task.sleep(for: .milliseconds(100))
+        #expect(view.code == "y", "another part of the page's change")
+        #expect(view.selection.location == 0)
+    }
+
     @Test(arguments: ["\u{0C}", "\u{2028}", "\u{2029}"])
     func whatLuaCountsNoLineForStartsNone(_ separator: String) throws {
         view.frame = CGRect(x: 0, y: 0, width: 300, height: 400)
