@@ -148,7 +148,9 @@ final class GameExtrasUITests: UITestCase {
         XCTAssertTrue(app.buttons["Welcome"].exists)
         XCTAssertTrue(app.buttons["Fake"].exists)
         screenshot(app, named: "trigger-from-line")
-        app.navigationBars.buttons["Scripts"].tap()
+        // On an iPad the page is beside the library, whose Done is in reach
+        let back = app.navigationBars.buttons["Scripts"]
+        if back.exists { back.tap() }
         app.buttons["Done"].tap()
         XCTAssertTrue(app.staticTexts["Welcome to Fake MUD!"].waitForExistence(timeout: 10))
     }
