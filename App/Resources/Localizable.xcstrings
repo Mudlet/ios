@@ -14551,6 +14551,18 @@
         }
       }
     },
+    "scriptsPick" : {
+      "comment" : "Beside the script library on a wide screen, until an item is picked",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pick an item to edit it."
+          }
+        }
+      }
+    },
     "scriptsRowDraft" : {
       "comment" : "Under an item's name in the script library: the player changed it and has not applied the change",
       "extractionState" : "manual",
