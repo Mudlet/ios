@@ -10,7 +10,8 @@ import UIKit
 /// screen (a script's command line, a command picked in the history, text a hardware key typed while the console had
 /// the focus) changes the line, which then calls `onRequestDone`.
 ///
-/// A hardware Esc selects the line whole, and the up button starts from the newest command again, as on the desktop.
+/// A hardware Esc selects the line whole, and the up button starts from the newest command again, as on the desktop,
+/// unless `escapeTaken` says that the key is for something else on the screen, such as an open search.
 ///
 /// A hardware ⌘↓ calls `onJumpToNewest` while there is one, as the field would take it as the end of its text, and ⌘C
 /// `onCopyConsole`, which copies the console's selected lines ahead of the field's own text, as on desktop.
@@ -72,6 +73,7 @@ struct InputLine: View {
     var onHistory: (() -> Void)?
     var onJumpToNewest: (() -> Void)?
     var onCopyConsole: (() -> Void)?
+    var escapeTaken: () -> Bool = { false }
     var historyKey = true
     /// One of its fields took the keyboard's focus, or none has it any more
     var onFocused: (Bool) -> Void = { _ in }
@@ -479,9 +481,10 @@ struct InputLine: View {
         return true
     }
 
-    /// Desktop's Esc on its command line and its password field
+    // A focused field has the key before the key commands do, and even under a sheet: what is over it comes first
     private func escape() -> KeyPress.Result {
         if CommandLine.arguments.contains("-probeNoEscape") { return .ignored }
+        if escapeTaken() && !CommandLine.arguments.contains("-probeEscapeNotTaken") { return .ignored }
         if hiddenInput {
             if secret.isEmpty { onDismissHidden() } else { secret = "" }
         } else {

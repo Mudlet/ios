@@ -14,6 +14,16 @@ extension EnvironmentValues {
     @Entry var appMapInFront = false
 }
 
+/// Whether a map shows what Escape closes: a corner's panel, or the Cancel of an exit waiting for its room. For the
+/// input line to leave it the key, as a focused field has a key before any key command does.
+struct MapTakesEscape: PreferenceKey {
+    static let defaultValue = false
+
+    static func reduce(value: inout Bool, nextValue: () -> Bool) {
+        value = value || nextValue()
+    }
+}
+
 /// A script's mapper window as the script windows' host shows it: the profile's mapper map (scriptMapper), told the
 /// window's size in its pixels, which its frames are drawn at, drawn by ScriptMapView. Given a corner, it is drawn
 /// there in the game area's points, with its panel beside it on request; otherwise in the space the host gives it,

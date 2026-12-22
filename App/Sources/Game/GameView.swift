@@ -36,6 +36,7 @@ struct GameView: View {
     /// keeps clear of
     @State private var windowsOverConsole: [CGRect] = []
     @State private var scriptMapperDrawn = false
+    @State private var mapTakesEscape = false
     private var mapInFront: Bool { map.placement.place(fits: map.fits) == .inFront }
     /// Whether lines of the console are selected, and not under the map in front
     private var selectionShown: Bool { kept.place.selection != nil && !mapInFront }
@@ -152,6 +153,9 @@ struct GameView: View {
                 .onPreferenceChange(ScriptMapperDrawn.self) { drawn in
                     MainActor.assumeIsolated { scriptMapperDrawn = drawn }
                 }
+                .onPreferenceChange(MapTakesEscape.self) { takes in
+                    MainActor.assumeIsolated { mapTakesEscape = takes }
+                }
                 Divider()
                 GameInputArea(
                     game: game, typed: kept.typed, onJumpToNewest: atBottom ? nil : { jumpRequests += 1 },
@@ -162,6 +166,9 @@ struct GameView: View {
                     onFocused: { focused in
                         lineHasFocus = focused
                         if focused { caret = false }
+                    },
+                    escapeTaken: {
+                        cover.covered || selectionShown || kept.searching || mapInFront || mapTakesEscape
                     }
                 )
                 .tourTarget(.inputLine)
