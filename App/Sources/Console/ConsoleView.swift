@@ -14,6 +14,10 @@ import SwiftUI
 /// which VoiceOver reads and a frame marks: Up and Down move it a line, Page Up and Page Down a screen less a line,
 /// Control with Home or End, or Command with Up or Down, to the first or the last (`HardwareKeys.caretTarget`); Return
 /// opens the line's menu.
+///
+/// A drag with a mouse's button held selects whole lines, as Android's `mouseSelect` does, scrolling at the console's
+/// top and bottom; `place` keeps them, for `LineSelectionBar` to copy, until a click or a tap on the text.
+///
 /// `onCaretLeft` gets a key that types, which goes to the input line; an empty string for Esc, as Android's Back, or
 /// for a device that gives the text no keyboard focus; and nil when there is no line or the focus went elsewhere, where
 /// it stays.
@@ -45,6 +49,10 @@ struct ConsoleView: View {
     @State private var laidOut = LaidOut()
     @State private var wheel = ConsoleWheel()
     @State private var wheelRoom: WheelRoom?
+    // Whether a drag of the mouse selects lines, which has them say where they are, and those it has selected so far
+    @State private var dragging = false
+    @State private var dragged: LineSelection?
+    @State private var drags = 0
     // The caret's line by its id once it moves; nil for the last, which new lines carry it to
     @State private var caretAt: Int?
     @FocusState private var caretFocused: Bool
@@ -58,6 +66,12 @@ struct ConsoleView: View {
     private static let bottomSlack: CGFloat = 24
     // The keyboard and a pinch resize the console in many small steps: only where it comes to rest goes to the game
     private static let screenSizeSettle = Duration.milliseconds(200)
+    private static let space = "console"
+    // Android's: how near an edge a drag scrolls, and by how much at most each 16 ms
+    private static let edgeScrollZone: Float = 32
+    private static let edgeScrollMost: Float = 12
+    // How far towards an edge a drag goes before it scrolls: one along a line near the edge does not
+    private static let edgeScrollSlop: CGFloat = 8
 
     var body: some View {
         ScrollViewReader { proxy in
@@ -100,6 +114,37 @@ struct ConsoleView: View {
                 wheelRoom = room
             }
             .gesture(ConsoleWheelScroll { notches, shift, control in turned(notches, shift: shift, control: control) })
+            .coordinateSpace(.named(Self.space))
+            .gesture(
+                ConsoleMouseDrag(width: consoleSize.width, onPress: { laidOut.pressedAt = scrolledTo }) {
+                    from, to, state in
+                    if state == .began {
+                        laidOut.drag = MouseSelection(from: from, to: to, pressedAt: laidOut.pressedAt)
+                        dragging = true
+                        drags += 1
+                    } else {
+                        laidOut.drag?.to = to
+                        laidOut.drag?.ended = state != .changed
+                    }
+                }
+            )
+            .task(id: drags) { await selectDragged() }
+            // The lines a drag has selected so far are gone, and a new one may take the number of the line being
+            // written: it selects nothing more until the button goes down again
+            .onChange(of: game.clears) {
+                laidOut.drag = nil
+                laidOut.drawn = [:]
+                dragged = nil
+            }
+            // A script deleted the line being written: the next line takes its number, not its place in the selection
+            .onChange(of: lastNumber) { _, last in cutSelection(to: last) }
+            .onChange(of: game.takenTail) { _, taken in
+                if let taken { cutSelection(to: Int64(taken) - 1) }
+            }
+            // Before a line's links
+            .highPriorityGesture(
+                TapGesture().onEnded { place.selection = nil }, isEnabled: place.selection != nil && !dragging
+            )
             .focusable(caret)
             .focused($caretFocused)
             .onKeyPress(phases: [.down, .repeat, .up]) { press in caretKey(press, proxy) }
@@ -136,7 +181,8 @@ struct ConsoleView: View {
                 // A drag from the bottom is still within its slack at first: the player's scroll decides once it ends
                 guard !playerScrolling, placed || following else { return }
                 if end.atBottom {
-                    setFollowing(true)
+                    // A drag of the mouse that scrolls up is within the slack at first
+                    if !dragging { setFollowing(true) }
                 } else if following {
                     // New lines, a keyboard or a pinch moved the bottom: still followed
                     scrollToNewest(proxy)
@@ -163,6 +209,7 @@ struct ConsoleView: View {
                 // None as the view goes, which leaves the place as it was
                 guard let top = ids.min() else { return }
                 laidOut.top = top
+                laidOut.inView = Set(ids)
                 if placed { place.shows(top: top, clears: game.clears) }
             }
             .task { await bringBack(proxy) }
@@ -197,6 +244,10 @@ struct ConsoleView: View {
                 OpenURLAction { url in
                     MainActor.assumeIsolated {
                         guard let link = ConsoleRendering.linkID(url) else { return .systemAction }
+                        guard place.selection == nil else {
+                            place.selection = nil
+                            return .handled
+                        }
                         if game.links.follow(link, item: nil) { unsentLinks?.add() }
                         return .handled
                     }
@@ -240,6 +291,9 @@ struct ConsoleView: View {
             line: line, colors: colors, links: game.links, timeStamps: game.timeStampsShown, blinkText: blinkText,
             actions: lineActions
         )
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background { selectionMark(line) }
+        .accessibilityAddTraits(isSelected(line) ? .isSelected : [])
         .overlay {
             if line.id == boxed {
                 Rectangle().stroke(Color(colors.foreground), lineWidth: 2)
@@ -257,6 +311,88 @@ struct ConsoleView: View {
             }
         }
         .accessibilityFocused($readLine, equals: line.id)
+    }
+
+    /// The line's number in a selection: the line still being written has the one it takes once ended
+    private func number(_ line: ConsoleLine) -> Int64 {
+        Int64(line.id == game.tailLine?.id ? game.linesAdded : line.id)
+    }
+
+    /// The newest line's number, the line still being written counted
+    private var lastNumber: Int64 { Int64(game.tailLine == nil ? game.linesAdded - 1 : game.linesAdded) }
+
+    private func isSelected(_ line: ConsoleLine) -> Bool {
+        (dragged ?? place.selection)?.contains(number(line)) == true
+    }
+
+    /// A selected line's background, which while the mouse is dragged is behind each line, to say where it is: the
+    /// lines' places as they scroll would cost every scroll
+    @ViewBuilder private func selectionMark(_ line: ConsoleLine) -> some View {
+        let selected = isSelected(line)
+        if selected || dragging {
+            let id = number(line)
+            Color(colors.foreground).opacity(selected ? 0.3 : 0)
+                .onGeometryChange(for: DrawnLine?.self) { [dragging] geometry in
+                    guard dragging else { return nil }
+                    let frame = geometry.frame(in: .named(Self.space))
+                    return DrawnLine(Int(id), top: Int(frame.minY.rounded()), bottom: Int(frame.maxY.rounded()))
+                } action: {
+                    laidOut.drawn[id] = $0
+                }
+        }
+    }
+
+    /// The number of the line at y down from the console's top, or of the nearest in view
+    private func lineNumber(at y: CGFloat) -> Int64? {
+        // A line scrolled away leaves the place it last had
+        let drawn = laidOut.drawn.values.filter {
+            laidOut.inView.contains($0.index) || (game.tailLine != nil && $0.index == game.linesAdded)
+        }
+        return LineSelection.lineUnder(Int(y.rounded()), drawn: drawn.sorted { $0.index < $1.index }).map { Int64($0) }
+    }
+
+    /// Keeps the selection, and the drag that makes one, to the lines up to last
+    private func cutSelection(to last: Int64) {
+        dragged = dragged?.cut(to: last)
+        laidOut.drag = laidOut.drag?.cut(to: last, left: dragged)
+        if let selection = place.selection { place.selection = selection.cut(to: last) }
+    }
+
+    private var scrolledTo: MouseSelection.ScrolledTo? {
+        wheelRoom.map { MouseSelection.ScrolledTo(offset: $0.offset, first: game.lines.first?.id) }
+    }
+
+    /// Selects from the line a drag of the mouse began on to the one it is over, each 16 ms until the button is let go,
+    /// as the text scrolls under a mouse held still near an edge
+    private func selectDragged() async {
+        guard dragging else { return }
+        // A quick drag may be over before the lines have said where they are
+        var waits = 10
+        while let drag = laidOut.drag {
+            if let anchor = drag.anchor ?? lineNumber(at: drag.began(at: scrolledTo)) {
+                laidOut.drag?.anchor = anchor
+                let scrolled = LineSelection.edgeScroll(
+                    y: Float(drag.to), height: Float(consoleSize.height), edge: Self.edgeScrollZone,
+                    most: Self.edgeScrollMost)
+                let towards = scrolled < 0 ? drag.from - drag.to : drag.to - drag.from
+                if scrolled != 0, towards > Self.edgeScrollSlop, !drag.ended { edgeScrolled(by: Double(scrolled)) }
+                if let line = lineNumber(at: drag.to), dragged != LineSelection(anchor, line) {
+                    dragged = LineSelection(anchor, line)
+                }
+                if drag.ended { break }
+            } else if drag.ended {
+                waits -= 1
+                if waits == 0 { break }
+            }
+            // A drag that has begun since has a loop of its own
+            guard (try? await Task.sleep(for: .milliseconds(16))) != nil else { return }
+        }
+        if let dragged { place.selection = dragged }
+        dragged = nil
+        laidOut.drag = nil
+        laidOut.drawn = [:]
+        dragging = false
+        if laidOut.atBottom { setFollowing(true) }
     }
 
     /// The caret's line's text
@@ -343,7 +479,12 @@ struct ConsoleView: View {
             return .handled
         }
         if press.key == .escape {
-            onCaretLeft("")
+            // The selection's Esc comes first, as without the caret
+            if place.selection != nil {
+                place.selection = nil
+            } else {
+                onCaretLeft("")
+            }
             return .handled
         }
         guard press.phase == .down, HardwareKeys.typesFromCaret(held, press.characters) else { return .ignored }
@@ -354,18 +495,35 @@ struct ConsoleView: View {
     /// A mouse wheel's turn scrolls as far as desktop's console does, a row's height for each of its rows
     private func turned(_ notches: Double, shift: Bool, control: Bool) {
         // Text shorter than the view sits at its bottom, where the offset's ends do not reach
-        guard var room = wheelRoom, room.ends.lowerBound < room.ends.upperBound, let screen else { return }
+        guard let room = wheelRoom, room.ends.lowerBound < room.ends.upperBound, let screen else { return }
         let rows = wheel.rows(notches: notches, shift: shift, control: control, screenRows: screen.rows)
         guard rows != 0 else { return }
-        room.offset = ConsoleWheel.offset(
+        var offset = ConsoleWheel.offset(
             room.offset, rows: rows, rowHeight: ConsoleMetrics.cell(points: points).height, within: room.ends)
-        // Any turn up leaves the bottom, as on desktop, though a small text's rows fall within its slack: else new text
-        // would scroll it back
+        // Any scroll up leaves the bottom, as on desktop, though a small text's rows fall within its slack: else new
+        // text would scroll it back
         if rows < 0 {
-            room.offset = max(min(room.offset, room.ends.upperBound - Self.bottomSlack - 1), room.ends.lowerBound)
+            offset = max(min(offset, room.ends.upperBound - Self.bottomSlack - 1), room.ends.lowerBound)
         }
+        scrolled(room, to: offset, following: offset >= room.ends.upperBound - Self.bottomSlack)
+    }
+
+    /// The mouse, held near the console's top or bottom, scrolls down by the distance, or up by one below 0
+    private func edgeScrolled(by distance: Double) {
+        guard let room = wheelRoom, room.ends.lowerBound < room.ends.upperBound else { return }
+        let offset = min(max(room.offset + distance, room.ends.lowerBound), room.ends.upperBound)
+        // Not up, though the first steps are within the bottom's slack: new text would scroll it back. Down never ends
+        // it, though lines that have come since are below
+        scrolled(
+            room, to: offset,
+            following: distance > 0 && (following || offset >= room.ends.upperBound - Self.bottomSlack))
+    }
+
+    private func scrolled(_ from: WheelRoom, to offset: Double, following: Bool) {
+        var room = from
+        room.offset = offset
         placed = true
-        setFollowing(room.offset >= room.ends.upperBound - Self.bottomSlack)
+        setFollowing(following)
         // Kept at once, as a quick turn's next notch may come before the scroll view reports where it went
         wheelRoom = room
         scroll.scrollTo(y: room.offset)
@@ -458,7 +616,14 @@ private final class LaidOut {
     var whole = WholeLines()
     /// The line at the view's top, by its id
     var top: Int?
+    /// The whole lines in view, by their ids
+    var inView: Set<Int> = []
     var atBottom = false
+    var drag: MouseSelection?
+    /// Where the text was scrolled to as the mouse's button last went down
+    var pressedAt: MouseSelection.ScrolledTo?
+    /// Where the lines are while the mouse is dragged, by their numbers
+    var drawn: [Int64: DrawnLine] = [:]
 }
 
 /// Whether a console's view shows its text's end, how tall its text is and how far down it shows

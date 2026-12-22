@@ -12,9 +12,9 @@ final class GameScreenState {
     var search = ConsoleSearch()
     /// The line the search last scrolled to
     var searchFound: Int?
-    /// The times the console had been cleared (`GameSession.clears`) when the search last looked at it: its lines'
-    /// places are from before any since
-    @ObservationIgnored var clearsSearched: Int?
+    /// The times the console had been cleared (`GameSession.clears`) when the screen last looked at it: the search's
+    /// places and the selection are of lines from before any since
+    @ObservationIgnored var clearsSeen: Int?
 }
 
 /// The input line's text, and where its up and down buttons are in the history
@@ -37,6 +37,9 @@ final class ConsolePlace {
     /// The line at the view's top, by its id, to come back to it while scrolled back, and the times the console had been
     /// cleared (`GameSession.clears`) as it was: it is gone after another
     @ObservationIgnored private var top: (line: Int, clears: Int)?
+    /// The lines selected with the mouse, numbered by their ids, the line still being written by the one it takes once
+    /// ended (`SelectedLines.shown`)
+    var selection: LineSelection?
 
     func follow(_ follows: Bool, linesAdded: Int) {
         guard follows != following else { return }

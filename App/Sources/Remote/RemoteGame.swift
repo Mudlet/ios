@@ -128,22 +128,16 @@ final class RemoteGame {
         switch notice {
         case .newRun:
             game?.engineRestarted()
-            mark(String(localized: .remoteNewRun))
+            game?.ownLine(String(localized: .remoteNewRun))
             // The lines before all missed has come are not read out
             GameSession.post(String(localized: .remoteNewRun), assertive: false)
-        case .linesMissed(let count): mark(String(localized: .remoteLinesMissed(Int(clamping: count))))
+        case .linesMissed(let count): game?.ownLine(String(localized: .remoteLinesMissed(Int(clamping: count))))
         case .notConnected:
             tell(play.state == .attached ? String(localized: .remoteNotSentYet) : String(localized: .remoteNotSent))
         // Before all missed has come, nothing the player did can be what it refuses
         case .refused where !play.isCaughtUp: break
         case .refused(let why): tell(String(localized: .remoteRefused(why)))
         }
-    }
-
-    /// A line of the app's own among the game's, which no script there changes: its number is none of the PC's
-    private func mark(_ text: String) {
-        let now = Int64(Date().timeIntervalSince1970 * 1000)
-        game?.line(text, runs: [], isPrompt: false, time: now, lineId: 0)
     }
 
     private func tell(_ text: String) {

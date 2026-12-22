@@ -48,6 +48,82 @@ final class SelectLinesUITests: UITestCase {
         XCTAssertTrue(app.navigationBars["Select lines"].waitForExistence(timeout: 10))
     }
 
+    /// The mouse's button held from one line to another. From near the first's foot, where the drag is over the next
+    /// line by the time it is one
+    @MainActor
+    private func drag(_ app: XCUIApplication, from: String, to: String) {
+        let start = app.staticTexts[from].firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.9))
+        let end = app.staticTexts[to].firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+        start.click(forDuration: 0.2, thenDragTo: end)
+    }
+
+    @MainActor
+    func testADragOfTheMouseSelectsLinesWhichCommandCCopiesFromTheInputLine() throws {
+        try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .pad, "an iPad's mouse")
+        let app = openLookedRoom()
+        let three = app.staticTexts["3 lines selected"]
+        drag(app, from: "The Square", to: "Exits: north, south")
+        XCTAssertTrue(three.waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts[Self.fountain].firstMatch.isSelected)
+        screenshot(app, named: "mouse-selection")
+        try audit(app)
+        let before = UIPasteboard.general.changeCount
+        app.pressKey("c", modifierFlags: .command)
+        XCTAssertTrue(three.waitForNonExistence(timeout: 5))
+        XCTAssertNotEqual(UIPasteboard.general.changeCount, before, "the lines copied")
+        XCTAssertTrue(UIPasteboard.general.hasStrings)
+        // From the last up to the first, ended by a click
+        drag(app, from: "Exits: north, south", to: "The Square")
+        XCTAssertTrue(three.waitForExistence(timeout: 5))
+        app.staticTexts[Self.fountain].firstMatch.click()
+        XCTAssertTrue(three.waitForNonExistence(timeout: 5))
+    }
+
+    @MainActor
+    func testCommandCCopiesTheLinesWithoutTheInputLineAndEscapeEndsTheSelection() throws {
+        try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .pad, "an iPad's mouse")
+        let app = openGame()
+        let welcome = "Welcome to Fake MUD!"
+        let one = app.staticTexts["1 line selected"]
+        let line = app.staticTexts[welcome].firstMatch
+        let start = line.coordinate(withNormalizedOffset: CGVector(dx: 0.1, dy: 0.5))
+        let end = line.coordinate(withNormalizedOffset: CGVector(dx: 0.6, dy: 0.5))
+        start.click(forDuration: 0.2, thenDragTo: end)
+        XCTAssertTrue(one.waitForExistence(timeout: 5))
+        let before = UIPasteboard.general.changeCount
+        app.pressKey("c", modifierFlags: .command)
+        XCTAssertTrue(one.waitForNonExistence(timeout: 5))
+        XCTAssertNotEqual(UIPasteboard.general.changeCount, before, "the line copied")
+        start.click(forDuration: 0.2, thenDragTo: end)
+        XCTAssertTrue(one.waitForExistence(timeout: 5))
+        app.pressKey(.escape)
+        XCTAssertTrue(one.waitForNonExistence(timeout: 5))
+    }
+
+    @MainActor
+    func testLinesOfTheGameOnAPCAreSelectedWithTheMouseToo() throws {
+        try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .pad, "an iPad's mouse")
+        let app = launch(["-uiTestScreen", "remoteGame"])
+        let welcome = "Welcome to Fake MUD!"
+        let one = app.staticTexts["1 line selected"]
+        XCTAssertTrue(app.staticTexts[welcome].firstMatch.waitForExistence(timeout: 10))
+        let line = app.staticTexts[welcome].firstMatch
+        let start = line.coordinate(withNormalizedOffset: CGVector(dx: 0.1, dy: 0.5))
+        let end = line.coordinate(withNormalizedOffset: CGVector(dx: 0.6, dy: 0.5))
+        start.click(forDuration: 0.2, thenDragTo: end)
+        XCTAssertTrue(one.waitForExistence(timeout: 5))
+        screenshot(app, named: "mouse-selection-pc")
+        let before = UIPasteboard.general.changeCount
+        app.buttons["Copy"].tap()
+        XCTAssertTrue(one.waitForNonExistence(timeout: 5))
+        XCTAssertNotEqual(UIPasteboard.general.changeCount, before, "the line copied")
+        start.click(forDuration: 0.2, thenDragTo: end)
+        XCTAssertTrue(one.waitForExistence(timeout: 5))
+        app.buttons["Put on command line"].tap()
+        XCTAssertTrue(one.waitForNonExistence(timeout: 5))
+        XCTAssertEqual(app.textFields["Command"].value as? String, welcome)
+    }
+
     @MainActor
     func testTwoTapsSelectTheLinesBetweenAndCopyCopiesThem() throws {
         let app = openLookedRoom()

@@ -24,6 +24,8 @@ struct GameView: View {
     @State private var heardConnection: ConnectionState?
     // ⌘↓ on the input line, which is outside the console's ScrollViewReader: each one scrolls to the newest
     @State private var jumpRequests = 0
+    // ⌘C there, while lines of the console are selected
+    @State private var copyRequests = 0
     @State private var padFitsOverText = true
     @State private var padOverText: PxRect?
     @State private var padUnderLine: CGFloat = 0
@@ -40,6 +42,8 @@ struct GameView: View {
     @State private var windowsOverConsole: [CGRect] = []
     @State private var scriptMapperDrawn = false
     private var mapInFront: Bool { mapPlacement.place(fits: mapFits) == .inFront }
+    /// Whether lines of the console are selected, and not under the map in front
+    private var selectionShown: Bool { kept.place.selection != nil && !mapInFront }
     /// Whether this screen presents something over itself, which the tour waits for
     private var presenting: Bool {
         aboutShown || settingsShown || scriptsShown || extrasShown || selectingLines || filesPicking
@@ -88,7 +92,8 @@ struct GameView: View {
                         onFound: { found in
                             kept.searchFound = found
                             searchSteps += 1
-                        }, onClose: { kept.searching = false }, focusRequests: searchFocusRequests)
+                        }, onClose: { kept.searching = false }, focusRequests: searchFocusRequests,
+                        takesEscape: !selectionShown)
                 }
                 GameMapLayers(
                     model: game.mapModel, foreground: colors.foreground.rgb, background: colors.background.rgb,
@@ -119,8 +124,14 @@ struct GameView: View {
                             // The map in front and the map beside show the download in their own bar. At the top,
                             // where Android's is at the bottom: the pad over the text and the jump to the newest line
                             // are there
-                            if mapPlacement.place(fits: mapFits) == .none {
-                                VStack(spacing: 0) {
+                            VStack(spacing: 0) {
+                                // As Android's toolbar floats: room made for it would tell the game and its scripts of
+                                // another size as each selection comes and goes
+                                if selectionShown {
+                                    LineSelectionBar(
+                                        game: game, place: kept.place, copyRequests: copyRequests, takesEscape: !caret)
+                                }
+                                if mapPlacement.place(fits: mapFits) == .none {
                                     MapAutoDownloadNotice(auto: game.mapAutoDownload, model: game.mapModel)
                                     MapCornerHiddenNotice(shown: $cornerHidden) {
                                         engine.settings.set(AppSetting.mapInCorner, true)
@@ -129,9 +140,10 @@ struct GameView: View {
                             }
                         }
                     }
-                    .environment(\.escapeTaken, kept.searching || mapInFront)
+                    .environment(\.escapeTaken, kept.searching || selectionShown || mapInFront)
                     .environment(\.appMapInFront, mapInFront)
                 }
+                .environment(\.escapeTaken, kept.searching || selectionShown)
                 // The action is not isolated to the main actor in the SDK, though SwiftUI calls it there
                 .onPreferenceChange(MapFitsBeside.self) { fits in MainActor.assumeIsolated { mapFits = fits } }
                 .onPreferenceChange(WindowsOverConsole.self) { rects in
@@ -147,6 +159,7 @@ struct GameView: View {
                 Divider()
                 GameInputArea(
                     game: game, typed: kept.typed, onJumpToNewest: atBottom ? nil : { jumpRequests += 1 },
+                    onCopyConsole: selectionShown ? { copyRequests += 1 } : nil,
                     padFitsOverText: padFitsOverText && !mapInFront,
                     padHeight: $padUnderLine, fromCaret: $fromCaret,
                     // A caret still waiting for the focus would take it back
@@ -359,10 +372,12 @@ struct GameView: View {
         }
         // As the screen shows too, for a clear while another game's showed
         .onChange(of: game.clears, initial: true) { _, clears in
-            defer { kept.clearsSearched = clears }
-            guard let searched = kept.clearsSearched, searched != clears else { return }
+            defer { kept.clearsSeen = clears }
+            guard let seen = kept.clearsSeen, seen != clears else { return }
             kept.search.queryChanged(kept.search.query)
             kept.searchFound = nil
+            // Else a selection of the line being written would go on to the next line, which takes its number
+            kept.place.selection = nil
         }
         // None while the library or the package manager is up: the menu's keys would act on the game behind it, and a
         // presentation asked for then is not shown, its flag left set

@@ -45,4 +45,26 @@ struct SelectedLinesTests {
         let all = lines([(9, "later")])
         #expect(SelectedLines(all, LineSelection(2, 5)).lines.isEmpty)
     }
+
+    @Test func aSelectionIsCutBackToTheLinesThatAreLeft() {
+        #expect(LineSelection(5, 7).cut(to: 7) == LineSelection(5, 7))
+        #expect(LineSelection(5, 7).cut(to: 6) == LineSelection(5, 6))
+        #expect(LineSelection(7, 5).cut(to: 6) == LineSelection(6, 5))
+        #expect(LineSelection(7, 7).cut(to: 6) == nil)
+        var drag = MouseSelection(from: 0, to: 0)
+        #expect(drag.cut(to: 6, left: nil) != nil, "the line it began on is not known yet")
+        drag.anchor = 7
+        #expect(drag.cut(to: 7, left: LineSelection(7, 7))?.anchor == 7)
+        #expect(drag.cut(to: 6, left: LineSelection(6, 5))?.anchor == 6)
+        #expect(drag.cut(to: 6, left: nil) == nil, "it does not go on from the line above")
+    }
+
+    @Test func aDragBeganWhereTheTextUnderTheButtonIsNow() {
+        let drag = MouseSelection(from: 100, to: 130, pressedAt: .init(offset: 400, first: 3))
+        #expect(drag.began(at: .init(offset: 400, first: 3)) == 100)
+        #expect(drag.began(at: .init(offset: 440, first: 3)) == 60)
+        // The oldest lines dropped meanwhile
+        #expect(drag.began(at: .init(offset: 10, first: 54)) == 100)
+        #expect(drag.began(at: nil) == 100)
+    }
 }
