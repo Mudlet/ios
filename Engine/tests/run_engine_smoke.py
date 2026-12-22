@@ -10,9 +10,12 @@ usage: run_engine_smoke.py program <engine_smoke>      the test as a program of 
        run_engine_smoke.py simulator <EngineSmoke.app>  the test as an app on the booted iOS simulator, which shares
                                                         this machine's network; with none booted, it boots an
                                                         iPhone of the newest iOS installed
-Exits 0 when everything passed. In GitHub Actions a failure is also an ::error:: annotation with the end of the report.
+An app that dies on the simulator leaves nothing in its output: its crash report, which macOS keeps, is printed then.
+Exits 0 when everything passed. In GitHub Actions a failure is also an ::error:: annotation with the end of the report,
+and in the job's summary: a slow runner drops the last lines of a step's log, an annotation among them.
 """
 import functools
+import glob
 import http.server
 import json
 import ssl
@@ -22,6 +25,7 @@ import subprocess
 import sys
 import tempfile
 import threading
+import time
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import fake_telnet  # noqa: E402
@@ -104,6 +108,56 @@ def serve_sounds():
     return server.server_address[1]
 
 
+def crash_reports(since, wait_s=90):
+    """The reports macOS wrote of EngineSmoke's crashes after since, seconds since 1970, waiting for the first."""
+    kept = os.path.join(os.path.expanduser("~"), "Library", "Logs", "DiagnosticReports", "EngineSmoke-*.ips")
+    until = time.monotonic() + wait_s
+    while True:
+        found = sorted(path for path in glob.glob(kept) if os.path.getmtime(path) >= since)
+        # One still being written is not JSON yet
+        reports = [report for report in map(read_report, found) if report]
+        if reports or time.monotonic() >= until:
+            return reports
+        time.sleep(1)
+
+
+def read_report(path):
+    """What a crash report says, as lines: why the app ended, and where its thread was; None for one not readable."""
+    try:
+        with open(path) as file:
+            # A line of JSON about the report, then the report, JSON too
+            file.readline()
+            report = json.load(file)
+    except (OSError, ValueError):
+        return None
+    lines = [os.path.basename(path)]
+    lines += [f"{key}: {json.dumps(report[key])}" for key in ("exception", "termination", "asi", "vmRegionInfo")
+              if report.get(key)]
+    images = report.get("usedImages", [])
+    for number, thread in enumerate(report.get("threads", [])):
+        if not thread.get("triggered"):
+            continue
+        lines.append(f"thread {number} {thread.get('name') or thread.get('queue') or ''}".rstrip())
+        for frame in thread.get("frames", []):
+            index = frame.get("imageIndex", -1)
+            image = images[index].get("name", "?") if 0 <= index < len(images) else "?"
+            where = f"{frame['symbol']} + {frame.get('symbolLocation', 0)}" if "symbol" in frame else \
+                f"{frame.get('imageOffset', 0):#x}"
+            lines.append(f"  {image}  {where}")
+    return lines
+
+
+def simulator_log():
+    """What the simulator logged of EngineSmoke in the last minutes, for an app that ended with no crash report."""
+    try:
+        return subprocess.run(["xcrun", "simctl", "spawn", "booted", "log", "show", "--style", "compact", "--last", "5m",
+                               "--predicate", f'process == "EngineSmoke" OR eventMessage CONTAINS "{BUNDLE_ID}"'],
+                              stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, errors="replace",
+                              timeout=120).stdout.splitlines()[-80:]
+    except (OSError, subprocess.TimeoutExpired) as error:
+        return [f"the simulator's log could not be read: {error}"]
+
+
 def main():
     if len(sys.argv) != 3 or sys.argv[1] not in ("program", "simulator"):
         sys.exit(__doc__)
@@ -124,6 +178,7 @@ def main():
             # --console waits for the app to exit, giving its standard output; its own status is not the app's
             cmd = ["xcrun", "simctl", "launch", "--console", "--terminate-running-process", "booted", BUNDLE_ID,
                    "127.0.0.1", str(port), str(tls_port), str(sound_port)]
+        launched = time.time()
         try:
             result = run(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, timeout=TIMEOUT_S)
             output, status = result.stdout, result.returncode
@@ -136,6 +191,7 @@ def main():
     print(f"run_engine_smoke.py: {ended}", flush=True)
 
     problems = []
+    died = []
     passed_marker = "engine smoke test passed"
     if passed_marker not in output:
         problems.append(f"the test did not report \"{passed_marker}\"")
@@ -143,6 +199,15 @@ def main():
         problems.append(ended)
     if kind == "simulator" and "EngineSmoke: passed" not in output:
         problems.append("the app did not report \"EngineSmoke: passed\"")
+        # One that ended by itself says how, and one stopped at TIMEOUT_S did not crash
+        if status is not None and "EngineSmoke: FAILED" not in output:
+            reports = crash_reports(launched)
+            for report in reports:
+                died += ["the app crashed:", *report]
+                problems.append("the app crashed: " + "\n".join(report[:30]))
+            if not reports:
+                died = ["macOS kept no crash report of the app; the simulator's log of it:", *simulator_log()]
+            print(f"run_engine_smoke.py: {died[0]}", *died[1:], sep="\n", flush=True)
     if "echo smoke" not in fake_telnet.RECEIVED:
         problems.append(f"the game never received \"echo smoke\"; it received {fake_telnet.RECEIVED!r}")
     # LiveEngineSmoke plays no sound; EngineSmoke asks the game for one, which the engine then fetches
@@ -161,9 +226,14 @@ def main():
     for problem in problems:
         print(f"run_engine_smoke.py: FAILED: {problem}", flush=True)
     if os.environ.get("GITHUB_ACTIONS"):
-        tail = "\n".join(output.splitlines()[-40:] + problems)
+        # What failed first, as a long annotation loses its end
+        tail = "\n".join(problems + output.splitlines()[-40:])
         tail = tail.replace("%", "%25").replace("\r", "").replace("\n", "%0A")
         print(f"::error title=Engine smoke test ({kind})::{tail}", flush=True)
+    if summary := os.environ.get("GITHUB_STEP_SUMMARY"):
+        with open(summary, "a") as file:
+            file.write("\n".join([f"### Engine smoke test ({kind}) failed", "", "````", *problems, "",
+                                  *output.splitlines()[-40:], "", *died, "````", ""]))
     return 1
 
 
