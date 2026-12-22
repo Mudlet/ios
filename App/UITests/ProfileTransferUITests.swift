@@ -30,16 +30,17 @@ final class ProfileTransferUITests: UITestCase {
         element(app.buttons, "Edit").tap()
     }
 
-    /// The editor's Copy and Export and what is under them, from the top, each with a height it has only once its text
-    /// has grown: at the default size a heading is 40 points high, a button 52 and a note under 180. The audit named
-    /// "Delete" in run 50927054937, "Export" in 50962811072 and "Export to a file" in 50994332183, a different one as
-    /// their places on the screen change, though all are in the styles of the rows above, which pass
-    private static let transferRows: [(type: XCUIElement.ElementType, label: String, whole: Bool, grown: CGFloat)] = [
-        (.staticText, "Copy", true, 60), (.button, "Copy", true, 70), (.button, "Copy settings only", true, 70),
-        (.staticText, "Makes a new profile", false, 200), (.staticText, "Export", true, 60),
-        (.button, "Export to a file", true, 70), (.staticText, "Saves this profile's settings", false, 200),
-        (.button, "Delete", true, 70),
-    ]
+    @MainActor
+    private func element(_ row: LowRow, in app: XCUIApplication) -> XCUIElement {
+        switch row.kind {
+        // By its identifier, as a button's own text is a static text of the same label
+        case .heading:
+            app.staticTexts.matching(NSPredicate(format: "identifier == 'sectionHeading' AND label == %@", row.label))
+                .firstMatch
+        case .button: app.buttons.matching(NSPredicate(format: "label == %@", row.label)).firstMatch
+        case .note: app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", row.label)).firstMatch
+        }
+    }
 
     // A test for each layout: the four in one take longer than the 15 minutes CI gives a test
     @MainActor
@@ -75,7 +76,7 @@ final class ProfileTransferUITests: UITestCase {
         scrollTo(export, in: app)
         XCTAssertTrue(export.isEnabled)
         screenshot(app, named: "profile-editor-transfer" + suffix)
-        try audit(app, growing: Self.transferRows.map(\.label))
+        try audit(app, growing: Self.profileEditorsLowRows.map(\.label))
 
         // Not Copy settings only, which begins as it does
         let copy = app.buttons.matching(NSPredicate(format: "label IN {'Copy', 'Copy Copy'}")).firstMatch
@@ -98,12 +99,9 @@ final class ProfileTransferUITests: UITestCase {
         XCTAssertTrue(export.waitForExistence(timeout: 10))
         if suffix == "-largest-text" {
             // What the audit is not asked of them (`growing`)
-            for (index, row) in Self.transferRows.enumerated() {
-                let shown = app.descendants(matching: row.type).matching(
-                    NSPredicate(format: row.whole ? "label == %@" : "label BEGINSWITH %@", row.label)
-                )
-                .firstMatch
-                if index == 0 { scrollEitherWay(to: shown, in: app) } else { scrollTo(shown, in: app) }
+            for row in Self.profileEditorsLowRows {
+                let shown = element(row, in: app)
+                scrollEitherWay(to: shown, in: app)
                 XCTAssertGreaterThan(shown.frame.height, row.grown, "\(row.label) grows")
             }
         }

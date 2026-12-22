@@ -223,6 +223,27 @@ class UITestCase: XCTestCase {
     /// which the player pinches, and a script's label's
     static let ownSizes: Set<String> = ["consoleLine", "windowLine", "scriptLabel"]
 
+    /// A row for audit's `growing`: the start of its label, and a height it has only once its text has grown
+    struct LowRow {
+        enum Kind { case heading, button, note }
+        let kind: Kind
+        let label: String
+        let grown: CGFloat
+    }
+
+    /// The profile editor's Copy and Export and what is under them, from the top: at the default size a heading is 40
+    /// points high, a button 52, and the notes two lines and five. The audit named "Delete" in run 50927054937, "Export"
+    /// in 50962811072 and "Export to a file" in 50994332183, a different one as their places on the screen change,
+    /// though all are in the styles of the rows above, which pass. ProfileTransferUITests sees each grow
+    static let profileEditorsLowRows = [
+        LowRow(kind: .heading, label: "Copy", grown: 60), LowRow(kind: .button, label: "Copy", grown: 70),
+        LowRow(kind: .button, label: "Copy settings only", grown: 70),
+        LowRow(kind: .note, label: "Makes a new profile", grown: 120),
+        LowRow(kind: .heading, label: "Export", grown: 60), LowRow(kind: .button, label: "Export to a file", grown: 70),
+        LowRow(kind: .note, label: "Saves this profile's settings", grown: 200),
+        LowRow(kind: .button, label: "Delete", grown: 70),
+    ]
+
     /// How far above the floating search field its scroll edge's effect fades the rows, in points: in run 50749902211
     /// the field's frame, at the largest size, started at 782.3, and in 50743327574 a count's text above it faded from
     /// 730 down

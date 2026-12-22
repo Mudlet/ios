@@ -168,7 +168,7 @@ final class ProfilesUITests: UITestCase {
         let openOffline = app.buttons["Open offline"]
         scrollTo(openOffline, in: app)
         screenshot(app, named: "profile-editor-closed-game" + name)
-        try audit(app)
+        try audit(app, growing: Self.profileEditorsLowRows.map(\.label))
         scrollEitherWay(to: openOffline, in: app)
         openOffline.tap()
 
@@ -246,7 +246,7 @@ final class ProfilesUITests: UITestCase {
         let close = app.buttons["Close game"]
         XCTAssertTrue(close.waitForExistence(timeout: 5))
         XCTAssertFalse(delete.isEnabled)
-        try audit(app)
+        try audit(app, growing: Self.profileEditorsLowRows.map(\.label))
         scrollEitherWay(to: close, in: app)
         close.tap()
         // The fake game is connected, so its close asks first: an action sheet on an iPhone, a popover on an iPad
