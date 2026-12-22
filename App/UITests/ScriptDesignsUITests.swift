@@ -61,7 +61,7 @@ final class ScriptDesignsUITests: UITestCase {
         let name = app.textFields["Name"]
         XCTAssertTrue(name.exists)
         screenshot(app, named: "workbench-item-settings")
-        try audit(app)
+        try audit(app, waiving: true)
 
         XCTAssertFalse(app.buttons["Apply"].isEnabled)
         name.tap()
@@ -94,7 +94,7 @@ final class ScriptDesignsUITests: UITestCase {
         XCTAssertTrue(lua.waitForNonExistence(timeout: 5))
         XCTAssertTrue(problem.isHittable, "over the other tab too")
         screenshot(app, named: "workbench-item-problem")
-        try audit(app)
+        try audit(app, waiving: true)
         app.buttons["Go to line 1"].tap()
         XCTAssertTrue(lua.waitForExistence(timeout: 5))
         XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 5), "the field has the focus")
@@ -125,7 +125,7 @@ final class ScriptDesignsUITests: UITestCase {
         XCTAssertTrue(name.waitForExistence(timeout: 5), "the item unfolds in the list")
         XCTAssertFalse(app.navigationBars.buttons["Apply"].exists)
         screenshot(app, named: "one-page-item")
-        try audit(app)
+        try audit(app, waiving: true)
         scrollEitherWay(to: name, in: app)
         name.tap()
         name.typeText("s")

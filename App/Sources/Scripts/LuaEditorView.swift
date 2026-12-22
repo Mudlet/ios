@@ -106,7 +106,6 @@ final class LuaEditorView: UIView {
     private let numbers = LuaEditorView.textView()
     /// Scrolls the text sideways alone
     private let sideways = UIScrollView()
-    private let keysHost: UIHostingController<LuaKeys>
     private var lines = 0
     private var goesToLine: Int?
     private var showing = false
@@ -119,7 +118,6 @@ final class LuaEditorView: UIView {
     private static let leastHeight: CGFloat = 160
 
     init(keys: LuaKeys) {
-        keysHost = UIHostingController(rootView: keys)
         super.init(frame: .zero)
         // Lua reads from the left in every language
         semanticContentAttribute = .forceLeftToRight
@@ -132,7 +130,7 @@ final class LuaEditorView: UIView {
         text.smartQuotesType = .no
         text.smartDashesType = .no
         text.smartInsertDeleteType = .no
-        text.inputAccessoryView = accessory()
+        text.inputAccessoryView = LuaKeysBar(keys)
         numbers.isEditable = false
         numbers.isSelectable = false
         numbers.isUserInteractionEnabled = false
@@ -167,23 +165,6 @@ final class LuaEditorView: UIView {
             width: CGFloat.greatestFiniteMagnitude, height: CGFloat.greatestFiniteMagnitude)
         view.adjustsFontForContentSizeCategory = true
         return view
-    }
-
-    private func accessory() -> UIView {
-        let bar = UIInputView(frame: .zero, inputViewStyle: .keyboard)
-        bar.allowsSelfSizing = true
-        guard let keys = keysHost.view else { return bar }
-        keysHost.sizingOptions = .intrinsicContentSize
-        keys.backgroundColor = .clear
-        keys.translatesAutoresizingMaskIntoConstraints = false
-        bar.addSubview(keys)
-        NSLayoutConstraint.activate([
-            keys.leadingAnchor.constraint(equalTo: bar.leadingAnchor),
-            keys.trailingAnchor.constraint(equalTo: bar.trailingAnchor),
-            keys.topAnchor.constraint(equalTo: bar.topAnchor),
-            keys.bottomAnchor.constraint(equalTo: bar.safeAreaLayoutGuide.bottomAnchor),
-        ])
-        return bar
     }
 
     // MARK: The text
@@ -391,5 +372,58 @@ extension LuaEditorView: @preconcurrency NSLayoutManagerDelegate {
         case 0x0D where LuaEditing.returnEndsNoLine(text, at: at): .zeroAdvancement
         default: action
         }
+    }
+}
+
+/// The keys over the keyboard, as tall as their rows, which come and go with the names there are to offer
+final class LuaKeysBar: UIInputView {
+    private let host: UIHostingController<LuaKeysHeight>
+    private var height: CGFloat
+
+    init(_ keys: LuaKeys) {
+        host = UIHostingController(rootView: LuaKeysHeight(keys: keys) { _ in })
+        // The keyboard is under the bar, which is not to make room for it
+        host.safeAreaRegions = []
+        height = host.sizeThatFits(in: CGSize(width: 320, height: CGFloat.greatestFiniteMagnitude)).height
+        super.init(frame: .zero, inputViewStyle: .keyboard)
+        // What has UIKit take an accessory's height from its intrinsicContentSize: it gives one of no height no room
+        autoresizingMask = .flexibleHeight
+        host.rootView = LuaKeysHeight(keys: keys) { [weak self] in self?.grow(to: $0) }
+        guard let view = host.view else { return }
+        view.backgroundColor = .clear
+        view.translatesAutoresizingMaskIntoConstraints = false
+        addSubview(view)
+        NSLayoutConstraint.activate([
+            view.leadingAnchor.constraint(equalTo: leadingAnchor),
+            view.trailingAnchor.constraint(equalTo: trailingAnchor),
+            view.topAnchor.constraint(equalTo: topAnchor),
+            view.bottomAnchor.constraint(equalTo: safeAreaLayoutGuide.bottomAnchor),
+        ])
+    }
+
+    required init?(coder: NSCoder) { nil }
+
+    override var intrinsicContentSize: CGSize { CGSize(width: UIView.noIntrinsicMetric, height: height) }
+
+    private func grow(to height: CGFloat) {
+        guard height != self.height else { return }
+        self.height = height
+        invalidateIntrinsicContentSize()
+    }
+}
+
+/// The keys, telling how tall they are whatever room they have
+struct LuaKeysHeight: View {
+    let keys: LuaKeys
+    let changed: @MainActor (CGFloat) -> Void
+
+    var body: some View {
+        keys
+            .fixedSize(horizontal: false, vertical: true)
+            .onGeometryChange(for: CGFloat.self) {
+                $0.size.height
+            } action: {
+                changed($0)
+            }
     }
 }
