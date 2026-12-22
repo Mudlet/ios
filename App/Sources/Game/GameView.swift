@@ -482,6 +482,8 @@ struct GameView: View {
     }
 
     private func openSearch() {
+        // Before the search's field asks for the focus, which a caret still waiting for it would take back
+        caret = false
         kept.searching = true
         searchFocusRequests += 1
     }
