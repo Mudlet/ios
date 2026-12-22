@@ -61,11 +61,10 @@ struct ScriptItemView: View {
                             Image(systemName: "folder")
                         }
                     }
-                    .disabled(targets(item).isEmpty)
+                    .disabled(library.moveTargets(key).isEmpty)
                 }
                 ToolbarItem(placement: .secondaryAction) {
                     Button(role: .destructive) {
-                        library.discard(key)
                         library.deleteLater(key, name: item.name)
                         if !path.leave({ library.isIn($0, key) }) { dismiss() }
                     } label: {
@@ -75,7 +74,7 @@ struct ScriptItemView: View {
                             Image(systemName: "trash")
                         }
                     }
-                    .disabled(isPackageFolder(item))
+                    .disabled(item.isPackageFolder)
                 }
             }
         }
@@ -93,26 +92,19 @@ struct ScriptItemView: View {
         }
         .sheet(isPresented: $moving) {
             if let item {
-                ScriptMoveSheet(library: library, item: item, targets: targets(item))
+                ScriptMoveSheet(library: library, item: item, targets: library.moveTargets(key))
             }
         }
-        .onAppear {
-            if library.saved[key] == nil || library.drafts[key] == nil { library.open(key) }
-        }
+        // Read again though there is a draft, which is kept: the game's scripts may have changed the item since
+        .onAppear { library.open(key) }
     }
 
     private func form(_ item: ScriptItem) -> some View {
         let binding = Binding<ScriptItem>(get: { library.item(key) ?? item }, set: { library.edit($0) })
         return Form {
-            if !item.error.isEmpty {
-                Section {
-                    Label {
-                        Text(.scriptsItemNotRunning(item.error))
-                    } icon: {
-                        Image(systemName: "exclamationmark.triangle")
-                    }
-                    .foregroundStyle(.red)
-                }
+            // The saved item's: a draft keeps the error there was when it began
+            if let error = library.saved[key]?.error, !error.isEmpty {
+                Section { ScriptItemNotice(error: error) }
             }
             Section {
                 TextField(text: binding.name) {
@@ -120,21 +112,26 @@ struct ScriptItemView: View {
                 }
                 .autocorrectionDisabled()
             } header: {
-                Text(.scriptsName)
+                Text(.scriptsName).sectionHeading()
             }
             ScriptKindFields(item: binding, siblings: library.lists[key.kind] ?? [])
-            if !isPackageFolder(item) {
+            if !item.isPackageFolder {
                 LuaField(code: binding.script, problem: library.luaProblem(key))
             }
         }
     }
 
-    private func isPackageFolder(_ item: ScriptItem) -> Bool {
-        item.folder && item.parent == 0 && !item.package.isEmpty
-    }
+}
 
-    private func targets(_ item: ScriptItem) -> [ScriptItemInfo?] {
-        let items = library.lists[key.kind] ?? []
+extension ScriptItem {
+    /// A package's own folder, which keeps no Lua and cannot be deleted here
+    var isPackageFolder: Bool { folder && parent == 0 && !package.isEmpty }
+}
+
+extension ScriptLibrary {
+    /// The folders key can be moved into, the top level as nil
+    func moveTargets(_ key: ScriptItemKey) -> [ScriptItemInfo?] {
+        let items = lists[key.kind] ?? []
         guard let info = items.first(where: { $0.id == key.id }) else { return [] }
         return items.moveTargets(key.kind, item: info)
     }

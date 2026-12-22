@@ -1216,5 +1216,26 @@
     "tr": "Ayarlar",
     "zh-Hans": "设置",
     "zh-Hant": "設定"
+  },
+  "workbenchSettings": {
+    "ar": "الإعدادات",
+    "cs": "Nastavení",
+    "de": "Einstellungen",
+    "el": "Ρυθμίσεις",
+    "es": "Configuración",
+    "fi": "Asetukset",
+    "fr": "Paramètres",
+    "he": "הגדרות",
+    "it": "Impostazioni",
+    "ko": "설정",
+    "nl": "Instellingen",
+    "pl": "Ustawienia",
+    "pt-BR": "Configurações",
+    "pt-PT": "Configurações",
+    "ru": "Настройки",
+    "sv": "Inställningar",
+    "tr": "Ayarlar",
+    "zh-Hans": "设置",
+    "zh-Hant": "設定"
   }
 }

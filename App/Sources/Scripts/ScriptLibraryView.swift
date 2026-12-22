@@ -101,7 +101,11 @@ struct ScriptLibraryView: View {
                 case .folder(let kind, let parent):
                     ScriptFolderView(library: library, kind: kind, parent: parent, path: $path)
                 case .item(let key):
-                    ScriptItemView(library: library, key: key, path: $path)
+                    if engine.settings[AppSetting.scriptEditorDesign].inUse == .workbench {
+                        WorkbenchItemView(library: library, key: key, path: $path) { dismiss() }
+                    } else {
+                        ScriptItemView(library: library, key: key, path: $path)
+                    }
                 case .variables:
                     VariablesView(variables: variables)
                 case .errors:
@@ -615,16 +619,21 @@ struct ScriptNoticeBar: View {
                         library.shown(notice)
                     } label: {
                         Text(.scriptsUndo)
+                            .frame(minWidth: 44, minHeight: 44)
+                            .contentShape(.rect)
                     }
                 }
                 Button {
                     finish(notice)
                 } label: {
                     Image(systemName: "xmark")
+                        .frame(minWidth: 44, minHeight: 44)
+                        .contentShape(.rect)
                         .accessibilityLabel(Text(.scriptsDismiss))
                 }
             }
-            .padding()
+            .padding(.horizontal)
+            .padding(.vertical, 8)
             .background(.regularMaterial, in: .rect(cornerRadius: 12))
             .padding(.horizontal)
             .task(id: notice) {

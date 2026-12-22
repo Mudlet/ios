@@ -12277,6 +12277,18 @@
         }
       }
     },
+    "scriptsBackToGame" : {
+      "comment" : "Workbench, a design of the script library. On an item's page, the button that closes the script library and shows the game, keeping what was changed and not applied",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Back to the game"
+          }
+        }
+      }
+    },
     "scriptsBarColumns" : {
       "comment" : "How many columns a toolbar's buttons are in",
       "extractionState" : "manual",
@@ -22021,6 +22033,18 @@
         }
       }
     },
+    "workbenchCode" : {
+      "comment" : "Workbench, a design of the script library. On an item's page, the tab that shows the item's Lua code",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Code"
+          }
+        }
+      }
+    },
     "workbenchMenu" : {
       "comment" : "Workbench, a design of the script library. The menu button on a folder's row, read by VoiceOver: it opens a menu that adds an item in the folder or opens the folder's page. %@ is the folder's name",
       "extractionState" : "manual",
@@ -22033,6 +22057,30 @@
         }
       }
     },
+    "workbenchOn" : {
+      "comment" : "Workbench, a design of the script library. On an item's page, the switch that turns the item on or off",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Switched on"
+          }
+        }
+      }
+    },
+    "workbenchOnHint" : {
+      "comment" : "Workbench, a design of the script library. On an item's page, the line under the switch that turns the item on or off: what turning it off does",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Off, it stays in the profile but does nothing"
+          }
+        }
+      }
+    },
     "workbenchOpenFolder" : {
       "comment" : "Workbench, a design of the script library. What VoiceOver says a tap on a folder's row, or on an item that has others in it, does: it shows what is in it",
       "extractionState" : "manual",
@@ -22041,6 +22089,132 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "open the folder"
+          }
+        }
+      }
+    },
+    "workbenchSettings" : {
+      "comment" : "Workbench, a design of the script library. On an item's page, the tab that shows all else the item has: whether it is on, its name, what it matches, and moving or deleting it",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "الإعدادات"
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nastavení"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Einstellungen"
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ρυθμίσεις"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Settings"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Configuración"
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Asetukset"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Paramètres"
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "הגדרות"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impostazioni"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "설정"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Instellingen"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ustawienia"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Configurações"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Configurações"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Настройки"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Inställningar"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ayarlar"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "设置"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "設定"
           }
         }
       }

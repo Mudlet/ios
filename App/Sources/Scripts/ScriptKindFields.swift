@@ -107,12 +107,12 @@ private struct TriggerFields: View {
                 }
             }
         } header: {
-            Text(.scriptsPatterns)
+            Text(.scriptsPatterns).sectionHeading()
         }
         Section {
             CommandField(title: .scriptsCommand, text: $trigger.command)
         } header: {
-            Text(.scriptsCommand)
+            Text(.scriptsCommand).sectionHeading()
         }
         Section {
             if trigger.patterns.count > 1 {
@@ -318,12 +318,12 @@ private struct AliasFields: View {
         Section {
             CommandField(title: .scriptsPatternRegex, text: $alias.pattern)
         } header: {
-            Text(.scriptsAliasPattern)
+            Text(.scriptsAliasPattern).sectionHeading()
         }
         Section {
             CommandField(title: .scriptsCommand, text: $alias.command)
         } header: {
-            Text(.scriptsCommand)
+            Text(.scriptsCommand).sectionHeading()
         }
     }
 }
@@ -357,7 +357,7 @@ private struct EventHandlerFields: View {
                 }
             }
         } header: {
-            Text(.scriptsEventHandlers)
+            Text(.scriptsEventHandlers).sectionHeading()
         }
     }
 }
@@ -375,12 +375,12 @@ private struct TimerFields: View {
                 }
             }
         } header: {
-            Text(.scriptsTimerTime)
+            Text(.scriptsTimerTime).sectionHeading()
         }
         Section {
             CommandField(title: .scriptsCommand, text: $timer.command)
         } header: {
-            Text(.scriptsCommand)
+            Text(.scriptsCommand).sectionHeading()
         }
     }
 }
@@ -459,12 +459,12 @@ private struct KeyFields: View {
                 }
             }
         } header: {
-            Text(.scriptsKey)
+            Text(.scriptsKey).sectionHeading()
         }
         Section {
             CommandField(title: .scriptsCommand, text: $key.command)
         } header: {
-            Text(.scriptsCommand)
+            Text(.scriptsCommand).sectionHeading()
         }
     }
 
@@ -531,7 +531,7 @@ private struct ButtonFields: View {
                     Text(.scriptsBarColumns(button.columns))
                 }
             } header: {
-                Text(.scriptsToolbar)
+                Text(.scriptsToolbar).sectionHeading()
             }
             styleSheet
         case .menu:
@@ -546,7 +546,7 @@ private struct ButtonFields: View {
                     CommandField(title: .scriptsButtonUp, text: $button.commandUp)
                 }
             } header: {
-                Text(.scriptsCommand)
+                Text(.scriptsCommand).sectionHeading()
             }
             styleSheet
         }
@@ -561,7 +561,7 @@ private struct ButtonFields: View {
                 .frame(minHeight: 80)
                 .accessibilityLabel(Text(.scriptsStyleSheet))
         } header: {
-            Text(.scriptsStyleSheet)
+            Text(.scriptsStyleSheet).sectionHeading()
         }
     }
 }

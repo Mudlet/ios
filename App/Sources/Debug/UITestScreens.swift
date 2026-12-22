@@ -154,6 +154,22 @@
                 }
                 return scripts(context)
             },
+            "scriptsWorkbenchItem": { context in
+                // Once an engine, as a setting set again would draw the screen again, and this with it
+                if workbenchEngine !== context.engine {
+                    workbenchEngine = context.engine
+                    context.engine.settings.set(AppSetting.scriptEditorDesign, .workbench)
+                }
+                seedScripts(context.game.engine)
+                let engine = context.game.engine
+                let hit = (engine as? FakeEngine)?.scripts.items[.trigger]?.first { $0.name == "You hit" }
+                return AnyView(
+                    ScriptLibraryView(
+                        library: ScriptLibrary(engine: engine), variables: LuaVariables(engine: engine),
+                        errors: ErrorConsole(engine: engine), start: hit.map { [.item($0.key)] } ?? []
+                    )
+                    .environment(context.engine))
+            },
             "luaField": { _ in AnyView(NavigationStack { LuaFieldScreen() }) },
             "variables": { context in
                 seedVariables(context.game.engine)
@@ -298,6 +314,10 @@
         // A folder of triggers with one in it, once: the host calls the screen's closure again each time it updates
         static func seedScripts(_ engine: any IEngine) {
             guard let fake = engine as? FakeEngine, fake.scripts.items.isEmpty else { return }
+            fake.scripts.luaCheck = { code in
+                let open = code.count { $0 == "(" }
+                return open == code.count { $0 == ")" } ? nil : LuaProblem(line: 1, message: "')' expected")
+            }
             let combat = fake.scripts.put(ScriptItem(id: 0, name: "Combat", folder: true, details: .trigger(.init())))
             fake.scripts.put(
                 ScriptItem(
