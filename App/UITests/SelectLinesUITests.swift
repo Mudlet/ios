@@ -48,10 +48,13 @@ final class SelectLinesUITests: UITestCase {
         XCTAssertTrue(app.navigationBars["Select lines"].waitForExistence(timeout: 10))
     }
 
-    /// The mouse's button held from one line to another
+    /// The mouse's button held from one line to another. From near the first's foot, where the drag is over the next
+    /// line by the time it is one
     @MainActor
     private func drag(_ app: XCUIApplication, from: String, to: String) {
-        app.staticTexts[from].firstMatch.click(forDuration: 0.2, thenDragTo: app.staticTexts[to].firstMatch)
+        let start = app.staticTexts[from].firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.9))
+        let end = app.staticTexts[to].firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+        start.click(forDuration: 0.2, thenDragTo: end)
     }
 
     @MainActor
