@@ -1,9 +1,10 @@
 import Foundation
 import Observation
 
-/// Loading the map from a file the player picked, or saving it to one, as the map's file menu does: the engine reads
-/// and writes only a whole path in the app's own folders, so a picked file is staged in first (MapFileStaging) and a
-/// saved map is written there, then moved out where the player chooses. One runs at a time, and the menu waits while it
+/// Loading the map from a file the player picked, saving it to one, or sharing it, as the map's file menu does: the
+/// engine reads and writes only a whole path in the app's own folders, so a picked file is staged in first
+/// (MapFileStaging) and a saved map is written there, then moved out where the player chooses or offered to other apps.
+/// One runs at a time, and the menu waits while it
 /// does (busy). Its progress shows as IFrontend.mapFile says it, and how it ended stays until dismissed or the next,
 /// read out once as it comes. The engine loads or saves it on its own thread, so the call returns at once and the app goes
 /// on; but the engine answers nothing else until it is over (engineBusy). The profile's session holds one, on the main
@@ -14,6 +15,8 @@ public final class MapFileRun {
     public enum Job: Sendable, Hashable {
         case load
         case save(MapFileStaging.Format)
+        /// Saved in Mudlet's own format and offered to other apps
+        case share
     }
 
     /// Why one failed, for the bar to say
@@ -59,6 +62,8 @@ public final class MapFileRun {
     public private(set) var progress: MapFile?
     /// The map saved into the app's caches, for the player to choose where it goes (moved, moveFailed, moveCancelled)
     public private(set) var saved: URL?
+    /// The map saved into the app's caches to be offered to other apps, until that is over (shareOver)
+    public private(set) var shared: URL?
     /// How the last ended, until dismissed or the next begins
     public private(set) var ended: Ended?
     /// The player asked to stop it, which the engine does at its next step
@@ -110,6 +115,17 @@ public final class MapFileRun {
     /// for the player to choose where it goes. Nothing while one runs.
     public func save(_ format: MapFileStaging.Format, folder: URL) {
         guard begin(.save(format)) else { return }
+        write(format, folder: folder)
+    }
+
+    /// Has the engine save the map in its own format into folder, as save; once saved, shared says where, for the app
+    /// to offer it. Nothing while one runs.
+    public func share(folder: URL) {
+        guard begin(.share) else { return }
+        write(.dat, folder: folder)
+    }
+
+    private func write(_ format: MapFileStaging.Format, folder: URL) {
         let file = MapFileStaging.file(folder: folder, format: format)
         do {
             let files = FileManager.default
@@ -138,25 +154,26 @@ public final class MapFileRun {
             complete(file, refusal.map { .failed(.engine($0.reason)) } ?? ended)
         }
         do {
-            if case .save = job {
-                try engine.saveMapFile(file.path, answered: answered)
-            } else {
+            if job == .load {
                 try engine.loadMapFile(file.path, answered: answered)
+            } else {
+                try engine.saveMapFile(file.path, answered: answered)
             }
         } catch {
             complete(file, .failed(.engine(error.reason)))
         }
     }
 
-    // A loaded file is deleted, a saved one waits for the player to choose where it goes
+    // A loaded file is deleted, a saved one waits for the player to choose where it goes, or to share it
     private func complete(_ file: URL, _ outcome: Outcome) {
         engineBusy = false
-        if case .save = job, outcome == .done, FileManager.default.fileExists(atPath: file.path) {
-            saved = file
+        let saves = job != .load && outcome == .done
+        if saves, FileManager.default.fileExists(atPath: file.path) {
+            if job == .share { shared = file } else { saved = file }
             return
         }
         try? FileManager.default.removeItem(at: file)
-        if case .save = job, outcome == .done {
+        if saves {
             finish(.failed(.unanswered))
         } else {
             finish(outcome)
@@ -184,6 +201,14 @@ public final class MapFileRun {
         try? FileManager.default.removeItem(at: file)
         saved = nil
         finish(.cancelled)
+    }
+
+    /// The offer to other apps is over, taken or not, which they say themselves: nothing more is said here. The file
+    /// stays until the next, as an app that took it may still be reading it.
+    public func shareOver() {
+        guard shared != nil else { return }
+        shared = nil
+        clear()
     }
 
     /// Asks the engine to stop it at its next step, while it can
@@ -249,7 +274,11 @@ public final class MapFileRun {
         guard let job else { return }
         seq += 1
         ended = Ended(seq: seq, job: job, outcome: outcome)
-        self.job = nil
+        clear()
+    }
+
+    private func clear() {
+        job = nil
         progress = nil
         end = nil
         cancelAsked = false
