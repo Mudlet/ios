@@ -154,13 +154,10 @@ struct ScriptItemNotice: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            Label {
-                Text(text)
-            } icon: {
-                Image(systemName: "exclamationmark.triangle").foregroundStyle(.red)
-            }
-            if let go, line > 0 {
+        // Grouped only with its button: in a row that is itself a button, a group is left out of what VoiceOver reads
+        if let go, line > 0 {
+            VStack(alignment: .leading, spacing: 0) {
+                label
                 Button {
                     go(line)
                 } label: {
@@ -170,7 +167,19 @@ struct ScriptItemNotice: View {
                 }
                 .buttonStyle(.borderless)
             }
+            .accessibilityElement(children: .contain)
+        } else {
+            label
         }
-        .accessibilityElement(children: .contain)
+    }
+
+    private var label: some View {
+        Label {
+            Text(text)
+        } icon: {
+            Image(systemName: "exclamationmark.triangle")
+                .foregroundStyle(.red)
+                .accessibilityHidden(true)
+        }
     }
 }
