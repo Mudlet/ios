@@ -54,9 +54,11 @@ struct SelectedLinesTests {
     }
 
     @Test func aDragBeganWhereTheTextUnderTheButtonIsNow() {
-        let drag = MouseSelection(from: 100, to: 130, pressedAt: 400)
-        #expect(drag.began(at: 400) == 100)
-        #expect(drag.began(at: 440) == 60)
+        let drag = MouseSelection(from: 100, to: 130, pressedAt: .init(offset: 400, first: 3))
+        #expect(drag.began(at: .init(offset: 400, first: 3)) == 100)
+        #expect(drag.began(at: .init(offset: 440, first: 3)) == 60)
+        // The oldest lines dropped meanwhile
+        #expect(drag.began(at: .init(offset: 10, first: 54)) == 100)
         #expect(drag.began(at: nil) == 100)
     }
 }
