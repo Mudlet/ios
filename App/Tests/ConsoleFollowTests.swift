@@ -193,6 +193,16 @@ struct ConsoleFollowTests {
     }
 }
 
+@MainActor
+struct ConsoleLinkAskingTests {
+    @Test func aLineOutOfViewAsksWhereVoiceOverCouldReadAnOldAnswer() {
+        #expect(ConsoleLineView.asks(inView: false, voiceOver: true, last: ConsoleLink()))
+        #expect(ConsoleLineView.asks(inView: false, voiceOver: false, last: nil))
+        #expect(!ConsoleLineView.asks(inView: false, voiceOver: false, last: ConsoleLink()))
+        #expect(ConsoleLineView.asks(inView: true, voiceOver: false, last: ConsoleLink()))
+    }
+}
+
 /// A blinking line pulses only while it is in view
 @MainActor
 struct ConsolePulseTests {
