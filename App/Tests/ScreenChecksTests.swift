@@ -233,6 +233,8 @@ struct ScreenChecksTests {
             ("game", "Welcome to Fake MUD!", nil), ("gameScriptWindows", "say hello", nil),
             ("gameLinkNotSent", "This link sends", nil),
             ("consoleStyles", "Overlined", nil), ("remotePairing", "Pairing link", nil),
+            ("remoteScan", "Point the camera at the QR code", nil),
+            ("remoteScanDenied", "Mudlet is not allowed to use the camera", nil),
             ("remoteGame", "Connected to Mudlet on your PC", nil),
             ("remoteFailed", "Mudlet on your PC is not answering", nil),
         ] as [(String, String, String?)])

@@ -259,6 +259,8 @@
                         accept: { nil }, openSettings: { _ in }, cancel: {}))
             },
             "remotePairing": { context in AnyView(RemoteScreen(engine: context.engine, pc: nil)) },
+            "remoteScan": { _ in AnyView(PairingScannerView(camera: ScriptedCamera(.allowed)) { _ in }) },
+            "remoteScanDenied": { _ in AnyView(PairingScannerView(camera: ScriptedCamera(.denied)) { _ in }) },
             "remoteGame": { context in
                 let run = [
                     ScriptedPC.hello(), ScriptedPC.line(1, "Welcome to Fake MUD!"),

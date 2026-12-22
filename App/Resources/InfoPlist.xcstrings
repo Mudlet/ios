@@ -1,6 +1,18 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
+    "NSCameraUsageDescription" : {
+      "comment" : "Why the app asks for the camera: iOS shows it when the player first scans the QR code of desktop Mudlet's \"Play from your phone\"",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mudlet scans the QR code that pairs this device with Mudlet on your PC."
+          }
+        }
+      }
+    },
     "NSLocalNetworkUsageDescription" : {
       "comment" : "Why the app asks for the local network: iOS shows it when a game's address is on the player's own network",
       "extractionState" : "manual",

@@ -11510,13 +11510,13 @@
       }
     },
     "remotePairIntro" : {
-      "comment" : "How to pair, under the field for the pairing link. \"Play from your phone\" is the name of desktop Mudlet's window",
+      "comment" : "How to pair, under the field for the pairing link and the button that scans its QR code. \"Play from your phone\" is the name of desktop Mudlet's window",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Play here while Mudlet on your PC or a server keeps the game, your triggers and your scripts. In that Mudlet, open Play from your phone, copy the pairing link and paste it here."
+            "value" : "Play here while Mudlet on your PC or a server keeps the game, your triggers and your scripts. In that Mudlet, open Play from your phone and scan its QR code, or copy the pairing link and paste it here."
           }
         }
       }
@@ -11589,6 +11589,90 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Mudlet on your PC answered: %@"
+          }
+        }
+      }
+    },
+    "remoteScan" : {
+      "comment" : "A button beside the field for the pairing link, and the title of the camera it opens",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scan the QR code"
+          }
+        }
+      }
+    },
+    "remoteScanCamera" : {
+      "comment" : "VoiceOver's label for the picture from the camera, which looks for the pairing's QR code",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Camera"
+          }
+        }
+      }
+    },
+    "remoteScanDenied" : {
+      "comment" : "In place of the camera's picture, over a button that opens Mudlet's page in the Settings app",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mudlet is not allowed to use the camera. Allow it in the Settings app, or go back and paste the pairing link."
+          }
+        }
+      }
+    },
+    "remoteScanHint" : {
+      "comment" : "Under the camera's picture. \"Play from your phone\" is the name of desktop Mudlet's window, which shows the QR code",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Point the camera at the QR code. In Mudlet on your PC, open Play from your phone to see it."
+          }
+        }
+      }
+    },
+    "remoteScanOpenSettings" : {
+      "comment" : "A button that opens Mudlet's page in the Settings app, where the camera is allowed",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open Settings"
+          }
+        }
+      }
+    },
+    "remoteScanOther" : {
+      "comment" : "Under the camera's picture once it saw another QR code; it goes on looking. \"Play from your phone\" is the name of desktop Mudlet's window",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "That code does not pair with a Mudlet. Scan the one in Play from your phone."
+          }
+        }
+      }
+    },
+    "remoteScanUnavailable" : {
+      "comment" : "In place of the camera's picture: the device has no camera, or another app is using it",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The camera cannot be used now. Go back and paste the pairing link."
           }
         }
       }

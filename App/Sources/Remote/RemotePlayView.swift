@@ -66,7 +66,7 @@ struct RemotePlayView: View {
     }
 }
 
-/// Where the player pastes the link of desktop Mudlet's "Play from your phone".
+/// Where the player scans or pastes the link of desktop Mudlet's "Play from your phone".
 private struct RemotePairingForm: View {
     let remote: RemoteGame
     let forget: () -> Void
@@ -74,6 +74,8 @@ private struct RemotePairingForm: View {
     // Never stored: the link holds the pairing's secret
     @State private var link = ""
     @State private var problem: String?
+    @State private var scanning = false
+    @State private var scanned: String?
 
     var body: some View {
         Form {
@@ -101,6 +103,11 @@ private struct RemotePairingForm: View {
             case nil: EmptyView()
             }
             Section {
+                Button {
+                    scanning = true
+                } label: {
+                    Text(.remoteScan)
+                }
                 TextField(text: $link, axis: .vertical) {
                     Text(.remotePairLink)
                 }
@@ -115,7 +122,9 @@ private struct RemotePairingForm: View {
                 PasteButton(payloadType: String.self) { @Sendable texts in
                     Task { @MainActor in link = texts.first ?? link }
                 }
-                Button(action: pair) {
+                Button {
+                    pair(with: link)
+                } label: {
                     Text(.remotePair)
                 }
                 .disabled(link.allSatisfy(\.isWhitespace))
@@ -133,9 +142,22 @@ private struct RemotePairingForm: View {
                 .sectionFooter()
             }
         }
+        // Paired once the camera has gone: the game takes this form's place, and the camera with it
+        .fullScreenCover(isPresented: $scanning, onDismiss: pairWithScanned) {
+            PairingScannerView(camera: DeviceCamera()) {
+                scanned = $0
+                scanning = false
+            }
+        }
     }
 
-    private func pair() {
+    private func pairWithScanned() {
+        guard let link = scanned else { return }
+        scanned = nil
+        pair(with: link)
+    }
+
+    private func pair(with link: String) {
         problem = remote.pair(link: link)
         if let problem { GameSession.post(problem, assertive: true) }
     }
