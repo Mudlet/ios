@@ -517,7 +517,9 @@ final class GameSession: IFrontend {
     func status(_ key: String, value: String) {
         let was = statuses[key]
         statuses[key] = value
-        if key == "profile" && value.hasSuffix(" loaded") { profileLoaded() }
+        if key == "profile" && value.hasSuffix(" loaded") {
+            engine.whenFree("loaded") { [weak self] in self?.profileLoaded() }
+        }
         if key == "connection" {
             openGames?.connectionChanged(name, connection: value)
             readSettings()

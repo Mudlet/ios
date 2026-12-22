@@ -47,7 +47,12 @@ private final class MapFileWindow {
             window.makeKeyAndVisible()
         } else if !busy, !window.isHidden {
             window.isHidden = true
-            sceneWindow?.makeKey()
+            // Or to a prompt that came over this one, a link's or a script's (OverlayWindow)
+            let prompt = window.windowScene?.windows.first {
+                !$0.isHidden && $0.windowLevel == window.windowLevel
+                    && $0.rootViewController?.presentedViewController != nil
+            }
+            (prompt ?? sceneWindow)?.makeKey()
         }
     }
 }
