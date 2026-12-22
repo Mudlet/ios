@@ -1404,9 +1404,9 @@ its `IFrontend`, and keeps the passwords the engine does not (`PasswordStore`, i
   the field rather than put in its text, so the keyboard and VoiceOver read only what was typed; the right arrow (the
   left one after text written from the right), a tap on it or VoiceOver's action accepts it. A line kept once sent is
   selected whole (`TypedLine.selection`), so typing replaces it, and so is a command brought back from the history while
-  "Highlight history" is on. The History button or Control-R opens `HistorySheet`: the pinned commands and the
-  history's, searched as typed; a row puts its command on the line, its button sends it, and its swipes, context menu
-  and VoiceOver actions pin, unpin or forget it.
+  "Highlight history" is on. Esc selects it whole too, or empties the password, then gives it up. The History button or
+  Control-R opens `HistorySheet`: the pinned commands and the history's, searched as typed; a row puts its command on
+  the line, its button sends it, and its swipes, context menu and VoiceOver actions pin, unpin or forget it.
   `CommandSuggestions` keeps one `SuggestionSession` and `PinnedCommands` per profile, in `Application Support/suggest`,
   saved as the app goes to the background. The movement pad (`MovementPad`: Swipe, Thumb, Classic, or Room exits, whose
   keys are the ways out of the player's room, `GameSession.roomExits`, every key while the map does not know the room,

@@ -7,7 +7,9 @@ import SwiftUI
 /// it is nil or while input is hidden. The completion button, or a hardware Tab, hands the line to `onComplete`, whose
 /// answer replaces it; an empty answer says there is none, or after a Tab moves the focus on. `request` from the game
 /// screen (a script's command line, a command picked in the history, text a hardware key typed while the console had
-/// the focus, Esc) changes the line, which then calls `onRequestDone`.
+/// the focus) changes the line, which then calls `onRequestDone`.
+///
+/// A hardware Esc selects the line whole, and the up button starts from the newest command again, as on the desktop.
 ///
 /// A hardware ⌘↓ calls `onJumpToNewest` while there is one, as the field would take it as the end of its text.
 ///
@@ -31,8 +33,6 @@ struct InputLine: View {
         case picked(String)
         /// What a hardware key typed while the console had the focus: in at the cursor, with the focus
         case typed(String)
-        /// A hardware Esc, as in desktop's command line
-        case escape
         /// The focus, as after a prompt: link in a label
         case focus
 
@@ -49,7 +49,7 @@ struct InputLine: View {
         private var givesFocus: Bool {
             switch self {
             case .picked, .typed, .focus: true
-            case .commandLine, .escape: false
+            case .commandLine: false
             }
         }
     }
@@ -211,6 +211,7 @@ struct InputLine: View {
             return .handled
         }
         // With nothing to complete, Tab moves the focus on, as Full Keyboard Access needs it to
+        .onKeyPress(.escape, phases: .down) { _ in escape() }
         .onKeyPress(.tab, phases: [.down, .repeat]) { press in
             Self.unmodified(press.modifiers) && completed() ? .handled : .ignored
         }
@@ -334,6 +335,8 @@ struct InputLine: View {
             .focused($secretFocused)
             .submitLabel(.send)
             .onSubmit(submitHidden)
+            // Not as it repeats: held a moment too long, the one that empties the field would close it as well
+            .onKeyPress(.escape, phases: .down) { _ in escape() }
             Button(action: onDismissHidden) {
                 Label {
                     Text(.inputPasswordClose)
@@ -422,6 +425,17 @@ struct InputLine: View {
         return true
     }
 
+    /// Desktop's Esc on its command line and its password field
+    private func escape() -> KeyPress.Result {
+        if hiddenInput {
+            if secret.isEmpty { onDismissHidden() } else { secret = "" }
+        } else {
+            at = HistoryPosition()
+            typed.put(text, whole: true)
+        }
+        return .handled
+    }
+
     private func accept(_ suggestion: String) {
         show(text + suggestion)
         takeFocus()
@@ -443,14 +457,6 @@ struct InputLine: View {
             } else {
                 typed.insert(characters)
                 takeFocus()
-            }
-        case .escape:
-            if hiddenInput {
-                secretFocused = true
-                if secret.isEmpty { onDismissHidden() } else { secret = "" }
-            } else {
-                focused = true
-                at = HistoryPosition()
             }
         case .focus:
             if !hiddenInput { takeFocus() }

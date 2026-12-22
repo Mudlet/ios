@@ -35,6 +35,8 @@ not taken; the game sheet and the map are reached from the game menu instead.
 | ↑, ↓ | The earlier and later command | input line |
 | Tab | Complete the word, unless the caret key is Tab | input line |
 | → at the end of the line | Take the suggestion | input line |
+| Esc | Select the line whole, for typing to replace, and start its history from the newest again, as on desktop, once nothing above takes Esc | input line |
+| Esc | Empty the password, or once it is empty put the input line back, as on desktop | password field |
 | Return | Send | input line |
 | The caret key: Tab, ⌃Tab or F6, the game's choice, else none | From the input line to the game's text, a line at a time, and back; before a binding on it, as on desktop; on an iPhone, only with Full Keyboard Access | `BoundKeys` |
 | ↑, ↓ | The caret a line up or down | console, with the caret |
