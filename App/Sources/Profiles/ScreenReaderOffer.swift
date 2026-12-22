@@ -30,9 +30,7 @@ private struct ScreenReaderOfferAlert: ViewModifier {
     @Environment(\.launchNotices) private var launchNotices
 
     // Asked at once with the notice of how the last run ended, SwiftUI would show one of the two
-    private var noticeUp: Bool {
-        launchNotices.map { $0.notices.busy(in: $0.window) } ?? false
-    }
+    private var noticeUp: Bool { launchNotices?.busy == true }
 
     func body(content: Content) -> some View {
         content.alert(

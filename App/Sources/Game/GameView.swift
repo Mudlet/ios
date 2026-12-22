@@ -64,6 +64,9 @@ struct GameView: View {
     @Environment(\.gameNavigation) private var navigation
     @Environment(\.layoutDirection) private var layoutDirection
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.launchNotices) private var launchNotices
+    /// Whether the notice of how the last run ended was up over this game, one the engine restored: its questions wait
+    @State private var questionsHeld = false
 
     var body: some View {
         BoundKeys(
@@ -393,11 +396,12 @@ struct GameView: View {
             .onDisappear { packagesUp = false }
         }
         .onDisappear { game.setAnnouncer(nil, screen: screen) }
+        .heldByLaunchNotice($questionsHeld)
         .alert(
             Text(.secureOfferTitle),
             // The alert's own closing changes nothing: each button says what it does, "Not now" (Escape too)
             // putting it away
-            isPresented: Binding(get: { game.secureOffered }, set: { _ in })
+            isPresented: Binding(get: { game.secureOffered && !questionsWait }, set: { _ in })
         ) {
             Button {
                 answerSecureOffer(true)
@@ -419,7 +423,8 @@ struct GameView: View {
             Text(.secureOfferText)
         }
         .sheet(
-            item: Binding(get: { game.refusedCertificate.map(IdentifiedCertificate.init) }, set: { _ in }),
+            item: Binding(
+                get: { questionsWait ? nil : game.refusedCertificate.map(IdentifiedCertificate.init) }, set: { _ in }),
             // The settings wait for the question to go: a full-screen cover presented while a sheet leaves is not
             // shown
             onDismiss: { settingsShown = settingsOpening != nil }
@@ -494,6 +499,8 @@ struct GameView: View {
                 makeTrigger: { openScripts([.triggerFromLine($0, recent: game.lines.map(\.text))]) }),
             caret: caret, onCaretLeft: leaveCaret)
     }
+
+    private var questionsWait: Bool { questionsHeld || launchNotices?.busy == true }
 
     /// The console's own colours, where a run sets none; the screen around it keeps the system's, as on Android
     private var colors: ConsoleColors {
