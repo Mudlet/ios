@@ -258,6 +258,25 @@ final class GameSwitcherUITests: UITestCase {
     }
 
     @MainActor
+    func testASwitchWithNoHardwareKeyboardLeavesTheTextInView() throws { try noHardwareKeyboard([]) }
+
+    @MainActor
+    func testProbeAnyKeyboard() throws { try noHardwareKeyboard(["-probeAnyKeyboard"]) }
+
+    @MainActor
+    private func noHardwareKeyboard(_ arguments: [String]) throws {
+        let app = openGames(Array(Self.games.prefix(2)), InputUITests.noHardwareKeyboard + arguments)
+        title(app, Self.games[1], place: 2, of: 2).tap()
+        XCTAssertTrue(switcher(app).waitForExistence(timeout: 10))
+        row(app, Self.games[0]).tap()
+        showing(app, Self.games[0], place: 1, of: 2)
+        let taken = XCTNSPredicateExpectation(
+            predicate: NSPredicate(format: "hasKeyboardFocus == true"), object: app.textFields["Command"])
+        taken.isInverted = true
+        XCTAssertEqual(XCTWaiter.wait(for: [taken], timeout: 3), .completed, "the input line took the keyboard")
+    }
+
+    @MainActor
     func testTheMapInFrontStaysThereAcrossASwitchWithNoKeyboardOverIt() throws {
         try theMapInFrontStaysThereAcrossASwitchWithNoKeyboardOverIt([])
     }
