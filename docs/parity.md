@@ -156,7 +156,7 @@ logic is merged and the screen is in a pull request, the line says both.
 
 | Feature | Android | iOS |
 |---|---|---|
-| The screen reader reads new text, scripts' speech and their `announce()`, a background game's with its name | `ui/game/Announcer.kt`, `ui/ProfileSession.kt` | logic merged (`Core/Game/SpeechEchoes.swift`); new text merged (`App/Sources/Game/GameView.swift`); scripts' speech merged (#43); `announce()` merged (#188, `Core/Game/ScriptAnnouncement.swift`) |
+| The screen reader reads new text, scripts' speech and their `announce()`, a background game's with its name | `ui/game/Announcer.kt`, `ui/ProfileSession.kt` | logic merged (`Core/Game/SpeechEchoes.swift`); new text merged (`App/Sources/Game/GameView.swift`); scripts' speech merged (#43); their two settings, and the front game read with any screen up (`FrontGameSpeech`); `announce()` merged (#188, `Core/Game/ScriptAnnouncement.swift`) |
 | Asked on the first run with a screen reader whether to tell games | `ui/AppNavigation.kt` | merged (`App/Sources/Profiles/ScreenReaderOffer.swift`) |
 | A new connection state, and the game after a switch, said by the screen reader | `ui/game/GameScreen.kt` | merged (`App/Sources/Game/GameView.swift`, `App/Sources/Games/GameSwitcherText.swift`) |
 | "New activity in" a game behind that asks for the player, said by the screen reader | `ui/ProfileSession.kt` | merged (`App/Sources/Game/GameSession.swift`) |
