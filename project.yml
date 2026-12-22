@@ -91,6 +91,8 @@ targets:
         GENERATE_INFOPLIST_FILE: YES
         INFOPLIST_KEY_CFBundleDisplayName: Mudlet
         INFOPLIST_KEY_LSApplicationCategoryType: public.app-category.role-playing-games
+        # Asked as the player first scans the code that pairs with a PC; translated as the next one
+        INFOPLIST_KEY_NSCameraUsageDescription: Mudlet scans the QR code that pairs this device with Mudlet on your PC.
         # Asked as a game's address is on the player's own network; translated in App/Resources/InfoPlist.xcstrings
         INFOPLIST_KEY_NSLocalNetworkUsageDescription: >-
           Mudlet connects to games at addresses on your local network, such as one you run yourself.

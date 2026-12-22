@@ -1706,8 +1706,10 @@ given:
 
 - `RemoteGame` holds `RemotePlay` with the `GameSession` that draws the game there, kept while the screens come and go.
   Another run of the PC's Mudlet, and lines it no longer has, are told as lines of the app's own among the game's.
-- `RemotePlayView` is the pairing by a pasted link until there is one, then the game: how the channel stands and what to
-  do about it, the text, and the input line. It closes the channel in the background. A line sent before the PC has said
+- `PairingScanner` looks for the pairing link in the QR codes the camera sees, over `DeviceCamera` (AVFoundation) or, in
+  the tests, `ScriptedCamera`. The scan is this app's own, as another app's camera would be given the secret.
+- `RemotePlayView` is the pairing by a scanned or pasted link until there is one, then the game: how the channel stands
+  and what to do about it, the text, and the input line. It closes the channel in the background. A line sent before the PC has said
   what is in front there stays on the input line, and VoiceOver reads only what comes after the lines missed.
 
 `Packages/MudletRtc` is the network, over libdatachannel's C interface (`CDataChannel`). The app links it in debug builds
