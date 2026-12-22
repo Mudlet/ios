@@ -68,6 +68,8 @@ struct InputLine: View {
     var onHistory: (() -> Void)?
     var onJumpToNewest: (() -> Void)?
     var historyKey = true
+    /// One of its fields took the keyboard's focus
+    var onFocused: () -> Void = {}
 
     @State private var text = ""
     @State private var secret = ""
@@ -94,6 +96,9 @@ struct InputLine: View {
             if hadFocus {
                 if hidden { secretFocused = true } else { focused = true }
             }
+        }
+        .onChange(of: focused || secretFocused) { _, has in
+            if has { onFocused() }
         }
         .onChange(of: request, initial: true) {
             guard let request else { return }
