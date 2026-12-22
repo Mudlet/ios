@@ -139,7 +139,9 @@ struct GameView: View {
                 GameInputArea(
                     game: game, onJumpToNewest: atBottom ? nil : { jumpRequests += 1 },
                     padFitsOverText: padFitsOverText && !mapInFront,
-                    padHeight: $padUnderLine, fromCaret: $fromCaret
+                    padHeight: $padUnderLine, fromCaret: $fromCaret,
+                    // A caret still waiting for the focus would take it back
+                    onFocused: { caret = false }
                 )
                 .tourTarget(.inputLine)
             }
