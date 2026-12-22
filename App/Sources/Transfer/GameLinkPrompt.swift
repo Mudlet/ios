@@ -77,7 +77,7 @@ private struct TransferHost: ViewModifier {
                         // Once the question is gone, so a refusal it meets shows in its place
                         Task {
                             try? await Task.sleep(for: .milliseconds(500))
-                            transfers.connectLink(question)
+                            transfers.engine.control.whenFree("connect a link") { _ = transfers.connectLink(question) }
                         }
                     } label: {
                         Text(.gameLinkConnect)

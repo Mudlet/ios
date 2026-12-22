@@ -139,13 +139,11 @@ struct ConsoleFileDrop: ViewModifier {
             return
         }
         let at = ConsoleDrop.pixels(location.x, location.y, perPoint: displayScale)
-        game.engine.whenFree("drop \(UUID())") { [engine = game.engine] in
-            do {
-                try engine.dropOnMainConsole(paths: copies.map(\.path), text: text, x: at.x, y: at.y)
-            } catch {
-                Self.log.notice("the engine refused a drop: \(error.reason, privacy: .private)")
-                problem = .gameDropRefused(error.reason)
-            }
+        do {
+            try game.engine.dropOnMainConsole(paths: copies.map(\.path), text: text, x: at.x, y: at.y)
+        } catch {
+            Self.log.notice("the engine refused a drop: \(error.reason, privacy: .private)")
+            problem = .gameDropRefused(error.reason)
         }
     }
 
