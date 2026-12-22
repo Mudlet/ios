@@ -335,8 +335,8 @@ struct GameView: View {
         .task(id: navigation.gamesShown) {
             guard kept.takesKeyboard, !navigation.gamesShown else { return }
             kept.takesKeyboard = false
-            // As Android's: over the map in front it would open the keyboard
-            if !mapInFront { fromCaret = .focus }
+            // The on-screen keyboard would cover the text the player came to read, or the map in front
+            if !mapInFront && PadConditions.shared.hardwareKeyboard { fromCaret = .focus }
         }
         // The game's own status rather than `OpenGames`', which would draw the screen again for every line of every game
         .onChange(of: game.connectionState) { _, now in

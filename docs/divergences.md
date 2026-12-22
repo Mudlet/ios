@@ -140,6 +140,13 @@ Natural Scrolling, as on desktop Mudlet for macOS, so with that setting on, its 
 in, where Android's and desktop's on Windows and Linux zoom out: UIKit gives the scroll as the setting turned it, with
 nothing to tell the wheel's own turn.
 
+## A switch leaves the on-screen keyboard down
+
+On the desktop the command line has the keyboard after a switch to another game, and on Android the input line takes it,
+with the on-screen keyboard. Here it does only with a hardware keyboard attached (`GameView`,
+`PadConditions.hardwareKeyboard`). The on-screen one would cover half of the text the player switched to read, and the
+movement pad, which shows only while it is down; a tap on the line brings it.
+
 ## A test build does not look for a newer one itself, yet
 
 Desktop Mudlet's public test builds, and Android's from GitHub, ask the project once a day whether a newer test
