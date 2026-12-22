@@ -90,9 +90,14 @@ struct MouseSelection {
         return from - (now.offset - pressedAt.offset)
     }
 
-    /// Keeps the drag to the lines up to last, those after it being gone
-    mutating func cut(to last: Int64) {
-        if let anchor { self.anchor = min(anchor, last) }
+    /// The drag kept to the lines up to last, those after it being gone, with left what that leaves of the lines it has
+    /// selected. None if it began on a line that is gone and nothing is left: it would go on from one never dragged over
+    func cut(to last: Int64, left: LineSelection?) -> MouseSelection? {
+        guard let anchor, anchor > last else { return self }
+        guard left != nil else { return nil }
+        var kept = self
+        kept.anchor = last
+        return kept
     }
 }
 

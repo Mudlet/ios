@@ -351,8 +351,8 @@ struct ConsoleView: View {
 
     /// Keeps the selection, and the drag that makes one, to the lines up to last
     private func cutSelection(to last: Int64) {
-        laidOut.drag?.cut(to: last)
         dragged = dragged?.cut(to: last)
+        laidOut.drag = laidOut.drag?.cut(to: last, left: dragged)
         if let selection = place.selection { place.selection = selection.cut(to: last) }
     }
 

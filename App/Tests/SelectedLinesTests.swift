@@ -51,6 +51,12 @@ struct SelectedLinesTests {
         #expect(LineSelection(5, 7).cut(to: 6) == LineSelection(5, 6))
         #expect(LineSelection(7, 5).cut(to: 6) == LineSelection(6, 5))
         #expect(LineSelection(7, 7).cut(to: 6) == nil)
+        var drag = MouseSelection(from: 0, to: 0)
+        #expect(drag.cut(to: 6, left: nil) != nil, "the line it began on is not known yet")
+        drag.anchor = 7
+        #expect(drag.cut(to: 7, left: LineSelection(7, 7))?.anchor == 7)
+        #expect(drag.cut(to: 6, left: LineSelection(6, 5))?.anchor == 6)
+        #expect(drag.cut(to: 6, left: nil) == nil, "it does not go on from the line above")
     }
 
     @Test func aDragBeganWhereTheTextUnderTheButtonIsNow() {
