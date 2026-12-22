@@ -103,6 +103,16 @@ final class LuaTextView: UITextView {
     var found: (NSRange) -> Void = { _ in }
 
     override func scrollRangeToVisible(_ range: NSRange) { found(range) }
+
+    // The script library's search, on One page, and the game's have the key too, and could take it first
+    override var keyCommands: [UIKeyCommand]? {
+        guard isFindInteractionEnabled else { return super.keyCommands }
+        let find = UIKeyCommand(input: "f", modifierFlags: .command, action: #selector(findHere))
+        find.wantsPriorityOverSystemBehavior = true
+        return (super.keyCommands ?? []) + [find]
+    }
+
+    @objc func findHere() { findInteraction?.presentFindNavigator(showingReplace: false) }
 }
 
 /// The text view, with its lines' numbers beside it
@@ -418,7 +428,8 @@ extension LuaEditorView: @preconcurrency NSLayoutManagerDelegate {
         forControlCharacterAt at: Int
     ) -> NSLayoutManager.ControlCharacterAction {
         guard let storage = manager.textStorage, at < storage.length else { return action }
-        let text = storage.string as NSString
+        // Not its string, which is copied whole each time, and this is asked at every line's end
+        let text = storage.mutableString
         return switch text.character(at: at) {
         case 0x0B, 0x0C, 0x85, 0x2028, 0x2029: .zeroAdvancement
         case 0x0D where LuaEditing.returnEndsNoLine(text, at: at): .zeroAdvancement
