@@ -170,6 +170,9 @@ final class GameSwitcherUITests: UITestCase {
     }
 
     @MainActor
+    func testAGameSwitchedBackToHasItsUnsentLineAndItsSearch() throws { try switchedBack([]) }
+
+    @MainActor
     func testProbeForgotten() throws { try switchedBack(["-probeForget"]) }
 
     @MainActor
