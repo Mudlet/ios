@@ -301,8 +301,6 @@ extension RecipeOption {
         case .matchAny: .recipesMatchAny
         case .everyOccurrence: .scriptsEveryOccurrence
         case .onlyPassMatches: .scriptsOnlyPassMatches
-        case .highlight: .scriptsHighlight
-        case .sound: .scriptsSound
         case .keepFiring(let lines): .scriptsKeepFiring(lines)
         }
     }
