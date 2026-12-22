@@ -51,7 +51,7 @@ public enum RecipePart: Int, Sendable, Hashable, CaseIterable {
 public enum RecipeOption: Sendable, Hashable {
     /// All its patterns have to match, or any one of them
     case matchAll, matchAny
-    case everyOccurrence, onlyPassMatches, highlight, sound
+    case everyOccurrence, onlyPassMatches
     /// Goes on firing for that many lines after it matched
     case keepFiring(Int)
 }
@@ -86,8 +86,6 @@ public enum RecipeCard {
         if trigger.matchAll { options.append(.everyOccurrence) }
         if trigger.filter { options.append(.onlyPassMatches) }
         if trigger.fireLength > 0 { options.append(.keepFiring(trigger.fireLength)) }
-        if trigger.highlight { options.append(.highlight) }
-        if trigger.sound { options.append(.sound) }
         return options
     }
 

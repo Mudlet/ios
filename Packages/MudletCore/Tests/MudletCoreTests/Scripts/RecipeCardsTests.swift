@@ -87,13 +87,11 @@ import Testing
     @Test func aTriggersOverviewNamesTheOptionsThatAreOn() {
         #expect(RecipeCard.options(trigger(["a"])).isEmpty)
         #expect(RecipeCard.options(trigger(["a", "b"])) == [.matchAny])
-        var all = ScriptItemDetails.Trigger(
+        let all = ScriptItemDetails.Trigger(
             patterns: [.init("a", .substring), .init("b", .substring)], lineDelta: 0, matchAll: true, filter: true)
-        all.highlight = true
-        all.sound = true
         #expect(
             RecipeCard.options(item(.trigger(all)))
-                == [.matchAll, .everyOccurrence, .onlyPassMatches, .highlight, .sound])
+                == [.matchAll, .everyOccurrence, .onlyPassMatches])
         #expect(RecipeCard.options(item(.alias(.init()))).isEmpty)
     }
 
