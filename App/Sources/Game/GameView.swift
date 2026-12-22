@@ -124,8 +124,14 @@ struct GameView: View {
                             // The map in front and the map beside show the download in their own bar. At the top,
                             // where Android's is at the bottom: the pad over the text and the jump to the newest line
                             // are there
-                            if mapPlacement.place(fits: mapFits) == .none {
-                                VStack(spacing: 0) {
+                            VStack(spacing: 0) {
+                                // As Android's toolbar floats: room made for it would tell the game and its scripts of
+                                // another size as each selection comes and goes
+                                if selectionShown {
+                                    LineSelectionBar(
+                                        game: game, place: kept.place, copyRequests: copyRequests, takesEscape: !caret)
+                                }
+                                if mapPlacement.place(fits: mapFits) == .none {
                                     MapAutoDownloadNotice(auto: game.mapAutoDownload, model: game.mapModel)
                                     MapCornerHiddenNotice(shown: $cornerHidden) {
                                         engine.settings.set(AppSetting.mapInCorner, true)
@@ -138,14 +144,6 @@ struct GameView: View {
                     .environment(\.appMapInFront, mapInFront)
                 }
                 .environment(\.escapeTaken, kept.searching || selectionShown)
-                // Over the text, as Android's toolbar floats: room made for it would tell the game and its scripts of
-                // another size as each selection comes and goes
-                .overlay(alignment: .top) {
-                    if selectionShown {
-                        LineSelectionBar(
-                            game: game, place: kept.place, copyRequests: copyRequests, takesEscape: !caret)
-                    }
-                }
                 // The action is not isolated to the main actor in the SDK, though SwiftUI calls it there
                 .onPreferenceChange(MapFitsBeside.self) { fits in MainActor.assumeIsolated { mapFits = fits } }
                 .onPreferenceChange(WindowsOverConsole.self) { rects in

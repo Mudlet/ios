@@ -116,7 +116,7 @@ struct ConsoleView: View {
             .gesture(ConsoleWheelScroll { notches, shift, control in turned(notches, shift: shift, control: control) })
             .coordinateSpace(.named(Self.space))
             .gesture(
-                ConsoleMouseDrag(width: consoleSize.width, onPress: { laidOut.pressedAt = wheelRoom?.offset }) {
+                ConsoleMouseDrag(width: consoleSize.width, onPress: { laidOut.pressedAt = scrolledTo }) {
                     from, to, state in
                     if state == .began {
                         laidOut.drag = MouseSelection(from: from, to: to, pressedAt: laidOut.pressedAt)
@@ -350,6 +350,10 @@ struct ConsoleView: View {
         return LineSelection.lineUnder(Int(y.rounded()), drawn: drawn.sorted { $0.index < $1.index }).map { Int64($0) }
     }
 
+    private var scrolledTo: MouseSelection.ScrolledTo? {
+        wheelRoom.map { MouseSelection.ScrolledTo(offset: $0.offset, first: game.lines.first?.id) }
+    }
+
     /// Selects from the line a drag of the mouse began on to the one it is over, each 16 ms until the button is let go,
     /// as the text scrolls under a mouse held still near an edge
     private func selectDragged() async {
@@ -357,7 +361,7 @@ struct ConsoleView: View {
         // A quick drag may be over before the lines have said where they are
         var waits = 10
         while let drag = laidOut.drag {
-            if let anchor = drag.anchor ?? lineNumber(at: drag.began(at: wheelRoom?.offset)) {
+            if let anchor = drag.anchor ?? lineNumber(at: drag.began(at: scrolledTo)) {
                 laidOut.drag?.anchor = anchor
                 let scrolled = LineSelection.edgeScroll(
                     y: Float(drag.to), height: Float(consoleSize.height), edge: Self.edgeScrollZone,
@@ -608,8 +612,8 @@ private final class LaidOut {
     var inView: Set<Int> = []
     var atBottom = false
     var drag: MouseSelection?
-    /// How far the text was scrolled as the mouse's button last went down
-    var pressedAt: Double?
+    /// Where the text was scrolled to as the mouse's button last went down
+    var pressedAt: MouseSelection.ScrolledTo?
     /// Where the lines are while the mouse is dragged, by their numbers
     var drawn: [Int64: DrawnLine] = [:]
 }
