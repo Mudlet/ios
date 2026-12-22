@@ -175,7 +175,7 @@ struct RecipePartView: View {
                 // First where the page opened for a line of it, as a list makes no row still below the screen
                 if part == .then && opensAt != nil { lua(binding.script) }
                 Section {
-                    Text(part.explanation(of: key.kind))
+                    Text(part.explanation(of: item))
                 } header: {
                     Text(.recipesPart(part.rawValue + 1, RecipePart.allCases.count)).sectionHeading()
                 }
@@ -227,14 +227,14 @@ extension RecipePart {
         }
     }
 
-    fileprivate func explanation(of kind: ScriptItemKind) -> LocalizedStringResource {
+    fileprivate func explanation(of item: ScriptItem) -> LocalizedStringResource {
         switch self {
         case .when:
-            switch kind {
+            switch item.kind {
             case .trigger: .recipesWhenTriggerHint
             case .alias: .recipesWhenAliasHint
             case .script: .recipesWhenScriptHint
-            case .timer: .recipesWhenTimerHint
+            case .timer: item.timer.offset ? .recipesWhenOffsetHint : .recipesWhenTimerHint
             case .key: .recipesWhenKeyHint
             case .button: .recipesWhenButtonHint
             }
@@ -255,6 +255,7 @@ extension RecipeWhen {
             case .loading: .recipesWhenScript
             case .events(let events): .recipesWhenEvents(events.joined(separator: ", "))
             case .timer(let time, let offset): offset ? .recipesWhenOffset(time) : .recipesWhenTimer(time)
+            case .noTime: .recipesWhenNoTime
             case .key(let key): .recipesWhenKey(key.combination)
             case .noKey: .recipesWhenNoKey
             case .click: .recipesWhenClick
