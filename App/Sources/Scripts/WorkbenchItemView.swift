@@ -8,6 +8,8 @@ struct WorkbenchItemView: View {
     let library: ScriptLibrary
     let key: ScriptItemKey
     @Binding var path: [ScriptRoute]
+    /// Closes the library, which keeps the draft
+    let toGame: () -> Void
     @State private var tab = WorkbenchTab.code
     @State private var askDiscard = false
     @State private var moving = false
@@ -170,6 +172,14 @@ struct WorkbenchItemView: View {
         }
         ScriptKindFields(item: binding, siblings: library.lists[key.kind] ?? [])
         Section {
+            // Back asks to discard a draft, and the library's Done is not on this page
+            Button(action: toGame) {
+                Label {
+                    Text(.scriptsBackToGame)
+                } icon: {
+                    Image(systemName: "gamecontroller")
+                }
+            }
             Button {
                 moving = true
             } label: {
@@ -182,7 +192,6 @@ struct WorkbenchItemView: View {
             .disabled(library.moveTargets(key).isEmpty)
             if !item.isPackageFolder {
                 Button(role: .destructive) {
-                    library.discard(key)
                     library.deleteLater(key, name: item.name)
                     if !path.leave({ library.isIn($0, key) }) { dismiss() }
                 } label: {

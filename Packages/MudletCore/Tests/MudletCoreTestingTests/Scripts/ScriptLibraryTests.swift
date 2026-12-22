@@ -145,6 +145,19 @@ import Testing
         #expect(engine.scripts.items[.trigger]?.count == 1)
     }
 
+    @Test func aDeletesUndoGivesBackWhatWasNotApplied() {
+        library.open(hitKey)
+        var draft = library.saved[hitKey]!
+        draft.script = "echo('hit harder')"
+        library.edit(draft)
+        library.deleteLater(hitKey, name: "You hit")
+        library.keep(hitKey)
+        #expect(library.drafts[hitKey] == draft)
+        library.deleteLater(hitKey, name: "You hit")
+        library.commitDelete(hitKey)
+        #expect(library.drafts[hitKey] == nil)
+    }
+
     @Test func aDeleteTakesAwayTheUndoOfItsLastApply() {
         library.open(hitKey)
         var draft = library.saved[hitKey]!

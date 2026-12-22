@@ -12277,6 +12277,18 @@
         }
       }
     },
+    "scriptsBackToGame" : {
+      "comment" : "Workbench, a design of the script library. On an item's page, the button that closes the script library and shows the game, keeping what was changed and not applied",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Back to the game"
+          }
+        }
+      }
+    },
     "scriptsBarColumns" : {
       "comment" : "How many columns a toolbar's buttons are in",
       "extractionState" : "manual",

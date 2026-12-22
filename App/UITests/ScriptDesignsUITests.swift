@@ -71,6 +71,11 @@ final class ScriptDesignsUITests: UITestCase {
         XCTAssertTrue(app.textViews["Lua"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.keyboards.firstMatch.waitForNonExistence(timeout: 5), "the keyboard went with its field")
         XCTAssertTrue(app.buttons["Apply"].isEnabled, "one draft for both tabs")
+
+        app.buttons["Settings"].tap()
+        let toGame = app.buttons["Back to the game"]
+        scrollTo(toGame, in: app)
+        XCTAssertTrue(toGame.isEnabled, "the way out that keeps the draft")
     }
 
     @MainActor

@@ -65,7 +65,6 @@ struct ScriptItemView: View {
                 }
                 ToolbarItem(placement: .secondaryAction) {
                     Button(role: .destructive) {
-                        library.discard(key)
                         library.deleteLater(key, name: item.name)
                         if !path.leave({ library.isIn($0, key) }) { dismiss() }
                     } label: {

@@ -102,7 +102,7 @@ struct ScriptLibraryView: View {
                     ScriptFolderView(library: library, kind: kind, parent: parent, path: $path)
                 case .item(let key):
                     if engine.settings[AppSetting.scriptEditorDesign].inUse == .workbench {
-                        WorkbenchItemView(library: library, key: key, path: $path)
+                        WorkbenchItemView(library: library, key: key, path: $path) { dismiss() }
                     } else {
                         ScriptItemView(library: library, key: key, path: $path)
                     }
