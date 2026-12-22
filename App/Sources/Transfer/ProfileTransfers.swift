@@ -165,9 +165,8 @@ final class ProfileTransfers {
         }
     }
 
-    /// The question's yes, as the profile list's tap: an open game comes to the front, connected again if its
-    /// connection has ended, else it opens beside the others and connects. The game shown, or to be shown once open,
-    /// if one is.
+    /// The question's yes, as the profile list's tap: an open game comes to the front, else it opens beside the others
+    /// and connects. The game shown, or to be shown once open, if one is.
     @discardableResult
     func connectLink(_ question: LinkQuestion) -> String? {
         do {
@@ -203,7 +202,6 @@ final class ProfileTransfers {
             let wasOpen = engine.game(name) != nil && !engine.awaitsLoad(name)
             if wasOpen {
                 engine.setFront(name)
-                engine.connectAgain(name)
             } else {
                 try engine.connect(name, from: window)
             }

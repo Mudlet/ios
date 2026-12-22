@@ -183,15 +183,7 @@ final class GameSession: IFrontend {
     /// The offer goes whatever the engine says: asked again at once, a refusal that does not clear would loop.
     func answerSecureOffer(_ accept: Bool) throws {
         secureOffered = false
-        // The connection ends for the next by the player's own doing, so no banner says it was lost
-        playerActed(disconnecting: true)
-        do {
-            try engine.answerSecureOffer(accept)
-        } catch {
-            // It stays as it was, so a drop after this is a drop
-            playerActed(disconnecting: false)
-            throw error
-        }
+        try engine.answerSecureOffer(accept)
     }
 
     /// "Not now": the question goes, unanswered, till the game's next offer
