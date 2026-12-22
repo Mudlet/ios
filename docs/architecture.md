@@ -1631,7 +1631,7 @@ Being built (#309), and not in the app yet: this device as the screen of a Mudle
 which keeps the game, the triggers and the scripts, over a WebRTC data channel. Android's
 [`docs/protocol.md`](https://github.com/Mudlet/android/blob/dcd207f87060c256818c240bae356ee03427bfcb/docs/protocol.md), "Playing through Mudlet on a PC",
 is the format both ends speak (Mudlet/android#367, followed at dcd207f; desktop's end is Mudlet/Mudlet#13425, at
-24d3bbb; neither is merged). `Packages/MudletCore/Sources/MudletCore/Remote` has what of it needs no network:
+24d3bbb; neither is merged). `Packages/MudletCore/Sources/MudletCore/Remote` has all of it but the network and the screen:
 
 - `RemotePairing` reads the pairing link desktop's "Play from your phone" makes, and refuses one with any part that
   cannot be used, or an introducing server not reached over TLS (but for one on this device, as in the tests). It
@@ -1645,6 +1645,15 @@ is the format both ends speak (Mudlet/android#367, followed at dcd207f; desktop'
   the engine's protocol. A message this app does not know is left; one that cannot be read ends the connection, as on
   Android. Qt writes half of a surrogate pair as an escape on its own, which Foundation reads as no JSON: it is made
   U+FFFD, or the line, sent again at each reconnect, would end every one.
+- `RemoteLink` keeps a channel to the PC while it is started, as Android's `EngineLink` over its `RemoteConnector`: it
+  says `hello` with the last line it has, so a return to the app brings only the lines missed; pings, and gives up a
+  path gone quiet, which WebRTC notices only after 18 to 30 s; and waits longer after each failed attempt, up to 30 s.
+  How a channel is opened is `RemoteWayIn`'s alone, as how the two find each other is still being decided. The app is
+  to start it as the game's screen comes to the front and stop it as it leaves.
+- `RemoteEngine` is the game open there as an `IEngine`, so the game's screen draws it as it does one of this device's.
+  It refuses what the PC does not serve (the map, windows, scripts, packages and settings). Lines keep numbers of
+  their own when Mudlet is started again there, as the PC counts each run's from 1 and the console knows a line by its
+  number. What no frontend's call says, such as that a command went nowhere, comes as its `Notice`.
 
 ## A script's requests
 

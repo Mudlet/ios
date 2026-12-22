@@ -1,0 +1,159 @@
+/// The game open in Mudlet on the paired PC, as an engine: what a `RemoteLink` brings goes to the frontend as this
+/// device's own engine would tell it, so the game's screen draws both alike. The PC serves the main console's lines, the
+/// input line and the game's connection, and nothing else (Android's docs/protocol.md, "Playing through Mudlet on a
+/// PC"): the rest is refused here.
+@MainActor
+public final class RemoteEngine: IEngine {
+    /// What the player is to be told that no frontend's call says
+    public enum Notice: Sendable, Hashable {
+        /// The PC's Mudlet is another run than the one the lines before came from
+        case newRun
+        /// That many lines came and went on the PC while this device was away, before the next one here
+        case linesMissed(Int64)
+        /// What the player did went nowhere, as there is no channel to the PC
+        case notConnected
+        /// The PC refused what the player did, and why, in Mudlet's English words
+        case refused(String)
+    }
+
+    public weak var frontend: (any IFrontend)?
+    public var onNotice: (Notice) -> Void = { _ in }
+    /// Given each change of the link's state, after what is on screen was put right for it
+    public var onState: (RemoteLink.State) -> Void = { _ in }
+    public let link: RemoteLink
+
+    // The PC numbers each run's lines from 1, and a frontend knows a line by its number for as long as it shows it: so a
+    // later run's go on from the last
+    private var runStart: Int64 = 0
+    private var newest: Int64 = 0
+
+    public init(link: RemoteLink) {
+        self.link = link
+        link.onMessage = { [weak self] in self?.take($0, sameRun: $1) }
+        link.onState = { [weak self] state in
+            // A masked line would keep hiding what is typed, though the PC may have stopped asking for it by the next
+            // attach, which says again
+            if state != .attached { self?.frontend?.hiddenInput(false) }
+            self?.onState(state)
+        }
+    }
+
+    private func take(_ message: RemoteMessage, sameRun: Bool) {
+        switch message {
+        case .hello:
+            if !sameRun {
+                if newest > 0 { onNotice(.newRun) }
+                runStart = newest
+            }
+        case .line(let seq, let text, let runs, let isPrompt, let time, _):
+            newest = max(newest, runStart + seq)
+            frontend?.line(text, runs: runs, isPrompt: isPrompt, time: time, lineId: runStart + seq)
+        case .lineUpdated(let seq, let text, let runs, let isPrompt):
+            frontend?.lineUpdated(runStart + seq, text: text, runs: runs, isPrompt: isPrompt, deleted: false)
+        case .lineDeleted(let seq):
+            frontend?.lineUpdated(runStart + seq, text: "", runs: [], isPrompt: false, deleted: true)
+        case .tail(let text, let runs, let isPrompt, let time):
+            frontend?.tail(text, runs: runs, isPrompt: isPrompt, time: time)
+        case .clear: frontend?.cleared()
+        case .gap(let skipped): onNotice(.linesMissed(skipped))
+        case .status("sendError", let why): onNotice(.refused(why))
+        case .status(let key, let value): frontend?.status(key, value: value)
+        case .hiddenInput(let wanted): frontend?.hiddenInput(wanted)
+        case .error(let why): onNotice(.refused(why))
+        case .synced, .pong, .unknown: break
+        }
+    }
+
+    private func ask(_ request: RemoteRequest) {
+        if !link.send(request) { onNotice(.notConnected) }
+    }
+
+    /// Connects to the address the PC's own profile has, whatever is given: the PC takes no other
+    public func connectTo(host: String, port: Int, tls: Bool?) { ask(.connect) }
+    public func disconnectFromGame() { ask(.disconnect) }
+    public func send(_ line: String) { ask(.send(line)) }
+    public func sendHidden(_ line: String) { ask(.sendHidden(line)) }
+    public func dismissHidden() { ask(.dismissHidden) }
+
+    // What the PC does not serve
+
+    static let notServed = EngineRefusal("Mudlet on a PC does not serve this to a phone")
+
+    public func complete(_ text: String, fromHistory: Bool) -> String { "" }
+    public func history() -> [String] { [] }
+    @discardableResult public func runLua(_ code: String) -> Bool { false }
+    /// Mudlet on the PC wraps its lines at its own width
+    public func setScreenSize(columns: Int, rows: Int) {}
+    public func windowText(_ window: String, first: Int, count: Int) -> WindowText? { nil }
+    public func checkLua(_ code: String) -> LuaProblem? { nil }
+    public func errorConsole() -> [ErrorConsoleEntry] { [] }
+    public func clearErrorConsole() {}
+
+    public func link(window: String, id: Int) throws(EngineRefusal) -> ConsoleLink { throw Self.notServed }
+    public func followLink(window: String, id: Int, item: Int?) throws(EngineRefusal) { throw Self.notServed }
+    public func setMainWindowSize(width: Int, height: Int) throws(EngineRefusal) { throw Self.notServed }
+    public func setMainWindowDevice(_ device: MainWindowDevice) throws(EngineRefusal) { throw Self.notServed }
+    public func placeUserWindow(_ name: String, geometry: Rect, floating: Bool) throws(EngineRefusal) { throw Self.notServed }
+    public func closeUserWindow(_ name: String) throws(EngineRefusal) { throw Self.notServed }
+    public func sendWindowCommandLine(_ name: String, text: String) throws(EngineRefusal) { throw Self.notServed }
+    public func setTextBoxText(_ name: String, text: String) throws(EngineRefusal) -> String { throw Self.notServed }
+    public func selectFrameTab(_ name: String) throws(EngineRefusal) { throw Self.notServed }
+    public func followLabelLink(_ label: String, href: String) throws(EngineRefusal) { throw Self.notServed }
+    public func pointer(window: String, event: PointerEvent) throws(EngineRefusal) { throw Self.notServed }
+    public func image(path: String, size: Size, frame: Int?) throws(EngineRefusal) -> PngImage { throw Self.notServed }
+    public func pressButton(_ id: Int) throws(EngineRefusal) { throw Self.notServed }
+    public func activateCommand(_ id: Int) throws(EngineRefusal) { throw Self.notServed }
+    public func pressKey(_ key: Int, modifiers: Int, text: String?) throws(EngineRefusal) -> KeyPressResult { throw Self.notServed }
+    public func mapPointer(_ event: PointerEvent) throws(EngineRefusal) { throw Self.notServed }
+    public func setMapViewOnly(_ viewOnly: Bool) throws(EngineRefusal) { throw Self.notServed }
+    public func setMapScale(_ scale: Double, density: Double) throws(EngineRefusal) { throw Self.notServed }
+    public func setAppMapSize(_ size: Size, scale: Double) throws(EngineRefusal) { throw Self.notServed }
+    public func appMapPointer(_ event: PointerEvent) throws(EngineRefusal) { throw Self.notServed }
+    public func findRooms(_ text: String) throws(EngineRefusal) -> RoomList { throw Self.notServed }
+    public func showRoom(_ map: MapTarget, room: Int) throws(EngineRefusal) { throw Self.notServed }
+    public func moveMap(_ map: MapTarget, pan: Point, zoom: Double, about: Point, seq: Int64) throws(EngineRefusal) { throw Self.notServed }
+    public func followPlayer(_ map: MapTarget) throws(EngineRefusal) { throw Self.notServed }
+    public func showMapLevel(_ map: MapTarget, level: Int) throws(EngineRefusal) { throw Self.notServed }
+    public func showMapArea(_ map: MapTarget, area: Int) throws(EngineRefusal) { throw Self.notServed }
+    public func roomInfo(_ room: Int) throws(EngineRefusal) -> RoomDetails { throw Self.notServed }
+    public func walkToRoom(_ room: Int) throws(EngineRefusal) { throw Self.notServed }
+    public func mapAreas() throws(EngineRefusal) -> [MapAreaInfo] { throw Self.notServed }
+    public func editRoom(_ room: Int, edit: RoomEdit) throws(EngineRefusal) -> RoomDetails { throw Self.notServed }
+    public func setRoomExit(_ room: Int, direction: String, to: Int, bothWays: Bool) throws(EngineRefusal) -> RoomDetails { throw Self.notServed }
+    public func lockRoomExit(_ room: Int, direction: String, locked: Bool) throws(EngineRefusal) -> RoomDetails { throw Self.notServed }
+    public func addRoom(beside: Int, direction: String) throws(EngineRefusal) -> RoomDetails { throw Self.notServed }
+    public func deleteRoom(_ room: Int) throws(EngineRefusal) { throw Self.notServed }
+    public func setPlayerRoom(_ room: Int) throws(EngineRefusal) { throw Self.notServed }
+    public func renameArea(_ area: Int, name: String) throws(EngineRefusal) { throw Self.notServed }
+    public func mapEnvs() throws(EngineRefusal) -> [MapEnvInfo] { throw Self.notServed }
+    public func downloadMap() throws(EngineRefusal) { throw Self.notServed }
+    public func cancelMapDownload() throws(EngineRefusal) { throw Self.notServed }
+    public func answerSecureOffer(_ accept: Bool) throws(EngineRefusal) { throw Self.notServed }
+    public func setScriptsStopped(_ stopped: Bool) throws(EngineRefusal) { throw Self.notServed }
+    public func setTimeStamps(_ shown: Bool) throws(EngineRefusal) { throw Self.notServed }
+    public func setReplayRecording(_ record: Bool) throws(EngineRefusal) { throw Self.notServed }
+    public func playReplay(_ path: String) throws(EngineRefusal) { throw Self.notServed }
+    public func setReplayPaused(_ paused: Bool) throws(EngineRefusal) { throw Self.notServed }
+    public func stopReplay() throws(EngineRefusal) { throw Self.notServed }
+    public func changeReplaySpeed(faster: Bool) throws(EngineRefusal) { throw Self.notServed }
+    public func dropOnMainConsole(paths: [String], text: String, x: Int, y: Int) throws(EngineRefusal) { throw Self.notServed }
+    public func loadMapFile(_ path: String, cancelAsked: () -> Bool) throws(EngineRefusal) { throw Self.notServed }
+    public func saveMapFile(_ path: String, cancelAsked: () -> Bool) throws(EngineRefusal) { throw Self.notServed }
+    public func deleteMap() throws(EngineRefusal) { throw Self.notServed }
+    public func proxy() throws(EngineRefusal) -> Proxy { throw Self.notServed }
+    public func setProxy(_ proxy: Proxy) throws(EngineRefusal) { throw Self.notServed }
+    public func settings(_ keys: [String]) throws(EngineRefusal) -> [String: Variant] { throw Self.notServed }
+    public func setSettings(_ values: [String: Variant]) throws(EngineRefusal) -> [String: String] { throw Self.notServed }
+    public func scriptItems(_ kind: ScriptItemKind) throws(EngineRefusal) -> [ScriptItemInfo] { throw Self.notServed }
+    public func scriptItem(_ kind: ScriptItemKind, item: Int) throws(EngineRefusal) -> [String: Variant] { throw Self.notServed }
+    public func addScriptItem(_ kind: ScriptItemKind, parent: Int, position: Int, folder: Bool, name: String) throws(EngineRefusal) -> Int { throw Self.notServed }
+    public func editScriptItem(_ kind: ScriptItemKind, item: Int, fields: [String: Variant]) throws(EngineRefusal) { throw Self.notServed }
+    public func enableScriptItem(_ kind: ScriptItemKind, item: Int, enabled: Bool) throws(EngineRefusal) { throw Self.notServed }
+    public func moveScriptItem(_ kind: ScriptItemKind, item: Int, parent: Int, position: Int) throws(EngineRefusal) { throw Self.notServed }
+    public func deleteScriptItem(_ kind: ScriptItemKind, item: Int) throws(EngineRefusal) { throw Self.notServed }
+    public func searchScriptItems(_ text: String, caseSensitive: Bool, wholeWord: Bool, limit: Int) throws(EngineRefusal) -> ScriptSearch { throw Self.notServed }
+    public func variables(_ path: [VariableKey], showHidden: Bool) throws(EngineRefusal) -> Variables { throw Self.notServed }
+    public func packages() throws(EngineRefusal) -> [PackageInfo] { throw Self.notServed }
+    public func installPackage(_ path: String) throws(EngineRefusal) { throw Self.notServed }
+    public func uninstallPackage(_ name: String) throws(EngineRefusal) { throw Self.notServed }
+}
