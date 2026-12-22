@@ -4,6 +4,7 @@
 // bridge's API needs none
 #include "MudletBridge.h"
 
+#include <cstdlib>
 #include <algorithm>
 #include <chrono>
 #include <condition_variable>
@@ -1019,6 +1020,25 @@ int runEngineSmoke(const std::string& host, int port, int tlsPort, int soundPort
     const std::string closingSecure = mb::closeProfile(engine, "Secure");
     check(closingSecure.empty(), "closeProfile Secure: " + said(closingSecure, "closing"));
     check(events.waitFor(mb::Event::Kind::profileClosed, ++closes, std::chrono::seconds(30)), "it closed");
+
+    for (int loop = 0, bulk = 0; loop < std::atoi(std::getenv("PROBE_LOOPS") ? std::getenv("PROBE_LOOPS") : "0"); ++loop) {
+        report("probe " + std::to_string(loop));
+        openAlongside("Last");
+        addAliases("Last", bulk, 3000);
+        mb::save(engine);
+        mb::save(engine);
+        saves += 2;
+        const long opens = events.count(mb::Event::Kind::profileOpened);
+        const std::string again = mb::openProfile(engine, "Smoke", {}, {}, false, false);
+        check(again.empty(), "probe: openProfile Smoke: " + said(again, "opened"));
+        check(events.waitFor(mb::Event::Kind::profileOpened, opens + 1, std::chrono::seconds(120)), "probe: opened");
+        mb::runLua(engine, "Smoke", "tempTimer(0, function() end)");
+        check(events.waitForStatuses("", "save", saves, std::chrono::seconds(120)).size() >= saves, "probe: saves answered");
+        const long closed = events.count(mb::Event::Kind::profileClosed);
+        const std::string closing = mb::closeProfile(engine, "Smoke");
+        check(closing.empty(), "probe: closeProfile Smoke: " + said(closing, "closing"));
+        check(events.waitFor(mb::Event::Kind::profileClosed, closed + 1, std::chrono::seconds(120)), "probe: closed");
+    }
 
     // Each save asked as the engine stops is answered once: one still waiting when the engine's thread ends its
     // event loop answers not saved, else it runs and is answered by its end, which the stop waits for. Which of
