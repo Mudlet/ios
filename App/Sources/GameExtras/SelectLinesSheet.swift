@@ -19,7 +19,9 @@ struct SelectLinesSheet: View {
     @State private var selection: LineSelection?
     @State private var tooLong = false
     @State private var scrolledByPlayer = false
-    @State private var atNewest = false
+    @State private var listHeight: CGFloat = 0
+    /// The list has been taken to its newest line, and is the player's from then on
+    @State private var opened = false
 
     var body: some View {
         let rows = shown
@@ -33,23 +35,22 @@ struct SelectLinesSheet: View {
                 .onScrollPhaseChange { _, phase in
                     if phase == .interacting { scrolledByPlayer = true }
                 }
-                .onScrollGeometryChange(for: Bool.self) { list in
-                    list.contentSize.height > 0 && list.visibleRect.maxY >= list.contentSize.height - 1
-                } action: { _, now in
-                    atNewest = now
+                .onGeometryChange(for: CGFloat.self) {
+                    $0.size.height
+                } action: {
+                    listHeight = $0
                 }
-                // Asked for until the list stays there: an iPad's sheet drops a scroll asked for as it appears
-                .task {
-                    var looksThere = 0
-                    for _ in 0..<40 where looksThere < 5 && selection == nil && !scrolledByPlayer {
-                        if atNewest {
-                            looksThere += 1
-                        } else if let last = shown.last {
-                            looksThere = 0
-                            proxy.scrollTo(last.id, anchor: .bottom)
-                        }
+                // Asked for until the sheet has kept its size for half a second: an iPad's drops a scroll asked for as
+                // it opens, and where the list is cannot be asked, as its scroll geometry goes on giving a height the
+                // sheet had while it opened
+                .task(id: listHeight) {
+                    guard !opened else { return }
+                    for _ in 0..<10 {
+                        guard selection == nil, !scrolledByPlayer, let last = shown.last else { break }
+                        proxy.scrollTo(last.id, anchor: .bottom)
                         guard (try? await Task.sleep(for: .milliseconds(50))) != nil else { return }
                     }
+                    opened = true
                 }
             }
             .navigationTitle(title(picked))
