@@ -82,8 +82,10 @@ final class AppMapModel {
         filesFolder = MapFileStaging.folder(caches: URL.cachesDirectory).appending(
             path: "_" + name, directoryHint: .isDirectory)
         self.files.whenIdle.append { [weak self] in
+            guard let self else { return }
             // The end of a drag the file began in, which would leave the map drawn as far out of place
-            self?.flushMoves()
+            flushMoves()
+            rooms.askHeld()
         }
         rooms.held = { [files = self.files] in files.engineBusy }
     }
@@ -138,7 +140,7 @@ final class AppMapModel {
         }
         if let asked, asked.size == wanted, asked.scale == within { return }
         // A refused size is asked for again the next time the view asks, as the engine took none
-        let sent = run(repeating: true) { () throws(EngineRefusal) in
+        let sent = run(repeating: true, evenBusy: true) { () throws(EngineRefusal) in
             if target == .mapper {
                 try engine.setMapScale(Double(wanted.width) / 100, density: within)
             } else {
@@ -161,10 +163,13 @@ final class AppMapModel {
     /// drag's moves and the size as the view's changes do, leaves the refusal shown when it goes through having sent
     /// nothing, as a move held back to send with the next does, so it does not come and go as the moves do; a move
     /// the engine took clears it. None is made while the engine loads or saves a map file, which the app then
-    /// shows over everything (mapFileCover): it would hold the main thread until that is over, and Cancel with it.
+    /// shows over everything (mapFileWindow): it would hold the main thread until that is over, and Cancel with it.
+    /// The map's own size is, as the engine's LiveEngine puts it off itself (evenBusy).
     @discardableResult
-    func run(repeating: Bool = false, _ request: () throws(EngineRefusal) -> Void) -> Bool {
-        if files.engineBusy { return false }
+    func run(
+        repeating: Bool = false, evenBusy: Bool = false, _ request: () throws(EngineRefusal) -> Void
+    ) -> Bool {
+        if files.engineBusy && !evenBusy { return false }
         if !repeating { requests += 1 }
         let sentBefore = mover.sent
         do {

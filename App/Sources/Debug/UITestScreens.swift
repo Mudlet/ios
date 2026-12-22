@@ -379,7 +379,7 @@
                 .environment(context.engine))
         }
 
-        /// The map with a map file loading, held at its first progress, once a game: the host calls this again
+        /// A map file loading, held at its first progress, once a game: the host calls this again
         static func mapFile(_ context: Context) -> AnyView {
             let model = context.game.mapModel
             if let fake = context.game.engine as? FakeEngine, !model.files.busy {
@@ -390,11 +390,8 @@
                 try? Data("{}".utf8).write(to: file)
                 if model.files.beginLoad() { model.files.staged(.success(file)) }
             }
-            return AnyView(
-                NavigationStack {
-                    MapScreen(model: model).navigationTitle(Text(verbatim: context.game.name))
-                }
-                .mapFileCover(model.files))
+            // What the window over the app shows: the window itself is made over a scene's
+            return AnyView(MapFileCard(run: { model.files }))
         }
 
         // A folder of triggers with one in it, once: the host calls the screen's closure again each time it updates

@@ -200,7 +200,7 @@ public final class LiveEngineControl: IEngineControl {
     }
 
     /// Puts call off while the engine has a map file, in place of the last of the same key, and says whether it did:
-    /// for the sizes the app tells as its window changes, for which it would hold the main thread until the file is done
+    /// for the sizes and places the app tells as its window changes, for which it would hold the main thread until the file is done
     func putOff(_ key: String, _ call: @escaping @MainActor () -> Void) -> Bool {
         guard mapFiles > 0 else { return false }
         putOff[key] = call

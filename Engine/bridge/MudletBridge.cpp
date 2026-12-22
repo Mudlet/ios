@@ -1236,7 +1236,8 @@ void answerFilePick(Engine* engine, int64_t id, const std::string& path)
 
 void setAppState(Engine* engine, bool active, bool minimized)
 {
-    call(engine, [&] {
+    // Not waited for, as it answers nothing: the app tells it as it goes inactive, whatever the engine is doing
+    engine->qt->post([engine, active, minimized] {
         engine->running->engine->setAppState(active, minimized);
     });
 }

@@ -129,7 +129,7 @@ struct RootView: View {
             _ = show(name, fromRight: nil)
         }
         .scriptFileRequests(engine.fileRequests)
-        .mapFileCover(engine.mapFile)
+        .mapFileWindow { [engine] in engine.mapFile }
     }
 
     private var noticeUp: Bool {
