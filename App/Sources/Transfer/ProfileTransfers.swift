@@ -165,8 +165,9 @@ final class ProfileTransfers {
         }
     }
 
-    /// The question's yes, as the profile list's tap: an open game comes to the front, else it opens beside the others
-    /// and connects. The game shown, or to be shown once open, if one is.
+    /// The question's yes, as the profile list's tap: an open game comes to the front, connected again if its
+    /// connection has ended, else it opens beside the others and connects. The game shown, or to be shown once open,
+    /// if one is.
     @discardableResult
     func connectLink(_ question: LinkQuestion) -> String? {
         do {
@@ -187,6 +188,8 @@ final class ProfileTransfers {
                     alert = .refused(String(localized: .profileNameTaken(taken)))
                     return nil
                 } else {
+                    // A game that cannot open stays among Mudlet's
+                    try engine.checkRoom(for: game.name)
                     // Before the profile is saved: once it is, the same link connects it as the player's own, and
                     // would send a password an earlier profile of the game's name left behind
                     guard try forgetLeftPasswords(game.name) else {
@@ -198,8 +201,8 @@ final class ProfileTransfers {
                     name = game.name
                 }
             }
-            // One a connect still loads is not yet: the connect shows it in this window instead once loaded
-            let wasOpen = engine.game(name) != nil && !engine.awaitsLoad(name)
+            // One a connect still loads is not yet, nor one closing: the connect shows it in this window once loaded
+            let wasOpen = engine.isOpen(name)
             if wasOpen {
                 engine.setFront(name)
             } else {
@@ -208,7 +211,11 @@ final class ProfileTransfers {
             linkShown += 1
             // One it opens is shown in this window once open (`AppEngine.shown`), which the live engine says after the
             // connect returns, and not as a switch, as the list's tap
-            if wasOpen { show(name) }
+            if wasOpen {
+                show(name)
+                // Shown first: a refusal is said over the game
+                try engine.connectAgain(name, from: window)
+            }
             return name
         } catch {
             alert = .refused(Self.why(error))

@@ -312,6 +312,138 @@ struct AppEngineTests {
         #expect(control.open.count == 2)
     }
 
+    // A player's Disconnect, a drop, or Open offline leaves it open
+    @Test func connectingAnOpenGameWhoseConnectionEndedConnectsItAgain() throws {
+        let (engine, control) = try makeEngineAndControl()
+        try engine.save(Profile(name: "Fake", host: "fake.example"), password: nil)
+        let game = try #require(try engine.connect("Fake"))
+        game.disconnect()
+        #expect(game.connection == .disconnected)
+        try engine.connect("fake")
+        #expect(game.connection == .connected)
+        #expect(control.open.count == 1)
+
+        let fake = try #require(game.engine as? FakeEngine)
+        let connects = fake.calls.count { $0.hasPrefix("connectTo") }
+        try engine.connect("Fake")
+        #expect(fake.calls.count { $0.hasPrefix("connectTo") } == connects, "connected already")
+    }
+
+    @Test func aGameOpenOfflineTappedWhileARestoreLoadsItConnects() throws {
+        let control = FakeEngineControl(host: nil, profiles: [Profile(name: "Fake", host: "fake.example")])
+        let engine = makeEngine(control)
+        // As the engine's restore: opened, and still loading when the host hears of it
+        try control.openProfile("Fake", passwords: ProfilePasswords(), connect: false, alongside: true)
+        let session = try #require(control.session("Fake"))
+        _ = engine.profileOpened("Fake", session: session, state: .restoring, passwordGiven: false)
+        #expect(session.connection == .disconnected)
+        try engine.connect("Fake")
+        #expect(session.connection == .connected)
+    }
+
+    @Test func aDisconnectedGameTappedAsItsCloseIsRefusedConnects() throws {
+        let engine = try makeEngine()
+        try engine.save(Profile(name: "Fake", host: "fake.example"), password: nil)
+        let game = try #require(try engine.connect("Fake"))
+        game.disconnect()
+        engine.profileState("Fake", state: .closing)
+        try engine.connect("Fake")
+        #expect(game.connection == .disconnected)
+        // The engine was refused the close, as while a script runs
+        engine.profileState("Fake", state: .loaded)
+        #expect(game.connection == .connected)
+    }
+
+    @Test func aDisconnectedGameTappedDuringAnothersLoadConnectsOnceThatIsOver() async throws {
+        let (engine, control) = try makeEngineAndControl()
+        for name in ["Fake", "Loading"] {
+            try engine.save(Profile(name: name, host: "fake.example"), password: nil)
+        }
+        let game = try #require(try engine.connect("Fake"))
+        game.disconnect()
+        control.loadTime = .milliseconds(500)
+        try engine.connect("Loading")
+        try engine.connect("Fake")
+        try engine.connect("fake")
+        #expect(game.connection == .disconnected, "a call into the engine would wait for the load")
+        try await Task.sleep(for: .seconds(2))
+        #expect(game.connection == .connected)
+        #expect(engine.openGames.front == "Fake")
+        let fake = try #require(game.engine as? FakeEngine)
+        #expect(fake.calls.count { $0.hasPrefix("connectTo") } == 2, "its open's, and one for both taps")
+    }
+
+    @Test func aDisconnectedGameTappedWhileAnotherIsRestoredConnectsOnceThatIsOver() throws {
+        let (engine, control) = try makeEngineAndControl()
+        for name in ["Fake", "Restored"] {
+            try engine.save(Profile(name: name, host: "fake.example"), password: nil)
+        }
+        let game = try #require(try engine.connect("Fake"))
+        game.disconnect()
+        try engine.openOffline("Restored")
+        engine.profileState("Restored", state: .restoring)
+        try engine.connect("Fake")
+        #expect(game.connection == .disconnected)
+        engine.profileState("Restored", state: .loaded)
+        #expect(game.connection == .connected)
+        #expect(control.open.count == 2)
+    }
+
+    @Test func aConnectThatWaitsIsDroppedOnceThePlayerStopsTheGame() async throws {
+        let (engine, control) = try makeEngineAndControl()
+        for name in ["Fake", "Loading"] {
+            try engine.save(Profile(name: name, host: "fake.example"), password: nil)
+        }
+        let game = try #require(try engine.connect("Fake"))
+        game.disconnect()
+        control.loadTime = .milliseconds(500)
+        try engine.connect("Loading")
+        try engine.connect("Fake")
+        game.disconnect()
+        try await Task.sleep(for: .seconds(2))
+        #expect(game.connection == .disconnected)
+    }
+
+    // The engine refuses a connect with `error: …` and changes nothing, so connecting again would end the connection
+    @Test func connectingAnOpenGameStillOnlineAfterARefusalLeavesItsConnection() throws {
+        let engine = try makeEngine()
+        try engine.save(Profile(name: "Fake", host: "fake.example"), password: nil)
+        let game = try #require(try engine.connect("Fake"))
+        game.reconnect(to: engine.profiles.first)
+        #expect(game.connection == .error("already connected"))
+        let fake = try #require(game.engine as? FakeEngine)
+        let connects = fake.calls.count { $0.hasPrefix("connectTo") }
+        try engine.connect("Fake")
+        #expect(fake.calls.count { $0.hasPrefix("connectTo") } == connects)
+    }
+
+    @Test func anOpenOfflineGameConnectsAsItsProfileIsTapped() throws {
+        let engine = try makeEngine()
+        try engine.save(Profile(name: "Fake", host: "fake.example"), password: nil)
+        let game = try #require(try engine.openOffline("Fake"))
+        #expect(game.connection != .connected)
+        try engine.connect("Fake")
+        #expect(game.connection == .connected)
+    }
+
+    @Test func noMoreGamesOpenThanTheSwitcherSays() throws {
+        let (engine, control) = try makeEngineAndControl()
+        let names = (0...OpenGames.most).map { "Game \($0)" }
+        for name in names { try engine.save(Profile(name: name, host: "fake.example"), password: nil) }
+        for name in names.dropLast() { try engine.connect(name) }
+        let last = try #require(names.last)
+        let refused = try #require(throws: EngineRefusal.self) { try engine.connect(last) }
+        #expect(refused.reason.contains("\(OpenGames.most)"))
+        #expect(throws: EngineRefusal.self) { try engine.openOffline(last) }
+        #expect(control.open.count == OpenGames.most)
+        // One of those open is still shown, and a place that comes free is taken, as soon as its game begins to close
+        try engine.connect(names[0])
+        #expect(engine.openGames.front == names[0])
+        engine.profileState(names[1], state: .closing)
+        try engine.connect(last)
+        #expect(engine.openGames.front == last)
+    }
+
     @Test func aGameIsShownInTheWindowThatConnectedIt() throws {
         let engine = try makeEngine()
         try engine.save(Profile(name: "Fake", host: "fake.example"), password: nil)
@@ -364,7 +496,8 @@ struct AppEngineTests {
         #expect(engine.shown?.name == "Front")
         #expect(engine.openGames.front == "Other")
         #expect(control.front == "Other")
-        // Nor once the player opened another offline
+        // Nor once the player opened another offline, with room for it
+        try engine.close("Front")
         try engine.save(Profile(name: "Offline", host: "fake.example"), password: nil)
         try engine.save(Profile(name: "Later", host: "fake.example"), password: nil)
         try engine.connect("Later")
@@ -825,8 +958,41 @@ struct AppEngineTests {
         _ = engine.profileOpened("Fake", session: session, state: .restoring, passwordGiven: false)
         #expect(engine.lateRefusal?.text == String(localized: .passwordNotKept))
         #expect(engine.lateRefusal?.window == nil)
+        #expect(engine.lateRefusal?.serial == 1, "said once")
         #expect(control.passwordsGiven == ProfilePasswords())
         #expect(engine.game("Fake") != nil, "the game runs on")
+
+        // A connect reads them again: refused while there are none to be had, then given before the game connects
+        engine.profileState("Fake", state: .loaded)
+        try engine.connect("Fake")
+        #expect(engine.lateRefusal?.serial == 2)
+        #expect(session.connection == .disconnected)
+        secrets.failing = nil
+        try engine.connect("Fake")
+        #expect(control.passwordsGiven == ProfilePasswords(game: "secret"))
+        #expect(session.connection == .connected)
+    }
+
+    // The restore connected it, with no password for the game to take
+    @Test func aConnectReadsThePasswordTheKeychainDidNotGiveARestore() throws {
+        let secrets = MemorySecrets()
+        let control = FakeEngineControl(
+            host: nil, profiles: [Profile(name: "Fake", host: "fake.example", login: "Ann")])
+        let engine = AppEngine(
+            passwords: PasswordStore(items: secrets), control: control,
+            settings: AppSettings(store: MemorySettingsStore()))
+        #expect(engine.passwords.set("Fake", "secret"))
+        try control.openProfile("Fake", passwords: ProfilePasswords(), connect: false, alongside: true)
+        let session = try #require(control.session("Fake"))
+        secrets.failing = SecretItemsError(status: -25308)
+        session.frontend = engine.profileOpened("Fake", session: session, state: .restoring, passwordGiven: false)
+        engine.profileState("Fake", state: .loaded)
+        session.connectTo(host: "fake.example", port: 23, tls: nil)
+        session.disconnectFromGame()
+        secrets.failing = nil
+        try engine.connect("Fake")
+        #expect(control.passwordsGiven == ProfilePasswords(game: "secret"))
+        #expect(session.connection == .connected)
     }
 
     // Said as a Keychain's refusal is; and with no profilePasswordGiven to come of it, the restored run's close is its

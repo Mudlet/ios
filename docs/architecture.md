@@ -1012,16 +1012,16 @@ while the Keychain is locked, which is not "no password".
 ## Several games at once
 
 `Packages/MudletCore/Sources/MudletCore/Profiles/OpenGames.swift` is what the game switcher shows, as Android's
-`openProfiles` has it (Android's `docs/multi-profile.md`): the open games in the order opened, of which the engine
-opens at most `OpenGames.most`, each with its state, last `connection` status, unread lines, newest text and whether
-it asks for the player. The last opened is in front, but for one a restore reopens behind the front; when the front
-closes, the one to its right takes over, else the one to its left, which the app tells the engine; next and previous
-stop at the ends. On Android the engine counts the unread lines, as the UI may be detached; here the app counts what
-each game's `IFrontend` is given: a line, a prompt too, is unread unless its game is in front with the app active,
-and `attention` is kept until the game is seen, which bringing it to the front, or the app back, does. The newest
-text is the newest line left as a script deletes lines (`lineUpdated`) or the console is emptied (`cleared`), as
-Android's engine takes it, so a notification posted after a gag does not show the gagged line; one already posted
-keeps its text until its count changes, as on Android.
+`openProfiles` has it (Android's `docs/multi-profile.md`): the open games in the order opened, of which the app opens
+at most `OpenGames.most` (`AppEngine` refuses another; on Android the engine's control bridge does), each with its
+state, last `connection` status, unread lines, newest text and whether it asks for the player. The last opened is in
+front, but for one a restore reopens behind the front; when the front closes, the one to its right takes over, else
+the one to its left, which the app tells the engine; next and previous stop at the ends. On Android the engine counts
+the unread lines, as the UI may be detached; here the app counts what each game's `IFrontend` is given: a line, a
+prompt too, is unread unless its game is in front with the app active, and `attention` is kept until the game is seen,
+which bringing it to the front, or the app back, does. The newest text is the newest line left as a script deletes
+lines (`lineUpdated`) or the console is emptied (`cleared`), as Android's engine takes it, so a notification posted
+after a gag does not show the gagged line; one already posted keeps its text until its count changes, as on Android.
 
 `AppEngine` keeps one `OpenGames` (`openGames`) from what the engine tells it, and `GameSession` counts each game's
 lines, connection and calls for attention into it. `AppEngine.setFront` brings a game to the front there and in the
@@ -1250,22 +1250,23 @@ its `IFrontend`, and keeps the passwords the engine does not (`PasswordStore`, i
   it, or add one." until a game is open. The list marks the game in front as selected, for VoiceOver too.
 - The profile list (`App/Sources/Profiles/ProfileListView.swift`) shows the games open, with the switcher's row
   (`OpenGameRow`), then the engine's profiles, in the engine's order, then "More games"
-  ([`listed-games.md`](listed-games.md)). A tap on an open game shows it, and its close asks first while it is connected
-  or trying to connect, as the switcher's does (`closeGameQuestion`); VoiceOver's focus goes to the open game after it,
-  else the one before, else the first profile. A tap on a profile opens it beside the games open (`openProfile` with
-  `alongside`) with its stored passwords, connects it and shows its game once `profileOpened` says it has opened
-  (`AppEngine.shown`), which the real engine tells after `openProfile` returns, or at once, brought to the front, if it
-  was open already. The engine refuses to open a profile while it closes, so a tap on one closing (`profileState`
+  ([`listed-games.md`](listed-games.md)). A tap on an open game shows it, and its close asks first while it is
+  connected or trying to connect, as the switcher's does (`closeGameQuestion`); VoiceOver's focus goes to the open
+  game after it, else the one before, else the first profile. A tap on a profile opens it beside the games open
+  (`openProfile` with `alongside`) with its stored passwords, connects it and shows its game once `profileOpened` says
+  it has opened (`AppEngine.shown`), which the real engine tells after `openProfile` returns, or at once, brought to
+  the front, if it was open already, and connected again if its connection has ended (`AppEngine.connectAgain`), as a
+  link's yes does. The engine refuses to open a profile while it closes, so a tap on one closing (`profileState`
   `closing`, or the app's own close before the engine says so, as of a run the restore's passwords opened that the app
   closes unseen) opens it once `profileClosed` comes, or shows it if the engine was refused the close. It is shown in
   the window whose list was tapped, as each of an iPad's windows has its own `RootView`, and an opened link's in the
   window it opened in. After a kill, the profile the engine restores first (`profileOpened` with state `restoring`) is
-  shown, in any window, unless one already is; the app gives each restored profile its stored passwords, and a Keychain
-  that cannot read them is said in an alert in any window (`AppEngine.lateRefusal`), as a tap's connect would say it. A
-  tap on a listed game saves a profile of its name and connects it the same way. A swipe or the context menu edits or
-  deletes a profile. With a hardware keyboard the arrows walk the open games, the profiles and Show hidden games once
-  Tab is in the list, and Return opens the one focused; when the focused game's row goes (closed, hidden, deleted, or a
-  listed game saved as the player's), Tab puts the focus back in the list.
+  shown, in any window, unless one already is; the app gives each restored profile its stored passwords, and a
+  Keychain that cannot read them is said in an alert in any window (`AppEngine.lateRefusal`), as a tap's connect would
+  say it. A tap on a listed game saves a profile of its name and connects it the same way. A swipe or the context menu
+  edits or deletes a profile. With a hardware keyboard the arrows walk the open games, the profiles and Show hidden
+  games once Tab is in the list, and Return opens the one focused; when the focused game's row goes (closed, hidden,
+  deleted, or a listed game saved as the player's), Tab puts the focus back in the list.
 - The first run with VoiceOver on asks over the profile list, once, whether to tell games a screen reader is in use
   (`ScreenReaderOffer`), as Android's `OfferScreenReaderSetting`: the answer is `advertiseScreenReader` for the games to
   come and each open now (`setForEveryGame`), and an answer or putting it away sets `screenReaderOffered`. The profile

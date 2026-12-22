@@ -432,6 +432,36 @@ import Testing
         #expect(transfers.linkShown == 1)
     }
 
+    @Test func aLinkToAnOpenGameWhoseConnectionEndedConnectsItAgain() throws {
+        let game = try #require(try engine.connect("Game"))
+        game.disconnect()
+        transfers.opened(try #require(URL(string: "telnet://game.example:23")), games: [])
+        #expect(transfers.connectLink(try linkQuestion()) == "Game")
+        #expect(game.connection == .connected)
+    }
+
+    @Test func aLinkToAGameThatClosesOpensItOnceClosed() throws {
+        let first = try #require(try engine.connect("Game"))
+        engine.profileState("Game", state: .closing)
+        transfers.opened(try #require(URL(string: "telnet://game.example:23")), games: [])
+        #expect(transfers.connectLink(try linkQuestion()) == "Game")
+        #expect(first.connection == .connected, "left to its close")
+        try engine.control.closeProfile("Game")
+        let again = try #require(engine.game("Game"))
+        #expect(again !== first && again.connection == .connected)
+    }
+
+    @Test func aLinkToAGameThereIsNoRoomForAddsNothing() throws {
+        let game = try #require(ListedGames.load().first)
+        for number in 1...OpenGames.most {
+            try engine.save(Profile(name: "Open \(number)", host: "open.example", port: number), password: nil)
+            try engine.connect("Open \(number)")
+        }
+        transfers.opened(try #require(URL(string: "telnet://\(game.host):\(game.port)")), games: [game])
+        #expect(transfers.connectLink(try linkQuestion()) == nil)
+        #expect(engine.profile(named: game.name) == nil)
+    }
+
     @Test func aLinkToAGameAddedMeanwhileAtAnotherAddressIsRefused() throws {
         let game = try #require(ListedGames.load().first)
         transfers.opened(try #require(URL(string: "telnet://\(game.host):\(game.port)")), games: [game])

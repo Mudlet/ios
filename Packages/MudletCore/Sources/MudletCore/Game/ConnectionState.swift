@@ -80,6 +80,15 @@ public enum ConnectionState: Sendable, Hashable {
         }
     }
 
+    /// Ended, or left to Mudlet's own tries: a tap on the game to connect it connects it now, as the banner's Reconnect
+    /// now does. Reconnecting too, as it stays once Mudlet has stopped trying (`ConnectionWatch.noRetry`)
+    public var takesConnect: Bool {
+        switch self {
+        case .disconnected, .lost, .unreachable, .reconnecting, .retrying, .failed: true
+        default: false
+        }
+    }
+
     /// Mudlet is trying again by itself, after a drop or a failed connect: the banner offers Stop with Reconnect now.
     public var mudletRetries: Bool { self == .reconnecting || self == .retrying }
 

@@ -517,6 +517,8 @@ struct ProfileListView: View {
         }
         // A save refused keeps its reason in the alert, not a connect's to a profile that is not there
         if attempt({
+            // Before it is saved: a game that cannot open stays among Mudlet's
+            try engine.checkRoom(for: game.name)
             try engine.save(Profile(name: game.name, host: game.host, port: game.port, tls: game.tls), password: nil)
         }) {
             connect(game.name)

@@ -386,7 +386,15 @@ public final class FakeEngine: IEngine {
     public func mapEnvs() throws(EngineRefusal) -> [MapEnvInfo] { map?.mapEnvs() ?? [] }
     public func downloadMap() throws(EngineRefusal) { guard let map else { throw refuse() }; try map.downloadMap() }
     public func cancelMapDownload() throws(EngineRefusal) { guard let map else { throw refuse() }; try map.cancelMapDownload() }
-    public func answerSecureOffer(_ accept: Bool) throws(EngineRefusal) { throw refuse() }
+    /// Whether the game has offered its secure port, for an answer to take: Mudlet ends the connection at either, to
+    /// connect again, which the fake leaves to the test
+    public var secureOffer = false
+    public func answerSecureOffer(_ accept: Bool) throws(EngineRefusal) {
+        guard secureOffer else { throw refuse() }
+        secureOffer = false
+        calls.append("answerSecureOffer(\(accept))")
+        drop()
+    }
 
     public func setScriptsStopped(_ stopped: Bool) throws(EngineRefusal) {
         guard stopped != scriptsAreStopped else { return }
