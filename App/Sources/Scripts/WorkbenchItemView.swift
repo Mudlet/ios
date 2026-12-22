@@ -168,7 +168,7 @@ struct WorkbenchItemView: View {
             }
             .autocorrectionDisabled()
         } header: {
-            Text(.scriptsName)
+            Text(.scriptsName).sectionHeading()
         }
         ScriptKindFields(item: binding, siblings: library.lists[key.kind] ?? [])
         Section {

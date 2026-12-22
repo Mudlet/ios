@@ -119,7 +119,7 @@ struct ScriptItemView: View {
                 }
                 .autocorrectionDisabled()
             } header: {
-                Text(.scriptsName)
+                Text(.scriptsName).sectionHeading()
             }
             ScriptKindFields(item: binding, siblings: library.lists[key.kind] ?? [])
             if !item.isPackageFolder {

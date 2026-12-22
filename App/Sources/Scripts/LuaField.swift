@@ -65,7 +65,7 @@ struct LuaField: View {
                     }
                 }
         } header: {
-            Text(.scriptsLua)
+            Text(.scriptsLua).sectionHeading()
         }
     }
 
