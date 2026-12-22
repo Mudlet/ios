@@ -278,6 +278,10 @@ public final class FakeMapSession {
     public private(set) var savedFiles: [String] = []
     /// How many steps a JSON map file's progress goes through, each a chance to stop it; an XML or binary map shows none
     public var fileSteps = 3
+    /// Whether a map file stops after its first progress until releaseFile(), as the live engine's goes on after the call
+    public var holdsFiles = false
+    private var heldFile: (@MainActor () -> Void)?
+    private var fileCancelAsked = false
     /// Given each IFrontend.mapDownload and mapFile as the frontend is, for a test to hand them on as the app's session
     /// hands them to its map, from inside the engine's call
     public var downloadHeard: (@MainActor (MapDownload) -> Void)?
@@ -324,40 +328,72 @@ public final class FakeMapSession {
         tell(next)
     }
 
-    func loadMapFile(_ path: String, cancelAsked: () -> Bool) throws(EngineRefusal) {
-        guard let data = FileManager.default.contents(atPath: path) else { throw EngineRefusal("no file at \(path)") }
-        guard file(.load, path: path, cancelAsked: cancelAsked) else { return }
-        guard !data.isEmpty else {
-            tellFile(MapFile(operation: .load, state: .failed, error: "the file is empty"))
+    func loadMapFile(_ path: String, answered: @escaping @MainActor (EngineRefusal?) -> Void) {
+        guard let data = FileManager.default.contents(atPath: path) else {
+            answered(EngineRefusal("no file at \(path)"))
             return
         }
-        loadedFiles.append(path)
-        tellFile(MapFile(operation: .load, state: .done))
-        draw()
-    }
-
-    func saveMapFile(_ path: String, cancelAsked: () -> Bool) throws(EngineRefusal) {
-        guard !map.rooms.isEmpty else { throw EngineRefusal("the map has no rooms") }
-        guard file(.save, path: path, cancelAsked: cancelAsked) else { return }
-        guard FileManager.default.createFile(atPath: path, contents: Data("fake map: \(map.rooms.count) rooms".utf8)) else {
-            tellFile(MapFile(operation: .save, state: .failed, error: "could not write \(path)"))
-            return
-        }
-        savedFiles.append(path)
-        tellFile(MapFile(operation: .save, state: .done))
-    }
-
-    // A JSON map's progress, which can be stopped at each step; false once stopped, having said so
-    private func file(_ operation: MapFile.Operation, path: String, cancelAsked: () -> Bool) -> Bool {
-        guard path.lowercased().hasSuffix(".json") else { return true }
-        for step in 0..<fileSteps {
-            tellFile(MapFile(operation: operation, label: "Rooms", value: step, maximum: fileSteps, cancelable: true))
-            if cancelAsked() {
-                tellFile(MapFile(operation: operation, state: .cancelled))
-                return false
+        file(.load, path: path, answered: answered) { [self] in
+            guard !data.isEmpty else {
+                tellFile(MapFile(operation: .load, state: .failed, error: "the file is empty"))
+                return
             }
+            loadedFiles.append(path)
+            tellFile(MapFile(operation: .load, state: .done))
+            draw()
         }
-        return true
+    }
+
+    func saveMapFile(_ path: String, answered: @escaping @MainActor (EngineRefusal?) -> Void) {
+        guard !map.rooms.isEmpty else {
+            answered(EngineRefusal("the map has no rooms"))
+            return
+        }
+        file(.save, path: path, answered: answered) { [self] in
+            guard FileManager.default.createFile(atPath: path, contents: Data("fake map: \(map.rooms.count) rooms".utf8))
+            else {
+                tellFile(MapFile(operation: .save, state: .failed, error: "could not write \(path)"))
+                return
+            }
+            savedFiles.append(path)
+            tellFile(MapFile(operation: .save, state: .done))
+        }
+    }
+
+    func cancelMapFile() { fileCancelAsked = true }
+
+    /// Goes on with the map file held (holdsFiles) to its end
+    public func releaseFile() {
+        let go = heldFile
+        heldFile = nil
+        go?()
+    }
+
+    // The file's first progress, then the rest of it and its answer, at once or once released
+    private func file(
+        _ operation: MapFile.Operation, path: String, answered: @escaping @MainActor (EngineRefusal?) -> Void,
+        done: @escaping @MainActor () -> Void
+    ) {
+        fileCancelAsked = false
+        let steps = path.lowercased().hasSuffix(".json") ? fileSteps : 0
+        func goOn(from step: Int) {
+            for step in step..<max(step, steps) {
+                tellFile(MapFile(operation: operation, label: "Rooms", value: step, maximum: steps, cancelable: true))
+                if fileCancelAsked {
+                    tellFile(MapFile(operation: operation, state: .cancelled))
+                    answered(nil)
+                    return
+                }
+            }
+            done()
+            answered(nil)
+        }
+        guard holdsFiles else {
+            goOn(from: 0)
+            return
+        }
+        tellFile(MapFile(operation: operation, label: "Rooms", value: 0, maximum: steps, cancelable: steps > 0))
+        heldFile = { goOn(from: 1) }
     }
 
     private func tell(_ next: MapDownload) {

@@ -707,9 +707,9 @@ struct Event
         mapDownload,
         // mapFile
         mapFile,
-        // number (the id openProfileLater() was given) and text (the engine's refusal, empty when it opened the
-        // profile): the open is over, its profile loaded or refused
-        openAnswered,
+        // number (the id openProfileLater(), loadMapFile() or saveMapFile() was given) and text (the engine's refusal,
+        // empty when it did it): what was asked without waiting is over
+        answered,
     };
     Sounds sounds;
     Certificate certificate;
@@ -798,7 +798,7 @@ using Stopped = void (*)(void* context);
 // still waiting gets the answer for none, as a file pick does an empty path. The sink does get filePickEnded for each
 // pick the stop ends; it is LiveEngineControl that drops it, with every event after its stop(), so that its
 // IEngineHost hears nothing more. Asked from inside a bridge call or a host answer (the event loop the app runs at
-// awaitFilePick, a map file's cancelAsked), it returns at once and the stop happens as the outermost of them returns;
+// awaitFilePick), it returns at once and the stop happens as the outermost of them returns;
 // the engine is not to be used after it.
 void stop(Engine* engine, Stopped stopped = nullptr, void* context = nullptr);
 // Answers the host requests waiting, through the server; from the thread that started the engine, else does nothing
@@ -818,7 +818,7 @@ std::string saveProfile(Engine* engine, const Profile& profile);
 std::string deleteProfile(Engine* engine, const std::string& name, bool onlyUnused);
 std::string openProfile(Engine* engine, const std::string& name, const std::string& gamePassword,
                         const std::string& proxyPassword, bool connect, bool alongside);
-// As openProfile(), without waiting: the open runs on Qt's thread, and the sink gets openAnswered with this id once it
+// As openProfile(), without waiting: the open runs on Qt's thread, and the sink gets answered with this id once it
 // returns. A profile's first load installs Mudlet's default packages there, which takes seconds on a fast device, and
 // a call that waits for it holds the app's thread as long.
 void openProfileLater(Engine* engine, int64_t id, const std::string& name, const std::string& gamePassword,
@@ -944,15 +944,12 @@ std::string renameArea(Engine* engine, const std::string& profile, int32_t area,
 std::string mapEnvs(Engine* engine, const std::string& profile, MapEnvs& envs);
 std::string downloadMap(Engine* engine, const std::string& profile);
 std::string cancelMapDownload(Engine* engine, const std::string& profile);
-// Asked, with its context, on the thread that called loadMapFile() or saveMapFile(), which waits for the engine's
-// thread to ask between the steps of the load or save: true stops it. Null asks nothing. It may stop() the engine, but
-// a call into the engine from it is refused, as the engine's thread is waiting for the answer: one that gives a refusal
-// says so, and the others do nothing and give their empty answer.
-using CancelAsked = bool (*)(void* context);
-std::string loadMapFile(Engine* engine, const std::string& profile, const std::string& path, CancelAsked cancelAsked,
-                        void* context);
-std::string saveMapFile(Engine* engine, const std::string& profile, const std::string& path, CancelAsked cancelAsked,
-                        void* context);
+// Load or save a map file without waiting: it runs on Qt's thread, which serves no other call until it is over, telling
+// of it with mapFile events, and the sink gets answered with this id after the last of them. cancelMapFile() stops the
+// one of that id at its next step, where it can be stopped, or as it begins; from any thread. A stop() stops them all.
+void loadMapFile(Engine* engine, int64_t id, const std::string& profile, const std::string& path);
+void saveMapFile(Engine* engine, int64_t id, const std::string& profile, const std::string& path);
+void cancelMapFile(Engine* engine, int64_t id);
 std::string deleteMap(Engine* engine, const std::string& profile);
 
 } // namespace mudlet_bridge

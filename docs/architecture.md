@@ -175,7 +175,7 @@ thread.
   stall the app for as long as the engine takes, or is busy with another. So a connect opens its profile with
   `openProfile(answered:)` (the bridge's `openProfileLater`), which waits for nothing: the engine loads a profile
   within its open, and a first load installs Mudlet's default packages, seconds on a fast device and over a minute on
-  CI's simulator. `AppEngine` shows the game as connecting meanwhile, and its screen once the `openAnswered` event
+  CI's simulator. `AppEngine` shows the game as connecting meanwhile, and its screen once the `answered` event
   says the load is over, reading the profile list only then: the game's screen and the list both call the engine,
   which would wait for the load. `setFront` waits for nothing either, as it answers nothing. The engine's thread is
   still busy with the load, so any other call meanwhile waits for it, or for the load's next turn of Qt's event loop:
@@ -220,28 +220,24 @@ thread.
   stay queued, in order, until the call returns: that code may be the handling of one of them (a `profileOpened` whose
   frontend is not yet kept), and those after it would find no frontend or run out of order.
 - **Stopping from inside a call.** The app may call `stop()` from inside a bridge call of its own: from the run loop
-  `awaitFilePick` runs, or from a map file's `cancelAsked`. The engine's thread may then be waiting in that call, and
-  the call still reads the engine as it unwinds, so `stop()` only marks the stop, and the outermost call or answer
-  still under way stops the engine as it returns (`Busy` in `MudletBridge.cpp`). An engine started before then would
-  be a second Qt application, so `start()` gives none, and `stop()`'s `stopped` callback tells when another may start:
-  a `LiveEngineControl` made meanwhile starts then, on the main queue once that call has returned, and tells its host
-  `profilesChanged()` (`isRunning` says whether it has). `LiveEngineSmoke` stops from each: from the picker while a
-  call awaits its pick, and from a `cancelAsked`.
+  `awaitFilePick` runs. The engine's thread may then be waiting in that call, and the call still reads the engine as it
+  unwinds, so `stop()` only marks the stop, and the outermost call or answer still under way stops the engine as it
+  returns (`Busy` in `MudletBridge.cpp`). An engine started before then would be a second Qt application, so `start()`
+  gives none, and `stop()`'s `stopped` callback tells when another may start: a `LiveEngineControl` made meanwhile
+  starts then, on the main queue once that call has returned, and tells its host `profilesChanged()` (`isRunning` says
+  whether it has). `LiveEngineSmoke` stops from the picker while a call awaits its pick.
 - **What it carries:** all of `IEngine`, `IFrontend`, `IEngineHost` and `IEngineControl`. A session call names its
   open profile, or none for `defaultSession()`, which the bridge asks the engine for at each call, as the role passes
   from profile to profile as they open and close. A `QVariantMap` (settings, a script item's fields) crosses as a flat
   list of nodes, each naming its parent's index as a bar's buttons do, and becomes `[String: Variant]`; a PNG (a map's
   frame, an image) as bytes, becoming `Data`.
-- **Map files** load and save within `loadMapFile()` and `saveMapFile()`, as `IEngine` says, and their `cancelAsked`
-  is asked on the main actor, which waits in the call: the bridge posts the load or save to the engine's thread rather
-  than calling it, and answers each question that thread asks between its steps, so the closure never leaves the main
-  actor or escapes the call. The main thread is held for the whole load or save, so the `IFrontend.mapFile` frames
-  that tell of its progress reach the app, in order, only once the call has returned, and a `cancelAsked` can only
-  read what another thread set. The engine's thread waits for that answer, so a call into the engine from a
-  `cancelAsked` is refused, as it would wait for good; it may still `stop()` the engine. The wait for the load or save
-  serves host requests and file picks as any call's does, as the load runs scripts (a `sysMapLoaded` handler) that may
-  ask for the clipboard or a file. While no script waits, a request needing no answer (`setClipboardText`) is held
-  until the load returns: handling it could call into the engine, whose thread is blocked waiting for `cancelAsked`.
+- **Map files** load and save without the app waiting, as a large map takes seconds: the bridge's `loadMapFile()` and
+  `saveMapFile()` post the work to the engine's thread, and an `answered` event follows the last of the
+  `IFrontend.mapFile` frames that tell how it goes. `cancelMapFile()` marks the file to stop from any thread, and the
+  engine's thread reads the mark between the steps of a load or save (`cancelAsked`), as Mudlet serves nothing else on
+  that thread meanwhile. So does a `stop()`. Any other call would wait until the file is done, and hold the main
+  thread and Cancel with it, so the map makes none while `MapFileRun.engineBusy`, and asks for a size that changed
+  once it is over (`AppMapModel`). A command the player sends meanwhile waits, as during a profile's load.
 - **C++ interoperability** is on for `MudletEngine`, and so must be for what imports it: Swift records in a module the
   C++ modules it was built with, though `MudletEngine` imports them `internal`. In Xcode that is the target's "C++ and
   Objective-C Interoperability" set to C++ (`SWIFT_OBJC_INTEROP_MODE = objcxx`).
@@ -272,8 +268,8 @@ header needs none; `Engine/Swift/Tests/MudletEngineTests/LiveEngineSmoke.swift` 
 it made, reads the device the profile started on, makes a mini console, label, command line, text box and user window
 and uses each as the app would, makes a trigger the game's next line fires, changes settings and reads them back, sees a
 script's error reach the error console and its global among the variables, makes a map through Lua that it finds, draws
-in both maps, walks, edits, saves, loads (with scripts that ask for a file or the clipboard as it loads, with a request
-waiting whose handling calls into the engine, and stopping the load through `cancelAsked`) and deletes, and the map the
+in both maps, walks, edits, saves, loads (with scripts that ask for a file or the clipboard as it loads, and stopping the
+load) and deletes, and the map the
 game offers, which it fails to download, each reaching the game or the frontend. Its scripts read and set the app's
 clipboard, from a call of the app's and from a timer, with an answer that itself calls into the engine; pick a file,
 also as the profile opens, before the host has given its frontend, answered later or inside `filePick` itself; open a
@@ -852,15 +848,13 @@ copy draws once more after a change at which one missed what another found.
   a `seq` that tells one end from the next. A download's end is read out once, as it comes after the download was seen
   running; the first one heard is shown unread, and not at all if the map loaded. `downloadMap` is asked once until
   the engine next says anything (`asked`), so a second tap sends nothing, and its refusal shows as the map's others
-  do. A map file runs within `loadMapFile` or `saveMapFile`, its progress and end coming from inside the call from the
-  fake engine and after it returns from the live one, whose frames reach the main thread then: one whose end has not
-  come as the call returns waits for it (`awaiting`); Cancel sets what the call's `cancelAsked` reads at its next
-  step, while a JSON map's progress says it can stop. The call blocks the main thread while it runs, so the bar and
-  Cancel show only what the engine reported once it returns: a large map's load or save wants the engine's calls off
-  the main thread, which waits for the bridge. Each map stages its files in a folder of its own under the caches'
-  `map-files`, so one profile's save empties none of another's. A picked file is staged in off the main thread
-  (`MapFileRun.stage`) and deleted once loaded; a saved map waits in the caches (`saved`) until the player chooses
-  where it goes, and is deleted if they choose nowhere or it cannot go there.
+  do. A map file loads or saves on the engine's thread while the app goes on: its progress moves the bar, Cancel
+  (`cancelMapFile`) stops a JSON map at its next step, and the engine's answer ends it, after the end `mapFile` told.
+  Meanwhile (`engineBusy`) neither of the profile's maps asks the engine anything, as the call would wait: a tap does
+  nothing, and a size that changed is asked for once the file is done. Each profile stages its files in a folder of its
+  own under the caches' `map-files`, so one's save empties none of another's. A picked file is staged in off the main
+  thread (`MapFileRun.stage`) and deleted once loaded; a saved map waits in the caches (`saved`) until the player
+  chooses where it goes, and is deleted if they choose nowhere or it cannot go there.
 - The map screen (`App/Sources/Map`) shows them as Android's does: with no map drawn and a map offered, its middle
   says so with "Download the map from <host>" (`MapOffer`), scrolling where it has no room; under the search, the
   download's and the map file's bars (`MapTransfers`), each with Mudlet's progress label or the app's own, a progress

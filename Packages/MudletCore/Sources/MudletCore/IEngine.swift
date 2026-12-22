@@ -137,11 +137,14 @@ public protocol IEngine: AnyObject {
     func dropOnMainConsole(paths: [String], text: String, x: Int, y: Int) throws(EngineRefusal)
 
     /// Loads the map file at that whole path in place of the profile's map, or saves the map to it, as the Mapper tab
-    /// of Mudlet's preferences does, within the call, with IFrontend.mapFile saying how it goes and how it ended; at
-    /// each step of its progress while it can be stopped, cancelAsked says whether to stop it. Throws why it did not
-    /// begin.
-    func loadMapFile(_ path: String, cancelAsked: () -> Bool) throws(EngineRefusal)
-    func saveMapFile(_ path: String, cancelAsked: () -> Bool) throws(EngineRefusal)
+    /// of Mudlet's preferences does. It waits for nothing, as a large map takes seconds: IFrontend.mapFile says how it
+    /// goes and how it ended, then answered is called, with why it did not begin or nil. The engine does nothing else
+    /// until then, so any call that waits for it holds the main thread as long. Throws where there is no engine to ask,
+    /// and never calls answered then.
+    func loadMapFile(_ path: String, answered: @escaping @MainActor (EngineRefusal?) -> Void) throws(EngineRefusal)
+    func saveMapFile(_ path: String, answered: @escaping @MainActor (EngineRefusal?) -> Void) throws(EngineRefusal)
+    /// Stops the map file loading or saving at its next step, where IFrontend.mapFile says it can be
+    func cancelMapFile()
     /// Empties the profile's map as the Mapper tab's "Delete map" does, keeping the map files saved before
     func deleteMap() throws(EngineRefusal)
     func proxy() throws(EngineRefusal) -> Proxy

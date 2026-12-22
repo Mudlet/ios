@@ -73,6 +73,31 @@ struct MapTests {
         #expect(drawn.count == 1)
     }
 
+    // A call that waited for the engine would hold the main thread until the file is loaded, and Cancel with it
+    @MainActor @Test func theMapsAskNothingWhileTheEngineHasAMapFileThenTheSizePutOff() throws {
+        let engine = FakeEngine()
+        let session = FakeMapSession()
+        engine.map = session
+        let model = AppMapModel(engine: engine)
+        let mapper = AppMapModel(engine: engine, target: .mapper, files: model.files)
+        model.ask(size: CGSize(width: 300, height: 200), scale: 2)
+        session.holdsFiles = true
+        let file = FileManager.default.temporaryDirectory.appending(path: "held-\(UUID().uuidString).json")
+        try Data("{}".utf8).write(to: file)
+        #expect(model.files.beginLoad())
+        model.files.staged(.success(file))
+        model.ask(size: CGSize(width: 300, height: 150), scale: 2)
+        var asked = 0
+        #expect(!model.run { asked += 1 })
+        #expect(!mapper.run { asked += 1 })
+        #expect(asked == 0)
+        #expect(model.refusal == nil)
+        #expect(session.frame()?.size == Size(width: 300, height: 200))
+        session.releaseFile()
+        #expect(session.frame()?.size == Size(width: 300, height: 150), "the size put off")
+        #expect(model.run { asked += 1 })
+    }
+
     @MainActor @Test func aSizeTakenClearsOnlyTheSizesRefusal() {
         let engine = FakeEngine()
         engine.map = FakeMapSession()

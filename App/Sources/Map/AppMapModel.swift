@@ -62,24 +62,32 @@ final class AppMapModel {
     private(set) var walks = 0
 
     @ObservationIgnored private var asked: (size: Size, scale: Double)?
+    /// The size asked while the engine had a map file, asked again once it is done with it
+    @ObservationIgnored private var putOff: (size: CGSize, scale: CGFloat)?
     @ObservationIgnored private var decoded = 0
     @ObservationIgnored private var latest: MapFrame?
 
     /// profile names the map's folder in the caches, so a profile's files left by a run that ended mid-save are the
-    /// next run's to empty, not left for ever
-    init(engine: any IEngine, target: MapTarget = .app, profile: String = "") {
+    /// next run's to empty, not left for ever. The profile's two maps share its files, as either's requests wait for
+    /// the engine while it loads or saves one
+    init(engine: any IEngine, target: MapTarget = .app, profile: String = "", files: MapFileRun? = nil) {
         self.engine = engine
         self.target = target
         mover = MapMover(target: target, engine: engine)
         rooms = MapRooms(target: target, engine: engine, mover: mover)
         download = MapDownloadState(engine: engine)
-        files = MapFileRun(engine: engine)
+        self.files = files ?? MapFileRun(engine: engine)
         // A profile's name may hold a slash or begin with a dot, which a folder's must not; "%" escaped first, so no
         // two names meet
         let name = profile.lowercased().replacingOccurrences(of: "%", with: "%25")
             .replacingOccurrences(of: "/", with: "%2F")
         filesFolder = MapFileStaging.folder(caches: URL.cachesDirectory).appending(
             path: "_" + name, directoryHint: .isDirectory)
+        self.files.whenIdle.append { [weak self] in
+            guard let self, let putOff else { return }
+            self.putOff = nil
+            ask(size: putOff.size, scale: putOff.scale)
+        }
     }
 
     /// A frame from IFrontend.appMap, or IFrontend.map for the mapper window. Shown once decoded, with its view, so the
@@ -118,6 +126,11 @@ final class AppMapModel {
     /// changes. The app's map is drawn at that size, none stopping it; the mapper window's at its own (windowSize), as
     /// sharp as it is shown there, with its rooms laid out in points, as the app's map's are.
     func ask(size: CGSize, scale: CGFloat) {
+        // The bar that shows a map file's progress can itself change the size
+        if files.engineBusy {
+            putOff = (size, scale)
+            return
+        }
         let wanted: Size
         let within = min(max(Double(scale), 1), EngineLimits.maxAppMapScale)
         if target == .mapper {
@@ -154,9 +167,11 @@ final class AppMapModel {
     /// Runs a request of the map, keeping why the engine refused it to show. False when refused. One that repeats, as a
     /// drag's moves and the size as the view's changes do, leaves the refusal shown when it goes through having sent
     /// nothing, as a move held back to send with the next does, so it does not come and go as the moves do; a move
-    /// the engine took clears it.
+    /// the engine took clears it. None is made while the engine loads or saves a map file: it would hold the main thread
+    /// until that is over, and Cancel with it.
     @discardableResult
     func run(repeating: Bool = false, _ request: () throws(EngineRefusal) -> Void) -> Bool {
+        if files.engineBusy { return false }
         if !repeating { requests += 1 }
         let sentBefore = mover.sent
         do {

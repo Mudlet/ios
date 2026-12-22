@@ -25,6 +25,7 @@
 #include <map>
 #include <memory>
 #include <mutex>
+#include <set>
 #include <thread>
 #include <variant>
 
@@ -669,7 +670,6 @@ public:
     {
         auto pending = std::make_shared<Pending>();
         pending->request = request;
-        pending->asked = true;
         if (!queue(pending)) {
             return {};
         }
@@ -786,70 +786,29 @@ public:
         return lastPickId;
     }
 
-    // A question the call's own work asks of the thread waiting in it (a map file's cancelAsked)
-    struct CallerQuestion
-    {
-        std::function<bool()> ask;
-        bool asked = false;
-        bool answered = false;
-        bool answer = false;
-    };
-
-    // On the engine's thread, in a call's work: the answer the thread waiting in serveUntil() gives the question
-    bool askCaller(CallerQuestion& question)
-    {
-        std::unique_lock lock(mMutex);
-        question.asked = true;
-        question.answered = false;
-        mChanged.notify_all();
-        mChanged.wait(lock, [&] { return question.answered; });
-        return question.answer;
-    }
-
-    // Until done, as a call on the engine's thread sets it with finish(), answers the call's question, if it has one;
-    // on the app's thread, also serves the requests, and while a pick started during the call waits, asks the app to
-    // run its event loop. With a question, the requests are served only while the engine's thread waits in an event
-    // loop, for a script's request or a pick: their handling may call into the engine, which the engine's thread
-    // would never serve while it waits for the question's answer.
-    void serveUntil(const bool& done, int64_t picksBefore, CallerQuestion* question = nullptr)
+    // Until done, as a call on the engine's thread sets it with finish(); on the app's thread, also serves the
+    // requests, and while a pick started during the call waits, asks the app to run its event loop
+    void serveUntil(const bool& done, int64_t picksBefore)
     {
         const bool serving = servesHere();
         for (;;) {
             int64_t picking = 0;
-            bool asked = false;
             {
                 std::unique_lock lock(mMutex);
                 const auto picked = [&] {
                     return mPick && mPick->id > picksBefore;
                 };
-                const auto servable = [&] {
-                    return !mWaiting.empty() && (!question || firstAsked() || picked());
-                };
                 mChanged.wait(lock, [&] {
-                    return done || (question && question->asked) || (serving && (servable() || picked()));
+                    return done || (serving && (!mWaiting.empty() || picked()));
                 });
                 if (done) {
                     return;
                 }
-                if (question && question->asked) {
-                    question->asked = false;
-                    asked = true;
-                } else if (!servable()) {
+                if (mWaiting.empty()) {
                     picking = mPick->id;
-                } else if (question) {
-                    if (const auto waiting = firstAsked()) {
-                        // Its answer is on its way, after those before it, so its wait is not given up meanwhile
-                        waiting->claimed = true;
-                    }
                 }
             }
-            if (asked) {
-                const bool answer = question->ask();
-                const std::lock_guard lock(mMutex);
-                question->answer = answer;
-                question->answered = true;
-                mChanged.notify_all();
-            } else if (picking) {
+            if (picking) {
                 HostRequest request;
                 request.kind = HostRequest::Kind::awaitFilePick;
                 request.number = picking;
@@ -887,8 +846,6 @@ private:
     {
         HostRequest request;
         HostAnswer answer;
-        // ask()'s, whose script waits in an event loop until it is answered, rather than tell()'s
-        bool asked = false;
         bool claimed = false;
         bool answered = false;
         // Where ask() waits, while it does
@@ -936,15 +893,6 @@ private:
         event.kind = Event::Kind::hostRequest;
         mSink(mContext, &event);
         return true;
-    }
-
-    // Under mMutex: the first request a script waits for, if any
-    std::shared_ptr<Pending> firstAsked() const
-    {
-        const auto found = std::find_if(mWaiting.begin(), mWaiting.end(), [](const std::shared_ptr<Pending>& pending) {
-            return pending->asked;
-        });
-        return found == mWaiting.end() ? nullptr : *found;
     }
 
     // Under mMutex
@@ -1047,10 +995,10 @@ public:
         mSink(mContext, &event);
     }
 
-    // Not IEngineHost's: the answer to openProfileLater()
-    void openAnswered(int64_t id, const QString& refusal)
+    // Not IEngineHost's: the answer to openProfileLater(), loadMapFile() or saveMapFile()
+    void answered(int64_t id, const QString& refusal)
     {
-        Event event = profileEvent(Event::Kind::openAnswered, {});
+        Event event = profileEvent(Event::Kind::answered, {});
         event.number = id;
         event.text = utf8(refusal);
         mSink(mContext, &event);
@@ -1120,9 +1068,37 @@ struct Running
 
 } // namespace
 
+// The map files asked to stop, from any thread, which Qt's thread reads between the steps of one
+class MapFiles
+{
+public:
+    void cancel(int64_t id)
+    {
+        const std::lock_guard lock(mMutex);
+        mCancelled.insert(id);
+    }
+    void over(int64_t id)
+    {
+        const std::lock_guard lock(mMutex);
+        mCancelled.erase(id);
+    }
+    void stop() { mStopping = true; }
+    bool cancelled(int64_t id)
+    {
+        const std::lock_guard lock(mMutex);
+        return mStopping || mCancelled.contains(id);
+    }
+
+private:
+    std::mutex mMutex;
+    std::set<int64_t> mCancelled;
+    std::atomic<bool> mStopping{false};
+};
+
 struct Engine
 {
     std::unique_ptr<HostRequests> requests;
+    MapFiles mapFiles;
     std::unique_ptr<EngineThread> qt;
     Running* running = nullptr;
     // The bridge calls and host answers under way, and a stop() asked during one of them, which waits for the last
@@ -1151,8 +1127,8 @@ void finishStop(Engine* engine)
 }
 
 // Marks a bridge call or host answer under way. The app can stop the engine from inside one, as an answer runs the
-// app's own event loop (awaitFilePick) and cancelAsked is the app's code: the stop then waits for the outermost to
-// return, as the engine's thread may be waiting in it, and the call still reads the engine as it unwinds.
+// app's own event loop (awaitFilePick): the stop then waits for the outermost to return, as the engine's thread may be
+// waiting in it, and the call still reads the engine as it unwinds.
 class Busy
 {
 public:
@@ -1174,36 +1150,9 @@ private:
     Engine* mEngine;
 };
 
-// Set on the thread a map file's cancelAsked runs on while it runs. Qt's thread waits for its answer, between two steps
-// of the load or save, and serves no call meanwhile: one would wait for it for good.
-thread_local bool askingCancel = false;
-
-class AskingCancel
-{
-public:
-    AskingCancel()
-    {
-        askingCancel = true;
-    }
-    ~AskingCancel()
-    {
-        askingCancel = false;
-    }
-    AskingCancel(const AskingCancel&) = delete;
-    AskingCancel& operator=(const AskingCancel&) = delete;
-};
-
-const QString askingCancelRefusal = QStringLiteral("a map file's cancelAsked cannot call into the engine");
-
-// Runs work on Qt's thread and waits for it, answering host requests meanwhile on the app's thread; from inside a map
-// file's cancelAsked, does not run it
+// Runs work on Qt's thread and waits for it, answering host requests meanwhile on the app's thread
 void call(Engine* engine, const std::function<void()>& work)
 {
-    if (askingCancel) {
-        // Most calls cannot say they were refused, and give their empty answer
-        qWarning("MudletBridge: a call into the engine from inside a map file's cancelAsked was refused");
-        return;
-    }
     const Busy busy(engine);
     HostRequests& requests = *engine->requests;
     if (!requests.servesHere()) {
@@ -1229,7 +1178,7 @@ IEngine* sessionNamed(Engine* engine, const std::string& profile)
 // Runs work with the open profile's session on Qt's thread, or refuses
 std::string withSession(Engine* engine, const std::string& profile, const std::function<QString(IEngine*)>& work)
 {
-    QString refusal = askingCancelRefusal;
+    QString refusal;
     call(engine, [&] {
         IEngine* session = sessionNamed(engine, profile);
         refusal = session ? work(session) : QStringLiteral("no open profile is called %1").arg(qt(profile));
@@ -1266,6 +1215,7 @@ void stop(Engine* engine, Stopped stopped, void* context)
     engine->stopped = stopped;
     engine->stoppedContext = context;
     engine->requests->stop();
+    engine->mapFiles.stop();
     if (engine->busy > 0) {
         engine->stopAsked = true;
         return;
@@ -1319,7 +1269,7 @@ std::string saveProfile(Engine* engine, const Profile& profile)
     saved.tls = profile.tls;
     saved.login = qt(profile.login);
     saved.autoReconnect = profile.autoReconnect;
-    QString refusal = askingCancelRefusal;
+    QString refusal;
     call(engine, [&] {
         refusal = engine->running->engine->saveProfile(saved);
     });
@@ -1328,7 +1278,7 @@ std::string saveProfile(Engine* engine, const Profile& profile)
 
 std::string deleteProfile(Engine* engine, const std::string& name, bool onlyUnused)
 {
-    QString refusal = askingCancelRefusal;
+    QString refusal;
     call(engine, [&] {
         refusal = engine->running->engine->deleteProfile(qt(name), onlyUnused);
     });
@@ -1339,7 +1289,7 @@ std::string openProfile(Engine* engine, const std::string& name, const std::stri
                         const std::string& proxyPassword, bool connect, bool alongside)
 {
     const ProfilePasswords passwords{qt(gamePassword), qt(proxyPassword)};
-    QString refusal = askingCancelRefusal;
+    QString refusal;
     call(engine, [&] {
         refusal = engine->running->engine->openProfile(qt(name), passwords, connect, alongside);
     });
@@ -1353,13 +1303,13 @@ void openProfileLater(Engine* engine, int64_t id, const std::string& name, const
     engine->qt->post([engine, id, name = qt(name), passwords = ProfilePasswords{qt(gamePassword), qt(proxyPassword)},
                       connect, alongside] {
         const QString refusal = engine->running->engine->openProfile(name, passwords, connect, alongside);
-        engine->running->host->openAnswered(id, refusal);
+        engine->running->host->answered(id, refusal);
     });
 }
 
 std::string closeProfile(Engine* engine, const std::string& name)
 {
-    QString refusal = askingCancelRefusal;
+    QString refusal;
     call(engine, [&] {
         refusal = engine->running->engine->closeProfile(qt(name));
     });
@@ -2121,53 +2071,37 @@ std::string cancelMapDownload(Engine* engine, const std::string& profile)
 
 namespace {
 
-// The load or save runs on Qt's thread, which asks cancelAsked() of the calling thread and waits for the answer: the
-// app's callback is the main actor's, and the main thread waits in this call, so it is asked there. That wait serves
-// the host requests and file picks as call()'s does, as a script the load runs (a sysMapLoaded handler) may ask for
-// one. While no script waits, a request needing no answer (setClipboardText) is held until the load returns: handling
-// it could call into the engine, whose thread is blocked waiting for cancelAsked.
-std::string runMapFile(Engine* engine, const std::string& profile, const std::string& path, bool load,
-                       CancelAsked cancelAsked, void* context)
+void runMapFile(Engine* engine, int64_t id, const std::string& profile, const std::string& path, bool load)
 {
-    if (askingCancel) {
-        return utf8(askingCancelRefusal);
-    }
-    const Busy busy(engine);
-    HostRequests& requests = *engine->requests;
-    HostRequests::CallerQuestion question;
-    question.ask = [&] {
-        const AskingCancel asking;
-        return cancelAsked(context);
-    };
-    const std::function<bool()> askCaller = [&] {
-        return cancelAsked && requests.askCaller(question);
-    };
-    bool done = false;
-    QString refusal;
-    const int64_t picksBefore = requests.lastPick();
-    engine->qt->post([&] {
+    // Posted, so it runs before the quit a stop posts after it, while the engine is still there
+    engine->qt->post([engine, id, profile, path = qt(path), load] {
+        const std::function<bool()> cancelAsked = [engine, id] {
+            return engine->mapFiles.cancelled(id);
+        };
         IEngine* session = sessionNamed(engine, profile);
-        refusal = !session ? QStringLiteral("no open profile is called %1").arg(qt(profile))
-                  : load   ? session->loadMapFile(qt(path), askCaller)
-                           : session->saveMapFile(qt(path), askCaller);
-        requests.finish(done);
+        const QString refusal = !session ? QStringLiteral("no open profile is called %1").arg(qt(profile))
+                                : load   ? session->loadMapFile(path, cancelAsked)
+                                         : session->saveMapFile(path, cancelAsked);
+        engine->mapFiles.over(id);
+        engine->running->host->answered(id, refusal);
     });
-    requests.serveUntil(done, picksBefore, &question);
-    return utf8(refusal);
 }
 
 } // namespace
 
-std::string loadMapFile(Engine* engine, const std::string& profile, const std::string& path, CancelAsked cancelAsked,
-                        void* context)
+void loadMapFile(Engine* engine, int64_t id, const std::string& profile, const std::string& path)
 {
-    return runMapFile(engine, profile, path, true, cancelAsked, context);
+    runMapFile(engine, id, profile, path, true);
 }
 
-std::string saveMapFile(Engine* engine, const std::string& profile, const std::string& path, CancelAsked cancelAsked,
-                        void* context)
+void saveMapFile(Engine* engine, int64_t id, const std::string& profile, const std::string& path)
 {
-    return runMapFile(engine, profile, path, false, cancelAsked, context);
+    runMapFile(engine, id, profile, path, false);
+}
+
+void cancelMapFile(Engine* engine, int64_t id)
+{
+    engine->mapFiles.cancel(id);
 }
 
 std::string deleteMap(Engine* engine, const std::string& profile)
