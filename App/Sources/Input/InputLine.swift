@@ -114,6 +114,9 @@ struct InputLine: View {
         .onChange(of: focused || secretFocused) { _, has in
             if has { onFocused() }
         }
+        .onChange(of: focused || secretFocused) { _, has in
+            if has { onFocused() }
+        }
         .onChange(of: request, initial: true) {
             guard let request else { return }
             handle(request)

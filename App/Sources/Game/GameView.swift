@@ -47,6 +47,8 @@ struct GameView: View {
     @State private var settingsShown = false
     /// Whether the console's caret has the keyboard (the game's caret key)
     @State private var caret = false
+    /// Whether the input line has taken the focus since it was last asked to after a switch
+    @State private var lineTookFocus = false
     /// What the input line is asked to do as the caret leaves, or as a switch comes to this game
     @State private var fromCaret: InputLine.Request?
     @State private var scriptsShown = false
@@ -157,7 +159,7 @@ struct GameView: View {
                     padFitsOverText: padFitsOverText && !mapInFront,
                     padHeight: $padUnderLine, fromCaret: $fromCaret,
                     // A caret still waiting for the focus would take it back
-                    onFocused: { caret = false }
+                    onFocused: { caret = false; lineTookFocus = true }
                 )
                 .tourTarget(.inputLine)
             }
@@ -356,7 +358,7 @@ struct GameView: View {
                 PadConditions.shared.hardwareKeyboard || CommandLine.arguments.contains("-probeAnyKeyboard"),
                 !CommandLine.arguments.contains("-probeNoFocus")
             {
-                fromCaret = .focus
+                await giveLineFocus()
             }
         }
         // The game's own status rather than `OpenGames`', which would draw the screen again for every line of every game
@@ -557,6 +559,19 @@ struct GameView: View {
         caret = false
         guard let typed else { return }
         fromCaret = typed.isEmpty ? .focus : .typed(typed)
+    }
+
+    /// Asks for the input line's focus until it comes: a request made while the last game's line, or the switcher, is
+    /// still giving the focus up is dropped. Not under the switcher as it leaves, or whatever else covers the screen,
+    /// and no more once the player has gone elsewhere: to the caret, the search or the map in front.
+    private func giveLineFocus() async {
+        lineTookFocus = false
+        let searches = searchFocusRequests
+        for _ in 0..<20 {
+            if !cover.covered { fromCaret = .focus }
+            guard (try? await Task.sleep(for: .milliseconds(100))) != nil else { return }
+            if lineTookFocus || caret || mapInFront || searchFocusRequests != searches { return }
+        }
     }
 
     private func answerSecureOffer(_ accept: Bool) {
