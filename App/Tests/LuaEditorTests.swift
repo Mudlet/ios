@@ -140,6 +140,48 @@ import UIKit
             abs(text.caretRect(for: text.endOfDocument).midY - numbers.caretRect(for: numbers.endOfDocument).midY) < 1)
     }
 
+    // Wider than the 16,384 pixels one layer can draw
+    @Test func aVeryLongLineIsDrawnToItsEnd() async throws {
+        let scene = try #require(
+            UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first,
+            "the test host has no window scene")
+        let window = UIWindow(windowScene: scene)
+        window.frame = CGRect(x: 0, y: 0, width: 300, height: 400)
+        window.overrideUserInterfaceStyle = .light
+        window.backgroundColor = .white
+        view.frame = window.bounds
+        window.addSubview(view)
+        window.isHidden = false
+        defer { window.isHidden = true }
+        view.show(String(repeating: "M", count: 2_000))
+        view.layoutIfNeeded()
+        let sideways = try #require(field(view)?.superview as? UIScrollView)
+        #expect(sideways.contentSize.width * window.traitCollection.displayScale > 16_384)
+        let end = sideways.contentSize.width - sideways.bounds.width
+        for place in [0, end / 2, end] {
+            sideways.contentOffset.x = place
+            try await Task.sleep(for: .milliseconds(200))
+            let dark = try darkPixels(in: window, CGRect(x: 100, y: 0, width: 100, height: 60))
+            #expect(dark > 100, "at \(place) of \(end)")
+        }
+    }
+
+    private func darkPixels(in window: UIWindow, _ part: CGRect) throws -> Int {
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = 2
+        let drawn = UIGraphicsImageRenderer(bounds: part, format: format).image { _ in
+            window.drawHierarchy(in: window.bounds, afterScreenUpdates: true)
+        }
+        let image = try #require(drawn.cgImage)
+        let context = try #require(
+            CGContext(
+                data: nil, width: image.width, height: image.height, bitsPerComponent: 8, bytesPerRow: image.width,
+                space: CGColorSpaceCreateDeviceGray(), bitmapInfo: CGImageAlphaInfo.none.rawValue))
+        context.draw(image, in: CGRect(x: 0, y: 0, width: image.width, height: image.height))
+        let pixels = try #require(context.data).assumingMemoryBound(to: UInt8.self)
+        return (0..<image.width * image.height).count { pixels[$0] < 100 }
+    }
+
     // Of no height, the keyboard covers it
     @Test func theKeysOverTheKeyboardHaveRoomForARow() throws {
         let bar = try #require(field(view)?.inputAccessoryView)
