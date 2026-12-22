@@ -7,7 +7,8 @@ public final class RemoteEngine: IEngine {
     /// What the player is to be told that no frontend's call says
     public enum Notice: Sendable, Hashable {
         /// The PC's Mudlet is another run than the one before, whose lines the frontend still has: told before anything
-        /// of the new one, as what was made of the old one's connection, such as a drop, is over
+        /// of the new one. Whoever follows the game's connection (`ConnectionWatch`) is to begin again here, or the new
+        /// run's `disconnected` reads as a drop of the old one's
         case newRun
         /// That many lines came and went on the PC while this device was away, before the next one here
         case linesMissed(Int64)
@@ -71,7 +72,7 @@ public final class RemoteEngine: IEngine {
             guard !sameRun else { break }
             runStart = newest
             // The new run says only what it has: with no profile open, nothing of a profile. Its connection it always
-            // says, and one ended here would read as the game's drop
+            // says itself
             for key in statusKeys where key != "connection" { frontend?.status(key, value: "") }
             statusKeys = []
             // Last, as what is told of it may stop the link
