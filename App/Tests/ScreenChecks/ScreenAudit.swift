@@ -14,6 +14,9 @@ enum ScreenAudit {
         let frame: CGRect
         /// Text typed into it, which no trait says
         var textEntry = false
+        /// Where the list it scrolls in shows it clear of the bars over the list, nil outside one: by the list's own
+        /// insets, which a bar pinned over it adds to
+        var clear: CGRect?
 
         /// Something a finger or VoiceOver acts on
         var interactive: Bool {
@@ -44,11 +47,13 @@ enum ScreenAudit {
     /// The elements under `view`, in VoiceOver's order: an element's own, or its container's, or its subviews'
     static func elements(in view: UIView) -> [Element] {
         var found: [Element] = []
-        collect(view, into: &found)
+        collect(view, clear: nil, into: &found)
         return found
     }
 
-    private static func collect(_ object: NSObject, into found: inout [Element]) {
+    private static func collect(_ object: NSObject, clear above: CGRect?, into found: inout [Element]) {
+        // A text view scrolls its text, not itself
+        let clear = object is UITextView ? above : (object as? UIScrollView).flatMap(clearArea) ?? above
         if let view = object as? UIView, view.isHidden || view.alpha < 0.01 { return }
         if object.accessibilityElementsHidden { return }
         if object.isAccessibilityElement {
@@ -56,7 +61,7 @@ enum ScreenAudit {
                 Element(
                     label: object.accessibilityLabel ?? "", value: object.accessibilityValue ?? "",
                     traits: object.accessibilityTraits, frame: object.accessibilityFrame,
-                    textEntry: object is UITextField || object is UITextView))
+                    textEntry: object is UITextField || object is UITextView, clear: clear))
             return
         }
         var children: [NSObject] = []
@@ -71,7 +76,7 @@ enum ScreenAudit {
         if let modal = children.last(where: \.accessibilityViewIsModal) {
             children = [modal]
         }
-        for child in children { collect(child, into: &found) }
+        for child in children { collect(child, clear: clear, into: &found) }
     }
 
     /// Each check's findings among the elements; `inside` is the window's bounds, outside which nothing is checked, as a
@@ -98,7 +103,7 @@ enum ScreenAudit {
         let controls = shown.filter(\.interactive)
         for (index, first) in controls.enumerated() {
             for second in controls[(index + 1)...] {
-                let shared = first.frame.intersection(second.frame)
+                let shared = overlap(first, second)
                 // Overlapping by more than a sliver, and neither the other's container, as a row holding its button;
                 // one exactly over the other, which hides it, is found too
                 let nested =
@@ -110,6 +115,22 @@ enum ScreenAudit {
             }
         }
         return findings
+    }
+
+    /// Where a view that scrolls up and down shows its content clear of what is over its edges, in the window; nil for
+    /// one that does not, as a bar that scrolls sideways, which stays where it is
+    private static func clearArea(_ view: UIScrollView) -> CGRect? {
+        let insets = view.adjustedContentInset
+        guard view.contentSize.height + insets.top + insets.bottom > view.bounds.height + 1 else { return nil }
+        return view.convert(view.bounds.inset(by: insets), to: nil)
+    }
+
+    /// Where two controls lie over each other for good. A row under a bar, or under the search field iOS 26 floats over
+    /// a list, is not covered where the list's insets let it scroll clear: only what covers it within the clear area
+    private static func overlap(_ first: Element, _ second: Element) -> CGRect {
+        let shared = first.frame.intersection(second.frame)
+        guard first.clear != second.clear else { return shared }
+        return [first.clear, second.clear].compactMap { $0 }.reduce(shared) { $0.intersection($1) }
     }
 
     /// The least height of a line of text, below which a field is squashed

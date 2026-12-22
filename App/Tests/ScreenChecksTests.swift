@@ -115,6 +115,36 @@ struct ScreenChecksTests {
         #expect(try await found(screen) == [.overlappingControls])
     }
 
+    @Test func aRowUnderABarIsCoveredUnlessItsListScrollsItClear() {
+        func covered(clear: CGRect?, bar top: CGFloat = 760) -> Bool {
+            let row = ScreenAudit.Element(
+                label: "Row", value: "", traits: .button, frame: CGRect(x: 0, y: 700, width: 400, height: 80),
+                clear: clear)
+            let bar = ScreenAudit.Element(
+                label: "Bar", value: "", traits: .button, frame: CGRect(x: 20, y: top, width: 360, height: 50))
+            let window = CGRect(x: 0, y: 0, width: 400, height: 860)
+            return ScreenAudit.findings([row, bar], inside: window).contains { $0.check == .overlappingControls }
+        }
+        let aboveTheBar = CGRect(x: 0, y: 100, width: 400, height: 660)
+        #expect(!covered(clear: aboveTheBar))
+        #expect(covered(clear: nil), "a row that does not scroll")
+        #expect(covered(clear: CGRect(x: 0, y: 100, width: 400, height: 760)), "a list no inset holds clear of the bar")
+        #expect(covered(clear: aboveTheBar, bar: 690), "a bar over more than the inset")
+    }
+
+    @Test func aListsRowsAreClearOfABarPinnedOverIt() async throws {
+        let screen = List(0..<60, id: \.self) { row in Button("Row \(row)") {} }
+            .safeAreaInset(edge: .bottom) {
+                ScrollView(.horizontal) { HStack { Button("Kind") {}.frame(height: 100) } }
+            }
+        let (elements, bounds) = try await ScreenHost.show(screen, .plain, ready: "Row 0")
+        let row = try #require(elements.first { $0.label == "Row 0" }?.clear)
+        let kind = try #require(elements.first { $0.label == "Kind" })
+        #expect(row.maxY <= kind.frame.minY + 1, "\(row) over \(kind)")
+        #expect(kind.clear == nil, "it scrolls sideways alone")
+        #expect(!ScreenAudit.findings(elements, inside: bounds).contains { $0.check == .overlappingControls })
+    }
+
     // Each with the start of a label it shows once it has loaded, near its top, and one for the largest text where
     // that one is below the screen: a list makes no rows far below it, and there the report's introduction fills it.
     // What is below the screen is not checked, loaded or not, as the UI tests' audit checks what is on it
@@ -125,6 +155,10 @@ struct ScreenChecksTests {
             ("profileEditor", "Address", nil), ("newProfile", "Address", nil), ("listedGame", "Close", nil),
             ("switcher", "Open games", nil), ("certificate", "Certificate not trusted", nil),
             ("certificateOthers", "Certificate not trusted", nil), ("selfTest", "Self-test", nil),
+            ("scripts", "Scripts", nil), ("scriptsWorkbench", "Combat", nil), ("variables", "Variables", nil),
+            ("errorConsole", "Error Console", nil), ("triggerFromLine", "Make a Trigger", nil),
+            ("packages", "Delete old profiles", "Packages"), ("packagesExplore", "Enable accessibility", "Packages"),
+            ("packagesUpdates", "Generic Mapper", "Packages"),
         ] as [(String, String, String?)])
     func theScreenPassesEachCheck(_ name: String, ready: String, readyLargest: String?) async throws {
         let findings = try await ScreenHost.check(name, ready: ready, readyLargest: readyLargest)
