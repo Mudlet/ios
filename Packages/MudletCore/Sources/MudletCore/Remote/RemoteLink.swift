@@ -37,7 +37,7 @@ public protocol RemoteChannel: Sendable {
 /// Plays through the PC while started: opens a channel, says `hello` with the last line had, hands on what comes, and
 /// opens another when it ends, as Android's `EngineLink` over its `RemoteConnector` does. The app starts it as the
 /// game's screen comes to the front and stops it as it leaves: the PC keeps the game going meanwhile, and each `hello`
-/// brings only the lines missed.
+/// brings only the lines missed. One started goes on until it is stopped, though nothing else holds it.
 @MainActor
 public final class RemoteLink {
     /// How long it waits; the defaults are Android's (its docs/protocol.md)
@@ -79,10 +79,20 @@ public final class RemoteLink {
     private let wayIn: any RemoteWayIn
     private let timing: Timing
     private var have: RemoteRequest.Position?
-    private var running: Task<Void, Never>?
-    private var channel: (any RemoteChannel)?
-    private var wait: Task<Void, Never>?
-    private var retryAsked = false
+    private var run: Run?
+
+    /// What is one start's own, as a stopped one can still be ending when the next begins
+    @MainActor
+    private final class Run {
+        var task: Task<Void, Never>?
+        var channel: (any RemoteChannel)?
+        var wait: Task<Void, Never>?
+        var retryAsked = false
+        var stopped = false
+        // Of the channel under way: whether anything has come since the last ping, and whether the PC has said hello
+        var heard = false
+        var greeted = false
+    }
 
     public init(wayIn: any RemoteWayIn, timing: Timing = Timing()) {
         self.wayIn = wayIn
@@ -90,20 +100,24 @@ public final class RemoteLink {
     }
 
     public func start() {
-        guard running == nil else { return }
+        guard run == nil else { return }
+        let run = Run()
+        self.run = run
+        run.task = Task { await self.play(run) }
+        // Last, as what is told of it may stop the link
         state = .connecting(after: nil)
-        retryAsked = false
-        running = Task { [weak self] in await self?.run() }
     }
 
     /// Ends the channel at once; nothing is called after it returns until the next `start()`, which picks up after the
     /// last line had.
     public func stop() {
-        running?.cancel()
-        running = nil
-        wait?.cancel()
-        channel?.close()
-        channel = nil
+        if let run {
+            run.stopped = true
+            run.task?.cancel()
+            run.wait?.cancel()
+            run.channel?.close()
+        }
+        run = nil
         let told = onState
         onState = { _ in }
         state = .stopped
@@ -113,65 +127,64 @@ public final class RemoteLink {
     /// Tries again now rather than once the wait after a failure is over, that of an attempt under way too. The failure
     /// goes from `state`, so that the same one again is a change.
     public func retry() {
-        guard case .connecting = state else { return }
-        retryAsked = true
-        wait?.cancel()
+        guard let run, case .connecting = state else { return }
+        run.retryAsked = true
+        run.wait?.cancel()
         state = .connecting(after: nil)
     }
 
     /// Whether it went on the channel; false while there is none.
     @discardableResult
     public func send(_ request: RemoteRequest) -> Bool {
-        guard state == .attached, let channel else { return false }
+        guard state == .attached, let channel = run?.channel else { return false }
         return channel.send(request.json)
     }
 
-    private func run() async {
+    private func play(_ run: Run) async {
         var attempt = 0
-        while !Task.isCancelled {
+        while !run.stopped {
             var opened: ContinuousClock.Instant?
             var failure: RemoteFailure
             do {
                 let channel = try await wayIn.open()
-                // Stopped meanwhile: stop() did not know of this one
-                guard !Task.isCancelled else { return channel.close() }
+                // stop() did not know of this one
+                guard !run.stopped else { return channel.close() }
                 opened = .now
-                self.channel = channel
-                failure = await play(channel)
+                run.channel = channel
+                failure = await play(channel, in: run)
                 channel.close()
-                guard !Task.isCancelled else { return }
-                self.channel = nil
+                run.channel = nil
             } catch let error as RemoteFailure {
                 failure = error
             } catch {
                 failure = .failed(String(describing: error))
             }
-            guard !Task.isCancelled else { return }
+            guard !run.stopped else { return }
             if let opened, opened.duration(to: .now) >= timing.settled {
                 attempt = 0
                 state = .connecting(after: nil)
-                continue
+            } else {
+                attempt += 1
+                state = .connecting(after: failure)
+                if !run.stopped, await waited(timing.retry(after: attempt), in: run) { attempt = 0 }
             }
-            attempt += 1
-            state = .connecting(after: failure)
-            if await waited(timing.retry(after: attempt)) { attempt = 0 }
         }
     }
 
-    /// True when `retry()` ended the wait.
-    private func waited(_ time: Duration) async -> Bool {
-        defer { retryAsked = false }
-        if retryAsked { return true }
-        let wait = Task<Void, Never> { try? await Task.sleep(for: time) }
-        self.wait = wait
-        await wait.value
-        // Not a wait of a start() since a stop()
-        if self.wait == wait { self.wait = nil }
-        return retryAsked
+    /// True when `retry()` ended the wait, or was asked before it.
+    private func waited(_ time: Duration, in run: Run) async -> Bool {
+        if !run.retryAsked {
+            let wait = Task<Void, Never> { try? await Task.sleep(for: time) }
+            run.wait = wait
+            await wait.value
+            run.wait = nil
+        }
+        defer { run.retryAsked = false }
+        return run.retryAsked
     }
 
     /// Plays on the channel until it ends, and says why it did.
-    private func play(_ channel: any RemoteChannel) async -> RemoteFailure {
+    private func play(_ channel: any RemoteChannel, in run: Run) async -> RemoteFailure {
         guard channel.send(RemoteRequest.hello(have: have).json) else { return .ended }
         // Read off the main actor, as a phone's first attach can be sent a hundred thousand lines
         let (read, reader) = AsyncStream.makeStream(of: Result<RemoteMessage, any Error>.self)
@@ -181,23 +194,24 @@ public final class RemoteLink {
         }
         defer { reading.cancel() }
 
-        var heard = false
-        var sameInstance: Bool?
+        run.heard = false
+        run.greeted = false
         let watch = Task {
             var silent = 0
             while (try? await Task.sleep(for: timing.ping)) != nil {
-                silent = heard ? 0 : silent + 1
-                heard = false
+                silent = run.heard ? 0 : silent + 1
+                run.heard = false
                 if silent >= timing.missedPings { return channel.close() }
                 // Not before the PC's hello, until when it refuses a ping
-                if sameInstance != nil { _ = channel.send(RemoteRequest.ping.json) }
+                if run.greeted { _ = channel.send(RemoteRequest.ping.json) }
             }
         }
         defer { watch.cancel() }
 
+        var sameInstance: Bool?
         for await result in read {
-            guard !Task.isCancelled else { return .ended }
-            heard = true
+            guard !run.stopped else { return .ended }
+            run.heard = true
             let message: RemoteMessage
             do {
                 message = try result.get()
@@ -211,20 +225,19 @@ public final class RemoteLink {
                     return .failed("the PC answered the hello with something else")
                 }
                 let same = have?.instance == instance
-                if !same { have = .init(instance: instance, lastSeq: 0) }
                 sameInstance = same
-                retryAsked = false
+                run.greeted = true
+                run.retryAsked = false
                 state = .attached
-                // What is told of it may stop the link
-                guard !Task.isCancelled else { return .ended }
+                // What is told of it may stop the link: the PC's new run is then news for the next start
+                guard !run.stopped else { return .ended }
+                if !same { have = .init(instance: instance, lastSeq: 0) }
                 onMessage(message, same)
                 continue
             }
-            switch message {
-            case .line(let seq, _, _, _, _, _): have?.lastSeq = seq
-            case .synced(let seq): if let last = have?.lastSeq, seq > last { have?.lastSeq = seq }
-            default: break
-            }
+            // Not from synced's too, as Android's does: where the channel is slow, Mudlet sends the last of a long
+            // scrollback after it, and a channel that ended in between would leave those lines never asked for
+            if case .line(let seq, _, _, _, _, _) = message { have?.lastSeq = seq }
             onMessage(message, same)
         }
         return .ended

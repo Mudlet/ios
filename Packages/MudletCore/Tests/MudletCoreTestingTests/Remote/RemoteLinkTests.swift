@@ -73,6 +73,12 @@ final class FakeWayIn: RemoteWayIn {
         return channel
     }
 
+    /// How many attempts nobody has taken
+    func rest() async -> Int {
+        told.finish()
+        return await attempts.reduce(0) { count, _ in count + 1 }
+    }
+
     func next() async throws -> FakePCChannel {
         for await channel in attempts { return channel }
         throw RemoteFailure.ended
@@ -137,11 +143,12 @@ struct RemoteLinkTests {
         for seq in 1...3 { first.line(seq) }
         first.say(#"{"t":"synced","seq":5}"#)
         _ = await told.message { $0 == .synced(seq: 5) }
-        // The phone's network goes, as when it leaves its Wi-Fi
+        // The phone's network goes, as when it leaves its Wi-Fi, with lines 4 and 5 still on their way: Mudlet says synced
+        // even where a slow channel has it send the last of a long scrollback later
         first.close()
 
         let again = try await wayIn.next()
-        #expect(try await again.heard() == ["t": "hello", "v": 54, "client": "ios", "instance": "pc-1", "lastSeq": 5])
+        #expect(try await again.heard() == ["t": "hello", "v": 54, "client": "ios", "instance": "pc-1", "lastSeq": 3])
         again.hello()
         #expect(await told.message { _ in true }?.1 == true)
         #expect(link.send(.send("look")))
@@ -185,6 +192,80 @@ struct RemoteLinkTests {
         link.start()
         defer { link.stop() }
         #expect(try await wayIn.next().heard()["lastSeq"] as? Int == 1, "the line not told is asked for again")
+    }
+
+    /// The app may stop or start it for any state it is told of
+    @Test func aStopAsItStartsHolds() async throws {
+        let wayIn = FakeWayIn()
+        let link = RemoteLink(wayIn: wayIn, timing: quick())
+        link.onState = { [weak link] _ in link?.stop() }
+        link.start()
+        #expect(link.state == .stopped)
+        try await Task.sleep(for: .milliseconds(50))
+        #expect(await wayIn.rest() == 0, "nothing is opened")
+    }
+
+    @Test func aStartAsItStartsLeavesOneRun() async throws {
+        let wayIn = FakeWayIn()
+        let link = RemoteLink(wayIn: wayIn, timing: quick())
+        link.onState = { [weak link] _ in
+            link?.onState = { _ in }
+            link?.stop()
+            link?.start()
+        }
+        link.start()
+        let channel = try await wayIn.next()
+        _ = try await channel.heard()
+        try await Task.sleep(for: .milliseconds(50))
+        link.stop()
+        #expect(!channel.isOpen)
+        #expect(await wayIn.rest() == 0)
+    }
+
+    /// Else the PC's new lines take old ones' numbers
+    @Test func aNewRunOfThePCIsToldThoughTheLinkWasStoppedAsItAttached() async throws {
+        let wayIn = FakeWayIn()
+        let link = RemoteLink(wayIn: wayIn, timing: quick())
+        let first = Told(link)
+        link.start()
+        let pc = try await wayIn.next()
+        pc.hello()
+        pc.line(1)
+        _ = await first.message { if case .line = $0 { true } else { false } }
+        link.onState = { [weak link] in if $0 == .attached { link?.stop() } }
+        pc.close()
+        try await wayIn.next().hello("pc-2")
+        while link.state != .stopped { try await Task.sleep(for: .milliseconds(1)) }
+        let told = Told(link)
+        link.start()
+        defer { link.stop() }
+        try await wayIn.next().hello("pc-2")
+        #expect(await told.message { _ in true }?.1 == false)
+    }
+
+    @Test(arguments: [false, true])
+    func aRetryIsTheNewStartsThoughAnEarlierOneWaited(inCallback: Bool) async throws {
+        let wayIn = FakeWayIn(failures: [.noAnswer, .wrongPC])
+        var timing = quick()
+        timing.firstRetry = .seconds(3600)
+        timing.longestRetry = .seconds(3600)
+        let link = RemoteLink(wayIn: wayIn, timing: timing)
+        @MainActor func again() {
+            link.onState = { _ in }
+            link.stop()
+            link.start()
+            link.retry()
+        }
+        let told = Told(link)
+        if inCallback { link.onState = { if $0 == .connecting(after: .noAnswer) { again() } } }
+        link.start()
+        defer { link.stop() }
+        if !inCallback {
+            #expect(await told.failure() == .noAnswer)
+            try await Task.sleep(for: .milliseconds(20))
+            again()
+        }
+        _ = try await wayIn.next()
     }
 
     @Test func aStopEndsAnAttemptUnderWay() async throws {
