@@ -172,6 +172,13 @@ struct RecipePartView: View {
         Form {
             if let item = library.item(key) {
                 let binding = Binding<ScriptItem>(get: { library.item(key) ?? item }, set: { library.edit($0) })
+                // The saved item's: a draft keeps the error there was when it began
+                if let error = library.saved[key]?.error, !error.isEmpty {
+                    Section { ScriptItemNotice(error: error) }
+                }
+                if part != .then, let problem = library.luaProblem(key) {
+                    Section { ScriptItemNotice(problem: problem) { turn(to: .then, line: $0) } }
+                }
                 // First where the page opened for a line of it, as a list makes no row still below the screen
                 if part == .then && opensAt != nil { lua(binding.script) }
                 Section {
@@ -218,12 +225,14 @@ struct RecipePartView: View {
         if let next = part.next { .recipesNext(String(localized: next.title)) } else { .recipesFinish }
     }
 
-    // Next takes this page's place, so that Back goes to the overview from each
-    private func goOn() {
+    private func goOn() { turn(to: part.next) }
+
+    // The part gone to takes this page's place, so that Back goes to the overview from each
+    private func turn(to next: RecipePart?, line: Int? = nil) {
         // A second tap as the page goes would take the overview with it, and what it asks of changes not applied
         guard case .recipe(key, part, _) = path.last else { return }
         path.removeLast()
-        if let next = part.next { path.append(.recipe(key, next, line: nil)) }
+        if let next { path.append(.recipe(key, next, line: line)) }
     }
 }
 
