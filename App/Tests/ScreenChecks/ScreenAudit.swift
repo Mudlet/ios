@@ -80,12 +80,15 @@ enum ScreenAudit {
         let shown = elements.filter { window.intersects($0.frame) && !$0.frame.isEmpty }
         var findings: [Finding] = []
         for element in shown {
+            // A text field's value is what is typed in it, or its placeholder until something is: neither is its name
             if element.label.trimmingCharacters(in: .whitespaces).isEmpty
-                && element.value.trimmingCharacters(in: .whitespaces).isEmpty
+                && (element.textEntry || element.value.trimmingCharacters(in: .whitespaces).isEmpty)
             {
                 findings.append(Finding(check: .unlabelled, element: element.description))
             }
-            if element.interactive, min(element.frame.width, element.frame.height) < leastTarget {
+            if element.interactive, min(element.frame.width, element.frame.height) < leastTarget,
+                !hasRoom(element, among: shown)
+            {
                 findings.append(Finding(check: .smallTarget, element: element.description))
             }
         }
@@ -107,6 +110,30 @@ enum ScreenAudit {
             }
         }
         return findings
+    }
+
+    /// The least height of a line of text, below which a field is squashed
+    static let leastLine: CGFloat = 18
+
+    /// Whether a text field a line high is a target large enough, by 2.5.8's exception for one with room around it: a
+    /// circle as wide as the least target, on its middle, meets no other control, nor another small one's circle. For a
+    /// field in its row of a form, whose height alone is short: a button that small is still found
+    private static func hasRoom(_ element: Element, among elements: [Element]) -> Bool {
+        guard element.textEntry, element.frame.width >= leastTarget, element.frame.height >= leastLine else {
+            return false
+        }
+        let middle = CGPoint(x: element.frame.midX, y: element.frame.midY)
+        return !elements.contains { other in
+            guard other.interactive, !same(other.frame, element.frame) else { return false }
+            if min(other.frame.width, other.frame.height) < leastTarget,
+                hypot(other.frame.midX - middle.x, other.frame.midY - middle.y) < leastTarget
+            {
+                return true
+            }
+            let x = max(other.frame.minX - middle.x, 0, middle.x - other.frame.maxX)
+            let y = max(other.frame.minY - middle.y, 0, middle.y - other.frame.maxY)
+            return hypot(x, y) < leastTarget / 2
+        }
     }
 
     /// The same frame but for rounding, less than a 3x screen's pixel apart, so a row's control a pixel in from it is

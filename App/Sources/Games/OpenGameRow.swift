@@ -66,7 +66,7 @@ struct OpenGameRow: View {
                 } icon: {
                     Image(systemName: "xmark.circle")
                 }
-                .labelStyle(.iconOnly)
+                .labelStyle(.iconTarget)
                 .font(.title3)
             }
             .buttonStyle(.borderless)

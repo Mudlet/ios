@@ -38,16 +38,20 @@
                 ScrollView {
                     VStack(alignment: .leading, spacing: 12) {
                         TextField(text: $host) { Text(.selfTestHost) }
+                            .accessibilityLabel(Text(.selfTestHost))
                             .textContentType(.URL)
                             .keyboardType(.URL)
                             .textInputAutocapitalization(.never)
                             .autocorrectionDisabled()
                         TextField(text: $port) { Text(.selfTestPort) }
+                            .accessibilityLabel(Text(.selfTestPort))
                             .keyboardType(.numberPad)
                         Toggle(isOn: $tls) { Text(.selfTestTls) }
                         Button(.selfTestConnect, action: connect)
+                            .buttonStyle(.bordered)
                             .disabled(host.trimmingCharacters(in: .whitespaces).isEmpty)
                         Button(.selfTestDisconnect) { session()?.disconnectFromGame() }
+                            .buttonStyle(.bordered)
                         Toggle(isOn: $showDebug) { Text(.selfTestShowDebug) }
                         if let refusal {
                             // The engine's own words
@@ -79,11 +83,13 @@
                 console
                 HStack {
                     TextField(text: $command) { Text(.selfTestCommand) }
+                        .accessibilityLabel(Text(.selfTestCommand))
                         .textInputAutocapitalization(.never)
                         .autocorrectionDisabled()
                         .onSubmit(submit)
                         .submitLabel(.send)
                     Button(.selfTestSend, action: submit)
+                        .buttonStyle(.bordered)
                 }
                 .padding(.horizontal)
             }

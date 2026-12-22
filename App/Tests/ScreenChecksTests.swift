@@ -47,6 +47,35 @@ struct ScreenChecksTests {
         #expect(try await found(screen) == [.smallTarget])
     }
 
+    @Test func aTextFieldNamedOnlyByItsPlaceholderIsFound() async throws {
+        let screen = VStack {
+            heading
+            TextField(text: .constant("23")) { Text(verbatim: "Port") }.frame(height: 44)
+        }
+        #expect(try await found(screen) == [.unlabelled])
+    }
+
+    // On frames of the test's own, as iOS draws no field as low as the lowest
+    @Test func aTextFieldALineHighNeedsRoomAroundIt() {
+        func checks(gap: CGFloat, width: CGFloat = 200, height: CGFloat = 20) -> [ScreenAudit.Check] {
+            let window = CGRect(x: 0, y: 0, width: 400, height: 800)
+            let title = ScreenAudit.Element(
+                label: "Heading", value: "", traits: .header, frame: CGRect(x: 0, y: 0, width: 200, height: 20))
+            let fields = (0..<2).map { row in
+                ScreenAudit.Element(
+                    label: "Field", value: "typed", traits: [],
+                    frame: CGRect(x: 0, y: 100 + CGFloat(row) * (height + gap), width: width, height: height),
+                    textEntry: true)
+            }
+            return ScreenAudit.findings([title] + fields, inside: window).map(\.check)
+        }
+        #expect(checks(gap: 30).isEmpty)
+        // Their middles 23 points apart, a point too near
+        #expect(checks(gap: 3) == [.smallTarget, .smallTarget])
+        #expect(checks(gap: 30, width: 8) == [.smallTarget, .smallTarget])
+        #expect(checks(gap: 30, height: 10) == [.smallTarget, .smallTarget])
+    }
+
     @Test func aScreenWithNoHeadingIsFound() async throws {
         #expect(try await found(Text(verbatim: "Nothing to name it")) == [.noHeading])
     }
@@ -93,6 +122,9 @@ struct ScreenChecksTests {
         arguments: [
             ("about", "Version", nil), ("changelog", "No release notes yet", nil),
             ("report", "Share", "Below is everything a report holds"),
+            ("profileEditor", "Address", nil), ("newProfile", "Address", nil), ("listedGame", "Close", nil),
+            ("switcher", "Open games", nil), ("certificate", "Certificate not trusted", nil),
+            ("certificateOthers", "Certificate not trusted", nil), ("selfTest", "Self-test", nil),
         ] as [(String, String, String?)])
     func theScreenPassesEachCheck(_ name: String, ready: String, readyLargest: String?) async throws {
         let findings = try await ScreenHost.check(name, ready: ready, readyLargest: readyLargest)
