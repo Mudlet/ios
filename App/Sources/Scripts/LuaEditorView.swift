@@ -101,8 +101,14 @@ final class LuaFieldModel {
 /// A text view whose page scrolls for it: the system's Find asks it to show what it found
 final class LuaTextView: UITextView {
     var found: (NSRange) -> Void = { _ in }
+    var allSelected: () -> Void = {}
 
     override func scrollRangeToVisible(_ range: NSRange) { found(range) }
+
+    override func selectAll(_ sender: Any?) {
+        super.selectAll(sender)
+        allSelected()
+    }
 
     // The script library's search, on One page, and the game's have the key too, and could take it first
     override var keyCommands: [UIKeyCommand]? {
@@ -132,8 +138,7 @@ final class LuaEditorView: UIView {
     private var lastSelection = NSRange(location: 0, length: 0)
     /// Whether it was the selection's start that last moved
     private var startMoved = false
-    /// Whether the page is kept at the selection, whatever has it laid out again: not where neither end of it is where
-    /// the player reads
+    /// Whether the page is kept at the selection, whatever has it laid out again
     private var followsSelection = true
     private var lastHeight: CGFloat = 0
 
@@ -156,6 +161,7 @@ final class LuaEditorView: UIView {
         text.inputAccessoryView = LuaKeysBar(keys)
         text.isFindInteractionEnabled = true
         text.found = { [weak self] in self?.showFound($0) }
+        text.allSelected = { [weak self] in self?.leavesPage() }
         text.textStorage.delegate = self
         numbers.isEditable = false
         numbers.isSelectable = false
@@ -224,9 +230,8 @@ final class LuaEditorView: UIView {
         style()
         number()
         resized()
-        lastSelection = text.selectedRange
-        // A Discard under the Lua leaves the page at its button, though the field has the focus and a new height
-        followsSelection = false
+        // A Discard is under the Lua, and the field, of a new height, may still have the focus
+        leavesPage()
         // What was offered for the name typed goes, once SwiftUI is done
         DispatchQueue.main.async { [weak self] in self?.onCursor() }
     }
@@ -244,6 +249,8 @@ final class LuaEditorView: UIView {
             text.replace(range, withText: String(decoding: new[start..<(new.count - end)], as: UTF16.self))
         }
         text.selectedRange = NSRange(location: min(edit.cursor, new.count), length: length)
+        // Either end of the lines an Indent moved may be the one the player is not at
+        if length > 0 { leavesPage() }
         changed()
     }
 
@@ -354,12 +361,13 @@ final class LuaEditorView: UIView {
     private func showCursor() {
         let now = text.selectedRange
         if now != lastSelection {
-            let bothMoved = now.location != lastSelection.location && NSMaxRange(now) != NSMaxRange(lastSelection)
-            let isAll = now == NSRange(location: 0, length: text.textStorage.length)
-            startMoved = now.location != lastSelection.location && NSMaxRange(now) == NSMaxRange(lastSelection)
+            // Shift and an arrow can take the end that moves past the one that stays
+            let end = NSMaxRange(now)
+            startMoved =
+                now.location != lastSelection.location
+                && (end == NSMaxRange(lastSelection) || end == lastSelection.location)
             lastSelection = now
-            // Neither end of all the text, nor of a selection made elsewhere at once, is where the player reads
-            followsSelection = now.length == 0 || !(bothMoved || isAll)
+            followsSelection = true
         }
         guard followsSelection else { return }
         // Once the page has given the field its new height
@@ -370,6 +378,12 @@ final class LuaEditorView: UIView {
             layoutIfNeeded()
             scroll(to: text.caretRect(for: startMoved ? selected.start : selected.end))
         }
+    }
+
+    /// Has the page stay where it is until the selection changes again
+    private func leavesPage() {
+        lastSelection = text.selectedRange
+        followsSelection = false
     }
 
     private func showFound(_ range: NSRange) {
