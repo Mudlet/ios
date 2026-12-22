@@ -54,7 +54,7 @@ final class LuaFieldUITests: UITestCase {
         XCTAssertEqual(field.value as? String, "x={")
         field.typeText("\nsendA")
         XCTAssertEqual(field.value as? String, "x={\n  sendA")
-        let function = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'sendAll('")).firstMatch
+        let function = app.buttons["sendAll"]
         XCTAssertTrue(function.waitForExistence(timeout: 5), "Mudlet's functions for the name being typed")
         screenshot(app, named: "lua-field")
         function.tap()
