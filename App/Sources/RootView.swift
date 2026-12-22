@@ -93,8 +93,10 @@ struct RootView: View {
                 showGame(shown.name)
             }
         }
-        .onChange(of: engine.lateRefusal) {
-            if let late = engine.lateRefusal, late.isFor(window: window) {
+        .onChange(of: engine.lateRefusals) { told, all in
+            for late in all.dropFirst(told.count) where late.isFor(window: window) {
+                // One reason for each of the games restored, as a locked Keychain, is said once
+                guard late.text != lateRefusal, !refusalsWaiting.contains(late.text) else { continue }
                 refusalsWaiting.append(late.text)
             }
         }
@@ -103,7 +105,7 @@ struct RootView: View {
         // Once nothing else is up, or about to be as the app starts: SwiftUI drops an alert asked for under another
         .task(id: refusalsWaiting) {
             guard !refusalsWaiting.isEmpty else { return }
-            while lateRefusal != nil || noticeUp || explanationDue != false || cover.covered {
+            while lateRefusal != nil || noticeUp || explanationDue == nil || cover.covered {
                 guard (try? await Task.sleep(for: .milliseconds(500))) != nil else { return }
             }
             lateRefusal = refusalsWaiting.removeFirst()

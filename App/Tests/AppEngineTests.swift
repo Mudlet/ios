@@ -993,7 +993,7 @@ struct AppEngineTests {
         _ = engine.profileOpened("Fake", session: session, state: .restoring, passwordGiven: false)
         engine.engineStatus("restore", value: "failed it could not be read")
         #expect(engine.lateRefusal?.text == String(localized: .restoreFailed("Fake", "it could not be read")))
-        #expect(engine.lateRefusal?.serial == 2)
+        #expect(engine.lateRefusals.map(\.serial) == [1, 2], "each is there for a window told of both at once")
     }
 
     // A restore while the Keychain is locked runs without the password, which a connect would have refused: said all

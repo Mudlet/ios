@@ -31,7 +31,8 @@ final class AppEngine: IEngineHost {
     private(set) var shown: ShownGame?
     /// A refusal of a connect that waited for its game's close, for the window that asked, as the connect itself had
     /// returned; or what went wrong as the engine restored a game, for any window
-    private(set) var lateRefusal: LateRefusal?
+    private(set) var lateRefusals: [LateRefusal] = []
+    var lateRefusal: LateRefusal? { lateRefusals.last }
     /// The open games as the switcher shows them: which is in front, and what the others showed unseen
     let openGames = OpenGames(appActive: true)
     /// Whether VoiceOver is on; tests take it
@@ -459,8 +460,11 @@ final class AppEngine: IEngineHost {
     }
 
     private func say(_ refusal: any Error, in window: UUID?) {
-        lateRefusal = LateRefusal(
-            text: String(describing: refusal), window: window, serial: (lateRefusal?.serial ?? 0) + 1)
+        say(String(describing: refusal), in: window)
+    }
+
+    private func say(_ refusal: String, in window: UUID?) {
+        lateRefusals.append(LateRefusal(text: refusal, window: window, serial: lateRefusals.count + 1))
     }
 
     /// Refuses a game where `OpenGames.most` others are open or opening, as Android's engine does. One closing makes
@@ -520,8 +524,7 @@ final class AppEngine: IEngineHost {
                 if opening?.frontsChosen == frontsChosen {
                     frontsChosen -= 1
                 }
-                lateRefusal = LateRefusal(
-                    text: String(describing: refusal), window: opening?.window, serial: (lateRefusal?.serial ?? 0) + 1)
+                say(refusal, in: opening?.window)
             } else {
                 switch states[key] {
                 case .loaded:
@@ -701,8 +704,7 @@ final class AppEngine: IEngineHost {
             Self.log.error(
                 "The Keychain did not give an open game its new passwords: \(String(describing: error), privacy: .public)"
             )
-            lateRefusal = LateRefusal(
-                text: String(describing: error), window: nil, serial: (lateRefusal?.serial ?? 0) + 1)
+            say(error, in: nil)
             return
         }
         // Counted first: the fake engine tells within the call, the real one after it
@@ -855,8 +857,7 @@ final class AppEngine: IEngineHost {
             Self.log.error(
                 "The Keychain did not give a restored game its passwords: \(String(describing: error), privacy: .public)"
             )
-            lateRefusal = LateRefusal(
-                text: String(describing: error), window: nil, serial: (lateRefusal?.serial ?? 0) + 1)
+            say(error, in: nil)
             return false
         }
         guard !stored.game.isEmpty || !stored.proxy.isEmpty else { return true }
@@ -869,8 +870,7 @@ final class AppEngine: IEngineHost {
             givenUntold[key, default: 1] -= 1
             Self.log.error(
                 "The engine refused a restored game its passwords: \(String(describing: error), privacy: .public)")
-            lateRefusal = LateRefusal(
-                text: String(describing: error), window: nil, serial: (lateRefusal?.serial ?? 0) + 1)
+            say(error, in: nil)
         }
         return true
     }
@@ -914,7 +914,7 @@ final class AppEngine: IEngineHost {
         if awaitsLoad(name), let opening = openings[key], let why = game(name)?.statuses["profile"],
             why.hasPrefix("start failed")
         {
-            lateRefusal = LateRefusal(text: why, window: opening.window, serial: (lateRefusal?.serial ?? 0) + 1)
+            say(why, in: opening.window)
         }
         games.removeAll { $0.name == name }
         // The self-test's too, which close() marks closing as it marks a game: left, a connect would wait for its close
@@ -947,8 +947,7 @@ final class AppEngine: IEngineHost {
             do {
                 try open(opening.name)
             } catch {
-                lateRefusal = LateRefusal(
-                    text: String(describing: error), window: opening.window, serial: (lateRefusal?.serial ?? 0) + 1)
+                say(error, in: opening.window)
             }
         } else {
             // The run a connect opened closed before it was told of, or during its load
@@ -991,7 +990,7 @@ final class AppEngine: IEngineHost {
             text = game.map { String(localized: .restoreFailed($0.name, reason)) } ?? reason
         default: return
         }
-        lateRefusal = LateRefusal(text: text, window: nil, serial: (lateRefusal?.serial ?? 0) + 1)
+        say(text, in: nil)
     }
 
     func controlFrontend() -> any IFrontend { quietFrontend }
