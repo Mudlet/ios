@@ -20,10 +20,11 @@ final class ConnectionNoticesUITests: XCTestCase {
 
     @MainActor
     func testCloseTakesItAway() throws {
-        let toast = showToast(launch())
+        // Staying, so that only Close can take it: by itself it goes in 8 seconds, and CI's simulator has taken 35 to
+        // the tap
+        let toast = showToast(launch(["-toastStays", "YES"]))
         toast.buttons["Close"].tap()
-        // Well before the toast would go by itself
-        XCTAssertTrue(toast.waitForNonExistence(timeout: 2))
+        XCTAssertTrue(toast.waitForNonExistence(timeout: 5))
     }
 
     @MainActor
