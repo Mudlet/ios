@@ -438,7 +438,10 @@ struct ConsoleView: View {
 enum FollowProbe {
     nonisolated(unsafe) static var variant = {
         let variant = UserDefaults.standard.integer(forKey: "followVariant")
-        if variant > 0 { WholeLines.batch = variant }
+        if variant > 0 {
+            WholeLines.batch = variant
+            scroll = .still
+        }
         return variant
     }()
     enum Scroll: String, CaseIterable { case plain, still, later, settled }

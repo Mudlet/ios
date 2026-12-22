@@ -82,135 +82,142 @@ private final class HostedConsole {
     }
 }
 
-/// The console follows the newest line to its end, whatever moves as it comes
-@MainActor
-@Suite(.serialized)
-struct ConsoleFollowTestsMain {
-    init() {
-        FollowProbe.variant = 0
-        FollowProbe.scroll = .plain
-        WholeLines.batch = 100
-    }
+@Suite(.serialized) enum FollowVersions {}
 
-    // A height guessed for the lines not laid out puts the text's end, which the console scrolls to, where it is not
-    @Test func aBurstsHeightIsNotGuessed() async throws {
-        // Tall enough to show every line, so each is laid out
-        let tall = try await HostedConsole(height: 5000)
-        defer { tall.close() }
-        tall.burst()
-        let height = try await tall.settled().contentSize.height
-        let console = try await HostedConsole()
-        defer { console.close() }
-        console.burst()
-        let measured = try await console.settled().contentSize.height
-        #expect(abs(measured - height) < 2, "\(measured), and \(height) with every line laid out")
-    }
+extension FollowVersions {
+    @MainActor
+    @Suite(.serialized)
+    struct ConsoleFollowTestsMain {
+        init() {
+            FollowProbe.variant = 0
+            FollowProbe.scroll = .plain
+            WholeLines.batch = 100
+        }
 
-    @Test(arguments: [0, 60, 150])
-    func aBurstAsTheKeyboardOpensIsFollowed(afterMilliseconds delay: Int) async throws {
-        let console = try await HostedConsole()
-        defer { console.close() }
-        console.openKeyboard()
-        try await Task.sleep(for: .milliseconds(delay))
-        console.burst()
-        #expect(try await console.belowTheView() < 24)
-    }
-
-    // Past the lines laid out whole, the older are let go
-    @Test func burstAfterBurstIsFollowed() async throws {
-        let console = try await HostedConsole()
-        defer { console.close() }
-        for burst in 1...6 {
+        // A height guessed for the lines not laid out puts the text's end, which the console scrolls to, where it is not
+        @Test func aBurstsHeightIsNotGuessed() async throws {
+            // Tall enough to show every line, so each is laid out
+            let tall = try await HostedConsole(height: 5000)
+            defer { tall.close() }
+            tall.burst()
+            let height = try await tall.settled().contentSize.height
+            let console = try await HostedConsole()
+            defer { console.close() }
             console.burst()
-            #expect(try await console.belowTheView() < 24, "burst \(burst)")
+            let measured = try await console.settled().contentSize.height
+            #expect(abs(measured - height) < 2, "\(measured), and \(height) with every line laid out")
+        }
+
+        @Test(arguments: [0, 60, 150])
+        func aBurstAsTheKeyboardOpensIsFollowed(afterMilliseconds delay: Int) async throws {
+            let console = try await HostedConsole()
+            defer { console.close() }
+            console.openKeyboard()
+            try await Task.sleep(for: .milliseconds(delay))
+            console.burst()
+            #expect(try await console.belowTheView() < 24)
+        }
+
+        // Past the lines laid out whole, the older are let go
+        @Test func burstAfterBurstIsFollowed() async throws {
+            let console = try await HostedConsole()
+            defer { console.close() }
+            for burst in 1...6 {
+                console.burst()
+                #expect(try await console.belowTheView() < 24, "burst \(burst)")
+            }
         }
     }
 }
-/// The console follows the newest line to its end, whatever moves as it comes
-@MainActor
-@Suite(.serialized)
-struct ConsoleFollowTestsWholeAnimated {
-    init() {
-        FollowProbe.variant = 100
-        FollowProbe.scroll = .plain
-        WholeLines.batch = 100
-    }
 
-    // A height guessed for the lines not laid out puts the text's end, which the console scrolls to, where it is not
-    @Test func aBurstsHeightIsNotGuessed() async throws {
-        // Tall enough to show every line, so each is laid out
-        let tall = try await HostedConsole(height: 5000)
-        defer { tall.close() }
-        tall.burst()
-        let height = try await tall.settled().contentSize.height
-        let console = try await HostedConsole()
-        defer { console.close() }
-        console.burst()
-        let measured = try await console.settled().contentSize.height
-        #expect(abs(measured - height) < 2, "\(measured), and \(height) with every line laid out")
-    }
+extension FollowVersions {
+    @MainActor
+    @Suite(.serialized)
+    struct ConsoleFollowTestsWholeAnimated {
+        init() {
+            FollowProbe.variant = 100
+            FollowProbe.scroll = .plain
+            WholeLines.batch = 100
+        }
 
-    @Test(arguments: [0, 60, 150])
-    func aBurstAsTheKeyboardOpensIsFollowed(afterMilliseconds delay: Int) async throws {
-        let console = try await HostedConsole()
-        defer { console.close() }
-        console.openKeyboard()
-        try await Task.sleep(for: .milliseconds(delay))
-        console.burst()
-        #expect(try await console.belowTheView() < 24)
-    }
-
-    // Past the lines laid out whole, the older are let go
-    @Test func burstAfterBurstIsFollowed() async throws {
-        let console = try await HostedConsole()
-        defer { console.close() }
-        for burst in 1...6 {
+        // A height guessed for the lines not laid out puts the text's end, which the console scrolls to, where it is not
+        @Test func aBurstsHeightIsNotGuessed() async throws {
+            // Tall enough to show every line, so each is laid out
+            let tall = try await HostedConsole(height: 5000)
+            defer { tall.close() }
+            tall.burst()
+            let height = try await tall.settled().contentSize.height
+            let console = try await HostedConsole()
+            defer { console.close() }
             console.burst()
-            #expect(try await console.belowTheView() < 24, "burst \(burst)")
+            let measured = try await console.settled().contentSize.height
+            #expect(abs(measured - height) < 2, "\(measured), and \(height) with every line laid out")
+        }
+
+        @Test(arguments: [0, 60, 150])
+        func aBurstAsTheKeyboardOpensIsFollowed(afterMilliseconds delay: Int) async throws {
+            let console = try await HostedConsole()
+            defer { console.close() }
+            console.openKeyboard()
+            try await Task.sleep(for: .milliseconds(delay))
+            console.burst()
+            #expect(try await console.belowTheView() < 24)
+        }
+
+        // Past the lines laid out whole, the older are let go
+        @Test func burstAfterBurstIsFollowed() async throws {
+            let console = try await HostedConsole()
+            defer { console.close() }
+            for burst in 1...6 {
+                console.burst()
+                #expect(try await console.belowTheView() < 24, "burst \(burst)")
+            }
         }
     }
 }
-/// The console follows the newest line to its end, whatever moves as it comes
-@MainActor
-@Suite(.serialized)
-struct ConsoleFollowTestsFixed {
-    init() {
-        FollowProbe.variant = 100
-        FollowProbe.scroll = .still
-        WholeLines.batch = 100
-    }
 
-    // A height guessed for the lines not laid out puts the text's end, which the console scrolls to, where it is not
-    @Test func aBurstsHeightIsNotGuessed() async throws {
-        // Tall enough to show every line, so each is laid out
-        let tall = try await HostedConsole(height: 5000)
-        defer { tall.close() }
-        tall.burst()
-        let height = try await tall.settled().contentSize.height
-        let console = try await HostedConsole()
-        defer { console.close() }
-        console.burst()
-        let measured = try await console.settled().contentSize.height
-        #expect(abs(measured - height) < 2, "\(measured), and \(height) with every line laid out")
-    }
+extension FollowVersions {
+    @MainActor
+    @Suite(.serialized)
+    struct ConsoleFollowTestsFixed {
+        init() {
+            FollowProbe.variant = 100
+            FollowProbe.scroll = .still
+            WholeLines.batch = 100
+        }
 
-    @Test(arguments: [0, 60, 150])
-    func aBurstAsTheKeyboardOpensIsFollowed(afterMilliseconds delay: Int) async throws {
-        let console = try await HostedConsole()
-        defer { console.close() }
-        console.openKeyboard()
-        try await Task.sleep(for: .milliseconds(delay))
-        console.burst()
-        #expect(try await console.belowTheView() < 24)
-    }
-
-    // Past the lines laid out whole, the older are let go
-    @Test func burstAfterBurstIsFollowed() async throws {
-        let console = try await HostedConsole()
-        defer { console.close() }
-        for burst in 1...6 {
+        // A height guessed for the lines not laid out puts the text's end, which the console scrolls to, where it is not
+        @Test func aBurstsHeightIsNotGuessed() async throws {
+            // Tall enough to show every line, so each is laid out
+            let tall = try await HostedConsole(height: 5000)
+            defer { tall.close() }
+            tall.burst()
+            let height = try await tall.settled().contentSize.height
+            let console = try await HostedConsole()
+            defer { console.close() }
             console.burst()
-            #expect(try await console.belowTheView() < 24, "burst \(burst)")
+            let measured = try await console.settled().contentSize.height
+            #expect(abs(measured - height) < 2, "\(measured), and \(height) with every line laid out")
+        }
+
+        @Test(arguments: [0, 60, 150])
+        func aBurstAsTheKeyboardOpensIsFollowed(afterMilliseconds delay: Int) async throws {
+            let console = try await HostedConsole()
+            defer { console.close() }
+            console.openKeyboard()
+            try await Task.sleep(for: .milliseconds(delay))
+            console.burst()
+            #expect(try await console.belowTheView() < 24)
+        }
+
+        // Past the lines laid out whole, the older are let go
+        @Test func burstAfterBurstIsFollowed() async throws {
+            let console = try await HostedConsole()
+            defer { console.close() }
+            for burst in 1...6 {
+                console.burst()
+                #expect(try await console.belowTheView() < 24, "burst \(burst)")
+            }
         }
     }
 }
