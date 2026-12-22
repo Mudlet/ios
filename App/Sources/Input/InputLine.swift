@@ -88,6 +88,7 @@ struct InputLine: View {
     @State private var focusAsked: (text: String, selection: TextSelection?, at: ContinuousClock.Instant)?
     @State private var beforeHidden: (text: String, selection: TextSelection?)?
     @FocusState private var focused: Bool
+    @State private var linesKeyTaken = false
     @FocusState private var secretFocused: Bool
     @AccessibilityFocusState private var completeFocused: Bool
     @Environment(\.layoutDirection) private var layoutDirection
@@ -381,11 +382,13 @@ struct InputLine: View {
 
     /// ⌘A and ⌘C for the console's lines, before the field takes them for its own text
     private func linesKey(_ press: KeyPress) -> KeyPress.Result {
-        guard let act = press.key == "a" ? onSelectAllLines : onCopyConsole, Self.commandAlone(press.modifiers)
-        else { return .ignored }
-        // Once for a key held, whose repeats would otherwise be the field's
-        if press.phase == .down { act() }
-        return .handled
+        // The repeats of a key held go where its press went, though a copy ends what there was to copy
+        if press.phase == .down {
+            let act = press.key == "a" ? onSelectAllLines : onCopyConsole
+            linesKeyTaken = act != nil && Self.commandAlone(press.modifiers)
+            if linesKeyTaken { act?() }
+        }
+        return linesKeyTaken ? .handled : .ignored
     }
 
     private func inputChanged() {

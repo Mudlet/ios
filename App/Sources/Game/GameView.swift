@@ -31,6 +31,8 @@ struct GameView: View {
     // ⌘C and ⌘A there while the lines' sheet is up, under which it keeps the keyboard's focus
     @State private var sheetCopies = 0
     @State private var sheetSelectAlls = 0
+    // Not `selectingLines`, which stays set where SwiftUI drops the sheet for another presentation
+    @State private var linesSheetUp = false
     @State private var padFitsOverText = true
     @State private var padOverText: PxRect?
     @State private var padUnderLine: CGFloat = 0
@@ -174,10 +176,9 @@ struct GameView: View {
                 Divider()
                 GameInputArea(
                     game: game, typed: kept.typed, onJumpToNewest: atBottom ? nil : { jumpRequests += 1 },
-                    onCopyConsole: selectingLines && !UserDefaults.standard.bool(forKey: "probeNoSheetKeys")
+                    onCopyConsole: linesSheetUp
                         ? { sheetCopies += 1 } : selectionShown ? { copyRequests += 1 } : nil,
-                    onSelectAllLines: selectingLines && !UserDefaults.standard.bool(forKey: "probeNoSheetKeys")
-                        ? { sheetSelectAlls += 1 } : nil,
+                    onSelectAllLines: linesSheetUp ? { sheetSelectAlls += 1 } : nil,
                     padFitsOverText: padFitsOverText && !mapInFront,
                     padHeight: $padUnderLine, fromCaret: $fromCaret,
                     // A caret still waiting for the focus would take it back
@@ -446,6 +447,8 @@ struct GameView: View {
         .focusedSceneValue(\.aboutBlocked, scriptsUp || packagesUp)
         .sheet(isPresented: $selectingLines) {
             SelectLinesSheet(game: game, copyRequests: sheetCopies, selectAllRequests: sheetSelectAlls)
+                .onAppear { linesSheetUp = !UserDefaults.standard.bool(forKey: "probeNoSheetKeys") }
+                .onDisappear { linesSheetUp = false }
         }
         // The whole screen, as Android's package manager is a screen of its own
         .fullScreenCover(isPresented: $packagesShown) {
