@@ -140,9 +140,10 @@
             },
             "scripts": { context in scripts(context) },
             "scriptsWorkbench": { context in
-                // Once, so the library's own row can change it back: the host calls this again as its view updates
-                if !workbenchChosen {
-                    workbenchChosen = true
+                // Once an engine, so the library's own row can change it back: the host calls this again as its view
+                // updates, and the in-process checks make an engine for each way they show the screen
+                if workbenchEngine !== context.engine {
+                    workbenchEngine = context.engine
                     context.engine.settings.set(AppSetting.scriptEditorDesign, .workbench)
                 }
                 return scripts(context)
@@ -275,7 +276,7 @@
 
         /// Globals with a table in them, so the Variables screen has rows to audit: the fake engine has none of its own,
         /// and refuses a read of a path it has no table at
-        private static var workbenchChosen = false
+        private static weak var workbenchEngine: AppEngine?
 
         static func scripts(_ context: Context) -> AnyView {
             seedScripts(context.game.engine)
