@@ -202,9 +202,7 @@ struct ConsoleLineText: View {
 
     var body: some View {
         if ConsoleText.pulses(runs, blinkText: blinkText, reduceMotion: reduceMotion) {
-            TimelineView(.periodic(from: .now, by: 0.1)) { context in
-                drawn(blinkMs: Int64(context.date.timeIntervalSince1970 * 1000))
-            }
+            ConsolePulse { drawn(blinkMs: $0) }
         } else {
             drawn(blinkMs: nil)
         }
@@ -219,6 +217,21 @@ struct ConsoleLineText: View {
         } else {
             line
         }
+    }
+}
+
+/// A blinking line drawn ten times a second, by the milliseconds since 1970, while it is in view: a line out of view
+/// that has a view all the same, as the console's newest have, would be drawn for nothing
+struct ConsolePulse<Line: View>: View {
+    @ViewBuilder let line: (_ blinkMs: Int64) -> Line
+
+    @State private var inView = true
+
+    var body: some View {
+        TimelineView(.animation(minimumInterval: 0.1, paused: !inView)) { context in
+            line(Int64(context.date.timeIntervalSince1970 * 1000))
+        }
+        .onScrollVisibilityChange(threshold: 0.01) { inView = $0 }
     }
 }
 
