@@ -241,19 +241,19 @@ final class GameSwitcherUITests: UITestCase {
     }
 
     @MainActor
-    func testProbeSwitchTraced() throws { try traced(aSwitchGivesTheInputLineTheKeyboard, []) }
+    func testProbeSwitchTraced() throws { try traced({ try self.aSwitchGivesTheInputLineTheKeyboard($0) }, []) }
 
     @MainActor
-    func testProbeSwitchToggle() throws { try traced(aSwitchGivesTheInputLineTheKeyboard, ["-probeToggle"]) }
+    func testProbeSwitchToggle() throws { try traced({ try self.aSwitchGivesTheInputLineTheKeyboard($0) }, ["-probeToggle"]) }
 
     @MainActor
-    func testProbePickTraced() throws { try traced(aPickInTheSwitcher, []) }
+    func testProbePickTraced() throws { try traced({ try self.aPickInTheSwitcher($0) }, []) }
 
     @MainActor
-    func testProbePickToggle() throws { try traced(aPickInTheSwitcher, ["-probeToggle"]) }
+    func testProbePickToggle() throws { try traced({ try self.aPickInTheSwitcher($0) }, ["-probeToggle"]) }
 
     @MainActor
-    func testProbePickDirect() throws { try traced(aPickInTheSwitcher, ["-probeDirect"]) }
+    func testProbePickDirect() throws { try traced({ try self.aPickInTheSwitcher($0) }, ["-probeDirect"]) }
 
     @MainActor
     private func traced(_ body: @MainActor ([String]) throws -> Void, _ arguments: [String]) throws {
