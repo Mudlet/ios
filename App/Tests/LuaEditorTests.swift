@@ -53,6 +53,18 @@ import UIKit
         #expect(told == 0)
     }
 
+    // As a Discard and an Undo do on One page, with the field still up
+    @Test func aCursorPastTheEndOfWhatTheCodeGoesBackToStartsOver() throws {
+        view.show("send('a')")
+        let text = try #require(field(view))
+        text.selectedRange = NSRange(location: 9, length: 0)
+        text.insertText("\nsend('b')")
+        #expect(view.selection.location == 19)
+        view.show("send('a')")
+        #expect(view.code == "send('a')")
+        #expect(view.selection == NSRange(location: 0, length: 0))
+    }
+
     @Test func eachLineHasItsNumberAndALongOneIsNotWrapped() throws {
         view.frame = CGRect(x: 0, y: 0, width: 300, height: 400)
         view.show((1...12).map { "x\($0)" }.joined(separator: "\n"))
