@@ -193,7 +193,8 @@ final class ScriptDesignsUITests: UITestCase {
         try audit(app, waiving: true)
 
         app.buttons["Add"].tap()
-        let item = app.buttons["New Item"]
+        // The menu's, with its symbol, and not the button that is there for Command-N alone
+        let item = app.buttons.matching(NSPredicate(format: "label == 'New Item' AND identifier == 'bolt'")).firstMatch
         XCTAssertTrue(item.waitForExistence(timeout: 5))
         item.tap()
         let name = app.alerts.textFields.firstMatch
