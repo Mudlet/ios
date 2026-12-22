@@ -976,9 +976,10 @@ struct AppEngineTests {
     }
 
     // The games it would have brought back are not there to tell it; a connection is the game's own banner's
-    @Test func aRestoreThatBringsNoGameBackIsSaid() {
+    @Test func aRestoreThatBringsNoGameBackIsSaid() throws {
+        let control = FakeEngineControl(host: nil, profiles: [Profile(name: "Fake", host: "fake.example")])
         let engine = AppEngine(
-            passwords: PasswordStore(items: MemorySecrets()), control: FakeEngineControl(host: nil, profiles: []),
+            passwords: PasswordStore(items: MemorySecrets()), control: control,
             settings: AppSettings(store: MemorySettingsStore()))
         for value in ["restoring Fake", "reconnecting fake.example:23", "notReconnected fake.example:23", "cancelled"] {
             engine.engineStatus("restore", value: value)
@@ -987,8 +988,11 @@ struct AppEngineTests {
         engine.engineStatus("restore", value: "gaveUp 3 10")
         #expect(engine.lateRefusal?.text == String(localized: .restoreGaveUp("3", "10")))
         #expect(engine.lateRefusal?.window == nil)
-        engine.engineStatus("restore", value: "failed no such profile")
-        #expect(engine.lateRefusal?.text == String(localized: .restoreFailed("no such profile")))
+        try control.openProfile("Fake", passwords: ProfilePasswords(), connect: false, alongside: true)
+        let session = try #require(control.session("Fake"))
+        _ = engine.profileOpened("Fake", session: session, state: .restoring, passwordGiven: false)
+        engine.engineStatus("restore", value: "failed it could not be read")
+        #expect(engine.lateRefusal?.text == String(localized: .restoreFailed("Fake", "it could not be read")))
         #expect(engine.lateRefusal?.serial == 2)
     }
 

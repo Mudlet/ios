@@ -11678,13 +11678,13 @@
       }
     },
     "restoreFailed" : {
-      "comment" : "In an alert as the app starts, after Mudlet crashed or iOS stopped it, when a game that was open then could not be opened again; %@ is the engine's reason, in English",
+      "comment" : "In an alert as the app starts, after Mudlet crashed or iOS stopped it, when a game that was open then could not be opened again; %1$@ is the game's name, %2$@ the engine's reason, in English",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Mudlet could not open your game again after it was stopped: %@"
+            "value" : "Mudlet could not open %1$@ again after it was stopped: %2$@"
           }
         }
       }

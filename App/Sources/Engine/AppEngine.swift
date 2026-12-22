@@ -982,13 +982,16 @@ final class AppEngine: IEngineHost {
     // How the engine brings back the games a killed run had: a connection's part is the game's own banner's to tell, and
     // what is left is of games that are not there to tell it. Android has a line for each in the front game's text
     private func restoreTold(_ value: String) {
-        let text: LocalizedStringResource
+        let text: String
         switch EngineRestore.of(value) {
-        case .gaveUp(let times, let minutes): text = .restoreGaveUp(times, minutes)
-        case .failed(let reason): text = .restoreFailed(reason)
+        case .gaveUp(let times, let minutes): text = String(localized: .restoreGaveUp(times, minutes))
+        case .failed(let reason):
+            // One is restored at a time, and closes once this is told
+            let game = games.first { states[$0.name.lowercased()] == .restoring }
+            text = game.map { String(localized: .restoreFailed($0.name, reason)) } ?? reason
         default: return
         }
-        lateRefusal = LateRefusal(text: String(localized: text), window: nil, serial: (lateRefusal?.serial ?? 0) + 1)
+        lateRefusal = LateRefusal(text: text, window: nil, serial: (lateRefusal?.serial ?? 0) + 1)
     }
 
     func controlFrontend() -> any IFrontend { quietFrontend }

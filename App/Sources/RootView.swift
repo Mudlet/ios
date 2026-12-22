@@ -26,7 +26,9 @@ struct RootView: View {
     /// Each of an iPad's windows has a RootView of its own: a game is shown in the window whose list or link opened it
     @State private var window: UUID
     @State private var lateRefusal: String?
-    @State private var refusalHeld = false
+    /// Those still to be told, in turn: more than one game may not come back as the app starts
+    @State private var refusalsWaiting: [String] = []
+    @State private var cover = CoverProbe()
 
     init(engine: AppEngine) {
         self.engine = engine
@@ -93,11 +95,19 @@ struct RootView: View {
         }
         .onChange(of: engine.lateRefusal) {
             if let late = engine.lateRefusal, late.isFor(window: window) {
-                lateRefusal = late.text
+                refusalsWaiting.append(late.text)
             }
         }
-        .heldByLaunchNotice($refusalHeld)
-        .refusalAlert(Binding(get: { noticeUp || refusalHeld ? nil : lateRefusal }, set: { lateRefusal = $0 }))
+        .refusalAlert($lateRefusal)
+        .coverProbe(cover)
+        // Once nothing else is up, or about to be as the app starts: SwiftUI drops an alert asked for under another
+        .task(id: refusalsWaiting) {
+            guard !refusalsWaiting.isEmpty else { return }
+            while lateRefusal != nil || noticeUp || explanationDue != false || cover.covered {
+                guard (try? await Task.sleep(for: .milliseconds(500))) != nil else { return }
+            }
+            lateRefusal = refusalsWaiting.removeFirst()
+        }
         .onAppear {
             GameNotifications.shared.opened = { show($0, fromRight: nil) }
         }
