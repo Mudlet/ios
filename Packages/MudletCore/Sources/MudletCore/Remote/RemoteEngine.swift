@@ -10,7 +10,7 @@ public final class RemoteEngine: IEngine {
         case newRun
         /// That many lines came and went on the PC while this device was away, before the next one here
         case linesMissed(Int64)
-        /// What the player did went nowhere, as there is no channel to the PC, or not yet one that takes commands
+        /// What the player did went nowhere, as there is no channel to the PC, or not all missed has come (`isCaughtUp`)
         case notConnected
         /// The PC refused what the player did, and why, in Mudlet's English words
         case refused(String)
@@ -21,23 +21,28 @@ public final class RemoteEngine: IEngine {
     /// Given each change of the link's state
     public var onState: (RemoteLink.State) -> Void = { _ in }
     public let link: RemoteLink
-    /// Whether a command would go to the game: not before the PC has said, on each channel, whether the game hides input,
-    /// which comes after the lines missed. The game may have asked for a password meanwhile, which `send` would have
-    /// Mudlet echo and keep in its history
-    public var takesCommands: Bool { link.state == .attached && inputKnown }
-    private var inputKnown = false
+    /// Whether all the PC had to say on this channel's start has come. Before, the lines are ones missed, not to be read
+    /// out as news; the statuses may be the last channel's; and no command goes, as the game may have asked for a
+    /// password meanwhile, which `send` would have Mudlet echo and keep in its history. So the input line is to ask
+    /// this before it takes a line as sent
+    public var isCaughtUp: Bool { link.state == .attached && synced }
+    private var synced = false
+    /// Called as `isCaughtUp` turns true
+    public var onCaughtUp: () -> Void = {}
 
     // The PC numbers each run's lines from 1, and a frontend knows a line by its number for as long as it shows it: so a
     // later run's go on from the last
     private var runStart: Int64 = 0
     private var newest: Int64 = 0
+    /// The statuses the frontend has of this run
+    private var statusKeys: Set<String> = []
 
     public init(link: RemoteLink) {
         self.link = link
         link.onMessage = { [weak self] in self?.take($0, sameRun: $1) }
         link.onState = { [weak self] state in
             // The frontend is left as it was: a masked line unmasked here would show the rest of a password typed on
-            self?.inputKnown = false
+            self?.synced = false
             self?.onState(state)
         }
     }
@@ -48,6 +53,9 @@ public final class RemoteEngine: IEngine {
             if !sameRun {
                 if newest > 0 { onNotice(.newRun) }
                 runStart = newest
+                // The new run says only what it has: with no profile open, nothing of a profile
+                for key in statusKeys { frontend?.status(key, value: key == "connection" ? "disconnected" : "") }
+                statusKeys = []
             }
         case .line(let seq, let text, let runs, let isPrompt, let time, _):
             newest = max(newest, runStart + seq)
@@ -61,12 +69,15 @@ public final class RemoteEngine: IEngine {
         case .clear: frontend?.cleared()
         case .gap(let skipped): onNotice(.linesMissed(skipped))
         case .status("sendError", let why): onNotice(.refused(why))
-        case .status(let key, let value): frontend?.status(key, value: value)
-        case .hiddenInput(let wanted):
-            inputKnown = true
-            frontend?.hiddenInput(wanted)
+        case .status(let key, let value):
+            statusKeys.insert(key)
+            frontend?.status(key, value: value)
+        case .hiddenInput(let wanted): frontend?.hiddenInput(wanted)
         case .error(let why): onNotice(.refused(why))
-        case .synced, .pong, .unknown: break
+        case .synced:
+            synced = true
+            onCaughtUp()
+        case .pong, .unknown: break
         }
     }
 
@@ -78,7 +89,7 @@ public final class RemoteEngine: IEngine {
     public func connectTo(host: String, port: Int, tls: Bool?) { ask(.connect) }
     public func disconnectFromGame() { ask(.disconnect) }
     public func send(_ line: String) {
-        guard takesCommands else { return onNotice(.notConnected) }
+        guard isCaughtUp else { return onNotice(.notConnected) }
         ask(.send(line))
     }
     public func sendHidden(_ line: String) { ask(.sendHidden(line)) }

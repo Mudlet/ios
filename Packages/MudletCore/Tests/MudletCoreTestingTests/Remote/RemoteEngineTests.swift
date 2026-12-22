@@ -66,7 +66,7 @@ struct RemoteEngineTests {
         engine.link.start()
         defer { engine.link.stop() }
         let pc = try await attached()
-        pc.say(#"{"t":"hiddenInput","wanted":false}"#)
+        pc.say(#"{"t":"synced","seq":0}"#)
         try await settled(pc, "a")
         engine.send("look")
         engine.sendHidden("hunter2")
@@ -135,26 +135,57 @@ struct RemoteEngineTests {
         #expect(frontend.events.contains(.hiddenInput(false)))
     }
 
-    /// The game may have asked for the password while this device was away, which the PC says only after the lines missed
-    @Test func aCommandWaitsForThePCToSayWhetherInputIsHidden() async throws {
+    /// Until then its lines are old, its statuses may be the last channel's, and the game may have asked for a password
+    /// while this device was away, which the PC says only after the lines missed
+    @Test func aCommandWaitsUntilAllMissedHasCome() async throws {
         var notices: [RemoteEngine.Notice] = []
+        var told: [Bool] = []
         engine.onNotice = { notices.append($0) }
+        engine.onCaughtUp = { [engine] in told.append(engine.isCaughtUp) }
         engine.link.start()
         defer { engine.link.stop() }
-        for run in 1...2 {
+        for time in 1...2 {
             let pc = try await attached()
-            pc.line(run)
-            try await settled(pc, "early \(run)")
-            #expect(!engine.takesCommands)
-            engine.send("hunter2")
+            pc.line(time)
             pc.say(#"{"t":"hiddenInput","wanted":false}"#)
-            try await settled(pc, "late \(run)")
-            #expect(engine.takesCommands)
+            try await settled(pc, "early \(time)")
+            #expect(!engine.isCaughtUp)
+            #expect(told.count == time - 1)
+            engine.send("hunter2")
+            pc.say(#"{"t":"synced","seq":1}"#)
+            try await settled(pc, "late \(time)")
+            #expect(engine.isCaughtUp)
+            #expect(told.count == time)
             engine.send("look")
             #expect(try await pc.heard() == ["t": "send", "text": "look"])
             pc.close()
         }
         #expect(notices == [.notConnected, .notConnected])
+        #expect(told == [true, true])
+        let last = try await attached()
+        last.say(#"{"t":"synced","seq":2}"#)
+        try await settled(last, "last")
+        engine.link.stop()
+        #expect(!engine.isCaughtUp)
+    }
+
+    /// Mudlet there may have no profile open now, and says nothing of what it has not
+    @Test func aLaterRunLeavesNoStatusOfTheOneBefore() async throws {
+        engine.link.start()
+        defer { engine.link.stop() }
+        let pc = try await attached()
+        pc.say(#"{"t":"status","key":"profile","value":"Foo loaded"}"#)
+        pc.say(#"{"t":"status","key":"connection","value":"connected"}"#)
+        try await settled(pc, "a")
+        pc.close()
+        let same = try await attached()
+        try await settled(same, "b")
+        #expect(frontend.statuses["profile"] == "Foo loaded")
+        same.close()
+        let restarted = try await attached("pc-2")
+        restarted.say(#"{"t":"status","key":"scrollback","value":"2000"}"#)
+        try await settled(restarted, "c")
+        #expect(frontend.statuses == ["profile": "", "connection": "disconnected", "scrollback": "2000", "mark": "c"])
     }
 
     @Test func whatThePCDoesNotServeIsRefused() {
