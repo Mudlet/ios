@@ -2,12 +2,12 @@ import SwiftUI
 import UIKit
 
 /// A drag over a console with a mouse's or a trackpad's main button held, which selects lines as on desktop: where it
-/// began and where it is now, down from the console's top, and whether the button was let go. The scroll view's own pan
+/// began and where it is now, down from the console's top, and whether it only now began or the button was let go. The scroll view's own pan
 /// waits for it to fail, so it never also scrolls; a finger's drag and a trackpad's scroll never reach it, nor does a
 /// drag of the scroll bar.
 struct ConsoleMouseDrag: UIGestureRecognizerRepresentable {
     let width: CGFloat
-    let onDrag: (_ from: CGFloat, _ to: CGFloat, _ ended: Bool) -> Void
+    let onDrag: (_ from: CGFloat, _ to: CGFloat, _ state: UIGestureRecognizer.State) -> Void
 
     // How near the console's trailing edge a press is on the scroll bar, which the text keeps clear of
     fileprivate static let scrollBar: CGFloat = 12
@@ -59,9 +59,7 @@ struct ConsoleMouseDrag: UIGestureRecognizerRepresentable {
     }
 
     func handleUIGestureRecognizerAction(_ recognizer: UIPanGestureRecognizer, context: Context) {
-        let ended = recognizer.state == .ended || recognizer.state == .cancelled
-        guard ended || recognizer.state == .began || recognizer.state == .changed else { return }
-        onDrag(context.coordinator.pressed.y, context.converter.localLocation.y, ended)
+        onDrag(context.coordinator.pressed.y, context.converter.localLocation.y, recognizer.state)
     }
 }
 
@@ -69,6 +67,6 @@ struct ConsoleMouseDrag: UIGestureRecognizerRepresentable {
 struct MouseSelection {
     var from: CGFloat
     var to: CGFloat
-    var ended: Bool
+    var ended = false
     var anchor: Int64?
 }
