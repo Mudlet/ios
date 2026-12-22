@@ -1729,10 +1729,11 @@ once away, which iOS does the same way, and the app explains it once, as Android
 while away ends the run the same way, and reads as this too, until a crash leaves a mark of its own. One that ended in
 front since the device last started crashed, and the app offers to report it: Report opens Report a problem over the
 window that showed the offer (`LaunchNotices.reportIn`, `App/Sources/Support/CrashReport.swift`), as Android's opens its
-Report screen. The game screen is to give the count of games connected (`LaunchNotices.connectedGames`); until it does,
-none are, and the first notice never shows. A UI test's run (`-resetForUITests YES`) shows neither, as XCTest ends each
-run the way a crash does, nor does a UI test's relaunch keeping the app's state (`-appRun ended`). The device's start is
-the kernel's boot time (`LaunchNotices.bootedAt`), not one made from the uptime, which stops while the device sleeps.
+Report screen. The games connected are the engine's (`LaunchNotices.follow`). A report says how the last run ended
+(`AppRuns.Ending.reported`), and the Mudlet its engine is (`EngineInfo`), as Android's says its processes' last exits. A
+UI test's run (`-resetForUITests YES`) shows neither, as XCTest ends each run the way a crash does, nor does a UI test's
+relaunch keeping the app's state (`-appRun ended`). The device's start is the kernel's boot time
+(`LaunchNotices.bootedAt`), not one made from the uptime, which stops while the device sleeps.
 
 Feature callouts (`App/Sources/Notices/FeatureCallouts.swift`) point out a control once the player could use it, under
 desktop Mudlet's rules (`CalloutRules`), kept in `UserDefaults` (`StoredCallouts`), each with Got it. A screen marks the
