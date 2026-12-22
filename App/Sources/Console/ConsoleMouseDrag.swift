@@ -50,6 +50,7 @@ struct ConsoleMouseDrag: UIGestureRecognizerRepresentable {
         let recognizer = UIPanGestureRecognizer()
         recognizer.allowedTouchTypes = [UITouch.TouchType.indirectPointer.rawValue as NSNumber]
         recognizer.delegate = context.coordinator
+        recognizer.isEnabled = !UserDefaults.standard.bool(forKey: "probeNoMouse")
         return recognizer
     }
 

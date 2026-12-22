@@ -80,9 +80,19 @@ final class SelectLinesUITests: UITestCase {
     }
 
     @MainActor
+    func testProbeNoMouse() throws {
+        try commandCWithoutTheInputLine(["-probeNoMouse", "YES"])
+    }
+
+    @MainActor
     func testCommandCCopiesTheLinesWithoutTheInputLineAndEscapeEndsTheSelection() throws {
+        try commandCWithoutTheInputLine([])
+    }
+
+    @MainActor
+    private func commandCWithoutTheInputLine(_ arguments: [String]) throws {
         try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .pad, "an iPad's mouse")
-        let app = openGame()
+        let app = openGame(arguments)
         let welcome = "Welcome to Fake MUD!"
         let one = app.staticTexts["1 line selected"]
         let line = app.staticTexts[welcome].firstMatch
