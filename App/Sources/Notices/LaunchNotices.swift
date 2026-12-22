@@ -67,11 +67,21 @@ final class LaunchNotices {
     /// iOS has reported a crash: the last run's, where that is still to be told
     func crashReported() { decide(crashed: true) }
 
-    /// Shows how a run that ended away did, once that is known, or no report has come
+    /// How a run that ended away did, once that is known, or no report has come
     func decide(crashed: Bool) {
         guard awaitsReport else { return }
         awaitsReport = false
-        showing = crashed ? .crashed : runs.notice(after: lastEnding)
+        waiting = crashed ? .crashed : runs.notice(after: lastEnding)
+    }
+
+    /// A notice decided a moment into the start, until nothing is over its window: something else may be up by then,
+    /// under which SwiftUI would drop it unshown, and which a notice showing would close (`busy`)
+    private(set) var waiting: LaunchNotice?
+
+    func showWaiting() {
+        guard let waiting else { return }
+        showing = waiting
+        self.waiting = nil
     }
 
     /// The games that lose their connection if iOS ends the app away are the engine's connected ones, as they are by
@@ -156,8 +166,6 @@ struct LaunchNoticeAlerts: ViewModifier {
     let notices: LaunchNotices
     @State private var window = UUID()
     @State private var cover = CoverProbe()
-    /// The notice, once nothing is over the window
-    @State private var clear: LaunchNotice?
 
     func body(content: Content) -> some View {
         content
@@ -191,25 +199,23 @@ struct LaunchNoticeAlerts: ViewModifier {
             }
             .environment(\.launchNotices, LaunchNoticesPlace(notices: notices, window: window))
             .coverProbe(cover)
-            // One decided a moment into the start may find something else up, under which SwiftUI would drop it unshown,
-            // and what waits for it wait for good
-            .task(id: due) {
-                clear = nil
+            .task(id: waits) {
+                guard waits else { return }
                 while cover.covered {
                     guard (try? await Task.sleep(for: .milliseconds(500))) != nil else { return }
                 }
-                clear = due
+                notices.showWaiting()
             }
             .onAppear { notices.claim(for: window) }
             .onDisappear { notices.release(from: window) }
     }
 
-    /// The notice this window is to show
-    private var due: LaunchNotice? { notices.shownIn == window ? notices.showing : nil }
+    /// Whether a notice waits to show in this window
+    private var waits: Bool { notices.waiting != nil && notices.shownIn == window }
 
     private func shown(_ notice: LaunchNotice) -> Binding<Bool> {
         Binding(
-            get: { due == notice && clear == notice },
+            get: { notices.showing == notice && notices.shownIn == window },
             // Each button answers for itself; this only follows the alert as it goes
             set: { _ in })
     }

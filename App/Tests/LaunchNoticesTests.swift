@@ -38,9 +38,13 @@ import Testing
         #expect(next.showing == nil, "iOS may report a crash yet")
         #expect(!next.busy(in: UUID()), "what else a start asks does not wait for that")
         next.decide(crashed: false)
+        #expect(next.showing == nil)
+        #expect(!next.busy(in: UUID()), "nor is it closed for a notice that waits for it to go")
+        next.showWaiting()
         #expect(next.showing == .endedAway)
         #expect(next.busy(in: UUID()))
         next.crashReported()
+        next.showWaiting()
         #expect(next.showing == .endedAway, "too late to take its place")
         next.answer(.endedAway)
         #expect(next.showing == nil)
@@ -48,6 +52,7 @@ import Testing
         next.moved(to: .background)
         let last = LaunchNotices(defaults: defaults)
         last.decide(crashed: false)
+        last.showWaiting()
         #expect(last.showing == nil)
         #expect(!last.busy(in: UUID()))
     }
@@ -68,6 +73,7 @@ import Testing
         run.moved(to: .background)
         let next = LaunchNotices(defaults: defaults)
         next.decide(crashed: false)
+        next.showWaiting()
         #expect(next.showing == .endedAway)
         // One that ends, or only tries to connect, in the time away has nothing to lose
         run.moved(to: .background)
@@ -96,13 +102,14 @@ import Testing
         run.moved(to: .background)
         let next = LaunchNotices(defaults: defaults)
         next.crashReported()
-        #expect(next.showing == .crashed)
         next.decide(crashed: false)
+        next.showWaiting()
         #expect(next.showing == .crashed)
         // A report that comes late, or again, asks nothing after a clean ending
         next.ending()
         let clean = LaunchNotices(defaults: defaults)
         clean.crashReported()
+        clean.showWaiting()
         #expect(clean.showing == nil)
     }
 
