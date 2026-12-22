@@ -184,11 +184,15 @@ struct RemoteGameTests {
     }
 
     @Test func eachFailureHasItsOwnWords() {
-        let failures: [RemoteFailure] = [.noAnswer, .notPaired, .wrongPC, .otherVersion, .ended, .failed("why")]
+        let failures: [RemoteFailure] = [
+            .noServer("why"), .noAnswer, .noPath, .notPaired, .wrongPC, .otherVersion, .ended, .failed("why"),
+        ]
         #expect(Set(failures.map(\.words)).count == failures.count)
         #expect(RemoteFailure.notPaired.words == String(localized: .remoteFailedNotPaired))
         #expect(RemoteFailure.otherVersion.words == String(localized: .remoteFailedVersion))
+        #expect(RemoteFailure.noPath.words == String(localized: .remoteFailedNoPath))
         #expect(!RemoteFailure.failed("why").words.contains("why"))
+        #expect(!RemoteFailure.noServer("why").words.contains("why"))
     }
 
     @Test func forgettingThePCTakesItsGameAway() {

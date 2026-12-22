@@ -2,7 +2,7 @@
     import CDataChannel
     import Foundation
     import MudletCore
-    import MudletRtc
+    @testable import MudletRtc
     import Synchronization
     import Testing
 
@@ -13,7 +13,7 @@
         private func link(to pc: FakePC) -> (RemoteLink, AsyncStream<RemoteMessage>) {
             var timing = RemoteLink.Timing()
             timing.retry = { _ in .milliseconds(200) }
-            let link = RemoteLink(wayIn: IntroducedWayIn(pairing: pc.pairing, introducer: WebSocketIntroducer(), stunServers: []), timing: timing)
+            let link = RemoteLink(wayIn: IntroducedWayIn(pairing: pc.pairing, introducer: WebSocketIntroducer.forTests, stunServers: []), timing: timing)
             let (messages, message) = AsyncStream.makeStream(of: RemoteMessage.self)
             link.onMessage = { told, _ in message.yield(told) }
             return (link, messages)
@@ -56,9 +56,16 @@
             let pc = try await FakePC()
             let wrong = try #require(RemotePairing(json: pc.pairing.json.replacing(#/"k":"[^"]*"/#, with: "\"k\":\"\(String(repeating: "A", count: 43))\"")))
             await #expect(throws: RemoteFailure.notPaired) {
-                try await IntroducedWayIn(pairing: wrong, introducer: WebSocketIntroducer(), stunServers: []).open()
+                try await IntroducedWayIn(pairing: wrong, introducer: WebSocketIntroducer.forTests, stunServers: []).open()
             }
             await pc.said("REFUSED not-paired")
+        }
+
+        @Test func aPCThatIsNotAtTheServerDoesNotAnswer() async throws {
+            let pc = try await FakePC("--offline")
+            await #expect(throws: RemoteFailure.noAnswer) {
+                try await IntroducedWayIn(pairing: pc.pairing, introducer: WebSocketIntroducer.forTests, stunServers: []).open()
+            }
         }
 
         @Test func aPCWithNoPathToItIsGivenUp() async throws {
@@ -66,8 +73,8 @@
             var timing = IntroducedWayIn.Timing()
             timing.open = .seconds(1)
             let start = ContinuousClock.now
-            await #expect(throws: RemoteFailure.noAnswer) {
-                try await IntroducedWayIn(pairing: pc.pairing, introducer: WebSocketIntroducer(), stunServers: [], timing: timing).open()
+            await #expect(throws: RemoteFailure.noPath) {
+                try await IntroducedWayIn(pairing: pc.pairing, introducer: WebSocketIntroducer.forTests, stunServers: [], timing: timing).open()
             }
             #expect(start.duration(to: .now) < .seconds(5))
         }
@@ -118,46 +125,6 @@
         func said(_ line: String) async {
             for await said in output where said == line { return }
             Issue.record("the fake PC never said \(line)")
-        }
-    }
-
-    /// The introducing server's side of the phone, over libdatachannel's own WebSocket, as Foundation's needs a libcurl
-    /// newer than Ubuntu's.
-    private struct WebSocketIntroducer: RemoteIntroducer {
-        private static let sockets = Mutex<[Int32: AsyncStream<String?>.Continuation]>([:])
-
-        private struct Message: Codable {
-            var t: String
-            var id, sdp, mac, reason: String?
-        }
-
-        func answer(to offer: String, mac: String, from pairing: RemotePairing) async throws -> String {
-            let socket = rtcCreateWebSocket(pairing.server)
-            try #require(socket >= 0)
-            defer { rtcDeleteWebSocket(socket) }
-            // Nil for the socket's opening
-            let (events, event) = AsyncStream.makeStream(of: String?.self)
-            Self.sockets.withLock { $0[socket] = event }
-            defer { Self.sockets.withLock { $0[socket] = nil } }
-            rtcSetMessageCallback(socket) { id, bytes, size, _ in
-                guard let bytes, size < 0 else { return }
-                let text = String(cString: bytes)
-                _ = WebSocketIntroducer.sockets.withLock { $0[id]?.yield(text) }
-            }
-            rtcSetClosedCallback(socket) { id, _ in WebSocketIntroducer.sockets.withLock { $0[id]?.finish() } }
-            // Last, as it is told at once when the socket is open already
-            rtcSetOpenCallback(socket) { id, _ in _ = WebSocketIntroducer.sockets.withLock { $0[id]?.yield(nil) } }
-            for await text in events {
-                guard let text else {
-                    let message = try JSONEncoder().encode(Message(t: "offer", id: pairing.id, sdp: offer, mac: mac))
-                    rtcSendMessage(socket, String(decoding: message, as: UTF8.self), -1)
-                    continue
-                }
-                let message = try JSONDecoder().decode(Message.self, from: Data(text.utf8))
-                if let sdp = message.sdp { return sdp }
-                throw message.reason == "not-paired" ? RemoteFailure.notPaired : .noAnswer
-            }
-            throw RemoteFailure.noAnswer
         }
     }
 #endif

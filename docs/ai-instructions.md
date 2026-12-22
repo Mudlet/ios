@@ -26,7 +26,9 @@ From the repository's top; `CONTRIBUTING.md` says what to install first. CI runs
 - `Packages/MudletRtc/Scripts/build.sh`, then `cd Packages/MudletRtc && swift build --jobs 2 --build-tests && swift
   test --skip-build`: builds libdatachannel, and builds and tests MudletRtc on Linux, which needs cmake, ninja and
   OpenSSL 3's headers (`libssl-dev`). On a Mac the script builds it for iOS, and the tests run with `xcodebuild test
-  -scheme MudletRtc -destination 'id=<an iPhone simulator's UDID>' -jobs 2`. CI runs both, and
+  -scheme MudletRtc -destination 'id=<an iPhone simulator's UDID>' -jobs 2`. With
+  `MUDLET_INTRODUCER=$(Packages/MudletRtc/Scripts/start-introducer.sh /tmp/introducer.log)` exported, which needs Node 22,
+  Linux's run goes through the introducing server too. CI runs all of it, and
   `Packages/MudletRtc/Scripts/check-fake-pc.sh`, in `.github/workflows/rtc.yml`.
 - `python3 scripts/check-fake-game.py`: that `Engine/tests/fake_telnet.py` is Android's at the commit `docs/parity.md`
   pins, fetched from raw.githubusercontent.com; CI runs it first in `core.yml`'s Linux job.

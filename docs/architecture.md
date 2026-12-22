@@ -1666,7 +1666,7 @@ is the format both ends speak (Mudlet/android#367, followed at dcd207f; desktop'
 - `RemoteLink` keeps a channel to the PC while it is started, as Android's `EngineLink` over its `RemoteConnector`: it
   says `hello` with the last line it has, so a return to the app brings only the lines missed; pings, and gives up a
   path gone quiet, which WebRTC notices only after 18 to 30 s; and waits longer after each failed attempt, up to 30 s.
-  How a channel is opened is `RemoteWayIn`'s alone, as how the two find each other is still being decided. `RemotePlay`
+  How a channel is opened is `RemoteWayIn`'s alone. `RemotePlay`
   starts and stops it with the screens.
 - `RemoteEngine` is the game open there as an `IEngine`, so the game's screen draws it as it does one of this device's.
   It refuses what the PC does not serve (the map, windows, scripts, packages and settings). Lines keep numbers of
@@ -1697,8 +1697,13 @@ The screens are in `App/Sources/Remote`, and nothing in the app opens them yet b
   handed to another thread, as it waits for the callback under way.
 - `IntroducedWayIn` is the `RemoteWayIn` that Android and desktop speak: this device's offer with its proof goes to the
   PC, and the PC's answer comes back, through a `RemoteIntroducer`. It takes an answer only with the paired
-  certificate's fingerprint, and libdatachannel then holds the encryption to that certificate. The app has no
-  `RemoteIntroducer`: the Mudlet project runs no introducing server, and how the two find each other is undecided.
+  certificate's fingerprint, and libdatachannel then holds the encryption to that certificate. Each end asks one of
+  Google's public STUN servers for the address the internet sees it at, which that server then knows.
+- `WebSocketIntroducer` is the `RemoteIntroducer`: the introducing server
+  ([Mudlet/remote-play-introducer](https://github.com/Mudlet/remote-play-introducer)) at the address the pairing link
+  carries. The Mudlet project is to host one, which has no address yet, so the app has none of its own. It passes the
+  offer and the answer, and never the game: where no direct path is found there is no relay. It is over URLSession's
+  WebSocket, which trusts the authorities iOS does; in the tests on Linux, over libdatachannel's.
 - `Scripts/build.sh` builds libdatachannel 0.25.0 and OpenSSL for iOS from pinned sources, without media or WebSockets;
   on Linux, for the tests, with WebSockets and against the system's OpenSSL. It is OpenSSL as over Mbed TLS that libdatachannel takes a client that shows no certificate; the script's comment says where.
   OpenSSL's DTLS is encryption of the app's own, where it has had only the system's: the reason `project.yml` gives for
@@ -1706,6 +1711,8 @@ The screens are in `App/Sources/Remote`, and nothing in the app opens them yet b
 - The tests connect it to `LoopbackPC`, a PC's end in the same process, on Linux and on an iPhone, and on Linux to
   Android's fake PC, `Native/FakeRemotePc.cpp`, with an introducing server in it. That file is Android's unchanged, which
   `Scripts/check-fake-pc.sh` checks at the commit it names, which moves with this section's: change it there first.
+  `Scripts/start-introducer.sh` runs the introducing server itself on this machine, at the commit it names, and on Linux
+  a test has it introduce the two. Nothing is sent to a deployed one.
 
 ## A script's requests
 
