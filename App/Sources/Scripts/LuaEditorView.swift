@@ -1,0 +1,322 @@
+import MudletCore
+import SwiftUI
+import UIKit
+
+/// The Lua field's text, in UIKit, as SwiftUI's TextEditor always wraps its lines and cannot number them: each line on
+/// one line, its number beside it, a long one scrolling sideways. As tall as its lines, it scrolls with its page. A new
+/// line is indented as it is typed (`LuaEditing.autoIndent`).
+struct LuaEditor: UIViewRepresentable {
+    @Binding var code: String
+    let model: LuaFieldModel
+
+    func makeUIView(context: Context) -> LuaEditorView {
+        let view = LuaEditorView(keys: LuaKeys(model: model))
+        model.view = view
+        return view
+    }
+
+    func updateUIView(_ view: LuaEditorView, context: Context) {
+        view.onChange = { code = $0 }
+        view.onCursor = { [weak model] in model?.cursorMoved() }
+        view.show(code)
+    }
+
+    func sizeThatFits(_ proposal: ProposedViewSize, uiView: LuaEditorView, context: Context) -> CGSize? {
+        CGSize(width: proposal.width ?? 320, height: uiView.fittingHeight)
+    }
+}
+
+/// What the keys over the keyboard, and the page around the field, do in it
+@MainActor
+@Observable
+final class LuaFieldModel {
+    /// Mudlet's functions to offer for the name being typed at the cursor
+    private(set) var offered: [LuaFunction] = []
+    @ObservationIgnored weak var view: LuaEditorView?
+
+    /// Mudlet's functions, from its lua-function-list.json as Android's assets have it
+    private static let functions: [LuaFunction] = {
+        guard let url = Bundle.main.url(forResource: "LuaFunctions", withExtension: "json"),
+            let data = try? Data(contentsOf: url)
+        else { return [] }
+        return LuaEditing.functions(json: data)
+    }()
+
+    func cursorMoved() {
+        guard let view else { return }
+        let at = view.selection
+        let prefix = at.length == 0 ? LuaEditing.completionPrefix(view.code, cursor: at.location) : nil
+        let now = prefix.map { LuaEditing.completions($0, functions: Self.functions) } ?? []
+        if now != offered { offered = now }
+    }
+
+    /// Types symbol over what is selected
+    func type(_ symbol: String) {
+        edit { LuaEditing.insert(symbol, in: $0, from: $1.location, to: NSMaxRange($1)) }
+    }
+
+    /// Types snippet over what is selected, the cursor left where its mark is
+    func type(snippet: String) {
+        edit { LuaEditing.insertSnippet(snippet, in: $0, from: $1.location, to: NSMaxRange($1)) }
+    }
+
+    func complete(_ function: LuaFunction) {
+        edit { LuaEditing.complete($0, cursor: NSMaxRange($1), with: function) }
+    }
+
+    func go(toLine line: Int) { view?.go(toLine: line) }
+
+    private func edit(_ change: (String, NSRange) -> LuaEdit) {
+        guard let view else { return }
+        view.apply(change(view.code, view.selection))
+    }
+}
+
+/// The text view, with its lines' numbers beside it
+final class LuaEditorView: UIView {
+    var onChange: (String) -> Void = { _ in }
+    var onCursor: () -> Void = {}
+
+    private let text = LuaEditorView.textView()
+    private let numbers = LuaEditorView.textView()
+    /// Scrolls the text sideways alone
+    private let sideways = UIScrollView()
+    private let keysHost: UIHostingController<LuaKeys>
+    private var lines = 0
+    private var goesToLine: Int?
+    private var showing = false
+
+    private static let inset: CGFloat = 8
+    private static let leastHeight: CGFloat = 160
+
+    init(keys: LuaKeys) {
+        keysHost = UIHostingController(rootView: keys)
+        super.init(frame: .zero)
+        // Lua reads from the left in every language
+        semanticContentAttribute = .forceLeftToRight
+        text.delegate = self
+        text.accessibilityLabel = String(localized: .scriptsLua)
+        text.autocorrectionType = .no
+        text.autocapitalizationType = .none
+        text.spellCheckingType = .no
+        text.smartQuotesType = .no
+        text.smartDashesType = .no
+        text.smartInsertDeleteType = .no
+        text.inputAccessoryView = accessory()
+        numbers.isEditable = false
+        numbers.isSelectable = false
+        numbers.isUserInteractionEnabled = false
+        numbers.accessibilityElementsHidden = true
+        sideways.showsVerticalScrollIndicator = false
+        sideways.alwaysBounceVertical = false
+        sideways.addSubview(text)
+        addSubview(numbers)
+        addSubview(sideways)
+        style()
+        number()
+        registerForTraitChanges([UITraitPreferredContentSizeCategory.self]) { (view: LuaEditorView, _) in
+            view.style()
+            view.resized()
+        }
+        // The keyboard may come over the cursor's line, though the field's top stays in view
+        NotificationCenter.default.addObserver(
+            self, selector: #selector(keyboardShown), name: UIResponder.keyboardDidShowNotification, object: nil)
+    }
+
+    required init?(coder: NSCoder) { nil }
+
+    // TextKit 1, whose layout manager says how wide the longest line is
+    private static func textView() -> UITextView {
+        let view = UITextView(usingTextLayoutManager: false)
+        view.isScrollEnabled = false
+        view.backgroundColor = .clear
+        view.textContainerInset = UIEdgeInsets(top: inset, left: 0, bottom: inset, right: 0)
+        view.textContainer.lineFragmentPadding = 0
+        view.textContainer.widthTracksTextView = false
+        view.textContainer.size = CGSize(
+            width: CGFloat.greatestFiniteMagnitude, height: CGFloat.greatestFiniteMagnitude)
+        view.adjustsFontForContentSizeCategory = true
+        return view
+    }
+
+    private func accessory() -> UIView {
+        let bar = UIInputView(frame: .zero, inputViewStyle: .keyboard)
+        bar.allowsSelfSizing = true
+        guard let keys = keysHost.view else { return bar }
+        keysHost.sizingOptions = .intrinsicContentSize
+        keys.backgroundColor = .clear
+        keys.translatesAutoresizingMaskIntoConstraints = false
+        bar.addSubview(keys)
+        NSLayoutConstraint.activate([
+            keys.leadingAnchor.constraint(equalTo: bar.leadingAnchor),
+            keys.trailingAnchor.constraint(equalTo: bar.trailingAnchor),
+            keys.topAnchor.constraint(equalTo: bar.topAnchor),
+            keys.bottomAnchor.constraint(equalTo: bar.safeAreaLayoutGuide.bottomAnchor),
+        ])
+        return bar
+    }
+
+    // MARK: The text
+
+    var code: String { text.text }
+    var selection: NSRange { text.selectedRange }
+
+    /// The code as something other than typing here made it: an Undo, a Discard, another item's. The cursor starts over.
+    func show(_ code: String) {
+        guard code != text.text else { return }
+        // SwiftUI is updating the page, which the keys' model is not to change meanwhile
+        showing = true
+        defer { showing = false }
+        text.text = code
+        text.selectedRange = NSRange(location: 0, length: 0)
+        style()
+        number()
+        resized()
+    }
+
+    /// Makes edit of the text, as one step for the keyboard's undo
+    func apply(_ edit: LuaEdit) {
+        let old = Array(text.text.utf16)
+        let new = Array(edit.text.utf16)
+        let start = zip(old, new).prefix { $0 == $1 }.count
+        let end = zip(old[start...].reversed(), new[start...].reversed()).prefix { $0 == $1 }.count
+        if let from = text.position(from: text.beginningOfDocument, offset: start),
+            let to = text.position(from: text.beginningOfDocument, offset: old.count - end),
+            let range = text.textRange(from: from, to: to)
+        {
+            text.replace(range, withText: String(decoding: new[start..<(new.count - end)], as: UTF16.self))
+        }
+        text.selectedRange = NSRange(location: min(edit.cursor, new.count), length: 0)
+        changed()
+    }
+
+    /// Puts the cursor at the start of line, from 1, and the focus in the field, once it is on the screen
+    func go(toLine line: Int) {
+        guard window != nil else {
+            goesToLine = line
+            return
+        }
+        text.selectedRange = NSRange(location: LuaEditing.lineStart(code, line: line), length: 0)
+        text.becomeFirstResponder()
+        showCursor()
+    }
+
+    override func didMoveToWindow() {
+        super.didMoveToWindow()
+        guard window != nil, let line = goesToLine else { return }
+        goesToLine = nil
+        go(toLine: line)
+    }
+
+    private func changed() {
+        number()
+        resized()
+        onChange(text.text)
+        onCursor()
+        showCursor()
+    }
+
+    // MARK: How it looks
+
+    private var lineHeight: CGFloat { font.lineHeight.rounded(.up) }
+
+    private var font: UIFont {
+        UIFontMetrics(forTextStyle: .body).scaledFont(
+            for: .monospacedSystemFont(ofSize: 17, weight: .regular), compatibleWith: traitCollection)
+    }
+
+    // Every line as high as the next, whatever is in it, such as an emoji: the numbers stay beside their lines
+    private func style() {
+        let paragraph = NSMutableParagraphStyle()
+        paragraph.minimumLineHeight = lineHeight
+        paragraph.maximumLineHeight = lineHeight
+        paragraph.alignment = .left
+        paragraph.baseWritingDirection = .leftToRight
+        let of: [NSAttributedString.Key: Any] = [
+            .font: font, .foregroundColor: UIColor.label, .paragraphStyle: paragraph,
+        ]
+        text.textStorage.setAttributes(of, range: NSRange(location: 0, length: text.textStorage.length))
+        textStyle = of
+        text.typingAttributes = of
+        numberStyle = of
+        numberStyle[.foregroundColor] = UIColor.label.withAlphaComponent(0.7)
+        lines = 0
+        number()
+    }
+
+    private var textStyle: [NSAttributedString.Key: Any] = [:]
+    private var numberStyle: [NSAttributedString.Key: Any] = [:]
+
+    private func number() {
+        let now = LuaEditing.lineCount(text.text)
+        guard now != lines else { return }
+        lines = now
+        // Padded, so that they end one under another: the font gives each digit and space one width
+        let wide = String(now).count
+        let all = (1...now).map { String(repeating: " ", count: wide - String($0).count) + String($0) }
+        numbers.attributedText = NSAttributedString(string: all.joined(separator: "\n"), attributes: numberStyle)
+    }
+
+    /// The height of all its lines, which none wraps, or a few where it has fewer
+    var fittingHeight: CGFloat { max(CGFloat(lines) * lineHeight + 2 * Self.inset, Self.leastHeight) }
+
+    private func resized() {
+        invalidateIntrinsicContentSize()
+        setNeedsLayout()
+    }
+
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        let digits = CGFloat(String(max(lines, 1)).count)
+        let digit = ("0" as NSString).size(withAttributes: [.font: font]).width
+        let gutter = (digits * digit).rounded(.up)
+        numbers.frame = CGRect(x: 0, y: 0, width: gutter, height: bounds.height)
+        let left = gutter + 12
+        sideways.frame = CGRect(x: left, y: 0, width: max(bounds.width - left, 0), height: bounds.height)
+        text.layoutManager.ensureLayout(for: text.textContainer)
+        let longest = text.layoutManager.usedRect(for: text.textContainer).width
+        // Room for the cursor past the longest line, and at least the field's own, so a tap beside a short one is in it
+        let size = CGSize(width: max(longest.rounded(.up) + 16, sideways.bounds.width), height: bounds.height)
+        text.frame = CGRect(origin: .zero, size: size)
+        sideways.contentSize = size
+    }
+
+    /// Keeps the cursor's line in what shows of the page, and the cursor in what shows of the line
+    private func showCursor() {
+        // Once the page has given the field its new height
+        DispatchQueue.main.async { [weak self] in
+            guard let self, text.isFirstResponder, let end = text.selectedTextRange?.end else { return }
+            layoutIfNeeded()
+            let cursor = text.caretRect(for: end).insetBy(dx: -12, dy: -12)
+            sideways.scrollRectToVisible(cursor, animated: false)
+            var above = superview
+            while let view = above, !(view is UIScrollView) { above = view.superview }
+            guard let page = above as? UIScrollView else { return }
+            page.scrollRectToVisible(text.convert(cursor, to: page), animated: false)
+        }
+    }
+
+    @objc private func keyboardShown() { showCursor() }
+}
+
+extension LuaEditorView: UITextViewDelegate {
+    func textView(_ view: UITextView, shouldChangeTextIn range: NSRange, replacementText typed: String) -> Bool {
+        guard typed == "\n", view.markedTextRange == nil else { return true }
+        let before = LuaEditing.insert("", in: view.text, from: range.location, to: NSMaxRange(range))
+        let after = LuaEditing.insert(typed, in: view.text, from: range.location, to: NSMaxRange(range))
+        let edit = LuaEditing.autoIndent(before: before.text, after: after)
+        guard edit != after else { return true }
+        apply(edit)
+        return false
+    }
+
+    func textViewDidChange(_ view: UITextView) { changed() }
+
+    func textViewDidChangeSelection(_ view: UITextView) {
+        guard !showing else { return }
+        // UIKit takes them from the text before the cursor, of which an empty field has none
+        view.typingAttributes = textStyle
+        onCursor()
+        showCursor()
+    }
+}

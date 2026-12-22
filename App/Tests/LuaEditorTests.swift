@@ -1,0 +1,87 @@
+import MudletCore
+import SwiftUI
+import Testing
+import UIKit
+
+@testable import Mudlet
+
+// The Lua field's text view, apart from its page: what typing, an Undo from elsewhere and a long line do to it
+@MainActor
+@Suite struct LuaEditorTests {
+    private let model = LuaFieldModel()
+    private let view: LuaEditorView
+
+    init() {
+        view = LuaEditorView(keys: LuaKeys(model: model))
+        model.view = view
+    }
+
+    /// The text view typed in, not the one of the numbers
+    private func field(_ view: UIView) -> UITextView? {
+        if let text = view as? UITextView, text.isEditable { return text }
+        return view.subviews.lazy.compactMap { field($0) }.first
+    }
+
+    private func texts(_ view: UIView) -> [UITextView] {
+        (view as? UITextView).map { [$0] } ?? view.subviews.flatMap(texts)
+    }
+
+    @Test func returnIndentsWhereTheCursorIs() throws {
+        view.show("if x then\nend")
+        let text = try #require(field(view))
+        var told: [String] = []
+        view.onChange = { told.append($0) }
+        #expect(!view.textView(text, shouldChangeTextIn: NSRange(location: 9, length: 0), replacementText: "\n"))
+        #expect(view.code == "if x then\n  \nend")
+        #expect(view.selection == NSRange(location: 12, length: 0))
+        #expect(told.last == view.code)
+    }
+
+    @Test func returnWithNothingToIndentIsTheTextViewsOwn() throws {
+        view.show("x = 1")
+        let text = try #require(field(view))
+        #expect(view.textView(text, shouldChangeTextIn: NSRange(location: 5, length: 0), replacementText: "\n"))
+    }
+
+    // A Discard puts back a line's end the player deleted, which is not typed
+    @Test func whatAnotherPartOfThePageChangesIsNotIndentedNorToldBack() {
+        view.show("if x then  send('a')")
+        var told = 0
+        view.onChange = { _ in told += 1 }
+        view.show("if x then\n  send('a')")
+        #expect(view.code == "if x then\n  send('a')")
+        #expect(told == 0)
+    }
+
+    @Test func eachLineHasItsNumberAndALongOneIsNotWrapped() throws {
+        view.frame = CGRect(x: 0, y: 0, width: 300, height: 400)
+        view.show((1...12).map { "x\($0)" }.joined(separator: "\n"))
+        let height = view.fittingHeight
+        let numbers = try #require(texts(view).first { !$0.isEditable })
+        #expect(numbers.text.hasPrefix(" 1\n 2\n"))
+        #expect(numbers.text.hasSuffix("11\n12"))
+        #expect(numbers.accessibilityElementsHidden)
+        view.show(view.code.replacingOccurrences(of: "x12", with: String(repeating: "long ", count: 100)))
+        #expect(view.fittingHeight == height)
+        view.layoutIfNeeded()
+        let text = try #require(field(view))
+        #expect(text.frame.width > 1000, "it scrolls sideways")
+        // The last line is beside its number
+        let last = text.caretRect(for: text.endOfDocument)
+        let beside = numbers.caretRect(for: numbers.endOfDocument)
+        #expect(abs(last.midY - beside.midY) < 1)
+    }
+
+    @Test func aKeyTypesOverWhatIsSelectedAndASnippetLeavesTheCursorInIt() throws {
+        view.show("a b")
+        let text = try #require(field(view))
+        text.selectedRange = NSRange(location: 1, length: 1)
+        model.type("=")
+        #expect(view.code == "a=b")
+        #expect(view.selection.location == 2)
+        view.show("")
+        model.type(snippet: "matches[|]")
+        #expect(view.code == "matches[]")
+        #expect(view.selection.location == 8)
+    }
+}
