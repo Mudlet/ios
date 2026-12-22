@@ -75,6 +75,14 @@ final class IPadUITests: UITestCase {
         XCTAssertTrue(row.isSelected)
         screenshot(app, named: "ipad-script-item-beside")
         try audit(app, waiving: true)
+        // Deleted from its row, its page closes with it; Undo gives the row back
+        row.swipeLeft()
+        app.buttons["Delete"].tap()
+        XCTAssertTrue(page.waitForNonExistence(timeout: 5))
+        app.buttons["Undo"].tap()
+        XCTAssertTrue(row.waitForExistence(timeout: 5))
+        row.tap()
+        XCTAssertTrue(page.waitForExistence(timeout: 5))
         // The library goes back to its top without closing the item, and what is opened there takes its place
         app.navigationBars["Combat"].buttons.element(boundBy: 0).tap()
         app.navigationBars["Triggers"].buttons.element(boundBy: 0).tap()
