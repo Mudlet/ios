@@ -79,7 +79,7 @@
                 AnyView(
                     NavigationStack {
                         GameView(
-                            game: context.game, profile: context.engine.profiles.first,
+                            game: context.game, profile: context.engine.profiles.first, kept: context.kept,
                             linkNotSent: ToastMessage(String(localized: .linkGmcpOff)))
                     }
                     .environment(\.toastStaysForTests, true)
@@ -175,8 +175,10 @@
                     fake.play(scriptLabels)
                 }
                 return AnyView(
-                    NavigationStack { GameView(game: context.game, profile: context.engine.profiles.first) }
-                        .environment(context.engine))
+                    NavigationStack {
+                        GameView(game: context.game, profile: context.engine.profiles.first, kept: context.kept)
+                    }
+                    .environment(context.engine))
             },
             "consoleStyles": { context in
                 AnyView(
