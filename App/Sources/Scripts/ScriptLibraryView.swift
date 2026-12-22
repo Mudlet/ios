@@ -44,6 +44,7 @@ struct ScriptLibraryView: View {
     @State private var workbench = WorkbenchPlace()
     @State private var onePage = OnePagePlace()
     @State private var searchShown = false
+    @State private var luaFind = LuaFind()
     @FocusState private var searching: Bool
     @Environment(\.dismiss) private var dismiss
     @Environment(AppEngine.self) private var engine
@@ -71,7 +72,7 @@ struct ScriptLibraryView: View {
                     // alone, and only while this page is on top, so that Variables' own takes it there
                     if path.isEmpty {
                         Button {
-                            if !LuaTextView.findsAgain() { searching = true }
+                            if !luaFind.again() { searching = true }
                         } label: {
                             Text(.scriptsSearchPrompt)
                         }
@@ -96,6 +97,7 @@ struct ScriptLibraryView: View {
                 }
                 .navigationDestination(for: ScriptRoute.self) { page($0) }
         }
+        .environment(\.luaFind, luaFind)
         .safeAreaInset(edge: .bottom) {
             ScriptNoticeBar(library: library, path: $path)
         }
