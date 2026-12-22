@@ -15,13 +15,18 @@ struct ReportProblemTests {
         ]
         let header = ReportCollector.header(
             now: Date(timeIntervalSince1970: 0), info: info, source: .testFlight,
-            device: ["iOS: 18.0, iPhone iPhone16,2"])
+            engine: EngineInfo(version: "5.1.0", commit: "6c9a182"), device: ["iOS: 18.0, iPhone iPhone16,2"],
+            lastRun: .crashed)
         #expect(
             header == [
                 "Mudlet for iOS problem report, 1970-01-01T00:00:00Z", "App: org.mudlet.mudlet 1.2 (34), TestFlight",
-                "iOS: 18.0, iPhone iPhone16,2",
+                "Engine: Mudlet 5.1.0, commit 6c9a182", "iOS: 18.0, iPhone iPhone16,2",
+                "Last run: ended in front: a crash, or stopped for not responding",
             ])
-        let unknown = ReportCollector.header(now: Date(timeIntervalSince1970: 0), info: info, source: nil, device: [])
+        let unknown = ReportCollector.header(
+            now: Date(timeIntervalSince1970: 0), info: info, source: nil, engine: EngineInfo(version: "", commit: ""),
+            device: [], lastRun: .clean)
+        #expect(unknown[2] == "Engine: Mudlet unknown, commit unknown")
         #expect(unknown[1] == "App: org.mudlet.mudlet 1.2 (34), source unknown", "StoreKit could not say")
     }
 
