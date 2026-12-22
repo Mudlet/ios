@@ -19,6 +19,8 @@ import SwiftUI
 /// it stays.
 struct ConsoleView: View {
     let game: GameSession
+    /// Where the player is in the text, which outlives this view: one made for a player scrolled back returns there
+    let place: ConsolePlace
     @Binding var atBottom: Bool
     var jumpRequests = 0
     var searchFound: Int?
@@ -31,17 +33,16 @@ struct ConsoleView: View {
     var onCaretLeft: (_ typed: String?) -> Void = { _ in }
 
     @Environment(AppEngine.self) private var appEngine
+    @Environment(\.unsentLinks) private var unsentLinks
     // A hundred, so the scale keeps its fraction
     @ScaledMetric(relativeTo: .body) private var dynamicTypePercent: CGFloat = 100
-    @State private var unseen = 0
-    // Whether new text is followed, which only the player's own scrolls end; the view's geometry alone would read a
-    // batch of lines laid out before the scroll to them as a scroll back
-    @State private var following = true
+    // Whether the view shows `place`: it opens at the newest line, which a player scrolled back is not at
+    @State private var placed = false
     @State private var playerScrolling = false
     @State private var pinchFrom: Int?
     @State private var consoleSize = CGSize.zero
     @State private var scroll = ScrollPosition()
-    @State private var wholeLines = KeptWholeLines()
+    @State private var laidOut = LaidOut()
     @State private var wheel = ConsoleWheel()
     @State private var wheelRoom: WheelRoom?
     // The caret's line by its id once it moves; nil for the last, which new lines carry it to
@@ -64,15 +65,20 @@ struct ConsoleView: View {
             // Once, as it goes through all the lines kept
             let boxed = caret ? caretLine : nil
             ScrollView {
-                let whole = wholeLines.lines.among(game.lines.lazy.map(\.id), following: following)
+                let whole = laidOut.whole.among(game.lines.lazy.map(\.id), following: following)
                 VStack(alignment: .leading, spacing: 0) {
                     LazyVStack(alignment: .leading, spacing: 0) {
                         lineViews(game.lines[..<whole.lowerBound], blinkText: blinkText, boxed: boxed)
                     }
-                    lineViews(game.lines[whole], blinkText: blinkText, boxed: boxed)
+                    .scrollTargetLayout()
+                    VStack(alignment: .leading, spacing: 0) {
+                        lineViews(game.lines[whole], blinkText: blinkText, boxed: boxed)
+                    }
+                    .scrollTargetLayout()
                     LazyVStack(alignment: .leading, spacing: 0) {
                         lineViews(game.lines[whole.upperBound...], blinkText: blinkText, boxed: boxed)
                     }
+                    .scrollTargetLayout()
                     if let tail = game.tailLine {
                         lineView(tail, blinkText: blinkText, boxed: boxed)
                             .id(tail.id)
@@ -98,21 +104,18 @@ struct ConsoleView: View {
             .focused($caretFocused)
             .onKeyPress(phases: [.down, .repeat, .up]) { press in caretKey(press, proxy) }
             .onChange(of: caret, initial: true) { startCaret(proxy) }
-            // The focus asked for once the console is focusable, after the update that made it so. Without Full
-            // Keyboard Access an iPhone gives keyboard focus to a text field only, never to a view: the keys, which
-            // would reach nothing here, go back to the input line. A task of the caret's, so one that ends is
-            // cancelled, rather than one that would read the caret as it was.
+            // The focus asked for once the console is focusable, after the update that made it so. Where it never comes,
+            // the keys, which would reach nothing here, go back to the input line. A task of the caret's, so one that
+            // ends is cancelled, rather than one that would read the caret as it was.
             .task(id: caret) {
-                guard caret, !caretLines.isEmpty else { return }
-                caretFocused = true
-                guard (try? await Task.sleep(for: .milliseconds(250))) != nil, !caretFocused else { return }
+                guard caret, !caretLines.isEmpty, await focusCaret() == false else { return }
                 onCaretLeft("")
             }
             .onChange(of: caretLine) {
                 caretMenu = false
                 guard caret, let caretLine else { return }
                 // The last line is followed as new ones come; a line above it stays in view
-                following = caretAt == nil
+                setFollowing(caretAt == nil)
                 follow(caretLine, proxy)
             }
             .onChange(of: caretFocused) { wasFocused, focused in
@@ -121,10 +124,7 @@ struct ConsoleView: View {
             }
             .task(id: caretMenu) {
                 guard !caretMenu, caret, !caretMenuLeaves else { return }
-                caretFocused = true
-                // A popover still going away may keep the focus from the console: asked again once it has gone
-                guard (try? await Task.sleep(for: .milliseconds(400))) != nil, !caretFocused else { return }
-                caretFocused = true
+                _ = await focusCaret()
             }
             // With the text's height and the view's end, so each change that leaves a followed view short of the end,
             // a scroll that landed short among them, scrolls it again
@@ -132,10 +132,11 @@ struct ConsoleView: View {
                 TextEnd(
                     atBottom: Self.atBottom($0), height: $0.contentSize.height, shownTo: $0.visibleRect.maxY.rounded())
             } action: { _, end in
+                laidOut.atBottom = end.atBottom
                 // A drag from the bottom is still within its slack at first: the player's scroll decides once it ends
-                guard !playerScrolling else { return }
+                guard !playerScrolling, placed || following else { return }
                 if end.atBottom {
-                    following = true
+                    setFollowing(true)
                 } else if following {
                     // New lines, a keyboard or a pinch moved the bottom: still followed
                     scrollToNewest(proxy)
@@ -146,21 +147,36 @@ struct ConsoleView: View {
                 let moving: [ScrollPhase] = [.interacting, .decelerating, .animating]
                 if moving.contains(new) && !moving.contains(old) {
                     playerScrolling = true
-                    following = false
+                    placed = true
+                    setFollowing(false)
                 } else if new == .idle && playerScrolling {
                     playerScrolling = false
-                    following = Self.atBottom(context.geometry)
+                    setFollowing(Self.atBottom(context.geometry))
                     if following { scrollToNewest(proxy) }
                 }
             }
             .onChange(of: following, initial: true) {
                 atBottom = following
-                if following { unseen = 0 }
+            }
+            // A tenth of a line: a line taller than the view shows no more of itself than that
+            .onScrollTargetVisibilityChange(idType: Int.self, threshold: 0.1) { ids in
+                // None as the view goes, which leaves the place as it was
+                guard let top = ids.min() else { return }
+                laidOut.top = top
+                if placed { place.shows(top: top, clears: game.clears) }
+            }
+            .task { await bringBack(proxy) }
+            // The scroll that would say where it ended goes with the view
+            .onDisappear {
+                guard playerScrolling else { return }
+                playerScrolling = false
+                setFollowing(laidOut.atBottom)
             }
             .onChange(of: jumpRequests) { jumpToNewest(proxy) }
             .onChange(of: searchSteps) {
                 guard let searchFound else { return }
-                following = false
+                placed = true
+                setFollowing(false)
                 proxy.scrollTo(searchFound, anchor: .center)
             }
             .onGeometryChange(for: CGSize.self) {
@@ -171,7 +187,9 @@ struct ConsoleView: View {
             .task(id: screen) {
                 try? await Task.sleep(for: Self.screenSizeSettle)
                 guard !Task.isCancelled, let screen else { return }
-                game.engine.setScreenSize(columns: screen.columns, rows: screen.rows)
+                game.engine.whenFree("screen") { [engine = game.engine] in
+                    engine.setScreenSize(columns: screen.columns, rows: screen.rows)
+                }
             }
             .simultaneousGesture(pinch)
             .environment(
@@ -179,18 +197,14 @@ struct ConsoleView: View {
                 OpenURLAction { url in
                     MainActor.assumeIsolated {
                         guard let link = ConsoleRendering.linkID(url) else { return .systemAction }
-                        game.links.follow(link, item: nil)
+                        if game.links.follow(link, item: nil) { unsentLinks?.add() }
                         return .handled
                     }
                 }
             )
             // By the lines added, not those kept: once the oldest are dropped as new ones come, the count kept stays
-            .onChange(of: game.linesAdded) { old, new in
-                if following {
-                    scrollToNewest(proxy)
-                } else {
-                    unseen += max(new - old, 0)
-                }
+            .onChange(of: game.linesAdded) {
+                if following { scrollToNewest(proxy) }
             }
             .overlay {
                 if !atBottom {
@@ -262,6 +276,18 @@ struct ConsoleView: View {
     private var caretLine: Int? {
         let lines = caretLines
         return caretAt.flatMap { at in lines.first { $0 >= at } } ?? lines.last
+    }
+
+    /// Whether the console took the keyboard's focus, or nil once the task is cancelled or the line's menu, which takes
+    /// it from the console, shows. Asked again until it does: a request made while a text field, or the menu's popover,
+    /// is still giving the focus up is dropped.
+    private func focusCaret() async -> Bool? {
+        for _ in 0..<10 {
+            caretFocused = true
+            guard (try? await Task.sleep(for: .milliseconds(100))) != nil, !caretMenu else { return nil }
+            if caretFocused { return true }
+        }
+        return false
     }
 
     private func startCaret(_ proxy: ScrollViewProxy) {
@@ -338,7 +364,8 @@ struct ConsoleView: View {
         if rows < 0 {
             room.offset = max(min(room.offset, room.ends.upperBound - Self.bottomSlack - 1), room.ends.lowerBound)
         }
-        following = room.offset >= room.ends.upperBound - Self.bottomSlack
+        placed = true
+        setFollowing(room.offset >= room.ends.upperBound - Self.bottomSlack)
         // Kept at once, as a quick turn's next notch may come before the scroll view reports where it went
         wheelRoom = room
         scroll.scrollTo(y: room.offset)
@@ -371,9 +398,40 @@ struct ConsoleView: View {
     }
 
     private func jumpToNewest(_ proxy: ScrollViewProxy) {
-        following = true
+        placed = true
+        setFollowing(true)
         scrollToNewest(proxy)
-        unseen = 0
+    }
+
+    private var following: Bool { place.following }
+
+    /// The lines that came since the player scrolled back
+    private var unseen: Int { place.unseen(linesAdded: game.linesAdded) }
+
+    private func setFollowing(_ follows: Bool) { place.follow(follows, linesAdded: game.linesAdded) }
+
+    /// Scrolls a view made for a player scrolled back to the line that was at its top, or the next one kept after it
+    private func bringBack(_ proxy: ScrollViewProxy) async {
+        guard !following else {
+            placed = true
+            if let top = laidOut.top { place.shows(top: top, clears: game.clears) }
+            return
+        }
+        guard let top = place.top(clears: game.clears).flatMap({ top in game.lines.first { $0.id >= top } })?.id else {
+            jumpToNewest(proxy)
+            return
+        }
+        // A view kept while another screen showed is still there
+        guard !placed else { return }
+        // More than once, as the first scroll goes by the heights guessed for lines not laid out
+        for _ in 0..<10 {
+            proxy.scrollTo(top, anchor: .top)
+            guard (try? await Task.sleep(for: .milliseconds(50))) != nil, !placed else { return }
+            if laidOut.top == top { break }
+        }
+        placed = true
+        // The line may be so near the end that the view shows the end too
+        if laidOut.atBottom { setFollowing(true) }
     }
 
     /// Whether the view shows the text's end. Text that fits the view is all at the bottom, wherever the offset puts
@@ -393,11 +451,14 @@ struct ConsoleView: View {
     }
 }
 
-/// The console's `WholeLines`, in a class so that a layout can bring them up to date: as the view's state, they would be
-/// one layout late, and a long game's first would lay out every line
+/// What the console's layouts keep, in a class so that one can bring it up to date
 @MainActor
-private final class KeptWholeLines {
-    var lines = WholeLines()
+private final class LaidOut {
+    /// As the view's state it would be one layout late, and a long game's first would lay out every line
+    var whole = WholeLines()
+    /// The line at the view's top, by its id
+    var top: Int?
+    var atBottom = false
 }
 
 /// Whether a console's view shows its text's end, how tall its text is and how far down it shows

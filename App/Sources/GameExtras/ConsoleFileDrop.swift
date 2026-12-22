@@ -123,6 +123,9 @@ struct ConsoleFileDrop: ViewModifier {
                     problem = .gameDropFailed
                 }
             }
+            // It may have taken until after the engine took a map file to read them. The copies come then too, as each
+            // drop's take the place of the last one's
+            await game.engine.untilFree()
             drop(files, text: ConsoleDrop.text(texts), at: location)
         }
     }

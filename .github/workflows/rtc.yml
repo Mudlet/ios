@@ -12,6 +12,7 @@ on:
       - Packages/MudletRtc/**
       - Packages/MudletCore/Sources/MudletCore/Remote/**
       - scripts/ios-platform.sh
+      - .github/actions/rtc/**
       - .github/workflows/rtc.yml
   pull_request:
     types: [opened, synchronize, reopened, ready_for_review]
@@ -64,9 +65,15 @@ jobs:
         run: |
           set -o pipefail
           swift build --build-tests 2>&1 | tee "$RUNNER_TEMP/rtc.log"
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+      # Assigned first: an export would hide its failure, and the test that needs it would be skipped
       - name: Test
         run: |
           set -o pipefail
+          MUDLET_INTRODUCER=$(Scripts/start-introducer.sh "$RUNNER_TEMP/introducer.log")
+          export MUDLET_INTRODUCER
           swift test --skip-build 2>&1 | tee -a "$RUNNER_TEMP/rtc.log"
       - name: Report a failure
         if: failure()
@@ -82,28 +89,9 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - name: Xcode
-        id: xcode
-        run: |
-          sudo xcode-select -s "$XCODE"
-          echo "build=$(xcodebuild -version | awk '/Build version/ {print $3}')" >> "$GITHUB_OUTPUT"
-      - name: Restore the library
-        id: cache
-        uses: actions/cache/restore@v6
-        with:
-          path: Packages/MudletRtc/Built
-          key: rtc-ios-${{ steps.xcode.outputs.build }}-${{ hashFiles('Packages/MudletRtc/Scripts/build.sh', 'Packages/MudletRtc/Native/CMakeLists.txt', 'scripts/ios-platform.sh') }}
-      - name: Build the library
-        if: steps.cache.outputs.cache-hit != 'true'
-        run: |
-          set -o pipefail
-          pip3 install -q --break-system-packages ninja==1.13.0
-          JOBS=$(sysctl -n hw.ncpu) Scripts/build.sh 2>&1 | tee "$RUNNER_TEMP/rtc.log"
-      - name: Save the library
-        if: steps.cache.outputs.cache-hit != 'true'
-        uses: actions/cache/save@v6
-        with:
-          path: Packages/MudletRtc/Built
-          key: ${{ steps.cache.outputs.cache-primary-key }}
+        run: sudo xcode-select -s "$XCODE"
+      - name: The library
+        uses: ./.github/actions/rtc
       # The tests are linked for a device too, which nothing here runs: a library alone would link nothing
       - name: Link for a device
         run: |

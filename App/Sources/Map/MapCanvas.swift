@@ -182,6 +182,8 @@ struct MapCanvas: View {
                     guard drag.east != 0 || drag.north != 0, let room = model.rooms.room, room.id == drag.room
                     else { return }
                     let place = MapEditing.dragged(room, east: drag.east, north: drag.north)
+                    // The drag may have begun before the engine took a map file, which the room may not be in then
+                    guard model.engine.isFree else { return }
                     model.run { () throws(EngineRefusal) in
                         try model.rooms.edit(room.id, edit: RoomEdit(position: place))
                     }

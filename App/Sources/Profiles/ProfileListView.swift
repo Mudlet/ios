@@ -39,6 +39,7 @@ struct ProfileListView: View {
     @State private var added: String?
     @State private var refusal: String?
     @State private var showingSelfTest = false
+    @State private var showingRemote = false
     @FocusState private var focusedRow: ListRow?
     /// Where the last arrow sent the focus, until it lands, so a key held down goes on from there
     @State private var pendingRow: ListRow?
@@ -145,6 +146,12 @@ struct ProfileListView: View {
                     } label: {
                         Text(.selfTestTitle)
                     }
+                    // On Android in every build, among the player's own: here until a release may link it
+                    Button {
+                        showingRemote = true
+                    } label: {
+                        Text(.remoteTitle)
+                    }
                 }
             #endif
         }
@@ -202,7 +209,11 @@ struct ProfileListView: View {
                 .help(Text(.aboutTitle))
             }
         }
-        .settingsScreen(isPresented: $showingSettings, settings: engine.settings)
+        .settingsScreen(
+            isPresented: $showingSettings, settings: engine.settings,
+            // Mudlet answers for no other's
+            games: engine.games.filter { engine.isLoaded($0.name) }.map(\.settings)
+        )
         .aboutScreen(isPresented: $showingAbout, engine: engine)
         // Not under what is presented over this screen, an editor say, which would drop it and leave its flag set
         .focusedSceneValue(\.openAbout, { if !cover.covered { showingAbout = true } })
@@ -221,6 +232,9 @@ struct ProfileListView: View {
             details = nil
             showingSettings = false
             showingAbout = false
+            #if DEBUG
+                showingRemote = false
+            #endif
         }
         // On the list: hung on the row whose swipe asks it, the question did not show on an iPhone
         .confirmationDialog(
@@ -251,6 +265,21 @@ struct ProfileListView: View {
         .refusalAlert($refusal)
         .profileImporter(isPresented: $importing)
         #if DEBUG
+            // The whole screen, as a sheet pulled down by mistake would close the channel to the PC
+            .fullScreenCover(isPresented: $showingRemote) {
+                NavigationStack {
+                    RemotePlayView(remote: engine.remoteGame)
+                    .toolbar {
+                        ToolbarItem(placement: .cancellationAction) {
+                            Button {
+                                showingRemote = false
+                            } label: {
+                                Text(.close)
+                            }
+                        }
+                    }
+                }
+            }
             // The self-test's profile closes with its screen, as nothing else shows it, and the list takes in the
             // profile its Connect saved
             .sheet(isPresented: $showingSelfTest, onDismiss: closeSelfTest) {

@@ -223,14 +223,19 @@ struct ScreenChecksTests {
             ("profileEditor", "Address", nil), ("newProfile", "Address", nil), ("listedGame", "Close", nil),
             ("switcher", "Open games", nil), ("certificate", "Certificate not trusted", nil),
             ("certificateOthers", "Certificate not trusted", nil), ("selfTest", "Self-test", nil),
+            ("mapFile", "Rooms", nil),
             ("scripts", "Scripts", nil), ("scriptsWorkbench", "Combat", nil), ("scriptsWorkbenchItem", "Lua", nil),
+            ("scriptsOnePage", "Triggers", nil), ("scriptsOnePageItem", "You hit", nil),
             ("variables", "Variables", nil), ("errorConsole", "Error Console", nil),
             ("triggerFromLine", "Make a Trigger", nil),
             ("packages", "Delete old profiles", "Packages"), ("packagesExplore", "Enable accessibility", "Packages"),
             ("packagesUpdates", "Generic Mapper", "Packages"),
             ("history", "Command history", nil), ("map", "Find a room", nil), ("mapAutoDownload", "No map yet", nil),
             ("game", "Welcome to Fake MUD!", nil), ("gameScriptWindows", "say hello", nil),
-            ("consoleStyles", "Overlined", nil),
+            ("gameLinkNotSent", "This link sends", nil),
+            ("consoleStyles", "Overlined", nil), ("remotePairing", "Pairing link", nil),
+            ("remoteGame", "Connected to Mudlet on your PC", nil),
+            ("remoteFailed", "Mudlet on your PC is not answering", nil),
         ] as [(String, String, String?)])
     func theScreenPassesEachCheck(_ name: String, ready: String, readyLargest: String?) async throws {
         let findings = try await ScreenHost.check(name, ready: ready, readyLargest: readyLargest)

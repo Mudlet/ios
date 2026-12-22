@@ -30,6 +30,18 @@ final class ProfileTransferUITests: UITestCase {
         element(app.buttons, "Edit").tap()
     }
 
+    @MainActor
+    private func element(_ row: LowRow, in app: XCUIApplication) -> XCUIElement {
+        switch row.kind {
+        // By its identifier, as a button's own text is a static text of the same label
+        case .heading:
+            app.staticTexts.matching(NSPredicate(format: "identifier == 'sectionHeading' AND label == %@", row.label))
+                .firstMatch
+        case .button: app.buttons.matching(NSPredicate(format: "label == %@", row.label)).firstMatch
+        case .note: app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", row.label)).firstMatch
+        }
+    }
+
     // A test for each layout: the four in one take longer than the 15 minutes CI gives a test
     @MainActor
     func testTheEditorsCopyAndExportAndTheCopySheet() throws {
@@ -64,7 +76,7 @@ final class ProfileTransferUITests: UITestCase {
         scrollTo(export, in: app)
         XCTAssertTrue(export.isEnabled)
         screenshot(app, named: "profile-editor-transfer" + suffix)
-        try audit(app)
+        try audit(app, growing: Self.profileEditorsLowRows.map(\.label))
 
         // Not Copy settings only, which begins as it does
         let copy = app.buttons.matching(NSPredicate(format: "label IN {'Copy', 'Copy Copy'}")).firstMatch
@@ -86,16 +98,12 @@ final class ProfileTransferUITests: UITestCase {
         scrollEitherWay(to: export, in: app)
         XCTAssertTrue(export.waitForExistence(timeout: 10))
         if suffix == "-largest-text" {
-            // What the audit cannot see of them (`leavesTheScreenAsItGrows`)
-            let heading = app.staticTexts.matching(
-                NSPredicate(format: "identifier == 'sectionHeading' AND label == 'Export'")
-            )
-            .firstMatch
-            scrollEitherWay(to: heading, in: app)
-            XCTAssertGreaterThan(heading.frame.height, 60, "40 points at the default size")
-            let delete = element(app.buttons, "Delete")
-            scrollTo(delete, in: app)
-            XCTAssertGreaterThan(delete.frame.height, 70, "52 points at the default size")
+            // What the audit is not asked of them (`growing`)
+            for row in Self.profileEditorsLowRows {
+                let shown = element(row, in: app)
+                scrollEitherWay(to: shown, in: app)
+                XCTAssertGreaterThan(shown.frame.height, row.grown, "\(row.label) grows")
+            }
         }
     }
 

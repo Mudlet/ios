@@ -392,6 +392,7 @@ private struct RoomExitsSheet: View {
                 return
             }
             try? await Task.sleep(for: Self.searchDelay)
+            await model.engine.untilFree()
             guard !Task.isCancelled else { return }
             let text = to.trimmingCharacters(in: .whitespaces)
             do throws(EngineRefusal) {

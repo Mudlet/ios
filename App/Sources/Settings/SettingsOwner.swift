@@ -18,6 +18,10 @@ protocol SettingsOwner: SettingsValues, Sendable {
     func offers(_ action: SettingsAction) -> Bool
 
     func perform(_ action: SettingsAction) throws(EngineRefusal)
+
+    /// Reads its values again as they are to be shown: a script, or a control elsewhere in the app, may have changed
+    /// them
+    func reread()
 }
 
 extension AppSettings: SettingsOwner {
@@ -36,6 +40,8 @@ extension AppSettings: SettingsOwner {
     func offers(_ action: SettingsAction) -> Bool { false }
 
     func perform(_ action: SettingsAction) throws(EngineRefusal) {}
+
+    func reread() { refresh() }
 }
 
 extension ProfileSettings: SettingsOwner {
@@ -45,15 +51,19 @@ extension ProfileSettings: SettingsOwner {
         try reset(settings.map { $0 as any AnySetting })
     }
 
-    // Clearing the stored media waits for the engine to offer it; until then the row is not shown
-    func offers(_ action: SettingsAction) -> Bool { action == .clearBorders }
+    func offers(_ action: SettingsAction) -> Bool { true }
 
     func perform(_ action: SettingsAction) throws(EngineRefusal) {
         switch action {
         case .clearBorders: try resetToMudlets(AppSetting.borders)
-        case .clearStoredMedia: break
+        case .clearStoredMedia:
+            try clearStoredMedia(
+                cleared: String(localized: .settingsClearMediaDone),
+                failed: { String(localized: .settingsClearMediaFailed($0)) })
         }
     }
+
+    func reread() { refreshIfAnswered() }
 }
 
 /// The bindings a settings row's controls change their owner's values through.

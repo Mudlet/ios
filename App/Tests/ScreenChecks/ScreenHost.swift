@@ -46,7 +46,9 @@ enum ScreenHost {
             "the test host has no window scene")
         let rightToLeft = variant == .rightToLeft
         let root = UIHostingController(
-            rootView: view.environment(\.layoutDirection, rightToLeft ? .rightToLeft : .leftToRight))
+            // The phase of a window made here is not the app's scene's, and a screen may close what it shows away from it
+            rootView: view.environment(\.layoutDirection, rightToLeft ? .rightToLeft : .leftToRight)
+                .environment(\.scenePhase, .active))
         let window = UIWindow(windowScene: scene)
         window.frame = scene.screen.bounds
         if variant == .largestText {

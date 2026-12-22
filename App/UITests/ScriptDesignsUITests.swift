@@ -104,4 +104,58 @@ final class ScriptDesignsUITests: UITestCase {
     func testWorkbenchsItemPage() throws {
         try checkScreen(uiTestScreen: "scriptsWorkbenchItem", ready: "Lua")
     }
+
+    @MainActor
+    func testOnePageUnfoldsAnItemWhereItIsAndFoldingItAppliesIt() throws {
+        let app = launch(["-uiTestScreen", "scriptsOnePage"])
+        let heading = app.buttons["Triggers › Combat"]
+        XCTAssertTrue(heading.waitForExistence(timeout: 30), "a folder is a heading")
+        let hit = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'You hit'")).firstMatch
+        XCTAssertTrue(hit.exists, "with the item in it under it")
+        screenshot(app, named: "one-page-library")
+        try audit(app, waiving: true)
+        scrollEitherWay(to: heading, in: app)
+        heading.tap()
+        XCTAssertTrue(hit.waitForNonExistence(timeout: 5), "a tap hides what is under it")
+        heading.tap()
+        XCTAssertTrue(hit.waitForExistence(timeout: 5))
+
+        hit.tap()
+        let name = app.textFields["Name"]
+        XCTAssertTrue(name.waitForExistence(timeout: 5), "the item unfolds in the list")
+        XCTAssertFalse(app.navigationBars.buttons["Apply"].exists)
+        screenshot(app, named: "one-page-item")
+        try audit(app)
+        scrollEitherWay(to: name, in: app)
+        name.tap()
+        name.typeText("s")
+        let lua = app.textViews["Lua"]
+        scrollTo(lua, in: app)
+        lua.tap()
+        lua.typeText("(")
+        app.pressKey("s", modifierFlags: .command)
+        XCTAssertTrue(name.waitForNonExistence(timeout: 5), "folded")
+        XCTAssertTrue(
+            app.staticTexts["Saved “You hits”"].waitForExistence(timeout: 5), "which applied it, with Undo offered")
+        let problem = app.buttons.matching(
+            NSPredicate(format: "label BEGINSWITH 'You hits' AND label CONTAINS 'Line 1 does not compile'"))
+        XCTAssertTrue(problem.firstMatch.waitForExistence(timeout: 5), "its row says what is wrong with its Lua")
+        screenshot(app, named: "one-page-folded")
+        app.buttons["Undo"].tap()
+        XCTAssertTrue(problem.firstMatch.waitForNonExistence(timeout: 5))
+        XCTAssertTrue(hit.exists)
+
+        let search = app.searchFields.firstMatch
+        search.tap()
+        search.typeText("hit")
+        // Not the folder's heading, there until the results take the list's place
+        let found = app.buttons.matching(
+            NSPredicate(format: "label BEGINSWITH 'You hit' AND label CONTAINS 'Triggers › Combat'")
+        )
+        .firstMatch
+        XCTAssertTrue(found.waitForExistence(timeout: 5))
+        found.tap()
+        XCTAssertTrue(name.waitForExistence(timeout: 5), "what the search found unfolds in the list")
+        XCTAssertTrue(app.keyboards.firstMatch.waitForNonExistence(timeout: 5), "and the search is over")
+    }
 }

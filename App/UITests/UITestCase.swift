@@ -78,7 +78,7 @@ class UITestCase: XCTestCase {
     @MainActor
     func scrollEitherWay(to element: XCUIElement, in app: XCUIApplication) {
         app.scrollUncovered(element, swipes: 8)
-        for _ in 0..<30 where app.uncovered(element) == nil { app.swipeDown(velocity: .slow) }
+        for _ in 0..<30 where app.uncovered(element) == nil { app.scrolled.swipeDown(velocity: .slow) }
     }
 
     @MainActor
@@ -111,11 +111,15 @@ class UITestCase: XCTestCase {
     ///   attached to the result for a person to check (`keepsCrop`).
     /// - with `notice`, the frame of a notice the app shows over a list, the contrast of text partly under it, which
     ///   the audit measures against the notice.
+    /// - with `atTheLargest`, the contrast of `misreadContrastsAtTheLargest`, each one's crop attached.
+    /// - with `growing`, the starts of labels, the text size of those low on the screen, which leave it as the audit
+    ///   draws the text larger and are then taken for text that does not grow: only for text that the test sees grow at
+    ///   the largest size. Each one's crop is attached.
     /// Each finding is logged with its element, as the audit's own message does not name it.
     @MainActor
     func audit(
         _ app: XCUIApplication, waiving listRowsTextClipped: Bool = false, atTheLargest: Bool = false,
-        under notice: CGRect = .null
+        under notice: CGRect = .null, growing: [String] = []
     ) throws {
         let bars = app.navigationBars.allElementsBoundByIndex.map(\.frame)
         let keyboard = app.keyboards.firstMatch
@@ -128,13 +132,14 @@ class UITestCase: XCTestCase {
         let searchFields = app.searchFields.allElementsBoundByIndex.map(\.frame)
         let onAnIPad = UIDevice.current.userInterfaceIdiom == .pad
         print("audit: floating search field at", floatingSearch)
-        // And blurs the rows a little way above it, its scroll edge's effect: `searchEdgeReach`
+        // And blurs the rows a little way above it, its scroll edge's effect (`searchEdgeReach`), and all of them from
+        // there to the screen's foot: in run 50994815631 a row under the field was in the list, and not to be seen
         func underTheSearch(_ element: XCUIElement) -> Bool {
             element.elementType != .searchField
                 && floatingSearch.contains {
                     CGRect(
                         x: $0.minX, y: $0.minY - Self.searchEdgeReach, width: $0.width,
-                        height: $0.height + Self.searchEdgeReach
+                        height: app.frame.maxY - $0.minY + Self.searchEdgeReach
                     )
                     .intersects(element.frame)
                 }
@@ -177,13 +182,15 @@ class UITestCase: XCTestCase {
                         !element.isEnabled || [.button, .link].contains(element.elementType) || underACover(element)
                         || (underTheSearch(element) && self.keepsCrop(of: element, waived: "Contrast"))
                         || partlyScrolledOut(element)
+                        || (atTheLargest && Self.misreadContrastsAtTheLargest.contains { element.label.hasPrefix($0) }
+                            && self.keepsCrop(of: element, waived: "Contrast"))
                         || (notice.intersects(element.frame) && !notice.contains(element.frame))
                         || Self.ownColours.contains(element.identifier)
                 case .dynamicType:
                     ignored =
                         inABar(element) || issue.compactDescription.contains("partially")
                         || Self.ownSizes.contains(element.identifier)
-                        || (Self.leavesTheScreenAsItGrows.contains(element.label)
+                        || (growing.contains { element.label.hasPrefix($0) }
                             && element.frame.minY > app.frame.midY
                             && self.keepsCrop(of: element, waived: "Dynamic Type"))
                 case .hitRegion:
@@ -220,11 +227,26 @@ class UITestCase: XCTestCase {
     /// which the player pinches, and a script's label's
     static let ownSizes: Set<String> = ["consoleLine", "windowLine", "scriptLabel"]
 
-    /// The profile editor's last row in double length, a button in the body style as the rows above it, and its Export
-    /// heading, in the style of the headings above it, which all pass: low on the screen, each leaves it as the audit
-    /// draws the text larger, and is taken for text that does not grow (runs 50927054937 and 50962811072). The largest
-    /// size's test checks that both do
-    static let leavesTheScreenAsItGrows: Set<String> = ["Delete Delete", "Export"]
+    /// A row for audit's `growing`: the start of its label, and a height it has only once its text has grown
+    struct LowRow {
+        enum Kind { case heading, button, note }
+        let kind: Kind
+        let label: String
+        let grown: CGFloat
+    }
+
+    /// The profile editor's Copy and Export and what is under them, from the top: at the default size a heading is 40
+    /// points high, a button 52, and the notes two lines and five. The audit named "Delete" in run 50927054937,
+    /// "Export" in 50962811072 and "Export to a file" in 50994332183, a different one as their places on the screen
+    /// change, though all are in the styles of the rows above, which pass. ProfileTransferUITests sees each grow
+    static let profileEditorsLowRows = [
+        LowRow(kind: .heading, label: "Copy", grown: 60), LowRow(kind: .button, label: "Copy", grown: 70),
+        LowRow(kind: .button, label: "Copy settings only", grown: 70),
+        LowRow(kind: .note, label: "Makes a new profile", grown: 120),
+        LowRow(kind: .heading, label: "Export", grown: 60), LowRow(kind: .button, label: "Export to a file", grown: 70),
+        LowRow(kind: .note, label: "Saves this profile's settings", grown: 200),
+        LowRow(kind: .button, label: "Delete", grown: 70),
+    ]
 
     /// How far above the floating search field its scroll edge's effect fades the rows, in points: in run 50749902211
     /// the field's frame, at the largest size, started at 782.3, and in 50743327574 a count's text above it faded from
@@ -259,6 +281,11 @@ class UITestCase: XCTestCase {
     /// 50801948640 to 50879187557, and again in 50892607939 once the title could take a smaller size: the screenshots
     /// and the crop show it whole, at its full size and clear of the bar's buttons
     static let misreadBarTitles: Set<String> = ["Abandoned Realms"]
+
+    /// The starts of texts whose contrast the audit misread at the largest size: the profile editor's proxy note, named
+    /// in run 51047513867 and not in 50946682585 or 50962811072, whose crop there is black on the form's grey
+    /// throughout
+    static let misreadContrastsAtTheLargest = ["A change to the proxy is used"]
 
     /// Attaches the crop of an element whose finding is waived, which a person checks it by, and waives it
     @MainActor
@@ -343,6 +370,17 @@ extension XCUIApplication {
         return !part.isNull && part.height > 0 && part.height >= min(44, frame.height) ? part : nil
     }
 
+    /// What a swipe scrolls: the app's middle, but the profile list where it is beside a game or the room for one, as
+    /// on an iPad, whose middle is then not the list's
+    @MainActor
+    var scrolled: XCUIElement {
+        let bar = navigationBars["Profiles"]
+        guard bar.exists, bar.isHittable, bar.frame.width < windows.firstMatch.frame.width else { return self }
+        let middle = bar.frame.midX
+        return collectionViews.allElementsBoundByIndex.first { $0.frame.minX < middle && middle < $0.frame.maxX }
+            ?? self
+    }
+
     /// Swipes the list until a finger can reach the element, back down a little where a swipe up took it past the
     /// top: a swipe's momentum can carry a row from under the foot to under the navigation bar, or past it
     @MainActor
@@ -353,9 +391,9 @@ extension XCUIApplication {
             let exists = element.exists
             // A lazy list drops a row thrown past the top, so one seen before and gone is above
             if exists ? element.frame.maxY <= reachable.minY + 44 : seen {
-                swipeDown(velocity: .slow)
+                scrolled.swipeDown(velocity: .slow)
             } else {
-                swipeUp()
+                scrolled.swipeUp()
             }
             seen = seen || exists
         }

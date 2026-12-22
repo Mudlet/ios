@@ -362,6 +362,7 @@ enum SettingsText {
         case ("movementPadSide", "RIGHT"): .settingsMovementPadRight
         case ("scriptEditorDesign", "CURRENT"): .settingsScriptEditorCurrent
         case ("scriptEditorDesign", "WORKBENCH"): .settingsScriptEditorWorkbench
+        case ("scriptEditorDesign", "ONE_PAGE"): .settingsScriptEditorOnePage
         default: nil
         }
     }
@@ -375,6 +376,7 @@ enum SettingsText {
         case ("movementPadDesign", "EXITS"): .settingsMovementPadExitsHint
         case ("scriptEditorDesign", "CURRENT"): .settingsScriptEditorCurrentHint
         case ("scriptEditorDesign", "WORKBENCH"): .settingsScriptEditorWorkbenchHint
+        case ("scriptEditorDesign", "ONE_PAGE"): .settingsScriptEditorOnePageHint
         default: nil
         }
     }

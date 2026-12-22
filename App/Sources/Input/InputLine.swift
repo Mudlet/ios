@@ -1,7 +1,7 @@
 import MudletCore
 import SwiftUI
 
-/// The line the player types commands in. Return or the Send button hands the line to `onSend` and leaves the
+/// The line the player types commands in, which `typed` keeps. Return or the Send button hands the line to `onSend` and leaves the
 /// keyboard up. The up and down buttons, and a hardware keyboard's arrows, step through `history` (newest first); the
 /// History button beside them calls `onHistory`, as Control+R does unless `historyKey` is off, and is not there while
 /// it is nil or while input is hidden. The completion button, or a hardware Tab, hands the line to `onComplete`, whose
@@ -54,12 +54,14 @@ struct InputLine: View {
         }
     }
 
+    @Bindable var typed: TypedLine
     let hiddenInput: Bool
     let history: [String]
     var request: Request?
     var onRequestDone: () -> Void = {}
-    let onSend: (String) -> Void
-    let onSendHidden: (String) -> Void
+    /// Each says whether it went: what did not stays on the line
+    let onSend: (String) -> Bool
+    let onSendHidden: (String) -> Bool
     let onDismissHidden: () -> Void
     let onComplete: (String) -> String
     var ghost: (_ input: String, _ cursor: Int) -> String? = { _, _ in nil }
@@ -68,13 +70,11 @@ struct InputLine: View {
     var onHistory: (() -> Void)?
     var onJumpToNewest: (() -> Void)?
     var historyKey = true
+    /// One of its fields took the keyboard's focus
+    var onFocused: () -> Void = {}
 
-    @State private var text = ""
     @State private var secret = ""
-    @State private var at = HistoryPosition()
     @State private var noCompletion = false
-    // The line as it was sent and kept
-    @State private var kept: String?
     @FocusState private var focused: Bool
     @FocusState private var secretFocused: Bool
     @AccessibilityFocusState private var completeFocused: Bool
@@ -95,11 +95,29 @@ struct InputLine: View {
                 if hidden { secretFocused = true } else { focused = true }
             }
         }
+        .onChange(of: focused || secretFocused) { _, has in
+            if has { onFocused() }
+        }
         .onChange(of: request, initial: true) {
             guard let request else { return }
             handle(request)
             onRequestDone()
         }
+    }
+
+    private var text: String {
+        get { typed.text }
+        nonmutating set { typed.text = newValue }
+    }
+
+    private var at: HistoryPosition {
+        get { typed.at }
+        nonmutating set { typed.at = newValue }
+    }
+
+    private var kept: String? {
+        get { typed.kept }
+        nonmutating set { typed.kept = newValue }
     }
 
     // The cursor is taken to be at the end, where a recall, a completion and a suggestion put it
@@ -128,7 +146,7 @@ struct InputLine: View {
 
     private var field: some View {
         let suggestion = shownGhost
-        return TextField(text: $text) {
+        return TextField(text: $typed.text) {
             Text(.gameInput)
         }
         // A text field's label is only its placeholder: VoiceOver's name for it is its own
@@ -321,7 +339,10 @@ struct InputLine: View {
 
     private func submit() {
         let line = text
-        onSend(line)
+        guard onSend(line) else {
+            focused = true
+            return
+        }
         at = HistoryPosition()
         if clearAfterSend || line.isEmpty {
             text = ""
@@ -338,8 +359,7 @@ struct InputLine: View {
     // the send, as the engine may end hidden input within it
     private func submitHidden() {
         secretFocused = true
-        onSendHidden(secret)
-        secret = ""
+        if onSendHidden(secret) { secret = "" }
     }
 
     // The note beside the line is not read out as it appears, so VoiceOver is told
@@ -372,12 +392,12 @@ struct InputLine: View {
             at = HistoryPosition()
             show(line)
             if !hiddenInput { focused = true }
-        case .typed(let typed):
+        case .typed(let characters):
             if hiddenInput {
-                secret += typed
+                secret += characters
                 secretFocused = true
             } else {
-                text += typed
+                text += characters
                 focused = true
             }
         case .escape:

@@ -6,6 +6,7 @@ import SwiftUI
 /// pad. ⌘↓ on the input line calls `onJumpToNewest`, while there is one.
 struct GameInputArea: View {
     let game: GameSession
+    let typed: TypedLine
     var onJumpToNewest: (() -> Void)?
     /// Whether the console holds the pad over the text whole; where it does not, the pad is here instead
     var padFitsOverText = true
@@ -13,6 +14,8 @@ struct GameInputArea: View {
     @Binding var padHeight: CGFloat
     /// What the input line is asked to do as the console's caret leaves, taken and cleared
     @Binding var fromCaret: InputLine.Request?
+    /// The input line took the keyboard's focus
+    var onFocused: () -> Void = {}
 
     @AppStorage(PadSettings.shown) private var padOn = true
     @AppStorage(PadSettings.overText) private var padOverText = true
@@ -37,12 +40,19 @@ struct GameInputArea: View {
                     onStop: { try? game.engine.stopReplay() })
             }
             InputLine(
+                typed: typed,
                 hiddenInput: game.hidesInput,
                 history: game.historyLines,
                 request: request,
                 onRequestDone: { request = nil },
-                onSend: send,
-                onSendHidden: sendHidden,
+                onSend: {
+                    send($0)
+                    return true
+                },
+                onSendHidden: {
+                    sendHidden($0)
+                    return true
+                },
                 onDismissHidden: { game.engine.dismissHidden() },
                 onComplete: { game.engine.complete($0, fromHistory: false) },
                 ghost: { suggestions?.ghost(input: $0, cursor: $1) },
@@ -51,7 +61,8 @@ struct GameInputArea: View {
                 onHistory: game.hidesInput || suggestions == nil ? nil : { historyShown = true },
                 onJumpToNewest: onJumpToNewest,
                 // A binding on its key comes first, as on Android
-                historyKey: !game.keyBindings.contains { $0 == GameShortcuts.binding(.history) }
+                historyKey: !game.keyBindings.contains { $0 == GameShortcuts.binding(.history) },
+                onFocused: onFocused
             )
             .padding(.horizontal)
             QuickBar(pinned: game.hidesInput ? [] : suggestions?.pinned ?? [], onSend: send) {

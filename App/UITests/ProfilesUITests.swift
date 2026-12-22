@@ -163,12 +163,15 @@ final class ProfilesUITests: UITestCase {
         let whileOpen = app.staticTexts["A game's proxy can be set while the game is open."]
         scrollTo(whileOpen, in: app)
         XCTAssertTrue(whileOpen.waitForExistence(timeout: 10))
+        // Under it, and not there at the largest text size until scrolled to
+        let password = app.secureTextFields["Proxy password"]
+        scrollTo(password, in: app)
+        XCTAssertTrue(password.exists)
         XCTAssertFalse(app.switches["Connect through a proxy"].exists)
-        XCTAssertTrue(app.secureTextFields["Proxy password"].exists)
         let openOffline = app.buttons["Open offline"]
         scrollTo(openOffline, in: app)
         screenshot(app, named: "profile-editor-closed-game" + name)
-        try audit(app)
+        try audit(app, atTheLargest: !name.isEmpty, growing: Self.profileEditorsLowRows.map(\.label))
         scrollEitherWay(to: openOffline, in: app)
         openOffline.tap()
 
@@ -203,9 +206,13 @@ final class ProfilesUITests: UITestCase {
         // 50936823989): it is audited opened again, below
         if name.isEmpty {
             screenshot(app, named: "profile-editor-proxy")
-            try audit(app)
+            try audit(app, growing: Self.profileEditorsLowRows.map(\.label))
         }
-        app.buttons["Save"].tap()
+        let save = app.buttons["Save"]
+        save.tap()
+        // An iPad's number pad is a popover, which the first tap outside it only closes
+        if !save.waitForNonExistence(timeout: 5) { save.tap() }
+        XCTAssertTrue(save.waitForNonExistence(timeout: 10))
 
         XCTAssertTrue(row.waitForExistence(timeout: 10))
         scrollTo(row, in: app)
@@ -215,10 +222,13 @@ final class ProfilesUITests: UITestCase {
         scrollTo(savedHost, in: app)
         XCTAssertTrue(savedHost.waitForExistence(timeout: 10))
         XCTAssertEqual(savedHost.value as? String, "proxy.example")
-        XCTAssertEqual(app.textFields["Proxy port"].value as? String, "1080")
+        // Under the address, which an iPad's sheet has at its foot, and so made only once scrolled to
+        let savedPort = app.textFields["Proxy port"]
+        scrollTo(savedPort, in: app)
+        XCTAssertEqual(savedPort.value as? String, "1080")
         if !name.isEmpty {
             screenshot(app, named: "profile-editor-proxy" + name)
-            try audit(app)
+            try audit(app, atTheLargest: true, growing: Self.profileEditorsLowRows.map(\.label))
         }
         app.buttons["Cancel"].tap()
     }
@@ -246,7 +256,7 @@ final class ProfilesUITests: UITestCase {
         let close = app.buttons["Close game"]
         XCTAssertTrue(close.waitForExistence(timeout: 5))
         XCTAssertFalse(delete.isEnabled)
-        try audit(app)
+        try audit(app, growing: Self.profileEditorsLowRows.map(\.label))
         scrollEitherWay(to: close, in: app)
         close.tap()
         // The fake game is connected, so its close asks first: an action sheet on an iPhone, a popover on an iPad

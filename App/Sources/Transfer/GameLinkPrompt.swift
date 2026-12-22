@@ -34,13 +34,15 @@ private struct ProfileTransfersModifier: ViewModifier {
     func body(content: Content) -> some View {
         content
             .environment(transfers)
-            .onOpenURL { transfers.opened($0, games: games) }
+            .onOpenURL { url in
+                transfers.engine.control.whenFree("opened \(url)") { transfers.opened(url, games: games) }
+            }
             .onAppear { transfers.show = open }
             // What a file or link another app opened raises, and the list's Import's sheet, show in a window over the
             // scene's, as a sheet, cover or alert up in the scene's window would cover them
             .overlayWindow { [transfers] found in
                 OverlayWindow(
-                    over: found, log: Self.log,
+                    over: found, level: OverlayWindow.underAMapFile, log: Self.log,
                     root: Color.clear.ignoresSafeArea().transferHost(root: true).environment(transfers),
                     presenting: { transfers.presenting },
                     unshown: { last in
@@ -75,7 +77,7 @@ private struct TransferHost: ViewModifier {
                         // Once the question is gone, so a refusal it meets shows in its place
                         Task {
                             try? await Task.sleep(for: .milliseconds(500))
-                            transfers.connectLink(question)
+                            transfers.engine.control.whenFree("connect a link") { _ = transfers.connectLink(question) }
                         }
                     } label: {
                         Text(.gameLinkConnect)

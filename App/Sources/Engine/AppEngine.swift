@@ -158,6 +158,13 @@ final class AppEngine: IEngineHost {
     /// The `UserDefaults` key that says this install has run with its engine started: a Bool, true once it has
     static let installRunKey = "installRun"
 
+    #if DEBUG
+        /// The game on the PC this device is paired with, kept while its screen comes and goes
+        @ObservationIgnored private(set) lazy var remoteGame = RemoteGame(passwords: passwords, settings: settings) {
+            [defaults] in defaults.bool(forKey: Self.installRunKey)
+        }
+    #endif
+
     /// The control's host must be set to the AppEngine before it opens a profile, or given it by `startEngine`, which
     /// start() calls.
     init(
@@ -220,13 +227,22 @@ final class AppEngine: IEngineHost {
     }
 
     func refresh() {
-        profiles = control.profiles()
+        control.whenFree("profiles") { [weak self] in
+            guard let self else { return }
+            profiles = control.profiles()
+        }
     }
 
     /// The games connected or connecting, by name: what keeps the app running while it is away (`BackgroundSession`)
     var gamesOnline: [String] {
         games.filter(\.online).map(\.name)
     }
+
+    /// The games connected, by name
+    var gamesConnected: [String] { games.filter(\.linked).map(\.name) }
+
+    /// Told each time the engine tells of a game's connection, straight from its call, as `onGamesOnline`
+    @ObservationIgnored var onConnection: () -> Void = {}
 
     /// Given `gamesOnline` now and as it changes, straight from the engine's calls: SwiftUI need not update a scene
     /// while the app is in the background, which is when this matters
@@ -260,6 +276,13 @@ final class AppEngine: IEngineHost {
         // The engine connects once it has loaded the profile, and says nothing of the connection until then
         if awaitsLoad(open.name) { return .connecting(target: nil) }
         return game(open.name)?.connectionState ?? ConnectionState(openGame: open)
+    }
+
+    /// The map file the engine loads or saves, of any game, as it does nothing else meanwhile: of two, the one under way,
+    /// which the other waits for
+    var mapFile: MapFileRun? {
+        let busy = games.map(\.mapModel.files).filter(\.engineBusy)
+        return busy.first { $0.progress != nil } ?? busy.first
     }
 
     /// The open games a switch by a swipe or a key goes past (`GameSides.around`): those a connect still loads, whose
@@ -543,10 +566,13 @@ final class AppEngine: IEngineHost {
             }
     }
 
+    // Asked again whether one loads once a map file is done: the list's read would wait for it
     private func refreshUnlessLoading() {
-        guard !loading else { return }
-        refresh()
-        connectWaiting()
+        control.whenFree("list") { [weak self] in
+            guard let self, !loading else { return }
+            refresh()
+            connectWaiting()
+        }
     }
 
     /// Whether the engine loads any profile, one it restores too
@@ -557,6 +583,10 @@ final class AppEngine: IEngineHost {
     /// Connects the games that waited for the engine's loads, but for one the player has since closed, connected or
     /// disconnected
     private func connectWaiting() {
+        control.whenFree("connects") { [weak self] in self?.connectWaitingNow() }
+    }
+
+    private func connectWaitingNow() {
         guard !loadsAny else { return }
         let waiting = connectsWaiting
         connectsWaiting = [:]
@@ -793,6 +823,8 @@ final class AppEngine: IEngineHost {
             guard let self, openGames.appActive, voiceOverRuns() else { return nil }
             return frontGameSpeech
         }
+        game.connectionTold = { [weak self] in self?.onConnection() }
+        game.settings.answersAtOnce = { [weak self] in self?.loadsAny == false }
         games.removeAll { $0.name == name }
         games.append(game)
         let front = openGames.front
@@ -831,6 +863,7 @@ final class AppEngine: IEngineHost {
             passwordsUntaken.insert(key)
         }
         tellGamesOnline()
+        onConnection()
         return game
     }
 
@@ -932,6 +965,7 @@ final class AppEngine: IEngineHost {
             control.setFront(next)
         }
         tellGamesOnline()
+        onConnection()
         guard let opening = openings[key] else { return }
         if opening.afterClose {
             openings[key]?.afterClose = false

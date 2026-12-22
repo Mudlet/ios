@@ -1,5 +1,6 @@
 import MudletCore
 @testable import MudletRtc
+import Synchronization
 import Testing
 
 /// The way in over libdatachannel at both ends, the other in this process: on an iPhone too, where there is no fake PC.
@@ -97,15 +98,32 @@ struct IntroducedWayInTests {
         await #expect(throws: (any Error).self) { try await opening.value }
     }
 
+    // Not timed: a busy simulator has stood still for 8 s. libdatachannel marks the end of an offer's addresses once every
+    // server has answered or been given up, which takes it over 20 s here
     @Test func theOfferGoesWithoutASTUNServersAnswer() async throws {
-        let pc = try LoopbackPC()
-        var timing = IntroducedWayIn.Timing()
-        timing.gather = .milliseconds(300)
-        // A port of this machine nothing answers on
-        let wayIn = IntroducedWayIn(pairing: pc.pairing, introducer: pc, stunServers: ["stun:127.0.0.1:9"], timing: timing)
-        let start = ContinuousClock.now
-        try await wayIn.open().close()
-        #expect(start.duration(to: .now) < .seconds(5))
+        // Of this machine's, a port nothing answers on; with no server to wait for, the offer has the mark
+        for (servers, marked) in [(["stun:127.0.0.1:9"], false), ([], true)] {
+            let pc = try LoopbackPC()
+            var timing = IntroducedWayIn.Timing()
+            timing.gather = .milliseconds(300)
+            let introducer = Noting(pc)
+            let wayIn = IntroducedWayIn(pairing: pc.pairing, introducer: introducer, stunServers: servers, timing: timing)
+            try await wayIn.open().close()
+            #expect(introducer.offer.withLock { $0 }?.contains("a=end-of-candidates") == marked)
+        }
+    }
+}
+
+/// Introduces the PC, and keeps the offer it gave it
+private final class Noting: RemoteIntroducer {
+    let offer = Mutex<String?>(nil)
+    private let pc: LoopbackPC
+
+    init(_ pc: LoopbackPC) { self.pc = pc }
+
+    func answer(to offer: String, mac: String, from pairing: RemotePairing) async throws -> String {
+        self.offer.withLock { $0 = offer }
+        return try await pc.answer(to: offer, mac: mac, from: pairing)
     }
 }
 

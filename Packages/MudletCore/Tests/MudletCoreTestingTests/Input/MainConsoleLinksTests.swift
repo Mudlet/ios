@@ -24,14 +24,27 @@ import Testing
         links.request(Self.link)
         #expect(links.info(Self.link)?.tooltip == "walk north")
 
-        links.follow(Self.link, item: nil)
-        links.follow(Self.link, item: 2)
+        #expect(!links.follow(Self.link, item: nil))
+        #expect(!links.follow(Self.link, item: 2))
         #expect(engine.calls == ["followLink(\(Self.link))", "followLink(\(Self.link))"])
         #expect(flushed == 2)
         // A refusal is only the log's
         engine.links[Self.link]?.disabled = true
-        links.follow(Self.link, item: nil)
+        #expect(!links.follow(Self.link, item: nil))
         #expect(engine.calls.count == 2)
+    }
+
+    @Test func onlyALinkRefusedForGmcpIsSaidToHaveSentNothing() {
+        let engine = engine("target the rat")
+        let links = MainConsoleLinks(engine: engine)
+        #expect(!links.follow(Self.link, item: nil))
+        engine.gmcpLinks = [Self.link]
+        #expect(links.follow(Self.link, item: nil))
+        engine.links[Self.link]?.disabled = true
+        #expect(!links.follow(Self.link, item: nil), "a link the game turned off says nothing, as on desktop")
+        #expect(UnsentLink(setting: false, connected: false) == .settingOff, "connecting alone would not help")
+        #expect(UnsentLink(setting: true, connected: false) == .notConnected)
+        #expect(UnsentLink(setting: true, connected: true) == .gameWithoutGmcp)
     }
 
     @Test func linksChangedAsksAgainAboutTheLinksItNamesAndALinkLetGoOfLosesItsAnswer() {

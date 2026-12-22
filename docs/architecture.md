@@ -175,7 +175,7 @@ thread.
   stall the app for as long as the engine takes, or is busy with another. So a connect opens its profile with
   `openProfile(answered:)` (the bridge's `openProfileLater`), which waits for nothing: the engine loads a profile
   within its open, and a first load installs Mudlet's default packages, seconds on a fast device and over a minute on
-  CI's simulator. `AppEngine` shows the game as connecting meanwhile, and its screen once the `openAnswered` event
+  CI's simulator. `AppEngine` shows the game as connecting meanwhile, and its screen once the `answered` event
   says the load is over, reading the profile list only then: the game's screen and the list both call the engine,
   which would wait for the load. `setFront` waits for nothing either, as it answers nothing. The engine's thread is
   still busy with the load, so any other call meanwhile waits for it, or for the load's next turn of Qt's event loop:
@@ -220,28 +220,29 @@ thread.
   stay queued, in order, until the call returns: that code may be the handling of one of them (a `profileOpened` whose
   frontend is not yet kept), and those after it would find no frontend or run out of order.
 - **Stopping from inside a call.** The app may call `stop()` from inside a bridge call of its own: from the run loop
-  `awaitFilePick` runs, or from a map file's `cancelAsked`. The engine's thread may then be waiting in that call, and
-  the call still reads the engine as it unwinds, so `stop()` only marks the stop, and the outermost call or answer
-  still under way stops the engine as it returns (`Busy` in `MudletBridge.cpp`). An engine started before then would
-  be a second Qt application, so `start()` gives none, and `stop()`'s `stopped` callback tells when another may start:
-  a `LiveEngineControl` made meanwhile starts then, on the main queue once that call has returned, and tells its host
-  `profilesChanged()` (`isRunning` says whether it has). `LiveEngineSmoke` stops from each: from the picker while a
-  call awaits its pick, and from a `cancelAsked`.
+  `awaitFilePick` runs. The engine's thread may then be waiting in that call, and the call still reads the engine as it
+  unwinds, so `stop()` only marks the stop, and the outermost call or answer still under way stops the engine as it
+  returns (`Busy` in `MudletBridge.cpp`). An engine started before then would be a second Qt application, so `start()`
+  gives none, and `stop()`'s `stopped` callback tells when another may start: a `LiveEngineControl` made meanwhile
+  starts then, on the main queue once that call has returned, and tells its host `profilesChanged()` (`isRunning` says
+  whether it has). `LiveEngineSmoke` stops from the picker while a call awaits its pick.
 - **What it carries:** all of `IEngine`, `IFrontend`, `IEngineHost` and `IEngineControl`. A session call names its
   open profile, or none for `defaultSession()`, which the bridge asks the engine for at each call, as the role passes
   from profile to profile as they open and close. A `QVariantMap` (settings, a script item's fields) crosses as a flat
   list of nodes, each naming its parent's index as a bar's buttons do, and becomes `[String: Variant]`; a PNG (a map's
   frame, an image) as bytes, becoming `Data`.
-- **Map files** load and save within `loadMapFile()` and `saveMapFile()`, as `IEngine` says, and their `cancelAsked`
-  is asked on the main actor, which waits in the call: the bridge posts the load or save to the engine's thread rather
-  than calling it, and answers each question that thread asks between its steps, so the closure never leaves the main
-  actor or escapes the call. The main thread is held for the whole load or save, so the `IFrontend.mapFile` frames
-  that tell of its progress reach the app, in order, only once the call has returned, and a `cancelAsked` can only
-  read what another thread set. The engine's thread waits for that answer, so a call into the engine from a
-  `cancelAsked` is refused, as it would wait for good; it may still `stop()` the engine. The wait for the load or save
-  serves host requests and file picks as any call's does, as the load runs scripts (a `sysMapLoaded` handler) that may
-  ask for the clipboard or a file. While no script waits, a request needing no answer (`setClipboardText`) is held
-  until the load returns: handling it could call into the engine, whose thread is blocked waiting for `cancelAsked`.
+- **Map files** load and save without the app waiting, as a large map takes seconds: the bridge's `loadMapFile()` and
+  `saveMapFile()` post the work to the engine's thread, and an `answered` event follows the last of the
+  `IFrontend.mapFile` frames that tell how it goes. `cancelMapFile()` marks the file to stop from any thread, and the
+  engine's thread reads the mark between the steps of a load or save (`cancelAsked`), as Mudlet serves nothing else on
+  that thread meanwhile. So does a `stop()`. Any other call would wait until the file is done, and hold the main
+  thread and Cancel with it. So a window over each of the app's shows the file's progress and Cancel and takes
+  every touch and key meanwhile, as desktop's dialog does (`MapFileWindow`). The engine gets the file only once that
+  window is up (`MapFileRun`'s `onceShown`), so that a touch or a field's change it interrupts ends while the engine still
+  answers. What the app asks by itself, as a frame comes, a window changes size, a notification or a link opens a game,
+  goes through `IEngine.whenFree`, or `untilFree` after a pause, which keep it until the file is done. `setAppState`
+  waits for nothing, as `setFront`. What is left waits: going to the background, which saves the profiles, and giving an
+  open game its password.
 - **C++ interoperability** is on for `MudletEngine`, and so must be for what imports it: Swift records in a module the
   C++ modules it was built with, though `MudletEngine` imports them `internal`. In Xcode that is the target's "C++ and
   Objective-C Interoperability" set to C++ (`SWIFT_OBJC_INTEROP_MODE = objcxx`).
@@ -272,8 +273,8 @@ header needs none; `Engine/Swift/Tests/MudletEngineTests/LiveEngineSmoke.swift` 
 it made, reads the device the profile started on, makes a mini console, label, command line, text box and user window
 and uses each as the app would, makes a trigger the game's next line fires, changes settings and reads them back, sees a
 script's error reach the error console and its global among the variables, makes a map through Lua that it finds, draws
-in both maps, walks, edits, saves, loads (with scripts that ask for a file or the clipboard as it loads, with a request
-waiting whose handling calls into the engine, and stopping the load through `cancelAsked`) and deletes, and the map the
+in both maps, walks, edits, saves, loads (with scripts that ask for a file or the clipboard as it loads, and stopping the
+load) and deletes, and the map the
 game offers, which it fails to download, each reaching the game or the frontend. Its scripts read and set the app's
 clipboard, from a call of the app's and from a timer, with an answer that itself calls into the engine; pick a file,
 also as the profile opens, before the host has given its frontend, answered later or inside `filePick` itself; open a
@@ -853,15 +854,13 @@ copy draws once more after a change at which one missed what another found.
   a `seq` that tells one end from the next. A download's end is read out once, as it comes after the download was seen
   running; the first one heard is shown unread, and not at all if the map loaded. `downloadMap` is asked once until
   the engine next says anything (`asked`), so a second tap sends nothing, and its refusal shows as the map's others
-  do. A map file runs within `loadMapFile` or `saveMapFile`, its progress and end coming from inside the call from the
-  fake engine and after it returns from the live one, whose frames reach the main thread then: one whose end has not
-  come as the call returns waits for it (`awaiting`); Cancel sets what the call's `cancelAsked` reads at its next
-  step, while a JSON map's progress says it can stop. The call blocks the main thread while it runs, so the bar and
-  Cancel show only what the engine reported once it returns: a large map's load or save wants the engine's calls off
-  the main thread, which waits for the bridge. Each map stages its files in a folder of its own under the caches'
-  `map-files`, so one profile's save empties none of another's. A picked file is staged in off the main thread
-  (`MapFileRun.stage`) and deleted once loaded; a saved map waits in the caches (`saved`) until the player chooses
-  where it goes, and is deleted if they choose nowhere or it cannot go there.
+  do. A map file loads or saves on the engine's thread while the app goes on: its progress moves the bar, Cancel
+  (`cancelMapFile`) stops a JSON map at its next step, and the engine's answer ends it, after the end `mapFile` told.
+  Meanwhile (`engineBusy`) a card with the same progress and Cancel holds the whole app (`MapFileWindow`), as the engine
+  answers nothing else, and what the maps ask by themselves waits (`IEngine.whenFree`). Each profile stages its files in a folder of its
+  own under the caches' `map-files`, so one's save empties none of another's. A picked file is staged in off the main
+  thread (`MapFileRun.stage`) and deleted once loaded; a saved map waits in the caches (`saved`) until the player
+  chooses where it goes, and is deleted if they choose nowhere or it cannot go there.
 - The map screen (`App/Sources/Map`) shows them as Android's does: with no map drawn and a map offered, its middle
   says so with "Download the map from <host>" (`MapOffer`), scrolling where it has no room; under the search, the
   download's and the map file's bars (`MapTransfers`), each with Mudlet's progress label or the app's own, a progress
@@ -1046,6 +1045,13 @@ The switcher (`App/Sources/Games`, Android's `docs/multi-profile.md`, "The switc
 in a regular width and in place of the game pushed over it, with no push, in a compact one. The game shown follows
 `OpenGames.front`, whose title the game screen shows: when the game shown closes, RootView shows the engine's new front
 game in the same column, or the list once none is open.
+
+Each game's screen is a view of its own, made as the game comes to the front, so what is to outlive a switch is kept
+outside it, in the `GameScreenState` that RootView's `GameScreenStates` has for each open game, one for each of an
+iPad's windows, as Android's `GameScreen` keeps it in a `SaveableStateHolder`: the line typed and not sent with its
+place in the history (`TypedLine`), the search and its query, and where the player is in the text (`ConsolePlace`): at
+the newest line, or scrolled back with a line at the top, which `ConsoleView` scrolls to as it is made, and the count of
+the lines since. A game closed takes its own along. A password being typed is not kept, as on Android.
 
 `App/Sources/Games` shows them, as Android's `GameSheet` and `GameTitle` do.
 
@@ -1260,7 +1266,8 @@ its `IFrontend`, and keeps the passwords the engine does not (`PasswordStore`, i
 - `RootView` is one `NavigationSplitView` driven by the game in front, so a window resized across the widths keeps
   it: compact (an iPhone, or an iPad window as narrow), the game is pushed over the profile list; regular, the list
   and the game it opened are side by side, the game given the room (`.prominentDetail`), with "Pick a game to play
-  it, or add one." until a game is open. The list marks the game in front as selected, for VoiceOver too.
+  it, or add one." until a game is open, and the list kept in view until then, as an upright iPad otherwise hides it.
+  The list marks the game in front as selected, for VoiceOver too.
 - The profile list (`App/Sources/Profiles/ProfileListView.swift`) shows the games open, with the switcher's row
   (`OpenGameRow`), then the engine's profiles, in the engine's order, then "More games"
   ([`listed-games.md`](listed-games.md)). A tap on an open game shows it, and its close asks first while it is connected
@@ -1329,10 +1336,10 @@ its `IFrontend`, and keeps the passwords the engine does not (`PasswordStore`, i
   which VoiceOver's focus follows, and Up and Down, Page Up and Page Down, Control with Home or End, and Command with Up
   or Down move it (`HardwareKeys.caretTarget`); a key that types goes back to the input line and is typed there
   (`InputLine.Request.typed`), as Android's `Console.kt` does, and Esc goes back, as Android's Back; a binding on such a
-  key runs instead. An iPhone gives the console no keyboard focus without Full Keyboard Access: the caret then goes back
-  to the input line at once. Return or the keypad's Enter opens the caret's line's menu (`ConsoleLineMenu.Items`) in a
-  popover, on the key's release as on Android, the caret keeping the keys once it closes, unless Make a trigger or
-  Search takes the player elsewhere.
+  key runs instead. The focus is asked for until the console has it, as SwiftUI drops a request made while the input
+  line is still giving it up; after a second without it the caret goes back to the input line. Return or the keypad's
+  Enter opens the caret's line's menu (`ConsoleLineMenu.Items`) in a popover, on the key's release as on Android, the
+  caret keeping the keys once it closes, unless Make a trigger or Search takes the player elsewhere.
 - The main console (`App/Sources/Console`, Android's `Console.kt` and `ConsoleLine.kt`) draws each line's runs in
   their colours and styles (`ConsoleRendering`, from `ConsoleText.spans`, a span that ends inside a character taking it
   whole) on the console's background colour (`ConsoleColors.of` status `consoleColors`), as Android's `AnsiText`; the
@@ -1581,10 +1588,12 @@ hold each of Mudlet's settings to exactly one game page. `App/Sources/Settings` 
 sections (each open game's, "New games" unless opened from a game, the app's) with a search over each row's label, hint,
 keywords and options; `SettingsPageView`, one page's rows in a `Form`; and `SettingsText`, the app's strings for each
 row by its `id`. A `SettingsOwner` is whose values a page changes: `AppSettings` for "New games" and the app's own
-pages, `ProfileSettings` for an open game's. The profile list's navigation bar opens `SettingsView` with the app's
-values; the game menu's Settings opens the game's pages and the app's, as Android's game menu does, and the refused
-certificate question's "Game settings" opens them at its row. Nothing reads the app's values yet: the game screen does
-not follow them, and no game added in the app is given the "New games" ones (`ProfileSettings.loaded`).
+pages, `ProfileSettings` for an open game's. The profile list's navigation bar opens `SettingsView` with the pages of
+every open game that has loaded, "New games" and the app's; the game menu's Settings opens the game's pages and the
+app's, as Android's game menu does, and the refused certificate question's "Game settings" opens them at its row. Each
+owner's values are read again as they are to be shown (`SettingsOwner.reread`), as a script or the movement pad's own
+menu may have changed them, but a game's not while a profile loads, which the engine's answer would wait for. A game
+added in the app is given the "New games" values as it first loads (`ProfileSettings.loaded`).
 
 `settingsScreen` always presents `SettingsView` as a full-screen cover, never on the caller's stack: the profile list is
 a split view's sidebar, whose size class is not the window's, and an iPad sheet is a compact form sheet. Inside, the
@@ -1644,7 +1653,7 @@ another app does is under "The app".
 
 ## Playing through Mudlet on a PC
 
-Being built (#309), and not in the app yet: this device as the screen of a Mudlet running on the player's PC or server,
+Being built (#309), and in debug builds only for now: this device as the screen of a Mudlet running on the player's PC or server,
 which keeps the game, the triggers and the scripts, over a WebRTC data channel. Android's
 [`docs/protocol.md`](https://github.com/Mudlet/android/blob/dcd207f87060c256818c240bae356ee03427bfcb/docs/protocol.md), "Playing through Mudlet on a PC",
 is the format both ends speak (Mudlet/android#367, followed at dcd207f; desktop's end is Mudlet/Mudlet#13425, at
@@ -1666,7 +1675,7 @@ is the format both ends speak (Mudlet/android#367, followed at dcd207f; desktop'
 - `RemoteLink` keeps a channel to the PC while it is started, as Android's `EngineLink` over its `RemoteConnector`: it
   says `hello` with the last line it has, so a return to the app brings only the lines missed; pings, and gives up a
   path gone quiet, which WebRTC notices only after 18 to 30 s; and waits longer after each failed attempt, up to 30 s.
-  How a channel is opened is `RemoteWayIn`'s alone, as how the two find each other is still being decided. `RemotePlay`
+  How a channel is opened is `RemoteWayIn`'s alone. `RemotePlay`
   starts and stops it with the screens.
 - `RemoteEngine` is the game open there as an `IEngine`, so the game's screen draws it as it does one of this device's.
   It refuses what the PC does not serve (the map, windows, scripts, packages and settings). Lines keep numbers of
@@ -1678,25 +1687,42 @@ is the format both ends speak (Mudlet/android#367, followed at dcd207f; desktop'
   its `ConnectionWatch` again. The screen asks `isCaughtUp` before it reads lines out as news or takes a line as sent.
 - `RemotePlay`, as Android's, keeps the one pairing in the Keychain, with the passwords, and the game on that PC, whose
   channel is open while any screen shows it. Another pairing, or forgetting this one, drops that game here; the PC keeps
-  it going. The app is to `read()` it, and to take a new pairing, only once `installRun` is set: until
+  it going. The app reads it, and takes a new pairing, only once `installRun` is set: until
   then the Keychain may hold an earlier install's, and is still to be emptied.
 
-`Packages/MudletRtc` is the network, over libdatachannel's C interface (`CDataChannel`). The app does not link it yet:
+The screens are in `App/Sources/Remote`. A debug build's list of profiles opens them, under its self-test, over
+`AppEngine.remoteGame`; the UI tests' screens (`UITestScreens`) show them over `ScriptedPC`, a PC that says what it is
+given:
+
+- `RemoteGame` holds `RemotePlay` with the `GameSession` that draws the game there, kept while the screens come and go.
+  Another run of the PC's Mudlet, and lines it no longer has, are told as lines of the app's own among the game's.
+- `RemotePlayView` is the pairing by a pasted link until there is one, then the game: how the channel stands and what to
+  do about it, the text, and the input line. It closes the channel in the background. A line sent before the PC has said
+  what is in front there stays on the input line, and VoiceOver reads only what comes after the lines missed.
+
+`Packages/MudletRtc` is the network, over libdatachannel's C interface (`CDataChannel`). The app links it in debug builds
+only; in a release its sources are empty, so no OpenSSL is in it (`docs/release.md`, "Export compliance"):
 
 - `RtcPeer` is one connection with its data channel, a `RemoteChannel`. libdatachannel calls back on threads of its own,
   naming a connection by a number it never uses again, so a call about one already closed finds nothing. Closing is
   handed to another thread, as it waits for the callback under way.
 - `IntroducedWayIn` is the `RemoteWayIn` that Android and desktop speak: this device's offer with its proof goes to the
   PC, and the PC's answer comes back, through a `RemoteIntroducer`. It takes an answer only with the paired
-  certificate's fingerprint, and libdatachannel then holds the encryption to that certificate. The app has no
-  `RemoteIntroducer`: the Mudlet project runs no introducing server, and how the two find each other is undecided.
+  certificate's fingerprint, and libdatachannel then holds the encryption to that certificate. Each end asks one of
+  Google's public STUN servers for the address the internet sees it at, which that server then knows.
+- `WebSocketIntroducer` is the `RemoteIntroducer`: the introducing server
+  ([Mudlet/remote-play-introducer](https://github.com/Mudlet/remote-play-introducer)) at the address the pairing link
+  carries. The Mudlet project is to host one, which has no address yet, so the app has none of its own. It passes the
+  offer and the answer, and never the game: where no direct path is found there is no relay. It is over URLSession's
+  WebSocket, which trusts the authorities iOS does; in the tests on Linux, over libdatachannel's.
 - `Scripts/build.sh` builds libdatachannel 0.25.0 and OpenSSL for iOS from pinned sources, without media or WebSockets;
   on Linux, for the tests, with WebSockets and against the system's OpenSSL. It is OpenSSL as over Mbed TLS that libdatachannel takes a client that shows no certificate; the script's comment says where.
-  OpenSSL's DTLS is encryption of the app's own, where it has had only the system's: the reason `project.yml` gives for
-  `ITSAppUsesNonExemptEncryption` ends once the app links it.
+  CI's jobs that build the app take it from `.github/actions/rtc`, which caches it.
 - The tests connect it to `LoopbackPC`, a PC's end in the same process, on Linux and on an iPhone, and on Linux to
   Android's fake PC, `Native/FakeRemotePc.cpp`, with an introducing server in it. That file is Android's unchanged, which
   `Scripts/check-fake-pc.sh` checks at the commit it names, which moves with this section's: change it there first.
+  `Scripts/start-introducer.sh` runs the introducing server itself on this machine, at the commit it names, and on Linux
+  a test has it introduce the two. Nothing is sent to a deployed one.
 
 ## A script's requests
 
@@ -1743,10 +1769,11 @@ once away, which iOS does the same way, and the app explains it once, as Android
 while away ends the run the same way, and reads as this too, until a crash leaves a mark of its own. One that ended in
 front since the device last started crashed, and the app offers to report it: Report opens Report a problem over the
 window that showed the offer (`LaunchNotices.reportIn`, `App/Sources/Support/CrashReport.swift`), as Android's opens its
-Report screen. The game screen is to give the count of games connected (`LaunchNotices.connectedGames`); until it does,
-none are, and the first notice never shows. A UI test's run (`-resetForUITests YES`) shows neither, as XCTest ends each
-run the way a crash does, nor does a UI test's relaunch keeping the app's state (`-appRun ended`). The device's start is
-the kernel's boot time (`LaunchNotices.bootedAt`), not one made from the uptime, which stops while the device sleeps.
+Report screen. The games connected are the engine's (`LaunchNotices.follow`). A report says how the last run ended
+(`AppRuns.Ending.reported`), and the Mudlet its engine is (`EngineInfo`), as Android's says its processes' last exits. A
+UI test's run (`-resetForUITests YES`) shows neither, as XCTest ends each run the way a crash does, nor does a UI test's
+relaunch keeping the app's state (`-appRun ended`). The device's start is the kernel's boot time
+(`LaunchNotices.bootedAt`), not one made from the uptime, which stops while the device sleeps.
 
 Feature callouts (`App/Sources/Notices/FeatureCallouts.swift`) point out a control once the player could use it, under
 desktop Mudlet's rules (`CalloutRules`), kept in `UserDefaults` (`StoredCallouts`), each with Got it. A screen marks the

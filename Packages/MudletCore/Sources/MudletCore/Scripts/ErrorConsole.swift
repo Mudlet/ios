@@ -23,9 +23,12 @@ public final class ErrorConsole {
 
     /// Reads the whole console again
     public func reload() {
-        entries = []
-        chars = 0
-        add(engine.errorConsole())
+        engine.whenFree("errors") { [weak self] in
+            guard let self else { return }
+            entries = []
+            chars = 0
+            add(engine.errorConsole())
+        }
     }
 
     /// An entry the engine added. One numbered no later than the newest held is dropped: an errorConsoleEntry queued

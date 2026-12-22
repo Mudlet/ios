@@ -197,14 +197,7 @@ struct WorkbenchItemView: View {
                 Text(.workbenchOnHint).foregroundStyle(Color.primary)
             }
         }
-        Section {
-            TextField(text: binding.name) {
-                Text(.scriptsName)
-            }
-            .autocorrectionDisabled()
-        } header: {
-            Text(.scriptsName).sectionHeading()
-        }
+        ScriptNameField(name: binding.name)
         ScriptKindFields(item: binding, siblings: library.lists[key.kind] ?? [])
         Section {
             // Back asks to discard a draft, and the library's Done is not on this page

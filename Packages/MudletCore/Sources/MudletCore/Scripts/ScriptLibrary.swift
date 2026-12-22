@@ -20,7 +20,7 @@ public enum ScriptNotice: Sendable, Hashable {
 /// call at once, on the main thread.
 @MainActor @Observable
 public final class ScriptLibrary {
-    private let engine: any IEngine
+    public let engine: any IEngine
 
     /// Each kind's items as the engine last listed them, without those whose delete can still be undone; absent until
     /// first asked for
@@ -35,6 +35,8 @@ public final class ScriptLibrary {
     public private(set) var unlisted: [ScriptItemKind: String] = [:]
     /// The items deleted whose Undo is still offered: hidden from the lists, and deleted once commitDelete
     public private(set) var deleting: [ScriptItemKey] = []
+    /// How often the Lua of an item was changed under its field other than by typing there: a Discard, an Undo, a script
+    public private(set) var luaReplaced: [ScriptItemKey: Int] = [:]
     /// What the screens are to tell the player, the oldest first; each is taken off once shown
     public private(set) var notices: [ScriptNotice] = []
     /// The engine's answer to the last search
@@ -90,6 +92,15 @@ public final class ScriptLibrary {
         }
     }
 
+    /// Reads the fields of key as open does, and tells why not where the engine refused, as for one that a script
+    /// deleted, which is then listed no more; whether it opened
+    public func openOrTell(_ key: ScriptItemKey) -> Bool {
+        open(key)
+        guard let reason = unopened[key] else { return true }
+        tell(.refused(EngineRefusal(reason)))
+        return false
+    }
+
     /// changed is what the player has made of its item: its draft, or none when it is as saved has the item
     public func edit(_ changed: ScriptItem) {
         drafts[changed.key] = changed.changed(from: saved[changed.key]) ? changed : nil
@@ -97,7 +108,9 @@ public final class ScriptLibrary {
     }
 
     public func discard(_ key: ScriptItemKey) {
+        let before = item(key)?.script
         drafts[key] = nil
+        countReplaced(key, before: before)
         dropStaleProblem(key)
     }
 
@@ -113,26 +126,47 @@ public final class ScriptLibrary {
             try engine.editScriptItem(key.kind, item: key.id, fields: draft.fields)
         } catch {
             tell(.refused(error))
+            // A script may have deleted it
+            ask(key.kind)
             return false
         }
         problems[key] = problem.map { (draft.script, $0) }
-        drafts[key] = nil
+        // Read while the draft is there, as its Lua is what the field has and the engine now does
         open(key)
+        drafts[key] = nil
         // The engine keeps a name as the player gave it, trimmed, or an alias's pattern for none
         ask(key.kind)
-        // An Undo of an earlier apply of this item would lose this one
-        notices.removeAll { if case .applied(let item, _, _) = $0 { item.key == key } else { false } }
+        // An Undo of an earlier apply of this item would lose this one, and another's would be taken for this one's
+        notices.removeAll { if case .applied = $0 { true } else { false } }
         if let previous, let item = saved[key] { tell(.applied(item: item, previous: previous, problem: problem)) }
         return true
     }
 
-    /// Saves previous over what an apply saved, as the Undo of .applied; what the player changed since stays a draft
+    /// Saves key's draft as apply does, but where its Lua was changed and does not compile it stays a draft: for when
+    /// the library closes, which takes the notice that would say so away, and its Undo
+    public func applyUnlessItBreaks(_ key: ScriptItemKey) {
+        guard let draft = drafts[key] else { return }
+        if draft.script != saved[key]?.script, let problem = engine.checkLua(draft.script) {
+            // Said on its row when the library opens again
+            problems[key] = (draft.script, problem)
+            return
+        }
+        apply(key)
+    }
+
+    /// Saves previous over what an apply saved, as the Undo of .applied; what the player changed since stays a draft,
+    /// without what is undone, which applying it would save again
     public func undo(_ previous: ScriptItem) {
         do throws(EngineRefusal) {
             try engine.editScriptItem(previous.kind, item: previous.id, fields: previous.fields)
         } catch {
             tell(.refused(error))
             return
+        }
+        if let draft = drafts[previous.key], let applied = saved[previous.key] {
+            let before = draft.script
+            drafts[previous.key] = draft.rebased(from: applied, to: previous)
+            countReplaced(previous.key, before: before)
         }
         problems[previous.key] = engine.checkLua(previous.script).map { (previous.script, $0) }
         open(previous.key)
@@ -240,15 +274,20 @@ public final class ScriptLibrary {
         guard deleting.contains(key) else { return }
         deleting.removeAll { $0 == key }
         notices.removeAll { if case .deleted(let deleted, _) = $0 { deleted == key } else { false } }
-        saved[key] = nil
-        drafts[key] = nil
-        problems[key] = nil
+        // With what is in it, which goes too
+        let inside = Set(saved.keys).union(drafts.keys).filter { isIn($0, key) }
         do throws(EngineRefusal) {
             try engine.deleteScriptItem(key.kind, item: key.id)
         } catch {
             tell(.refused(error))
         }
         ask(key.kind)
+        // Not what the engine kept, or a script had moved out of it
+        for gone in inside where !isListed(gone) {
+            saved[gone] = nil
+            drafts[gone] = nil
+            problems[gone] = nil
+        }
     }
 
     /// Deletes every item whose Undo is still offered, as the screen that offered it goes
@@ -267,6 +306,15 @@ public final class ScriptLibrary {
             }
         }
         commitDeletes()
+    }
+
+    /// Whether the engine last listed key, as it still does one whose delete can be undone; not one a script deleted
+    public func isListed(_ key: ScriptItemKey) -> Bool { listed[key.kind]?.contains { $0.id == key.id } == true }
+
+    /// The drafts of items a script deleted, which no list shows
+    public var goneDrafts: [ScriptItem] {
+        drafts.values.filter { listed[$0.kind] != nil && !isListed($0.key) && !deleting.contains($0.key) }
+            .sorted { ($0.name, $0.id) < ($1.name, $1.id) }
     }
 
     /// Whether key is folder, or is in it or in a folder within it
@@ -300,12 +348,19 @@ public final class ScriptLibrary {
 
     // A draft the engine's item no longer differs from is none
     private func store(_ item: ScriptItem) {
+        let before = self.item(item.key)?.script
         saved[item.key] = item
         if drafts[item.key]?.changed(from: item) == false { drafts[item.key] = nil }
+        countReplaced(item.key, before: before)
         dropStaleProblem(item.key)
     }
 
+    private func countReplaced(_ key: ScriptItemKey, before: String?) {
+        if let before, let now = item(key)?.script, now != before { luaReplaced[key, default: 0] += 1 }
+    }
+
     private func dropStaleProblem(_ key: ScriptItemKey) {
-        if problems[key]?.code != item(key)?.script { problems[key] = nil }
+        // Only where there is one, as setting it tells each row that reads one, at each key typed
+        if let problem = problems[key], problem.code != item(key)?.script { problems[key] = nil }
     }
 }

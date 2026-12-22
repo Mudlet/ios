@@ -720,6 +720,17 @@ int runEngineSmoke(const std::string& host, int port, int tlsPort, int soundPort
     };
     // Beside another the app opened, whose session lists Loose too
     openAlongside("Pair");
+
+    // With no connection, a link that sends GMCP is refused by the name the app reads to tell the player why
+    const std::string fed = mb::runLua(engine, "Pair", "feedTriggers('\\27]8;;gmcp:IRE.Target.Set%20%22rat%22\\27\\\\"
+                                                       "Target the rat\\27]8;;\\27\\\\\\n')");
+    check(fed.empty(), "runLua, a line with a GMCP link: " + said(fed, "ran"));
+    const auto target = events.waitForLine("Pair", "Target the rat", std::chrono::seconds(30));
+    if (check(target && !target->runs.empty() && target->runs[0].link > 0, "the line shows the link")) {
+        const std::string unsent = mb::followLink(engine, "Pair", "", target->runs[0].link, -1);
+        check(unsent == "gmcpOff", "followLink with no connection: " + said(unsent, "ran"));
+    }
+
     looseClosesUnsaved("Smoke");
 
     // So does one the app opened, which its own session and Smoke's list too

@@ -22,6 +22,18 @@ xcodebuild build -project Mudlet.xcodeproj -scheme Mudlet -configuration Release
   CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" 2>&1 \
   | tee build/ipa.log | beautify
 
+# OpenSSL, which Packages/MudletRtc links, is for debug builds until its export is settled (docs/release.md). Told by the
+# file name its errors carry, looked for in the library first, as a name it no longer has would find nothing in the app
+openssl=ssl/ssl_lib.c
+if ! grep -a -q "$openssl" Packages/MudletRtc/Built/MudletRtcCore.xcframework/ios-arm64/libMudletRtcCore.a; then
+  echo "MudletRtc's library does not hold $openssl: look for another of OpenSSL's strings" >&2
+  exit 1
+fi
+if grep -a -q "$openssl" build/DerivedData/Build/Products/Release-iphoneos/Mudlet.app/Mudlet; then
+  echo "the release build holds OpenSSL" >&2
+  exit 1
+fi
+
 # An .ipa is a zip of Payload/<the app>.app
 mkdir -p build/Payload
 cp -R build/DerivedData/Build/Products/Release-iphoneos/Mudlet.app build/Payload/

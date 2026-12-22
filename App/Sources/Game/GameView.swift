@@ -6,11 +6,12 @@ import SwiftUI
 struct GameView: View {
     let game: GameSession
     let profile: Profile?
+    /// What this screen keeps while another game's shows in its place
+    @Bindable var kept: GameScreenState
+    /// Why the link last followed on this screen sent nothing; a test screen starts with one
+    @State var linkNotSent: ToastMessage?
 
     @State private var atBottom = true
-    @State private var searching = false
-    @State private var search = ConsoleSearch()
-    @State private var searchFound: Int?
     // Counts the finds, so finding the same line again scrolls to it again
     @State private var searchSteps = 0
     @State private var searchFocusRequests = 0
@@ -27,6 +28,7 @@ struct GameView: View {
     @State private var padOverText: PxRect?
     @State private var padUnderLine: CGFloat = 0
     @State private var refusal: String?
+    @State private var unsentLinks = UnsentLinks()
     @State private var screen = UUID()
     /// Where the player put the profile's map: in front of the console, or put away beside it (MapPlacement)
     @State private var mapPlacement = MapPlacement()
@@ -64,6 +66,9 @@ struct GameView: View {
     @Environment(\.gameNavigation) private var navigation
     @Environment(\.layoutDirection) private var layoutDirection
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.launchNotices) private var launchNotices
+    /// Whether the notice of how the last run ended was up over this game, one the engine restored: its questions wait
+    @State private var questionsHeld = false
 
     var body: some View {
         BoundKeys(
@@ -77,13 +82,13 @@ struct GameView: View {
                         name: game.name, banner: banner, focused: $bannerFocused,
                         reconnect: { game.reconnect(to: profile) }, stop: { game.disconnect() })
                 }
-                if searching {
+                if kept.searching {
                     ConsoleSearchBar(
-                        lines: SearchedLines(game.lines, linesAdded: game.linesAdded), search: $search,
+                        lines: SearchedLines(game.lines, linesAdded: game.linesAdded), search: $kept.search,
                         onFound: { found in
-                            searchFound = found
+                            kept.searchFound = found
                             searchSteps += 1
-                        }, onClose: { searching = false }, focusRequests: searchFocusRequests)
+                        }, onClose: { kept.searching = false }, focusRequests: searchFocusRequests)
                 }
                 GameMapLayers(
                     model: game.mapModel, foreground: colors.foreground.rgb, background: colors.background.rgb,
@@ -124,7 +129,7 @@ struct GameView: View {
                             }
                         }
                     }
-                    .environment(\.escapeTaken, searching || mapInFront)
+                    .environment(\.escapeTaken, kept.searching || mapInFront)
                     .environment(\.appMapInFront, mapInFront)
                 }
                 // The action is not isolated to the main actor in the SDK, though SwiftUI calls it there
@@ -135,11 +140,17 @@ struct GameView: View {
                 .onPreferenceChange(ScriptMapperDrawn.self) { drawn in
                     MainActor.assumeIsolated { scriptMapperDrawn = drawn }
                 }
+                // At the bottom are the pad over the text and the jump to the newest line
+                .toastNotice($linkNotSent, at: .top)
+                .environment(\.unsentLinks, unsentLinks)
+                .onChange(of: unsentLinks.count) { linkNotSent = ToastMessage(game.whyLinkSentNothing()) }
                 Divider()
                 GameInputArea(
-                    game: game, onJumpToNewest: atBottom ? nil : { jumpRequests += 1 },
+                    game: game, typed: kept.typed, onJumpToNewest: atBottom ? nil : { jumpRequests += 1 },
                     padFitsOverText: padFitsOverText && !mapInFront,
-                    padHeight: $padUnderLine, fromCaret: $fromCaret
+                    padHeight: $padUnderLine, fromCaret: $fromCaret,
+                    // A caret still waiting for the focus would take it back
+                    onFocused: { caret = false }
                 )
                 .tourTarget(.inputLine)
             }
@@ -346,9 +357,12 @@ struct GameView: View {
                 Task { if game.banner != nil { bannerFocused = true } }
             }
         }
-        .onChange(of: game.clears) {
-            search.queryChanged(search.query)
-            searchFound = nil
+        // As the screen shows too, for a clear while another game's showed
+        .onChange(of: game.clears, initial: true) { _, clears in
+            defer { kept.clearsSearched = clears }
+            guard let searched = kept.clearsSearched, searched != clears else { return }
+            kept.search.queryChanged(kept.search.query)
+            kept.searchFound = nil
         }
         // None while the library or the package manager is up: the menu's keys would act on the game behind it, and a
         // presentation asked for then is not shown, its flag left set
@@ -393,11 +407,12 @@ struct GameView: View {
             .onDisappear { packagesUp = false }
         }
         .onDisappear { game.setAnnouncer(nil, screen: screen) }
+        .heldByLaunchNotice($questionsHeld)
         .alert(
             Text(.secureOfferTitle),
             // The alert's own closing changes nothing: each button says what it does, "Not now" (Escape too)
             // putting it away
-            isPresented: Binding(get: { game.secureOffered }, set: { _ in })
+            isPresented: Binding(get: { game.secureOffered && !questionsWait }, set: { _ in })
         ) {
             Button {
                 answerSecureOffer(true)
@@ -419,7 +434,8 @@ struct GameView: View {
             Text(.secureOfferText)
         }
         .sheet(
-            item: Binding(get: { game.refusedCertificate.map(IdentifiedCertificate.init) }, set: { _ in }),
+            item: Binding(
+                get: { questionsWait ? nil : game.refusedCertificate.map(IdentifiedCertificate.init) }, set: { _ in }),
             // The settings wait for the question to go: a full-screen cover presented while a sheet leaves is not
             // shown
             onDismiss: { settingsShown = settingsOpening != nil }
@@ -443,7 +459,8 @@ struct GameView: View {
                 cancel: { game.dismissCertificate(item.certificate) })
         }
         .settingsScreen(
-            isPresented: $settingsShown, settings: engine.settings, game: game.settings, opening: settingsOpening
+            isPresented: $settingsShown, settings: engine.settings, games: [game.settings], newGames: false,
+            opening: settingsOpening
         )
         .onChange(of: settingsShown) { if !settingsShown { settingsOpening = nil } }
         .refusalAlert($refusal)
@@ -480,19 +497,24 @@ struct GameView: View {
     }
 
     private func openSearch() {
-        searching = true
+        // Before the search's field asks for the focus, which a caret still waiting for it would take back
+        caret = false
+        kept.searching = true
         searchFocusRequests += 1
     }
 
     private var console: some View {
         ConsoleView(
-            game: game, atBottom: $atBottom, jumpRequests: jumpRequests, searchFound: searchFound,
+            game: game, place: kept.place, atBottom: $atBottom, jumpRequests: jumpRequests,
+            searchFound: kept.searchFound,
             searchSteps: searchSteps, padOverText: padOverText,
             lineActions: ConsoleLineActions(
                 search: openSearch,
                 makeTrigger: { openScripts([.triggerFromLine($0, recent: game.lines.map(\.text))]) }),
             caret: caret, onCaretLeft: leaveCaret)
     }
+
+    private var questionsWait: Bool { questionsHeld || launchNotices?.busy == true }
 
     /// The console's own colours, where a run sets none; the screen around it keeps the system's, as on Android
     private var colors: ConsoleColors {

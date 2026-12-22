@@ -13,9 +13,11 @@
         static var requested: String? { UserDefaults.standard.string(forKey: "uiTestScreen") }
 
         /// What a screen is made from: the app's engine, a fake one, and its one game, "Fake", connected.
+        @MainActor
         struct Context {
             let engine: AppEngine
             let game: GameSession
+            let kept = GameScreenState()
         }
 
         static let screens: [String: @MainActor (Context) -> AnyView] = [
@@ -23,8 +25,10 @@
             "report": { context in AnyView(NavigationStack { ReportProblemView(engine: context.engine) }) },
             "game": { context in
                 AnyView(
-                    NavigationStack { GameView(game: context.game, profile: context.engine.profiles.first) }
-                        .environment(context.engine))
+                    NavigationStack {
+                        GameView(game: context.game, profile: context.engine.profiles.first, kept: context.kept)
+                    }
+                    .environment(context.engine))
             },
             "gameKeepsSentLine": { context in
                 // Logged in, once, as the host makes the screen again on each update. Auto-clear off in the game's
@@ -39,8 +43,10 @@
                     try? context.game.settings.refresh()
                 }
                 return AnyView(
-                    NavigationStack { GameView(game: context.game, profile: context.engine.profiles.first) }
-                        .environment(context.engine))
+                    NavigationStack {
+                        GameView(game: context.game, profile: context.engine.profiles.first, kept: context.kept)
+                    }
+                    .environment(context.engine))
             },
             "gameCaretTab": { context in
                 // Logged in once only, as the host makes the screen again on each update; Tab made the caret key, and
@@ -54,15 +60,30 @@
                     try? context.game.settings.refresh()
                 }
                 return AnyView(
-                    NavigationStack { GameView(game: context.game, profile: context.engine.profiles.first) }
-                        .environment(context.engine))
+                    NavigationStack {
+                        GameView(game: context.game, profile: context.engine.profiles.first, kept: context.kept)
+                    }
+                    .environment(context.engine))
             },
             "gameRefusedCertificate": { context in
                 context.game.certificateRefused(
                     RefusedCertificate(issuedTo: "other.example", serial: "02", others: true))
                 return AnyView(
-                    NavigationStack { GameView(game: context.game, profile: context.engine.profiles.first) }
-                        .environment(context.engine))
+                    NavigationStack {
+                        GameView(game: context.game, profile: context.engine.profiles.first, kept: context.kept)
+                    }
+                    .environment(context.engine))
+            },
+            "gameLinkNotSent": { context in
+                // The longest of its messages
+                AnyView(
+                    NavigationStack {
+                        GameView(
+                            game: context.game, profile: context.engine.profiles.first, kept: context.kept,
+                            linkNotSent: ToastMessage(String(localized: .linkGmcpOff)))
+                    }
+                    .environment(\.toastStaysForTests, true)
+                    .environment(context.engine))
             },
             "profileEditor": { context in
                 AnyView(
@@ -109,8 +130,10 @@
                     fake.map?.offer(host: "maps.example.org")
                 }
                 return AnyView(
-                    NavigationStack { GameView(game: context.game, profile: context.engine.profiles.first) }
-                        .environment(context.engine))
+                    NavigationStack {
+                        GameView(game: context.game, profile: context.engine.profiles.first, kept: context.kept)
+                    }
+                    .environment(context.engine))
             },
             "mapCorner": { context in
                 // A profile with a map, drawn small in the corner of the text, as by default
@@ -118,8 +141,10 @@
                     fake.map = FakeMapSession(map: .demo)
                 }
                 return AnyView(
-                    NavigationStack { GameView(game: context.game, profile: context.engine.profiles.first) }
-                        .environment(context.engine))
+                    NavigationStack {
+                        GameView(game: context.game, profile: context.engine.profiles.first, kept: context.kept)
+                    }
+                    .environment(context.engine))
             },
             "gameScriptWindows": { context in
                 // The fake game's chat window and button bar, as it gives them once logged in, and a package's command
@@ -131,8 +156,10 @@
                     ])
                 }
                 return AnyView(
-                    NavigationStack { GameView(game: context.game, profile: context.engine.profiles.first) }
-                        .environment(context.engine))
+                    NavigationStack {
+                        GameView(game: context.game, profile: context.engine.profiles.first, kept: context.kept)
+                    }
+                    .environment(context.engine))
             },
             "scriptLabels": { context in
                 // A script's labels: a small button, a menu of three, one with a link, and two in a scroll box. The
@@ -148,14 +175,18 @@
                     fake.play(scriptLabels)
                 }
                 return AnyView(
-                    NavigationStack { GameView(game: context.game, profile: context.engine.profiles.first) }
-                        .environment(context.engine))
+                    NavigationStack {
+                        GameView(game: context.game, profile: context.engine.profiles.first, kept: context.kept)
+                    }
+                    .environment(context.engine))
             },
             "consoleStyles": { context in
                 AnyView(
-                    NavigationStack { GameView(game: context.game, profile: context.engine.profiles.first) }
-                        .environment(context.engine)
-                        .onAppear { playStyledLines(context.game) })
+                    NavigationStack {
+                        GameView(game: context.game, profile: context.engine.profiles.first, kept: context.kept)
+                    }
+                    .environment(context.engine)
+                    .onAppear { playStyledLines(context.game) })
             },
             "map": { context in
                 // Under the game's title, as in the app
@@ -166,32 +197,12 @@
                             .navigationBarTitleDisplayMode(.inline)
                     })
             },
+            "mapFile": { context in mapFile(context) },
             "scripts": { context in scripts(context) },
-            "scriptsWorkbench": { context in
-                // Once an engine, so the library's own row can change it back: the host calls this again as its view
-                // updates, and the in-process checks make an engine for each way they show the screen
-                if workbenchEngine !== context.engine {
-                    workbenchEngine = context.engine
-                    context.engine.settings.set(AppSetting.scriptEditorDesign, .workbench)
-                }
-                return scripts(context)
-            },
-            "scriptsWorkbenchItem": { context in
-                // Once an engine, as a setting set again would draw the screen again, and this with it
-                if workbenchEngine !== context.engine {
-                    workbenchEngine = context.engine
-                    context.engine.settings.set(AppSetting.scriptEditorDesign, .workbench)
-                }
-                seedScripts(context.game.engine)
-                let engine = context.game.engine
-                let hit = (engine as? FakeEngine)?.scripts.items[.trigger]?.first { $0.name == "You hit" }
-                return AnyView(
-                    ScriptLibraryView(
-                        library: ScriptLibrary(engine: engine), variables: LuaVariables(engine: engine),
-                        errors: ErrorConsole(engine: engine), start: hit.map { [.item($0.key)] } ?? []
-                    )
-                    .environment(context.engine))
-            },
+            "scriptsWorkbench": { context in scripts(context, design: .workbench) },
+            "scriptsWorkbenchItem": { context in scripts(context, design: .workbench, atItem: true) },
+            "scriptsOnePage": { context in scripts(context, design: .onePage) },
+            "scriptsOnePageItem": { context in scripts(context, design: .onePage, atItem: true) },
             "luaField": { _ in AnyView(NavigationStack { LuaFieldScreen() }) },
             "variables": { context in
                 seedVariables(context.game.engine)
@@ -248,6 +259,16 @@
                             errors: ["The host name did not match any of the valid hosts for this certificate"]),
                         accept: { nil }, openSettings: { _ in }, cancel: {}))
             },
+            "remotePairing": { context in AnyView(RemoteScreen(engine: context.engine, pc: nil)) },
+            "remoteGame": { context in
+                let run = [
+                    ScriptedPC.hello(), ScriptedPC.line(1, "Welcome to Fake MUD!"),
+                    ScriptedPC.status("profile", "Fake loaded"), ScriptedPC.status("connection", "connected"),
+                    ScriptedPC.synced(1),
+                ]
+                return AnyView(RemoteScreen(engine: context.engine, pc: ScriptedPC([run])))
+            },
+            "remoteFailed": { context in AnyView(RemoteScreen(engine: context.engine, pc: ScriptedPC([]))) },
             "selfTest": { context in
                 AnyView(
                     NavigationStack {
@@ -256,6 +277,31 @@
                     })
             },
         ]
+
+        /// Playing through Mudlet on a PC that says what it is given; not paired for none
+        private struct RemoteScreen: View {
+            let engine: AppEngine
+            // Kept from the first time: the host runs a screen's closure again as its view updates
+            @State private var remote: RemoteGame
+
+            init(engine: AppEngine, pc: ScriptedPC?) {
+                self.engine = engine
+                var timing = RemoteLink.Timing()
+                // Still for as long as a check takes: this PC answers no ping
+                timing.ping = .seconds(3600)
+                timing.retry = { _ in .seconds(3600) }
+                let play = RemotePlay(passwords: PasswordStore(items: MemorySecrets()), timing: timing) { _ in
+                    pc ?? ScriptedPC([])
+                }
+                let remote = RemoteGame(play: play, settings: engine.settings) { true }
+                if pc != nil { _ = remote.pair(link: ScriptedPC.link) }
+                _remote = State(initialValue: remote)
+            }
+
+            var body: some View {
+                NavigationStack { RemotePlayView(remote: remote) }.environment(engine)
+            }
+        }
 
         /// An item's Lua on its own, empty, for a test that types in it
         private struct LuaFieldScreen: View {
@@ -354,17 +400,41 @@
 
         /// Globals with a table in them, so the Variables screen has rows to audit: the fake engine has none of its own,
         /// and refuses a read of a path it has no table at
-        private static weak var workbenchEngine: AppEngine?
+        private static weak var designEngine: AppEngine?
 
-        static func scripts(_ context: Context) -> AnyView {
+        /// The script library in design, or as the settings have it, at its top or at the trigger "You hit"
+        static func scripts(_ context: Context, design: ScriptEditorDesign? = nil, atItem: Bool = false) -> AnyView {
+            // Once an engine, so the library's own row can change it back: the host calls this again as its view
+            // updates, and the in-process checks make an engine for each way they show the screen
+            if let design, designEngine !== context.engine {
+                designEngine = context.engine
+                context.engine.settings.set(AppSetting.scriptEditorDesign, design)
+            }
             seedScripts(context.game.engine)
             let engine = context.game.engine
+            let hit = (engine as? FakeEngine)?.scripts.items[.trigger]?.first { $0.name == "You hit" }
             return AnyView(
                 ScriptLibraryView(
                     library: ScriptLibrary(engine: engine), variables: LuaVariables(engine: engine),
-                    errors: ErrorConsole(engine: engine)
+                    errors: ErrorConsole(engine: engine), start: atItem ? hit.map { [.item($0.key)] } ?? [] : []
                 )
                 .environment(context.engine))
+        }
+
+        /// A map file loading, held at its first progress, once a game: the host calls this again
+        static func mapFile(_ context: Context) -> AnyView {
+            let model = context.game.mapModel
+            if let fake = context.game.engine as? FakeEngine, !model.files.busy {
+                let session = FakeMapSession(map: .demo)
+                fake.map = session
+                session.holdsFiles = true
+                let file = FileManager.default.temporaryDirectory.appending(path: "held-map.json")
+                try? Data("{}".utf8).write(to: file)
+                if model.files.beginLoad() { model.files.staged(.success(file)) }
+            }
+            // What the window over the app shows: the window itself is made over a scene's. The game is held, as the
+            // engine tells it of the file a moment from now
+            return AnyView(MapFileCard(run: { context.game.mapModel.files }))
         }
 
         // A folder of triggers with one in it, once: the host calls the screen's closure again each time it updates

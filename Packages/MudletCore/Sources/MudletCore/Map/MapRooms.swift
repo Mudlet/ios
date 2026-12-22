@@ -181,12 +181,14 @@ public final class MapRooms {
         guard let now = view?.playerRoom, now != player else { return }
         player = now
         guard room != nil else { return }
-        later { [weak self] in
-            guard let self, let shown = self.room else { return }
-            do throws(EngineRefusal) {
-                try self.ask(shown.id)
-            } catch {
-                self.refusal = error.reason
+        later { [weak self, engine, target] in
+            engine.whenFree("room of \(target)") {
+                guard let self, let shown = self.room else { return }
+                do throws(EngineRefusal) {
+                    try self.ask(shown.id)
+                } catch {
+                    self.refusal = error.reason
+                }
             }
         }
     }

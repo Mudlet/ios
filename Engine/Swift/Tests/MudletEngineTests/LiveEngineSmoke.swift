@@ -562,8 +562,7 @@ func runLiveEngineSmoke(host hostName: String, port: Int, configDir: String, rep
     }
     check(wait(seconds: 30) { host.events.contains(.closed("Smoke")) }, "the profile closed")
 
-    // The app stops the engine from inside a call it made, here a map file's cancelAsked: the stop waits for the call
-    // to return, as the engine's thread waits in it. A script waits for a file meanwhile, which the stop ends.
+    // The app stops the engine while it loads a map file, with a script waiting for a file, which the stop ends
     do {
         try control.openProfile("Smoke", passwords: ProfilePasswords(), connect: false, alongside: false)
     } catch {
@@ -571,31 +570,15 @@ func runLiveEngineSmoke(host hostName: String, port: Int, configDir: String, rep
     }
     check(wait(seconds: 30) { host.events.filter { if case .opened("Smoke", _, _) = $0 { true } else { false } }.count == 2 },
           "the profile opened again")
-    // A cancelAsked that calls into the engine, which waits in the load for its answer, is refused rather than hanging
-    var refusedInCancelAsked: [String] = []
-    _ = try? host.sessions["Smoke"]?.loadMapFile(configDir + "/smoke-map.json") {
-        do {
-            _ = try host.sessions["Smoke"]?.mapAreas()
-        } catch {
-            refusedInCancelAsked.append("\(error)")
-        }
-        do {
-            try host.sessions["Smoke"]?.loadMapFile(configDir + "/smoke-map.json") { false }
-        } catch {
-            refusedInCancelAsked.append("\(error)")
-        }
-        return true
-    }
-    check(refusedInCancelAsked.count == 2,
-          "a call and a map file's load into the engine from cancelAsked were refused: \(refusedInCancelAsked)")
     host.sessions["Smoke"]?.runLua("tempTimer(0, function() invokeFileDialog(true, 'Never answered') end)")
     let neverAnswered = wait(seconds: 30) { picks().last?.title == "Never answered" } ? picks().last?.id : nil
     check(neverAnswered != nil, "a pick waits as the engine stops")
-    _ = try? host.sessions["Smoke"]?.loadMapFile(configDir + "/smoke-map.json") {
-        control.stop()
-        return true
-    }
-    check(control.profiles().isEmpty, "a stop asked inside a call stopped the engine once the call returned")
+    var stoppedLoad: [EngineRefusal?] = []
+    try? host.sessions["Smoke"]?.loadMapFile(configDir + "/smoke-map.json") { stoppedLoad.append($0) }
+    control.stop()
+    check(control.profiles().isEmpty, "a stop during a map file's load stopped the engine")
+    check(stoppedLoad.count == 1 && stoppedLoad.first.flatMap { $0 } != nil,
+          "the load was answered once, as stopped: \(stoppedLoad)")
     _ = wait(seconds: 1) { false }
     check(!host.events.contains { if case .filePickEnded(neverAnswered) = $0 { true } else { false } },
           "the host heard nothing of the pick the stop ended")
@@ -925,55 +908,74 @@ private func checkMap(_ session: (any IEngine)?, answering: ReenteringHost,
         }
         _ = try session?.mapEnvs()
 
-        // Saved to a file and loaded again, the bridge asking the app whether to stop on this thread
+        // Saved to a file and loaded again, without waiting: this thread goes on, and hears of each as it goes
         let path = configDir + "/smoke-map.json"
-        var asked = 0
-        try session?.saveMapFile(path) {
-            asked += 1
-            return false
+        func mapFiles() -> [MapFile] { frontendEvents().compactMap { if case let .mapFile(file) = $0 { file } else { nil } } }
+        // Asks for one, checks that the call did not wait for its end, and gives its refusal once answered
+        func run(_ what: String, cancel: Bool = false,
+                 _ ask: (@escaping @MainActor (EngineRefusal?) -> Void) throws(EngineRefusal) -> Void) throws(EngineRefusal) -> EngineRefusal? {
+            var answers: [EngineRefusal?] = []
+            let ended = mapFiles().filter { $0.state != .running }.count
+            try ask { answers.append($0) }
+            check(answers.isEmpty, "\(what) returned before it was answered")
+            if cancel { session?.cancelMapFile() }
+            check(wait(60) { !answers.isEmpty }, "\(what) was answered")
+            check(answers.first.flatMap { $0 } != nil || mapFiles().filter { $0.state != .running }.count == ended + 1,
+                  "\(what)'s end was told before its answer")
+            return answers.first ?? nil
         }
+        check(try run("saveMapFile()") { answered throws(EngineRefusal) in try session?.saveMapFile(path, answered: answered) } == nil,
+              "saveMapFile() was not refused")
         check(FileManager.default.fileExists(atPath: path), "saveMapFile() wrote the map")
-        check(asked > 0, "saveMapFile() asked whether to stop: \(asked) times")
-        // A script that asks for a file as the map loads holds the load, and the app's call, until the player answers
+        // A script that asks for a file as the map loads holds the load until the player answers
         answering.pickAnswer = (path: "/picked/map", delay: 1)
         session?.runLua("""
             registerAnonymousEventHandler('sysMapLoaded', function() mapPick = invokeFileDialog(true, 'Map') end, true)
             """)
-        try session?.loadMapFile(path) { false }
+        check(try run("loadMapFile()") { answered throws(EngineRefusal) in try session?.loadMapFile(path, answered: answered) } == nil,
+              "loadMapFile() was not refused")
         answering.pickAnswer = nil
         session?.runLua("send('echo map pick ' .. tostring(mapPick))")
         check(wait(30) { lines().contains("You said: map pick /picked/map") },
               "a pick asked as the map loaded was answered")
-        try session?.loadMapFile(path) { true }
-        func mapFiles() -> [MapFile] { frontendEvents().compactMap { if case let .mapFile(file) = $0 { file } else { nil } } }
+        _ = try run("a load cancelled", cancel: true) { answered throws(EngineRefusal) in
+            try session?.loadMapFile(path, answered: answered)
+        }
+        check(mapFiles().contains { $0.operation == .save && $0.state == .done }
+                  && mapFiles().contains { $0.operation == .load && $0.state == .done }
+                  && mapFiles().last?.operation == .load && mapFiles().last?.state == .cancelled,
+              "the save and the first load were done and the second load stopped: "
+                  + "\(mapFiles().map { ($0.operation, $0.state) })")
+        // What the app asks by itself while the engine has the file is asked once it is done
+        let maps = frontendEvents().count
+        _ = try run("a load the map's size changes in") { answered throws(EngineRefusal) in
+            try session?.loadMapFile(path, answered: answered)
+            check(session?.isFree == false, "the engine is not free while it has a map file")
+            session?.whenFree("size") { try? session?.setAppMapSize(Size(width: 321, height: 123), scale: 1) }
+        }
+        check(session?.isFree == true, "the engine is free once the file is done")
         check(wait(30) {
-            mapFiles().contains { $0.operation == .save && $0.state == .done }
-                && mapFiles().contains { $0.operation == .load && $0.state == .done }
-                && mapFiles().contains { $0.operation == .load && $0.state == .cancelled }
-        }, "the save and the first load were done and the second load stopped: "
-            + "\(mapFiles().map { ($0.operation, $0.state) })")
+            frontendEvents().dropFirst(maps).contains {
+                if case let .appMap(frame?) = $0 { frame.size == Size(width: 321, height: 123) } else { false }
+            }
+        }, "the size asked for during the load was taken after it")
+        check(try run("a load of no file") { answered throws(EngineRefusal) in
+            try session?.loadMapFile("no/whole/path.json", answered: answered)
+        } != nil, "a load that cannot begin says why")
 
-        // A script the load runs asks the app while the app's thread waits in the load
+        // A script the load runs asks the app, which is free to answer
         session?.runLua("""
             registerAnonymousEventHandler('sysMapLoaded', function()
               send('echo map loaded [' .. getClipboardText() .. ']')
             end, true)
             """)
         let loading = Date()
-        try session?.loadMapFile(path) { false }
+        _ = try run("a load whose script asks") { answered throws(EngineRefusal) in
+            try session?.loadMapFile(path, answered: answered)
+        }
         let took = Date().timeIntervalSince(loading)
         check(took < 5, "a script's host request during loadMapFile() was answered without waiting it out: \(took) s")
         check(wait(30) { lines().contains { $0.hasPrefix("You said: map loaded [") } }, "sysMapLoaded's script ran")
-
-        // A request a timer's script made just before the load, which needs no answer, and whose handling calls into
-        // the engine: the load's wait leaves it for later, as the engine's thread could not serve that call
-        session?.runLua("tempTimer(0, function() setClipboardText('before the load') end)")
-        Thread.sleep(forTimeInterval: 0.5)
-        try session?.loadMapFile(path) { false }
-        session?.runLua("send('echo after the load ' .. getClipboardText())")
-        check(wait(30) { lines().contains("You said: after the load before the load") },
-              "a load began with a script's request waiting, whose handling calls into the engine, and that request "
-                  + "reached the app once the load was over")
 
         try session?.deleteMap()
         check((try session?.mapAreas() ?? []).isEmpty, "deleteMap() emptied the map")

@@ -1,3 +1,5 @@
+import Foundation
+
 /// What the host asks of one profile's session, as native/api's IEngine (MudletEngine's MudletProfile);
 /// IEngineControl has what is the whole engine's.
 ///
@@ -137,11 +139,21 @@ public protocol IEngine: AnyObject {
     func dropOnMainConsole(paths: [String], text: String, x: Int, y: Int) throws(EngineRefusal)
 
     /// Loads the map file at that whole path in place of the profile's map, or saves the map to it, as the Mapper tab
-    /// of Mudlet's preferences does, within the call, with IFrontend.mapFile saying how it goes and how it ended; at
-    /// each step of its progress while it can be stopped, cancelAsked says whether to stop it. Throws why it did not
-    /// begin.
-    func loadMapFile(_ path: String, cancelAsked: () -> Bool) throws(EngineRefusal)
-    func saveMapFile(_ path: String, cancelAsked: () -> Bool) throws(EngineRefusal)
+    /// of Mudlet's preferences does. It waits for nothing, as a large map takes seconds: IFrontend.mapFile says how it
+    /// goes and how it ended, then answered is called, with why it did not begin or nil. The engine does nothing else
+    /// until then, so any call that waits for it holds the main thread as long. Throws where there is no engine to ask,
+    /// and never calls answered then.
+    func loadMapFile(_ path: String, answered: @escaping @MainActor (EngineRefusal?) -> Void) throws(EngineRefusal)
+    func saveMapFile(_ path: String, answered: @escaping @MainActor (EngineRefusal?) -> Void) throws(EngineRefusal)
+    /// Stops the map file loading or saving at its next step, where IFrontend.mapFile says it can be
+    func cancelMapFile()
+    /// Whether the engine has no map file, of any profile: while it has one, any call but cancelMapFile holds the main
+    /// thread until it is done
+    var isFree: Bool { get }
+    /// Runs call now, or once the engine is free: what waits then runs in the order it was asked, the last alone of
+    /// those of one key. For what the app asks by itself, as a frame comes or a window changes size; the player's own
+    /// asks need it not, as the app takes none meanwhile.
+    func whenFree(_ key: String, _ call: @escaping @MainActor () -> Void)
     /// Empties the profile's map as the Mapper tab's "Delete map" does, keeping the map files saved before
     func deleteMap() throws(EngineRefusal)
     func proxy() throws(EngineRefusal) -> Proxy
@@ -182,4 +194,16 @@ public protocol IEngine: AnyObject {
     /// EngineLimits' maxErrorConsole limits
     func errorConsole() -> [ErrorConsoleEntry]
     func clearErrorConsole()
+}
+
+extension IEngine {
+    /// Returns once the engine is free, which it then is until the caller next waits: for what is asked a while after
+    /// the player did, as a search once typing pauses or a drop once its files are read
+    public func untilFree() async {
+        while !isFree {
+            await withCheckedContinuation { freed in
+                whenFree("until \(UUID().uuidString)") { freed.resume() }
+            }
+        }
+    }
 }

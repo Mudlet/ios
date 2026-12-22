@@ -365,7 +365,7 @@ public enum ScriptEditorDesign: String, SettingChoice {
     case recipes = "RECIPES"
 
     /// The designs iOS has so far, which Settings and the library offer
-    public static var offered: [ScriptEditorDesign] { [.current, .workbench] }
+    public static var offered: [ScriptEditorDesign] { [.current, .workbench, .onePage] }
 
     /// The design the library opens as: this one, or the current one for a design iOS has not got yet
     public var inUse: ScriptEditorDesign { Self.offered.contains(self) ? self : .current }

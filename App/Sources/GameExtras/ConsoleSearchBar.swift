@@ -11,13 +11,16 @@ struct ConsoleSearchBar: View {
     @Binding var search: ConsoleSearch
     let onFound: (Int) -> Void
     let onClose: () -> Void
-    /// Each change puts the focus in the field
+    /// Each change puts the focus in the field, and so does any before the bar shows. With none, a bar that comes back
+    /// with its game leaves the focus, and the keyboard, as they are.
     var focusRequests = 0
 
     @FocusState private var focused: Bool
     @State private var announced: LocalizedStringResource?
+    /// Whether the query was typed in this bar, rather than kept with its game
+    @State private var typed = false
     // A step since the query last changed: what it found stands, rather than the count of the lines that match
-    @State private var stepped = false
+    private var stepped: Bool { search.found != nil || search.exhausted }
 
     var body: some View {
         HStack(spacing: 4) {
@@ -27,8 +30,8 @@ struct ConsoleSearchBar: View {
                     set: {
                         // Also written unchanged as Return ends editing, after Return's step
                         guard $0 != search.query else { return }
+                        typed = true
                         search.queryChanged($0)
-                        stepped = false
                     })
             ) {
                 Text(.searchField)
@@ -64,19 +67,21 @@ struct ConsoleSearchBar: View {
             }
         }
         .background(.bar)
-        .onAppear { focused = true }
-        .onChange(of: focusRequests) { focused = true }
+        .onChange(of: focusRequests, initial: true) {
+            if focusRequests > 0 { focused = true }
+        }
         .task(id: search.query) {
             // Once typing pauses
             try? await Task.sleep(for: .milliseconds(500))
             guard !Task.isCancelled, !stepped, !search.query.isEmpty else { return }
-            say(.searchMatches(search.matchingLines(lines.texts)))
+            let matches = LocalizedStringResource.searchMatches(search.matchingLines(lines.texts))
+            // Over the name of a game switched back to, VoiceOver would say what the player has heard
+            if typed || focusRequests > 0 { say(matches) } else { announced = matches }
         }
         .accessibilityIdentifier("consoleSearch")
     }
 
     private func step(up: Bool) {
-        stepped = true
         search.step(lines.texts, linesAdded: lines.linesAdded, up: up)
         if let found = search.found, !search.exhausted {
             onFound(found)
