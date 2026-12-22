@@ -41,7 +41,7 @@ From the repository's top; `CONTRIBUTING.md` says what to install first. CI runs
   `FETCH_ONLY=1 scripts/build-mudlet-deps.sh /tmp/deps`
 - The engine the app links, CI's newest from `main` of this checkout's bridge, unpacked into `Engine/Swift`, with `gh`
   signed in and `unzip`: `scripts/fetch-engine.sh`. Run it before building the app.
-- libdatachannel and OpenSSL, which the app links in debug builds and no build goes without, on a Mac with cmake and
+- libdatachannel and OpenSSL, which debug builds link, as `build-ipa.sh --remote-play` does, and no build goes without, on a Mac with cmake and
   ninja: `Packages/MudletRtc/Scripts/build.sh`, once before building the app, and again when it, `Native/CMakeLists.txt`
   beside it or `scripts/ios-platform.sh` changes. CI's `.github/actions/rtc` caches it.
 - libmudlet for iOS, on a Mac with Xcode 26 only: the four commands in `CONTRIBUTING.md`, "Building the engine"; CI
@@ -73,6 +73,7 @@ xcodebuild build-for-testing -project Mudlet.xcodeproj -scheme Mudlet \
 App/Scripts/ci-test.sh iphone "platform=iOS Simulator,name=iPhone 17,OS=26.5"   # after build-for-testing
 App/Scripts/ci-test.sh ipad "platform=iOS Simulator,name=iPad (A16),OS=26.5"
 App/Scripts/build-ipa.sh               # build/Mudlet-unsigned.ipa for devices, unsigned, to sideload
+App/Scripts/build-ipa.sh --remote-play # the same with playing through Mudlet on a PC: docs/remote-play.md
 ```
 
 `lint.sh` needs Python 3 with `App/Scripts/lint-requirements.txt`, and `swift format` (Xcode, or a Swift 6 toolchain) or
@@ -238,9 +239,10 @@ removal.
   that does read one (Qt Quick, video) needs them linked as objects into the app.
 - `scripts/build-mudlet-deps.sh` builds PCRE2 10.47, not the newest: it is the one Qt 6.12.0 bundles, and a static
   link keeps one of the `_pcre2_ckd_smul` both define. Move it with Qt.
-- `Packages/MudletRtc`'s sources are each inside `#if DEBUG`, and so is what in the app imports it: a release is not to
+- `Packages/MudletRtc`'s sources are each inside `#if REMOTE_PLAY`, and so is what in the app imports it. Debug builds
+  have it, and the .ipa `App/Scripts/build-ipa.sh --remote-play` makes to try it (`docs/remote-play.md`): a release is not to
   hold OpenSSL until its export is settled (`docs/release.md`, "Export compliance"), and Swift keeps a linked package's
-  classes though nothing uses them. `App/Scripts/build-ipa.sh` fails if the release build holds OpenSSL.
+  classes though nothing uses them. `App/Scripts/build-ipa.sh` alone fails if its build holds OpenSSL.
 - FFmpeg is five dynamic XCFrameworks beside `MudletEngineCore.xcframework`, not merged into it, and
   `Engine/CMakeLists.txt` links their slices by path rather than with Qt's `qt_add_ios_ffmpeg_libraries()`: Qt for
   iOS ships FFmpeg only as dynamic frameworks, which a static library cannot hold, and that function embeds them only
