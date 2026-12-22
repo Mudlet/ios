@@ -146,6 +146,7 @@ private struct RemoteGameView: View {
     let remote: RemoteGame
     let game: GameSession
 
+    @State private var place = ConsolePlace()
     @State private var atBottom = true
     @State private var jumpRequests = 0
     @State private var screen = UUID()
@@ -155,25 +156,13 @@ private struct RemoteGameView: View {
     var body: some View {
         VStack(spacing: 0) {
             RemoteStatusView(remote: remote, game: game)
-            ConsoleView(game: game, atBottom: $atBottom, jumpRequests: jumpRequests)
+            ConsoleView(game: game, place: place, atBottom: $atBottom, jumpRequests: jumpRequests)
             Divider()
-            // No suggestions or pad, as on Android: they are kept by the game's name, which here is whichever is in front
-            // there
-            InputLine(
-                hiddenInput: game.hidesInput,
-                history: remote.history,
-                onSend: { remote.send($0) },
-                onSendHidden: { remote.sendHidden($0) },
-                onDismissHidden: { remote.dismissHidden() },
-                // Mudlet there completes nothing for a phone
-                onComplete: { _ in "" },
-                clearAfterSend: game.settings.value(AppSetting.clearInputAfterSend),
-                onJumpToNewest: atBottom ? nil : { jumpRequests += 1 }
-            )
-            .padding(.horizontal)
-            // A line of its own for each game in front there: what was not sent, a password among it, is not to stay
-            // for the next Send to give to another game
-            .id(game.gamesInFront)
+            RemoteInputLine(remote: remote, game: game, onJumpToNewest: atBottom ? nil : { jumpRequests += 1 })
+                .padding(.horizontal)
+                // A line of its own for each game in front there: what was not sent, a password among it, is not to stay
+                // for the next Send to give to another game
+                .id(game.gamesInFront)
         }
         .onAppear(perform: announceNews)
         .onDisappear { game.setAnnouncer(nil, screen: screen) }
@@ -188,6 +177,31 @@ private struct RemoteGameView: View {
             voiceOver && scenePhase != .background
                 ? { AccessibilityNotification.Announcement($0).post() } : nil,
             screen: screen)
+    }
+}
+
+/// The input line there. Without suggestions or the pad, as on Android: they are kept by the game's name, which here is
+/// whichever is in front there.
+private struct RemoteInputLine: View {
+    let remote: RemoteGame
+    let game: GameSession
+    let onJumpToNewest: (() -> Void)?
+
+    @State private var typed = TypedLine()
+
+    var body: some View {
+        InputLine(
+            typed: typed,
+            hiddenInput: game.hidesInput,
+            history: remote.history,
+            onSend: { remote.send($0) },
+            onSendHidden: { remote.sendHidden($0) },
+            onDismissHidden: { remote.dismissHidden() },
+            // Mudlet there completes nothing for a phone
+            onComplete: { _ in "" },
+            clearAfterSend: game.settings.value(AppSetting.clearInputAfterSend),
+            onJumpToNewest: onJumpToNewest
+        )
     }
 }
 

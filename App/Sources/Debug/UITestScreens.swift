@@ -13,9 +13,11 @@
         static var requested: String? { UserDefaults.standard.string(forKey: "uiTestScreen") }
 
         /// What a screen is made from: the app's engine, a fake one, and its one game, "Fake", connected.
+        @MainActor
         struct Context {
             let engine: AppEngine
             let game: GameSession
+            let kept = GameScreenState()
         }
 
         static let screens: [String: @MainActor (Context) -> AnyView] = [
@@ -23,8 +25,10 @@
             "report": { context in AnyView(NavigationStack { ReportProblemView(engine: context.engine) }) },
             "game": { context in
                 AnyView(
-                    NavigationStack { GameView(game: context.game, profile: context.engine.profiles.first) }
-                        .environment(context.engine))
+                    NavigationStack {
+                        GameView(game: context.game, profile: context.engine.profiles.first, kept: context.kept)
+                    }
+                    .environment(context.engine))
             },
             "gameKeepsSentLine": { context in
                 // Logged in, once, as the host makes the screen again on each update. Auto-clear off in the game's
@@ -39,8 +43,10 @@
                     try? context.game.settings.refresh()
                 }
                 return AnyView(
-                    NavigationStack { GameView(game: context.game, profile: context.engine.profiles.first) }
-                        .environment(context.engine))
+                    NavigationStack {
+                        GameView(game: context.game, profile: context.engine.profiles.first, kept: context.kept)
+                    }
+                    .environment(context.engine))
             },
             "gameCaretTab": { context in
                 // Logged in once only, as the host makes the screen again on each update; Tab made the caret key, and
@@ -54,22 +60,26 @@
                     try? context.game.settings.refresh()
                 }
                 return AnyView(
-                    NavigationStack { GameView(game: context.game, profile: context.engine.profiles.first) }
-                        .environment(context.engine))
+                    NavigationStack {
+                        GameView(game: context.game, profile: context.engine.profiles.first, kept: context.kept)
+                    }
+                    .environment(context.engine))
             },
             "gameRefusedCertificate": { context in
                 context.game.certificateRefused(
                     RefusedCertificate(issuedTo: "other.example", serial: "02", others: true))
                 return AnyView(
-                    NavigationStack { GameView(game: context.game, profile: context.engine.profiles.first) }
-                        .environment(context.engine))
+                    NavigationStack {
+                        GameView(game: context.game, profile: context.engine.profiles.first, kept: context.kept)
+                    }
+                    .environment(context.engine))
             },
             "gameLinkNotSent": { context in
                 // The longest of its messages
                 AnyView(
                     NavigationStack {
                         GameView(
-                            game: context.game, profile: context.engine.profiles.first,
+                            game: context.game, profile: context.engine.profiles.first, kept: context.kept,
                             linkNotSent: ToastMessage(String(localized: .linkGmcpOff)))
                     }
                     .environment(\.toastStaysForTests, true)
@@ -120,8 +130,10 @@
                     fake.map?.offer(host: "maps.example.org")
                 }
                 return AnyView(
-                    NavigationStack { GameView(game: context.game, profile: context.engine.profiles.first) }
-                        .environment(context.engine))
+                    NavigationStack {
+                        GameView(game: context.game, profile: context.engine.profiles.first, kept: context.kept)
+                    }
+                    .environment(context.engine))
             },
             "mapCorner": { context in
                 // A profile with a map, drawn small in the corner of the text, as by default
@@ -129,8 +141,10 @@
                     fake.map = FakeMapSession(map: .demo)
                 }
                 return AnyView(
-                    NavigationStack { GameView(game: context.game, profile: context.engine.profiles.first) }
-                        .environment(context.engine))
+                    NavigationStack {
+                        GameView(game: context.game, profile: context.engine.profiles.first, kept: context.kept)
+                    }
+                    .environment(context.engine))
             },
             "gameScriptWindows": { context in
                 // The fake game's chat window and button bar, as it gives them once logged in, and a package's command
@@ -142,8 +156,10 @@
                     ])
                 }
                 return AnyView(
-                    NavigationStack { GameView(game: context.game, profile: context.engine.profiles.first) }
-                        .environment(context.engine))
+                    NavigationStack {
+                        GameView(game: context.game, profile: context.engine.profiles.first, kept: context.kept)
+                    }
+                    .environment(context.engine))
             },
             "scriptLabels": { context in
                 // A script's labels: a small button, a menu of three, one with a link, and two in a scroll box. The
@@ -159,14 +175,18 @@
                     fake.play(scriptLabels)
                 }
                 return AnyView(
-                    NavigationStack { GameView(game: context.game, profile: context.engine.profiles.first) }
-                        .environment(context.engine))
+                    NavigationStack {
+                        GameView(game: context.game, profile: context.engine.profiles.first, kept: context.kept)
+                    }
+                    .environment(context.engine))
             },
             "consoleStyles": { context in
                 AnyView(
-                    NavigationStack { GameView(game: context.game, profile: context.engine.profiles.first) }
-                        .environment(context.engine)
-                        .onAppear { playStyledLines(context.game) })
+                    NavigationStack {
+                        GameView(game: context.game, profile: context.engine.profiles.first, kept: context.kept)
+                    }
+                    .environment(context.engine)
+                    .onAppear { playStyledLines(context.game) })
             },
             "map": { context in
                 // Under the game's title, as in the app
