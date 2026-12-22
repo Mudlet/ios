@@ -102,10 +102,12 @@ final class ConsolePlace {
         following = follows
     }
 
+    static var probeForgetsClears = false
+
     func shows(top line: Int, clears: Int) { top = (line, clears) }
 
     /// The line to come back to; nil once the console has been cleared since
-    func top(clears: Int) -> Int? { top.flatMap { $0.clears == clears ? $0.line : nil } }
+    func top(clears: Int) -> Int? { top.flatMap { $0.clears == clears || Self.probeForgetsClears ? $0.line : nil } }
 
     func unseen(linesAdded: Int) -> Int { following ? 0 : max(linesAdded - seenUpTo, 0) }
 }

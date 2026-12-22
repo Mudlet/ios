@@ -207,6 +207,12 @@ struct ConsoleFollowTests {
         #expect(console.unseen == 0)
     }
 
+    @Test func probeAClearIsForgotten() async throws {
+        ConsolePlace.probeForgetsClears = true
+        defer { ConsolePlace.probeForgetsClears = false }
+        try await aGameClearedWhileAwayIsAtItsNewestLine(upTo: 281)
+    }
+
     // Once with all of its text in view, once with more than fits
     @Test(arguments: [184, 281])
     func aGameClearedWhileAwayIsAtItsNewestLine(upTo end: Int) async throws {
