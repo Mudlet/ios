@@ -95,9 +95,8 @@ struct ScriptItemView: View {
                 ScriptMoveSheet(library: library, item: item, targets: library.moveTargets(key))
             }
         }
-        .onAppear {
-            if library.saved[key] == nil || library.drafts[key] == nil { library.open(key) }
-        }
+        // Read again though there is a draft, which is kept: the game's scripts may have changed the item since
+        .onAppear { library.open(key) }
     }
 
     private func form(_ item: ScriptItem) -> some View {

@@ -1,5 +1,6 @@
 import MudletCore
 import SwiftUI
+import UIKit
 
 /// The Workbench design's page of an item (Android's WorkbenchItem): its Lua first, and all else it has on a second
 /// tab. What is changed on either is one draft, which Apply saves, and Back asks whether to discard. Why the item does
@@ -52,6 +53,11 @@ struct WorkbenchItemView: View {
             ToolbarItem(placement: .confirmationAction) {
                 Button {
                     library.apply(key)
+                    // The keyboard leaves no room on a small screen for the notice of it
+                    if library.luaProblem(key) != nil {
+                        UIApplication.shared.sendAction(
+                            #selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
+                    }
                 } label: {
                     Text(.scriptsApply)
                 }
@@ -76,9 +82,8 @@ struct WorkbenchItemView: View {
                 ScriptMoveSheet(library: library, item: item, targets: library.moveTargets(key))
             }
         }
-        .onAppear {
-            if library.saved[key] == nil || library.drafts[key] == nil { library.open(key) }
-        }
+        // Read again though there is a draft, which is kept: the game's scripts may have changed the item since
+        .onAppear { library.open(key) }
     }
 
     private func page(_ item: ScriptItem) -> some View {

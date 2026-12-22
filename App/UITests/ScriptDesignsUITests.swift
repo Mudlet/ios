@@ -89,6 +89,7 @@ final class ScriptDesignsUITests: UITestCase {
         let problem = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'Line 1 does not compile'"))
             .firstMatch
         XCTAssertTrue(problem.waitForExistence(timeout: 5))
+        XCTAssertTrue(app.keyboards.firstMatch.waitForNonExistence(timeout: 5), "room for what is wrong")
         app.buttons["Settings"].tap()
         XCTAssertTrue(lua.waitForNonExistence(timeout: 5))
         XCTAssertTrue(problem.isHittable, "over the other tab too")
