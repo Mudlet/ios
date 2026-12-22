@@ -23,7 +23,7 @@ struct WholeLinesTests {
         #expect(whole.among(0..<5000, following: false) == 4900..<5000)
     }
 
-    // The line being read would move with them, and hundreds more laid out whole would slow each zoom
+    // A line being read would have its view made again, and hundreds more laid out whole would slow each zoom
     @Test mutating func theyStayWhileThePlayerIsScrolledBack() {
         _ = whole.among(0..<250, following: true)
         #expect(whole.among(0..<260, following: false) == 150..<250)

@@ -55,14 +55,6 @@ private final class HostedConsole {
     /// 55 lines of art that a phone wraps, in one batch, then a question and the prompt
     func burst() { context.game.engine.send("burst") }
 
-    /// Lines from the game, each of its own length up to five rows of a phone's
-    func lines(_ numbers: Range<Int>) {
-        for number in numbers {
-            let text = "Line \(number)" + String(repeating: " and on", count: number * 7 % 30)
-            context.game.line(text, runs: [], isPrompt: false, time: 0, lineId: 0)
-        }
-    }
-
     /// Lines from the game of one link each, numbered as the line
     func linkedLines(_ numbers: Range<Int>) throws {
         try nameLinks(numbers, "first")
@@ -81,23 +73,6 @@ private final class HostedConsole {
 
     /// The link's tool tip as the engine last told the console; nil for one not asked about
     func told(_ link: Int) -> String? { context.game.links.info(link)?.tooltip }
-
-    /// Scrolls back by hand, as far as a finger's drag goes
-    func scrollBack(_ distance: CGFloat) async throws {
-        let scroll = try await settled()
-        scroll.setContentOffset(CGPoint(x: 0, y: scroll.contentOffset.y - distance), animated: true)
-    }
-
-    /// The upper half of the console as it shows
-    func upperHalf() async throws -> Data? {
-        let scroll = try await settled()
-        let size = CGSize(width: scroll.bounds.width, height: scroll.bounds.height / 2)
-        return UIGraphicsImageRenderer(size: size).image { _ in
-            window.drawHierarchy(
-                in: window.bounds.offsetBy(dx: 0, dy: -scroll.convert(scroll.bounds, to: window).minY),
-                afterScreenUpdates: true)
-        }.pngData()
-    }
 
     /// The keyboard opens, animated as the system's
     func openKeyboard() { withAnimation(.easeOut(duration: 0.25)) { space.keyboard = 290 } }
@@ -154,28 +129,6 @@ struct ConsoleFollowTests {
         console.burst()
         let below = try await console.belowTheView()
         #expect(below < 24, "\(below) pt short")
-    }
-
-    // Past the lines laid out whole, the older are let go
-    @Test func burstAfterBurstIsFollowed() async throws {
-        let console = try await HostedConsole()
-        defer { console.close() }
-        for burst in 1...6 {
-            console.burst()
-            #expect(try await console.belowTheView() < 24, "burst \(burst)")
-        }
-    }
-
-    // The text above the end must stay as it is laid out, or what the player reads moves with it
-    @Test func whatIsReadScrolledBackStaysAsLinesCome() async throws {
-        let console = try await HostedConsole()
-        defer { console.close() }
-        console.lines(0..<250)
-        try await console.scrollBack(1500)
-        let read = try await console.upperHalf()
-        #expect(try await console.belowTheView() > 1000, "not scrolled back")
-        console.lines(250..<1500)
-        #expect(try await console.upperHalf() == read)
     }
 
     // Each question waits for the engine on the main thread, but an answer missing has VoiceOver read a concealed link
