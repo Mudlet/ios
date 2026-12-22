@@ -13,7 +13,8 @@ struct RemoteMessagesTests {
     @Test func theEndsOfAnAttachAreRead() throws {
         #expect(try read(#"{"t":"hello","v":54,"pid":7,"instance":"pc-1"}"#) == .hello(instance: "pc-1"))
         #expect(try read(#"{"t":"synced","seq":3}"#) == .synced(seq: 3))
-        #expect(try read(#"{"t":"pong","id":0}"#) == .pong)
+        #expect(try read(#"{"t":"pong","id":7}"#) == .pong(7))
+        #expect(try read(#"{"t":"pong"}"#) == .pong(0))
         #expect(try read(#"{"t":"clear"}"#) == .clear)
         #expect(try read(#"{"t":"gap","skipped":12}"#) == .gap(skipped: 12))
         #expect(try read(#"{"t":"error","message":"expected hello with v=54"}"#) == .error("expected hello with v=54"))
@@ -120,7 +121,7 @@ struct RemoteMessagesTests {
         #expect(
             try fields(.hello(have: .init(instance: "pc-1", lastSeq: 9_007_199_254_740_991)))
                 == ["t": "hello", "v": 54, "client": "ios", "instance": "pc-1", "lastSeq": 9_007_199_254_740_991])
-        #expect(try fields(.ping) == ["t": "ping", "id": 0])
+        #expect(try fields(.ping(7)) == ["t": "ping", "id": 7])
         #expect(try fields(.send("say \"🐉\"\\\nGrüße")) == ["t": "send", "text": "say \"🐉\"\\\nGrüße"])
         #expect(try fields(.sendHidden("pa/ss")) == ["t": "sendHidden", "text": "pa/ss"])
         #expect(try fields(.dismissHidden) == ["t": "dismissHidden"])
