@@ -34,7 +34,7 @@ struct InputLine: View {
         case typed(String)
         /// A hardware Esc, as in desktop's command line
         case escape
-        /// The focus, as after a prompt: link in a label
+        /// The focus, as after a prompt: link in a label, or a switch to this game
         case focus
 
         /// The request after a script's line and the focus a label's prompt: link asks for, which can come together:
@@ -72,8 +72,8 @@ struct InputLine: View {
     var onJumpToNewest: (() -> Void)?
     var onCopyConsole: (() -> Void)?
     var historyKey = true
-    /// One of its fields took the keyboard's focus
-    var onFocused: () -> Void = {}
+    /// One of its fields took the keyboard's focus, or none has it any more
+    var onFocused: (Bool) -> Void = { _ in }
 
     @State private var secret = ""
     @State private var noCompletion = false
@@ -98,7 +98,7 @@ struct InputLine: View {
             }
         }
         .onChange(of: focused || secretFocused) { _, has in
-            if has { onFocused() }
+            onFocused(has)
         }
         .onChange(of: request, initial: true) {
             guard let request else { return }
@@ -398,7 +398,7 @@ struct InputLine: View {
         case .picked(let line):
             at = HistoryPosition()
             show(line)
-            if !hiddenInput { focused = true }
+            if hiddenInput { secretFocused = true } else { focused = true }
         case .typed(let characters):
             if hiddenInput {
                 secret += characters
@@ -416,7 +416,7 @@ struct InputLine: View {
                 at = HistoryPosition()
             }
         case .focus:
-            if !hiddenInput { focused = true }
+            if hiddenInput { secretFocused = true } else { focused = true }
         }
     }
 }
