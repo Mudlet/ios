@@ -157,6 +157,20 @@ import Testing
         #expect(LuaEditing.plainBreaks(alone) == alone)
     }
 
+    @Test func returnAddsALineWhateverBreaksAreBesideIt() {
+        func returned(_ text: String, _ from: Int, _ to: Int) -> String {
+            marked(LuaEditing.pressReturn(in: text, from: from, to: to))
+        }
+        #expect(returned("ab", 1, 1) == "a\n|b")
+        #expect(returned("a\rb", 2, 2) == "a\n\n|b")
+        #expect(returned("a\r\nb", 1, 1) == "a\n|\nb")
+        #expect(returned("a\n\rb", 2, 2) == "a\n|\nb", "between the two of one break")
+        #expect(returned("a\rx\nb", 2, 3) == "a\n\n|\nb", "the selection was all that kept the two breaks apart")
+        #expect(returned("a\nx\rb", 3, 2) == "a\n\n|\nb", "whichever end comes first")
+        #expect(returned("a\r\nb", 0, 4) == "\n|")
+        #expect(returned("  if a then\rb", 11, 11) == "  if a then\n    |\nb", "as deep as the line opens")
+    }
+
     @Test func aReturnAfterANewLineEndsNoLineOfItsOwn() {
         func ends(_ text: String) -> [Int] {
             (0..<text.utf16.count).filter { LuaEditing.returnEndsNoLine(text as NSString, at: $0) }

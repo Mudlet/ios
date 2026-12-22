@@ -171,6 +171,23 @@ public enum LuaEditing {
         return LuaEdit(string(plain), cursor: cursor ?? plain.count)
     }
 
+    /// text with Return pressed over what is selected, from start to end: a line more than without the selection, as deep
+    /// as autoIndent has it. Every line break is then a \n alone, as beside a \r the new one would be one break with it.
+    public static func pressReturn(in text: String, from start: Int, to end: Int) -> LuaEdit {
+        let units = Array(text.utf16)
+        let from = clamp(min(start, end), units.count)
+        let to = clamp(max(start, end), units.count)
+        var before = plainBreaks(LuaEdit(text, cursor: from))
+        if from != to {
+            // Each side by itself: a \r before the selection and a \n after it are two breaks, not one
+            let kept = plainBreaks(LuaEdit(string(units[..<from]), cursor: from))
+            let rest = plainBreaks(LuaEdit(string(units[to...]), cursor: 0))
+            before = LuaEdit(kept.text + rest.text, cursor: kept.cursor)
+        }
+        let after = insert("\n", in: before.text, from: before.cursor, to: before.cursor)
+        return autoIndent(before: before.text, after: after)
+    }
+
     /// Whether the \r at position ends no line, as it goes with the \n before it: Lua takes the two as one break, where
     /// a text view, which knows only \r\n, breaks at each
     public static func returnEndsNoLine(_ text: NSString, at position: Int) -> Bool {
