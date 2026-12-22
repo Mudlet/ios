@@ -111,6 +111,8 @@ final class AppEngine: IEngineHost {
     /// The open games, by name in lower case, whose connect the engine was asked for as an open, and whether it has
     /// answered: it answers at once, and connects once no other game loads
     private var connectsAsked: [String: Bool] = [:]
+    /// How many connects of each game were refused after they were asked for, by name in lower case
+    private var connectsRefused: [String: Int] = [:]
     /// Open games the player asked to connect again while the engine loaded another, by name in lower case, with the
     /// window that asked last, the run it was asked of and that run's `playerActions` then
     private var connectsWaiting: [String: (window: UUID?, game: GameSession, actions: Int)] = [:]
@@ -449,7 +451,10 @@ final class AppEngine: IEngineHost {
                     [weak self] refusal in
                     guard let self else { return }
                     connectsAsked[key] = refusal == nil && loadsAny ? true : nil
-                    if let refusal { say(refusal, in: window) }
+                    if let refusal {
+                        connectsRefused[key, default: 0] += 1
+                        say(refusal, in: window)
+                    }
                 }
             } catch {
                 connectsAsked[key] = nil
@@ -471,6 +476,9 @@ final class AppEngine: IEngineHost {
         game.reconnect(to: profile(named: name))
     }
 
+    /// Changes as a connect asked of the open game is refused late, once the player has been told that it is under way
+    func connectRefusals(_ name: String) -> Int { connectsRefused[name.lowercased()] ?? 0 }
+
     /// Whether a connect asked of the open game waits for the engine, as while it loads another
     func connectWaits(_ name: String) -> Bool {
         let key = name.lowercased()
@@ -483,6 +491,7 @@ final class AppEngine: IEngineHost {
         do {
             try connectAgain(name, from: window)
         } catch {
+            connectsRefused[name.lowercased(), default: 0] += 1
             say(error, in: window)
         }
     }

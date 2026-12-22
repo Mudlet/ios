@@ -86,7 +86,7 @@ struct GameView: View {
                 } else if notConnected && offersConnect {
                     NotConnectedBar(
                         name: game.name, profile: profile, waits: engine.connectWaits(game.name),
-                        refusals: engine.lateRefusal?.serial ?? 0, connect: connect)
+                        refusals: engine.connectRefusals(game.name), connect: connect)
                 }
                 if kept.searching {
                     ConsoleSearchBar(
@@ -591,7 +591,7 @@ struct NotConnectedBar: View {
     let profile: Profile?
     /// Connect was asked for, and waits for another game to load
     let waits: Bool
-    /// How many the engine has refused late, a connect among them
+    /// How many of the game's connects have been refused after they were asked for
     let refusals: Int
     /// False where that was refused, which the player is told
     let connect: () -> Bool
@@ -615,7 +615,10 @@ struct NotConnectedBar: View {
         .padding(.vertical, 8)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(Color(.secondarySystemBackground))
-        .onChange(of: refusals) { tapped = false }
+        // Its wait over, wherever it was asked for, it is about to be dialled, unless it was refused
+        .onChange(of: [waits ? 1 : 0, refusals]) { was, now in
+            if now[1] != was[1] { tapped = false } else if now[0] < was[0] { tapped = true }
+        }
         .task(id: [tapped, waits]) {
             // Again where nothing came of it
             guard tapped, !waits, (try? await Task.sleep(for: .seconds(5))) != nil else { return }

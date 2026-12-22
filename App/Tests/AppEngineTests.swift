@@ -448,6 +448,20 @@ struct AppEngineTests {
         #expect(!engine.connectWaits("Fake"))
     }
 
+    @Test func aConnectRefusedLateIsCountedForItsGameAlone() throws {
+        let (engine, control) = try makeEngineAndControl()
+        for name in ["Fake", "Other"] {
+            try engine.save(Profile(name: name, host: "fake.example"), password: nil)
+            try engine.openOffline(name)
+        }
+        control.openRefusal = EngineRefusal("refused")
+        try engine.connect("Fake")
+        #expect(engine.lateRefusal?.text == "refused")
+        #expect(engine.connectRefusals("fake") == 1)
+        #expect(engine.connectRefusals("Other") == 0)
+        #expect(!engine.connectWaits("Fake"))
+    }
+
     @Test func aConnectThatWaitsIsDroppedOnceThePlayerStopsTheGame() async throws {
         let (engine, control) = try makeEngineAndControl()
         for name in ["Fake", "Loading"] {
