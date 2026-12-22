@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
 """run_engine_smoke.py against made-up engine tests: that it says how the test ended, whole, whatever it ran left its
-output as. Needs openssl, as run_engine_smoke.py does.
+output as, and where an app on a made-up simulator crashed. Needs openssl, as run_engine_smoke.py does.
 
 usage: python3 scripts/tests/test_run_engine_smoke.py
 """
+import json
 import os
 import subprocess
 import sys
@@ -28,6 +29,40 @@ print("engine smoke test passed", flush=True)
 if os.environ["ENDS_BY"]:
     os.kill(os.getpid(), int(os.environ["ENDS_BY"]))
 """
+
+# simctl with one iPhone booted, whose app says HEARD and is gone, leaving REPORT, if any, as macOS does a while after
+FAKE_XCRUN = f"""#!{sys.executable}
+import json, os, socket, subprocess, sys
+command = sys.argv[2]
+if command == "list":
+    print(json.dumps(dict(devices={{"com.apple.CoreSimulator.SimRuntime.iOS-26-5": [
+        dict(state="Booted", name="iPhone", udid="1")]}})))
+elif command == "spawn":
+    print("the simulator's own log")
+elif command == "launch":
+    with socket.create_connection(("127.0.0.1", int(sys.argv[8]))) as game:
+        game.sendall(b"echo smoke\\r\\n")
+        heard = b""
+        while b"You said: smoke" not in heard:
+            heard += game.recv(4096)
+    print(os.environ["HEARD"], flush=True)
+    if os.environ["REPORT"]:
+        folder = os.path.join(os.environ["HOME"], "Library", "Logs", "DiagnosticReports")
+        os.makedirs(folder)
+        path = os.path.join(folder, "EngineSmoke-2026-12-22-172350.ips")
+        open(path, "w").close()
+        subprocess.Popen(["/bin/sh", "-c", 'sleep 2; printf %s "$REPORT" > "$0"', path], stdout=subprocess.DEVNULL)
+"""
+
+REPORT = json.dumps({"app_name": "EngineSmoke"}) + "\n" + json.dumps({
+    "exception": {"type": "EXC_BAD_ACCESS", "signal": "SIGSEGV"},
+    "threads": [
+        {"frames": [{"imageIndex": 0, "symbol": "elsewhere"}]},
+        {"triggered": True, "name": "engine", "frames": [
+            {"imageIndex": 1, "symbol": "Host::loadMap()", "symbolLocation": 12}, {"imageIndex": 0, "imageOffset": 255}]},
+    ],
+    "usedImages": [{"name": "libsystem"}, {"name": "EngineSmoke"}],
+})
 
 
 class RunEngineSmoke(unittest.TestCase):
@@ -63,6 +98,36 @@ class RunEngineSmoke(unittest.TestCase):
         self.assertIn("run_engine_smoke.py: the test was ended by SIGSEGV\n", output)
         self.assertIn("run_engine_smoke.py: FAILED: the test was ended by SIGSEGV\n", output)
         self.assertEqual(status, 1)
+
+    def run_on_simulator(self, heard, report=""):
+        with tempfile.TemporaryDirectory() as folder:
+            xcrun = os.path.join(folder, "xcrun")
+            with open(xcrun, "w") as file:
+                file.write(FAKE_XCRUN)
+            os.chmod(xcrun, 0o755)
+            env = {**os.environ, "PATH": folder + os.pathsep + os.environ["PATH"], "HOME": folder, "HEARD": heard,
+                   "REPORT": report}
+            env.pop("GITHUB_ACTIONS", None)
+            done = subprocess.run([sys.executable, SCRIPT, "simulator", "EngineSmoke.app"], env=env, text=True,
+                                  stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+            return done.returncode, done.stdout
+
+    def test_an_app_that_crashed_is_said_to_have_and_where(self):
+        status, output = self.run_on_simulator("ok: so far", REPORT)
+        self.assertIn('exception: {"type": "EXC_BAD_ACCESS", "signal": "SIGSEGV"}\n', output)
+        self.assertIn("thread 1 engine\n  EngineSmoke  Host::loadMap() + 12\n  libsystem  0xff\n", output)
+        self.assertNotIn("elsewhere", output)
+        self.assertIn("run_engine_smoke.py: FAILED: the app crashed: EngineSmoke-", output)
+        self.assertEqual(status, 1)
+
+    def test_an_app_that_passed_or_failed_by_itself_is_not_asked_about(self):
+        started = time.monotonic()
+        status, _ = self.run_on_simulator("engine smoke test passed\nEngineSmoke: passed")
+        self.assertEqual(status, 0)
+        status, output = self.run_on_simulator("engine smoke test FAILED\nEngineSmoke: FAILED")
+        self.assertEqual(status, 1)
+        self.assertNotIn("crash report", output)
+        self.assertLess(time.monotonic() - started, 60)
 
 
 if __name__ == "__main__":
