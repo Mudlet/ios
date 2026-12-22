@@ -9,8 +9,9 @@ import UIKit.UIGestureRecognizerSubclass
 struct LabelTouches: ViewModifier {
     let session: ScriptWindowsSession
     let placed: PlacedWindow
-    /// The windows placed in what it is placed in, itself too
+    /// The windows placed in what it is placed in, itself too, and the app's own controls among them
     let among: [DrawnWindow]
+    let controls: [LayoutRect]
     /// Whether it is in a scroll box that scrolls, whose drags are the box's
     let inBox: Bool
 
@@ -21,16 +22,17 @@ struct LabelTouches: ViewModifier {
         let name = placed.window.name
         let label = session.state.labels[name]
         let clickable = label?.accessibleButton == true && label?.clickThrough != true
-        let area = LabelTouchArea(
-            placed, clickable: clickable,
-            others: clickable ? among.map(\.placed).filter { session.takesTouches($0.window) }.map(\.rect) : [])
+        let area = LabelTouchArea(placed, clickable: clickable, others: clickable ? others : [])
         content
             .modifier(TouchedWithin(rect: clickable ? area.rect : nil))
             .gesture(
                 LabelGesture(
                     inBox: inBox,
                     entered: { hover.over },
-                    pressed: { hover.pressed(at: $0) },
+                    pressed: {
+                        hover.send = { session.touch(name, [$0]) }
+                        hover.pressed(at: $0)
+                    },
                     lifted: { hover.lifted(inside: $0) },
                     held: { toolTip = label.flatMap(Self.toolTip) },
                     send: { session.touch(name, $0) },
@@ -53,6 +55,18 @@ struct LabelTouches: ViewModifier {
             }
     }
 
+    // Only those within a finger's reach of a label smaller than one: a script may draw hundreds, and change them many
+    // times a second
+    private var others: [LayoutRect] {
+        let own = placed.rect
+        let least = LabelTouchArea.least
+        guard own.w < least || own.h < least else { return [] }
+        let reach = LayoutRect(own.x - least / 2, own.y - least / 2, own.w + least, own.h + least)
+        return controls
+            + among.map(\.placed).filter { $0.rect.intersect(reach) != nil && session.takesTouches($0.window) }
+            .map(\.rect)
+    }
+
     private static func toolTip(_ label: LabelInfo) -> String? {
         let text = RichText.parse(label.toolTip, baseSizePx: Float(LabelInfo.defaultFontPx)).plain
         return text.isEmpty ? nil : text
@@ -72,7 +86,7 @@ struct LabelToolTip: PreferenceKey {
     static func reduce(value: inout Shown?, nextValue: () -> Shown?) { value = value ?? nextValue() }
 }
 
-/// A label's tool tip above the label, or below where there is no room. It takes no touches: the next one may be on the
+/// A label's tool tip above the label, or below where there is no room, or over it where there is none there either. It takes no touches: the next one may be on the
 /// menu that the finger held on the label opened
 struct LabelToolTipView: View {
     let shown: LabelToolTip.Shown?
@@ -83,12 +97,12 @@ struct LabelToolTipView: View {
             if let shown {
                 let label = proxy[shown.label]
                 let above = label.minY - size.height - 4
+                let top = above >= 0 ? above : min(label.maxY + 4, max(proxy.size.height - size.height, 0))
                 let half = size.width / 2
                 Text(verbatim: shown.text)
                     .font(.callout)
                     .padding(8)
                     .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 8))
-                    .frame(maxWidth: max(proxy.size.width - 16, 0))
                     .fixedSize(horizontal: false, vertical: true)
                     .onGeometryChange(for: CGSize.self) {
                         $0.size
@@ -97,7 +111,7 @@ struct LabelToolTipView: View {
                     }
                     .position(
                         x: min(max(label.midX, half), max(proxy.size.width - half, half)),
-                        y: (above >= 0 ? above : label.maxY + 4) + size.height / 2)
+                        y: top + size.height / 2)
             }
         }
         .allowsHitTesting(false)
@@ -108,11 +122,14 @@ struct LabelToolTipView: View {
 private struct TouchedWithin: ViewModifier {
     let rect: LayoutRect?
 
+    // Behind it, not about it: a condition about it would make the label anew, with its focus and what it has said, as
+    // its script makes it a button
     func body(content: Content) -> some View {
-        if let rect {
-            content.contentShape(.interaction, Path(CGRect(x: rect.x, y: rect.y, width: rect.w, height: rect.h)))
-        } else {
-            content
+        content.background {
+            if let rect {
+                Color.clear.contentShape(
+                    .interaction, Path(CGRect(x: rect.x, y: rect.y, width: rect.w, height: rect.h)))
+            }
         }
     }
 }
@@ -129,9 +146,26 @@ private final class LabelHover {
     private var down = false
     private var last = Point.zero
     private var leaving: Task<Void, Never>?
+    /// The one whose leaving waits: said before another label is entered, as the desktop does
+    private static weak var waiting: LabelHover?
+
+    private func comes() {
+        leaving?.cancel()
+        leaving = nil
+        if let other = Self.waiting, other !== self { other.leave() }
+        Self.waiting = nil
+    }
+
+    private func leave() {
+        leaving?.cancel()
+        leaving = nil
+        guard over else { return }
+        over = false
+        send(PointerEvent(kind: .leave, position: last))
+    }
 
     func moved(to point: Point) {
-        leaving?.cancel()
+        comes()
         guard !over || point != last else { return }
         last = point
         send(PointerEvent(kind: over ? .move : .enter, position: point))
@@ -141,17 +175,17 @@ private final class LabelHover {
     func ended() {
         leaving?.cancel()
         guard over, !down else { return }
+        Self.waiting = self
         leaving = Task { [weak self] in
-            guard (try? await Task.sleep(for: Self.leaveDelay)) != nil, let self else { return }
-            over = false
-            send(PointerEvent(kind: .leave, position: last))
+            guard (try? await Task.sleep(for: Self.leaveDelay)) != nil else { return }
+            self?.leave()
         }
     }
 
     /// A finger comes down, or a mouse's button, at point, which enters the label where the hover has not
     func pressed(at point: Point?) {
         down = true
-        leaving?.cancel()
+        comes()
         guard let point else { return }
         over = true
         last = point

@@ -1,8 +1,8 @@
 /// A finger's or a mouse's touches on a label as the pointer events Mudlet's TLabel is sent, as Android's
 /// `labelGestures` (ScriptLabel.kt) gives them: a tap is the left button's press and release, and a second one soon
 /// after a double click's; a finger held still is the right button, down until it lifts; a drag is the left button held
-/// as it moves. A mouse's buttons are its own: another than the left one is sent as itself, and the left one held still is
-/// no long press.
+/// as it moves. A mouse's buttons are its own, each sent as it goes down, as the desktop's: the left one held still is no
+/// long press. (In a scroll box it is told from a scroll first, as a finger is.)
 ///
 /// In a scroll box that scrolls, a drag the box takes is the box's, and the label hears nothing of it, not even the
 /// enter, so that a scroll leaves the engine's hover as it was: `cancelled()` comes for it. One the box has not taken by
@@ -35,7 +35,7 @@ public struct LabelTouch: Sendable {
     public init() {}
 
     /// Whether the touch is the label's alone: what else would take it, as a scroll, no longer may
-    public var isTheLabels: Bool { phase == .drag || phase == .longPress || phase == .otherButton }
+    public var isTheLabels: Bool { (phase == .drag && strayed) || phase == .longPress || phase == .otherButton }
 
     /// Whether a touch is down that turns into the right button once held for `longPress`
     public var awaitsLongPress: Bool { phase == .undecided && !mouse && !strayed }
@@ -59,6 +59,10 @@ public struct LabelTouch: Sendable {
             lastTap = nil
             return enter() + [event(.press, button, held: button)]
         }
+        if mouse && !inBox {
+            defer { phase = .drag }
+            return enter() + [click()]
+        }
         phase = .undecided
         // In a box the label is entered once the touch is known to be its own
         return inBox ? [] : enter()
@@ -78,6 +82,10 @@ public struct LabelTouch: Sendable {
             last = point
             return pressed + [event(.move, held: PointerEvent.leftButton)]
         case .drag:
+            if distance > Self.slop, !strayed {
+                strayed = true
+                lastTap = nil
+            }
             last = point
             return [event(.move, held: PointerEvent.leftButton)]
         case .none, .longPress, .otherButton:
@@ -97,12 +105,14 @@ public struct LabelTouch: Sendable {
     public mutating func up() -> [PointerEvent] {
         defer { phase = .none }
         guard phase == .undecided else { return released }
+        return enter() + [click(), event(.release, PointerEvent.leftButton)]
+    }
+
+    // The left button's press, a double click's soon after another's
+    private mutating func click() -> PointerEvent {
         let second = lastTap.map { downAt - $0 <= Self.doubleTap } ?? false
         lastTap = second ? nil : downAt
-        return enter() + [
-            event(second ? .doubleClick : .press, PointerEvent.leftButton, held: PointerEvent.leftButton),
-            event(.release, PointerEvent.leftButton),
-        ]
+        return event(second ? .doubleClick : .press, PointerEvent.leftButton, held: PointerEvent.leftButton)
     }
 
     /// It is taken away, by the scroll box or the system: a button that is down is let go
