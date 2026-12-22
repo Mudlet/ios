@@ -2999,6 +2999,8 @@ QString MudletProfile::followLink(const QString& window, int id, std::optional<i
         return QStringLiteral("concealed");
     case THeadlessSession::LinkResult::noSuchItem:
         return QStringLiteral("noSuchItem");
+    case THeadlessSession::LinkResult::gmcpOff:
+        return QStringLiteral("gmcpOff");
     case THeadlessSession::LinkResult::unknown:
         return QStringLiteral("unknown");
     case THeadlessSession::LinkResult::failed:

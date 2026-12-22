@@ -67,6 +67,51 @@ import Testing
         #expect(!library.apply(hitKey), "nothing to apply")
     }
 
+    @Test func anUndoTakesBackOnlyWhatWasAppliedFromWhatWasTypedSince() throws {
+        library.open(hitKey)
+        let before = try #require(library.saved[hitKey])
+        var draft = before
+        draft.script = "send('hit')"
+        if case .trigger(var trigger) = draft.details {
+            trigger.patterns = [TriggerPattern("You hit", .substring)]
+            draft.details = .trigger(trigger)
+        }
+        library.edit(draft)
+        library.apply(hitKey)
+        draft = try #require(library.saved[hitKey])
+        draft.name = "Hit"
+        if case .trigger(var trigger) = draft.details {
+            trigger.matchAll = true
+            draft.details = .trigger(trigger)
+        }
+        library.edit(draft)
+        library.undo(before)
+        let now = try #require(library.drafts[hitKey])
+        #expect(now.name == "Hit")
+        #expect(now.script == before.script)
+        guard case .trigger(let trigger) = now.details, case .trigger(let first) = before.details else {
+            Issue.record("no trigger")
+            return
+        }
+        #expect(trigger.matchAll)
+        #expect(trigger.patterns == first.patterns)
+        #expect(library.luaReplaced[hitKey] == 1)
+    }
+
+    @Test func aDraftPutOnTheItemUndoneKeepsWhatOnlyTheEngineSays() {
+        func timer(_ command: String, _ time: Int) -> ScriptItem {
+            ScriptItem(id: 1, details: .timer(.init(command: command, time: time, offset: true)))
+        }
+        #expect(timer("b", 5).rebased(from: timer("b", 1), to: timer("a", 1)) == timer("a", 5))
+
+        func key(_ command: String, _ key: Int, _ name: String, _ modifiers: Int = 0) -> ScriptItem {
+            ScriptItem(id: 1, details: .key(.init(command: command, key: key, modifiers: modifiers, keyName: name)))
+        }
+        let alt = KeyModifier.alt.rawValue
+        #expect(key("b", 7, "F7", alt).rebased(from: key("b", 7, "F7"), to: key("a", 7, "F7")) == key("a", 7, "F7", alt))
+        #expect(key("b", 7, "F7", alt).rebased(from: key("b", 7, "F7"), to: key("b", 9, "F9")) == key("b", 9, "F9", alt))
+    }
+
     @Test func luaThatDoesNotCompileIsSavedAndSaysWhereUntilChanged() {
         engine.scripts.luaCheck = { $0.contains("end end") ? LuaProblem(line: 2, message: "'<eof>' expected near 'end'") : nil }
         library.open(hitKey)

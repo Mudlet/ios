@@ -12,7 +12,8 @@ struct RootView: View {
     @State private var games = ListedGames.load()
     @State private var front: String?
     @State private var compactColumn = NavigationSplitViewColumn.sidebar
-    @State private var columns = NavigationSplitViewVisibility.automatic
+    /// The list too until a game is shown: `.automatic` leaves an iPad held upright with neither
+    @State private var columns = NavigationSplitViewVisibility.all
     @State private var arrival: GameArrival?
     @State private var showingGames = false
     @State private var closeRefusal: String?
@@ -206,16 +207,18 @@ struct RootView: View {
         if let next, engine.awaitsLoad(next) {
             if closed != nil || front.map({ engine.game($0) == nil }) == true {
                 front = nil
-                compactColumn = .sidebar
+                showProfiles()
             }
             return
         }
         if let next {
+            // The list was there for want of a game, in this window as in the one that opened it
+            if front == nil { columns = .automatic }
             // The game shown next after a close of the one shown is a switch, as on Android, where the screen stays
             bringIn(next, switching: closed != nil && closed != next)
         } else {
             front = nil
-            compactColumn = .sidebar
+            showProfiles()
         }
     }
 

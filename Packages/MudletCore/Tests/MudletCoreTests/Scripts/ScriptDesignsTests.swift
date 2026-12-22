@@ -61,6 +61,7 @@ import Testing
                 "h\(heading.folder?.id ?? 0):\(heading.path.map(\.id)):\(heading.count)"
                     + (heading.collapsed ? "-" : "")
             case .item(let item): "i\(item.item.id)@\(item.index)/\(item.count)+\(item.depth)"
+            case .gone(let gone): "gone \(gone.name)"
             }
         }
     }
@@ -136,5 +137,45 @@ import Testing
         let lists: [ScriptItemKind: [ScriptItemInfo]] = [.trigger: [node(1, 0)], .alias: [node(1, 0)]]
         let entries = pageEntries(lists, kinds: [.trigger, .alias], collapsed: [])
         #expect(Set(entries.map(\.id)).count == 4)
+    }
+
+    private func shown(_ sections: [PageSection]) -> [String] {
+        sections.map {
+            switch $0 {
+            case .rows(let entries): entries.map { "\($0.key.id)" }.joined(separator: " ")
+            case .unfolded(let key): "unfolded \(key.id)"
+            }
+        }
+    }
+
+    @Test func eachHeadingHasASectionAndTheItemUnfoldedOneInItsRowsPlace() {
+        let entries = pageEntries([.trigger: triggers], kinds: [.trigger], collapsed: [])
+        #expect(shown(pageSections(entries, unfolded: nil)) == ["0 1 2", "3 4", "5 6"])
+        #expect(
+            shown(pageSections(entries, unfolded: ScriptItemKey(.trigger, 1)))
+                == ["0", "unfolded 1", "2", "3 4", "5 6"])
+        #expect(
+            shown(pageSections(entries, unfolded: ScriptItemKey(.trigger, 4))) == ["0 1 2", "3", "unfolded 4", "5 6"])
+        #expect(shown(pageSections(entries, unfolded: ScriptItemKey(.alias, 1))) == ["0 1 2", "3 4", "5 6"])
+    }
+
+    @Test func aFolderUnfoldedKeepsItsHeading() {
+        let entries = pageEntries([.trigger: triggers], kinds: [.trigger], collapsed: [])
+        let sections = pageSections(entries, unfolded: ScriptItemKey(.trigger, 3))
+        #expect(shown(sections) == ["0 1 2", "3", "unfolded 3", "4", "5 6"])
+        #expect(Set(sections.map(\.id)).count == sections.count)
+    }
+
+    @Test func theTopLevelsHeadingIsNeverUnfolded() {
+        let entries = pageEntries([.trigger: triggers], kinds: [.trigger], collapsed: [])
+        #expect(shown(pageSections(entries, unfolded: ScriptItemKey(.trigger, 0))) == ["0 1 2", "3 4", "5 6"])
+    }
+
+    @Test func aHeadingIsEmptyOnlyWithNoFolderInItEither() {
+        let items = [node(1, 0, folder: true), node(2, 1, folder: true)]
+        let empty = pageEntries([.trigger: items], kinds: [.trigger], collapsed: []).map {
+            if case .heading(let heading) = $0 { heading.empty } else { false }
+        }
+        #expect(empty == [false, false, true])
     }
 }

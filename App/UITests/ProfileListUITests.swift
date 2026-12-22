@@ -63,6 +63,19 @@ final class ProfileListUITests: UITestCase {
         XCTAssertFalse(showHidden.waitForExistence(timeout: 2))
     }
 
+    // An iPad held upright has room for the list or the game's side, not both: the list while there is no game
+    @MainActor
+    func testAnIPadShowsTheListWhileNoGameIsShown() throws {
+        try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .pad, "an iPad's two columns")
+        let app = launch()
+        let add = app.buttons["Add a game"]
+        XCTAssertTrue(add.waitForExistence(timeout: 10))
+        screenshot(app, named: "profile-list-at-the-start")
+        app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Abandoned Realms'")).firstMatch.tap()
+        XCTAssertTrue(app.staticTexts["Welcome to Fake MUD!"].waitForExistence(timeout: 10))
+        XCTAssertTrue(add.waitForNonExistence(timeout: 5), "the game has the screen")
+    }
+
     // A hardware keyboard: Tab into the list, the arrows past the first game, Return opens the one focused
     @MainActor
     func testTheArrowKeysWalkTheGamesAndReturnOpensOne() throws {

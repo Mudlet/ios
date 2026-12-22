@@ -6,6 +6,8 @@ import SwiftUI
 struct GameView: View {
     let game: GameSession
     let profile: Profile?
+    /// Why the link last followed on this screen sent nothing; a test screen starts with one
+    @State var linkNotSent: ToastMessage?
 
     @State private var atBottom = true
     @State private var searching = false
@@ -27,6 +29,7 @@ struct GameView: View {
     @State private var padOverText: PxRect?
     @State private var padUnderLine: CGFloat = 0
     @State private var refusal: String?
+    @State private var unsentLinks = UnsentLinks()
     @State private var screen = UUID()
     /// Where the player put the profile's map: in front of the console, or put away beside it (MapPlacement)
     @State private var mapPlacement = MapPlacement()
@@ -143,11 +146,17 @@ struct GameView: View {
                 .onPreferenceChange(ScriptMapperDrawn.self) { drawn in
                     MainActor.assumeIsolated { scriptMapperDrawn = drawn }
                 }
+                // At the bottom are the pad over the text and the jump to the newest line
+                .toastNotice($linkNotSent, at: .top)
+                .environment(\.unsentLinks, unsentLinks)
+                .onChange(of: unsentLinks.count) { linkNotSent = ToastMessage(game.whyLinkSentNothing()) }
                 Divider()
                 GameInputArea(
                     game: game, onJumpToNewest: atBottom ? nil : { jumpRequests += 1 },
                     padFitsOverText: padFitsOverText && !mapInFront,
-                    padHeight: $padUnderLine, fromCaret: $fromCaret
+                    padHeight: $padUnderLine, fromCaret: $fromCaret,
+                    // A caret still waiting for the focus would take it back
+                    onFocused: { caret = false }
                 )
                 .tourTarget(.inputLine)
             }
@@ -502,6 +511,8 @@ struct GameView: View {
     }
 
     private func openSearch() {
+        // Before the search's field asks for the focus, which a caret still waiting for it would take back
+        caret = false
         searching = true
         searchFocusRequests += 1
     }

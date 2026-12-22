@@ -47,10 +47,16 @@ public final class MainConsoleLinks {
     }
 
     /// A tap on the link, or with item, that item picked from its menu: what it runs changes the link, which
-    /// linksChanged then says. A refusal is no fault of the player's, as for request.
-    public func follow(_ link: Int, item: Int?) {
+    /// linksChanged then says. A refusal is no fault of the player's, as for request, but for one they are to be
+    /// told of: whether the link sent nothing, as it sends GMCP and GMCP is off for the connection (UnsentLink).
+    public func follow(_ link: Int, item: Int?) -> Bool {
         beforeFollow()
-        try? engine.followLink(window: "", id: link, item: item)
+        do {
+            try engine.followLink(window: "", id: link, item: item)
+            return false
+        } catch {
+            return error.reason == UnsentLink.reason
+        }
     }
 
     /// What the engine says of ids, or of every link where empty, may have changed: those shown are asked again
