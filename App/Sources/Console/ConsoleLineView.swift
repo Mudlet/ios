@@ -4,11 +4,13 @@ import SwiftUI
 /// A line of the main console, after its time where timestamps show, which VoiceOver reads first. A blank line is
 /// left out of what VoiceOver reads.
 ///
-/// Its links (`ConsoleLinks.linkSpans`) are asked about once the line shows, and again after the engine says they
-/// changed, and drawn as the engine last said they look, a concealed one as blanks. A tap on one that is not disabled
-/// follows it (`ConsoleRendering.linkLayer`, through the console's `openURL`); a long press, or a right click, opens
-/// the menus of the line's links that have one; a pointer over the line shows their tool tips. VoiceOver reads each
-/// as a link, and offers following it and each item of its menu as actions.
+/// Its links (`ConsoleLinks.linkSpans`) are asked about as the line is made, as VoiceOver may reach a line out of view
+/// and must not read a concealed one, and again after the engine says they changed, once the line is in view or while
+/// VoiceOver runs: a game's newest lines are all made, and each question waits for the engine. They are drawn as the
+/// engine last said they look, a concealed one as blanks. A tap on one that is not disabled follows it
+/// (`ConsoleRendering.linkLayer`, through the console's `openURL`); a long press, or a right click, opens the menus of
+/// the line's links that have one; a pointer over the line shows their tool tips. VoiceOver reads each as a link, and
+/// offers following it and each item of its menu as actions.
 struct ConsoleLineView: View {
     let line: ConsoleLine
     let colors: ConsoleColors
@@ -17,7 +19,16 @@ struct ConsoleLineView: View {
     let blinkText: Bool
     let actions: ConsoleLineActions
 
+    /// What a change of has the line's links asked about
+    private struct Asking: Hashable {
+        let inView: Bool
+        let voiceOver: Bool
+        let changes: Int
+    }
+
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.accessibilityVoiceOverEnabled) private var voiceOver
+    @State private var inView = false
 
     var body: some View {
         let spans = ConsoleLinks.linkSpans(line.runs, length: line.text.utf16.count)
@@ -87,11 +98,17 @@ struct ConsoleLineView: View {
                 .linkMenus(menus, line: line.text, actions: actions) { links.follow($0, item: $1) }
                 .linkHint(Self.hint(reachable, answers: answers))
             }
-            .task(id: links.changes) {
-                for span in spans {
+            .onScrollVisibilityChange(threshold: 0.01) { inView = $0 }
+            .task(id: Asking(inView: inView, voiceOver: voiceOver, changes: links.changes)) {
+                for span in spans where Self.asks(inView: inView, voiceOver: voiceOver, last: links.info(span.link)) {
                     links.request(span.link)
                 }
             }
+    }
+
+    /// Whether the line asks about a link of its that may have changed, last what the engine last said of it
+    static func asks(inView: Bool, voiceOver: Bool, last: ConsoleLink?) -> Bool {
+        inView || voiceOver || last == nil
     }
 
     private static func drawn(_ text: String) -> String {

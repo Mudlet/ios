@@ -41,6 +41,7 @@ struct ConsoleView: View {
     @State private var pinchFrom: Int?
     @State private var consoleSize = CGSize.zero
     @State private var scroll = ScrollPosition()
+    @State private var wholeLines = KeptWholeLines()
     @State private var wheel = ConsoleWheel()
     @State private var wheelRoom: WheelRoom?
     // The caret's line by its id once it moves; nil for the last, which new lines carry it to
@@ -60,14 +61,20 @@ struct ConsoleView: View {
     var body: some View {
         ScrollViewReader { proxy in
             let blinkText = game.blinkText
+            // Once, as it goes through all the lines kept
+            let boxed = caret ? caretLine : nil
             ScrollView {
-                LazyVStack(alignment: .leading, spacing: 0) {
-                    ForEach(game.lines) { line in
-                        lineView(line, blinkText: blinkText)
-                            .id(line.id)
+                let whole = wholeLines.lines.among(game.lines.lazy.map(\.id), following: following)
+                VStack(alignment: .leading, spacing: 0) {
+                    LazyVStack(alignment: .leading, spacing: 0) {
+                        lineViews(game.lines[..<whole.lowerBound], blinkText: blinkText, boxed: boxed)
+                    }
+                    lineViews(game.lines[whole], blinkText: blinkText, boxed: boxed)
+                    LazyVStack(alignment: .leading, spacing: 0) {
+                        lineViews(game.lines[whole.upperBound...], blinkText: blinkText, boxed: boxed)
                     }
                     if let tail = game.tailLine {
-                        lineView(tail, blinkText: blinkText)
+                        lineView(tail, blinkText: blinkText, boxed: boxed)
                             .id(tail.id)
                     }
                 }
@@ -206,13 +213,21 @@ struct ConsoleView: View {
         }
     }
 
-    private func lineView(_ line: ConsoleLine, blinkText: Bool) -> some View {
+    private func lineViews(_ lines: ArraySlice<ConsoleLine>, blinkText: Bool, boxed: Int?) -> some View {
+        ForEach(lines) { line in
+            lineView(line, blinkText: blinkText, boxed: boxed)
+                .id(line.id)
+        }
+    }
+
+    /// boxed is the caret's line while the console has the keys
+    private func lineView(_ line: ConsoleLine, blinkText: Bool, boxed: Int?) -> some View {
         ConsoleLineView(
             line: line, colors: colors, links: game.links, timeStamps: game.timeStampsShown, blinkText: blinkText,
             actions: lineActions
         )
         .overlay {
-            if caret && line.id == caretLine {
+            if line.id == boxed {
                 Rectangle().stroke(Color(colors.foreground), lineWidth: 2)
                     .popover(isPresented: $caretMenu) {
                         VStack(alignment: .leading, spacing: 12) {
@@ -369,10 +384,20 @@ struct ConsoleView: View {
     }
 
     private func scrollToNewest(_ proxy: ScrollViewProxy) {
-        if let last = game.tailLine?.id ?? game.lines.last?.id {
-            proxy.scrollTo(last, anchor: .bottom)
-        }
+        guard let last = game.tailLine?.id ?? game.lines.last?.id else { return }
+        // In the update that opens the keyboard it would be animated with it: an animated scroll reads as the player's,
+        // which ends the following, and goes on to where the text ended as it began
+        var still = Transaction()
+        still.disablesAnimations = true
+        withTransaction(still) { proxy.scrollTo(last, anchor: .bottom) }
     }
+}
+
+/// The console's `WholeLines`, in a class so that a layout can bring them up to date: as the view's state, they would be
+/// one layout late, and a long game's first would lay out every line
+@MainActor
+private final class KeptWholeLines {
+    var lines = WholeLines()
 }
 
 /// Whether a console's view shows its text's end, how tall its text is and how far down it shows
