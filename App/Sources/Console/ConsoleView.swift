@@ -388,7 +388,7 @@ struct ConsoleView: View {
         // In the update that opens the keyboard it would be animated with it: an animated scroll reads as the player's,
         // which ends the following, and goes on to where the text ended as it began
         var still = Transaction()
-        still.disablesAnimations = true
+        still.disablesAnimations = ConsoleProbe.wholeLines
         withTransaction(still) { proxy.scrollTo(last, anchor: .bottom) }
     }
 }

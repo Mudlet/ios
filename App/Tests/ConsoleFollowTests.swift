@@ -100,6 +100,27 @@ private final class HostedConsole {
         return "text size \(told(steps)), width \(told(widths))"
     }
 
+    /// How short of the end, how tall, the same 3 s later, and whether the newest line is in view, read by accessibility
+    func measured() async throws -> String {
+        let below = try await belowTheView()
+        let scroll = try await settled()
+        let height = scroll.contentSize.height
+        try await Task.sleep(for: .seconds(2))
+        let later = try await belowTheView()
+        let laterHeight = scroll.contentSize.height
+        let automation = try #require(ScreenHost.automation)
+        automation.set(1)
+        defer { automation.set(0) }
+        try await Task.sleep(for: .milliseconds(100))
+        let shown = scroll.convert(scroll.bounds, to: nil)
+        let newest = ScreenAudit.elements(in: window).contains {
+            $0.label.hasPrefix("Do you want") && shown.contains(CGPoint(x: $0.frame.midX, y: $0.frame.midY))
+        }
+        let read = try await belowTheView()
+        return
+            "below \(Int(below)) h \(Int(height)), later \(Int(later)) h \(Int(laterHeight)), newest \(newest), read below \(Int(read))"
+    }
+
     /// Scrolls back by hand, as far as a finger's drag goes
     func scrollBack(_ distance: CGFloat) async throws {
         let scroll = try await settled()
@@ -170,7 +191,8 @@ struct ConsoleFollowTests {
         console.openKeyboard()
         try await Task.sleep(for: .milliseconds(delay))
         console.burst()
-        #expect(try await console.belowTheView() < 24)
+        let below = try await console.belowTheView()
+        #expect(below < 24, "\(below) pt short")
     }
 
     // Past the lines laid out whole, the older are let go
@@ -199,6 +221,23 @@ struct ConsoleFollowTests {
 @MainActor
 @Suite(.serialized)
 struct ConsoleCostProbe {
+    @Test(arguments: [false, true]) func asTheKeyboardOpens(whole: Bool) async throws {
+        ConsoleProbe.wholeLines = whole
+        defer { ConsoleProbe.wholeLines = true }
+        var told: [String] = []
+        for _ in 0..<6 {
+            for delay in [0, 60, 150] {
+                let console = try await HostedConsole()
+                console.openKeyboard()
+                try await Task.sleep(for: .milliseconds(delay))
+                console.burst()
+                told.append("whole \(whole) delay \(delay): \(try await console.measured())")
+                console.close()
+            }
+        }
+        Issue.record("PROBE \(told.joined(separator: "\nPROBE "))")
+    }
+
     @Test func costs() async throws {
         func cpu() -> Double {
             var usage = rusage()
