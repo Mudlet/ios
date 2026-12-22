@@ -30,6 +30,9 @@ public final class RemotePlay {
     /// Through the attempts after it too, so that a button to try again stays while VoiceOver is on it
     public private(set) var hasFailed = false
 
+    /// Given why each attempt failed, for the app's log
+    @ObservationIgnored public var onFailure: (RemoteFailure) -> Void = { _ in }
+
     @ObservationIgnored private let passwords: PasswordStore
     @ObservationIgnored private let timing: RemoteLink.Timing
     @ObservationIgnored private let wayIn: (RemotePairing) -> any RemoteWayIn
@@ -105,7 +108,9 @@ public final class RemotePlay {
         let engine = RemoteEngine(link: RemoteLink(wayIn: wayIn(pairing), timing: timing))
         engine.onState = { [weak self] state in
             switch state {
-            case .connecting(after: .some): self?.hasFailed = true
+            case .connecting(after: let failure?):
+                self?.hasFailed = true
+                self?.onFailure(failure)
             case .attached: self?.hasFailed = false
             case .connecting(after: nil), .stopped: break
             }

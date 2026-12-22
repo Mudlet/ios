@@ -231,6 +231,12 @@ final class AppEngine: IEngineHost {
         games.filter(\.online).map(\.name)
     }
 
+    /// The games connected, by name
+    var gamesConnected: [String] { games.filter(\.linked).map(\.name) }
+
+    /// Told each time the engine tells of a game's connection, straight from its call, as `onGamesOnline`
+    @ObservationIgnored var onConnection: () -> Void = {}
+
     /// Given `gamesOnline` now and as it changes, straight from the engine's calls: SwiftUI need not update a scene
     /// while the app is in the background, which is when this matters
     @ObservationIgnored var onGamesOnline: ([String]) -> Void = { _ in } {
@@ -810,6 +816,7 @@ final class AppEngine: IEngineHost {
             guard let self, openGames.appActive, voiceOverRuns() else { return nil }
             return frontGameSpeech
         }
+        game.connectionTold = { [weak self] in self?.onConnection() }
         games.removeAll { $0.name == name }
         games.append(game)
         let front = openGames.front
@@ -848,6 +855,7 @@ final class AppEngine: IEngineHost {
             passwordsUntaken.insert(key)
         }
         tellGamesOnline()
+        onConnection()
         return game
     }
 
@@ -949,6 +957,7 @@ final class AppEngine: IEngineHost {
             control.setFront(next)
         }
         tellGamesOnline()
+        onConnection()
         guard let opening = openings[key] else { return }
         if opening.afterClose {
             openings[key]?.afterClose = false

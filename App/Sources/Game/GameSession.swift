@@ -66,6 +66,10 @@ final class GameSession: IFrontend {
     }
     /// Called as `online` changes
     @ObservationIgnored var onlineChanged: () -> Void = {}
+    /// Whether it is connected, and not only connecting
+    @ObservationIgnored private(set) var linked = false
+    /// Told each time the engine tells of the connection
+    @ObservationIgnored var connectionTold: () -> Void = {}
     /// Whether the game screen came to this game from another, which its screen says as it shows it
     @ObservationIgnored var switchedTo = false
     /// What the connection's statuses say beyond the last one: dropped, unreachable, Mudlet retrying
@@ -107,6 +111,8 @@ final class GameSession: IFrontend {
     private var waitsForSpeech: Bool {
         screensAnnouncer == nil && openGames?.front == name && frontSpeech()?.busy == true
     }
+    /// Whether a line is news as it comes, and not one missed while away, as a game on a PC first has them
+    @ObservationIgnored var bringsNews: () -> Bool = { true }
     /// The announcers of the game screens showing the game, one each, as an iPad's windows can show the same game and
     /// one leaving keeps the other's
     private var screenAnnouncers: [UUID: (String) -> Void] = [:]
@@ -221,7 +227,7 @@ final class GameSession: IFrontend {
     func whyLinkSentNothing() -> String {
         // A script may have changed the setting since it was read
         readSettings()
-        return switch UnsentLink(setting: settings.value(AppSetting.gmcp), connected: settings.isConnected) {
+        return switch UnsentLink(setting: settings.value(AppSetting.gmcp), connected: linked) {
         case .settingOff: String(localized: .linkGmcpOff)
         case .notConnected: String(localized: .linkGmcpNotConnected)
         case .gameWithoutGmcp: String(localized: .linkGmcpNotAgreed)
@@ -315,6 +321,32 @@ final class GameSession: IFrontend {
         engine.connectTo(host: profile.host, port: profile.port, tls: profile.tls)
     }
 
+    /// Connects a game on a PC, which knows its address itself and takes no other
+    func connectWhereItIs() {
+        playerActed(disconnecting: false)
+        engine.connectTo(host: "", port: 0, tls: nil)
+    }
+
+    /// The engine is another run than the one before, whose connection says nothing of this one's: its first
+    /// `disconnected` is no drop
+    func engineRestarted() {
+        anotherConnection()
+        statuses["connection"] = nil
+        online = false
+    }
+
+    /// How many times a PC has brought another game to its front than the one last there: not the first one it tells of,
+    /// nor the same one after a restart
+    private(set) var gamesInFront = 0
+    @ObservationIgnored private var loadedThere: String?
+    /// When a PC last brought another game to its front, until its connection's status
+    @ObservationIgnored private var profileChanged: ContinuousClock.Instant?
+
+    private func anotherConnection() {
+        retryWait?.cancel()
+        watch = ConnectionWatch()
+    }
+
     /// How often the player connected or disconnected the game: a connect that waits is dropped once this has changed
     @ObservationIgnored private(set) var playerActions = 0
 
@@ -351,7 +383,7 @@ final class GameSession: IFrontend {
     /// VoiceOver says the game's new lines a moment after they stop coming, as one announcement, so a burst is not
     /// cut off line by line, as Android's TalkBack does.
     private func speak(_ text: String, lineId: Int64) {
-        guard readsNewText, !text.trimmingCharacters(in: .whitespaces).isEmpty else { return }
+        guard readsNewText, bringsNews(), !text.trimmingCharacters(in: .whitespaces).isEmpty else { return }
         if echoes.lineEchoesSpeech(text, nowMs: nowMs()) { return }
         if unannounced.count == Self.unannouncedLimit {
             unannounced.removeFirst()
@@ -517,6 +549,15 @@ final class GameSession: IFrontend {
     func status(_ key: String, value: String) {
         let was = statuses[key]
         statuses[key] = value
+        // A PC serves whichever game is in front there: another's connection is no drop of the one before
+        if key == "profile", was != value, engine is RemoteEngine {
+            anotherConnection()
+            profileChanged = .now
+            if value.hasSuffix(" loaded") {
+                if let loadedThere, loadedThere != value { gamesInFront += 1 }
+                loadedThere = value
+            }
+        }
         if key == "profile" && value.hasSuffix(" loaded") {
             engine.whenFree("loaded") { [weak self] in self?.profileLoaded() }
         }
@@ -524,7 +565,10 @@ final class GameSession: IFrontend {
             openGames?.connectionChanged(name, connection: value)
             readSettings()
             let new = Connection(status: value)
-            switch watch.status(was: was, now: value, autoReconnect: autoReconnect()) {
+            // Mudlet there sends the game's connection with its name, or none where it is as the last one's was
+            let own = profileChanged.map { $0.duration(to: .now) < .seconds(1) } == true ? nil : was
+            profileChanged = nil
+            switch watch.status(was: own, now: value, autoReconnect: autoReconnect()) {
             case .start:
                 retryWait?.cancel()
                 retryWait = Task { [weak self] in
@@ -537,12 +581,13 @@ final class GameSession: IFrontend {
             }
             connection = new
             switch new {
-            case .connecting, .connected: online = true
-            case .disconnected: online = false
+            case .connecting, .connected: (online, linked) = (true, new == .connected)
+            case .disconnected: (online, linked) = (false, false)
+            // A connect or a disconnect the engine could not do, which leaves the connection as it was
             case .error: break
             }
-            // Unchanged by an error, as online
-            if case .error = new {} else { settings.isConnected = new == .connected }
+            settings.isConnected = linked
+            connectionTold()
         }
     }
     func hiddenInput(_ wanted: Bool) { hidesInput = wanted }

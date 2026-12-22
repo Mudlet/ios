@@ -144,6 +144,7 @@ enum ReportCollector {
         // StoreKit may wait on the App Store's servers, so the secrets and the log are read meanwhile
         async let source = UpdateSource.current()
         let device = await deviceLines()
+        let lastRun = await LaunchNotices.shared.lastEnding
         // The reads and the redaction are detached, so they are off the caller's actor in any concurrency setting
         let read = Task.detached(priority: .userInitiated) { () -> (Redactor, [String]?, [String]) in
             // Each unread secret is named in the report's header as well as in the app's log, which it leaves out
@@ -169,7 +170,9 @@ enum ReportCollector {
         }
         let (redactor, logLines, unread) = await read.value
         let top =
-            header(now: now, info: Bundle.main.infoDictionary ?? [:], source: await source, device: device)
+            header(
+                now: now, info: Bundle.main.infoDictionary ?? [:], source: await source, engine: .bundled,
+                device: device, lastRun: lastRun)
             + unread.map { "Not read: \($0)" }
         return await Task.detached(priority: .userInitiated) {
             let (header, text) = redactedReport(header: top, log: logLines, redactor: redactor)
@@ -185,7 +188,10 @@ enum ReportCollector {
     }
 
     /// The report's first lines, in English, as the issues it goes to are
-    static func header(now: Date, info: [String: Any], source: UpdateSource?, device: [String]) -> [String] {
+    static func header(
+        now: Date, info: [String: Any], source: UpdateSource?, engine: EngineInfo, device: [String],
+        lastRun: AppRuns.Ending
+    ) -> [String] {
         let id = info["CFBundleIdentifier"] as? String ?? "?"
         let version = info["CFBundleShortVersionString"] as? String ?? "?"
         let build = info["CFBundleVersion"] as? String ?? "?"
@@ -196,8 +202,11 @@ enum ReportCollector {
             case .fromSource: "built from source"
             case nil: "source unknown"
             }
-        return ["Mudlet for iOS problem report, \(now.ISO8601Format())", "App: \(id) \(version) (\(build)), \(from)"]
-            + device
+        func orUnknown(_ text: String) -> String { text.isEmpty ? "unknown" : text }
+        return [
+            "Mudlet for iOS problem report, \(now.ISO8601Format())", "App: \(id) \(version) (\(build)), \(from)",
+            "Engine: Mudlet \(orUnknown(engine.version)), commit \(orUnknown(engine.commit))",
+        ] + device + ["Last run: \(lastRun.reported)"]
     }
 
     @MainActor

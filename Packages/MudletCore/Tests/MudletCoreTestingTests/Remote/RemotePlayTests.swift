@@ -213,10 +213,13 @@ struct RemotePlayTests {
     @Test func aFailureIsToldThroughTheAttemptsAfterItUntilThePCAnswers() async throws {
         let play = play()
         #expect(play.pair(with: try pairing()))
+        var failures: [RemoteFailure] = []
+        play.onFailure = { failures.append($0) }
         wayIn.failNext(with: .noAnswer)
         play.start(for: 1)
         try await until { play.hasFailed }
         #expect(play.state == .connecting(after: .noAnswer))
+        #expect(failures == [.noAnswer])
         play.retry()
         #expect(play.state == .connecting(after: nil))
         #expect(play.hasFailed)

@@ -99,14 +99,11 @@ struct ConsoleView: View {
             .focused($caretFocused)
             .onKeyPress(phases: [.down, .repeat, .up]) { press in caretKey(press, proxy) }
             .onChange(of: caret, initial: true) { startCaret(proxy) }
-            // The focus asked for once the console is focusable, after the update that made it so. Without Full
-            // Keyboard Access an iPhone gives keyboard focus to a text field only, never to a view: the keys, which
-            // would reach nothing here, go back to the input line. A task of the caret's, so one that ends is
-            // cancelled, rather than one that would read the caret as it was.
+            // The focus asked for once the console is focusable, after the update that made it so. Where it never comes,
+            // the keys, which would reach nothing here, go back to the input line. A task of the caret's, so one that
+            // ends is cancelled, rather than one that would read the caret as it was.
             .task(id: caret) {
-                guard caret, !caretLines.isEmpty else { return }
-                caretFocused = true
-                guard (try? await Task.sleep(for: .milliseconds(250))) != nil, !caretFocused else { return }
+                guard caret, !caretLines.isEmpty, await focusCaret() == false else { return }
                 onCaretLeft("")
             }
             .onChange(of: caretLine) {
@@ -122,10 +119,7 @@ struct ConsoleView: View {
             }
             .task(id: caretMenu) {
                 guard !caretMenu, caret, !caretMenuLeaves else { return }
-                caretFocused = true
-                // A popover still going away may keep the focus from the console: asked again once it has gone
-                guard (try? await Task.sleep(for: .milliseconds(400))) != nil, !caretFocused else { return }
-                caretFocused = true
+                _ = await focusCaret()
             }
             // With the text's height and the view's end, so each change that leaves a followed view short of the end,
             // a scroll that landed short among them, scrolls it again
@@ -265,6 +259,18 @@ struct ConsoleView: View {
     private var caretLine: Int? {
         let lines = caretLines
         return caretAt.flatMap { at in lines.first { $0 >= at } } ?? lines.last
+    }
+
+    /// Whether the console took the keyboard's focus, or nil once the task is cancelled or the line's menu, which takes
+    /// it from the console, shows. Asked again until it does: a request made while a text field, or the menu's popover,
+    /// is still giving the focus up is dropped.
+    private func focusCaret() async -> Bool? {
+        for _ in 0..<10 {
+            caretFocused = true
+            guard (try? await Task.sleep(for: .milliseconds(100))) != nil, !caretMenu else { return nil }
+            if caretFocused { return true }
+        }
+        return false
     }
 
     private func startCaret(_ proxy: ScrollViewProxy) {

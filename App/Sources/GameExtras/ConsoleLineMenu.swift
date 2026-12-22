@@ -3,10 +3,11 @@ import UIKit
 
 /// What a line's menu does beyond copying and sharing, which the game screen gives
 struct ConsoleLineActions {
-    /// Opens the search of the game's text
-    var search: () -> Void = {}
+    /// Opens the search of the game's text; nil where there is none, and the menu then leaves its item out, as the
+    /// trigger's
+    var search: (() -> Void)?
     /// Opens the page that makes a trigger from the line's text (Android's onMakeTrigger)
-    var makeTrigger: (String) -> Void = { _ in }
+    var makeTrigger: ((String) -> Void)?
 }
 
 /// The menu of a line of the main console: Copy line, Share, Make a trigger from this line and Search the text. A right
@@ -34,7 +35,15 @@ struct ConsoleLineMenu: ViewModifier {
                     Items(text: text, actions: actions)
                 }
                 .accessibilityAction(named: Text(.consoleCopyLine)) { Self.copy(text) }
-                .accessibilityAction(named: Text(.consoleMakeTrigger)) { actions.makeTrigger(text) }
+                .accessibilityActions {
+                    if let makeTrigger = actions.makeTrigger {
+                        Button {
+                            makeTrigger(text)
+                        } label: {
+                            Text(.consoleMakeTrigger)
+                        }
+                    }
+                }
         } else {
             content
         }
@@ -63,24 +72,28 @@ struct ConsoleLineMenu: ViewModifier {
                 }
             }
             ShareLink(item: text)
-            Button {
-                done(true)
-                actions.makeTrigger(text)
-            } label: {
-                Label {
-                    Text(.consoleMakeTrigger)
-                } icon: {
-                    Image(systemName: "bolt")
+            if let makeTrigger = actions.makeTrigger {
+                Button {
+                    done(true)
+                    makeTrigger(text)
+                } label: {
+                    Label {
+                        Text(.consoleMakeTrigger)
+                    } icon: {
+                        Image(systemName: "bolt")
+                    }
                 }
             }
-            Button {
-                done(true)
-                actions.search()
-            } label: {
-                Label {
-                    Text(.searchOpen)
-                } icon: {
-                    Image(systemName: "magnifyingglass")
+            if let search = actions.search {
+                Button {
+                    done(true)
+                    search()
+                } label: {
+                    Label {
+                        Text(.searchOpen)
+                    } icon: {
+                        Image(systemName: "magnifyingglass")
+                    }
                 }
             }
         }
