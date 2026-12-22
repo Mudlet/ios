@@ -128,13 +128,14 @@ class UITestCase: XCTestCase {
         let searchFields = app.searchFields.allElementsBoundByIndex.map(\.frame)
         let onAnIPad = UIDevice.current.userInterfaceIdiom == .pad
         print("audit: floating search field at", floatingSearch)
-        // And blurs the rows a little way above it, its scroll edge's effect: `searchEdgeReach`
+        // And blurs the rows a little way above it, its scroll edge's effect (`searchEdgeReach`), and all of them from
+        // there to the screen's foot: in run 50994815631 a row under the field was in the list, and not to be seen
         func underTheSearch(_ element: XCUIElement) -> Bool {
             element.elementType != .searchField
                 && floatingSearch.contains {
                     CGRect(
                         x: $0.minX, y: $0.minY - Self.searchEdgeReach, width: $0.width,
-                        height: $0.height + Self.searchEdgeReach
+                        height: app.frame.maxY - $0.minY + Self.searchEdgeReach
                     )
                     .intersects(element.frame)
                 }
