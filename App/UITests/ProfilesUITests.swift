@@ -215,7 +215,10 @@ final class ProfilesUITests: UITestCase {
         scrollTo(savedHost, in: app)
         XCTAssertTrue(savedHost.waitForExistence(timeout: 10))
         XCTAssertEqual(savedHost.value as? String, "proxy.example")
-        XCTAssertEqual(app.textFields["Proxy port"].value as? String, "1080")
+        // Under the address, which an iPad's sheet has at its foot, and so made only once scrolled to
+        let savedPort = app.textFields["Proxy port"]
+        scrollTo(savedPort, in: app)
+        XCTAssertEqual(savedPort.value as? String, "1080")
         if !name.isEmpty {
             screenshot(app, named: "profile-editor-proxy" + name)
             try audit(app)
