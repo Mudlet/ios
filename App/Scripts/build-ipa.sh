@@ -16,8 +16,8 @@ beautify() {
   fi
 }
 
-# "-dirty" after it where the checkout has changes of its own
-commit=$(git describe --always --dirty --abbrev=40 --exclude='*')
+# "-dirty" after it where the checkout has changes of its own; none in a copy of the source without its history
+commit=$(git describe --always --dirty --abbrev=40 --exclude='*' 2> /dev/null) || commit=""
 
 # Unsigned, as no certificate or profile is ever in the repository or CI ("Rules"): the sideloading tool signs it
 xcodebuild build -project Mudlet.xcodeproj -scheme Mudlet -configuration Release \
