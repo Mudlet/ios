@@ -6,9 +6,9 @@ import UIKit
 /// its style sheet's box, its raster image or movie frame at its own size, or its SVG fitted under its rich text. A
 /// link in its text, or a linked image, is followed when tapped, and is an action for VoiceOver; its tool tip shows
 /// where a pointer rests. VoiceOver reads it as `LabelReading` says, or as a gauge's part; a live one has its new text
-/// said; a clickable one is a button that VoiceOver and the keyboard click at its middle.
-// Not yet: touches as Mudlet's pointer events; a clickable label's 44-point touch area; the tool tip on a long press;
-// a link's own colour, as SwiftUI draws links in the tint; a movie's animation.
+/// said; a clickable one is a button that VoiceOver and the keyboard click at its middle. Its touches are
+/// `LabelTouches`'.
+// Not yet: a link's own colour, as SwiftUI draws links in the tint.
 struct LabelWindowView: View {
     let session: ScriptWindowsSession
     let window: ScriptWindowInfo

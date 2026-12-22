@@ -276,6 +276,14 @@ public final class ScriptWindowsSession {
         _ = send(.release, button: button)
     }
 
+    /// A finger's or a mouse's touch on a label, as `LabelTouch` gives it, or a mouse moving over it
+    public func touch(_ label: String, _ events: [PointerEvent]) {
+        guard state.labels[label]?.clickThrough != true else { return }
+        // A script the press runs may read what the player typed
+        if events.contains(where: { $0.button != 0 }) { flushTyping() }
+        for event in events { try? engine.pointer(window: label, event: event) }
+    }
+
     /// The link with that id in a console's text, and following it, or an item of its menu
     public func link(window: String, id: Int) -> ConsoleLink? { try? engine.link(window: window, id: id) }
 

@@ -313,7 +313,11 @@ public final class FakeEngine: IEngine {
 
     public func followLabelLink(_ label: String, href: String) throws(EngineRefusal) {
         calls.append("followLabelLink(\(label), \(href))")
+        onLabelLink?(label, href)
     }
+
+    /// Called with each link of a label followed
+    public var onLabelLink: ((String, String) -> Void)?
 
     /// The pointer events IEngine.pointer refuses
     public var refusedPointer: Set<PointerEvent.Kind> = []
@@ -322,7 +326,11 @@ public final class FakeEngine: IEngine {
         guard !refusedPointer.contains(event.kind) else { throw refuse() }
         let at = event.position
         calls.append("pointer(\(window), \(event.kind) \(at.x),\(at.y) \(event.button)/\(event.buttons))")
+        onPointer?(window, event)
     }
+
+    /// Called with each pointer event taken, as a label's callbacks would run
+    public var onPointer: ((String, PointerEvent) -> Void)?
 
     /// The images IEngine.image gives, by path, whatever the size or frame asked
     public var images: [String: PngImage] = [:]
