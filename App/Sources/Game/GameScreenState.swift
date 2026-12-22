@@ -1,5 +1,5 @@
 import MudletCore
-import Observation
+import SwiftUI
 
 /// What a window keeps of a game's screen while another game's shows in its place, as Android's `GameScreen` keeps it
 /// in a `SaveableStateHolder`: the line typed and not sent, the place in the text, and the search. A password being
@@ -38,9 +38,43 @@ final class WindowMap {
 @MainActor @Observable
 final class TypedLine {
     var text = ""
+    /// What the field has selected of the text, or where its cursor is; nil until it says
+    var selection: TextSelection?
     var at = HistoryPosition()
     /// The line as it was sent and kept
     var kept: String?
+    /// The command brought back from the history and selected whole
+    var recalled: String?
+
+    /// What is selected, empty where the cursor is, in UTF-16 units from the text's start: at its end until the field
+    /// says, and while what it said is of a longer text than this
+    var selected: Range<Int> {
+        let end = text.utf16.count
+        guard case .selection(let range)? = selection?.indices, range.upperBound <= text.endIndex else {
+            return end..<end
+        }
+        return range.lowerBound.utf16Offset(in: text)..<range.upperBound.utf16Offset(in: text)
+    }
+
+    /// Whether what is typed next replaces the line
+    var selectedWhole: Bool { !text.isEmpty && selected == 0..<text.utf16.count }
+
+    /// Replaces the line, with the cursor at its end or all of it selected
+    func put(_ line: String, whole: Bool = false) {
+        text = line
+        selection = TextSelection(range: (whole ? line.startIndex : line.endIndex)..<line.endIndex)
+    }
+
+    /// Puts in what a key typed, at the cursor or in place of what is selected
+    func insert(_ characters: String) {
+        let selected = selected
+        var units = Array(text.utf16)
+        units.replaceSubrange(selected, with: characters.utf16)
+        let line = String(decoding: units, as: UTF16.self)
+        text = line
+        selection = TextSelection(
+            insertionPoint: String.Index(utf16Offset: selected.lowerBound + characters.utf16.count, in: line))
+    }
 }
 
 /// Where the player is in the main console's text: at its newest line, which is followed, or scrolled back
