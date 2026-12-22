@@ -84,7 +84,7 @@ final class FirstUseUITests: UITestCase {
             app.navigationBars[Self.listedGame].waitForExistence(timeout: 180), "the game screen did not open")
         let opening = Int(Date().timeIntervalSince(connected))
         if opening > 5 {
-            note("The game screen took \(opening) s to open after Connect, with nothing on screen meanwhile")
+            note("The game screen took \(opening) s to open after Connect")
         }
         takeTheTour(app)
         XCTAssertTrue(waitForText(app, ["name", "welcome", "aardwolf"], timeout: 60), "no text from the game")
@@ -404,8 +404,10 @@ final class FirstUseUITests: UITestCase {
         defer { scrolledBackOnPurpose = false }
         for _ in 0..<4 { send(app, "help") }
         sleep(3)
-        app.scrollViews.firstMatch.swipeDown()
-        app.scrollViews.firstMatch.swipeDown()
+        // The game's own windows scroll too, and can come first
+        let console = app.scrollViews.containing(.staticText, identifier: "consoleLine").firstMatch
+        console.swipeDown()
+        console.swipeDown()
         shot(app, "scrolled-back")
         send(app, "look")
         let jump = jumpToNewest(app)
