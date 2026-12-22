@@ -1464,7 +1464,7 @@ its `IFrontend`, and keeps the passwords the engine does not (`PasswordStore`, i
   the top of the text, so that the size told to the game and its scripts stays: it copies (⌘C), shares, selects all
   (⌘A), puts the lines on the command line and stops selecting (Esc), as a click or a tap on the text does. The input
   line passes its ⌘C on while lines are selected, as desktop's command line does. A finger selects in "Select text", as
-  its drag scrolls.
+  its drag scrolls. The game played through Mudlet on a PC (`RemotePlayView`) has the bar too.
 - A right click on a line of the main console with a mouse or trackpad, or a long press, opens the line's menu
   (`ConsoleLineMenu`, `App/Sources/GameExtras`): Copy line, Share, Make a trigger from this line and Search the text, as
   desktop's console opens its menu off a link (`RightClick`); VoiceOver has Copy line and Make a trigger from this line

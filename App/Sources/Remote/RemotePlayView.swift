@@ -149,6 +149,8 @@ private struct RemoteGameView: View {
     @State private var place = ConsolePlace()
     @State private var atBottom = true
     @State private var jumpRequests = 0
+    // ⌘C on the input line, while lines of the console are selected
+    @State private var copyRequests = 0
     @State private var screen = UUID()
     @Environment(\.accessibilityVoiceOverEnabled) private var voiceOver
     @Environment(\.scenePhase) private var scenePhase
@@ -157,13 +159,23 @@ private struct RemoteGameView: View {
         VStack(spacing: 0) {
             RemoteStatusView(remote: remote, game: game)
             ConsoleView(game: game, place: place, atBottom: $atBottom, jumpRequests: jumpRequests)
+                .overlay(alignment: .top) {
+                    if place.selection != nil {
+                        LineSelectionBar(game: game, place: place, copyRequests: copyRequests)
+                    }
+                }
             Divider()
-            RemoteInputLine(remote: remote, game: game, onJumpToNewest: atBottom ? nil : { jumpRequests += 1 })
-                .padding(.horizontal)
-                // A line of its own for each game in front there: what was not sent, a password among it, is not to stay
-                // for the next Send to give to another game
-                .id(game.gamesInFront)
+            RemoteInputLine(
+                remote: remote, game: game, onJumpToNewest: atBottom ? nil : { jumpRequests += 1 },
+                onCopyConsole: place.selection == nil ? nil : { copyRequests += 1 }
+            )
+            .padding(.horizontal)
+            // A line of its own for each game in front there: what was not sent, a password among it, is not to stay for
+            // the next Send to give to another game
+            .id(game.gamesInFront)
         }
+        // Else a selection of the line being written would go on to the next line, which takes its number
+        .onChange(of: game.clears) { place.selection = nil }
         .onAppear(perform: announceNews)
         .onDisappear { game.setAnnouncer(nil, screen: screen) }
         .onChange(of: voiceOver) { announceNews() }
@@ -186,22 +198,33 @@ private struct RemoteInputLine: View {
     let remote: RemoteGame
     let game: GameSession
     let onJumpToNewest: (() -> Void)?
+    let onCopyConsole: (() -> Void)?
 
     @State private var typed = TypedLine()
+    @State private var request: InputLine.Request?
 
     var body: some View {
         InputLine(
             typed: typed,
             hiddenInput: game.hidesInput,
             history: remote.history,
+            request: request,
+            onRequestDone: { request = nil },
             onSend: { remote.send($0) },
             onSendHidden: { remote.sendHidden($0) },
             onDismissHidden: { remote.dismissHidden() },
             // Mudlet there completes nothing for a phone
             onComplete: { _ in "" },
             clearAfterSend: game.settings.value(AppSetting.clearInputAfterSend),
-            onJumpToNewest: onJumpToNewest
+            onJumpToNewest: onJumpToNewest,
+            onCopyConsole: onCopyConsole
         )
+        // The console's selected lines, put on the command line
+        .onChange(of: game.commandLineRequest) { _, line in
+            guard let line else { return }
+            game.commandLineRequest = nil
+            request = .commandLine(line)
+        }
     }
 }
 

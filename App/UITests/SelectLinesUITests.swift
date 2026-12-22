@@ -101,6 +101,30 @@ final class SelectLinesUITests: UITestCase {
     }
 
     @MainActor
+    func testLinesOfTheGameOnAPCAreSelectedWithTheMouseToo() throws {
+        try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .pad, "an iPad's mouse")
+        let app = launch(["-uiTestScreen", "remoteGame"])
+        let welcome = "Welcome to Fake MUD!"
+        let one = app.staticTexts["1 line selected"]
+        XCTAssertTrue(app.staticTexts[welcome].firstMatch.waitForExistence(timeout: 10))
+        let line = app.staticTexts[welcome].firstMatch
+        let start = line.coordinate(withNormalizedOffset: CGVector(dx: 0.1, dy: 0.5))
+        let end = line.coordinate(withNormalizedOffset: CGVector(dx: 0.6, dy: 0.5))
+        start.click(forDuration: 0.2, thenDragTo: end)
+        XCTAssertTrue(one.waitForExistence(timeout: 5))
+        screenshot(app, named: "mouse-selection-pc")
+        let before = UIPasteboard.general.changeCount
+        app.buttons["Copy"].tap()
+        XCTAssertTrue(one.waitForNonExistence(timeout: 5))
+        XCTAssertNotEqual(UIPasteboard.general.changeCount, before, "the line copied")
+        start.click(forDuration: 0.2, thenDragTo: end)
+        XCTAssertTrue(one.waitForExistence(timeout: 5))
+        app.buttons["Put on command line"].tap()
+        XCTAssertTrue(one.waitForNonExistence(timeout: 5))
+        XCTAssertEqual(app.textFields["Command"].value as? String, welcome)
+    }
+
+    @MainActor
     func testTwoTapsSelectTheLinesBetweenAndCopyCopiesThem() throws {
         let app = openLookedRoom()
         openSheet(app)
