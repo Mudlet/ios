@@ -551,12 +551,14 @@ struct GameView: View {
     /// Told of no connection yet, the engine may be about to connect it, once it has loaded the others it restores
     private var mayConnectItself: Bool { game.statuses["connection"] == nil && engine.loadsAny }
 
-    /// As a tap on the game in the profile list, which connects one opened offline too
-    private func connect() {
+    /// As a tap on the game in the profile list, which connects one opened offline too; false where it was refused
+    private func connect() -> Bool {
         do {
             try engine.connectAgain(game.name, from: navigation.window)
+            return true
         } catch {
             refusal = String(describing: error)
+            return false
         }
     }
 
@@ -588,7 +590,8 @@ struct NotConnectedBar: View {
     let profile: Profile?
     /// Connect was asked for, and waits for another game to load
     let waits: Bool
-    let connect: () -> Void
+    /// False where that was refused, which the player is told
+    let connect: () -> Bool
     /// Just tapped: the engine tells that it connects a moment later, in which a second tap would dial twice
     @State private var tapped = false
 
@@ -622,8 +625,7 @@ struct NotConnectedBar: View {
     private var button: some View {
         let connecting = waits || tapped
         return Button {
-            tapped = true
-            connect()
+            tapped = connect()
         } label: {
             HStack(spacing: 8) {
                 if connecting { ProgressView() }
