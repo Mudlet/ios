@@ -11101,6 +11101,402 @@
         }
       }
     },
+    "remoteConnected" : {
+      "comment" : "The state of the connection to the player's computer once it is open",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Connected to Mudlet on your PC"
+          }
+        }
+      }
+    },
+    "remoteConnecting" : {
+      "comment" : "The state of the connection to the player's computer while it is being made",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Connecting to Mudlet on your PC…"
+          }
+        }
+      }
+    },
+    "remoteFailedEnded" : {
+      "comment" : "Shown when the connection to the player's computer ended by itself",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The connection to Mudlet on your PC was lost. Only one phone or tablet can play through it at a time, so another one may have taken over."
+          }
+        }
+      }
+    },
+    "remoteFailedNoAnswer" : {
+      "comment" : "Why the player's computer was not reached. \"Let a paired phone play through this Mudlet\" is the name of a setting in desktop Mudlet",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mudlet on your PC is not answering. Check that it is running there, with Let a paired phone play through this Mudlet on, and that this device can reach it. If its paired phones were forgotten, forget this PC, then pair again with its new link."
+          }
+        }
+      }
+    },
+    "remoteFailedNotPaired" : {
+      "comment" : "Shown when the player's computer refused this device. \"Forget this PC\" is the name of a button on this screen",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your PC does not know this device. Forget this PC, then pair again with its pairing link."
+          }
+        }
+      }
+    },
+    "remoteFailedOther" : {
+      "comment" : "Shown when the player's computer was not reached for a reason with no message of its own",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mudlet on your PC could not be played through. Try again, or put this device and the PC on the same network."
+          }
+        }
+      }
+    },
+    "remoteFailedVersion" : {
+      "comment" : "Shown when the two Mudlets speak different versions of their protocol",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mudlet on your PC and Mudlet on this device do not work together in these versions. Update both."
+          }
+        }
+      }
+    },
+    "remoteFailedWrongPc" : {
+      "comment" : "Shown when another computer than the paired one answered",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The answer did not come from the PC this device is paired with, so it was not trusted. If you set Mudlet up again there, forget this PC, then pair again with its new link."
+          }
+        }
+      }
+    },
+    "remoteForget" : {
+      "comment" : "The button that removes the pairing with the player's computer",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Forget this PC"
+          }
+        }
+      }
+    },
+    "remoteForgetFailed" : {
+      "comment" : "Shown when the device's secure storage did not remove the pairing",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The PC could not be forgotten. Try again."
+          }
+        }
+      }
+    },
+    "remoteForgetQuestion" : {
+      "comment" : "The question before the pairing with the player's computer is removed",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Forget this PC?"
+          }
+        }
+      }
+    },
+    "remoteForgetText" : {
+      "comment" : "Under the question whether to forget the player's computer",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "To play through it again, you will need its pairing link."
+          }
+        }
+      }
+    },
+    "remoteGameConnect" : {
+      "comment" : "The button that has Mudlet on the player's computer connect to the game",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Connect to the game"
+          }
+        }
+      }
+    },
+    "remoteGameDisconnect" : {
+      "comment" : "The button that has Mudlet on the player's computer disconnect from the game",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Disconnect from the game"
+          }
+        }
+      }
+    },
+    "remoteGameState" : {
+      "comment" : "The game in front in Mudlet on the player's computer, and how its connection stands; the first placeholder is the game's name, the second its state, such as \"Connected\"",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@: %2$@"
+          }
+        }
+      }
+    },
+    "remoteLinesMissed" : {
+      "comment" : "A line of the app's own among the game's text, where the player's computer no longer has all the lines before the next one; the placeholder is how many are missing",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld earlier line is no longer on your PC."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld earlier lines are no longer on your PC."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "remoteNewRun" : {
+      "comment" : "A line of the app's own among the game's text, before the text of the new run",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mudlet was restarted on your PC."
+          }
+        }
+      }
+    },
+    "remoteNoProfile" : {
+      "comment" : "Shown when the player's computer is reached but no game is open in Mudlet there",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No game is open in Mudlet on your PC. Open one there."
+          }
+        }
+      }
+    },
+    "remoteNotSent" : {
+      "comment" : "Shown when the player sent a command while there was no connection to their computer; the command stays on the input line",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Not sent: this device is not connected to Mudlet on your PC yet."
+          }
+        }
+      }
+    },
+    "remoteNotSentYet" : {
+      "comment" : "Shown when the player sent a command before their computer had sent all the text they missed; the command stays on the input line",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Not sent yet: the game's text is still coming from your PC. Send it again in a moment."
+          }
+        }
+      }
+    },
+    "remotePair" : {
+      "comment" : "The button that pairs this device with the computer whose link was pasted",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pair"
+          }
+        }
+      }
+    },
+    "remotePairHeading" : {
+      "comment" : "The heading over the field for the pairing link, on the screen for playing through Mudlet on a computer",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pair with your PC"
+          }
+        }
+      }
+    },
+    "remotePairIntro" : {
+      "comment" : "How to pair, under the field for the pairing link. \"Play from your phone\" is the name of desktop Mudlet's window",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Play here while Mudlet on your PC or a server keeps the game, your triggers and your scripts. In that Mudlet, open Play from your phone, copy the pairing link and paste it here."
+          }
+        }
+      }
+    },
+    "remotePairInvalid" : {
+      "comment" : "Shown when the pasted text is no pairing link. \"Play from your phone\" is the name of desktop Mudlet's window",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This is not a pairing link from Mudlet's Play from your phone."
+          }
+        }
+      }
+    },
+    "remotePairLink" : {
+      "comment" : "The label of the field for the link that pairs this device with Mudlet on a computer",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pairing link"
+          }
+        }
+      }
+    },
+    "remotePairNotKept" : {
+      "comment" : "Shown when the device's secure storage did not take the pairing",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The pairing could not be kept on this device. Try again."
+          }
+        }
+      }
+    },
+    "remotePairNotReady" : {
+      "comment" : "Shown when the device's secure storage still holds an earlier install's passwords, which Mudlet removes as it starts",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mudlet cannot pair yet. Close it and open it again, then pair."
+          }
+        }
+      }
+    },
+    "remotePairWarning" : {
+      "comment" : "A warning under the field for the pairing link",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pair only with a link from your own computer: everything you type goes to the computer it names."
+          }
+        }
+      }
+    },
+    "remoteRefused" : {
+      "comment" : "Shown when the player's computer refused what the player did; the placeholder is its reason, in English",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mudlet on your PC answered: %@"
+          }
+        }
+      }
+    },
+    "remoteTitle" : {
+      "comment" : "The title of the screen for playing, on this device, the game open in Mudlet on the player's computer",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mudlet on your PC"
+          }
+        }
+      }
+    },
+    "remoteUnreadKeychain" : {
+      "comment" : "Shown when the device's secure storage did not give the kept pairing, which is still there",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The pairing with your PC could not be read on this device. Try again, or pair again with its pairing link."
+          }
+        }
+      }
+    },
+    "remoteUnreadUnusable" : {
+      "comment" : "Shown when the kept pairing cannot be understood",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The pairing kept on this device cannot be used by this version of Mudlet. Forget it, then pair again."
+          }
+        }
+      }
+    },
     "replayBarPaused" : {
       "comment" : "As replayBarPlaying while the replay is paused",
       "extractionState" : "manual",

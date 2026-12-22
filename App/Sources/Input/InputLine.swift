@@ -58,8 +58,9 @@ struct InputLine: View {
     let history: [String]
     var request: Request?
     var onRequestDone: () -> Void = {}
-    let onSend: (String) -> Void
-    let onSendHidden: (String) -> Void
+    /// Each says whether it went: what did not stays on the line
+    let onSend: (String) -> Bool
+    let onSendHidden: (String) -> Bool
     let onDismissHidden: () -> Void
     let onComplete: (String) -> String
     var ghost: (_ input: String, _ cursor: Int) -> String? = { _, _ in nil }
@@ -68,6 +69,8 @@ struct InputLine: View {
     var onHistory: (() -> Void)?
     var onJumpToNewest: (() -> Void)?
     var historyKey = true
+    /// One of its fields took the keyboard's focus
+    var onFocused: () -> Void = {}
 
     @State private var text = ""
     @State private var secret = ""
@@ -94,6 +97,9 @@ struct InputLine: View {
             if hadFocus {
                 if hidden { secretFocused = true } else { focused = true }
             }
+        }
+        .onChange(of: focused || secretFocused) { _, has in
+            if has { onFocused() }
         }
         .onChange(of: request, initial: true) {
             guard let request else { return }
@@ -321,7 +327,10 @@ struct InputLine: View {
 
     private func submit() {
         let line = text
-        onSend(line)
+        guard onSend(line) else {
+            focused = true
+            return
+        }
         at = HistoryPosition()
         if clearAfterSend || line.isEmpty {
             text = ""
@@ -338,8 +347,7 @@ struct InputLine: View {
     // the send, as the engine may end hidden input within it
     private func submitHidden() {
         secretFocused = true
-        onSendHidden(secret)
-        secret = ""
+        if onSendHidden(secret) { secret = "" }
     }
 
     // The note beside the line is not read out as it appears, so VoiceOver is told

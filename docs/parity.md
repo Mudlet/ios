@@ -43,7 +43,7 @@ logic is merged and the screen is in a pull request, the line says both.
 | The refused certificate question's Game settings, for a certificate only "Ignore all certificate errors" lets through | `ui/game/GameScreen.kt` | merged (#200) |
 | Lag | `ui/game/GameSheet.kt` | merged (`Core/Game/TimeStamps.swift`, `App/Sources/GameExtras/GameControls.swift`) |
 | A notice that a changed game's details apply at the next connection | `ui/settings/SettingsNotices.kt` | merged (`App/Sources/Notices/ConnectionNotices.swift`, #81), on the settings (`App/Sources/Settings/SettingsView.swift`) |
-| Mudlet on your PC: play the game open in Mudlet on a PC or server, paired by its link | `ui/remote/`, `:protocol` `RemotePairing.kt`, `RemoteLink.kt` (Android #367, not merged) | missing; the pairing link, the messages, reconnecting, the PC as an engine and the kept pairing merged (`Core/Remote/`), and the data channel, not linked to the app yet (`Packages/MudletRtc`) |
+| Mudlet on your PC: play the game open in Mudlet on a PC or server, paired by its link | `ui/remote/`, `:protocol` `RemotePairing.kt`, `RemoteLink.kt` (Android #367, not merged) | missing; the pairing link, the messages, reconnecting, the PC as an engine and the kept pairing merged (`Core/Remote/`), and the data channel, not linked to the app yet (`Packages/MudletRtc`); the pairing and game screens (`App/Sources/Remote/`), which nothing opens yet |
 
 ## Several games at once
 
@@ -149,7 +149,7 @@ logic is merged and the screen is in a pull request, the line says both.
 | Staying connected away from the screen | `:engine-service` `EngineService.kt` | logic merged (`Core/Profiles/AwayFromScreen.swift`); the app's part merged (#85, `App/Sources/Background/BackgroundSession.swift`, `BackgroundTime.swift`) |
 | "New game text" and tells notifications | `:engine-service` `EngineNotifications.kt` | merged (#187, `Core/Profiles/GameNotices.swift`, `App/Sources/Notifications`): tells, each game's new text while away, a tap opening the game |
 | Asking to notify, explained first | `ui/MainActivity.kt` (`NotificationsExplanation`) | merged (#187), as the app starts; iOS asks only once, so not again after a refusal as Android may |
-| Notice that the system stopped the engine | `ui/EngineStopped.kt` | merged (#72), with how the last run ended (`Core/Game/AppRuns.swift`), without Android's Battery settings, which iOS has nothing like |
+| Notice that the system stopped the engine | `ui/EngineStopped.kt` | merged (#72; shown where games were connected, `LaunchNotices.follow`), with how the last run ended (`Core/Game/AppRuns.swift`), without Android's Battery settings, which iOS has nothing like |
 | Offer to report a problem after a crash | `ui/EngineCrash.kt` | merged (#72); the offer's Report opens Report a problem, as Android's (#226, `App/Sources/Support/CrashReport.swift`) |
 
 ## Accessibility and first steps
@@ -171,7 +171,7 @@ logic is merged and the screen is in a pull request, the line says both.
 | About and licences | `ui/about/AboutScreen.kt`, `LicenceScreen.kt` | parser merged (`Core/About/Licences.swift`); screens merged (`App/Sources/About/AboutView.swift`, `LicenceView.swift`), opened from the profile list's top bar, the game menu and Command-?; the engine's version and commit, the source of that Mudlet, and how to rebuild the app with another Qt, merged (#243) (`EngineInfo`, #242); the licences of the engine's libraries and of the code inside Qt (`docs/licences.md`) |
 | Help links | `ui/about/Help.kt` | merged (`App/Sources/About/AboutView.swift`) |
 | Changelog | `ui/about/ChangelogScreen.kt` | parser merged (`Core/About/ReleaseNotes.swift`); screen merged (`App/Sources/Support/ChangelogView.swift`), in Help and about |
-| Report a problem, its secrets redacted | `ui/report/ReportProblemScreen.kt` | report merged (`Core/About/ProblemReport.swift`); screen merged (`App/Sources/Support/ReportProblemView.swift`), in Help and about |
+| Report a problem, its secrets redacted | `ui/report/ReportProblemScreen.kt` | report merged (`Core/About/ProblemReport.swift`); screen merged (`App/Sources/Support/ReportProblemView.swift`), in Help and about; its header has the engine's version and commit and how the last run ended, where Android's has the last 8 exits, which iOS gives no app |
 | Test build updates | `ui/about/UpdateCheck.kt`, `update/PtbUpdates.kt` | check merged (`Core/About/PtbUpdateCheck.swift`); where updates come from merged (`App/Sources/Support/UpdatesSection.swift`), in Help and about |
 | Self-test | `ui/selftest/SelfTestScreen.kt` | logic merged (`Core/About/SelfTest.swift`); screen merged, debug builds only, opened from the profile list (#152, `App/Sources/Support/SelfTestView.swift`) |
 | Backup and moving to a new phone | `data/MudletBackupAgent.kt` | logic merged (`Core/Profiles/BackupScope.swift`, #100); the app's part merged (#101, `App/Sources/Transfer/AppBackup.swift`), marking again after each save away from the screen (#234) |

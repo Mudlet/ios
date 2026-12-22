@@ -1328,10 +1328,10 @@ its `IFrontend`, and keeps the passwords the engine does not (`PasswordStore`, i
   which VoiceOver's focus follows, and Up and Down, Page Up and Page Down, Control with Home or End, and Command with Up
   or Down move it (`HardwareKeys.caretTarget`); a key that types goes back to the input line and is typed there
   (`InputLine.Request.typed`), as Android's `Console.kt` does, and Esc goes back, as Android's Back; a binding on such a
-  key runs instead. An iPhone gives the console no keyboard focus without Full Keyboard Access: the caret then goes back
-  to the input line at once. Return or the keypad's Enter opens the caret's line's menu (`ConsoleLineMenu.Items`) in a
-  popover, on the key's release as on Android, the caret keeping the keys once it closes, unless Make a trigger or
-  Search takes the player elsewhere.
+  key runs instead. The focus is asked for until the console has it, as SwiftUI drops a request made while the input
+  line is still giving it up; after a second without it the caret goes back to the input line. Return or the keypad's
+  Enter opens the caret's line's menu (`ConsoleLineMenu.Items`) in a popover, on the key's release as on Android, the
+  caret keeping the keys once it closes, unless Make a trigger or Search takes the player elsewhere.
 - The main console (`App/Sources/Console`, Android's `Console.kt` and `ConsoleLine.kt`) draws each line's runs in
   their colours and styles (`ConsoleRendering`, from `ConsoleText.spans`, a span that ends inside a character taking it
   whole) on the console's background colour (`ConsoleColors.of` status `consoleColors`), as Android's `AnsiText`; the
@@ -1680,6 +1680,15 @@ is the format both ends speak (Mudlet/android#367, followed at dcd207f; desktop'
   it going. The app is to `read()` it, and to take a new pairing, only once `installRun` is set: until
   then the Keychain may hold an earlier install's, and is still to be emptied.
 
+The screens are in `App/Sources/Remote`, and nothing in the app opens them yet but the UI tests' screens
+(`UITestScreens`), over `ScriptedPC`, a PC that says what it is given:
+
+- `RemoteGame` holds `RemotePlay` with the `GameSession` that draws the game there, kept while the screens come and go.
+  Another run of the PC's Mudlet, and lines it no longer has, are told as lines of the app's own among the game's.
+- `RemotePlayView` is the pairing by a pasted link until there is one, then the game: how the channel stands and what to
+  do about it, the text, and the input line. It closes the channel in the background. A line sent before the PC has said
+  what is in front there stays on the input line, and VoiceOver reads only what comes after the lines missed.
+
 `Packages/MudletRtc` is the network, over libdatachannel's C interface (`CDataChannel`). The app does not link it yet:
 
 - `RtcPeer` is one connection with its data channel, a `RemoteChannel`. libdatachannel calls back on threads of its own,
@@ -1742,10 +1751,11 @@ once away, which iOS does the same way, and the app explains it once, as Android
 while away ends the run the same way, and reads as this too, until a crash leaves a mark of its own. One that ended in
 front since the device last started crashed, and the app offers to report it: Report opens Report a problem over the
 window that showed the offer (`LaunchNotices.reportIn`, `App/Sources/Support/CrashReport.swift`), as Android's opens its
-Report screen. The game screen is to give the count of games connected (`LaunchNotices.connectedGames`); until it does,
-none are, and the first notice never shows. A UI test's run (`-resetForUITests YES`) shows neither, as XCTest ends each
-run the way a crash does, nor does a UI test's relaunch keeping the app's state (`-appRun ended`). The device's start is
-the kernel's boot time (`LaunchNotices.bootedAt`), not one made from the uptime, which stops while the device sleeps.
+Report screen. The games connected are the engine's (`LaunchNotices.follow`). A report says how the last run ended
+(`AppRuns.Ending.reported`), and the Mudlet its engine is (`EngineInfo`), as Android's says its processes' last exits. A
+UI test's run (`-resetForUITests YES`) shows neither, as XCTest ends each run the way a crash does, nor does a UI test's
+relaunch keeping the app's state (`-appRun ended`). The device's start is the kernel's boot time
+(`LaunchNotices.bootedAt`), not one made from the uptime, which stops while the device sleeps.
 
 Feature callouts (`App/Sources/Notices/FeatureCallouts.swift`) point out a control once the player could use it, under
 desktop Mudlet's rules (`CalloutRules`), kept in `UserDefaults` (`StoredCallouts`), each with Got it. A screen marks the
