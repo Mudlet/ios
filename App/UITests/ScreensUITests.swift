@@ -12,8 +12,7 @@ final class ScreensUITests: UITestCase {
     func testReportAProblem() throws {
         // The buttons' text the audit takes for cut, shown whole: `misreadRowTexts`
         // At the largest size what introduces the report fills the screen, and the rest is made once scrolled to
-        try checkScreen(
-            uiTestScreen: "report", ready: "Ready to send", readyAtTheLargest: "Below is everything", waiving: true)
+        try checkScreen(uiTestScreen: "report", ready: "Ready to send", readyBelow: true, waiving: true)
     }
 
     @MainActor

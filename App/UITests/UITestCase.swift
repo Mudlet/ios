@@ -262,12 +262,11 @@ class UITestCase: XCTestCase {
 
     /// Opens the screen registered as `name` in the app's `UITestScreens`, over a fake engine with one game connected,
     /// and checks it as it is, at the largest text size, in double-length strings and right to left: each waits for an
-    /// element whose label begins with `ready`, or `readyAtTheLargest` where that is below the largest size's screen,
-    /// saves a screenshot named `name` and the variant, and is audited.
+    /// element whose label begins with `ready`, scrolled to at the largest size where it is `readyBelow` the screen's
+    /// foot there, saves a screenshot named `name` and the variant, and is audited.
     @MainActor
     func checkScreen(
-        uiTestScreen name: String, ready: String, readyAtTheLargest: String? = nil,
-        waiving listRowsTextClipped: Bool = false
+        uiTestScreen name: String, ready: String, readyBelow: Bool = false, waiving listRowsTextClipped: Bool = false
     ) throws {
         let variants = [
             ("", [String]()), ("-largest-text", Self.largestText), ("-double-length", Self.doubleLength),
@@ -278,9 +277,9 @@ class UITestCase: XCTestCase {
             app.launchArguments += arguments + ["-uiTestScreen", name] + Self.noGameTour + Self.noCallouts + Self.reset
             app.launch()
             let largest = variant == "-largest-text"
-            let ready = largest ? readyAtTheLargest ?? ready : ready
             let element = app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH %@", ready))
                 .firstMatch
+            if largest && readyBelow { scrollTo(element, in: app) }
             XCTAssertTrue(element.waitForExistence(timeout: 30), "\(name)\(variant): nothing labelled \(ready)")
             screenshot(app, named: "screen-\(name)\(variant)")
             // Not at the largest size, where a row's text can be cut, and is audited in full

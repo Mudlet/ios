@@ -239,6 +239,7 @@ final class ProfilesUITests: UITestCase {
         XCTAssertTrue(close.waitForExistence(timeout: 5))
         XCTAssertFalse(delete.isEnabled)
         try audit(app)
+        scrollEitherWay(to: close, in: app)
         close.tap()
         // The fake game is connected, so its close asks first: an action sheet on an iPhone, a popover on an iPad
         let onSheet = app.sheets.firstMatch.waitForExistence(timeout: 5)
@@ -246,6 +247,7 @@ final class ProfilesUITests: UITestCase {
         XCTAssertTrue(confirm.waitForExistence(timeout: 10))
         confirm.tap()
         XCTAssertTrue(close.waitForNonExistence(timeout: 5))
+        scrollEitherWay(to: delete, in: app)
         XCTAssertTrue(delete.isEnabled)
     }
 }
