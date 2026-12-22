@@ -18,7 +18,7 @@ struct SelectLinesSheet: View {
     @Environment(\.dismiss) private var dismiss
     @State private var selection: LineSelection?
     @State private var tooLong = false
-    @State private var newestShown = false
+    @State private var scrolledByPlayer = false
 
     var body: some View {
         let rows = shown
@@ -27,14 +27,14 @@ struct SelectLinesSheet: View {
             ScrollViewReader { proxy in
                 List(rows) { line in
                     row(line, selected: selection?.contains(Int64(line.id)) == true)
-                        .onAppear {
-                            if line.id == rows.last?.id { newestShown = true }
-                        }
                 }
                 .listStyle(.plain)
-                // Asked for until the newest line's row is made: an iPad's sheet drops a scroll asked for as it appears
+                .onScrollPhaseChange { _, phase in
+                    if phase == .interacting { scrolledByPlayer = true }
+                }
+                // Asked for again while an iPad's sheet comes, which drops a scroll asked for as it appears
                 .task {
-                    for _ in 0..<20 where !newestShown {
+                    for _ in 0..<15 where selection == nil && !scrolledByPlayer {
                         if let last = shown.last { proxy.scrollTo(last.id, anchor: .bottom) }
                         guard (try? await Task.sleep(for: .milliseconds(50))) != nil else { return }
                     }
