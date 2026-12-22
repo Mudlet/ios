@@ -52,11 +52,11 @@ struct SelectLinesSheet: View {
                 // sheet had while it opened
                 .task(id: listHeight) {
                     for _ in 0..<10 {
-                        // A script may have deleted the line since, or a clear taken all up to it
+                        // The line may have gone since, for good or as a prompt drawn again does
                         let rows = shown
                         let last = openedAt.flatMap { at in rows.last { $0.id <= at } } ?? rows.last
                         guard !placeKept, let last else { return }
-                        openedAt = last.id
+                        if openedAt == nil { openedAt = last.id }
                         proxy.scrollTo(last.id, anchor: .bottom)
                         guard (try? await Task.sleep(for: .milliseconds(50))) != nil else { return }
                     }
