@@ -418,7 +418,10 @@ public final class ScriptWindowsSession {
         leaving?.cancel()
         guard let (label, point) = hovered else { return }
         hovered = nil
-        try? engine.pointer(window: label, event: PointerEvent(kind: .leave, position: point))
+        // By itself, a moment after the mouse went or as the label did
+        engine.whenFree("leave " + label) { [engine] in
+            try? engine.pointer(window: label, event: PointerEvent(kind: .leave, position: point))
+        }
     }
 
     /// The link with that id in a console's text

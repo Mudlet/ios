@@ -332,6 +332,23 @@ import Testing
         #expect(session.retryImages(for: "hp") == third, "nothing missed since, so it draws again no more")
     }
 
+    @Test func theMouseLeavesALabelOnceTheEngineHasNoMapFile() async throws {
+        let map = FakeMapSession()
+        map.holdsFiles = true
+        engine.map = map
+        session.windows([label("a")], labels: [LabelInfo(name: "a")], textBoxes: [])
+        session.hover("a", at: .zero)
+        let file = FileManager.default.temporaryDirectory.appendingPathComponent("held-\(UUID().uuidString).json")
+        try Data("{}".utf8).write(to: file)
+        defer { try? FileManager.default.removeItem(at: file) }
+        try engine.loadMapFile(file.path) { _ in }
+        session.hoverEnded("a")
+        await session.left()
+        #expect(pointers == ["a, enter"])
+        map.releaseFile()
+        #expect(pointers == ["a, enter", "a, leave"])
+    }
+
     // Asked for then, it would hold the main thread until the file is loaded
     @Test func anImageAndTypingWaitWhileTheEngineHasAMapFile() throws {
         engine.images["hp.png"] = PngImage(size: Size(width: 1, height: 1))
