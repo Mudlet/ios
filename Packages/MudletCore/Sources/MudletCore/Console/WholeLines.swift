@@ -24,7 +24,7 @@ public struct WholeLines {
         }
         // Fewer than there were: another game's lines
         if let kept = whole, kept.lowerBound > last { whole = nil }
-        if following || whole == nil {
+        if true {
             var start = place(of: whole?.lowerBound ?? 0, in: ids)
             // Counted among the lines kept, not by their ids: a script that deletes many lines would leave few whole
             if !(Self.batch..<2 * Self.batch).contains(ids.endIndex - start) {

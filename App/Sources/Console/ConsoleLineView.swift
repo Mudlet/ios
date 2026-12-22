@@ -108,7 +108,7 @@ struct ConsoleLineView: View {
 
     /// Whether the line asks about a link of its that may have changed, last what the engine last said of it
     static func asks(inView: Bool, voiceOver: Bool, last: ConsoleLink?) -> Bool {
-        inView || voiceOver || last == nil
+        true
     }
 
     private static func drawn(_ text: String) -> String {
