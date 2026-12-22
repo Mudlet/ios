@@ -31,6 +31,12 @@ import Testing
         #expect(tap(1250) == .doubleClick)
         #expect(tap(1500) == .press)
         #expect(tap(1900) == .press, "too late")
+
+        // Nor one elsewhere on the label, as on a compass
+        _ = touch.down(at: at, place: Point(x: 10, y: 10), time: .seconds(5))
+        _ = touch.up()
+        _ = touch.down(at: Point(x: 80, y: 7), place: Point(x: 90, y: 10), time: .milliseconds(5200))
+        #expect(touch.up().first?.kind == .press)
     }
 
     @Test func aFingerHeldStillIsTheRightButton_untilItLifts() {
@@ -80,7 +86,8 @@ import Testing
         #expect(touch.up() == [event(.release, Self.left, at: far)])
         // The middle one is no left click
         #expect(touch.down(at: at, time: .seconds(2), mouse: true, button: 4).last == event(.press, 4, held: 4))
-        #expect(touch.up() == [event(.release, 4)])
+        #expect(touch.moved(to: far, distance: 35) == [event(.move, held: 4, at: far)])
+        #expect(touch.up() == [event(.release, 4, at: far)])
     }
 
     @Test func aMouseTheLabelKnowsIsOverItEntersItNoSecondTime() {
@@ -161,6 +168,11 @@ import Testing
         #expect(area(1) == LayoutRect(-7, 0, 39, 20))
         #expect(area(2) == LayoutRect(-7, 0, 39, 32))
         // At 0.7 points to a pixel, a row's foot is a sliver under the next one's top
+        // Nor out of what holds them
+        #expect(
+            LabelTouchArea(
+                placed(rows[0], full: rows[0]), clickable: true, bounds: LayoutRect(10, 45, 100, 100)
+            ).rect == LayoutRect(0, -5, 37, 37))
         let upper = LayoutRect(0, 160 * 0.7, 50, 20 * 0.7)
         let lower = LayoutRect(0, 180 * 0.7, 50, 20 * 0.7)
         #expect(upper.intersect(lower) != nil)

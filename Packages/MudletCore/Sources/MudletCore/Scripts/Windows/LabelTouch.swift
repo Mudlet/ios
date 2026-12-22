@@ -17,13 +17,16 @@ public struct LabelTouch: Sendable {
     public static let longPress = Duration.milliseconds(500)
     /// How soon after a tap the next makes a double click, from one's coming down to the other's, as Android's
     public static let doubleTap = Duration.milliseconds(300)
+    /// How near it, in points: a label may be a whole compass, tapped here and there
+    public static let doubleTapReach = 22.0
 
     private enum Phase { case none, undecided, drag, longPress, otherButton }
     private var phase = Phase.none
     private var start = Point.zero
     private var last = Point.zero
     private var downAt = Duration.zero
-    private var lastTap: Duration?
+    private var lastTap: (time: Duration, place: Point)?
+    private var place = Point.zero
     private var inBox = false
     /// Whether it has moved further than a finger held still does
     private var strayed = false
@@ -40,15 +43,16 @@ public struct LabelTouch: Sendable {
     /// Whether a touch is down that turns into the right button once held for `longPress`
     public var awaitsLongPress: Bool { phase == .undecided && !mouse && !strayed }
 
-    /// A finger comes down, or a mouse's button, Qt's value of it. `entered` for a mouse the label has been told is over
+    /// A finger comes down, or a mouse's button, Qt's value of it, at `place` on the screen, in points. `entered` for a mouse the label has been told is over
     /// it, which enters it no second time
     public mutating func down(
-        at point: Point, time: Duration, mouse: Bool = false, button: Int = PointerEvent.leftButton,
+        at point: Point, place: Point = .zero, time: Duration, mouse: Bool = false, button: Int = PointerEvent.leftButton,
         inBox: Bool = false, entered: Bool = false
     ) -> [PointerEvent] {
         start = point
         last = point
         downAt = time
+        self.place = place
         self.mouse = mouse
         self.button = button
         self.inBox = inBox
@@ -88,7 +92,10 @@ public struct LabelTouch: Sendable {
             }
             last = point
             return [event(.move, held: PointerEvent.leftButton)]
-        case .none, .longPress, .otherButton:
+        case .otherButton:
+            last = point
+            return [event(.move, held: button)]
+        case .none, .longPress:
             return []
         }
     }
@@ -110,8 +117,12 @@ public struct LabelTouch: Sendable {
 
     // The left button's press, a double click's soon after another's
     private mutating func click() -> PointerEvent {
-        let second = lastTap.map { downAt - $0 <= Self.doubleTap } ?? false
-        lastTap = second ? nil : downAt
+        let second =
+            lastTap.map {
+                downAt - $0.time <= Self.doubleTap && abs(place.x - $0.place.x) <= Self.doubleTapReach
+                    && abs(place.y - $0.place.y) <= Self.doubleTapReach
+            } ?? false
+        lastTap = second ? nil : (downAt, place)
         return event(second ? .doubleClick : .press, PointerEvent.leftButton, held: PointerEvent.leftButton)
     }
 
@@ -138,7 +149,7 @@ public struct LabelTouch: Sendable {
 
     // A click's stays where it came down, as Android's; a drag's is where it has got to
     private func event(_ kind: PointerEvent.Kind, _ button: Int = 0, held: Int = 0) -> PointerEvent {
-        PointerEvent(kind: kind, position: phase == .drag ? last : start, button: button, buttons: held)
+        PointerEvent(kind: kind, position: phase == .drag || phase == .otherButton ? last : start, button: button, buttons: held)
     }
 }
 
@@ -157,8 +168,8 @@ public struct LabelTouchArea: Sendable, Hashable {
     private static let sliver = 1.5
 
     /// `others` are the visible parts of the windows beside it that take touches, placed in what the label is placed in.
-    /// One it lies over, as its frame, leaves it its size.
-    public init(_ placed: PlacedWindow, clickable: Bool, others: [LayoutRect] = []) {
+    /// One it lies over, as its frame, leaves it its size. Nor do they reach out of `bounds`, what they are placed in.
+    public init(_ placed: PlacedWindow, clickable: Bool, others: [LayoutRect] = [], bounds: LayoutRect? = nil) {
         self.placed = placed
         let own = placed.rect
         guard clickable, own.w < Self.least || own.h < Self.least else {
@@ -171,6 +182,12 @@ public struct LabelTouchArea: Sendable, Hashable {
         var top = own.y + (own.h - h) / 2
         var right = left + w
         var bottom = top + h
+        if let bounds {
+            left = max(left, min(bounds.x, own.x))
+            top = max(top, min(bounds.y, own.y))
+            right = min(right, max(bounds.right, own.right))
+            bottom = min(bottom, max(bounds.bottom, own.bottom))
+        }
         for other in others where other.intersect(LayoutRect(left, top, right - left, bottom - top)) != nil {
             if other.bottom <= own.y + Self.sliver {
                 top = max(top, min(other.bottom, own.y))

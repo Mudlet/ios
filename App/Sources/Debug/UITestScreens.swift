@@ -316,10 +316,10 @@
                 .windows(
                     [
                         label("heal", Rect(x: 20, y: 240, width: 120, height: 20)),
-                        label("north", Rect(x: 460, y: 240, width: 120, height: 20)),
-                        label("south", Rect(x: 460, y: 260, width: 120, height: 20)),
-                        label("east", Rect(x: 460, y: 280, width: 120, height: 20)),
-                        label("news", Rect(x: 220, y: 240, width: 200, height: 40)),
+                        label("north", Rect(x: 240, y: 240, width: 120, height: 20)),
+                        label("south", Rect(x: 240, y: 260, width: 120, height: 20)),
+                        label("east", Rect(x: 240, y: 280, width: 120, height: 20)),
+                        label("news", Rect(x: 20, y: 160, width: 200, height: 40)),
                         ScriptWindowInfo(
                             name: "box", kind: WindowKind.scrollBox,
                             geometry: Rect(x: 20, y: 320, width: 200, height: 100), visible: true, shown: true),
