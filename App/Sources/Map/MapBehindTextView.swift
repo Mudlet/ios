@@ -79,6 +79,7 @@ struct MapCornerView: View {
     let onOpen: () -> Void
     let onHide: () -> Void
 
+    @Environment(\.escapeTaken) private var escapeTaken
     @State private var controls = false
 
     var body: some View {
@@ -184,6 +185,8 @@ struct MapCornerView: View {
                 Text(.mapControlsHide)
             }
             .keyboardShortcut(.cancelAction)
+            // The search bar and the selected lines have Escape first
+            .disabled(escapeTaken)
             .opacity(0)
             .accessibilityHidden(true)
         }

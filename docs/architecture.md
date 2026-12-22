@@ -1459,7 +1459,7 @@ its `IFrontend`, and keeps the passwords the engine does not (`PasswordStore`, i
   line's own menu here, and its apps that take text are the share sheet's on iOS.
 - A drag with a mouse's or a trackpad's button held selects whole lines of the main console, as Android's
   `mouseSelect` does (`ConsoleMouseDrag`, whose pan the scroll view's own waits for), and scrolls at the console's top
-  and bottom (`edgeScroll`). The lines say where they are only while the mouse is dragged, as places that change with
+  and bottom (`edgeScroll`) once it is moved towards them. The lines say where they are only while the mouse is dragged, as places that change with
   each scroll would cost every scroll. `ConsolePlace` keeps the selection, so a game switched back to has it, and
   `LineSelectionBar` (`App/Sources/GameExtras`), a row above the console as the search bar is, stands for Android's
   floating toolbar: it copies (⌘C), shares, selects all (⌘A), puts the lines on the command line and stops selecting

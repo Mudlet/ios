@@ -3,14 +3,36 @@ import UIKit
 
 /// A drag over a console with a mouse's or a trackpad's main button held, which selects lines as on desktop: where it
 /// began and where it is now, down from the console's top, and whether the button was let go. The scroll view's own pan
-/// waits for it to fail, so it never also scrolls; a finger's drag and a trackpad's scroll never reach it.
+/// waits for it to fail, so it never also scrolls; a finger's drag and a trackpad's scroll never reach it, nor does a
+/// drag of the scroll bar.
 struct ConsoleMouseDrag: UIGestureRecognizerRepresentable {
+    let width: CGFloat
     let onDrag: (_ from: CGFloat, _ to: CGFloat, _ ended: Bool) -> Void
 
+    // How near the console's trailing edge a press is on the scroll bar, which the text keeps clear of
+    fileprivate static let scrollBar: CGFloat = 12
+
     final class Coordinator: NSObject, UIGestureRecognizerDelegate {
+        let converter: CoordinateSpaceConverter
+        var width: CGFloat = 0
+        /// Where the button went down, from the console's top left: a pan begins only once it has moved some way from
+        /// there, maybe to the next line, and counts its translation from where it began
+        private(set) var pressed = CGPoint.zero
+
+        init(converter: CoordinateSpaceConverter) {
+            self.converter = converter
+        }
+
+        func gestureRecognizer(_ recognizer: UIGestureRecognizer, shouldReceive touch: UITouch) -> Bool {
+            pressed = converter.convert(globalPoint: touch.location(in: nil), to: .local)
+            return true
+        }
+
         // Another button's press is the line's menu's
         func gestureRecognizerShouldBegin(_ recognizer: UIGestureRecognizer) -> Bool {
-            recognizer.buttonMask.contains(.primary)
+            let mirrored = recognizer.view?.effectiveUserInterfaceLayoutDirection == .rightToLeft
+            let fromBar = mirrored ? pressed.x : width - pressed.x
+            return recognizer.buttonMask.contains(.primary) && fromBar > ConsoleMouseDrag.scrollBar
         }
 
         func gestureRecognizer(
@@ -20,7 +42,9 @@ struct ConsoleMouseDrag: UIGestureRecognizerRepresentable {
         }
     }
 
-    func makeCoordinator(converter: CoordinateSpaceConverter) -> Coordinator { Coordinator() }
+    func makeCoordinator(converter: CoordinateSpaceConverter) -> Coordinator {
+        Coordinator(converter: converter)
+    }
 
     func makeUIGestureRecognizer(context: Context) -> UIPanGestureRecognizer {
         let recognizer = UIPanGestureRecognizer()
@@ -29,11 +53,14 @@ struct ConsoleMouseDrag: UIGestureRecognizerRepresentable {
         return recognizer
     }
 
+    func updateUIGestureRecognizer(_ recognizer: UIPanGestureRecognizer, context: Context) {
+        context.coordinator.width = width
+    }
+
     func handleUIGestureRecognizerAction(_ recognizer: UIPanGestureRecognizer, context: Context) {
         let ended = recognizer.state == .ended || recognizer.state == .cancelled
         guard ended || recognizer.state == .began || recognizer.state == .changed else { return }
-        let to = context.converter.localLocation.y
-        onDrag(to - recognizer.translation(in: recognizer.view).y, to, ended)
+        onDrag(context.coordinator.pressed.y, context.converter.localLocation.y, ended)
     }
 }
 
