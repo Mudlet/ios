@@ -1438,6 +1438,14 @@ its `IFrontend`, and keeps the passwords the engine does not (`PasswordStore`, i
   while the game hides input. Copy and Put on command line close the sheet, as they end Android's selection, and too
   much text for one copy says so and keeps the selection. Android's Make a trigger on a selection of one line is the
   line's own menu here, and its apps that take text are the share sheet's on iOS.
+- A drag with a mouse's or a trackpad's button held selects whole lines of the main console, as Android's
+  `mouseSelect` does (`ConsoleMouseDrag`, whose pan the scroll view's own waits for), and scrolls at the console's top
+  and bottom (`edgeScroll`). The lines say where they are only while the mouse is dragged, as places that change with
+  each scroll would cost every scroll. `ConsolePlace` keeps the selection, so a game switched back to has it, and
+  `LineSelectionBar` (`App/Sources/GameExtras`), a row above the console as the search bar is, stands for Android's
+  floating toolbar: it copies (⌘C), shares, selects all (⌘A), puts the lines on the command line and stops selecting
+  (Esc), as a click or a tap on the text does. The input line passes its ⌘C on while lines are selected, as desktop's
+  command line does. A finger selects in "Select text", as its drag scrolls.
 - A right click on a line of the main console with a mouse or trackpad, or a long press, opens the line's menu
   (`ConsoleLineMenu`, `App/Sources/GameExtras`): Copy line, Share, Make a trigger from this line and Search the text, as
   desktop's console opens its menu off a link (`RightClick`); VoiceOver has Copy line and Make a trigger from this line
