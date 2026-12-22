@@ -1387,7 +1387,9 @@ its `IFrontend`, and keeps the passwords the engine does not (`PasswordStore`, i
   name and state (`GameSession.appeared`, `switchedTo` set by `RootView`), as Android's does; a game opened from the
   list does not. A game behind the one shown that asks for the player, by a script's `alert()` or the game's bell, has
   VoiceOver say "New activity in Aardwolf" once until it is seen (`GameSession.saysAloud`), as Android's
-  `ProfileSession` does.
+  `ProfileSession` does. While the game is not connected and nothing is wrong, after the player's Disconnect or an Open
+  offline, its address and Connect are in the banner's place (`NotConnectedBar`, `AppEngine.connectAgain`): Android has
+  Connect in its title bar where that is wide enough, which a phone's here is not.
 - The game's offer of its secure port (`IFrontend.secureOffer`) is asked in the app's own words: "Connect securely" and
   "No, don't ask again" answer it as desktop Mudlet's question does (`IEngine.answerSecureOffer`); "Not now" answers
   neither, and the game asks again with its next offer. A certificate a secure connection was refused for
@@ -1439,15 +1441,16 @@ its `IFrontend`, and keeps the passwords the engine does not (`PasswordStore`, i
 - The game screen's menu brings the map and puts it away, as the title bar's map button does; it opens the search bar
   (⌘F, `ConsoleSearchBar`), which finds lines of the main console as desktop's search box does (`ConsoleSearch`; ⌘G and
   ⇧⌘G step, Esc closes it), scrolls to each and says what it found to VoiceOver, and "Game options" (`GameExtrasSheet`):
-  the lag as desktop's latency box shows it, the emergency stop, replay recording, "Share the replay" once a recording
-  is saved and while none runs (`GameSession.shareableReplay`: a copy of it from the log folder, made at the tap, to the
-  share sheet, or an alert if the copy fails, as Android does), "Play a replay" (a picked file copied where the engine
-  reads it, `GameFiles`) and timestamps, each switch following what the engine says, and an alert with why it refused a
-  change. It lists the profile's logs (`LogList`), from its log folder in the engine's `profiles` folder
-  (`GameSession.logFolder`, `LogFiles.folder`, as Android finds it), newest first, each opened in Quick Look or shared
-  from a copy made at the tap, or deleted once the player confirms it, and an alert if the copy or the delete fails. A
-  log deleted while the game is still writing it loses what the game writes after. The profile editor lists them too,
-  under Open offline, so they are there while the game is closed, as Android's editor has them.
+  the game's address, the lag as desktop's latency box shows it, the emergency stop, replay recording, "Share the
+  replay" once a recording is saved and while none runs (`GameSession.shareableReplay`: a copy of it from the log
+  folder, made at the tap, to the share sheet, or an alert if the copy fails, as Android does), "Play a replay" (a
+  picked file copied where the engine reads it, `GameFiles`) and timestamps, each switch following what the engine says,
+  and an alert with why it refused a change. It lists the profile's logs (`LogList`), from its log folder in the
+  engine's `profiles` folder (`GameSession.logFolder`, `LogFiles.folder`, as Android finds it), newest first, each
+  opened in Quick Look or shared from a copy made at the tap, or deleted once the player confirms it, and an alert if
+  the copy or the delete fails. A log deleted while the game is still writing it loses what the game writes after. The
+  profile editor lists them too, under Open offline, so they are there while the game is closed, as Android's editor has
+  them.
 - The menu's "Select text" opens `SelectLinesSheet` (`App/Sources/GameExtras`) over the game's lines and its prompt not
   ended yet, a sheet of its own so it does not hang on how the console draws: whole lines are selected as Android's
   selection picks them (`LineSelection`, numbered by `ConsoleLine.id`, so a deleted line leaves a gap the copy skips,

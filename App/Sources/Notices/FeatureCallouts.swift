@@ -3,7 +3,7 @@ import SwiftUI
 
 /// A part of the UI a callout points out. The raw value names what is stored of it, so it is never renamed.
 enum Feature: String, CaseIterable {
-    /// Tapping the game's name, or Ctrl+Tab, to switch games, once two are open
+    /// Swiping or tapping the game's name, or Ctrl+Tab, to switch games, once two are open
     case gameSwitching
 
     var title: LocalizedStringResource {
@@ -12,9 +12,10 @@ enum Feature: String, CaseIterable {
         }
     }
 
-    var body: LocalizedStringResource {
+    /// VoiceOver takes the swipe for itself: its players switch with the title's actions
+    func body(voiceOver: Bool) -> LocalizedStringResource {
         switch self {
-        case .gameSwitching: .calloutSwitchGames
+        case .gameSwitching: voiceOver ? .calloutSwitchGamesVoiceOver : .calloutSwitchGames
         }
     }
 }
@@ -94,6 +95,7 @@ struct FeatureCallout: ViewModifier {
     let callouts: FeatureCallouts
 
     @Environment(\.calloutsHeld) private var held
+    @Environment(\.accessibilityVoiceOverEnabled) private var voiceOver
     @State private var presented = false
     // In a popover VoiceOver moves to the callout's title as it appears, and reads on from there: an announcement
     // would be cut off by the popover taking the focus
@@ -116,7 +118,8 @@ struct FeatureCallout: ViewModifier {
                     GameSession.post(
                         String(
                             localized: .calloutAnnouncement(
-                                String(localized: feature.title), String(localized: feature.body))),
+                                String(localized: feature.title),
+                                String(localized: feature.body(voiceOver: voiceOver)))),
                         assertive: false)
                 }
             }
@@ -185,7 +188,7 @@ struct FeatureCallout: ViewModifier {
                 .accessibilityAddTraits(.isHeader)
                 .accessibilityFocused($titleFocused)
                 .onAppear { if place == .popover { titleFocused = true } }
-            Text(feature.body)
+            Text(feature.body(voiceOver: voiceOver))
             HStack {
                 Spacer()
                 Button {

@@ -26,6 +26,13 @@ import Testing
         #expect(FeatureCallouts(defaults: defaults).appear(.gameSwitching))
     }
 
+    @Test func theSwitchingCalloutTeachesTheSwipe_orWithVoiceOverTheActions() {
+        #expect(String(localized: Feature.gameSwitching.body(voiceOver: false)).contains("Swipe the game's name"))
+        let spoken = String(localized: Feature.gameSwitching.body(voiceOver: true))
+        #expect(spoken.contains("actions for the next and the previous game"))
+        #expect(!spoken.contains("Swipe"), "VoiceOver takes it for itself")
+    }
+
     @Test func dismissingEndsItForGood() {
         let callouts = FeatureCallouts(defaults: defaults)
         callouts.dismiss(.gameSwitching)
