@@ -44,11 +44,12 @@ final class ScriptLabelUITests: UITestCase {
     func testAFingerHeldOnALabelIsTheRightButton_andShowsItsToolTip() throws {
         let app = openLabels()
         label(app, "heal").press(forDuration: 1)
+        // First, as it goes after 4 seconds
+        XCTAssertTrue(app.staticTexts["Casts heal on you"].waitForExistence(timeout: 3))
+        screenshot(app, named: "script-label-tool-tip")
         XCTAssertTrue(sent(app, "heal press 2").waitForExistence(timeout: 5))
         XCTAssertTrue(sent(app, "heal release 2").waitForExistence(timeout: 5))
         XCTAssertFalse(sent(app, "heal press 1").exists)
-        XCTAssertTrue(app.staticTexts["Casts heal on you"].waitForExistence(timeout: 3))
-        screenshot(app, named: "script-label-tool-tip")
     }
 
     @MainActor
@@ -57,11 +58,16 @@ final class ScriptLabelUITests: UITestCase {
         let first = label(app, "first")
         let before = first.frame.minY
         let middle = first.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
-        middle.press(forDuration: 0.05, thenDragTo: middle.withOffset(CGVector(dx: 0, dy: -40)))
+        // Slowly, and still at its end: flung, the label goes out of the box
+        middle.press(
+            forDuration: 0.05, thenDragTo: middle.withOffset(CGVector(dx: 0, dy: -40)), withVelocity: .slow,
+            thenHoldForDuration: 0.3)
         XCTAssertLessThan(first.frame.minY, before - 5, "the box scrolled")
+        XCTAssertGreaterThan(first.frame.minY, before - 60, "by about as much as the finger moved")
         XCTAssertFalse(sent(app, "first press").exists, "and its label heard nothing of it")
         first.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.9)).tap()
-        XCTAssertTrue(sent(app, "first press 1").waitForExistence(timeout: 5))
+        screenshot(app, named: "script-label-in-a-scrolled-box")
+        XCTAssertTrue(sent(app, "first press 1").waitForExistence(timeout: 5), "\(first.frame), at first \(before)")
     }
 
     @MainActor
