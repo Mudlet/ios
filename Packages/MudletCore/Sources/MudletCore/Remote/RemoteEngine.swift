@@ -50,6 +50,9 @@ public final class RemoteEngine: IEngine {
     private var statusKeys: Set<String> = []
     /// This channel's last `tail`, but for an empty one
     private var tail: RemoteMessage?
+    private var showingTail: Task<Void, Never>?
+    /// How long after a line its `tail` is waited for: the PC sends both at once
+    static let tailWait = Duration.milliseconds(100)
 
     public init(link: RemoteLink) {
         self.link = link
@@ -57,7 +60,7 @@ public final class RemoteEngine: IEngine {
         link.onState = { [weak self] state in
             // The frontend is left as it was: a masked line unmasked here would show the rest of a password typed on
             self?.replay = .coming
-            self?.tail = nil
+            self?.setTail(nil)
             self?.onState(state)
         }
     }
@@ -79,10 +82,7 @@ public final class RemoteEngine: IEngine {
             frontend?.line(text, runs: runs, isPrompt: isPrompt, time: time, lineId: runStart + seq)
             // It may have stopped the link
             guard link.state == .attached else { break }
-            // The PC sends the line being written only as it changes, and a frontend drops it at each finished one
-            if case .tail(let text, let runs, let isPrompt, let time)? = tail {
-                frontend?.tail(text, runs: runs, isPrompt: isPrompt, time: time)
-            }
+            showTailAgain()
             if case .asked(let upTo, let ping, _) = replay {
                 if seq >= upTo { caughtUp() } else { replay = .asked(upTo: upTo, ping: ping, lineSince: true) }
             }
@@ -91,10 +91,10 @@ public final class RemoteEngine: IEngine {
         case .lineDeleted(let seq):
             frontend?.lineUpdated(runStart + seq, text: "", runs: [], isPrompt: false, deleted: true)
         case .tail(let text, let runs, let isPrompt, let time):
-            tail = text.isEmpty ? nil : message
+            setTail(text.isEmpty ? nil : message)
             frontend?.tail(text, runs: runs, isPrompt: isPrompt, time: time)
         case .clear:
-            tail = nil
+            setTail(nil)
             frontend?.cleared()
         case .gap(let skipped): onNotice(.linesMissed(skipped))
         case .status("sendError", let why): onNotice(.refused(why))
@@ -108,6 +108,24 @@ public final class RemoteEngine: IEngine {
             guard case .asked(let upTo, id, let lineSince) = replay else { break }
             if lineSince { askWhetherMoreComes(upTo: upTo) } else { caughtUp() }
         case .unknown: break
+        }
+    }
+
+    private func setTail(_ tail: RemoteMessage?) {
+        self.tail = tail
+        showingTail?.cancel()
+    }
+
+    /// The PC sends the line being written only as it changes, and a frontend drops it at each finished one: a prompt
+    /// written again as it was is shown again here, once no other has come for the lines before it
+    private func showTailAgain() {
+        showingTail?.cancel()
+        guard case .tail(let text, let runs, let isPrompt, let time)? = tail else { return }
+        showingTail = Task { [weak self] in
+            try? await Task.sleep(for: Self.tailWait)
+            // A stop() tells nothing, so did not cancel this
+            guard !Task.isCancelled, let self, self.link.state == .attached else { return }
+            self.frontend?.tail(text, runs: runs, isPrompt: isPrompt, time: time)
         }
     }
 

@@ -1,4 +1,4 @@
-import MudletCore
+@testable import MudletCore
 import MudletCoreTesting
 import Testing
 
@@ -220,30 +220,55 @@ struct RemoteEngineTests {
         #expect(told == 1)
     }
 
-    /// The PC sends the line being written only as it changes, and a frontend drops it at each line
-    @Test func aPromptWrittenAgainAsItWasStaysShown() async throws {
+    private func tails() -> [String] {
+        frontend.events.compactMap { if case .tail(let text, _, _, _) = $0 { text } else { nil } }
+    }
+
+    /// The PC sends the line being written only as it changes, and a frontend drops it at each finished one
+    @Test func aPromptWrittenAgainAsItWasIsShownAgain() async throws {
         engine.link.start()
         defer { engine.link.stop() }
         let pc = try await attached()
-        pc.line(1)
         pc.say(#"{"t":"tail","text":"> ","runs":[[0,1,2]],"prompt":true,"time":7}"#)
-        pc.line(2)
+        pc.line(1, "> look")
+        pc.line(2, "A room")
+        while tails().count < 2 { try await Task.sleep(for: .milliseconds(1)) }
+        #expect(
+            frontend.events.last
+                == .tail(text: "> ", runs: [ColorRun(start: 0, length: 1, fg: 2)], isPrompt: true, time: 7))
+        try await Task.sleep(for: RemoteEngine.tailWait * 2)
+        #expect(tails() == ["> ", "> "], "once, after the last of the lines")
+    }
+
+    /// Shown at each line, the prompt just answered would flash below the answer
+    @Test func aPromptThatChangedOrWentIsNotShownAgain() async throws {
+        engine.link.start()
+        let pc = try await attached()
+        func prompt(_ text: String) { pc.say(#"{"t":"tail","text":"\#(text)","runs":[],"prompt":true,"time":7}"#) }
+        prompt("100> ")
+        pc.line(1, "100> look")
+        prompt("99> ")
         try await settled(pc, "a")
-        let tail = FrontendEvent.tail(text: "> ", runs: [ColorRun(start: 0, length: 1, fg: 2)], isPrompt: true, time: 7)
-        #expect(frontend.events.suffix(2).first == tail)
-        #expect(frontend.events.count { $0 == tail } == 2)
-        // Emptied, it has none, and says nothing of that
+        try await Task.sleep(for: RemoteEngine.tailWait * 2)
+        #expect(tails() == ["100> ", "99> "])
+        // Emptied, the PC has none, and says nothing of that
         pc.say(#"{"t":"clear"}"#)
+        pc.line(2)
+        prompt("98> ")
         pc.line(3)
         try await settled(pc, "b")
-        #expect(frontend.events.count { $0 == tail } == 2)
-        pc.say(#"{"t":"tail","text":"> ","runs":[[0,1,2]],"prompt":true,"time":7}"#)
-        try await settled(pc, "c")
         pc.close()
         let again = try await attached()
         again.line(4)
+        try await settled(again, "c")
+        try await Task.sleep(for: RemoteEngine.tailWait * 2)
+        #expect(tails() == ["100> ", "99> ", "98> "], "nor the last channel's on this one")
+        again.say(#"{"t":"tail","text":"97> ","runs":[],"prompt":true,"time":7}"#)
+        again.line(5)
         try await settled(again, "d")
-        #expect(frontend.events.count { $0 == tail } == 3, "the last channel's is not this one's")
+        engine.link.stop()
+        try await Task.sleep(for: RemoteEngine.tailWait * 2)
+        #expect(tails() == ["100> ", "99> ", "98> ", "97> "], "nor once stopped")
     }
 
     /// Mudlet there may have no profile open now, and says nothing of what it has not. The connection it always says,
