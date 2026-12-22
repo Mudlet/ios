@@ -115,6 +115,7 @@ class UITestCase: XCTestCase {
     /// - with `notice`, the frame of a notice the app shows over a list, the contrast of text partly under it, which
     ///   the audit measures against the notice.
     /// - with `atTheLargest`, the contrast of `misreadContrastsAtTheLargest`, each one's crop attached.
+    /// - the contrast of `misreadBarButtonTexts`, while the bar has the button, each one's crop attached.
     /// - with `growing`, the starts of labels, the text size of those low on the screen, which leave it as the audit
     ///   draws the text larger and are then taken for text that does not grow: only for text that the test sees grow at
     ///   the largest size. Each one's crop is attached.
@@ -187,6 +188,9 @@ class UITestCase: XCTestCase {
                         !element.isEnabled || [.button, .link].contains(element.elementType) || underACover(element)
                         || (underTheSearch(element) && self.keepsCrop(of: element, waived: "Contrast"))
                         || partlyScrolledOut(element)
+                        || (element.elementType == .staticText && Self.misreadBarButtonTexts.contains(element.label)
+                            && app.navigationBars.buttons[element.label].exists
+                            && self.keepsCrop(of: element, waived: "Contrast"))
                         || (atTheLargest && Self.misreadContrastsAtTheLargest.contains { element.label.hasPrefix($0) }
                             && self.keepsCrop(of: element, waived: "Contrast"))
                         || (notice.intersects(element.frame) && !notice.contains(element.frame))
@@ -292,6 +296,11 @@ class UITestCase: XCTestCase {
     /// in run 51047513867 and not in 50946682585 or 50962811072, whose crop there is black on the form's grey
     /// throughout
     static let misreadContrastsAtTheLargest = ["A change to the proxy is used"]
+
+    /// The words of a bar's button, whose contrast is the system's glass's, that the audit named by themselves rather
+    /// than as the button: One page's "Done" in run 51102693144, at the middle of the screen, where nothing is, and in
+    /// the screenshot black on the bar's white
+    static let misreadBarButtonTexts: Set<String> = ["Done"]
 
     /// Attaches the crop of an element whose finding is waived, which a person checks it by, and waives it
     @MainActor
