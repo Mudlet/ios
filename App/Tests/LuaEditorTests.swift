@@ -128,6 +128,30 @@ import UIKit
             abs(text.caretRect(for: text.endOfDocument).midY - numbers.caretRect(for: numbers.endOfDocument).midY) < 1)
     }
 
+    @Test func whatTheSystemsFindReplacesIsTold() async throws {
+        view.show("send('a')")
+        let text = try #require(field(view))
+        #expect(text.isFindInteractionEnabled)
+        var told: [String] = []
+        view.onChange = { told.append($0) }
+        text.textStorage.replaceCharacters(in: NSRange(location: 6, length: 1), with: "b")
+        try await Task.sleep(for: .milliseconds(100))
+        #expect(told == ["send('b')"])
+    }
+
+    @Test func whatTheSystemsFindFindsIsScrolledTo() throws {
+        view.frame = CGRect(x: 0, y: 0, width: 300, height: 400)
+        view.show(String(repeating: "x", count: 200) + "y")
+        view.layoutIfNeeded()
+        let text = try #require(field(view))
+        let sideways = try #require(text.superview as? UIScrollView)
+        #expect(sideways.contentOffset.x == 0)
+        text.scrollRangeToVisible(NSRange(location: 200, length: 1))
+        #expect(sideways.contentOffset.x > 1_000)
+        text.scrollRangeToVisible(NSRange(location: 0, length: 1))
+        #expect(sideways.contentOffset.x < 50)
+    }
+
     // As a list's row is updated late while the player types on
     @Test func theCodeAsItWasAKeyEarlierIsNotPutBack() async throws {
         view.show("x =")
