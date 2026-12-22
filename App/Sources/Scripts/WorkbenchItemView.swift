@@ -23,6 +23,8 @@ struct WorkbenchItemView: View {
 
     private var item: ScriptItem? { library.item(key) }
     private var hasDraft: Bool { library.drafts[key] != nil }
+    /// Why the item does not run, but for its Lua. The saved item's: a draft keeps the error there was when it began
+    private var error: String { library.saved[key]?.error ?? "" }
 
     var body: some View {
         Group {
@@ -81,12 +83,12 @@ struct WorkbenchItemView: View {
         .onAppear { library.open(key) }
     }
 
-    /// Puts the keyboard away where it leaves no room to say what is wrong with the Lua just applied; elsewhere the
+    /// Puts the keyboard away where it leaves no room to say why what was just applied does not run; elsewhere the
     /// player types on. A moment later, as the library's "Saved" bar takes its height from the page first
     private func showProblem() {
         Task {
             try? await Task.sleep(for: .milliseconds(300))
-            guard library.luaProblem(key) != nil, !hasDraft, noticeRoom == 0 else { return }
+            guard library.luaProblem(key) != nil || !error.isEmpty, !hasDraft, noticeRoom == 0 else { return }
             UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
         }
     }
@@ -126,8 +128,6 @@ struct WorkbenchItemView: View {
 
     @ViewBuilder private var notice: some View {
         let problem = library.luaProblem(key)
-        // The saved item's: a draft keeps the error there was when it began
-        let error = library.saved[key]?.error ?? ""
         if noticeRoom > 0, problem != nil || !error.isEmpty {
             // As tall as what it says, scrolled past its room, as at the largest text sizes
             ScrollView {
