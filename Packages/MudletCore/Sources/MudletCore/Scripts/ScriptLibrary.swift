@@ -126,6 +126,8 @@ public final class ScriptLibrary {
             try engine.editScriptItem(key.kind, item: key.id, fields: draft.fields)
         } catch {
             tell(.refused(error))
+            // A script may have deleted it
+            ask(key.kind)
             return false
         }
         problems[key] = problem.map { (draft.script, $0) }
@@ -134,8 +136,8 @@ public final class ScriptLibrary {
         drafts[key] = nil
         // The engine keeps a name as the player gave it, trimmed, or an alias's pattern for none
         ask(key.kind)
-        // An Undo of an earlier apply of this item would lose this one
-        notices.removeAll { if case .applied(let item, _, _) = $0 { item.key == key } else { false } }
+        // An Undo of an earlier apply of this item would lose this one, and another's would be taken for this one's
+        notices.removeAll { if case .applied = $0 { true } else { false } }
         if let previous, let item = saved[key] { tell(.applied(item: item, previous: previous, problem: problem)) }
         return true
     }
@@ -267,17 +269,19 @@ public final class ScriptLibrary {
         deleting.removeAll { $0 == key }
         notices.removeAll { if case .deleted(let deleted, _) = $0 { deleted == key } else { false } }
         // With what is in it, which goes too
-        for opened in Set(saved.keys).union(drafts.keys) where isIn(opened, key) {
-            saved[opened] = nil
-            drafts[opened] = nil
-            problems[opened] = nil
-        }
+        let inside = Set(saved.keys).union(drafts.keys).filter { isIn($0, key) }
         do throws(EngineRefusal) {
             try engine.deleteScriptItem(key.kind, item: key.id)
         } catch {
             tell(.refused(error))
         }
         ask(key.kind)
+        // Not what the engine kept, or a script had moved out of it
+        for gone in inside where !isListed(gone) {
+            saved[gone] = nil
+            drafts[gone] = nil
+            problems[gone] = nil
+        }
     }
 
     /// Deletes every item whose Undo is still offered, as the screen that offered it goes
@@ -301,9 +305,10 @@ public final class ScriptLibrary {
     /// Whether the engine last listed key, as it still does one whose delete can be undone; not one a script deleted
     public func isListed(_ key: ScriptItemKey) -> Bool { listed[key.kind]?.contains { $0.id == key.id } == true }
 
-    /// An item a script deleted while it had changes, which no list shows
-    public var goneWithDraft: ScriptItemKey? {
-        drafts.keys.filter { listed[$0.kind] != nil && !isListed($0) && !deleting.contains($0) }.min { $0.id < $1.id }
+    /// The drafts of items a script deleted, which no list shows
+    public var goneDrafts: [ScriptItem] {
+        drafts.values.filter { listed[$0.kind] != nil && !isListed($0.key) && !deleting.contains($0.key) }
+            .sorted { ($0.name, $0.id) < ($1.name, $1.id) }
     }
 
     /// Whether key is folder, or is in it or in a folder within it

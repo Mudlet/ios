@@ -61,6 +61,7 @@ import Testing
                 "h\(heading.folder?.id ?? 0):\(heading.path.map(\.id)):\(heading.count)"
                     + (heading.collapsed ? "-" : "")
             case .item(let item): "i\(item.item.id)@\(item.index)/\(item.count)+\(item.depth)"
+            case .gone(let gone): "gone \(gone.name)"
             }
         }
     }

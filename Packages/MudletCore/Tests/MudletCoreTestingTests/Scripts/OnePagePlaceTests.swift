@@ -194,22 +194,27 @@ import Testing
         try rename(hit, "Hit")
         try engine.deleteScriptItem(.trigger, item: hit.id)
         library.ask(.trigger)
+        let gone = PageEntry.gone(PageEntry.Gone(key: hit, name: "Hit"))
+        #expect(place.entries(in: library).first == gone)
         place.foldHidden(in: library)
-        #expect(place.unfolded == hit)
+        #expect(place.unfolded == hit, "it has a row, so it stays")
+        place.tellGone(in: library)
         #expect(place.target == hit)
-        #expect(library.item(hit)?.name == "Hit")
         #expect(library.notices.contains { if case .refused = $0 { true } else { false } }, "and says why")
-        // Neither folding it, unfolding another nor coming back to the page loses it
-        place.fold(in: library)
-        #expect(place.unfolded == hit)
+        // It keeps its row as another unfolds and as the library closes, and unfolds from it
         place.unfold(kick, in: library)
+        #expect(place.unfolded == kick)
+        library.close()
+        #expect(place.entries(in: library).first == gone)
+        place.unfold(hit, in: library)
         #expect(place.unfolded == hit)
-        #expect(place.target == hit)
         place.reopen(in: library)
         #expect(place.unfolded == hit)
+        #expect(library.item(hit)?.name == "Hit")
+        #expect(pageSections(place.entries(in: library), unfolded: hit).first == .unfolded(hit))
         place.discard(in: library)
         #expect(place.unfolded == nil)
-        #expect(library.item(hit) == nil)
+        #expect(!place.entries(in: library).contains(gone))
     }
 
     @Test func anItemFoundDeletedAsItFoldsKeepsWhatWasTyped() throws {
@@ -218,41 +223,40 @@ import Testing
         try rename(hit, "Hit")
         try engine.deleteScriptItem(.trigger, item: hit.id)
         place.fold(in: library)
-        #expect(place.unfolded == hit)
+        #expect(place.unfolded == nil)
+        #expect(place.entries(in: library).first?.key == hit)
         #expect(library.drafts[hit]?.name == "Hit")
     }
 
-    @Test func aDraftOfAnItemDeletedWhileFoldedOrWithTheLibraryClosedStillUnfolds() throws {
-        var place = OnePagePlace()
-        place.unfold(hit, in: library)
-        try rename(hit, "Hit")
-        try engine.deleteScriptItem(.trigger, item: hit.id)
-        // Its row still shows until the triggers are listed again
-        var again = OnePagePlace()
-        again.unfold(hit, in: library)
-        #expect(again.unfolded == hit)
-
-        library.close()
-        library.ask(.trigger)
-        var reopened = OnePagePlace()
-        reopened.unfoldGone(in: library)
-        #expect(reopened.unfolded == hit)
-        #expect(library.item(hit)?.name == "Hit")
-        reopened.discard(in: library)
-        #expect(reopened.unfolded == nil)
-        #expect(library.goneWithDraft == nil)
-    }
-
     @Test func whatWasTypedInAnItemGoesWithTheFolderThePlayerDeletes() throws {
-        var place = OnePagePlace()
-        place.unfold(hit, in: library)
+        library.open(hit)
         try rename(hit, "Hit")
         library.deleteLater(combat, name: "Combat")
-        place.foldHidden(in: library)
-        #expect(library.goneWithDraft == nil, "it can be undone")
+        #expect(library.goneDrafts.isEmpty, "it can be undone")
         library.commitDelete(combat)
-        #expect(library.goneWithDraft == nil)
+        #expect(library.goneDrafts.isEmpty)
         #expect(library.drafts.isEmpty)
+    }
+
+    @Test func whatAScriptMovedOutOfTheFolderDeletedKeepsWhatWasTyped() throws {
+        library.open(hit)
+        try rename(hit, "Hit")
+        library.deleteLater(combat, name: "Combat")
+        try engine.moveScriptItem(.trigger, item: hit.id, parent: 0, position: 0)
+        library.commitDelete(combat)
+        #expect(library.lists[.trigger]?.map(\.id) == [hit.id])
+        #expect(library.drafts[hit]?.name == "Hit")
+    }
+
+    @Test func theUndoOfferedIsTheLastApplys() throws {
+        var place = OnePagePlace()
+        place.unfold(hit, in: library)
+        try rename(hit, "Hit")
+        place.unfold(kick, in: library)
+        try rename(kick, "Kick")
+        place.fold(in: library)
+        let applied = library.notices.compactMap { if case .applied(let item, _, _) = $0 { item.key } else { nil } }
+        #expect(applied == [kick])
     }
 
     @Test func onlyWhatIsNotTypedReplacesTheLua() throws {

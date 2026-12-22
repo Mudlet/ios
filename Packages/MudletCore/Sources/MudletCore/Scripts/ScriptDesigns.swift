@@ -40,6 +40,7 @@ public func treeRows(_ items: [ScriptItemInfo], open: Set<Int>) -> [TreeRow] {
 public enum PageEntry: Sendable, Hashable, Identifiable {
     case heading(Heading)
     case item(Item)
+    case gone(Gone)
 
     /// The heading of the last folder of path, of kind, or of the kind's top level for none; count items are in it,
     /// folders aside, none of them listed while collapsed, and it is empty with no folder in it either
@@ -90,11 +91,23 @@ public enum PageEntry: Sendable, Hashable, Identifiable {
         public var key: ScriptItemKey { ScriptItemKey(kind, item.id) }
     }
 
+    /// An item a script deleted while the player had changed it, named name in the changes
+    public struct Gone: Sendable, Hashable {
+        public let key: ScriptItemKey
+        public let name: String
+
+        public init(key: ScriptItemKey, name: String) {
+            self.key = key
+            self.name = name
+        }
+    }
+
     /// The heading's or the item's: a folder is listed only as a heading, and no item has the top level's id, 0
     public var key: ScriptItemKey {
         switch self {
         case .heading(let heading): heading.key
         case .item(let item): item.key
+        case .gone(let gone): gone.key
         }
     }
 
@@ -195,7 +208,7 @@ public func pageSections(_ entries: [PageEntry], unfolded: ScriptItemKey?) -> [P
                 end()
                 sections.append(.unfolded(entry.key))
             }
-        case .item:
+        case .item, .gone:
             if entry.key == unfolded {
                 end()
                 sections.append(.unfolded(entry.key))
@@ -209,8 +222,7 @@ public func pageSections(_ entries: [PageEntry], unfolded: ScriptItemKey?) -> [P
 }
 
 /// Where the One page design's list is: the kind it shows, the headings whose items are hidden, and the item unfolded,
-/// which has no Apply button: folding it, unfolding another or leaving the page applies what was changed. One that a
-/// script deleted stays unfolded while it has changes, which nothing else would show, until the player discards them.
+/// which has no Apply button: folding it, unfolding another or leaving the page applies what was changed
 public struct OnePagePlace: Sendable {
     /// The kind shown alone, nil for all
     public var only: ScriptItemKind?
@@ -232,10 +244,7 @@ public struct OnePagePlace: Sendable {
     public mutating func unfold(_ key: ScriptItemKey, in library: ScriptLibrary) {
         target = key
         guard key != unfolded else { return }
-        guard applied(in: library) else {
-            target = unfolded
-            return
-        }
+        apply(in: library)
         unfolded = library.openOrTell(key) || library.drafts[key] != nil ? key : nil
     }
 
@@ -243,20 +252,29 @@ public struct OnePagePlace: Sendable {
     @MainActor
     public mutating func reopen(in library: ScriptLibrary) {
         if let key = unfolded, !library.openOrTell(key), library.drafts[key] == nil { unfolded = nil }
-        unfoldGone(in: library)
     }
 
-    /// Unfolds an item a script deleted while it had changes, where none is unfolded: one left as the library closed
+    /// What the list shows: first the items a script deleted while they had changes, until those are discarded, then
+    /// pageEntries
     @MainActor
-    public mutating func unfoldGone(in library: ScriptLibrary) {
-        if unfolded == nil, let gone = library.goneWithDraft { unfold(gone, in: library) }
+    public func entries(in library: ScriptLibrary) -> [PageEntry] {
+        library.goneDrafts.map { .gone(PageEntry.Gone(key: $0.key, name: $0.name)) }
+            + pageEntries(library.lists, kinds: kinds, collapsed: collapsed)
+    }
+
+    /// Says why the item unfolded is gone, and follows it to the top of the list
+    @MainActor
+    public mutating func tellGone(in library: ScriptLibrary) {
+        guard let key = unfolded else { return }
+        _ = library.openOrTell(key)
+        target = key
     }
 
     @MainActor
     public mutating func fold(in library: ScriptLibrary) {
-        let folds = applied(in: library)
+        apply(in: library)
         target = unfolded
-        if folds { unfolded = nil }
+        unfolded = nil
     }
 
     /// Drops what was changed in the item unfolded, which folds if that is all there was of it
@@ -264,37 +282,20 @@ public struct OnePagePlace: Sendable {
     public mutating func discard(in library: ScriptLibrary) {
         guard let key = unfolded else { return }
         library.discard(key)
-        guard !library.isListed(key) else { return }
-        unfolded = nil
-        unfoldGone(in: library)
-    }
-
-    /// Applies what was changed in the item unfolded; false where a script deleted it and only the changes are left
-    @MainActor
-    private func applied(in library: ScriptLibrary) -> Bool {
-        guard let key = unfolded, library.drafts[key] != nil, !library.apply(key) else { return true }
-        library.ask(key.kind)
-        return library.isListed(key)
+        if !library.isListed(key) { unfolded = nil }
     }
 
     /// Folds the item unfolded and applies nothing, as for one deleted, whose Undo gives its draft back
     public mutating func foldDeleted() { unfolded = nil }
 
     /// Folds the item unfolded where the list no longer shows it: hidden under a heading or with its kind, it is folded
-    /// as by its button, which applies it; deleted, or in what was, it applies nothing. One a script deleted says why
-    /// it is gone and stays while it has changes
+    /// as by its button, which applies it; deleted, or in what was, it applies nothing
     @MainActor
     public mutating func foldHidden(in library: ScriptLibrary) {
         guard let key = unfolded,
-            !pageEntries(library.lists, kinds: kinds, collapsed: collapsed).contains(where: { $0.key == key })
+            !entries(in: library).contains(where: { $0.key == key })
         else { return }
-        if library.lists[key.kind]?.contains(where: { $0.id == key.id }) == true {
-            apply(in: library)
-        } else if !library.isListed(key), library.drafts[key] != nil {
-            _ = library.openOrTell(key)
-            target = key
-            return
-        }
+        if library.lists[key.kind]?.contains(where: { $0.id == key.id }) == true { apply(in: library) }
         unfolded = nil
     }
 

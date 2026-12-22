@@ -101,7 +101,6 @@ struct ScriptLibraryView: View {
         }
         .onAppear {
             for kind in ScriptItemKind.allCases { library.ask(kind) }
-            if design == .onePage { onePage.unfoldGone(in: library) }
             unfoldItemOpened()
         }
         .onChange(of: path) { unfoldItemOpened() }

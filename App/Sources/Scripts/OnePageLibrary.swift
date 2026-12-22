@@ -13,14 +13,16 @@ struct OnePageLibrary: View {
     @State private var adding: ScriptAddRequest?
     // By section, as a folder's heading stays beside the folder unfolded
     @AccessibilityFocusState private var focus: PageSection.ID?
+    @Environment(\.accessibilityVoiceOverEnabled) private var voiceOver
     @ScaledMetric(relativeTo: .body) private var indent: CGFloat = 16
 
     // A phone has no room for more levels
     private static let deepest = 4
 
     var body: some View {
-        let entries = pageEntries(library.lists, kinds: place.kinds, collapsed: place.collapsed)
+        let entries = place.entries(in: library)
         let hidden = place.unfolded.map { key in !entries.contains { $0.key == key } } ?? false
+        let gone = place.unfolded.map { key in library.goneDrafts.contains { $0.key == key } } ?? false
         ScrollViewReader { list in
             List {
                 ScriptLibraryExtras(errors: errors)
@@ -36,7 +38,7 @@ struct OnePageLibrary: View {
                         Section { Text(verbatim: reason) }
                     }
                 }
-                ForEach(sections(entries, hidden: hidden)) { section in
+                ForEach(pageSections(entries, unfolded: place.unfolded)) { section in
                     switch section {
                     case .rows(let rows):
                         Section {
@@ -53,14 +55,24 @@ struct OnePageLibrary: View {
             .onChange(of: hidden, initial: true) {
                 if hidden { place.foldHidden(in: library) }
             }
+            .onChange(of: gone) {
+                if gone { place.tellGone(in: library) }
+            }
             .onChange(of: place.target, initial: true) { _, target in
                 guard let target else { return }
                 place.target = nil
                 let id = PageSection.ID(target, unfolded: place.unfolded == target)
                 // Once the list has the row, unfolded or folded
                 Task { @MainActor in
-                    withAnimation { list.scrollTo(id, anchor: .top) }
-                    focus = id
+                    if voiceOver {
+                        list.scrollTo(id, anchor: .top)
+                        // A list makes a row far away only once it has scrolled to it, and focus takes none that is not
+                        // there
+                        try? await Task.sleep(for: .milliseconds(100))
+                        focus = id
+                    } else {
+                        withAnimation { list.scrollTo(id, anchor: .top) }
+                    }
                 }
             }
         }
@@ -90,13 +102,6 @@ struct OnePageLibrary: View {
         .onAppear { place.reopen(in: library) }
     }
 
-    private func sections(_ entries: [PageEntry], hidden: Bool) -> [PageSection] {
-        let sections = pageSections(entries, unfolded: place.unfolded)
-        // One a script deleted has no row to be in the place of
-        guard hidden, let gone = place.unfolded, !library.isListed(gone) else { return sections }
-        return [.unfolded(gone)] + sections
-    }
-
     @ViewBuilder
     private func row(_ entry: PageEntry) -> some View {
         switch entry {
@@ -120,6 +125,20 @@ struct OnePageLibrary: View {
             .padding(.leading, indent * CGFloat(min(item.depth, Self.deepest)))
             .id(PageSection.ID(item.key, unfolded: false))
             .accessibilityFocused($focus, equals: PageSection.ID(item.key, unfolded: false))
+        case .gone(let gone):
+            Button {
+                place.unfold(gone.key, in: library)
+            } label: {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(verbatim: shownScriptName(gone.name))
+                    Text(.onePageGone).font(.footnote)
+                }
+                .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                .contentShape(.rect)
+            }
+            .buttonStyle(.plain)
+            .id(PageSection.ID(gone.key, unfolded: false))
+            .accessibilityFocused($focus, equals: PageSection.ID(gone.key, unfolded: false))
         }
     }
 
@@ -222,6 +241,7 @@ private struct OnePageItem: View {
     let focus: AccessibilityFocusState<PageSection.ID?>.Binding
     @State private var more = false
     @State private var moving = false
+    @State private var moved = false
 
     var body: some View {
         if let item = library.item(key) {
@@ -302,10 +322,11 @@ private struct OnePageItem: View {
             }
             .disabled(library.moveTargets(key).isEmpty)
             .sheet(isPresented: $moving) {
-                ScriptMoveSheet(library: library, item: item, targets: library.moveTargets(key)) {
-                    // Its new folder may be hidden, or far from here
-                    place.show(key, in: library)
-                }
+                // Its new folder may be hidden, or far from here; VoiceOver goes to it only once the sheet has gone
+                if moved { place.show(key, in: library) }
+                moved = false
+            } content: {
+                ScriptMoveSheet(library: library, item: item, targets: library.moveTargets(key)) { moved = true }
             }
             // One a script deleted has only its changes to discard
             if !item.isPackageFolder && library.isListed(key) {

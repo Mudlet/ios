@@ -9541,6 +9541,18 @@
         }
       }
     },
+    "onePageGone" : {
+      "comment" : "In the script editor's One page design, under the name of an item one of the game's scripts deleted while the player had changed it: a tap unfolds it, to copy or discard the changes",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deleted by a script; your changes are kept until you discard them"
+          }
+        }
+      }
+    },
     "onePageHide" : {
       "comment" : "One page, a design of the script library. What VoiceOver says a tap on a heading does while its items show: it hides them",
       "extractionState" : "manual",
