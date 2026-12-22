@@ -52,13 +52,7 @@ struct WorkbenchItemView: View {
             }
             ToolbarItem(placement: .confirmationAction) {
                 Button {
-                    library.apply(key)
-                    // Only where the keyboard leaves no room for the notice, once the library's "Saved" bar has taken
-                    // its 80 points or so: elsewhere the player types on
-                    if library.luaProblem(key) != nil && pageHeight < 260 {
-                        UIApplication.shared.sendAction(
-                            #selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
-                    }
+                    if library.apply(key) { showProblem() }
                 } label: {
                     Text(.scriptsApply)
                 }
@@ -85,6 +79,16 @@ struct WorkbenchItemView: View {
         }
         // Read again though there is a draft, which is kept: the game's scripts may have changed the item since
         .onAppear { library.open(key) }
+    }
+
+    /// Puts the keyboard away where it leaves no room to say what is wrong with the Lua just applied; elsewhere the
+    /// player types on. A moment later, as the library's "Saved" bar takes its height from the page first
+    private func showProblem() {
+        Task {
+            try? await Task.sleep(for: .milliseconds(300))
+            guard library.luaProblem(key) != nil, !hasDraft, noticeRoom == 0 else { return }
+            UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
+        }
     }
 
     private func page(_ item: ScriptItem) -> some View {
