@@ -5,9 +5,9 @@ import SwiftUI
 /// left out of what VoiceOver reads.
 ///
 /// Its links (`ConsoleLinks.linkSpans`) are asked about as the line is made, as VoiceOver may reach a line out of view
-/// and must not read a concealed one, and again after the engine says they changed, once the line is in view or
-/// while VoiceOver runs: a game's newest lines are all made, and each question waits for the engine. They are drawn as the engine last said they
-/// look, a concealed one as blanks. A tap on one that is not disabled follows it
+/// and must not read a concealed one, and again after the engine says they changed, once the line is in view or while
+/// VoiceOver runs: a game's newest lines are all made, and each question waits for the engine. They are drawn as the
+/// engine last said they look, a concealed one as blanks. A tap on one that is not disabled follows it
 /// (`ConsoleRendering.linkLayer`, through the console's `openURL`); a long press, or a right click, opens the menus of
 /// the line's links that have one; a pointer over the line shows their tool tips. VoiceOver reads each as a link, and
 /// offers following it and each item of its menu as actions.
