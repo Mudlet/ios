@@ -34,14 +34,20 @@ final class ConsolePlace {
     private(set) var following = true
     /// The lines the game had added (`GameSession.linesAdded`) as the following ended: those since are new to the player
     private var seenUpTo = 0
-    /// The line at the view's top, by its id, to come back to it while scrolled back
-    @ObservationIgnored var top: Int?
+    /// The line at the view's top, by its id, to come back to it while scrolled back, and the times the console had been
+    /// cleared (`GameSession.clears`) as it was: it is gone after another
+    @ObservationIgnored private var top: (line: Int, clears: Int)?
 
     func follow(_ follows: Bool, linesAdded: Int) {
         guard follows != following else { return }
         if !follows { seenUpTo = linesAdded }
         following = follows
     }
+
+    func shows(top line: Int, clears: Int) { top = (line, clears) }
+
+    /// The line to come back to; nil once the console has been cleared since
+    func top(clears: Int) -> Int? { top.flatMap { $0.clears == clears ? $0.line : nil } }
 
     func unseen(linesAdded: Int) -> Int { following ? 0 : max(linesAdded - seenUpTo, 0) }
 }
