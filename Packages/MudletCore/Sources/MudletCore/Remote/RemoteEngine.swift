@@ -218,8 +218,12 @@ public final class RemoteEngine: IEngine {
     public func stopReplay() throws(EngineRefusal) { throw Self.notServed }
     public func changeReplaySpeed(faster: Bool) throws(EngineRefusal) { throw Self.notServed }
     public func dropOnMainConsole(paths: [String], text: String, x: Int, y: Int) throws(EngineRefusal) { throw Self.notServed }
-    public func loadMapFile(_ path: String, cancelAsked: () -> Bool) throws(EngineRefusal) { throw Self.notServed }
-    public func saveMapFile(_ path: String, cancelAsked: () -> Bool) throws(EngineRefusal) { throw Self.notServed }
+    public func loadMapFile(_ path: String, answered: @escaping @MainActor (EngineRefusal?) -> Void) throws(EngineRefusal) { throw Self.notServed }
+    public func saveMapFile(_ path: String, answered: @escaping @MainActor (EngineRefusal?) -> Void) throws(EngineRefusal) { throw Self.notServed }
+    public func cancelMapFile() {}
+    /// No call here waits for an engine: what goes to the PC is sent, and this device's own is another
+    public var isFree: Bool { true }
+    public func whenFree(_ key: String, _ call: @escaping @MainActor () -> Void) { call() }
     public func deleteMap() throws(EngineRefusal) { throw Self.notServed }
     public func proxy() throws(EngineRefusal) -> Proxy { throw Self.notServed }
     public func setProxy(_ proxy: Proxy) throws(EngineRefusal) { throw Self.notServed }

@@ -471,7 +471,7 @@ public struct MapDownload: Sendable, Hashable {
     }
 }
 
-/// A map file IEngine.loadMapFile or saveMapFile loads or saves, which runs within that call, and how it ended
+/// A map file IEngine.loadMapFile or saveMapFile loads or saves, how far it is, and how it ended
 public struct MapFile: Sendable, Hashable {
     public enum Operation: Sendable, Hashable { case load, save }
     public enum State: Sendable, Hashable { case running, done, failed, cancelled }
