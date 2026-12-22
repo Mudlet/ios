@@ -168,7 +168,7 @@ final class ProfilesUITests: UITestCase {
         let openOffline = app.buttons["Open offline"]
         scrollTo(openOffline, in: app)
         screenshot(app, named: "profile-editor-closed-game" + name)
-        try audit(app, growing: Self.profileEditorsLowRows.map(\.label))
+        try audit(app, atTheLargest: !name.isEmpty, growing: Self.profileEditorsLowRows.map(\.label))
         scrollEitherWay(to: openOffline, in: app)
         openOffline.tap()
 
@@ -218,7 +218,7 @@ final class ProfilesUITests: UITestCase {
         XCTAssertEqual(app.textFields["Proxy port"].value as? String, "1080")
         if !name.isEmpty {
             screenshot(app, named: "profile-editor-proxy" + name)
-            try audit(app, growing: Self.profileEditorsLowRows.map(\.label))
+            try audit(app, atTheLargest: true, growing: Self.profileEditorsLowRows.map(\.label))
         }
         app.buttons["Cancel"].tap()
     }

@@ -111,6 +111,7 @@ class UITestCase: XCTestCase {
     ///   attached to the result for a person to check (`keepsCrop`).
     /// - with `notice`, the frame of a notice the app shows over a list, the contrast of text partly under it, which
     ///   the audit measures against the notice.
+    /// - with `atTheLargest`, the contrast of `misreadContrastsAtTheLargest`, each one's crop attached.
     /// - with `growing`, the starts of labels, the text size of those low on the screen, which leave it as the audit
     ///   draws the text larger and are then taken for text that does not grow: only for text that the test sees grow at
     ///   the largest size. Each one's crop is attached.
@@ -180,6 +181,8 @@ class UITestCase: XCTestCase {
                         !element.isEnabled || [.button, .link].contains(element.elementType) || underACover(element)
                         || (underTheSearch(element) && self.keepsCrop(of: element, waived: "Contrast"))
                         || partlyScrolledOut(element)
+                        || (atTheLargest && Self.misreadContrastsAtTheLargest.contains { element.label.hasPrefix($0) }
+                            && self.keepsCrop(of: element, waived: "Contrast"))
                         || (notice.intersects(element.frame) && !notice.contains(element.frame))
                         || Self.ownColours.contains(element.identifier)
                 case .dynamicType:
@@ -277,6 +280,11 @@ class UITestCase: XCTestCase {
     /// 50801948640 to 50879187557, and again in 50892607939 once the title could take a smaller size: the screenshots
     /// and the crop show it whole, at its full size and clear of the bar's buttons
     static let misreadBarTitles: Set<String> = ["Abandoned Realms"]
+
+    /// The starts of texts whose contrast the audit misread at the largest size: the profile editor's proxy note, named
+    /// in run 51047513867 and not in 50946682585 or 50962811072, whose crop there is black on the form's grey
+    /// throughout
+    static let misreadContrastsAtTheLargest = ["A change to the proxy is used"]
 
     /// Attaches the crop of an element whose finding is waived, which a person checks it by, and waives it
     @MainActor
