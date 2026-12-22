@@ -63,6 +63,7 @@ struct SettingsPageView: View {
                 }
             }
         }
+        .onAppear { owner.reread() }
         .navigationTitle(Text(SettingsText.title(page)))
         .navigationBarTitleDisplayMode(.inline)
     }

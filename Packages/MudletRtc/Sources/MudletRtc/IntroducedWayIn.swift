@@ -21,14 +21,17 @@ public struct IntroducedWayIn: RemoteWayIn {
         public init() {}
     }
 
+    /// Google's public ones, as Android's and Mudlet's (its TRemoteAccess::defaultIceServers)
+    public static let publicSTUN = ["stun:stun.l.google.com:19302", "stun:stun1.l.google.com:19302"]
+
     private let pairing: RemotePairing
     private let introducer: any RemoteIntroducer
-    private let stunServers: [String]
-    private let timing: Timing
+    let stunServers: [String]
+    let timing: Timing
 
     /// A STUN server, `stun:<host>:<port>`, tells this device the address the internet sees it at, and so sees it. Each
     /// `open()` asks one, picked at random. With none, a PC is reached only where this device's own addresses are.
-    public init(pairing: RemotePairing, introducer: any RemoteIntroducer, stunServers: [String], timing: Timing = Timing()) {
+    public init(pairing: RemotePairing, introducer: any RemoteIntroducer, stunServers: [String] = publicSTUN, timing: Timing = Timing()) {
         self.pairing = pairing
         self.introducer = introducer
         self.stunServers = stunServers
@@ -73,6 +76,7 @@ public struct IntroducedWayIn: RemoteWayIn {
                 try peer.take(answer: answer)
             }
             defer { group.cancelAll() }
+            // The time up first means no answer; after one, closing the peer ends the wait below
             try await group.next()
             var reached = false
             while let event = await events.next(), event != .closed {
@@ -80,7 +84,7 @@ public struct IntroducedWayIn: RemoteWayIn {
                 // Not a second .gathered, after the time to gather was up
                 if event == .reached { reached = true }
             }
-            throw reached ? RemoteFailure.failed("the PC was reached, but gave no channel, or not with its certificate") : .noAnswer
+            throw reached ? RemoteFailure.failed("the PC was reached, but gave no channel, or not with its certificate") : .noPath
         }
     }
 }

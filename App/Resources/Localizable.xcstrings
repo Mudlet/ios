@@ -11252,7 +11252,31 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Mudlet on your PC is not answering. Check that it is running there, with Let a paired phone play through this Mudlet on, and that this device can reach it. If its paired phones were forgotten, forget this PC, then pair again with its new link."
+            "value" : "Mudlet on your PC is not answering. Check that it is running there, with Let a paired phone play through this Mudlet on. If its paired phones were forgotten, forget this PC, then pair again with its new link."
+          }
+        }
+      }
+    },
+    "remoteFailedNoPath" : {
+      "comment" : "Shown when the player's computer answered but the two could not connect directly",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "There is no direct path between this device and your PC, and Mudlet does not pass the game through another server. Put both on the same network, or let the PC's UDP port through its firewall and router."
+          }
+        }
+      }
+    },
+    "remoteFailedNoServer" : {
+      "comment" : "Shown when the server that puts this device in touch with the player's computer was not reached",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The introducing server could not be reached. Check this device's internet connection."
           }
         }
       }
@@ -11276,7 +11300,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Mudlet on your PC could not be played through. Try again, or put this device and the PC on the same network."
+            "value" : "Mudlet on your PC could not be reached. Try again."
           }
         }
       }
@@ -16075,6 +16099,30 @@
         }
       }
     },
+    "settingsClearMediaDone" : {
+      "comment" : "Shown in the game's text, and said by VoiceOver without the part in brackets, once \"Clear stored media\" has emptied the game's media files. As desktop Mudlet's message: keep \"[  OK  ]  - \" at the start as it is, with its spaces, as Mudlet colours a message by it",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "[  OK  ]  - The stored media files for this profile have been cleared."
+          }
+        }
+      }
+    },
+    "settingsClearMediaFailed" : {
+      "comment" : "Shown in the game's text, and said by VoiceOver without the part in brackets, when \"Clear stored media\" could not empty the game's media files. As desktop Mudlet's message: keep \"[ WARN ]  - \" at the start as it is, with its spaces, as Mudlet colours a message by it. %@ is the reason, in English",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "[ WARN ]  - Could not clear the stored media: %@."
+          }
+        }
+      }
+    },
     "settingsClearMediaHint" : {
       "comment" : "Under \"Clear stored media\", what it does (desktop Mudlet's description of the card)",
       "extractionState" : "manual",
@@ -16496,13 +16544,13 @@
       }
     },
     "settingsConsoleBufferHint" : {
-      "comment" : "Under \"Scrollback length\", what the setting is for. 2,000 is the most lines the screen keeps (write it as your language writes that number)",
+      "comment" : "Under \"Scrollback length\", what the setting is for. 2,000 is the fewest lines the screen keeps (write it as your language writes that number)",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "How many lines of the game's text the game keeps for its scripts to read back. The screen keeps the last 2,000 of them. More lines take more memory."
+            "value" : "How many lines of the game's text the game keeps, for its scripts to read back and for you to scroll back through and search. The screen keeps at least 2,000, and as many more as this device has memory for. More lines take more memory."
           }
         }
       }
@@ -21614,7 +21662,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "The size of the game's text. The text size you choose for the system scales it too."
+            "value" : "The size of the game's text. Pinching the text with two fingers changes it too, and the text size you choose for the system scales it."
           }
         }
       }

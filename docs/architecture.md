@@ -1046,6 +1046,13 @@ in a regular width and in place of the game pushed over it, with no push, in a c
 `OpenGames.front`, whose title the game screen shows: when the game shown closes, RootView shows the engine's new front
 game in the same column, or the list once none is open.
 
+Each game's screen is a view of its own, made as the game comes to the front, so what is to outlive a switch is kept
+outside it, in the `GameScreenState` that RootView's `GameScreenStates` has for each open game, one for each of an
+iPad's windows, as Android's `GameScreen` keeps it in a `SaveableStateHolder`: the line typed and not sent with its
+place in the history (`TypedLine`), the search and its query, and where the player is in the text (`ConsolePlace`): at
+the newest line, or scrolled back with a line at the top, which `ConsoleView` scrolls to as it is made, and the count of
+the lines since. A game closed takes its own along. A password being typed is not kept, as on Android.
+
 `App/Sources/Games` shows them, as Android's `GameSheet` and `GameTitle` do.
 
 - `GameSwitcherTitle`, the game screen's title, is the front game's name and state, the state in a few words
@@ -1259,7 +1266,8 @@ its `IFrontend`, and keeps the passwords the engine does not (`PasswordStore`, i
 - `RootView` is one `NavigationSplitView` driven by the game in front, so a window resized across the widths keeps
   it: compact (an iPhone, or an iPad window as narrow), the game is pushed over the profile list; regular, the list
   and the game it opened are side by side, the game given the room (`.prominentDetail`), with "Pick a game to play
-  it, or add one." until a game is open. The list marks the game in front as selected, for VoiceOver too.
+  it, or add one." until a game is open, and the list kept in view until then, as an upright iPad otherwise hides it.
+  The list marks the game in front as selected, for VoiceOver too.
 - The profile list (`App/Sources/Profiles/ProfileListView.swift`) shows the games open, with the switcher's row
   (`OpenGameRow`), then the engine's profiles, in the engine's order, then "More games"
   ([`listed-games.md`](listed-games.md)). A tap on an open game shows it, and its close asks first while it is connected
@@ -1580,10 +1588,12 @@ hold each of Mudlet's settings to exactly one game page. `App/Sources/Settings` 
 sections (each open game's, "New games" unless opened from a game, the app's) with a search over each row's label, hint,
 keywords and options; `SettingsPageView`, one page's rows in a `Form`; and `SettingsText`, the app's strings for each
 row by its `id`. A `SettingsOwner` is whose values a page changes: `AppSettings` for "New games" and the app's own
-pages, `ProfileSettings` for an open game's. The profile list's navigation bar opens `SettingsView` with the app's
-values; the game menu's Settings opens the game's pages and the app's, as Android's game menu does, and the refused
-certificate question's "Game settings" opens them at its row. Nothing reads the app's values yet: the game screen does
-not follow them, and no game added in the app is given the "New games" ones (`ProfileSettings.loaded`).
+pages, `ProfileSettings` for an open game's. The profile list's navigation bar opens `SettingsView` with the pages of
+every open game that has loaded, "New games" and the app's; the game menu's Settings opens the game's pages and the
+app's, as Android's game menu does, and the refused certificate question's "Game settings" opens them at its row. Each
+owner's values are read again as they are to be shown (`SettingsOwner.reread`), as a script or the movement pad's own
+menu may have changed them, but a game's not while a profile loads, which the engine's answer would wait for. A game
+added in the app is given the "New games" values as it first loads (`ProfileSettings.loaded`).
 
 `settingsScreen` always presents `SettingsView` as a full-screen cover, never on the caller's stack: the profile list is
 a split view's sidebar, whose size class is not the window's, and an iPad sheet is a compact form sheet. Inside, the
@@ -1665,7 +1675,7 @@ is the format both ends speak (Mudlet/android#367, followed at dcd207f; desktop'
 - `RemoteLink` keeps a channel to the PC while it is started, as Android's `EngineLink` over its `RemoteConnector`: it
   says `hello` with the last line it has, so a return to the app brings only the lines missed; pings, and gives up a
   path gone quiet, which WebRTC notices only after 18 to 30 s; and waits longer after each failed attempt, up to 30 s.
-  How a channel is opened is `RemoteWayIn`'s alone, as how the two find each other is still being decided. `RemotePlay`
+  How a channel is opened is `RemoteWayIn`'s alone. `RemotePlay`
   starts and stops it with the screens.
 - `RemoteEngine` is the game open there as an `IEngine`, so the game's screen draws it as it does one of this device's.
   It refuses what the PC does not serve (the map, windows, scripts, packages and settings). Lines keep numbers of
@@ -1696,8 +1706,13 @@ The screens are in `App/Sources/Remote`, and nothing in the app opens them yet b
   handed to another thread, as it waits for the callback under way.
 - `IntroducedWayIn` is the `RemoteWayIn` that Android and desktop speak: this device's offer with its proof goes to the
   PC, and the PC's answer comes back, through a `RemoteIntroducer`. It takes an answer only with the paired
-  certificate's fingerprint, and libdatachannel then holds the encryption to that certificate. The app has no
-  `RemoteIntroducer`: the Mudlet project runs no introducing server, and how the two find each other is undecided.
+  certificate's fingerprint, and libdatachannel then holds the encryption to that certificate. Each end asks one of
+  Google's public STUN servers for the address the internet sees it at, which that server then knows.
+- `WebSocketIntroducer` is the `RemoteIntroducer`: the introducing server
+  ([Mudlet/remote-play-introducer](https://github.com/Mudlet/remote-play-introducer)) at the address the pairing link
+  carries. The Mudlet project is to host one, which has no address yet, so the app has none of its own. It passes the
+  offer and the answer, and never the game: where no direct path is found there is no relay. It is over URLSession's
+  WebSocket, which trusts the authorities iOS does; in the tests on Linux, over libdatachannel's.
 - `Scripts/build.sh` builds libdatachannel 0.25.0 and OpenSSL for iOS from pinned sources, without media or WebSockets;
   on Linux, for the tests, with WebSockets and against the system's OpenSSL. It is OpenSSL as over Mbed TLS that libdatachannel takes a client that shows no certificate; the script's comment says where.
   OpenSSL's DTLS is encryption of the app's own, where it has had only the system's: the reason `project.yml` gives for
@@ -1705,6 +1720,8 @@ The screens are in `App/Sources/Remote`, and nothing in the app opens them yet b
 - The tests connect it to `LoopbackPC`, a PC's end in the same process, on Linux and on an iPhone, and on Linux to
   Android's fake PC, `Native/FakeRemotePc.cpp`, with an introducing server in it. That file is Android's unchanged, which
   `Scripts/check-fake-pc.sh` checks at the commit it names, which moves with this section's: change it there first.
+  `Scripts/start-introducer.sh` runs the introducing server itself on this machine, at the commit it names, and on Linux
+  a test has it introduce the two. Nothing is sent to a deployed one.
 
 ## A script's requests
 

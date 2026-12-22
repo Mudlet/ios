@@ -28,7 +28,14 @@ enum SettingsSearch {
         default:
             break
         }
-        return resources.map { String(localized: $0) }
+        var texts = resources.map { String(localized: $0) }
+        // Each by its own name and by its name in the app's language, as a player may search either
+        if case .appLanguage = row.kind {
+            texts += AppLanguageList.languages.flatMap { language in
+                [language.name, Locale.current.localizedString(forIdentifier: language.tag)].compactMap(\.self)
+            }
+        }
+        return texts
     }
 
     private static func fold(_ text: String) -> String {

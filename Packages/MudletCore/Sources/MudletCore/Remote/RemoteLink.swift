@@ -3,8 +3,12 @@ import Observation
 
 /// Why this device is not playing through the PC it is paired with.
 public enum RemoteFailure: Error, Sendable, Hashable {
-    /// Nothing answered for the PC: it is off, out of reach, or no longer knows the pairing
+    /// The introducing server could not be reached, with why, in English, for the log
+    case noServer(String)
+    /// The PC is not at the introducing server, or did not answer: it is off, or its phones were forgotten
     case noAnswer
+    /// The PC answered, but no direct path between it and this device was found. There is no relay
+    case noPath
     /// The PC refused the pairing's proof
     case notPaired
     /// Another certificate than the paired PC's answered, so it was not trusted

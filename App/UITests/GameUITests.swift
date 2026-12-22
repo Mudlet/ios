@@ -104,6 +104,21 @@ final class GameUITests: UITestCase {
         XCTAssertTrue(app.staticTexts["Welcome to Fake MUD!"].exists)
     }
 
+    // Android's settings hub: a section for each open game, then New games, then the app
+    @MainActor
+    func testTheListsSettingsHaveTheOpenGamesPagesToo() throws {
+        let app = openGame()
+        backToList(app)
+        app.buttons["Settings"].tap()
+        XCTAssertTrue(app.buttons["Close"].firstMatch.waitForExistence(timeout: 10))
+        // The page New games has not, as Mudlet keeps its settings for every game; the game's own name is in the list
+        // behind too
+        let sound = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Sound'")).firstMatch
+        XCTAssertTrue(sound.waitForExistence(timeout: 5), "the open game's section, first")
+        sound.tap()
+        XCTAssertTrue(app.navigationBars["Sound"].waitForExistence(timeout: 10))
+    }
+
     // Desktop's main window keys, in the app's Game menu
     @MainActor
     func testCommandPOpensTheSettingsAndOptionCommandCTheOpenGames() throws {
@@ -284,6 +299,13 @@ final class GameUITests: UITestCase {
         screenshot(app, named: "game-screen-sends-followed")
     }
 
+    /// Looks until the text is more than the console holds, with room to scroll back in: an iPad's is twice as high once
+    /// the keyboard is down
+    @MainActor
+    private func fillScreen(_ app: XCUIApplication) {
+        for _ in 0..<(UIDevice.current.userInterfaceIdiom == .pad ? 16 : 8) { send(app, "look") }
+    }
+
     /// A flick down the console from its middle, as a player's thumb: the game's own windows sit over its top
     /// (the fake game's chat), and take a drag that starts on them, all the more with the keyboard up and the console
     /// short
@@ -300,7 +322,7 @@ final class GameUITests: UITestCase {
         let app = openGame()
         send(app, "Ann")
         send(app, "secret")
-        for _ in 0..<8 { send(app, "look") }
+        fillScreen(app)
         scrollBack(app)
         send(app, "look")
         let jump = app.buttons.matching(NSPredicate(format: "label ENDSWITH 'new lines'")).firstMatch
@@ -316,7 +338,7 @@ final class GameUITests: UITestCase {
         let app = openGame()
         send(app, "Ann")
         send(app, "secret")
-        for _ in 0..<8 { send(app, "look") }
+        fillScreen(app)
         scrollBack(app)
         send(app, "look")
         let jump = app.buttons.matching(NSPredicate(format: "label ENDSWITH 'new lines'")).firstMatch

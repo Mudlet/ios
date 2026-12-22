@@ -26,6 +26,22 @@ final class IPadUITests: UITestCase {
             named: "ipad-profile-list-landscape-largest-text", arguments: Self.largestText, ready: "Abandoned Realms")
     }
 
+    /// Upright, the list is over part of the place a game goes to
+    @MainActor
+    func testTheListLeavesTheHintToPickAGameInView() throws {
+        try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .pad, "an iPad's layout")
+        for (name, arguments) in [("", [String]()), ("-largest-text", Self.largestText)] {
+            let app = launch(arguments)
+            let list = app.navigationBars["Profiles"]
+            XCTAssertTrue(list.waitForExistence(timeout: 30))
+            let hint = app.staticTexts["Pick a game to play it, or add one."]
+            XCTAssertTrue(hint.waitForExistence(timeout: 10))
+            screenshot(app, named: "ipad-profile-list" + name)
+            XCTAssertGreaterThanOrEqual(hint.frame.minX, list.frame.maxX)
+            XCTAssertLessThanOrEqual(hint.frame.maxX, app.frame.maxX)
+        }
+    }
+
     @MainActor
     func testAListedGamesDetailsInLandscape() throws {
         try landscapeOnAnIPad()
