@@ -134,6 +134,23 @@
                     NavigationStack { GameView(game: context.game, profile: context.engine.profiles.first) }
                         .environment(context.engine))
             },
+            "scriptLabels": { context in
+                // A script's labels: a small button, a menu of three, one with a link, and two in a scroll box. The
+                // game's text says what each is sent, but for a pointer's moving over it
+                if let fake = context.game.engine as? FakeEngine, context.game.scriptWindows.state.windows.isEmpty {
+                    fake.onPointer = { [weak fake] label, event in
+                        guard event.kind != .move else { return }
+                        fake?.play(.line(FakeText("\(label) \(event.kind) \(event.button)")))
+                    }
+                    fake.onLabelLink = { [weak fake] label, href in
+                        fake?.play(.line(FakeText("\(label) follows \(href)")))
+                    }
+                    fake.play(scriptLabels)
+                }
+                return AnyView(
+                    NavigationStack { GameView(game: context.game, profile: context.engine.profiles.first) }
+                        .environment(context.engine))
+            },
             "consoleStyles": { context in
                 AnyView(
                     NavigationStack { GameView(game: context.game, profile: context.engine.profiles.first) }
@@ -286,6 +303,40 @@
             return AnyView(
                 PackagesView(
                     game: context.game.name, manager: manager, repository: repository, downloads: downloads, tab: tab))
+        }
+
+        /// What `scriptLabels` shows
+        private static var scriptLabels: [FakeOutput] {
+            func label(_ name: String, _ frame: Rect, parent: String = "") -> ScriptWindowInfo {
+                ScriptWindowInfo(
+                    name: name, kind: WindowKind.label, parent: parent,
+                    parentKind: parent.isEmpty ? "" : WindowKind.scrollBox, geometry: frame, visible: true, shown: true)
+            }
+            func button(_ name: String, toolTip: String = "") -> LabelInfo {
+                LabelInfo(
+                    name: name, text: name, toolTip: toolTip, accessibleButton: true,
+                    styleSheet: "background-color: #204060; color: white;")
+            }
+            return [
+                .windows(
+                    [
+                        label("heal", Rect(x: 20, y: 240, width: 120, height: 20)),
+                        label("north", Rect(x: 240, y: 240, width: 120, height: 20)),
+                        label("south", Rect(x: 240, y: 260, width: 120, height: 20)),
+                        label("east", Rect(x: 240, y: 280, width: 120, height: 20)),
+                        label("news", Rect(x: 20, y: 160, width: 200, height: 40)),
+                        ScriptWindowInfo(
+                            name: "box", kind: WindowKind.scrollBox,
+                            geometry: Rect(x: 20, y: 320, width: 200, height: 100), visible: true, shown: true),
+                        label("first", Rect(x: 0, y: 0, width: 190, height: 80), parent: "box"),
+                        label("last", Rect(x: 0, y: 400, width: 190, height: 80), parent: "box"),
+                    ],
+                    labels: [
+                        button("heal", toolTip: "Casts heal on you"),
+                        LabelInfo(name: "news", text: "<a href=\"send:news\">Read the news</a>"),
+                        button("north"), button("south"), button("east"), button("first"), button("last"),
+                    ])
+            ]
         }
 
         /// Overlined text, as SGR 53 starts it and 55 ends it, plain and reversed; once, as the screen can appear again
