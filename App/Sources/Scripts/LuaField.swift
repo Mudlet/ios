@@ -56,7 +56,7 @@ struct LuaKeys: View {
             }
             row {
                 Button {
-                    model.type(LuaEditing.indent)
+                    model.indent()
                 } label: {
                     Image(systemName: "arrow.right.to.line")
                         .frame(minWidth: 44, minHeight: 44)

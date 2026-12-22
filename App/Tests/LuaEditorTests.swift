@@ -13,7 +13,7 @@ import UIKit
 
     init() {
         view = LuaEditorView(keys: LuaKeys(model: model))
-        model.view = view
+        model.attach(view)
     }
 
     /// The text view typed in, not the one of the numbers
@@ -83,5 +83,40 @@ import UIKit
         model.type(snippet: "matches[|]")
         #expect(view.code == "matches[]")
         #expect(view.selection.location == 8)
+    }
+
+    @Test func indentMovesTheLinesSelectedDeeperAndKeepsThem() throws {
+        view.show("if x then\na()\nb()\nend")
+        let text = try #require(field(view))
+        text.selectedRange = NSRange(location: 10, length: 7)
+        model.indent()
+        #expect(view.code == "if x then\n  a()\n  b()\nend")
+        #expect(view.selection == NSRange(location: 10, length: 11))
+    }
+
+    @Test func aTabFarAlongALineDoesNotWrapIt() throws {
+        view.frame = CGRect(x: 0, y: 0, width: 300, height: 400)
+        view.show(String(repeating: "x", count: 80) + "\t-- comment\nlast")
+        view.layoutIfNeeded()
+        let text = try #require(field(view))
+        let numbers = try #require(texts(view).first { !$0.isEditable })
+        #expect(
+            abs(text.caretRect(for: text.endOfDocument).midY - numbers.caretRect(for: numbers.endOfDocument).midY) < 1)
+    }
+
+    @Test func aFunctionIsNotTypedWhereNoNameIs() {
+        view.show("x = 1")
+        model.complete(LuaFunction("sendAll", signature: ""))
+        #expect(view.code == "x = 1")
+    }
+
+    @Test func aLineAskedForBeforeTheFieldIsMadeIsGoneToOnceItIs() {
+        let model = LuaFieldModel()
+        model.go(toLine: 2)
+        view.show("a\nb")
+        let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 300, height: 400))
+        window.addSubview(view)
+        model.attach(view)
+        #expect(view.selection.location == 2)
     }
 }

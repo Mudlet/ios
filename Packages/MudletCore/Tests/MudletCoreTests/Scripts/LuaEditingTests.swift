@@ -130,4 +130,27 @@ import Testing
         #expect(LuaEditing.line(text, at: 0) == 1)
         #expect(LuaEditing.line(text, at: 9) == 4)
     }
+
+    @Test func indentMovesEachLineSelectedAStepDeeper() {
+        func indented(_ text: String, _ from: Int, _ to: Int) -> String {
+            let deeper = LuaEditing.indent(text, from: from, to: to)
+            var units = Array(deeper.text.utf16)
+            units.insert(UInt16(UInt8(ascii: "]")), at: deeper.selected.upperBound)
+            units.insert(UInt16(UInt8(ascii: "[")), at: deeper.selected.lowerBound)
+            return String(decoding: units, as: UTF16.self)
+        }
+        #expect(indented("a\nb\nc", 0, 3) == "[  a\n  b]\nc")
+        #expect(indented("abc\nb", 1, 5) == "  a[bc\n  b]", "from the middle of a line")
+        #expect(indented("a\nb\nc", 0, 2) == "[  a\n]b\nc", "none of the line the selection only reaches")
+        #expect(indented("a\nb\nc", 3, 0) == "[  a\n  b]\nc", "whichever end comes first")
+        #expect(indented("ab", 1, 1) == "a  []b", "with nothing selected, where the cursor is")
+    }
+
+    @Test func aLineEndsAtEachBreakATextViewShows() {
+        #expect(LuaEditing.lineCount("a\rb\r\nc\u{2028}d\u{2029}e\nf") == 6)
+        #expect(LuaEditing.lineCount("") == 1)
+        #expect(LuaEditing.lineStart("a\rb\r\nc", line: 3) == 5)
+        #expect(LuaEditing.lineStart("a\rb", line: 9) == 2)
+        #expect(LuaEditing.lineStart("a\nb", line: 0) == 0)
+    }
 }

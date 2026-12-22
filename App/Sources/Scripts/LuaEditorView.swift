@@ -11,7 +11,7 @@ struct LuaEditor: UIViewRepresentable {
 
     func makeUIView(context: Context) -> LuaEditorView {
         let view = LuaEditorView(keys: LuaKeys(model: model))
-        model.view = view
+        model.attach(view)
         return view
     }
 
@@ -32,7 +32,15 @@ struct LuaEditor: UIViewRepresentable {
 final class LuaFieldModel {
     /// Mudlet's functions to offer for the name being typed at the cursor
     private(set) var offered: [LuaFunction] = []
-    @ObservationIgnored weak var view: LuaEditorView?
+    @ObservationIgnored private(set) weak var view: LuaEditorView?
+    /// Asked for before a list made the field's row
+    @ObservationIgnored private var pendingLine: Int?
+
+    func attach(_ view: LuaEditorView) {
+        self.view = view
+        if let line = pendingLine { view.go(toLine: line) }
+        pendingLine = nil
+    }
 
     /// Mudlet's functions, from its lua-function-list.json as Android's assets have it
     private static let functions: [LuaFunction] = {
@@ -60,11 +68,25 @@ final class LuaFieldModel {
         edit { LuaEditing.insertSnippet(snippet, in: $0, from: $1.location, to: NSMaxRange($1)) }
     }
 
+    /// Moves the lines selected a step deeper, or types the step where nothing is
+    func indent() {
+        guard let view else { return }
+        let at = view.selection
+        let deeper = LuaEditing.indent(view.code, from: at.location, to: NSMaxRange(at))
+        view.apply(
+            LuaEdit(deeper.text, cursor: deeper.selected.lowerBound), selecting: deeper.selected.count)
+    }
+
     func complete(_ function: LuaFunction) {
+        guard let view, LuaEditing.completionPrefix(view.code, cursor: NSMaxRange(view.selection)) != nil else {
+            return
+        }
         edit { LuaEditing.complete($0, cursor: NSMaxRange($1), with: function) }
     }
 
-    func go(toLine line: Int) { view?.go(toLine: line) }
+    func go(toLine line: Int) {
+        if let view { view.go(toLine: line) } else { pendingLine = line }
+    }
 
     private func edit(_ change: (String, NSRange) -> LuaEdit) {
         guard let view else { return }
@@ -85,6 +107,7 @@ final class LuaEditorView: UIView {
     private var lines = 0
     private var goesToLine: Int?
     private var showing = false
+    private var lastSelection = NSRange(location: 0, length: 0)
 
     private static let inset: CGFloat = 8
     private static let leastHeight: CGFloat = 160
@@ -172,10 +195,13 @@ final class LuaEditorView: UIView {
         style()
         number()
         resized()
+        lastSelection = text.selectedRange
+        // What was offered for the name typed goes, once SwiftUI is done
+        DispatchQueue.main.async { [weak self] in self?.onCursor() }
     }
 
     /// Makes edit of the text, as one step for the keyboard's undo
-    func apply(_ edit: LuaEdit) {
+    func apply(_ edit: LuaEdit, selecting length: Int = 0) {
         let old = Array(text.text.utf16)
         let new = Array(edit.text.utf16)
         let start = zip(old, new).prefix { $0 == $1 }.count
@@ -186,7 +212,7 @@ final class LuaEditorView: UIView {
         {
             text.replace(range, withText: String(decoding: new[start..<(new.count - end)], as: UTF16.self))
         }
-        text.selectedRange = NSRange(location: min(edit.cursor, new.count), length: 0)
+        text.selectedRange = NSRange(location: min(edit.cursor, new.count), length: length)
         changed()
     }
 
@@ -220,6 +246,8 @@ final class LuaEditorView: UIView {
 
     private var lineHeight: CGFloat { font.lineHeight.rounded(.up) }
 
+    private var digitWidth: CGFloat { ("0" as NSString).size(withAttributes: [.font: font]).width }
+
     private var font: UIFont {
         UIFontMetrics(forTextStyle: .body).scaledFont(
             for: .monospacedSystemFont(ofSize: 17, weight: .regular), compatibleWith: traitCollection)
@@ -232,6 +260,9 @@ final class LuaEditorView: UIView {
         paragraph.maximumLineHeight = lineHeight
         paragraph.alignment = .left
         paragraph.baseWritingDirection = .leftToRight
+        // A tab past the last of the default stops would go to the next line
+        paragraph.tabStops = []
+        paragraph.defaultTabInterval = 4 * digitWidth
         let of: [NSAttributedString.Key: Any] = [
             .font: font, .foregroundColor: UIColor.label, .paragraphStyle: paragraph,
         ]
@@ -268,8 +299,7 @@ final class LuaEditorView: UIView {
     override func layoutSubviews() {
         super.layoutSubviews()
         let digits = CGFloat(String(max(lines, 1)).count)
-        let digit = ("0" as NSString).size(withAttributes: [.font: font]).width
-        let gutter = (digits * digit).rounded(.up)
+        let gutter = (digits * digitWidth).rounded(.up)
         numbers.frame = CGRect(x: 0, y: 0, width: gutter, height: bounds.height)
         let left = gutter + 12
         sideways.frame = CGRect(x: left, y: 0, width: max(bounds.width - left, 0), height: bounds.height)
@@ -281,13 +311,17 @@ final class LuaEditorView: UIView {
         sideways.contentSize = size
     }
 
-    /// Keeps the cursor's line in what shows of the page, and the cursor in what shows of the line
+    /// Keeps the cursor's line in what shows of the page, and the cursor in what shows of the line; of a selection, the
+    /// end that moved
     private func showCursor() {
+        let now = text.selectedRange
+        let startMoved = now.location != lastSelection.location && NSMaxRange(now) == NSMaxRange(lastSelection)
+        lastSelection = now
         // Once the page has given the field its new height
         DispatchQueue.main.async { [weak self] in
-            guard let self, text.isFirstResponder, let end = text.selectedTextRange?.end else { return }
+            guard let self, text.isFirstResponder, let selected = text.selectedTextRange else { return }
             layoutIfNeeded()
-            let cursor = text.caretRect(for: end).insetBy(dx: -12, dy: -12)
+            let cursor = text.caretRect(for: startMoved ? selected.start : selected.end).insetBy(dx: -12, dy: -12)
             sideways.scrollRectToVisible(cursor, animated: false)
             var above = superview
             while let view = above, !(view is UIScrollView) { above = view.superview }
