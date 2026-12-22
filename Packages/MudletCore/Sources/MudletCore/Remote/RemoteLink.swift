@@ -203,7 +203,7 @@ public final class RemoteLink {
                 run.heard = false
                 if silent >= timing.missedPings { return channel.close() }
                 // Not before the PC's hello, until when it refuses a ping
-                if run.greeted { _ = channel.send(RemoteRequest.ping.json) }
+                if run.greeted { _ = channel.send(RemoteRequest.ping(0).json) }
             }
         }
         defer { watch.cancel() }

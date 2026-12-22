@@ -30,7 +30,8 @@ public enum RemoteMessage: Sendable, Hashable {
     case hiddenInput(Bool)
     /// Ends the answer to `hello`: the newest line's `seq` then
     case synced(seq: Int64)
-    case pong
+    /// The answer to the `ping` of that id, sent after all Mudlet had sent before it
+    case pong(Int)
     /// A request was refused, as "send: no profile is open", or the `hello`, as "expected hello with v=54".
     /// A `sendHidden` or `dismissHidden` is refused with the status `sendError` instead
     case error(String)
@@ -55,7 +56,7 @@ public enum RemoteMessage: Sendable, Hashable {
         let message: RemoteMessage
 
         private enum Key: String, CodingKey {
-            case t, instance, seq, text, runs, prompt, time, replay, deleted, skipped, key, value, wanted, message
+            case t, id, instance, seq, text, runs, prompt, time, replay, deleted, skipped, key, value, wanted, message
         }
 
         init(from decoder: any Decoder) throws {
@@ -91,7 +92,7 @@ public enum RemoteMessage: Sendable, Hashable {
                 message = .status(key: try fields.decode(String.self, forKey: .key), value: try read(.value, or: ""))
             case "hiddenInput": message = .hiddenInput(try read(.wanted, or: false))
             case "synced": message = .synced(seq: try read(.seq, or: 0))
-            case "pong": message = .pong
+            case "pong": message = .pong(try read(.id, or: 0))
             case "error": message = .error(try read(.message, or: ""))
             default: message = .unknown(type)
             }
@@ -156,8 +157,8 @@ public enum RemoteRequest: Sendable, Hashable, CustomStringConvertible, CustomDe
     /// First on each channel. `have`: the PC's instance last attached to and the last line had of it, so that only the
     /// lines after it are sent
     case hello(have: Position?)
-    /// Answered by `pong`
-    case ping
+    /// Answered by `pong` with its id
+    case ping(Int)
     /// A command line, or several with line breaks between them
     case send(String)
     /// What the player typed while the game hides input, as a password
@@ -188,7 +189,7 @@ public enum RemoteRequest: Sendable, Hashable, CustomStringConvertible, CustomDe
                 fields["instance"] = have.instance
                 fields["lastSeq"] = have.lastSeq
             }
-        case .ping: fields = ["t": "ping", "id": 0]
+        case .ping(let id): fields = ["t": "ping", "id": id]
         case .send(let text): fields = ["t": "send", "text": text]
         case .sendHidden(let text): fields = ["t": "sendHidden", "text": text]
         case .dismissHidden: fields = ["t": "dismissHidden"]

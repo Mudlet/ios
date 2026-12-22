@@ -152,7 +152,7 @@ struct RemoteEngineTests {
             #expect(!engine.isCaughtUp)
             #expect(told.count == time - 1)
             engine.send("hunter2")
-            pc.say(#"{"t":"synced","seq":1}"#)
+            pc.say(##"{"t":"synced","seq":\##(time)}"##)
             try await settled(pc, "late \(time)")
             #expect(engine.isCaughtUp)
             #expect(told.count == time)
@@ -167,6 +167,52 @@ struct RemoteEngineTests {
         try await settled(last, "last")
         engine.link.stop()
         #expect(!engine.isCaughtUp)
+    }
+
+    /// Where the channel is slow, Mudlet says synced with the last of a long scrollback still to come, and whether the
+    /// game hides input only after it
+    @Test func aLongScrollbackHasComeOnlyWithItsLastLine() async throws {
+        engine.link.start()
+        defer { engine.link.stop() }
+        let pc = try await attached()
+        pc.line(1)
+        pc.say(#"{"t":"synced","seq":4}"#)
+        try await settled(pc, "a")
+        #expect(!engine.isCaughtUp)
+        #expect(try await pc.heard(pings: true) == ["t": "ping", "id": 1])
+        // The link's own ping, sent before
+        pc.say(#"{"t":"pong","id":0}"#)
+        try await settled(pc, "b")
+        #expect(!engine.isCaughtUp)
+        pc.line(2)
+        pc.say(#"{"t":"pong","id":1}"#)
+        try await settled(pc, "c")
+        #expect(!engine.isCaughtUp, "it had more to send, and may again")
+        #expect(try await pc.heard(pings: true) == ["t": "ping", "id": 2])
+        pc.line(3)
+        try await settled(pc, "d")
+        #expect(!engine.isCaughtUp)
+        pc.line(4)
+        try await settled(pc, "e")
+        #expect(engine.isCaughtUp)
+    }
+
+    /// Lines a script deleted before they were sent never come
+    @Test func aScrollbackWhoseLastLinesWereDeletedHasComeToo() async throws {
+        var told = 0
+        engine.onCaughtUp = { told += 1 }
+        engine.link.start()
+        defer { engine.link.stop() }
+        let pc = try await attached()
+        pc.line(1)
+        pc.say(#"{"t":"synced","seq":4}"#)
+        #expect(try await pc.heard(pings: true) == ["t": "ping", "id": 1])
+        pc.say(#"{"t":"pong","id":1}"#)
+        try await settled(pc, "a")
+        #expect(engine.isCaughtUp)
+        pc.line(5)
+        try await settled(pc, "b")
+        #expect(told == 1)
     }
 
     /// Mudlet there may have no profile open now, and says nothing of what it has not

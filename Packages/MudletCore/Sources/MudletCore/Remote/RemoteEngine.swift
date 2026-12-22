@@ -25,8 +25,18 @@ public final class RemoteEngine: IEngine {
     /// out as news; the statuses may be the last channel's; and no command goes, as the game may have asked for a
     /// password meanwhile, which `send` would have Mudlet echo and keep in its history. So the input line is to ask
     /// this before it takes a line as sent
-    public var isCaughtUp: Bool { link.state == .attached && synced }
-    private var synced = false
+    public var isCaughtUp: Bool { link.state == .attached && replay == .over }
+    private var replay = Replay.coming
+    private var pings = 0
+
+    /// The start of a channel: `synced` ends it, but where the channel is slow Mudlet says so with lines up to its `seq`
+    /// still to send, or none where a script deleted the last ones. It sends those before it answers a ping, unless
+    /// there are too many for one go again: so an answer with no line before it says there are none left
+    private enum Replay: Equatable {
+        case coming
+        case asked(upTo: Int64, ping: Int, lineSince: Bool)
+        case over
+    }
     /// Called as `isCaughtUp` turns true
     public var onCaughtUp: () -> Void = {}
 
@@ -42,7 +52,7 @@ public final class RemoteEngine: IEngine {
         link.onMessage = { [weak self] in self?.take($0, sameRun: $1) }
         link.onState = { [weak self] state in
             // The frontend is left as it was: a masked line unmasked here would show the rest of a password typed on
-            self?.synced = false
+            self?.replay = .coming
             self?.onState(state)
         }
     }
@@ -60,6 +70,9 @@ public final class RemoteEngine: IEngine {
         case .line(let seq, let text, let runs, let isPrompt, let time, _):
             newest = max(newest, runStart + seq)
             frontend?.line(text, runs: runs, isPrompt: isPrompt, time: time, lineId: runStart + seq)
+            if case .asked(let upTo, let ping, _) = replay {
+                if seq >= upTo { caughtUp() } else { replay = .asked(upTo: upTo, ping: ping, lineSince: true) }
+            }
         case .lineUpdated(let seq, let text, let runs, let isPrompt):
             frontend?.lineUpdated(runStart + seq, text: text, runs: runs, isPrompt: isPrompt, deleted: false)
         case .lineDeleted(let seq):
@@ -74,11 +87,23 @@ public final class RemoteEngine: IEngine {
             frontend?.status(key, value: value)
         case .hiddenInput(let wanted): frontend?.hiddenInput(wanted)
         case .error(let why): onNotice(.refused(why))
-        case .synced:
-            synced = true
-            onCaughtUp()
-        case .pong, .unknown: break
+        case .synced(let seq): if newest >= runStart + seq { caughtUp() } else { askWhetherMoreComes(upTo: seq) }
+        case .pong(let id):
+            guard case .asked(let upTo, id, let lineSince) = replay else { break }
+            if lineSince { askWhetherMoreComes(upTo: upTo) } else { caughtUp() }
+        case .unknown: break
         }
+    }
+
+    private func askWhetherMoreComes(upTo seq: Int64) {
+        pings += 1
+        replay = .asked(upTo: seq, ping: pings, lineSince: false)
+        link.send(.ping(pings))
+    }
+
+    private func caughtUp() {
+        replay = .over
+        onCaughtUp()
     }
 
     private func ask(_ request: RemoteRequest) {
