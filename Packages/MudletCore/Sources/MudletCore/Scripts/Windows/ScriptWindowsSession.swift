@@ -288,7 +288,20 @@ public final class ScriptWindowsSession {
     @ObservationIgnored private var mouseDown = false
     @ObservationIgnored private var leaving: Task<Void, Never>?
     /// The label whose tool tip shows, as a finger is held on it, till the next touch or the app takes it away
-    public var toolTipLabel: String?
+    public private(set) var toolTip: ToolTip?
+    @ObservationIgnored private var toolTips = 0
+
+    /// A label's tool tip shown, each time another, as its time starts again
+    public struct ToolTip: Sendable, Hashable {
+        public let label: String
+        let time: Int
+    }
+
+    /// nil takes the one shown away
+    public func showToolTip(_ label: String?) {
+        toolTips += 1
+        toolTip = label.map { ToolTip(label: $0, time: toolTips) }
+    }
 
     /// Whether a window takes a tap where it is: any but a label that is neither a button nor has a link in its text
     public func takesTouches(_ window: ScriptWindowInfo) -> Bool {
@@ -310,7 +323,7 @@ public final class ScriptWindowsSession {
             switch event.kind {
             case .press, .doubleClick:
                 pressedLabels.insert(label)
-                toolTipLabel = nil
+                showToolTip(nil)
             case .release: pressedLabels.remove(label)
             case .enter where mouse: enter(label, at: event.position)
             default: break

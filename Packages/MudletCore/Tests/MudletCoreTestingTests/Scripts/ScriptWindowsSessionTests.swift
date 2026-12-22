@@ -265,11 +265,14 @@ import Testing
 
     @Test func theNextTouchPutsALabelsToolTipAway() {
         session.windows([label("a")], labels: [LabelInfo(name: "a")], textBoxes: [])
-        session.toolTipLabel = "a"
+        session.showToolTip("a")
+        let first = session.toolTip
+        session.showToolTip("a")
+        #expect(session.toolTip != first, "shown again, for as long")
         session.touch("a", [PointerEvent(kind: .release, button: 2)])
-        #expect(session.toolTipLabel == "a")
+        #expect(session.toolTip?.label == "a")
         session.touch("a", [PointerEvent(kind: .press, button: 1, buttons: 1)])
-        #expect(session.toolTipLabel == nil)
+        #expect(session.toolTip == nil)
     }
 
     @Test func aLabelTakesTapsAsAButtonOrForItsLinks_andAnyOtherWindowDoes() {

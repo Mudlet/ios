@@ -94,8 +94,10 @@ import Testing
         var touch = LabelTouch()
         #expect(touch.down(at: at, time: .zero, mouse: true, entered: true).map(\.kind) == [.press])
         #expect(touch.up().map(\.kind) == [.release])
-        _ = touch.down(at: at, time: .seconds(1), mouse: true, inBox: true, entered: true)
-        #expect(touch.up().map(\.kind) == [.press, .release])
+        #expect(
+            touch.down(at: at, time: .seconds(1), mouse: true, inBox: true, entered: true).map(\.kind) == [.press],
+            "nor does it wait to be told from a scroll")
+        _ = touch.up()
         #expect(touch.down(at: at, time: .seconds(2), mouse: true, button: Self.right, entered: true).map(\.kind) == [.press])
     }
 
@@ -104,6 +106,8 @@ import Testing
         #expect(touch.down(at: at, time: .zero, inBox: true) == [])
         #expect(touch.moved(to: Point(x: 5, y: 20), distance: 13) == [], "the box's till twice the slop")
         #expect(touch.held() == [], "it is not held still")
+        #expect(touch.up() == [], "nor a tap, for one too short for the box")
+        _ = touch.down(at: at, time: .zero, inBox: true)
         #expect(touch.cancelled() == [])
         // One the box leaves is the label's, which is entered first; so is a tap, and a finger held still
         _ = touch.down(at: at, time: .seconds(1), inBox: true)

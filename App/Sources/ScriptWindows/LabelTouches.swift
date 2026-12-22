@@ -28,7 +28,7 @@ struct LabelTouches: ViewModifier {
                 }
             }
             .anchorPreference(key: LabelToolTip.self, value: .bounds) { bounds in
-                guard session.toolTipLabel == name, let label else { return nil }
+                guard session.toolTip?.label == name, let label else { return nil }
                 let text = RichText.parse(label.toolTip, baseSizePx: Float(LabelInfo.defaultFontPx)).plain
                 return text.isEmpty ? nil : LabelToolTip.Shown(text: text, label: bounds)
             }
@@ -218,7 +218,7 @@ private final class LabelTouchRecognizer: UIGestureRecognizer {
             else { return }
             send(touch.held())
             claim()
-            gesture.session.toolTipLabel = gesture.name
+            gesture.session.showToolTip(gesture.name)
         }
     }
 
