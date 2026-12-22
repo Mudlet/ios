@@ -69,6 +69,12 @@ public final class ProfileSettings {
         try give(Dictionary(uniqueKeysWithValues: settings.map { ($0.key, $0.mudletDefaultVariant) }))
     }
 
+    /// Desktop Mudlet's "Clear stored media": empties this game's media cache and says so in its main console, in
+    /// these messages (`MediaCache`).
+    public func clearStoredMedia(cleared: String, failed: (_ reason: String) -> String) {
+        engine.runLua(MediaCache.clearLua(cleared: cleared, failed: failed))
+    }
+
     public func settingAwaitsConnectionShown() {
         settingAwaitsConnection = false
     }

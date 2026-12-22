@@ -89,7 +89,7 @@ env:
   SWIFT_IMAGE: swift:6.4.3-noble
   # Off while the organization's macOS runners queue for an hour or more: the iPad's run doubles each job's time. Set it
   # back to "true" once the queue clears
-  IPAD_TESTS: "false"
+  IPAD_TESTS: "true"
 
 jobs:
   lint:

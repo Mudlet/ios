@@ -1,14 +1,14 @@
 import MudletCore
 import SwiftUI
 
-/// The settings: each open game's pages, then those of what games added in the app start with ("New games"), then
-/// the app's own. A search lists every row it finds with where it lives: a switch turns where it is found, any other
-/// opens its page at it. Command-F goes to the search. At compact width the pages are pushed on a stack of its own; at
+/// The settings: each open game's pages, then those of what games added in the app start with ("New games"), then the
+/// app's own. A search lists every row it finds with where it lives: a switch turns where it is found, any other opens
+/// its page at it. Command-F goes to the search. At compact width the pages are pushed on a stack of its own; at
 /// regular width they are a sidebar beside the page chosen. The page chosen and the search outlive a change of width.
-/// `close`, in a toolbar whatever the width, and Escape put it away. `settingsScreen` presents it. Opened from a game,
-/// it has that game's pages and the app's own, without "New games", as Android's opened from a game, and may open at a
-/// page's row. A change to one of `games` that Mudlet reads as it connects, while it is connected, is said in a toast
-/// (`nextConnectionNotice`).
+/// `close`, in a toolbar whatever the width, and Escape put it away. `settingsScreen` presents it: from the profile
+/// list with every open game's pages; opened from a game, it has that game's pages and the app's own, without "New
+/// games", as Android's opened from a game, and may open at a page's row. A change to one of `games` that Mudlet reads
+/// as it connects, while it is connected, is said in a toast (`nextConnectionNotice`).
 struct SettingsView: View {
     let settings: AppSettings
     let games: [ProfileSettings]
@@ -35,6 +35,8 @@ struct SettingsView: View {
         // Over every page and the search, whichever game's setting it was, as Android's settings screen
         content
             .nextConnectionNotice(games)
+            // For the switches a search finds; a page reads its own again as it appears
+            .onAppear { sections.forEach { $0.owner.reread() } }
     }
 
     @ViewBuilder private var content: some View {
@@ -315,14 +317,15 @@ private struct ResultRow: View {
 extension View {
     /// Opens the settings over the whole screen while `isPresented`, whatever the width: they adapt to it inside, and
     /// a size class change neither closes them nor starts them again. Not a sheet, whose iPad form sheet is compact.
-    /// With `game`, they are that game's and the app's; with `opening`, they open at that row.
+    /// They are those of `games`, of "New games" unless `newGames` is false, and the app's; with `opening`, they open at
+    /// that row.
     func settingsScreen(
-        isPresented: Binding<Bool>, settings: AppSettings, game: ProfileSettings? = nil,
+        isPresented: Binding<Bool>, settings: AppSettings, games: [ProfileSettings], newGames: Bool = true,
         opening: SettingsDestination? = nil
     ) -> some View {
         fullScreenCover(isPresented: isPresented) {
             SettingsView(
-                settings: settings, games: game.map { [$0] } ?? [], newGames: game == nil, opening: opening,
+                settings: settings, games: games, newGames: newGames, opening: opening,
                 close: { isPresented.wrappedValue = false })
         }
     }

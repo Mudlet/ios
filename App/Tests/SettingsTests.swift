@@ -53,6 +53,36 @@ import Testing
         #expect(row.map { SettingsSearch.matches("replace space", SettingsSearch.texts(of: $0)) } == true)
     }
 
+    @Test func searchFindsTheLanguageByALanguagesName() throws {
+        let row = try #require(SettingsCatalogue.row("appLanguage"))
+        #expect(SettingsSearch.matches("deutsch", SettingsSearch.texts(of: row)))
+        #expect(SettingsSearch.matches("german", SettingsSearch.texts(of: row)))
+    }
+
+    @Test func aGameClearsItsStoredMediaInMudlet() throws {
+        let engine = FakeEngine()
+        let game = ProfileSettings(name: "Achaea", engine: engine, app: AppSettings(store: MemorySettingsStore()))
+        #expect(game.offers(.clearStoredMedia))
+        try game.perform(.clearStoredMedia)
+        let lua = try #require(engine.luaRun.last)
+        #expect(lua.contains("purgeMediaCache()"))
+        #expect(lua.contains("The stored media files for this profile have been cleared."))
+        #expect(lua.contains("Could not clear the stored media: "))
+        #expect(lua.contains(".. tostring(reason) .."), "Mudlet's reason goes where the message has it")
+    }
+
+    @Test func aGamesValuesAreReadAgainAsTheyAreShown() throws {
+        let engine = FakeEngine()
+        engine.configValues = [AppSetting.readNewText.key: .bool(true)]
+        let game = ProfileSettings(name: "Achaea", engine: engine, app: AppSettings(store: MemorySettingsStore()))
+        game.reread()
+        // A script's setConfig()
+        engine.configValues[AppSetting.readNewText.key] = .bool(false)
+        #expect(game.value(AppSetting.readNewText))
+        game.reread()
+        #expect(!game.value(AppSetting.readNewText))
+    }
+
     @Test func anExperimentalRowSaysSoToVoiceOver() {
         let row = SettingsCatalogue.row("undoServerWrap")
         #expect(row?.experimental == true)

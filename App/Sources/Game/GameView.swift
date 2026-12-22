@@ -443,7 +443,8 @@ struct GameView: View {
                 cancel: { game.dismissCertificate(item.certificate) })
         }
         .settingsScreen(
-            isPresented: $settingsShown, settings: engine.settings, game: game.settings, opening: settingsOpening
+            isPresented: $settingsShown, settings: engine.settings, games: [game.settings], newGames: false,
+            opening: settingsOpening
         )
         .onChange(of: settingsShown) { if !settingsShown { settingsOpening = nil } }
         .refusalAlert($refusal)
