@@ -177,6 +177,11 @@ final class ProfileListUITests: UITestCase {
         XCTAssertTrue(app.switches["Diagonal directions on the movement pad"].waitForExistence(timeout: 10))
     }
 
+    /// The open game's row, not its title, which an iPad has on the screen too: "Abandoned Realms, Connected, game 1 of 1"
+    private var openRow: NSPredicate {
+        NSPredicate(format: "label BEGINSWITH 'Abandoned Realms, Connected' AND NOT label CONTAINS ', game '")
+    }
+
     // An open game atop the list shows it and closes after asking; its profile deleted, the game is offered again
     @MainActor
     func testOpenGamesAtopTheList_andADeletedGameStays() throws {
@@ -187,8 +192,7 @@ final class ProfileListUITests: UITestCase {
         XCTAssertTrue(app.staticTexts["Welcome to Fake MUD!"].waitForExistence(timeout: 10))
 
         backToList(app)
-        let open = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Abandoned Realms, Connected'"))
-            .firstMatch
+        let open = app.buttons.matching(openRow).firstMatch
         XCTAssertTrue(open.waitForExistence(timeout: 10))
         XCTAssertTrue(app.staticTexts["Open games"].exists)
         XCTAssertTrue(open.isSelected)
