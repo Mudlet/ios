@@ -58,6 +58,12 @@ on:
           MudletUITests/AboutUITests, separated by spaces. Empty runs them all, and MudletCore's
         type: string
         default: ""
+      remote-play-ipa:
+        description: >-
+          Only build the .ipa to try playing through Mudlet on a PC with, the artifact mudlet-remote-play-ipa
+          (docs/remote-play.md), and test nothing
+        type: boolean
+        default: false
   # Main's UI tests, not at each push: their shards take nearly every macOS runner the organization has for most of an
   # hour, which pull requests wait for. "when" skips them while the app is as they last ran on it
   schedule:
@@ -71,10 +77,11 @@ on:
 # A pull request's newer push cancels its older run; main's runs finish, so the .ipa of a recent main is uploaded even
 # while pull requests merge faster than the run takes (GitHub keeps one waiting, the newest). An Engine run's completion
 # queues in a group of its own, or it would take a waiting push's place, and so does the schedule, or the next push would
-# take its place
+# take its place, and so does a run by hand for the .ipa with remote play
 concurrency:
   group: >-
-    app-${{ github.event_name == 'workflow_run' && 'engine-' || github.event_name == 'schedule' && 'schedule-' || ''
+    app-${{ github.event_name == 'workflow_run' && 'engine-' || github.event_name == 'schedule' && 'schedule-'
+    || inputs.remote-play-ipa && 'remote-play-' || ''
     }}${{ github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
@@ -365,7 +372,7 @@ jobs:
   # runs what it built, so the two take one macOS runner's time, one after the other
   build:
     needs: when
-    if: needs.when.outputs.test == 'true'
+    if: needs.when.outputs.test == 'true' && !inputs.remote-play-ipa
     # Apple silicon, as the test job: the engine's simulator slice has arm64 beside x86_64, and the UI tests ran in
     # about 60% of the time Intel's simulator took (1514 s to 2551 s for five slow ones, December 2026)
     runs-on: macos-26
@@ -470,6 +477,67 @@ jobs:
         with:
           name: app-build-log
           path: build.log
+          if-no-files-found: ignore
+
+  # The app to try playing through Mudlet on a PC with, on a real device: by hand alone, as it holds OpenSSL, which no
+  # release is to until its export is settled (docs/release.md)
+  remote-play-ipa:
+    needs: when
+    if: inputs.remote-play-ipa && needs.when.outputs.test == 'true'
+    runs-on: macos-26
+    timeout-minutes: 60
+    permissions:
+      contents: read
+      # scripts/fetch-engine.sh reads the Engine workflow's artifacts
+      actions: read
+    steps:
+      # The whole history, as in "when"
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ needs.when.outputs.commit }}
+          fetch-depth: 0
+
+      # This commit's own Engine run where it has kept its engine; otherwise the branch's newest of this commit's
+      # bridge, which "when" found
+      - name: The engine
+        env:
+          GH_TOKEN: ${{ github.token }}
+          COMMIT: ${{ needs.when.outputs.commit }}
+          BRANCH: ${{ needs.when.outputs.branch }}
+        run: scripts/fetch-engine.sh "$BRANCH" "$COMMIT"
+
+      - name: Xcode and XcodeGen
+        run: |
+          sudo xcode-select -s "$XCODE"
+          xcodebuild -version
+          curl -fsSL -o "$RUNNER_TEMP/xcodegen.zip" \
+            "https://github.com/yonaskolb/XcodeGen/releases/download/$XCODEGEN_VERSION/xcodegen.zip"
+          echo "$XCODEGEN_SHA256  $RUNNER_TEMP/xcodegen.zip" | shasum -a 256 -c -
+          unzip -q "$RUNNER_TEMP/xcodegen.zip" -d "$RUNNER_TEMP"
+          echo "$RUNNER_TEMP/xcodegen/bin" >> "$GITHUB_PATH"
+
+      - name: MudletRtc's library
+        uses: ./.github/actions/rtc
+
+      - name: Generate the project
+        run: xcodegen generate
+
+      - name: Build for devices, unsigned, with remote play
+        run: App/Scripts/build-ipa.sh --remote-play
+
+      - name: Upload the .ipa
+        uses: actions/upload-artifact@v7
+        with:
+          name: mudlet-remote-play-ipa
+          path: build/Mudlet-remote-play-unsigned.ipa
+          if-no-files-found: error
+
+      - name: Upload the log
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: remote-play-ipa-log
+          path: build/ipa.log
           if-no-files-found: ignore
 
   test:

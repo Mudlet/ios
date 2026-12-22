@@ -133,6 +133,15 @@ struct ProfileListView: View {
                 Text(.moreGamesTitle)
                     .sectionHeading()
             }
+            #if REMOTE_PLAY
+                Section {
+                    Button {
+                        showingRemote = true
+                    } label: {
+                        Text(.remoteTitle)
+                    }
+                }
+            #endif
             #if DEBUG
                 // The developers' screen, below the games, as on Android's list in a debug build
                 Section {
@@ -145,12 +154,6 @@ struct ProfileListView: View {
                         }
                     } label: {
                         Text(.selfTestTitle)
-                    }
-                    // On Android in every build, among the player's own: here until a release may link it
-                    Button {
-                        showingRemote = true
-                    } label: {
-                        Text(.remoteTitle)
                     }
                 }
             #endif
@@ -232,7 +235,7 @@ struct ProfileListView: View {
             details = nil
             showingSettings = false
             showingAbout = false
-            #if DEBUG
+            #if REMOTE_PLAY
                 showingRemote = false
             #endif
         }
@@ -264,7 +267,7 @@ struct ProfileListView: View {
         }
         .refusalAlert($refusal)
         .profileImporter(isPresented: $importing)
-        #if DEBUG
+        #if REMOTE_PLAY
             // The whole screen, as a sheet pulled down by mistake would close the channel to the PC
             .fullScreenCover(isPresented: $showingRemote) {
                 NavigationStack {
@@ -280,6 +283,8 @@ struct ProfileListView: View {
                     }
                 }
             }
+        #endif
+        #if DEBUG
             // The self-test's profile closes with its screen, as nothing else shows it, and the list takes in the
             // profile its Connect saved
             .sheet(isPresented: $showingSelfTest, onDismiss: closeSelfTest) {

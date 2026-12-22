@@ -53,7 +53,7 @@ targets:
         product: MudletSuggest
       - package: MudletEngine
         product: MudletEngine
-      # Playing through Mudlet on a PC. Empty but in debug builds
+      # Playing through Mudlet on a PC. Empty without REMOTE_PLAY
       - package: MudletRtc
         product: MudletRtc
       # The fake engine, for previews and the UI tests that launch with -fakeEngine YES (AppEngine.make)
@@ -83,6 +83,8 @@ targets:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: org.mudlet.mudlet
         PRODUCT_NAME: Mudlet
+        # REMOTE_PLAY, which has playing through Mudlet on a PC in the app: build-ipa.sh --remote-play sets it too
+        SWIFT_ACTIVE_COMPILATION_CONDITIONS: $(inherited) $(MUDLET_REMOTE_PLAY)
         # MudletEngine is built with C++ interoperability, which Swift records in its module: its importers need it
         SWIFT_OBJC_INTEROP_MODE: objcxx
         TARGETED_DEVICE_FAMILY: "1,2"
@@ -91,6 +93,8 @@ targets:
         GENERATE_INFOPLIST_FILE: YES
         INFOPLIST_KEY_CFBundleDisplayName: Mudlet
         INFOPLIST_KEY_LSApplicationCategoryType: public.app-category.role-playing-games
+        # Asked as the player first scans the code that pairs with a PC; translated as the next one
+        INFOPLIST_KEY_NSCameraUsageDescription: Mudlet scans the QR code that pairs this device with Mudlet on your PC.
         # Asked as a game's address is on the player's own network; translated in App/Resources/InfoPlist.xcstrings
         INFOPLIST_KEY_NSLocalNetworkUsageDescription: >-
           Mudlet connects to games at addresses on your local network, such as one you run yourself.
@@ -106,6 +110,9 @@ targets:
         INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad: >-
           UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown
           UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight
+      configs:
+        Debug:
+          MUDLET_REMOTE_PLAY: REMOTE_PLAY
   MudletTests:
     type: bundle.unit-test
     platform: iOS

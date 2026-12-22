@@ -1,5 +1,5 @@
-// Empty but in debug builds, as is the whole package: docs/release.md, "Export compliance"
-#if DEBUG
+// Empty but in builds with remote play, as is the whole package: docs/release.md, "Export compliance"
+#if REMOTE_PLAY
     import MudletCore
 
     /// How this device's offer reaches the paired PC, and the PC's answer this device. Neither says more than how to

@@ -23,15 +23,16 @@ is how the same was settled for Google Play.
   are the app's to declare, and Xcode's privacy report (Product, Archive, Generate Privacy Report) shows what an archive
   declares.
 - **Usage descriptions**: `NSLocalNetworkUsageDescription`, for a game at an address on the player's own network,
-  which iOS asks about before the first connection there. Its English is in `project.yml`, and its translations are
-  in `App/Resources/InfoPlist.xcstrings`. The app asks for nothing else:
+  which iOS asks about before the first connection there; and `NSCameraUsageDescription`, for scanning the QR code that
+  pairs with Mudlet on a PC, which iOS asks about at the first scan (a release opens no such screen yet). Their English
+  is in `project.yml`, and their translations are in `App/Resources/InfoPlist.xcstrings`. The app asks for nothing else:
   - Notifications need the system's question, not a description.
   - Files come through the system's picker, which needs no permission.
   - Scripts' speech uses VoiceOver or the system's voices.
 - **Export compliance**: `ITSAppUsesNonExemptEncryption` is `NO`. The app's encryption is the system's own TLS (Qt's
   Secure Transport backend) and the keeping of the player's own passwords. Both are exempt as
   Apple's export compliance questions describe them. A person confirms this in App Store Connect ("Open" below).
-  This holds of a release alone. A debug build also links OpenSSL, for playing through Mudlet on a PC
+  This holds of a release alone. A debug build, and the one to try it with (`remote-play.md`), also link OpenSSL, for playing through Mudlet on a PC
   (`docs/architecture.md`): encryption of the app's own, which these answers do not cover. `App/Scripts/build-ipa.sh`
   fails if a release holds it.
 
@@ -57,9 +58,11 @@ is how the same was settled for Google Play.
   - The age rating. Games are other people's servers, where players chat with strangers, and scripts can open web
     pages.
   - The answers to the export compliance questions.
-- **Playing through Mudlet on a PC in a release.** Before the `#if DEBUG` goes from `Packages/MudletRtc` and the app, a
+- **Playing through Mudlet on a PC in a release.** Before the `#if REMOTE_PLAY` goes from `Packages/MudletRtc` and the app, a
   person settles whether OpenSSL's DTLS is exempt, and what Apple asks for if it is not: the answer is
-  `ITSAppUsesNonExemptEncryption`'s.
+  `ITSAppUsesNonExemptEncryption`'s. The App Privacy answers and the privacy policy are read again too: the
+  introducing server sees the device's internet address and the ones in its offer, a public STUN server of Google's its
+  address, and the camera's picture leaves the device to neither.
 - **TestFlight.** Whether to have an internal group only, or external testers too, who need a beta review. Also who
   uploads, and from where: CI on a tag, as Android does, or Xcode by hand.
 - **The licence.**
