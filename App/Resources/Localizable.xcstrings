@@ -15427,6 +15427,30 @@
         }
       }
     },
+    "settingsClearMediaDone" : {
+      "comment" : "Shown in the game's text, and said by VoiceOver without the part in brackets, once \"Clear stored media\" has emptied the game's media files. As desktop Mudlet's message: keep \"[  OK  ]  - \" at the start as it is, with its spaces, as Mudlet colours a message by it",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "[  OK  ]  - The stored media files for this profile have been cleared."
+          }
+        }
+      }
+    },
+    "settingsClearMediaFailed" : {
+      "comment" : "Shown in the game's text, and said by VoiceOver without the part in brackets, when \"Clear stored media\" could not empty the game's media files. As desktop Mudlet's message: keep \"[ WARN ]  - \" at the start as it is, with its spaces, as Mudlet colours a message by it. %@ is the reason, in English",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "[ WARN ]  - Could not clear the stored media: %@."
+          }
+        }
+      }
+    },
     "settingsClearMediaHint" : {
       "comment" : "Under \"Clear stored media\", what it does (desktop Mudlet's description of the card)",
       "extractionState" : "manual",
@@ -15848,13 +15872,13 @@
       }
     },
     "settingsConsoleBufferHint" : {
-      "comment" : "Under \"Scrollback length\", what the setting is for. 2,000 is the most lines the screen keeps (write it as your language writes that number)",
+      "comment" : "Under \"Scrollback length\", what the setting is for. 2,000 is the fewest lines the screen keeps (write it as your language writes that number)",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "How many lines of the game's text the game keeps for its scripts to read back. The screen keeps the last 2,000 of them. More lines take more memory."
+            "value" : "How many lines of the game's text the game keeps, for its scripts to read back and for you to scroll back through and search. The screen keeps at least 2,000, and as many more as this device has memory for. More lines take more memory."
           }
         }
       }
@@ -20942,7 +20966,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "The size of the game's text. The text size you choose for the system scales it too."
+            "value" : "The size of the game's text. Pinching the text with two fingers changes it too, and the text size you choose for the system scales it."
           }
         }
       }

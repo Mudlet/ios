@@ -759,6 +759,7 @@ final class AppEngine: IEngineHost {
             autoReconnect: { [weak self] in self?.profile(named: name)?.autoReconnect == true },
             repositoryFetch: repositoryFetch)
         game.onlineChanged = { [weak self] in self?.tellGamesOnline() }
+        game.settings.answersAtOnce = { [weak self] in self?.loadsAny == false }
         games.removeAll { $0.name == name }
         games.append(game)
         let front = openGames.front

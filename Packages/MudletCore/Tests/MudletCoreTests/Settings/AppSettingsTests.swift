@@ -169,4 +169,15 @@ import Testing
         #expect(AppSettings(store: store).awaitsDefaults("My game"))
         #expect(!AppSettings(store: store).awaitsDefaults("Achaea"))
     }
+
+    // As the movement pad's own menu hides it
+    @Test func aValueStoredByAControlElsewhereIsReadAgain() {
+        let settings = AppSettings(store: store)
+        #expect(settings[AppSetting.movementPad])
+        store.set(false, forKey: AppSetting.movementPad.key)
+        settings.refresh()
+        #expect(!settings[AppSetting.movementPad])
+        settings.set(AppSetting.movementPad, true)
+        #expect(store.values[AppSetting.movementPad.key] as? Bool == true)
+    }
 }

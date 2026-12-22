@@ -1,17 +1,19 @@
 import MudletCore
 import SwiftUI
 
-/// The settings: each open game's pages, then those of what games added in the app start with ("New games"), then
-/// the app's own. A search lists every row it finds with where it lives: a switch turns where it is found, any other
-/// opens its page at it. Command-F goes to the search. At compact width the pages are pushed on a stack of its own; at
+/// The settings: each open game's pages, then those of what games added in the app start with ("New games"), then the
+/// app's own. A search lists every row it finds with where it lives: a switch turns where it is found, any other opens
+/// its page at it. Command-F goes to the search. At compact width the pages are pushed on a stack of its own; at
 /// regular width they are a sidebar beside the page chosen. The page chosen and the search outlive a change of width.
-/// `close`, in a toolbar whatever the width, and Escape put it away. `settingsScreen` presents it. Opened from a game,
-/// it has that game's pages and the app's own, without "New games", as Android's opened from a game, and may open at a
-/// page's row. A change to one of `games` that Mudlet reads as it connects, while it is connected, is said in a toast
-/// (`nextConnectionNotice`).
+/// `close`, in a toolbar whatever the width, and Escape put it away. `settingsScreen` presents it: from the profile
+/// list with every open game's pages; opened from a game, it has that game's pages and the app's own, without "New
+/// games", as Android's opened from a game, and may open at a page's row. A change to one of `games` that Mudlet reads
+/// as it connects, while it is connected, is said in a toast (`nextConnectionNotice`).
 struct SettingsView: View {
     let settings: AppSettings
-    let games: [ProfileSettings]
+    /// Those open as the settings were: one that opens or closes under them neither moves the page shown to another
+    /// owner nor empties it
+    @State private var games: [ProfileSettings]
     let newGames: Bool
     let close: () -> Void
 
@@ -25,7 +27,7 @@ struct SettingsView: View {
         opening: SettingsDestination? = nil, close: @escaping () -> Void
     ) {
         self.settings = settings
-        self.games = games
+        _games = State(initialValue: games)
         self.newGames = newGames
         self.close = close
         _navigation = State(initialValue: SettingsNavigation(opening: opening))
@@ -35,7 +37,11 @@ struct SettingsView: View {
         // Over every page and the search, whichever game's setting it was, as Android's settings screen
         content
             .nextConnectionNotice(games)
+            // For the switches a search finds; a page reads its own again as it appears
+            .onAppear(perform: reread)
     }
+
+    private func reread() { sections.forEach { $0.owner.reread() } }
 
     @ViewBuilder private var content: some View {
         if sizeClass == .regular {
@@ -99,7 +105,7 @@ struct SettingsView: View {
                     }
                 }
             } else {
-                SearchResults(query: query, sections: sections)
+                SearchResults(query: query, sections: sections, reread: reread)
             }
         }
         .navigationTitle(Text(.settingsTitle))
@@ -227,6 +233,7 @@ private struct PageLink: View {
 private struct SearchResults: View {
     let query: String
     let sections: [HubSection]
+    let reread: () -> Void
 
     var body: some View {
         let found: [SearchResult] = sections.flatMap { section in
@@ -240,14 +247,18 @@ private struct SearchResults: View {
                     .map { SearchResult(section: section, row: $0) }
             }
         }
-        if found.isEmpty {
-            Text(.settingsSearchNone(query.trimmingCharacters(in: .whitespaces)))
-                .foregroundStyle(.secondary)
-        } else {
-            ForEach(found) { result in
-                ResultRow(result: result)
+        Group {
+            if found.isEmpty {
+                Text(.settingsSearchNone(query.trimmingCharacters(in: .whitespaces)))
+                    .foregroundStyle(.secondary)
+            } else {
+                ForEach(found) { result in
+                    ResultRow(result: result, reread: reread)
+                }
             }
         }
+        // A page of one game's may have changed what Mudlet keeps for them all
+        .onAppear(perform: reread)
     }
 }
 
@@ -261,12 +272,15 @@ private struct SearchResult: Identifiable {
 /// A row search found, under where it lives: a switch to turn there, or a link to its page.
 private struct ResultRow: View {
     let result: SearchResult
+    /// Reads every section's values again
+    let reread: () -> Void
     @State private var refusal: EngineRefusal?
     // Read in the body, so the switch redraws with the value kept even when a refusal says what the last one did
     @State private var refusals = 0
 
-    init(result: SearchResult) {
+    init(result: SearchResult, reread: @escaping () -> Void) {
         self.result = result
+        self.reread = reread
     }
 
     var body: some View {
@@ -282,6 +296,8 @@ private struct ResultRow: View {
                     }
                 }
                 .settingsHint(row)
+                // Mudlet keeps it for every game at once, and each open game's switch is found
+                .onChange(of: owner.value(setting)) { if row.page.sharedByGames { reread() } }
                 if let refusal = refusal {
                     // The engine's words, not the app's
                     Text(verbatim: refusal.reason)
@@ -315,14 +331,15 @@ private struct ResultRow: View {
 extension View {
     /// Opens the settings over the whole screen while `isPresented`, whatever the width: they adapt to it inside, and
     /// a size class change neither closes them nor starts them again. Not a sheet, whose iPad form sheet is compact.
-    /// With `game`, they are that game's and the app's; with `opening`, they open at that row.
+    /// They are those of `games`, of "New games" unless `newGames` is false, and the app's; with `opening`, they open at
+    /// that row.
     func settingsScreen(
-        isPresented: Binding<Bool>, settings: AppSettings, game: ProfileSettings? = nil,
+        isPresented: Binding<Bool>, settings: AppSettings, games: [ProfileSettings], newGames: Bool = true,
         opening: SettingsDestination? = nil
     ) -> some View {
         fullScreenCover(isPresented: isPresented) {
             SettingsView(
-                settings: settings, games: game.map { [$0] } ?? [], newGames: game == nil, opening: opening,
+                settings: settings, games: games, newGames: newGames, opening: opening,
                 close: { isPresented.wrappedValue = false })
         }
     }

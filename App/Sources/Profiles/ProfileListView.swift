@@ -195,7 +195,11 @@ struct ProfileListView: View {
                 .help(Text(.aboutTitle))
             }
         }
-        .settingsScreen(isPresented: $showingSettings, settings: engine.settings)
+        .settingsScreen(
+            isPresented: $showingSettings, settings: engine.settings,
+            // Mudlet answers for no other's
+            games: engine.games.filter { engine.isLoaded($0.name) }.map(\.settings)
+        )
         .aboutScreen(isPresented: $showingAbout, engine: engine)
         // Not under what is presented over this screen, an editor say, which would drop it and leave its flag set
         .focusedSceneValue(\.openAbout, { if !cover.covered { showingAbout = true } })

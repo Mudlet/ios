@@ -20,6 +20,11 @@ public final class AppSettings {
         values = Dictionary(uniqueKeysWithValues: AppSetting.all.map { ($0.key, $0.readAny(store)) })
     }
 
+    /// Reads the values again from the store, where the app's own controls, as the movement pad's, write some.
+    public func refresh() {
+        for setting in AppSetting.all { values[setting.key] = setting.readAny(store) }
+    }
+
     public subscript<Value>(setting: Setting<Value>) -> Value {
         get { values[setting.key] as? Value ?? setting.defaultValue }
         set { set(setting, newValue) }
