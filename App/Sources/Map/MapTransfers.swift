@@ -165,6 +165,8 @@ struct MapTransferAnnouncements: ViewModifier {
 /// What runs, with its progress, which VoiceOver reads under its own name, and Cancel where it can be stopped
 struct MapProgressBar: View {
     let label: Text
+    /// Whether it names what is on screen, alone there
+    var isHeading = false
     let progress: Text
     let fraction: Double?
     let cancel: Text?
@@ -172,7 +174,7 @@ struct MapProgressBar: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
-            label
+            label.accessibilityAddTraits(isHeading ? .isHeader : [])
             HStack {
                 Group {
                     if let fraction {

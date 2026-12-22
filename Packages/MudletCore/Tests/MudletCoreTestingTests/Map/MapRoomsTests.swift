@@ -53,6 +53,19 @@ import Testing
         #expect(rooms.room == nil)
     }
 
+    @Test func theRoomShownIsAskedForOnceAMapFileThatHeldItIsDone() throws {
+        try rooms.ask(6)
+        try rooms.walk(5)
+        var busy = true
+        rooms.held = { busy }
+        frame()
+        laterBlocks.run()
+        #expect(rooms.room?.steps == 2, "held")
+        busy = false
+        rooms.askHeld()
+        #expect(rooms.room?.steps == 1)
+    }
+
     @Test func theRoomShownIsAskedForAgainOnceThePlayerMovesAfterTheEngineReturns() throws {
         try rooms.ask(6)
         try rooms.walk(5)

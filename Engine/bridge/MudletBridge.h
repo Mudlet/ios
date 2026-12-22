@@ -811,6 +811,7 @@ void serveHost(Engine* engine);
 void answerFilePick(Engine* engine, int64_t id, const std::string& path);
 
 // IEngineControl
+// Without waiting, as it answers nothing, and in order with the calls around it
 void setAppState(Engine* engine, bool active, bool minimized);
 void save(Engine* engine);
 std::vector<Profile> profiles(Engine* engine);

@@ -64,6 +64,7 @@ public final class LiveEngine: IEngine {
 
     public func setScreenSize(columns: Int, rows: Int) {
         guard let running = control?.running else { return }
+        if putOff("screen", { $0.setScreenSize(columns: columns, rows: rows) }) { return }
         _ = mudlet_bridge.setScreenSize(running, profileName, Int32(clamping: columns), Int32(clamping: rows))
     }
 
@@ -95,6 +96,7 @@ public final class LiveEngine: IEngine {
 
     public func setMainWindowDevice(_ device: MainWindowDevice) throws(EngineRefusal) {
         guard let running = control?.running else { throw stopped }
+        if putOff("device", { try? $0.setMainWindowDevice(device) }) { return }
         try EngineRefusal.check(String(mudlet_bridge.setMainWindowDevice(running, profileName,
                                                                          mudlet_bridge.MainWindowDevice(device))))
     }
@@ -109,6 +111,7 @@ public final class LiveEngine: IEngine {
 
     public func placeUserWindow(_ name: String, geometry: Rect, floating: Bool) throws(EngineRefusal) {
         guard let running = control?.running else { throw stopped }
+        if putOff("window " + name, { try? $0.placeUserWindow(name, geometry: geometry, floating: floating) }) { return }
         try EngineRefusal.check(String(mudlet_bridge.placeUserWindow(running, profileName, std.string(name),
                                                                      mudlet_bridge.Rect(geometry), floating)))
     }
