@@ -223,12 +223,16 @@ final class FirstUseUITests: UITestCase {
         [
             (["password.*(again|retype|confirm|verify)", "(retype|confirm|verify).*password"], Self.password),
             (["password"], Self.password),
-            (["did i get that right", "is that (right|correct)", "are you sure", "really want"], "y"),
+            // Before the yes to any other question that ends in [y/n]
+            (["visually impaired", "\\(vi\\)"], "n"),
+            (
+                ["did i get that right", "is that (right|correct)", "are you sure", "really want", "[\\[(]y/n[\\])]"],
+                "y"
+            ),
             (
                 ["what be thy name", "by what name", "your name", "name\\?", "enter.*name", "new character"],
                 Self.character
             ),
-            (["visually impaired", "\\(vi\\)"], "n"),
             (["bright"], "y"),
             (["colou?r", "ansi"], "y"),
             (["subclass"], "soldier"),
@@ -240,8 +244,6 @@ final class FirstUseUITests: UITestCase {
             (["experience", "advice", "played.*mud", "mud.*before"], "1"),
             (["e-?mail"], ""),
             (["accept", "keep th(ese|is)", "reroll"], "y"),
-            // After the rest: a question above may end in it too, with another answer
-            (["[\\[(]y/n[\\])]"], "y"),
             (["press (enter|return)", "hit (enter|return)", "continue", "\\[more", "<return>"], ""),
         ]
     }
@@ -591,10 +593,12 @@ final class FirstUseUITests: UITestCase {
         sleep(2)
     }
 
-    /// Whether a line of the game's text ends in the command, as its echo does, on a line of its own or after a prompt
+    /// Whether a line of the game's text ends in the command, as its echo does, on a line of its own or after a prompt,
+    /// which may end without a space
     private func endsIn(_ command: String, _ line: Substring) -> Bool {
-        let words = line.lowercased().split(whereSeparator: { $0 == " " || $0 == ">" })
-        return words.last.map(String.init) == command.lowercased()
+        let shown = line.lowercased().trimmingCharacters(in: .whitespaces)
+        guard !command.isEmpty, shown.hasSuffix(command.lowercased()) else { return false }
+        return shown.dropLast(command.count).last.map { !$0.isLetter && !$0.isNumber } ?? true
     }
 
     /// A screenshot and the game's text on screen, numbered in the walkthrough's order
