@@ -115,9 +115,10 @@ struct ConsoleView: View {
             .gesture(ConsoleWheelScroll { notches, shift, control in turned(notches, shift: shift, control: control) })
             .coordinateSpace(.named(Self.space))
             .gesture(
-                ConsoleMouseDrag(width: consoleSize.width) { from, to, state in
+                ConsoleMouseDrag(width: consoleSize.width, onPress: { laidOut.pressedAt = wheelRoom?.offset }) {
+                    from, to, state in
                     if state == .began {
-                        laidOut.drag = MouseSelection(from: from, to: to)
+                        laidOut.drag = MouseSelection(from: from, to: to, pressedAt: laidOut.pressedAt)
                         dragging = true
                         drags += 1
                     } else {
@@ -133,6 +134,12 @@ struct ConsoleView: View {
                 laidOut.drag = nil
                 laidOut.drawn = [:]
                 dragged = nil
+            }
+            // A script deleted the line being written: the next line takes its number, not its place in the selection
+            .onChange(of: lastNumber) { _, last in
+                laidOut.drag?.cut(to: last)
+                dragged = dragged?.cut(to: last)
+                if let selection = place.selection { place.selection = selection.cut(to: last) }
             }
             // Before a line's links
             .highPriorityGesture(
@@ -303,6 +310,9 @@ struct ConsoleView: View {
         Int64(line.id == game.tailLine?.id ? game.linesAdded : line.id)
     }
 
+    /// The newest line's number, the line still being written counted
+    private var lastNumber: Int64 { Int64(game.tailLine == nil ? game.linesAdded - 1 : game.linesAdded) }
+
     private func isSelected(_ line: ConsoleLine) -> Bool {
         (dragged ?? place.selection)?.contains(number(line)) == true
     }
@@ -340,7 +350,7 @@ struct ConsoleView: View {
         // A quick drag may be over before the lines have said where they are
         var waits = 10
         while let drag = laidOut.drag {
-            if let anchor = drag.anchor ?? lineNumber(at: drag.from) {
+            if let anchor = drag.anchor ?? lineNumber(at: drag.began(at: wheelRoom?.offset)) {
                 laidOut.drag?.anchor = anchor
                 let scrolled = LineSelection.edgeScroll(
                     y: Float(drag.to), height: Float(consoleSize.height), edge: Self.edgeScrollZone,
@@ -483,8 +493,11 @@ struct ConsoleView: View {
     private func edgeScrolled(by distance: Double) {
         guard let room = wheelRoom, room.ends.lowerBound < room.ends.upperBound else { return }
         let offset = min(max(room.offset + distance, room.ends.lowerBound), room.ends.upperBound)
-        // Not up, though the first steps are within the bottom's slack: new text would scroll it back
-        scrolled(room, to: offset, following: distance > 0 && offset >= room.ends.upperBound - Self.bottomSlack)
+        // Not up, though the first steps are within the bottom's slack: new text would scroll it back. Down never ends
+        // it, though lines that have come since are below
+        scrolled(
+            room, to: offset,
+            following: distance > 0 && (following || offset >= room.ends.upperBound - Self.bottomSlack))
     }
 
     private func scrolled(_ from: WheelRoom, to offset: Double, following: Bool) {
@@ -584,6 +597,8 @@ private final class LaidOut {
     var inView: Set<Int> = []
     var atBottom = false
     var drag: MouseSelection?
+    /// How far the text was scrolled as the mouse's button last went down
+    var pressedAt: Double?
     /// Where the lines are while the mouse is dragged, by their numbers
     var drawn: [Int64: DrawnLine] = [:]
 }

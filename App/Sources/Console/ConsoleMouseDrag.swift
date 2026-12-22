@@ -2,11 +2,13 @@ import SwiftUI
 import UIKit
 
 /// A drag over a console with a mouse's or a trackpad's main button held, which selects lines as on desktop: where it
-/// began and where it is now, down from the console's top, and whether it only now began or the button was let go. The scroll view's own pan
-/// waits for it to fail, so it never also scrolls; a finger's drag and a trackpad's scroll never reach it, nor does a
-/// drag of the scroll bar.
+/// began and where it is now, down from the console's top, and whether it only now began or the button was let go. The
+/// scroll view's own pan waits for it to fail, so it never also scrolls; a finger's drag and a trackpad's scroll never
+/// reach it, nor does a drag of the scroll bar.
 struct ConsoleMouseDrag: UIGestureRecognizerRepresentable {
     let width: CGFloat
+    /// The button went down, which a drag may follow
+    let onPress: () -> Void
     let onDrag: (_ from: CGFloat, _ to: CGFloat, _ state: UIGestureRecognizer.State) -> Void
 
     // How near the console's trailing edge a press is on the scroll bar, which the text keeps clear of
@@ -15,6 +17,7 @@ struct ConsoleMouseDrag: UIGestureRecognizerRepresentable {
     final class Coordinator: NSObject, UIGestureRecognizerDelegate {
         let converter: CoordinateSpaceConverter
         var width: CGFloat = 0
+        var onPress: () -> Void = {}
         /// Where the button went down, from the console's top left: a pan begins only once it has moved some way from
         /// there, maybe to the next line, and counts its translation from where it began
         private(set) var pressed = CGPoint.zero
@@ -25,6 +28,7 @@ struct ConsoleMouseDrag: UIGestureRecognizerRepresentable {
 
         func gestureRecognizer(_ recognizer: UIGestureRecognizer, shouldReceive touch: UITouch) -> Bool {
             pressed = converter.convert(globalPoint: touch.location(in: nil), to: .local)
+            onPress()
             return true
         }
 
@@ -56,6 +60,7 @@ struct ConsoleMouseDrag: UIGestureRecognizerRepresentable {
 
     func updateUIGestureRecognizer(_ recognizer: UIPanGestureRecognizer, context: Context) {
         context.coordinator.width = width
+        context.coordinator.onPress = onPress
     }
 
     func handleUIGestureRecognizerAction(_ recognizer: UIPanGestureRecognizer, context: Context) {
@@ -63,10 +68,30 @@ struct ConsoleMouseDrag: UIGestureRecognizerRepresentable {
     }
 }
 
-/// A drag of the mouse selecting lines, down from the console's top, and the line it began on once that is known
+/// A drag of the mouse selecting lines, down from the console's top, and the line it began on once that is known.
+/// pressedAt is how far the text was scrolled as the button went down, as it may scroll before the line is known.
 struct MouseSelection {
     var from: CGFloat
     var to: CGFloat
+    var pressedAt: Double?
     var ended = false
     var anchor: Int64?
+
+    /// Where the place the button went down on is once the text is scrolled by offset
+    func began(at offset: Double?) -> CGFloat {
+        guard let pressedAt, let offset else { return from }
+        return from - (offset - pressedAt)
+    }
+
+    /// Keeps the drag to the lines up to last, those after it being gone
+    mutating func cut(to last: Int64) {
+        if let anchor { self.anchor = min(anchor, last) }
+    }
+}
+
+extension LineSelection {
+    /// The selection of the lines up to last, those after it being gone; nil if none is left
+    func cut(to last: Int64) -> LineSelection? {
+        first > last ? nil : LineSelection(min(anchor, last), min(extent, last))
+    }
 }
