@@ -182,7 +182,7 @@ public enum RemoteMessage: Sendable, Hashable {
 }
 
 /// What this device asks of Mudlet on the PC: all it takes, as it answers any other request with an `error`.
-public enum RemoteRequest: Sendable, Hashable, CustomStringConvertible, CustomDebugStringConvertible {
+public enum RemoteRequest: Sendable, Hashable, CustomStringConvertible, CustomDebugStringConvertible, CustomReflectable {
     /// First on each channel. `have`: the PC's instance last attached to and the last line had of it, so that only the
     /// lines after it are sent
     case hello(have: Position?)
@@ -243,4 +243,5 @@ public enum RemoteRequest: Sendable, Hashable, CustomStringConvertible, CustomDe
         }
     }
     public var debugDescription: String { description }
+    public var customMirror: Mirror { Mirror(self, children: []) }
 }

@@ -82,8 +82,10 @@ public struct RemotePairing: Sendable, Hashable, CustomStringConvertible, Custom
     /// its links (TRemoteAccess::webSocketUrl). The fingerprint keeps another PC out either way, but over a plain
     /// WebSocket whoever is on the path sees the PC's id and both ends' addresses.
     static func webSocketAllowed(_ url: String) -> Bool {
-        // A WebSocket's URL has no fragment (RFC 6455)
+        // A WebSocket's URL has no fragment (RFC 6455). One with a user name reads as another server's, as
+        // wss://intro.example.org@evil.example does
         guard let parts = URLComponents(string: url, encodingInvalidCharacters: false), parts.fragment == nil,
+              parts.user == nil, parts.password == nil,
               let host = parts.host?.lowercased(), !host.isEmpty
         else { return false }
         switch parts.scheme?.lowercased() {

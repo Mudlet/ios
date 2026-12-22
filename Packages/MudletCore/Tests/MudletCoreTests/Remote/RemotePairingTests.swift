@@ -54,6 +54,8 @@ struct RemotePairingTests {
         // Names anyone can register, not this device
         ["s": "ws://127.evil.example/ws"], ["s": "ws://127.0.0.1.evil.example/ws"], ["s": "ws://localhost.evil.example/ws"],
         ["s": "ws://localhost@evil.example/ws"], ["s": "ws://127.0.0/ws"], ["s": "wss://intro.example.org/ws#x"],
+        // Read as the server before the @, and would put a password in the logs
+        ["s": "wss://intro.example.org@evil.example/ws"], ["s": "wss://user:pw@intro.example.org/ws"],
         ["fp": "AB:CD"], ["fp": ""], ["fp": String(repeating: "GG:", count: 31) + "GG"],
         ["fp": String(repeating: "AB", count: 32)], ["fp": String(repeating: "AB:", count: 32)],
         ["id": "short"], ["id": String(repeating: "A", count: 65)], ["id": "AAAAAAAAAAAAAAAA AAAA"],

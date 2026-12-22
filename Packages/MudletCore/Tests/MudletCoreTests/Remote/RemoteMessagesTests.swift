@@ -127,7 +127,9 @@ struct RemoteMessagesTests {
 
     @Test func whatThePlayerTypesIsInNoDescriptionOfARequest() {
         for request in [RemoteRequest.sendHidden("hunter2"), .send("hunter2")] {
-            #expect(!"\(request) \(String(reflecting: request)) \([request])".contains("hunter2"))
+            var dumped = ""
+            dump(request, to: &dumped)
+            #expect(!"\(request) \(String(reflecting: request)) \([request]) \(dumped)".contains("hunter2"))
         }
     }
 }
