@@ -522,7 +522,7 @@ final class GameSession: IFrontend {
     func readSettings() {
         engine.whenFree("settings") { [weak self] in
             guard let self else { return }
-            do {
+            do throws(EngineRefusal) {
                 try settings.refresh()
             } catch {
                 Self.log.error("\(self.name, privacy: .private) settings not read: \(error.reason, privacy: .private)")
