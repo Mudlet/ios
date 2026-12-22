@@ -63,14 +63,19 @@ struct ScriptLibraryView: View {
     private var searched: Bool { !query.trimmingCharacters(in: .whitespaces).isEmpty }
     private var onePageShows: Bool { design == .onePage && !searched && path.isEmpty }
 
-    // Not on a large phone on its side, which is as wide: turning it would make the open page anew
-    private var beside: Bool { width == .regular && height == .regular && design != .onePage }
+    // Not on a large phone on its side, which is as wide but low
+    private var roomBeside: Bool { width == .regular && height == .regular && design != .onePage }
+    /// Whether pages open beside the library, as there was room when none was last open: one open stays where it is as
+    /// the window is resized, since moving it would make it anew, with what was done in it lost
+    @State private var besideKept: Bool?
+    private var beside: Bool { besideKept ?? roomBeside }
     /// The pages the library's own open and leave, and those a page opened from it does
     private var inLibrary: Binding<[ScriptRoute]> { beside ? $path.inLibrary : $path }
     private var opened: Binding<[ScriptRoute]> { beside ? $path.besideLibrary : $path }
 
     var body: some View {
-        columns
+        // Whose appearing and going are the library's, not one layout's as the other takes its place
+        ZStack { columns }
             .safeAreaInset(edge: .bottom) {
                 ScriptNoticeBar(library: library, path: $path, beside: beside)
             }
@@ -79,6 +84,9 @@ struct ScriptLibraryView: View {
                 unfoldItemOpened()
             }
             .onChange(of: path) { unfoldItemOpened() }
+            .onChange(of: [roomBeside, path.besideLibrary.isEmpty], initial: true) {
+                if besideKept == nil || path.besideLibrary.isEmpty { besideKept = roomBeside }
+            }
             .onChange(of: design) {
                 // Picked with a page open beside the library, which One page would have over its list
                 guard design == .onePage, !path.isEmpty else { return }
@@ -103,7 +111,8 @@ struct ScriptLibraryView: View {
     @ViewBuilder private var columns: some View {
         if beside {
             // Both always, as Android's: an upright iPad would hide the library otherwise
-            NavigationSplitView(columnVisibility: .constant(.all)) {
+            // In a window made too narrow for both, the page open, until it closes
+            NavigationSplitView(columnVisibility: .constant(.all), preferredCompactColumn: .constant(.detail)) {
                 stack
                     .environment(
                         \.scriptBeside,

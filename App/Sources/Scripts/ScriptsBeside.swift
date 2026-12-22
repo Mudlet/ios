@@ -1,8 +1,8 @@
 import MudletCore
 import SwiftUI
 
-/// The library beside a page of it, where the window is wide, as Android's `ListDetail`: the pages open are one path
-/// at every width, so that a window made narrower or wider keeps them, and this says which of the two each is in.
+/// The library beside a page of it, where the window is wide, as Android's `ListDetail`: the pages open are one path,
+/// as where they all go over the library, and this says which of the two each is in.
 /// The folders gone into are the library's; what is opened from there, and all that opens from that, is beside it.
 extension [ScriptRoute] {
     private var folders: Int { prefix { $0.isFolder }.count }
