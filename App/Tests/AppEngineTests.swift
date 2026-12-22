@@ -430,6 +430,24 @@ struct AppEngineTests {
         #expect(control.open.count == 2)
     }
 
+    // The engine answers the connect of one opened offline at once, and dials once the other has loaded
+    @Test func anOfflineGameTappedDuringAnothersLoadWaitsUntilItConnects() async throws {
+        let (engine, control) = try makeEngineAndControl()
+        for name in ["Fake", "Loading"] {
+            try engine.save(Profile(name: name, host: "fake.example"), password: nil)
+        }
+        let game = try #require(try engine.openOffline("Fake"))
+        control.loadTime = .milliseconds(500)
+        try engine.connect("Loading")
+        try engine.connect("Fake")
+        #expect(game.connection != .connected)
+        #expect(engine.connectWaits("Fake"))
+        try await until { game.connection == .connected }
+        #expect(game.connection == .connected)
+        try await until { !engine.connectWaits("Fake") }
+        #expect(!engine.connectWaits("Fake"))
+    }
+
     @Test func aConnectThatWaitsIsDroppedOnceThePlayerStopsTheGame() async throws {
         let (engine, control) = try makeEngineAndControl()
         for name in ["Fake", "Loading"] {

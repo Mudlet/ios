@@ -108,8 +108,9 @@ final class AppEngine: IEngineHost {
     /// lower case: each read of the stored passwords for a run clears its name, and a run told of, running on after a
     /// refused close, or connected again by the player is given them
     private var passwordsUntaken: Set<String> = []
-    /// The open games, by name in lower case, whose connect the engine was asked for as an open and has not answered
-    private var connectsAsked: Set<String> = []
+    /// The open games, by name in lower case, whose connect the engine was asked for as an open, and whether it has
+    /// answered: it answers at once, and connects once no other game loads
+    private var connectsAsked: [String: Bool] = [:]
     /// Open games the player asked to connect again while the engine loaded another, by name in lower case, with the
     /// window that asked last, the run it was asked of and that run's `playerActions` then
     private var connectsWaiting: [String: (window: UUID?, game: GameSession, actions: Int)] = [:]
@@ -440,17 +441,18 @@ final class AppEngine: IEngineHost {
         // open, which connects it unless that is so, and does not hold the app while the engine loads a profile
         guard isLoaded(name), game.statuses["connection"]?.isEmpty == false else {
             let key = name.lowercased()
-            guard !connectsAsked.contains(key) else { return }
+            guard connectsAsked[key] == nil else { return }
             let passwords = try storedPasswords(name)
-            connectsAsked.insert(key)
+            connectsAsked[key] = false
             do {
                 try control.openProfile(name, passwords: passwords, connect: true, alongside: true) {
                     [weak self] refusal in
-                    self?.connectsAsked.remove(key)
-                    if let refusal { self?.say(refusal, in: window) }
+                    guard let self else { return }
+                    connectsAsked[key] = refusal == nil && loadsAny ? true : nil
+                    if let refusal { say(refusal, in: window) }
                 }
             } catch {
-                connectsAsked.remove(key)
+                connectsAsked[key] = nil
                 throw error
             }
             return
@@ -472,7 +474,7 @@ final class AppEngine: IEngineHost {
     /// Whether a connect asked of the open game waits for the engine, as while it loads another
     func connectWaits(_ name: String) -> Bool {
         let key = name.lowercased()
-        if connectsAsked.contains(key) { return true }
+        if let answered = connectsAsked[key] { return !answered || game(name)?.statuses["connection"] == nil }
         // Not one the game was closed, or the player acted on it, since: `connectWaiting()` drops it
         return connectsWaiting[key].map { $0.game === game(name) && $0.actions == $0.game.playerActions } ?? false
     }
@@ -591,6 +593,7 @@ final class AppEngine: IEngineHost {
     /// disconnected
     private func connectWaiting() {
         guard !loadsAny else { return }
+        if connectsAsked.values.contains(true) { connectsAsked = connectsAsked.filter { !$0.value } }
         let waiting = connectsWaiting
         connectsWaiting = [:]
         for (name, asked) in waiting
@@ -947,6 +950,7 @@ final class AppEngine: IEngineHost {
         games.removeAll { $0.name == name }
         // The self-test's too, which close() marks closing as it marks a game: left, a connect would wait for its close
         states[key] = nil
+        connectsAsked[key] = nil
         defer { connectWaiting() }
         closingHere.remove(key)
         #if DEBUG
