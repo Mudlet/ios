@@ -81,6 +81,11 @@ final class ScreensUITests: UITestCase {
         let kept = XCTNSPredicateExpectation(predicate: NSPredicate(format: "value == %@", "look"), object: field)
         XCTAssertEqual(
             XCTWaiter().wait(for: [kept], timeout: 5), .completed, "the field holds \(field.value ?? "nothing")")
+        // Selected whole, so typing replaces it
+        app.pressKey("n")
+        let replaced = XCTNSPredicateExpectation(predicate: NSPredicate(format: "value == %@", "n"), object: field)
+        XCTAssertEqual(
+            XCTWaiter().wait(for: [replaced], timeout: 5), .completed, "the field holds \(field.value ?? "nothing")")
     }
 
     // Desktop's caret key, Tab for this game: from the input line to the text, and a key that types back again

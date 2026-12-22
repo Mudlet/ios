@@ -70,7 +70,7 @@ logic is merged and the screen is in a pull request, the line says both.
 
 | Feature | Android | iOS |
 |---|---|---|
-| Input line: send, auto-clear, separator, password masking | `ui/game/InputLine.kt` | merged (`App/Sources/Input/`); auto-clear, off for a game by its `AppSetting.clearInputAfterSend`, merged (#259) |
+| Input line: send, auto-clear, separator, password masking | `ui/game/InputLine.kt` | merged (`App/Sources/Input/`); auto-clear, off for a game by its `AppSetting.clearInputAfterSend`, merged (#259); a line kept or brought back from the history selected whole ("Highlight history") |
 | Command history, with its sheet | `ui/game/HistorySheet.kt` | logic merged (`Core/Input/HistoryPosition.swift`); sheet merged (`App/Sources/Input/HistorySheet.swift`) |
 | Command suggestions with ghost text | `ui/game/CommandSuggestions.kt`, `GhostText.kt`, `:suggest` | logic merged (`Suggest/`); screen merged (`App/Sources/Input/`) |
 | Pinned commands on the quick bar | `ui/game/QuickBar.kt` | logic merged (`Suggest/PinnedCommands.swift`); bar merged (`App/Sources/Input/QuickBar.swift`) |
