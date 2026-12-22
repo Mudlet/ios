@@ -105,7 +105,12 @@ struct RootView: View {
         // Once nothing else is up, or about to be as the app starts: SwiftUI drops an alert asked for under another
         .task(id: refusalsWaiting) {
             guard !refusalsWaiting.isEmpty else { return }
-            while lateRefusal != nil || noticeUp || explanationDue == nil || cover.covered {
+            var clear = 0
+            while true {
+                let busy = lateRefusal != nil || noticeUp || explanationDue == nil || cover.covered
+                clear = busy ? 0 : clear + 1
+                // One due comes a moment after the notice before it goes, but never where SwiftUI dropped it
+                if clear > (explanationDue == true ? 2 : 0) { break }
                 guard (try? await Task.sleep(for: .milliseconds(500))) != nil else { return }
             }
             lateRefusal = refusalsWaiting.removeFirst()
