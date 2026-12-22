@@ -1419,7 +1419,7 @@ its `IFrontend`, and keeps the passwords the engine does not (`PasswordStore`, i
   settings will.
 - The game screen's menu brings the map and puts it away, as the title bar's map button does; it opens the search bar
   (⌘F, `ConsoleSearchBar`), which finds lines of the main console as desktop's search box does (`ConsoleSearch`; ⌘G and
-  ⇧⌘G step, Esc closes it, emptied, for the input line), scrolls to each and says what it found to VoiceOver, and "Game
+  ⇧⌘G step, Esc closes it for the input line, and it opens empty), scrolls to each and says what it found to VoiceOver, and "Game
   options" (`GameExtrasSheet`): the lag as desktop's latency box shows it, the emergency stop, replay recording, "Share
   the replay" once a recording is saved and while none runs (`GameSession.shareableReplay`: a copy of it from the log
   folder, made at the tap, to the share sheet, or an alert if the copy fails, as Android does), "Play a replay" (a

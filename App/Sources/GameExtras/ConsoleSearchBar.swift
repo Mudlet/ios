@@ -10,7 +10,7 @@ struct ConsoleSearchBar: View {
     let lines: SearchedLines
     @Binding var search: ConsoleSearch
     let onFound: (Int) -> Void
-    let onClose: () -> Void
+    let onClose: (_ hadFocus: Bool) -> Void
     /// Each change puts the focus in the field, and so does any before the bar shows. With none, a bar that comes back
     /// with its game leaves the focus, and the keyboard, as they are.
     var focusRequests = 0
@@ -50,7 +50,7 @@ struct ConsoleSearchBar: View {
                 button("chevron.down", .searchDown) { step(up: false) }
                     .keyboardShortcut("g", modifiers: [.command, .shift])
                     .disabled(search.query.isEmpty)
-                button("xmark", .searchClose, action: onClose)
+                button("xmark", .searchClose) { onClose(focused) }
                     .keyboardShortcut(.cancelAction)
             }
             .labelStyle(.iconTarget)

@@ -401,7 +401,7 @@ struct InputLine: View {
                 at = HistoryPosition()
             }
         case .focus:
-            if !hiddenInput { focused = true }
+            if hiddenInput { secretFocused = true } else { focused = true }
         }
     }
 }

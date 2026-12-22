@@ -482,16 +482,17 @@ struct GameView: View {
     }
 
     private func openSearch() {
+        // Emptied here rather than as it closes, when its field can still write its text once more as editing ends
+        if !kept.searching { kept.search.queryChanged("") }
         kept.searching = true
         searchFocusRequests += 1
     }
 
-    private func closeSearch() {
+    private func closeSearch(hadFocus: Bool) {
         kept.searching = false
-        kept.search.queryChanged("")
         // The focus goes on to where keys type, as desktop's find bar gives it to its console. On a touch screen it would
         // bring the on-screen keyboard back over the text.
-        if PadConditions.shared.hardwareKeyboard { fromCaret = .focus }
+        if hadFocus && PadConditions.shared.hardwareKeyboard { fromCaret = .focus }
     }
 
     private var console: some View {
