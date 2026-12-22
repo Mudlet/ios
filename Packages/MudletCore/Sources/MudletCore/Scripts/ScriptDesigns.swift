@@ -232,8 +232,13 @@ public struct OnePagePlace: Sendable {
         target = key
         guard key != unfolded else { return }
         apply(in: library)
-        unfolded = key
-        library.open(key)
+        unfolded = library.openOrTell(key) ? key : nil
+    }
+
+    /// Reads the item unfolded again, as the page shows again: the game's scripts may have changed it since
+    @MainActor
+    public mutating func reopen(in library: ScriptLibrary) {
+        if let key = unfolded, !library.openOrTell(key) { unfolded = nil }
     }
 
     @MainActor

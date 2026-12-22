@@ -493,8 +493,8 @@ struct ScriptRow: View {
     let kind: ScriptItemKind
     let item: ScriptItemInfo
     let children: Int
-    /// What was wrong with its Lua as it was last applied, said in place of its status
-    var problem: LuaProblem?
+    /// Whether it says what was wrong with its Lua as it was last applied, in place of its status
+    var saysLuaProblem = false
     /// What a tap does in place of opening a page
     var onTap: (() -> Void)?
 
@@ -557,7 +557,8 @@ struct ScriptRow: View {
                         .font(.footnote.monospaced())
                         .lineLimit(2)
                 }
-                ScriptRowStatus(library: library, key: key, item: item, children: children, problem: problem)
+                ScriptRowStatus(
+                    library: library, key: key, item: item, children: children, saysLuaProblem: saysLuaProblem)
             }
         }
     }
@@ -584,14 +585,14 @@ struct ScriptRowStatus: View {
     let children: Int
     var saysOff = true
     var saysHolds = true
-    /// What is wrong with the item's Lua, said in place of the rest
-    var problem: LuaProblem?
+    /// Whether what is wrong with the item's Lua is said in place of the rest
+    var saysLuaProblem = false
 
     var body: some View {
         if library.drafts[key] != nil {
             Text(.scriptsRowDraft).font(.footnote).foregroundStyle(.orange)
         }
-        if let problem {
+        if saysLuaProblem, let problem = library.luaProblem(key) {
             ScriptItemNotice(problem: problem).font(.footnote)
         } else {
             status

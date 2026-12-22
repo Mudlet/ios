@@ -90,6 +90,15 @@ public final class ScriptLibrary {
         }
     }
 
+    /// Reads the fields of key as open does, and tells why not where the engine refused, as for one that a script
+    /// deleted, which is then listed no more; whether it opened
+    public func openOrTell(_ key: ScriptItemKey) -> Bool {
+        open(key)
+        guard let reason = unopened[key] else { return true }
+        tell(.refused(EngineRefusal(reason)))
+        return false
+    }
+
     /// changed is what the player has made of its item: its draft, or none when it is as saved has the item
     public func edit(_ changed: ScriptItem) {
         drafts[changed.key] = changed.changed(from: saved[changed.key]) ? changed : nil
@@ -314,6 +323,7 @@ public final class ScriptLibrary {
     }
 
     private func dropStaleProblem(_ key: ScriptItemKey) {
-        if problems[key]?.code != item(key)?.script { problems[key] = nil }
+        // Only where there is one, as setting it tells each row that reads one, at each key typed
+        if let problem = problems[key], problem.code != item(key)?.script { problems[key] = nil }
     }
 }

@@ -1,5 +1,6 @@
 import MudletCore
 import MudletCoreTesting
+import Observation
 import Testing
 
 // Where the One page design's list is, over the fake engine: folding an item, however it is folded, applies it
@@ -173,4 +174,32 @@ import Testing
         #expect(library.saved[hit]?.name == "Hit")
         #expect(library.drafts[hit] == nil)
     }
+
+    @Test func anItemAScriptDeletedSaysWhyItDoesNotUnfold() throws {
+        try engine.deleteScriptItem(.alias, item: kick.id)
+        var place = OnePagePlace()
+        place.unfold(kick, in: library)
+        #expect(place.unfolded == nil)
+        guard case .refused = library.notices.last else {
+            Issue.record("nothing said: \(library.notices)")
+            return
+        }
+        #expect(library.lists[.alias]?.isEmpty == true, "and it is listed no more")
+    }
+
+    @Test func typingInAnItemWithNoProblemTellsNoReaderOfProblems() async throws {
+        library.open(hit)
+        let told = Told()
+        withObservationTracking {
+            _ = library.luaProblem(kick)
+        } onChange: {
+            told.yes = true
+        }
+        try rename(hit, "Hit")
+        #expect(!told.yes)
+    }
+}
+
+private final class Told: @unchecked Sendable {
+    var yes = false
 }

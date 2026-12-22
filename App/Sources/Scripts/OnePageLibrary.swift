@@ -86,9 +86,7 @@ struct OnePageLibrary: View {
             }
         }
         .scriptAddAlert($adding, library: library) { key, _ in place.show(key, in: library) }
-        .onAppear {
-            if let key = place.unfolded { library.open(key) }
-        }
+        .onAppear { place.reopen(in: library) }
     }
 
     @ViewBuilder
@@ -108,9 +106,7 @@ struct OnePageLibrary: View {
             }
         case .item(let item):
             // An item in it is listed under it, a level deeper, so its row does not say how many it holds
-            ScriptRow(
-                library: library, kind: item.kind, item: item.item, children: 0, problem: library.luaProblem(item.key)
-            ) {
+            ScriptRow(library: library, kind: item.kind, item: item.item, children: 0, saysLuaProblem: true) {
                 place.unfold(item.key, in: library)
             }
             .padding(.leading, indent * CGFloat(min(item.depth, Self.deepest)))
@@ -183,7 +179,7 @@ private struct OnePageHeading: View {
                         if let folder = heading.folder {
                             ScriptRowStatus(
                                 library: library, key: heading.key, item: folder, children: heading.count,
-                                saysHolds: false, problem: library.luaProblem(heading.key)
+                                saysHolds: false, saysLuaProblem: true
                             )
                             .fontWeight(.regular)
                         }
@@ -223,8 +219,7 @@ private struct OnePageItem: View {
         if let item = library.item(key) {
             let binding = Binding<ScriptItem>(get: { library.item(key) ?? item }, set: { library.edit($0) })
             Section {
-                let name = shownScriptName(item.name)
-                title(Text(verbatim: name), name: name, symbol: item.folder ? "folder" : key.kind.symbol)
+                title(shownScriptName(item.name), symbol: item.folder ? "folder" : key.kind.symbol)
                 // The saved item's: a draft keeps the error there was when it began
                 if let error = library.saved[key]?.error, !error.isEmpty {
                     ScriptItemNotice(error: error)
@@ -250,20 +245,15 @@ private struct OnePageItem: View {
                 if more { TriggerOptions(trigger: binding.trigger) }
             }
             actions(item)
-        } else {
-            Section {
-                title(Text(.scriptsItemUnopened), name: shownScriptName(""), symbol: key.kind.symbol)
-                if let reason = library.unopened[key] { Text(verbatim: reason) }
-            }
         }
     }
 
-    private func title(_ text: Text, name: String, symbol: String) -> some View {
+    private func title(_ name: String, symbol: String) -> some View {
         HStack {
             Image(systemName: symbol)
                 .foregroundStyle(.tint)
                 .accessibilityHidden(true)
-            text
+            Text(verbatim: name)
                 .font(.headline)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .accessibilityAddTraits(.isHeader)
