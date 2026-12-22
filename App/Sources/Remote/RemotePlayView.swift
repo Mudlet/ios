@@ -177,6 +177,10 @@ private struct RemoteGameView: View {
         }
         // Else a selection of the line being written would go on to the next line, which takes its number
         .onChange(of: game.clears) { place.selection = nil }
+        .onChange(of: remote.takenTail) { _, taken in
+            guard let taken, let selection = place.selection else { return }
+            place.selection = selection.cut(to: Int64(taken) - 1)
+        }
         .onAppear(perform: announceNews)
         .onDisappear { game.setAnnouncer(nil, screen: screen) }
         .onChange(of: voiceOver) { announceNews() }
@@ -224,7 +228,8 @@ private struct RemoteInputLine: View {
             escapeTaken: escapeTaken
         )
         // The console's selected lines, put on the command line
-        .onChange(of: game.commandLineRequest) { _, line in
+        // At first too: another game may come to the front there, which makes this again, before it is taken
+        .onChange(of: game.commandLineRequest, initial: true) { _, line in
             guard let line else { return }
             game.commandLineRequest = nil
             request = .commandLine(line)

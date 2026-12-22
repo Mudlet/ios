@@ -89,7 +89,10 @@ struct RemoteGameTests {
     @Test func aRestartedMudletIsMarkedAndIsNoLostConnection() async throws {
         let connected = ScriptedPC.status("connection", "connected")
         let pc = ScriptedPC([
-            [ScriptedPC.hello(), ScriptedPC.line(1, "before"), connected, ScriptedPC.synced(1)],
+            [
+                ScriptedPC.hello(), ScriptedPC.line(1, "before"),
+                #"{"t":"tail","text":"> ","runs":[],"prompt":true,"time":7}"#, connected, ScriptedPC.synced(1),
+            ],
             [
                 ScriptedPC.hello("pc-2"), #"{"t":"gap","skipped":3}"#, ScriptedPC.line(4, "after"),
                 ScriptedPC.status("connection", "disconnected"), ScriptedPC.synced(4),
@@ -110,6 +113,7 @@ struct RemoteGameTests {
             game.lines.map(\.text) == [
                 "before", String(localized: .remoteNewRun), String(localized: .remoteLinesMissed(3)), "after",
             ])
+        #expect(remote.takenTail == 1, "the prompt's number is the new run's line's")
         #expect(game.connectionState == .disconnected, "not lost")
         pc.say(ScriptedPC.status("connection", "connected"))
         try await until { game.online }
