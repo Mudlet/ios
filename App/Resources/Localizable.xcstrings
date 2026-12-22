@@ -4963,6 +4963,18 @@
         }
       }
     },
+    "luaIndent" : {
+      "comment" : "What VoiceOver says of the key that indents, in the row over the keyboard while the Lua code of a trigger, script or other item is typed",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Indent"
+          }
+        }
+      }
+    },
     "mapArea" : {
       "comment" : "The map's area shown, a name the game gives; a menu of the map's other areas opens from it",
       "extractionState" : "manual",
