@@ -11,6 +11,7 @@ struct LuaEditor: UIViewRepresentable {
 
     func makeUIView(context: Context) -> LuaEditorView {
         let view = LuaEditorView(keys: LuaKeys(model: model))
+        view.show(code)
         model.attach(view)
         return view
     }
@@ -18,7 +19,7 @@ struct LuaEditor: UIViewRepresentable {
     func updateUIView(_ view: LuaEditorView, context: Context) {
         view.onChange = { code = $0 }
         view.onCursor = { [weak model] in model?.cursorMoved() }
-        view.show(code)
+        view.follow(code) { code }
     }
 
     func sizeThatFits(_ proposal: ProposedViewSize, uiView: LuaEditorView, context: Context) -> CGSize? {
@@ -175,6 +176,14 @@ final class LuaEditorView: UIView {
     /// Keeps what an input method is composing as it is, as an edit beside it would garble it
     func endComposing() {
         if text.markedTextRange != nil { text.unmarkText() }
+    }
+
+    /// SwiftUI's update of the field with the code it has, given, which in a list's row can be the code as it was a key
+    /// earlier: taken for a change made elsewhere, it would undo that key and start the cursor over. present is asked
+    /// once the update is over, when it is the code of now.
+    func follow(_ given: String, present: @escaping @MainActor () -> String) {
+        guard given != text.text else { return }
+        DispatchQueue.main.async { [weak self] in self?.show(present()) }
     }
 
     /// The code as something other than typing here made it: an Undo, a Discard, another item's. The cursor starts over.
