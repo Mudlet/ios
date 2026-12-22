@@ -3949,6 +3949,18 @@
         }
       }
     },
+    "inputKept" : {
+      "comment" : "Read by VoiceOver after the input line's text, while the command just sent is still in it, kept there selected by the game's setting",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sent. Typing replaces it"
+          }
+        }
+      }
+    },
     "inputNoCompletion" : {
       "comment" : "Under the input line when nothing completes the word typed",
       "extractionState" : "manual",
@@ -3981,6 +3993,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Password"
+          }
+        }
+      }
+    },
+    "inputRecalled" : {
+      "comment" : "Read by VoiceOver after the input line's text, while a command brought back from the history with the up and down buttons is in it, selected by the game's \"Highlight history\" setting",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Selected. Typing replaces it"
           }
         }
       }
