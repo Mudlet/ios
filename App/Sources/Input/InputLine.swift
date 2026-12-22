@@ -9,7 +9,8 @@ import SwiftUI
 /// screen (a script's command line, a command picked in the history, text a hardware key typed while the console had
 /// the focus, Esc) changes the line, which then calls `onRequestDone`.
 ///
-/// A hardware ⌘↓ calls `onJumpToNewest` while there is one, as the field would take it as the end of its text.
+/// A hardware ⌘↓ calls `onJumpToNewest` while there is one, as the field would take it as the end of its text, and ⌘C
+/// `onCopyConsole`, which copies the console's selected lines ahead of the field's own text, as on desktop.
 ///
 /// While `hiddenInput` holds, a secure field takes the line's place and sends with `onSendHidden`; its close button
 /// calls `onDismissHidden`, as Esc does once it is empty, Esc on a field holding text emptying it first, as on the
@@ -68,6 +69,7 @@ struct InputLine: View {
     var clearAfterSend = true
     var onHistory: (() -> Void)?
     var onJumpToNewest: (() -> Void)?
+    var onCopyConsole: (() -> Void)?
     var historyKey = true
 
     @State private var secret = ""
@@ -180,6 +182,11 @@ struct InputLine: View {
             }
             guard Self.unmodified(press.modifiers), at.canGoForward else { return .ignored }
             move(at.forward())
+            return .handled
+        }
+        .onKeyPress(keys: ["c"], phases: .down) { press in
+            guard let onCopyConsole, Self.commandAlone(press.modifiers) else { return .ignored }
+            onCopyConsole()
             return .handled
         }
         // With nothing to complete, Tab moves the focus on, as Full Keyboard Access needs it to

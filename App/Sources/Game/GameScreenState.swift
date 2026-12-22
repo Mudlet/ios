@@ -36,6 +36,9 @@ final class ConsolePlace {
     private var seenUpTo = 0
     /// The line at the view's top, by its id, to come back to it while scrolled back
     @ObservationIgnored var top: Int?
+    /// The lines selected with the mouse, numbered by their ids, the line still being written by the one it takes once
+    /// ended (`SelectedLines.shown`)
+    var selection: LineSelection?
 
     func follow(_ follows: Bool, linesAdded: Int) {
         guard follows != following else { return }
