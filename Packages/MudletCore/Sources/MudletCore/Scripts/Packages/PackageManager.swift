@@ -24,7 +24,7 @@ public enum PackageNotice: Sendable, Hashable {
 /// packagesChanged on.
 @MainActor @Observable
 public final class PackageManager {
-    private let engine: any IEngine
+    let engine: any IEngine
     private let finished: (String) -> Void
 
     /// The packages in the order installed, as the engine last listed them; nil until first asked for
