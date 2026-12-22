@@ -60,7 +60,7 @@ final class GameScreenStates {
 
     func state(for game: GameSession) -> GameScreenState {
         if let kept = kept[game.name], kept.game === game { return kept.state }
-        kept = kept.filter { $0.value.game != nil }
+        kept = CommandLine.arguments.contains("-probeForget") ? [:] : kept.filter { $0.value.game != nil }
         let state = GameScreenState()
         kept[game.name] = Kept(game: game, state: state)
         return state

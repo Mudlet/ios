@@ -388,6 +388,8 @@ struct ConsoleView: View {
         scrollToNewest(proxy)
     }
 
+    static var probeStays = false
+
     private var following: Bool { place.following }
 
     /// The lines that came since the player scrolled back
@@ -398,7 +400,7 @@ struct ConsoleView: View {
     /// Scrolls a view made for a player scrolled back to the line that was at its top, or the next one kept after it
     private func bringBack(_ proxy: ScrollViewProxy) async {
         defer { placed = true }
-        guard !following else { return }
+        guard !following, !Self.probeStays else { return }
         guard let top = place.top.flatMap({ top in game.lines.first { $0.id >= top } })?.id else {
             jumpToNewest(proxy)
             return
@@ -407,7 +409,7 @@ struct ConsoleView: View {
         for _ in 0..<10 {
             proxy.scrollTo(top, anchor: .top)
             guard (try? await Task.sleep(for: .milliseconds(50))) != nil, !placed else { return }
-            if laidOut.top == top { break }
+            if laidOut.top == top { return }
         }
         // The line may be so near the end that the view shows the end too
         if laidOut.atBottom { setFollowing(true) }
