@@ -442,12 +442,12 @@ cover here.
 
 On an iPad, where the window is wide (regular width and height), an item's page, Variables, the error console and the
 trigger page open beside the library rather than over it, as Android's `ListDetail`, with "Pick an item to edit it."
-until one is, and the row of the one open marked and read as selected (`ScriptLink`, `ScriptsBeside.swift`). The pages
-open stay one path (`[ScriptRoute]`) at every width, so a window resized keeps them: the folders gone into are the
-library's (`inLibrary`), the rest what is beside it (`besideLibrary`), in a stack of its own, so that a page's Back and
-Discard close it as they do over the library. A delete closes the pages of what it takes at once, its list among them,
-and picking One page closes them all, or unfolds the item in the list. One page keeps the whole width, as its items
-unfold in the list.
+until one is, and the row of the one open marked and read as selected (`ScriptLink`, `ScriptsBeside.swift`). A page open
+stays where it is as the window is resized, as moving it would lose what was done in it; the layout follows once none
+is. The pages open are one path (`[ScriptRoute]`) in both: the folders gone into are the library's (`inLibrary`), the
+rest what is beside it (`besideLibrary`), in a stack of its own, so that a page's Back and Discard close it as they do
+over the library. A delete closes the pages of what it takes at once, its list among them, and picking One page closes
+them all, or unfolds the item in the list. One page keeps the whole width, as its items unfold in the list.
 
 `Scripts/Windows` is the script windows' logic the game screen draws them by, from Android's `:protocol`
 `ScriptWindows.kt`, `Gauge.kt`, `LabelLink.kt` and `PackageUi.kt`: `ScriptWindows` holds what `IFrontend.windows` and
