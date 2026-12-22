@@ -1653,7 +1653,9 @@ is the format both ends speak (Mudlet/android#367, followed at dcd207f; desktop'
 - `RemoteEngine` is the game open there as an `IEngine`, so the game's screen draws it as it does one of this device's.
   It refuses what the PC does not serve (the map, windows, scripts, packages and settings). Lines keep numbers of
   their own when Mudlet is started again there, as the PC counts each run's from 1 and the console knows a line by its
-  number. What no frontend's call says, such as that a command went nowhere, comes as its `Notice`.
+  number. A masked input line stays masked while there is no channel, and no command goes until the PC has said, on
+  each channel, whether the game hides input (`takesCommands`): either would show or echo a password. What no
+  frontend's call says, such as that a command went nowhere, comes as its `Notice`.
 
 ## A script's requests
 

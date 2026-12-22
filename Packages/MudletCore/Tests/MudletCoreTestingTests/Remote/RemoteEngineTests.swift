@@ -49,7 +49,7 @@ struct RemoteEngineTests {
         try await settled(pc, "a")
         #expect(
             frontend.events == [
-                .hiddenInput(false), .cleared,
+                .cleared,
                 .line(text: "Hello", runs: [ColorRun(start: 0, length: 5, fg: 7)], isPrompt: true, time: 9, lineId: 5),
                 .lineUpdated(lineId: 5, text: "Hullo", runs: [ColorRun(start: 0, length: 1, fg: 2)], isPrompt: true, deleted: false),
                 .lineUpdated(lineId: 5, text: "", runs: [], isPrompt: false, deleted: true),
@@ -66,6 +66,7 @@ struct RemoteEngineTests {
         engine.link.start()
         defer { engine.link.stop() }
         let pc = try await attached()
+        pc.say(#"{"t":"hiddenInput","wanted":false}"#)
         try await settled(pc, "a")
         engine.send("look")
         engine.sendHidden("hunter2")
@@ -114,18 +115,46 @@ struct RemoteEngineTests {
         #expect(notices == [.newRun])
     }
 
-    @Test func aMaskedLineIsUnmaskedWhenTheChannelEnds() async throws {
-        var states: [RemoteLink.State] = []
-        engine.onState = { states.append($0) }
+    /// As when the player goes to a password manager and back: what is typed next is still the password
+    @Test func aMaskedLineStaysMaskedUntilThePCSaysOtherwise() async throws {
         engine.link.start()
         defer { engine.link.stop() }
         let pc = try await attached()
         pc.say(#"{"t":"hiddenInput","wanted":true}"#)
         try await settled(pc, "a")
         pc.close()
-        _ = try await wayIn.next()
-        #expect(frontend.events.last == .hiddenInput(false))
-        #expect(states == [.connecting(after: nil), .attached, .connecting(after: .ended)])
+        let again = try await attached()
+        try await settled(again, "b")
+        engine.link.stop()
+        engine.link.start()
+        let back = try await attached()
+        try await settled(back, "c")
+        #expect(frontend.events.filter { if case .hiddenInput = $0 { true } else { false } } == [.hiddenInput(true)])
+        back.say(#"{"t":"hiddenInput","wanted":false}"#)
+        try await settled(back, "d")
+        #expect(frontend.events.contains(.hiddenInput(false)))
+    }
+
+    /// The game may have asked for the password while this device was away, which the PC says only after the lines missed
+    @Test func aCommandWaitsForThePCToSayWhetherInputIsHidden() async throws {
+        var notices: [RemoteEngine.Notice] = []
+        engine.onNotice = { notices.append($0) }
+        engine.link.start()
+        defer { engine.link.stop() }
+        for run in 1...2 {
+            let pc = try await attached()
+            pc.line(run)
+            try await settled(pc, "early \(run)")
+            #expect(!engine.takesCommands)
+            engine.send("hunter2")
+            pc.say(#"{"t":"hiddenInput","wanted":false}"#)
+            try await settled(pc, "late \(run)")
+            #expect(engine.takesCommands)
+            engine.send("look")
+            #expect(try await pc.heard() == ["t": "send", "text": "look"])
+            pc.close()
+        }
+        #expect(notices == [.notConnected, .notConnected])
     }
 
     @Test func whatThePCDoesNotServeIsRefused() {
