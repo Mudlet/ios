@@ -145,9 +145,14 @@ final class ScriptDesignsUITests: UITestCase {
         XCTAssertTrue(problem.firstMatch.waitForNonExistence(timeout: 5))
         XCTAssertTrue(hit.exists)
 
-        app.pressKey("f", modifierFlags: .command)
-        app.typeText("hit")
-        let found = app.buttons.matching(NSPredicate(format: "label CONTAINS 'Triggers › Combat'")).firstMatch
+        let search = app.searchFields.firstMatch
+        search.tap()
+        search.typeText("hit")
+        // Not the folder's heading, there until the results take the list's place
+        let found = app.buttons.matching(
+            NSPredicate(format: "label BEGINSWITH 'You hit' AND label CONTAINS 'Triggers › Combat'")
+        )
+        .firstMatch
         XCTAssertTrue(found.waitForExistence(timeout: 5))
         found.tap()
         XCTAssertTrue(name.waitForExistence(timeout: 5), "what the search found unfolds in the list")
