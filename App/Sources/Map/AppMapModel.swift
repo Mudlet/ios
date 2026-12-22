@@ -73,7 +73,8 @@ final class AppMapModel {
         mover = MapMover(target: target, engine: engine)
         rooms = MapRooms(target: target, engine: engine, mover: mover)
         download = MapDownloadState(engine: engine)
-        files = MapFileRun(engine: engine)
+        // MapFileWindow comes up in the main loop's next turn
+        files = MapFileRun(engine: engine) { OverlayWindow.later(0.05, $0) }
         // A profile's name may hold a slash or begin with a dot, which a folder's must not; "%" escaped first, so no
         // two names meet
         let name = profile.lowercased().replacingOccurrences(of: "%", with: "%25")

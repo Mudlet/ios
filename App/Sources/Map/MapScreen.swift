@@ -437,7 +437,7 @@ struct MapPlaceBar: View {
         }
         // As the layout changes too, while a map file may be on
         .onAppear {
-            model.engine.whenFree("areas") { [model] in
+            model.engine.whenFree("areas of \(model.target)") { [model] in
                 model.run { () throws(EngineRefusal) in try model.rooms.askAreas() }
             }
         }

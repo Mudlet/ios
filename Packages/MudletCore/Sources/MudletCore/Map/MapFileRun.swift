@@ -47,6 +47,9 @@ public final class MapFileRun {
     }
 
     @ObservationIgnored private let engine: any IEngine
+    /// Runs what it is given once the app shows that the engine is to have the file: what that interrupts, a finger's
+    /// touch or a field's typing, asks the engine for its end while it still answers
+    @ObservationIgnored private let onceShown: @MainActor (@escaping @MainActor () -> Void) -> Void
     @ObservationIgnored private var seq = 0
     @ObservationIgnored private var end: MapFile?
 
@@ -60,11 +63,15 @@ public final class MapFileRun {
     public private(set) var ended: Ended?
     /// The player asked to stop it, which the engine does at its next step
     public private(set) var cancelAsked = false
-    /// Whether the engine has the file and has not answered, while which the app shows it over everything
+    /// Whether the engine has the file, or is about to, and has not answered, while which the app shows it over
+    /// everything
     public private(set) var engineBusy = false
 
-    public init(engine: any IEngine) {
+    public init(
+        engine: any IEngine, onceShown: @escaping @MainActor (@escaping @MainActor () -> Void) -> Void = { $0() }
+    ) {
         self.engine = engine
+        self.onceShown = onceShown
     }
 
     public var busy: Bool { job != nil }
@@ -95,9 +102,7 @@ public final class MapFileRun {
         case .failure(let reason):
             finish(.failed(reason))
         case .success(let file):
-            runEngine(file) { answered throws(EngineRefusal) in
-                try engine.loadMapFile(file.path, answered: answered)
-            }
+            runEngine(file)
         }
     }
 
@@ -116,21 +121,27 @@ public final class MapFileRun {
             finish(.failed(.io(error.localizedDescription)))
             return
         }
-        runEngine(file) { answered throws(EngineRefusal) in
-            try engine.saveMapFile(file.path, answered: answered)
-        }
+        runEngine(file)
     }
 
     // Has the engine load or save file, then ends the run as it says: by its refusal, or by the end that came before
     // its answer
-    private func runEngine(
-        _ file: URL, _ call: (@escaping @MainActor (EngineRefusal?) -> Void) throws(EngineRefusal) -> Void
-    ) {
+    private func runEngine(_ file: URL) {
         engineBusy = true
+        onceShown { [self] in give(file) }
+    }
+
+    private func give(_ file: URL) {
+        let answered: @MainActor (EngineRefusal?) -> Void = { [weak self] refusal in
+            guard let self else { return }
+            let ended = end.map(Self.outcome(of:)) ?? .failed(.unanswered)
+            complete(file, refusal.map { .failed(.engine($0.reason)) } ?? ended)
+        }
         do {
-            try call { [weak self] refusal in
-                guard let self else { return }
-                complete(file, refusal.map { .failed(.engine($0.reason)) } ?? end.map(Self.outcome(of:)) ?? .failed(.unanswered))
+            if case .save = job {
+                try engine.saveMapFile(file.path, answered: answered)
+            } else {
+                try engine.loadMapFile(file.path, answered: answered)
             }
         } catch {
             complete(file, .failed(.engine(error.reason)))

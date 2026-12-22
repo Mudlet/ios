@@ -62,6 +62,22 @@ import Testing
         #expect(engine.isFree)
     }
 
+    @Test func theEngineIsFreeUntilTheAppShowsThatItIsToHaveTheFile() throws {
+        defer { try? FileManager.default.removeItem(at: root) }
+        var shown: (@MainActor () -> Void)?
+        let run = MapFileRun(engine: engine) { shown = $0 }
+        session.holdsFiles = true
+        #expect(run.beginLoad())
+        run.staged(MapFileRun.stage(try picked("Achaea.dat", "binary map"), folder: folder))
+        #expect(run.engineBusy)
+        #expect(engine.isFree)
+        let give = try #require(shown)
+        give()
+        #expect(!engine.isFree)
+        session.releaseFile()
+        #expect(!run.engineBusy)
+    }
+
     @Test func whatIsAskedAWhileAfterThePlayerDidWaitsForTheFile() async throws {
         defer { try? FileManager.default.removeItem(at: root) }
         // At once where the engine has no file
