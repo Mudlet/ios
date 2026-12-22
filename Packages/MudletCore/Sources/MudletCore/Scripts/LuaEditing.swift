@@ -119,9 +119,10 @@ public enum LuaEditing {
         if from == to {
             return (insert(indent, in: text, from: from, to: from).text, (from + step)..<(from + step))
         }
-        let first = (units[..<from].lastIndex(of: newLine) ?? -1) + 1
+        let all = lineStarts(units)
+        let first = all.last { $0 <= from } ?? 0
         // A selection that ends at a line's start has none of that line
-        let starts = [first] + (first..<max(to - 1, first)).filter { units[$0] == newLine }.map { $0 + 1 }
+        let starts = all.filter { $0 >= first && $0 < to }
         var deeper = units
         for at in starts.reversed() { deeper.insert(contentsOf: Array(indent.utf16), at: at) }
         return (string(deeper), (from == first ? from : from + step)..<(to + step * starts.count))
@@ -129,22 +130,20 @@ public enum LuaEditing {
 
     /// Where line, from 1, starts in text; the last line's start for a line past it
     public static func lineStart(_ text: String, line: Int) -> Int {
-        let starts = lineStarts(text)
+        let starts = lineStarts(Array(text.utf16))
         return starts[clamp(line - 1, starts.count - 1)]
     }
 
-    /// How many lines text has, as it is shown: one more than its line breaks
-    public static func lineCount(_ text: String) -> Int { lineStarts(text).count }
+    /// How many lines text has, as Lua counts them: one more than its line breaks
+    public static func lineCount(_ text: String) -> Int { lineStarts(Array(text.utf16)).count }
 
-    // Where each line starts. Pasted code can hold line breaks other than \n: a \r alone, which Lua counts too, and
-    // Unicode's line and paragraph separators, at which a text view breaks a line all the same
-    private static func lineStarts(_ text: String) -> [Int] {
-        let units = Array(text.utf16)
+    // Where each line starts: after a \n, or a \r alone, as pasted code can have, which Lua counts too
+    private static func lineStarts(_ units: [UInt16]) -> [Int] {
         let carriageReturn = UInt16(UInt8(ascii: "\r"))
         return [0]
             + units.indices.filter {
                 switch units[$0] {
-                case newLine, 0x2028, 0x2029: true
+                case newLine: true
                 case carriageReturn: $0 + 1 == units.count || units[$0 + 1] != newLine
                 default: false
                 }
