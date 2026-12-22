@@ -9,7 +9,7 @@ final class GameScreenState {
     let typed = TypedLine()
     let place = ConsolePlace()
     let map: WindowMap
-    /// Whether the player switched to the game, whose input line then takes the keyboard as its screen comes. Not
+    /// Whether the player switched to the game, whose input line is then to take the keyboard as its screen comes. Not
     /// `GameSession.switchedTo`, which the next game after a close is too, though the player is elsewhere then.
     @ObservationIgnored var takesKeyboard = false
     var searching = false

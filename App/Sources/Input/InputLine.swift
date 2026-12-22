@@ -383,7 +383,7 @@ struct InputLine: View {
         case .picked(let line):
             at = HistoryPosition()
             show(line)
-            if !hiddenInput { focused = true }
+            if hiddenInput { secretFocused = true } else { focused = true }
         case .typed(let characters):
             if hiddenInput {
                 secret += characters
