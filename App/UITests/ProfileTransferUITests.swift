@@ -86,7 +86,13 @@ final class ProfileTransferUITests: UITestCase {
         scrollEitherWay(to: export, in: app)
         XCTAssertTrue(export.waitForExistence(timeout: 10))
         if suffix == "-largest-text" {
-            // What the audit cannot see of it (`leavesTheScreenAsItGrows`)
+            // What the audit cannot see of them (`leavesTheScreenAsItGrows`)
+            let heading = app.staticTexts.matching(
+                NSPredicate(format: "identifier == 'sectionHeading' AND label == 'Export'")
+            )
+            .firstMatch
+            scrollEitherWay(to: heading, in: app)
+            XCTAssertGreaterThan(heading.frame.height, 60, "40 points at the default size")
             let delete = element(app.buttons, "Delete")
             scrollTo(delete, in: app)
             XCTAssertGreaterThan(delete.frame.height, 70, "52 points at the default size")
