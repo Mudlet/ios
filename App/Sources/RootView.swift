@@ -194,6 +194,8 @@ struct RootView: View {
             return
         }
         if let next {
+            // The list was there for want of a game, in this window as in the one that opened it
+            if front == nil { columns = .automatic }
             // The game shown next after a close of the one shown is a switch, as on Android, where the screen stays
             bringIn(next, switching: closed != nil && closed != next)
         } else {
