@@ -41,10 +41,11 @@ struct SelectLinesSheet: View {
                 // Asked for until the list stays there: an iPad's sheet drops a scroll asked for as it appears
                 .task {
                     var looksThere = 0
-                    for _ in 0..<40 where looksThere < 3 && selection == nil && !scrolledByPlayer {
+                    for _ in 0..<40 where looksThere < 5 && selection == nil && !scrolledByPlayer {
                         if atNewest {
                             looksThere += 1
                         } else if let last = shown.last {
+                            looksThere = 0
                             proxy.scrollTo(last.id, anchor: .bottom)
                         }
                         guard (try? await Task.sleep(for: .milliseconds(50))) != nil else { return }
