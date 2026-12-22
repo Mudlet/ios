@@ -158,3 +158,42 @@ struct ConsoleFollowTests {
         #expect(try await console.upperHalf() == read)
     }
 }
+
+/// A blinking line pulses only while it is in view
+@MainActor
+struct ConsolePulseTests {
+    @MainActor
+    private final class Drawn {
+        var times: [Int: Int] = [:]
+    }
+
+    @Test func aLineOutOfViewIsNotDrawnAgain() async throws {
+        let scene = try #require(
+            UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first,
+            "the test host has no window scene")
+        let drawn = Drawn()
+        let window = UIWindow(windowScene: scene)
+        window.frame = CGRect(x: 0, y: 0, width: 300, height: 400)
+        window.rootViewController = UIHostingController(
+            rootView: ScrollView {
+                VStack(spacing: 0) {
+                    ForEach(0..<2) { line in
+                        ConsolePulse { _ in
+                            let _ = drawn.times[line, default: 0] += 1
+                            Text(verbatim: "Line \(line)").frame(height: 1000, alignment: .top)
+                        }
+                    }
+                }
+            })
+        window.isHidden = false
+        defer {
+            window.isHidden = true
+            window.rootViewController = nil
+        }
+        try await Task.sleep(for: .milliseconds(500))
+        drawn.times = [:]
+        try await Task.sleep(for: .seconds(1))
+        #expect(drawn.times[0, default: 0] >= 3, "the line in view")
+        #expect(drawn.times[1, default: 0] == 0, "the line below it")
+    }
+}
