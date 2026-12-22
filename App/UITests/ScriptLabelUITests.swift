@@ -1,0 +1,73 @@
+import XCTest
+
+/// Fingers on a script's labels, on the debug screen `scriptLabels`, whose game's text says what the engine was sent
+final class ScriptLabelUITests: UITestCase {
+    @MainActor
+    private func openLabels() -> XCUIApplication {
+        let app = launch(["-uiTestScreen", "scriptLabels"])
+        XCTAssertTrue(label(app, "heal").waitForExistence(timeout: 30), "the script's labels")
+        return app
+    }
+
+    @MainActor
+    private func label(_ app: XCUIApplication, _ name: String) -> XCUIElement {
+        app.descendants(matching: .any).matching(identifier: "scriptLabel")
+            .matching(NSPredicate(format: "label == %@", name)).firstMatch
+    }
+
+    @MainActor
+    private func sent(_ app: XCUIApplication, _ event: String) -> XCUIElement {
+        app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", event)).firstMatch
+    }
+
+    @MainActor
+    func testATapOnALabelIsAClick_andOneBesideASmallOneToo() throws {
+        let app = openLabels()
+        let heal = label(app, "heal")
+        screenshot(app, named: "script-labels")
+        heal.tap()
+        XCTAssertTrue(sent(app, "heal press 1").waitForExistence(timeout: 5))
+        XCTAssertTrue(sent(app, "heal release 1").waitForExistence(timeout: 5))
+        XCTAssertFalse(sent(app, "heal doubleClick").exists)
+
+        // Under it, within a finger's size of its middle; another tap this soon is a double click's
+        Thread.sleep(forTimeInterval: 1)
+        XCTAssertLessThan(heal.frame.height, 30, "small enough for this to be outside it")
+        heal.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).withOffset(CGVector(dx: 0, dy: 19)).tap()
+        heal.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).doubleTap()
+        XCTAssertTrue(sent(app, "heal doubleClick 1").waitForExistence(timeout: 5))
+        let presses = app.staticTexts.matching(NSPredicate(format: "label CONTAINS 'heal press 1'")).count
+        XCTAssertGreaterThanOrEqual(presses, 2, "the tap beside it was sent")
+    }
+
+    @MainActor
+    func testAFingerHeldOnALabelIsTheRightButton_andShowsItsToolTip() throws {
+        let app = openLabels()
+        label(app, "heal").press(forDuration: 1)
+        XCTAssertTrue(sent(app, "heal press 2").waitForExistence(timeout: 5))
+        XCTAssertTrue(sent(app, "heal release 2").waitForExistence(timeout: 5))
+        XCTAssertFalse(sent(app, "heal press 1").exists)
+        XCTAssertTrue(app.staticTexts["Casts heal on you"].waitForExistence(timeout: 3))
+        screenshot(app, named: "script-label-tool-tip")
+    }
+
+    @MainActor
+    func testADragInAScrollBoxScrollsIt_andATapThereIsAClick() throws {
+        let app = openLabels()
+        let first = label(app, "first")
+        let before = first.frame.minY
+        let middle = first.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+        middle.press(forDuration: 0.05, thenDragTo: middle.withOffset(CGVector(dx: 0, dy: -40)))
+        XCTAssertLessThan(first.frame.minY, before - 5, "the box scrolled")
+        XCTAssertFalse(sent(app, "first press").exists, "and its label heard nothing of it")
+        first.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.9)).tap()
+        XCTAssertTrue(sent(app, "first press 1").waitForExistence(timeout: 5))
+    }
+
+    @MainActor
+    func testALabelsLinkIsStillFollowed() throws {
+        let app = openLabels()
+        label(app, "Read the news").coordinate(withNormalizedOffset: CGVector(dx: 0.2, dy: 0.5)).tap()
+        XCTAssertTrue(sent(app, "news follows send:news").waitForExistence(timeout: 5))
+    }
+}

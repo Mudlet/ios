@@ -50,11 +50,16 @@ extension View {
     /// This view as placed: drawn whole at its full rect, and clipped to its rect, the part its parents show. Shaped,
     /// it takes touches over that part alone, as clipping leaves them to the whole; else where it draws, clipped or not
     func placed(_ placed: PlacedWindow, shaped: Bool = true) -> some View {
+        self.placed(placed, touches: ShapedForTouches(shaped: shaped))
+    }
+
+    /// The same, taking touches as `touches` says, in the points of the part shown
+    func placed(_ placed: PlacedWindow, touches: some ViewModifier) -> some View {
         frame(width: max(placed.full.w, 0), height: max(placed.full.h, 0))
             .offset(x: placed.full.x - placed.rect.x, y: placed.full.y - placed.rect.y)
             .frame(width: max(placed.rect.w, 0), height: max(placed.rect.h, 0), alignment: .topLeading)
             .clipped()
-            .modifier(ShapedForTouches(shaped: shaped))
+            .modifier(touches)
             .offset(x: placed.rect.x, y: placed.rect.y)
     }
 }
@@ -73,24 +78,29 @@ struct DrawnWindowView: View {
     let session: ScriptWindowsSession
     let drawn: DrawnWindow
     var page = false
+    /// Whether it is in a scroll box that scrolls
+    var inBox = false
 
     var body: some View {
         let placed = drawn.placed
         if let content = placed.content {
+            let scrolls = content.w > placed.full.w + 0.5 || content.h > placed.full.h + 0.5
             ScrollView([.horizontal, .vertical]) {
                 ZStack(alignment: .topLeading) {
                     ForEach(drawn.scrolled, id: \.placed.window.key) { inner in
-                        DrawnWindowView(session: session, drawn: inner)
+                        DrawnWindowView(session: session, drawn: inner, inBox: inBox || scrolls)
                     }
                 }
                 .frame(width: content.w, height: content.h, alignment: .topLeading)
             }
             // A box cut by its parent too: its windows are placed from its full rect's top left
             .placed(placed)
+        } else if placed.window.kind == WindowKind.label {
+            WindowContentView(session: session, window: placed.window, page: page)
+                .placed(placed, touches: LabelTouches(session: session, placed: placed, inBox: inBox))
         } else {
-            // A window cut by its parent shows the part of it inside. A label takes touches where it draws, leaving the
-            // rest to what is under it, as a desktop label with no callback leaves a click to its parent, and a mapper
-            // where its map and panel draw
+            // A window cut by its parent shows the part of it inside. A mapper takes touches where its map and panel
+            // draw, leaving the rest to what is under it
             let kind = placed.window.kind
             let shaped =
                 WindowKind.consoles.contains(kind) || kind == WindowKind.textBox || kind == WindowKind.commandLine
