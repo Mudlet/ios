@@ -208,7 +208,9 @@ struct ScreenChecksTests {
         #expect(Set(buttons.map { $0.frame.midY.rounded() }).count == 1, "\(buttons)")
         #expect(model.frame?.viewOnly == !editing)
         let edit = try #require(buttons.last)
-        #expect(edit.traits.contains(.toggleButton) && edit.value == (editing ? "On" : "Off"), "\(edit.value)")
+        // The values UIKit gives a switch, which VoiceOver reads as on and off
+        #expect(edit.traits.contains(.toggleButton), "\(edit.traits)")
+        #expect(edit.value == (editing ? "1" : "0"))
     }
 
     // Each with the start of a label it shows once it has loaded, near its top, and one for the largest text where

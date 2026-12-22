@@ -710,7 +710,7 @@
       }
     },
     "barsButtonOff" : {
-      "comment" : "VoiceOver's value of a button that stays down, a script's or the one that edits the map, while it is up",
+      "comment" : "VoiceOver's value of a script's push-down button while it is up",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
@@ -722,7 +722,7 @@
       }
     },
     "barsButtonOn" : {
-      "comment" : "VoiceOver's value of a button that stays down, a script's or the one that edits the map, while it is down",
+      "comment" : "VoiceOver's value of a script's push-down button while it is down",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
