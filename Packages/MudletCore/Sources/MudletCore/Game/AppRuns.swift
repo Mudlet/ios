@@ -34,9 +34,9 @@ public final class AppRuns {
         case front, away, awayConnected, ended
     }
 
-    public static let runKey = "appRun"
-    public static let bootKey = "appRunBoot"
-    public static let stoppedAnsweredKey = "engineStoppedAnswered"
+    nonisolated public static let runKey = "appRun"
+    nonisolated public static let bootKey = "appRunBoot"
+    nonisolated public static let stoppedAnsweredKey = "engineStoppedAnswered"
 
     private let store: any SettingsStore
     private let bootedAt: Double

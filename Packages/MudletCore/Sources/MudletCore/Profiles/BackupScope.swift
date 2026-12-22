@@ -16,11 +16,13 @@ public enum BackupScope {
     public static let engineStateNames = ["engine-session.json", "engine-stopped"]
 
     /// The `UserDefaults` keys that are this device's alone: Android keeps them in its SharedPreferences `engine` and
-    /// `ui`, which go nowhere
+    /// `ui`, which go nowhere. What else it keeps there, the player's own choices and what they have seen, goes here
+    /// (`docs/divergences.md`, "A new phone keeps the games hidden and what else the player chose")
     public static let deviceOnlyKeys: Set<String> = [
         StartSizes.storedKey,
         PtbUpdateCheck.lastCheckKey, PtbUpdateCheck.newestVersionKey, PtbUpdateCheck.dismissedVersionKey,
         GameNotificationNames.declinedKey,
+        AppRuns.runKey, AppRuns.bootKey, AppRuns.stoppedAnsweredKey,
     ]
 
     /// The beginnings of the device-only keys kept for each profile

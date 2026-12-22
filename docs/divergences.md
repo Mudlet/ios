@@ -114,6 +114,16 @@ new phone"). So they go to none, keeping the game's text and the player's typing
 the cost of leaving them behind on a new phone. A player who wants a log on the new phone shares it first
 (`LogFiles`), and the suggestions learn again; the pinned commands go.
 
+## A new phone keeps the games hidden and what else the player chose
+
+Desktop Mudlet has no backup of its own. Android keeps some of the player's choices in the preferences it leaves out of
+its backup and of a move to a new phone, with what is that device's alone: the listed games hidden, where the movement
+pad stands and which games have no diagonals, the size a script's console was pinched to, that a profile's first map was
+decided, and which callouts and tour were seen. iOS takes all of `UserDefaults`, and the app forgets on a new phone only
+what is about the old one (`docs/architecture.md`, "Backup and moving to a new phone"). Forgetting these too would bring
+back games the player hid, undo how they set the pad, and explain again what they know, for nothing: none is about the
+old phone.
+
 ## A script's small mapper
 
 A mapper window smaller than a box two fifths of the game area's width and height, each side between 120 and 320
