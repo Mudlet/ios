@@ -4,6 +4,7 @@ import MudletCoreTesting
 import MudletEngine
 import OSLog
 import Observation
+import UIKit
 
 /// The app's side of the engine: its profiles, the games open, and the passwords the engine does not keep. It is the
 /// engine's IEngineHost, and gives each profile that opens a GameSession as its frontend.
@@ -33,6 +34,10 @@ final class AppEngine: IEngineHost {
     private(set) var lateRefusal: LateRefusal?
     /// The open games as the switcher shows them: which is in front, and what the others showed unseen
     let openGames = OpenGames(appActive: true)
+    /// Whether VoiceOver is on; tests take it
+    @ObservationIgnored var voiceOverRuns: () -> Bool = { UIAccessibility.isVoiceOverRunning }
+    @ObservationIgnored private let heard = GameSession.Heard()
+    @ObservationIgnored private lazy var frontGameSpeech = FrontGameSpeech()
     let passwords: PasswordStore
     /// The app's settings, the one copy every game's own settings fall back on until Mudlet gives them
     let settings: AppSettings
@@ -759,6 +764,11 @@ final class AppEngine: IEngineHost {
             autoReconnect: { [weak self] in self?.profile(named: name)?.autoReconnect == true },
             repositoryFetch: repositoryFetch)
         game.onlineChanged = { [weak self] in self?.tellGamesOnline() }
+        game.heard = heard
+        game.frontSpeech = { [weak self] in
+            guard let self, openGames.appActive, voiceOverRuns() else { return nil }
+            return frontGameSpeech
+        }
         games.removeAll { $0.name == name }
         games.append(game)
         let front = openGames.front
@@ -943,8 +953,12 @@ final class AppEngine: IEngineHost {
     func filePickEnded(id: Int64) { fileRequests.drop(id: id) }
     func openWebPage(_ url: URL) -> Bool { webPages.open(url) }
     func speakForScripts(_ text: String) -> Bool {
-        for game in games where game.scriptSpeech(text) { return true }
-        return false
+        guard settings[AppSetting.scriptSpeechThroughScreenReader] else { return false }
+        // The engine does not say whose script speaks. The one with a line of the same words still to be read, which is
+        // then not read again; else the one in front, or another an iPad's window shows
+        let front = openGames.front.flatMap(game)
+        let likely = [games.first { $0.awaitsReading(text) }, front].compactMap(\.self)
+        return (likely + games).contains { $0.scriptSpeech(text) }
     }
 }
 
