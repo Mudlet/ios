@@ -97,7 +97,13 @@ public enum RecipeCard {
         switch item.details {
         case .trigger(let trigger):
             // One not filled in yet matches nothing
-            let patterns = trigger.patterns.filter { [.color, .prompt, .spacer].contains($0.type) || !$0.text.isEmpty }
+            let patterns = trigger.patterns.filter {
+                switch $0.type {
+                case .prompt, .spacer: true
+                case .color: !ColorPattern.parse($0.text).matchesNothing
+                default: !$0.text.isEmpty
+                }
+            }
             if patterns.isEmpty { return [.nothing] }
             let shown = patterns.prefix(Self.patterns).map { RecipeWhen.pattern(.init(short($0.text), $0.type)) }
             let more = patterns.count - shown.count
