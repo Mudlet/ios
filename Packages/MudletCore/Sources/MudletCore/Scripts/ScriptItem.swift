@@ -227,6 +227,17 @@ public struct ScriptItem: Sendable, Hashable {
         return name != saved.name || script != saved.script || details != saved.details
     }
 
+    /// This draft of applied, on previous instead: what differs from applied, field by field, and previous's for the rest
+    func rebased(from applied: ScriptItem, to previous: ScriptItem) -> ScriptItem {
+        let old = applied.fields
+        let fields = previous.fields.merging(fields.filter { old[$0.key] != $0.value }) { $1 }
+        var item = previous
+        item.name = name == applied.name ? previous.name : name
+        item.script = script == applied.script ? previous.script : script
+        if details != applied.details { item.details = ScriptItem(kind: kind, fields: fields).details }
+        return item
+    }
+
     /// The item of that kind that the engine's fields describe; what they leave out, or give as another type, is as
     /// THeadlessSession's defaults
     public init(kind: ScriptItemKind, fields f: [String: Variant]) {

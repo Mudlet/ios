@@ -67,6 +67,37 @@ import Testing
         #expect(!library.apply(hitKey), "nothing to apply")
     }
 
+    @Test func anUndoTakesBackOnlyWhatWasAppliedFromWhatWasTypedSince() throws {
+        library.open(hitKey)
+        let before = try #require(library.saved[hitKey])
+        var draft = before
+        draft.script = "send('hit')"
+        if case .trigger(var trigger) = draft.details {
+            trigger.patterns = [TriggerPattern("You hit", .substring)]
+            draft.details = .trigger(trigger)
+        }
+        library.edit(draft)
+        library.apply(hitKey)
+        draft = try #require(library.saved[hitKey])
+        draft.name = "Hit"
+        if case .trigger(var trigger) = draft.details {
+            trigger.matchAll = true
+            draft.details = .trigger(trigger)
+        }
+        library.edit(draft)
+        library.undo(before)
+        let now = try #require(library.drafts[hitKey])
+        #expect(now.name == "Hit")
+        #expect(now.script == before.script)
+        guard case .trigger(let trigger) = now.details, case .trigger(let first) = before.details else {
+            Issue.record("no trigger")
+            return
+        }
+        #expect(trigger.matchAll)
+        #expect(trigger.patterns == first.patterns)
+        #expect(library.luaReplaced[hitKey] == 1)
+    }
+
     @Test func luaThatDoesNotCompileIsSavedAndSaysWhereUntilChanged() {
         engine.scripts.luaCheck = { $0.contains("end end") ? LuaProblem(line: 2, message: "'<eof>' expected near 'end'") : nil }
         library.open(hitKey)

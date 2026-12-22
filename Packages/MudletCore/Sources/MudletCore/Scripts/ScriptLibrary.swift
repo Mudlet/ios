@@ -154,13 +154,19 @@ public final class ScriptLibrary {
         apply(key)
     }
 
-    /// Saves previous over what an apply saved, as the Undo of .applied; what the player changed since stays a draft
+    /// Saves previous over what an apply saved, as the Undo of .applied; what the player changed since stays a draft,
+    /// without what is undone, which applying it would save again
     public func undo(_ previous: ScriptItem) {
         do throws(EngineRefusal) {
             try engine.editScriptItem(previous.kind, item: previous.id, fields: previous.fields)
         } catch {
             tell(.refused(error))
             return
+        }
+        if let draft = drafts[previous.key], let applied = saved[previous.key] {
+            let before = draft.script
+            drafts[previous.key] = draft.rebased(from: applied, to: previous)
+            countReplaced(previous.key, before: before)
         }
         problems[previous.key] = engine.checkLua(previous.script).map { (previous.script, $0) }
         open(previous.key)
