@@ -1053,6 +1053,10 @@ iPad's windows, as Android's `GameScreen` keeps it in a `SaveableStateHolder`: t
 place in the history (`TypedLine`), the search and its query, and where the player is in the text (`ConsolePlace`): at
 the newest line, or scrolled back with a line at the top, which `ConsoleView` scrolls to as it is made, and the count of
 the lines since. A game closed takes its own along. A password being typed is not kept, as on Android.
+Where the map is, in front or put away beside the text, is the window's (`WindowMap`): a switch leaves it there, with
+the new game's map, while a game come to from the list shows its text. With a hardware keyboard, a switch the
+player makes gives the input line the focus, unless the map is in front; a close, after which the player is still in the
+list or the switcher, does not (without one: `docs/divergences.md`, "A switch leaves the on-screen keyboard down").
 
 `App/Sources/Games` shows them, as Android's `GameSheet` and `GameTitle` do.
 
