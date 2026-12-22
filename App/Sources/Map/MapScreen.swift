@@ -123,9 +123,7 @@ private struct MapSearchBar: View {
                     Image(systemName: "pencil")
                 }
             }
-            // The target on the label, as a frame around the toggle leaves the button itself its icon's size
-            .toggleStyle(.button)
-            .labelStyle(.iconTarget)
+            .toggleStyle(.iconTarget)
             .disabled(model.frame == nil)
             if files {
                 MapFilesMenu(model: model)

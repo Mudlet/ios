@@ -207,6 +207,8 @@ struct ScreenChecksTests {
         #expect(buttons.count == 3)
         #expect(Set(buttons.map { $0.frame.midY.rounded() }).count == 1, "\(buttons)")
         #expect(model.frame?.viewOnly == !editing)
+        let edit = try #require(buttons.last)
+        #expect(edit.traits.contains(.toggleButton) && edit.value == (editing ? "On" : "Off"), "\(edit.value)")
     }
 
     // Each with the start of a label it shows once it has loaded, near its top, and one for the largest text where
