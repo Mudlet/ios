@@ -33,6 +33,8 @@ final class GameSession: IFrontend {
     private(set) var linesAdded = 0
     /// How many times a script has cleared the main console, so a search over it starts again
     private(set) var clears = 0
+    /// How many times a script has changed the text of a line already added
+    private(set) var rewrites = 0
     private(set) var tailLine: ConsoleLine?
     private(set) var statuses: [String: String] = [:]
     private(set) var hidesInput = false
@@ -410,6 +412,7 @@ final class GameSession: IFrontend {
             lines[at].text = text
             lines[at].runs = runs
             lines[at].isPrompt = isPrompt
+            rewrites += 1
         }
         // A script's gag or rewrite reaches what is still to be said too
         if let queued = unannounced.firstIndex(where: { $0.lineId == lineId }) {
