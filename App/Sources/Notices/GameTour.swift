@@ -177,7 +177,9 @@ private struct GameTourHost: ViewModifier {
                                 .map { $0.offsetBy(dx: -origin.x, dy: -origin.y) },
                             height: proxy.size.height,
                             onStep: { step = $0.rawValue },
-                            onClose: { step = -1 })
+                            onClose: { step = -1 }
+                        )
+                        .background { keys }
                     }
                 }
             }
@@ -187,6 +189,39 @@ private struct GameTourHost: ViewModifier {
                     step = TourStep.welcome.rawValue
                 }
             }
+    }
+
+    /// Return for the next step, the left arrow for the one before, and Escape, which leaves the tour or finishes it.
+    /// Here rather than on the card's buttons, which come and go with the steps: SwiftUI kept a shortcut's action from
+    /// an earlier step, so that Return, or the arrow, did nothing. These read the step as the key is pressed
+    private var keys: some View {
+        Group {
+            Button {
+                // Not a tour just closed, whose keys may be there a moment longer: it would start again
+                guard let showing else { return }
+                step = TourStep(rawValue: showing.rawValue + 1)?.rawValue ?? -1
+            } label: {
+                EmptyView()
+            }
+            .keyboardShortcut(.defaultAction)
+            Button {
+                if step > 0 { step -= 1 }
+            } label: {
+                EmptyView()
+            }
+            // The shortcut's automatic localization mirrors it to the right arrow in a right-to-left layout
+            .keyboardShortcut(.leftArrow, modifiers: [])
+            Button {
+                step = -1
+            } label: {
+                EmptyView()
+            }
+            .keyboardShortcut(.cancelAction)
+        }
+        // Clear rather than .hidden(), which takes a button's keyboard shortcut away with it
+        .opacity(0)
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
     }
 }
 
@@ -283,7 +318,6 @@ private struct TourCard: View {
     @ViewBuilder private func buttons(last: Bool) -> some View {
         if !last {
             Button(action: onClose) { Text(.tourSkip) }
-                .keyboardShortcut(.cancelAction)
         }
         if let previous = TourStep(rawValue: step.rawValue - 1) {
             Button {
@@ -291,8 +325,6 @@ private struct TourCard: View {
             } label: {
                 Text(.tourBack)
             }
-            // The shortcut's automatic localization mirrors it to the right arrow in a right-to-left layout
-            .keyboardShortcut(.leftArrow, modifiers: [])
         }
         Button {
             if let next = TourStep(rawValue: step.rawValue + 1) { onStep(next) } else { onClose() }
@@ -300,15 +332,6 @@ private struct TourCard: View {
             Text(last ? LocalizedStringResource.tourFinish : .tourNext)
         }
         .buttonStyle(.borderedProminent)
-        .keyboardShortcut(.defaultAction)
-        if last {
-            // Escape finishes too where Skip tour, which has it on the other steps, is not; a key alone, for the keyboard
-            Button(action: onClose) { EmptyView() }
-                .keyboardShortcut(.cancelAction)
-                .frame(width: 0, height: 0)
-                .opacity(0)
-                .accessibilityHidden(true)
-        }
     }
 
     /// How tall the card may be: the room on its side of the spotlight, or, where the spotlight leaves little, as a
