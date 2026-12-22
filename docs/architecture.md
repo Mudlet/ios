@@ -237,10 +237,12 @@ thread.
   engine's thread reads the mark between the steps of a load or save (`cancelAsked`), as Mudlet serves nothing else on
   that thread meanwhile. So does a `stop()`. Any other call would wait until the file is done, and hold the main
   thread and Cancel with it. So a window over each of the app's shows the file's progress and Cancel and takes
-  every touch and key meanwhile, as desktop's dialog does (`MapFileWindow`), and what the app
-  asks by itself, as a frame comes, a window changes size, a notification or a link opens a game, goes through
-  `IEngine.whenFree`, which keeps it until the file is done. `setAppState` waits for nothing, as `setFront`. What is left waits: going to
-  the background, which saves the profiles, and giving an open game its password.
+  every touch and key meanwhile, as desktop's dialog does (`MapFileWindow`). The engine gets the file only once that
+  window is up (`MapFileRun`'s `onceShown`), so that a touch or a field's change it interrupts ends while the engine still
+  answers. What the app asks by itself, as a frame comes, a window changes size, a notification or a link opens a game,
+  goes through `IEngine.whenFree`, or `untilFree` after a pause, which keep it until the file is done. `setAppState`
+  waits for nothing, as `setFront`. What is left waits: going to the background, which saves the profiles, and giving an
+  open game its password.
 - **C++ interoperability** is on for `MudletEngine`, and so must be for what imports it: Swift records in a module the
   C++ modules it was built with, though `MudletEngine` imports them `internal`. In Xcode that is the target's "C++ and
   Objective-C Interoperability" set to C++ (`SWIFT_OBJC_INTEROP_MODE = objcxx`).
