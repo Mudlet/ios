@@ -29,7 +29,9 @@ private struct ProbeConsole: View {
 @MainActor
 @Suite(.serialized)
 struct ConsoleFollowProbe {
-    enum Case: String, CaseIterable { case burstOnly, keyboardAfter, keyboardBefore, barsWithBurst, keyboardDown }
+    enum Case: String, CaseIterable {
+        case burstOnly, keyboardAfter, keyboardBefore, barsWithBurst, keyboardDown, keyboardFlap
+    }
 
     private func scrollView(in view: UIView) -> UIScrollView? {
         if let scroll = view as? UIScrollView { return scroll }
@@ -38,6 +40,8 @@ struct ConsoleFollowProbe {
     }
 
     private func run(_ kind: Case, delay: Int, scene: UIWindowScene) async throws -> String {
+        FollowProbe.trace = []
+        FollowProbe.start = .now
         let context = try ScreenHost.context()
         let space = ProbeSpace()
         if kind == .keyboardDown { space.bottom = 290 }
@@ -71,6 +75,14 @@ struct ConsoleFollowProbe {
             engine.send("burst")
             try await Task.sleep(for: wait)
             space.top = 44
+        case .keyboardFlap:
+            keyboard(true)
+            try await Task.sleep(for: .milliseconds(300))
+            keyboard(false)
+            try await Task.sleep(for: wait)
+            keyboard(true)
+            space.top = 44
+            engine.send("burst")
         case .keyboardDown:
             engine.send("burst")
             try await Task.sleep(for: wait)
@@ -86,42 +98,66 @@ struct ConsoleFollowProbe {
         }
         let end = scroll.contentSize.height - scroll.bounds.height + scroll.adjustedContentInset.bottom
         let shown = scroll.convert(scroll.bounds, to: nil)
+        let mark = Date.now
         let elements = ScreenAudit.elements(in: window)
         let inView = elements.filter { shown.contains(CGPoint(x: $0.frame.midX, y: $0.frame.midY)) }
         let newest = inView.contains { $0.label.hasPrefix("Do you want") }
         let state = newest ? "good" : inView.isEmpty ? "BLANK" : "SHORT"
         return
-            "\(state) gap=\(Int(end - scroll.contentOffset.y)) h=\(Int(scroll.contentSize.height)) of=\(elements.count)"
+            "\(state) gap=\(Int(end - scroll.contentOffset.y)) h=\(Int(scroll.contentSize.height)) of=\(elements.count) read=\(Int(Date.now.timeIntervalSince(mark) * 1000))ms"
     }
 
-    @Test(arguments: [0, 100, 50])
-    func follow(_ variant: Int) async throws {
+    @Test(arguments: FollowProbe.Scroll.allCases) func mainsLayout(_ way: FollowProbe.Scroll) async throws {
+        try await follow(0, way)
+    }
+
+    @Test(arguments: FollowProbe.Scroll.allCases) func wholeLayout(_ way: FollowProbe.Scroll) async throws {
+        try await follow(100, way)
+    }
+
+    private func follow(_ variant: Int, _ way: FollowProbe.Scroll) async throws {
         let automation = try #require(ScreenHost.automation)
         automation.set(1)
         defer { automation.set(0) }
         let before = FollowProbe.variant
         FollowProbe.variant = variant
+        FollowProbe.scroll = way
         if variant > 0 { WholeLines.batch = variant }
-        defer { FollowProbe.variant = before }
+        defer {
+            FollowProbe.variant = before
+            FollowProbe.scroll = .plain
+        }
         let scene = try #require(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
         var counts: [String: Int] = [:]
-        var heights: [String: Set<String>] = [:]
+        var traced: [String: Int] = [:]
         let start = Date.now
         var rounds = 0
-        while Date.now.timeIntervalSince(start) < 200 {
+        while Date.now.timeIntervalSince(start) < 150 {
             rounds += 1
+            // A busy device, on every other round
+            let load =
+                rounds.isMultiple(of: 2) ? (0..<4).map { _ in Thread { while !Thread.current.isCancelled {} } } : []
+            load.forEach { $0.start() }
+            defer { load.forEach { $0.cancel() } }
             for kind in Case.allCases {
-                for delay in [0, 10, 25, 50, 100, 200] {
+                for delay in [0, 16, 60, 150] {
                     let result = try await run(kind, delay: delay, scene: scene)
                     let state = String(result.prefix { $0 != " " })
-                    counts["\(kind) \(state)", default: 0] += 1
-                    heights["\(kind)", default: []].insert(String(result.split(separator: " ")[2]))
-                    if state != "good" { print("PROBEIN v\(variant) \(kind) delay=\(delay) \(result)") }
+                    let key = "\(kind) \(load.isEmpty ? "idle" : "busy") \(state)"
+                    counts[key, default: 0] += 1
+                    if state != "good" || rounds == 1 && delay == 16 {
+                        traced[key, default: 0] += 1
+                        if traced[key, default: 0] <= 2 {
+                            print("PROBEIN v\(variant) \(way.rawValue) \(key) delay=\(delay) \(result)")
+                            print("TRACEIN \(FollowProbe.trace.suffix(70).joined(separator: " | "))")
+                        }
+                    }
                 }
             }
         }
-        print("PROBEIN v\(variant) rounds=\(rounds) \(counts.sorted { $0.key < $1.key })")
-        print("PROBEIN v\(variant) heights \(heights.mapValues { $0.sorted() })")
+        print(
+            "PROBEIN v\(variant) \(way.rawValue) rounds=\(rounds) "
+                + counts.sorted { $0.key < $1.key }.map { "\($0.key)=\($0.value)" }.joined(separator: ", "))
         Issue.record("the probe's logs are kept only from a failed run")
     }
 }
