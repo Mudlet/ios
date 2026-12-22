@@ -243,7 +243,7 @@ struct SelectLinesSheet: View {
 /// The lines of a selection among the game's lines, numbered by their ids, which a deleted line leaves a gap in
 struct SelectedLines {
     /// The selected lines that are still there, oldest first
-    let lines: [ConsoleLine]
+    let lines: ArraySlice<ConsoleLine>
     private let firstLine: Int64
     private let count: Int
 
@@ -261,13 +261,25 @@ struct SelectedLines {
         let first = all.first?.id ?? 0
         firstLine = Int64(first)
         count = all.last.map { $0.id - first + 1 } ?? 0
-        lines = selection.map { selected in all.filter { selected.contains(Int64($0.id)) } } ?? []
+        lines =
+            selection.map { all[Self.place(of: $0.first, in: all)..<Self.place(of: $0.last + 1, in: all)] } ?? []
+    }
+
+    /// Where the first line numbered number or above is. Halved to, as the ids only go up: this is asked for each new
+    /// line while some are selected.
+    private static func place(of number: Int64, in all: [ConsoleLine]) -> Int {
+        var (low, high) = (0, all.count)
+        while low < high {
+            let middle = (low + high) / 2
+            if Int64(all[middle].id) < number { low = middle + 1 } else { high = middle }
+        }
+        return low
     }
 
     /// The lines joined as desktop's copy joins them; nil when longer than Android copies at once
     var text: String? {
         LineSelection.copiedLines(LineSelection(0, Int64(lines.count) - 1), firstLine: 0, count: lines.count) {
-            lines[$0].text
+            lines[lines.startIndex + $0].text
         }
     }
 

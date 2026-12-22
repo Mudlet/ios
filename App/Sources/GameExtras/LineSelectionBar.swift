@@ -5,12 +5,16 @@ import UIKit
 /// The bar over the main console while lines of it are selected with the mouse (`place.selection`), for the toolbar
 /// Android floats over them: how many, and Copy (⌘C, or each of copyRequests, the input line's ⌘C), Share, Select all,
 /// Put on command line and Stop selecting (Esc). As in `SelectLinesSheet`, copying and putting them on the command line
-/// end the selection, and too much text for one copy says so and keeps it, to be made shorter.
+/// end the selection, and too much text for one copy says so and keeps it, to be made shorter. Without takesEscape,
+/// while the console's caret has the keys, Esc comes to the console, which ends the selection.
 struct LineSelectionBar: View {
     let game: GameSession
     let place: ConsolePlace
     var copyRequests = 0
+    var takesEscape = true
 
+    // What Share gives: joining thousands of lines for each line that comes would hold up the game's text
+    @State private var shared: String?
     @State private var tooLong = false
 
     var body: some View {
@@ -29,6 +33,7 @@ struct LineSelectionBar: View {
         }
         .padding(.horizontal)
         .background(.bar)
+        .onChange(of: sharedFrom(picked), initial: true) { shared = picked.text }
         .onChange(of: place.selection, initial: true) { _, now in
             guard now != nil else { return }
             announce(.selectLinesCount(SelectedLines(shown, now).lines.count))
@@ -53,6 +58,21 @@ struct LineSelectionBar: View {
         SelectedLines.shown(game.lines, tail: game.tailLine, linesAdded: game.linesAdded)
     }
 
+    /// What the selected lines' text changes with
+    private struct SharedFrom: Equatable {
+        let selection: LineSelection?
+        let first: Int?
+        let count: Int
+        let rewrites: Int
+        let tail: String?
+    }
+
+    private func sharedFrom(_ picked: SelectedLines) -> SharedFrom {
+        SharedFrom(
+            selection: place.selection, first: picked.lines.first?.id, count: picked.lines.count,
+            rewrites: game.rewrites, tail: picked.lines.last?.id == game.linesAdded ? game.tailLine?.text : nil)
+    }
+
     private func count(_ picked: SelectedLines) -> some View {
         Text(.selectLinesCount(picked.lines.count))
             .font(.headline)
@@ -65,7 +85,7 @@ struct LineSelectionBar: View {
             button("doc.on.doc", .selectLinesCopy, action: copy)
                 .keyboardShortcut("c", modifiers: .command)
             // The share sheet takes its text when it opens, so too long a text is a button that says so instead
-            if let text = picked.text {
+            if let text = shared {
                 ShareLink(item: text) { label("square.and.arrow.up", .selectLinesShare) }
             } else {
                 button("square.and.arrow.up", .selectLinesShare) { tooLong = true }
@@ -79,7 +99,7 @@ struct LineSelectionBar: View {
             }
             .disabled(game.hidesInput)
             button("xmark", .selectLinesStop) { place.selection = nil }
-                .keyboardShortcut(.cancelAction)
+                .keyboardShortcut(takesEscape ? KeyboardShortcut.cancelAction : nil)
         }
         .labelStyle(.iconTarget)
         .buttonStyle(.borderless)
