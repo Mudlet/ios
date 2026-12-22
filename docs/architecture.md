@@ -440,6 +440,13 @@ desktop Mudlet's key on macOS. A line's Make a trigger from this line opens the 
 place, as Android's does; Back from either page is the library, where Android's is the game, as the library is one
 cover here.
 
+Where the window is wide (regular width), an item's page, Variables, the error console and the trigger page open beside
+the library rather than over it, as Android's `ListDetail`, with "Pick an item to edit it." until one is, and the row of
+the one open marked and read as selected (`ScriptLink`, `ScriptsBeside.swift`). The pages open stay one path
+(`[ScriptRoute]`) at every width, so a window resized keeps them: the folders gone into are the library's
+(`inLibrary`), the rest what is beside it (`besideLibrary`), in a stack of its own, so that a page's Back and Discard
+close it as they do over the library. One page keeps the whole width, as its items unfold in the list.
+
 `Scripts/Windows` is the script windows' logic the game screen draws them by, from Android's `:protocol`
 `ScriptWindows.kt`, `Gauge.kt`, `LabelLink.kt` and `PackageUi.kt`: `ScriptWindows` holds what `IFrontend.windows` and
 `mainArea` last gave, whole each time, with an MXP frame's tab title, a console's command line and the Geyser gauges
