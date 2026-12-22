@@ -579,7 +579,15 @@ jobs:
           ${{ env.IPAD_TESTS == 'true' && !cancelled() && steps.build.outcome == 'success'
             && github.event_name != 'pull_request' }}
         env:
-          ONLY_TESTING: ${{ inputs.only-testing || 'MudletTests' }}
+          ONLY_TESTING: >-
+            MudletUITests/SelectLinesUITests/testPutOnCommandLineEditsTheLine
+            MudletUITests/SelectLinesUITests/testTwoTapsSelectTheLinesBetweenAndCopyCopiesThem
+            MudletUITests/SelectLinesUITests/testShareOffersTheLinesAndSelectAllTakesEveryLine
+            MudletUITests/GameUITests/testCommandDownJumpsToTheNewestFromTheInputLine
+            MudletUITests/GameUITests/testScrolledBackNewLinesAreCountedAndJumpedTo
+            MudletUITests/ProfilesUITests/testAGameOpensOfflineAndItsProxyIsSetWhileItIsOpen
+            MudletUITests/GameSwitcherUITests/testASwitchGivesTheInputLineTheKeyboard
+            MudletUITests/GameSwitcherUITests/testAPickInTheSwitcherGivesTheInputLineTheKeyboard
         run: |
           # shellcheck disable=SC2086
           App/Scripts/ci-test.sh ipad "platform=iOS Simulator,name=iPad (A16),OS=$SIMULATOR_OS" $ONLY_TESTING

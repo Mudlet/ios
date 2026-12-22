@@ -26,8 +26,14 @@ final class MapUITests: UITestCase {
 
     // A focused field has a key before the app's key commands
     @MainActor
-    func testEscapeFromTheInputLineHidesTheMapsControlsFirst() throws {
-        let app = launch(["-uiTestScreen", "mapCorner"])
+    func testEscapeFromTheInputLineHidesTheMapsControlsFirst() throws { try escapeHidesTheControls([]) }
+
+    @MainActor
+    func testProbeEscapeNotTaken() throws { try escapeHidesTheControls(["-probeEscapeNotTaken"]) }
+
+    @MainActor
+    private func escapeHidesTheControls(_ arguments: [String]) throws {
+        let app = launch(["-uiTestScreen", "mapCorner"] + arguments)
         let controls = app.buttons["Show the map's controls"]
         XCTAssertTrue(controls.waitForExistence(timeout: 30))
         let line = app.textFields["Command"]
