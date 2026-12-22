@@ -110,6 +110,11 @@ public final class ScriptWindowsSession {
         for (name, missed) in missedAt where names.contains(name) && missed >= drawnAt[name, default: -1] {
             retriedAt[name] = windowsChanges
         }
+        // A label hidden or gone under the mouse is left, as the desktop leaves it; the view that would say so is gone
+        if let hovered, !windows.contains(where: { $0.kind == WindowKind.label && $0.name == hovered.label && $0.shown })
+        {
+            leave()
+        }
         let consoles = windows.filter { $0.console != nil }
         let consoleNames = Set(consoles.map(\.name))
         texts = texts.filter { consoleNames.contains($0.key) }
@@ -278,8 +283,12 @@ public final class ScriptWindowsSession {
 
     /// The labels a finger or a mouse's button is down on
     @ObservationIgnored private var pressedLabels: Set<String> = []
-    /// The labels a pointer has entered and not left
-    @ObservationIgnored private var enteredLabels: Set<String> = []
+    /// The label the mouse has entered and not left, and where on it the mouse was last
+    @ObservationIgnored private var hovered: (label: String, at: Point)?
+    @ObservationIgnored private var mouseDown = false
+    @ObservationIgnored private var leaving: Task<Void, Never>?
+    /// The label whose tool tip shows, as a finger is held on it, till the next touch or the app takes it away
+    public var toolTipLabel: String?
 
     /// Whether a window takes a tap where it is: any but a label that is neither a button nor has a link in its text
     public func takesTouches(_ window: ScriptWindowInfo) -> Bool {
@@ -288,28 +297,85 @@ public final class ScriptWindowsSession {
         return label.accessibleButton || label.text.range(of: "href", options: .caseInsensitive) != nil
     }
 
-    /// A finger's or a mouse's touch on a label, as `LabelTouch` gives it, or a mouse moving over it
-    public func touch(_ label: String, _ events: [PointerEvent]) {
+    /// A finger's or a mouse's touch on a label, as `LabelTouch` gives it
+    public func touch(_ label: String, _ events: [PointerEvent], mouse: Bool = false) {
         var events = events
         if state.labels[label]?.clickThrough == true {
-            // Its script made it so as it was pressed or entered: the button is let go and the pointer leaves all the same
-            events.removeAll {
-                !($0.kind == .release && pressedLabels.contains(label))
-                    && !($0.kind == .leave && enteredLabels.contains(label))
-            }
-        }
-        for event in events {
-            switch event.kind {
-            case .press, .doubleClick: pressedLabels.insert(label)
-            case .release: pressedLabels.remove(label)
-            case .enter: enteredLabels.insert(label)
-            case .leave: enteredLabels.remove(label)
-            default: break
-            }
+            // Its script made it so as it was pressed: the button is let go all the same
+            events = pressedLabels.contains(label) ? events.filter { $0.kind == .release } : []
         }
         // A script the press runs may read what the player typed
         if events.contains(where: { $0.button != 0 }) { flushTyping() }
-        for event in events { try? engine.pointer(window: label, event: event) }
+        for event in events {
+            switch event.kind {
+            case .press, .doubleClick:
+                pressedLabels.insert(label)
+                toolTipLabel = nil
+            case .release: pressedLabels.remove(label)
+            case .enter where mouse: enter(label, at: event.position)
+            default: break
+            }
+            // The mouse's own is sent by then
+            if event.kind != .enter || !mouse { try? engine.pointer(window: label, event: event) }
+        }
+    }
+
+    // MARK: The mouse over the labels
+
+    /// How long the leaving of a label waits: a hover also ends as a button goes down, and a leave then would start the
+    /// closing of the Geyser menu the click is about to open
+    public static let leaveDelay = Duration.milliseconds(150)
+
+    /// Whether the label has been told the mouse is over it
+    public func isHovered(_ label: String) -> Bool { hovered?.label == label }
+
+    /// The mouse, no button held, is on the label, as the desktop's label, which tracks it, gets it: enter and moves
+    public func hover(_ label: String, at point: Point) {
+        guard state.labels[label]?.clickThrough != true else { return }
+        leaving?.cancel()
+        guard isHovered(label) else {
+            enter(label, at: point)
+            return
+        }
+        guard hovered?.at != point else { return }
+        hovered?.at = point
+        try? engine.pointer(window: label, event: PointerEvent(kind: .move, position: point))
+    }
+
+    /// The mouse went from the label, or a button of it went down there
+    public func hoverEnded(_ label: String) {
+        guard isHovered(label), !mouseDown else { return }
+        leaving?.cancel()
+        leaving = Task { [weak self] in
+            guard (try? await Task.sleep(for: Self.leaveDelay)) != nil else { return }
+            self?.leave()
+        }
+    }
+
+    /// A button of the mouse goes down on a label, or lifts, `inside` it or not: where it is still on it, the hover comes
+    /// again only as it next moves, so the leaving is for that, or for the next label's entering
+    public func mouseButton(_ label: String, down: Bool, inside: Bool = true) {
+        mouseDown = down
+        if down {
+            leaving?.cancel()
+        } else if !inside {
+            hoverEnded(label)
+        }
+    }
+
+    // One label is left before another is entered, as on the desktop
+    private func enter(_ label: String, at point: Point) {
+        leaving?.cancel()
+        if hovered != nil { leave() }
+        hovered = (label, point)
+        try? engine.pointer(window: label, event: PointerEvent(kind: .enter, position: point))
+    }
+
+    private func leave() {
+        leaving?.cancel()
+        guard let (label, point) = hovered else { return }
+        hovered = nil
+        try? engine.pointer(window: label, event: PointerEvent(kind: .leave, position: point))
     }
 
     /// The link with that id in a console's text, and following it, or an item of its menu

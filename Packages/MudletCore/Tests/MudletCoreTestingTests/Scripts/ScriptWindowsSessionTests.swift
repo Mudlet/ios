@@ -209,13 +209,67 @@ import Testing
         session.touch("nav", [PointerEvent(kind: .move, buttons: 2), PointerEvent(kind: .release, button: 2)])
         session.touch("nav", [PointerEvent(kind: .press, button: 1, buttons: 1), PointerEvent(kind: .release, button: 1)])
         #expect(pointers() == ["nav, press 0", "nav, release"])
-        // Nor is it left entered, once
-        session.windows([label("nav")], labels: [LabelInfo(name: "nav")], textBoxes: [])
-        session.touch("nav", [PointerEvent(kind: .enter)])
-        session.windows([label("nav")], labels: [LabelInfo(name: "nav", clickThrough: true)], textBoxes: [])
-        session.touch("nav", [PointerEvent(kind: .leave)])
-        session.touch("nav", [PointerEvent(kind: .leave)])
-        #expect(pointers().suffix(2) == ["nav, enter 0", "nav, leave 0"])
+    }
+
+    private var pointers: [String] {
+        engine.calls.filter { $0.hasPrefix("pointer(") }.map { call in
+            call.dropFirst(8).split(separator: " ").prefix(2).joined(separator: " ")
+        }
+    }
+
+    @Test func theMouseLeavesOneLabelBeforeItEntersTheNext() async throws {
+        session.windows([label("a"), label("b")], labels: [LabelInfo(name: "a"), LabelInfo(name: "b")], textBoxes: [])
+        session.hover("a", at: Point(x: 1, y: 1))
+        session.hover("a", at: Point(x: 1, y: 1))
+        session.hover("a", at: Point(x: 2, y: 1))
+        session.hoverEnded("a")
+        session.hover("b", at: Point(x: 1, y: 1))
+        #expect(pointers == ["a, enter", "a, move", "a, leave", "b, enter"])
+        // It leaves a moment after the hover's end, and not again
+        session.hoverEnded("b")
+        #expect(pointers.count == 4)
+        try await Task.sleep(for: ScriptWindowsSession.leaveDelay * 3)
+        #expect(pointers.dropFirst(4) == ["b, leave"])
+    }
+
+    @Test func aClickDoesNotLeaveTheLabelTheMouseIsOn_norEnterItAgain() async throws {
+        session.windows([label("a")], labels: [LabelInfo(name: "a")], textBoxes: [])
+        var touch = LabelTouch()
+        session.hover("a", at: .zero)
+        session.mouseButton("a", down: true)
+        session.hoverEnded("a")
+        session.touch("a", touch.down(at: .zero, time: .zero, mouse: true, entered: session.isHovered("a")), mouse: true)
+        try await Task.sleep(for: ScriptWindowsSession.leaveDelay * 3)
+        session.touch("a", touch.up(), mouse: true)
+        session.mouseButton("a", down: false)
+        #expect(pointers == ["a, enter", "a, press", "a, release"])
+        // Lifted out of it, the mouse has left
+        session.mouseButton("a", down: true)
+        session.mouseButton("a", down: false, inside: false)
+        try await Task.sleep(for: ScriptWindowsSession.leaveDelay * 3)
+        #expect(pointers.last == "a, leave")
+    }
+
+    @Test func aLabelHiddenOrMadeClickThroughUnderTheMouseIsLeft() async throws {
+        session.windows([label("a"), label("b")], labels: [LabelInfo(name: "a"), LabelInfo(name: "b")], textBoxes: [])
+        session.hover("a", at: .zero)
+        session.windows([label("b")], labels: [LabelInfo(name: "b")], textBoxes: [])
+        #expect(pointers == ["a, enter", "a, leave"])
+        session.hover("b", at: .zero)
+        session.windows([label("b")], labels: [LabelInfo(name: "b", clickThrough: true)], textBoxes: [])
+        session.hover("b", at: Point(x: 3, y: 0))
+        session.hoverEnded("b")
+        try await Task.sleep(for: ScriptWindowsSession.leaveDelay * 3)
+        #expect(pointers.dropFirst(2) == ["b, enter", "b, leave"])
+    }
+
+    @Test func theNextTouchPutsALabelsToolTipAway() {
+        session.windows([label("a")], labels: [LabelInfo(name: "a")], textBoxes: [])
+        session.toolTipLabel = "a"
+        session.touch("a", [PointerEvent(kind: .release, button: 2)])
+        #expect(session.toolTipLabel == "a")
+        session.touch("a", [PointerEvent(kind: .press, button: 1, buttons: 1)])
+        #expect(session.toolTipLabel == nil)
     }
 
     @Test func aLabelTakesTapsAsAButtonOrForItsLinks_andAnyOtherWindowDoes() {
