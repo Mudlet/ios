@@ -70,7 +70,12 @@ final class ProfileTransferUITests: UITestCase {
         let copy = app.buttons.matching(NSPredicate(format: "label IN {'Copy', 'Copy Copy'}")).firstMatch
         scrollEitherWay(to: copy, in: app)
         copy.tap()
+        XCTAssertTrue(
+            app.navigationBars.matching(NSPredicate(format: "identifier IN {'Copy', 'Copy Copy'}")).firstMatch
+                .waitForExistence(timeout: 10))
         let copyName = app.textFields.firstMatch
+        // Under what the sheet says, which fills the screen at the largest text size
+        scrollTo(copyName, in: app)
         XCTAssertTrue(copyName.waitForExistence(timeout: 10))
         if suffix.isEmpty {
             XCTAssertEqual(copyName.value as? String, "Test Game1")
