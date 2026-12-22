@@ -227,6 +227,7 @@ private struct PatternRow: View {
             } label: {
                 Text(.scriptsPatternNumber(number))
             }
+            .darkMenuValue()
             switch pattern.type {
             case .spacer:
                 Stepper(
@@ -284,6 +285,12 @@ private struct PatternRow: View {
     }
 }
 
+extension View {
+    /// Of a menu in a form: what it is set to in the text's colour, as the system's grey for it is 3.4:1 on the form's
+    /// white, short of the 4.5:1 that text this size needs
+    fileprivate func darkMenuValue() -> some View { tint(.primary) }
+}
+
 extension TriggerPatternType {
     var title: LocalizedStringResource {
         switch self {
@@ -319,6 +326,7 @@ private struct AnsiColorPicker: View {
         } label: {
             Text(title)
         }
+        .darkMenuValue()
     }
 
     static let names: [LocalizedStringResource] = [
@@ -508,6 +516,7 @@ private struct KeyFields: View {
                 } label: {
                     Text(.scriptsKey)
                 }
+                .darkMenuValue()
                 ForEach(KeyModifier.allCases, id: \.self) { modifier in
                     Toggle(
                         isOn: Binding(
@@ -578,12 +587,14 @@ private struct ButtonFields: View {
                 } label: {
                     Text(.scriptsBarLocation)
                 }
+                .darkMenuValue()
                 Picker(selection: $button.vertical) {
                     Text(.scriptsBarHorizontal).tag(false)
                     Text(.scriptsBarVertical).tag(true)
                 } label: {
                     Text(.scriptsBarOrientation)
                 }
+                .darkMenuValue()
                 Stepper(value: $button.columns, in: 1...maxBarColumns) {
                     Text(.scriptsBarColumns(button.columns))
                 }
