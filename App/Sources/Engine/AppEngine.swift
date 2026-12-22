@@ -976,7 +976,21 @@ final class AppEngine: IEngineHost {
             Self.log.error("The engine did not save: \(value, privacy: .private)")
         }
         if key == "save" { onSaveAnswered() }
+        if key == EngineRestore.statusKey { restoreTold(value) }
     }
+
+    // How the engine brings back the games a killed run had: a connection's part is the game's own banner's to tell, and
+    // what is left is of games that are not there to tell it. Android has a line for each in the front game's text
+    private func restoreTold(_ value: String) {
+        let text: LocalizedStringResource
+        switch EngineRestore.of(value) {
+        case .gaveUp(let times, let minutes): text = .restoreGaveUp(times, minutes)
+        case .failed(let reason): text = .restoreFailed(reason)
+        default: return
+        }
+        lateRefusal = LateRefusal(text: String(localized: text), window: nil, serial: (lateRefusal?.serial ?? 0) + 1)
+    }
+
     func controlFrontend() -> any IFrontend { quietFrontend }
     func clipboardText() -> String { ScriptClipboard.text() }
     func setClipboardText(_ text: String) { ScriptClipboard.setText(text) }

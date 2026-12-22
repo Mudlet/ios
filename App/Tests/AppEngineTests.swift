@@ -975,6 +975,23 @@ struct AppEngineTests {
         #expect(defaults.bool(forKey: AppEngine.installRunKey))
     }
 
+    // The games it would have brought back are not there to tell it; a connection is the game's own banner's
+    @Test func aRestoreThatBringsNoGameBackIsSaid() {
+        let engine = AppEngine(
+            passwords: PasswordStore(items: MemorySecrets()), control: FakeEngineControl(host: nil, profiles: []),
+            settings: AppSettings(store: MemorySettingsStore()))
+        for value in ["restoring Fake", "reconnecting fake.example:23", "notReconnected fake.example:23", "cancelled"] {
+            engine.engineStatus("restore", value: value)
+        }
+        #expect(engine.lateRefusal == nil)
+        engine.engineStatus("restore", value: "gaveUp 3 10")
+        #expect(engine.lateRefusal?.text == String(localized: .restoreGaveUp("3", "10")))
+        #expect(engine.lateRefusal?.window == nil)
+        engine.engineStatus("restore", value: "failed no such profile")
+        #expect(engine.lateRefusal?.text == String(localized: .restoreFailed("no such profile")))
+        #expect(engine.lateRefusal?.serial == 2)
+    }
+
     // A restore while the Keychain is locked runs without the password, which a connect would have refused: said all
     // the same, in any window
     @Test func aRestoreTheKeychainGivesNoPasswordIsSaid() throws {
