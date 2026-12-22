@@ -208,6 +208,10 @@ public final class ScriptWindowsSession {
 
     // Whether the engine took what was typed in the box; what it refused is kept to send again
     @discardableResult private func send(_ name: String) -> Bool {
+        guard engine.isFree else {
+            engine.whenFree("typing") { [weak self] in self?.flushTyping() }
+            return false
+        }
         guard let text = typing.removeValue(forKey: name), state.textBoxes[name]?.readOnly == false else { return false }
         guard let kept = try? engine.setTextBoxText(name, text: text) else {
             typing[name] = text

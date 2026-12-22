@@ -221,7 +221,7 @@ import Testing
     }
 
     // Asked for then, it would hold the main thread until the file is loaded
-    @Test func anImageAskedForWhileTheEngineHasAMapFileIsDrawnOnceItIsFree() throws {
+    @Test func anImageAndTypingWaitWhileTheEngineHasAMapFile() throws {
         engine.images["hp.png"] = PngImage(size: Size(width: 1, height: 1))
         let map = FakeMapSession()
         map.holdsFiles = true
@@ -230,6 +230,10 @@ import Testing
         try Data("{}".utf8).write(to: file)
         defer { try? FileManager.default.removeItem(at: file) }
         try engine.loadMapFile(file.path) { _ in }
+        session.windows([], labels: [], textBoxes: [TextBoxInfo(name: "note", text: "")])
+        session.typing("note", "typed")
+        session.flushTyping("note")
+        #expect(!engine.calls.contains { $0.hasPrefix("setTextBoxText") })
         let drawsAgain = Mutex(false)
         withObservationTracking {
             #expect(session.image("hp.png", for: "hp") == nil)
@@ -240,6 +244,7 @@ import Testing
         map.releaseFile()
         #expect(drawsAgain.withLock { $0 })
         #expect(session.image("hp.png", for: "hp") != nil)
+        #expect(engine.calls.contains("setTextBoxText(note, typed)"))
     }
 
     @Test func aLabelStillMissingAnImageDrawsAgainAfterTwoChangesBeforeItRedraws() {
