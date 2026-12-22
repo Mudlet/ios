@@ -191,6 +191,7 @@ private struct OnePageHeading: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
                 }
                 .font(.headline)
+                .frame(minHeight: 44)
                 .contentShape(.rect)
             }
             .buttonStyle(.plain)
@@ -229,14 +230,7 @@ private struct OnePageItem: View {
                     ScriptItemNotice(error: error)
                 }
             }
-            Section {
-                TextField(text: binding.name) {
-                    Text(.scriptsName)
-                }
-                .autocorrectionDisabled()
-            } header: {
-                Text(.scriptsName).sectionHeading()
-            }
+            ScriptNameField(name: binding.name)
             ScriptKindFields(item: binding, siblings: library.lists[key.kind] ?? [], triggerOptions: false)
             if !item.isPackageFolder {
                 LuaField(code: binding.script, problem: library.luaProblem(key))

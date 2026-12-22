@@ -106,14 +106,7 @@ struct ScriptItemView: View {
             if let error = library.saved[key]?.error, !error.isEmpty {
                 Section { ScriptItemNotice(error: error) }
             }
-            Section {
-                TextField(text: binding.name) {
-                    Text(.scriptsName)
-                }
-                .autocorrectionDisabled()
-            } header: {
-                Text(.scriptsName).sectionHeading()
-            }
+            ScriptNameField(name: binding.name)
             ScriptKindFields(item: binding, siblings: library.lists[key.kind] ?? [])
             if !item.isPackageFolder {
                 LuaField(code: binding.script, problem: library.luaProblem(key))

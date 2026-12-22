@@ -507,7 +507,7 @@ struct ScriptRow: View {
             if let onTap {
                 Button(action: onTap) {
                     label
-                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
                         .contentShape(.rect)
                 }
                 .buttonStyle(.plain)

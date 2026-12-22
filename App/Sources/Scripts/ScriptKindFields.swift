@@ -48,6 +48,24 @@ extension Binding where Value: MutableCollection, Value.Index == Int {
     }
 }
 
+/// An item's name, on each design's page. Labelled, as VoiceOver has only a field's text once it has some, and not the
+/// title that shows while it is empty
+struct ScriptNameField: View {
+    @Binding var name: String
+
+    var body: some View {
+        Section {
+            TextField(text: $name) {
+                Text(.scriptsName)
+            }
+            .autocorrectionDisabled()
+            .accessibilityLabel(Text(.scriptsName))
+        } header: {
+            Text(.scriptsName).sectionHeading()
+        }
+    }
+}
+
 struct ScriptKindFields: View {
     @Binding var item: ScriptItem
     /// The item's kind as listed, for which part of a toolbar a button item is
@@ -88,6 +106,7 @@ private struct CommandField: View {
         .font(.body.monospaced())
         .autocorrectionDisabled()
         .textInputAutocapitalization(.never)
+        .accessibilityLabel(Text(title))
     }
 }
 
@@ -418,6 +437,7 @@ private struct TimePartField: View {
         }
         .keyboardType(.numberPad)
         .multilineTextAlignment(.trailing)
+        .accessibilityLabel(Text(part.title))
         .onChange(of: text) { _, typed in
             let value = typed.compactMap(\.wholeNumberValue).prefix(9).reduce(0) { $0 * 10 + $1 }
             time = part.set(value, in: time)

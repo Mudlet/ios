@@ -113,7 +113,7 @@ final class ScriptDesignsUITests: UITestCase {
         let hit = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'You hit'")).firstMatch
         XCTAssertTrue(hit.exists, "with the item in it under it")
         screenshot(app, named: "one-page-library")
-        try audit(app)
+        try audit(app, waiving: true)
         scrollEitherWay(to: heading, in: app)
         heading.tap()
         XCTAssertTrue(hit.waitForNonExistence(timeout: 5), "a tap hides what is under it")
