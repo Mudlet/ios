@@ -74,6 +74,7 @@ struct InputLine: View {
     var onHistory: (() -> Void)?
     var onJumpToNewest: (() -> Void)?
     var onCopyConsole: (() -> Void)?
+    var onSelectAllLines: (() -> Void)?
     var escapeTaken: () -> Bool = { false }
     var historyKey = true
     /// One of its fields took the keyboard's focus, or none has it any more
@@ -87,6 +88,7 @@ struct InputLine: View {
     @State private var focusAsked: (text: String, selection: TextSelection?, at: ContinuousClock.Instant)?
     @State private var beforeHidden: (text: String, selection: TextSelection?)?
     @FocusState private var focused: Bool
+    @State private var linesKeyTaken = false
     @FocusState private var secretFocused: Bool
     @AccessibilityFocusState private var completeFocused: Bool
     @Environment(\.layoutDirection) private var layoutDirection
@@ -228,11 +230,7 @@ struct InputLine: View {
             move(at.forward())
             return .handled
         }
-        .onKeyPress(keys: ["c"], phases: .down) { press in
-            guard let onCopyConsole, Self.commandAlone(press.modifiers) else { return .ignored }
-            onCopyConsole()
-            return .handled
-        }
+        .onKeyPress(keys: ["a", "c"], phases: [.down, .repeat]) { press in linesKey(press) }
         .onKeyPress(.escape, phases: .down) { _ in escape() }
         // With nothing to complete, Tab moves the focus on, as Full Keyboard Access needs it to
         .onKeyPress(.tab, phases: [.down, .repeat]) { press in
@@ -358,6 +356,7 @@ struct InputLine: View {
             .focused($secretFocused)
             .submitLabel(.send)
             .onSubmit(submitHidden)
+            .onKeyPress(keys: ["a", "c"], phases: [.down, .repeat]) { press in linesKey(press) }
             // Not as it repeats: held a moment too long, the one that empties the field would close it as well
             .onKeyPress(.escape, phases: .down) { _ in escape() }
             Button(action: onDismissHidden) {
@@ -379,6 +378,17 @@ struct InputLine: View {
         }
         .buttonStyle(.borderless)
         .frame(minHeight: 44)
+    }
+
+    /// ⌘A and ⌘C for the console's lines, before the field takes them for its own text
+    private func linesKey(_ press: KeyPress) -> KeyPress.Result {
+        // The repeats of a key held go where its press went, though a copy ends what there was to copy
+        if press.phase == .down {
+            let act = press.key == "a" ? onSelectAllLines : onCopyConsole
+            linesKeyTaken = act != nil && Self.commandAlone(press.modifiers)
+            if linesKeyTaken { act?() }
+        }
+        return linesKeyTaken ? .handled : .ignored
     }
 
     private func inputChanged() {

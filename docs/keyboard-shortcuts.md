@@ -22,8 +22,8 @@ not taken; the game sheet and the map are reached from the game menu instead.
 | ⌘F | Search the game's text, or back to the search field | the app's Game menu (`GameCommands`) |
 | ⌘G, ⇧⌘G | The next and previous match, while the search bar is open | search bar |
 | Esc | End the selection of lines, else close the search bar, a sheet or the history, or hide a map's controls | selection bar, search bar, sheets, map |
-| ⌘C | Copy the lines selected with the mouse, while there are some, before the input line's own text, as on desktop | selection bar, and the input line, which passes it on |
-| ⌘A | Select every line, while some are selected and the input line, which selects its own text, has not the focus | selection bar |
+| ⌘C | Copy the lines selected with the mouse, while there are some, before the input line's own text, as on desktop; in Select text, the lines selected there | selection bar and Select text, and the input line, which passes it on |
+| ⌘A | Select every line, while some are selected and the input line, which selects its own text, has not the focus; in Select text, always | selection bar and Select text, to which the input line passes it on |
 | Return | Close Game options | Game options |
 | ⌃R | The command history, unless the profile binds ⌃R | input line |
 | ⌘R | Reconnect | the app's Game menu |

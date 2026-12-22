@@ -28,6 +28,11 @@ struct GameView: View {
     @State private var jumpRequests = 0
     // ⌘C there, while lines of the console are selected
     @State private var copyRequests = 0
+    // ⌘C and ⌘A there while the lines' sheet is up, under which it keeps the keyboard's focus
+    @State private var sheetCopies = 0
+    @State private var sheetSelectAlls = 0
+    // Not `selectingLines`, which stays set where SwiftUI drops the sheet for another presentation
+    @State private var linesSheetUp = false
     @State private var padFitsOverText = true
     @State private var padOverText: PxRect?
     @State private var padUnderLine: CGFloat = 0
@@ -177,7 +182,10 @@ struct GameView: View {
                 Divider()
                 GameInputArea(
                     game: game, typed: kept.typed, onJumpToNewest: atBottom ? nil : { jumpRequests += 1 },
-                    onCopyConsole: selectionShown ? { copyRequests += 1 } : nil,
+                    onCopyConsole: linesSheetUp
+                        ? { sheetCopies += 1 } : selectionShown ? { copyRequests += 1 } : nil,
+                    // The input line's again as the sheet slides away; a second ⌘C then would copy its text over the lines
+                    onSelectAllLines: selectingLines && linesSheetUp ? { sheetSelectAlls += 1 } : nil,
                     padFitsOverText: padFitsOverText && !mapInFront,
                     padHeight: $padUnderLine, fromCaret: $fromCaret,
                     // A caret still waiting for the focus would take it back
@@ -445,7 +453,11 @@ struct GameView: View {
         // presented over this screen either, the history say, which would drop it and leave its flag set.
         .focusedSceneValue(\.openAbout, { if !cover.covered { aboutShown = true } })
         .focusedSceneValue(\.aboutBlocked, scriptsUp || packagesUp)
-        .sheet(isPresented: $selectingLines) { SelectLinesSheet(game: game) }
+        .sheet(isPresented: $selectingLines) {
+            SelectLinesSheet(game: game, copyRequests: sheetCopies, selectAllRequests: sheetSelectAlls)
+                .onAppear { linesSheetUp = true }
+                .onDisappear { linesSheetUp = false }
+        }
         // The whole screen, as Android's package manager is a screen of its own
         .fullScreenCover(isPresented: $packagesShown) {
             PackagesView(

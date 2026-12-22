@@ -3,12 +3,13 @@ import SwiftUI
 
 /// The bottom of the game screen: the replay bar while a replay plays, the input line with its suggestions and
 /// history, the row of the folded Thumb pad's walking figure, the Sound button and the pinned commands, and the movement
-/// pad. ⌘↓ on the input line calls `onJumpToNewest`, and ⌘C `onCopyConsole`, while there is one.
+/// pad. ⌘↓ on the input line calls `onJumpToNewest`, ⌘C `onCopyConsole` and ⌘A `onSelectAllLines`, while there is one.
 struct GameInputArea: View {
     let game: GameSession
     let typed: TypedLine
     var onJumpToNewest: (() -> Void)?
     var onCopyConsole: (() -> Void)?
+    var onSelectAllLines: (() -> Void)?
     /// Whether the console holds the pad over the text whole; where it does not, the pad is here instead
     var padFitsOverText = true
     /// The height of the pad here, 0 while it is not
@@ -65,6 +66,7 @@ struct GameInputArea: View {
                 onHistory: game.hidesInput || suggestions == nil ? nil : { historyShown = true },
                 onJumpToNewest: onJumpToNewest,
                 onCopyConsole: onCopyConsole,
+                onSelectAllLines: onSelectAllLines,
                 escapeTaken: escapeTaken,
                 // A binding on its key comes first, as on Android
                 historyKey: !game.keyBindings.contains { $0 == GameShortcuts.binding(.history) },

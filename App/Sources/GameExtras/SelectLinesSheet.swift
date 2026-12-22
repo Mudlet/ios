@@ -14,10 +14,14 @@ import UIKit
 /// changes. Lines numbered by their `ConsoleLine.id`, so the selection stays on its lines as new ones come.
 struct SelectLinesSheet: View {
     let game: GameSession
+    /// Each of the input line's ⌘C and ⌘A, which has the keyboard's focus under the sheet
+    var copyRequests = 0
+    var selectAllRequests = 0
 
     @Environment(\.dismiss) private var dismiss
     @State private var selection: LineSelection?
     @State private var tooLong = false
+    @State private var cover = CoverProbe()
 
     var body: some View {
         let rows = shown
@@ -71,6 +75,14 @@ struct SelectLinesSheet: View {
             guard now != nil else { return }
             announce(.selectLinesCount(SelectedLines(shown, now).lines.count))
         }
+        // Not under the share sheet or the alert, whose key it then is
+        .onChange(of: copyRequests) {
+            if !cover.covered { copy() }
+        }
+        .onChange(of: selectAllRequests) {
+            if !cover.covered { selection = picked.all ?? selection }
+        }
+        .coverProbe(cover)
         // Lines a script deleted or a clear took leave nothing to select, which ends it, as on Android
         .onChange(of: picked.lines.isEmpty) { _, empty in
             if empty { selection = nil }
@@ -142,11 +154,7 @@ struct SelectLinesSheet: View {
     @ViewBuilder private func actions(_ picked: SelectedLines) -> some View {
         let items = picked.items(selection)
         Button {
-            handOver { text in
-                UIPasteboard.general.string = text
-                announce(.selectLinesCopied)
-                dismiss()
-            }
+            copy()
         } label: {
             Label {
                 Text(.selectLinesCopy)
@@ -202,6 +210,14 @@ struct SelectLinesSheet: View {
             Text(.selectLinesShare)
         } icon: {
             Image(systemName: "square.and.arrow.up")
+        }
+    }
+
+    private func copy() {
+        handOver { text in
+            UIPasteboard.general.string = text
+            announce(.selectLinesCopied)
+            dismiss()
         }
     }
 
