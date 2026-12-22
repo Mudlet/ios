@@ -54,10 +54,21 @@ final class IPadUITests: UITestCase {
         openAndCloseAGame()
     }
 
+    @MainActor
+    func testProbeUprightListStays() throws {
+        openAndCloseAGame(["-probeColumns", "all"])
+    }
+
+    @MainActor
+    func testProbeSidewaysAutomatic() throws {
+        try landscapeOnAnIPad()
+        openAndCloseAGame(["-probeColumns", "automatic"])
+    }
+
     /// The list goes as a game is picked, and is back from its button and once the game is closed
     @MainActor
-    private func openAndCloseAGame() {
-        let app = launch()
+    private func openAndCloseAGame(_ arguments: [String] = []) {
+        let app = launch(arguments)
         let add = app.buttons["Add a game"]
         XCTAssertTrue(add.waitForExistence(timeout: 30))
         // In the list: the title of the game under it begins with the name too

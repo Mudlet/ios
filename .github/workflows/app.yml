@@ -95,7 +95,7 @@ env:
   SWIFT_IMAGE: swift:6.4.3-noble
   # Off while the organization's macOS runners queue for an hour or more: the iPad's run doubles each job's time. Set it
   # back to "true" once the queue clears
-  IPAD_TESTS: "false"
+  IPAD_TESTS: "true"
 
 jobs:
   lint:
@@ -595,7 +595,12 @@ jobs:
           ${{ env.IPAD_TESTS == 'true' && !cancelled() && steps.build.outcome == 'success'
             && github.event_name != 'pull_request' }}
         env:
-          ONLY_TESTING: ${{ inputs.only-testing || 'MudletTests' }}
+          ONLY_TESTING: >-
+            MudletUITests/IPadUITests/testAnUprightIPadGivesAGameTheScreen
+            MudletUITests/IPadUITests/testAnIPadHeldSidewaysGivesAGameTheScreen
+            MudletUITests/IPadUITests/testProbeUprightListStays
+            MudletUITests/IPadUITests/testProbeSidewaysAutomatic
+            MudletUITests/SelectLinesUITests/testTwoTapsSelectTheLinesBetweenAndCopyCopiesThem
         run: |
           # shellcheck disable=SC2086
           App/Scripts/ci-test.sh ipad "platform=iOS Simulator,name=iPad (A16),OS=$SIMULATOR_OS" $ONLY_TESTING

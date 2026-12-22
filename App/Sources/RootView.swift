@@ -198,7 +198,11 @@ struct RootView: View {
         bringIn(name, switching: switching)
         compactColumn = .detail
         // Not `.automatic`, which keeps the list over the game on an iPad held sideways, dimming it
-        columns = .detailOnly
+        switch UserDefaults.standard.string(forKey: "probeColumns") {
+        case "automatic": columns = .automatic
+        case "all": columns = .all
+        default: columns = .detailOnly
+        }
     }
 
     /// Shows the game the engine has in front, which a close or the engine's own open may move, in the column shown;
