@@ -130,6 +130,45 @@ final class InputUITests: UITestCase {
         XCTAssertTrue(showsLine(app, "wave at guard"), "the field holds \(field.value ?? "nothing")")
     }
 
+    // Desktop's Esc: the line is selected whole, and a password is emptied, then given up
+    @MainActor
+    func testEscapeSelectsTheLineAndEmptiesThenClosesThePassword() throws {
+        let app = openGame()
+        send(app, "Ann")
+        let password = app.secureTextFields["Password"]
+        XCTAssertTrue(password.waitForExistence(timeout: 10))
+        let empty = password.value as? String
+        password.tap()
+        password.typeText("x")
+        app.pressKey(.escape)
+        let emptied = XCTNSPredicateExpectation(
+            predicate: NSPredicate(format: "value == %@", empty ?? ""), object: password)
+        XCTAssertEqual(XCTWaiter().wait(for: [emptied], timeout: 5), .completed, "the first Esc empties the field")
+        app.pressKey(.escape)
+        XCTAssertTrue(app.textFields["Command"].waitForExistence(timeout: 10), "the second puts the line back")
+        input(app).typeText("lok")
+        app.pressKey(.escape)
+        app.pressKey("n")
+        XCTAssertTrue(showsLine(app, "n"), "the field holds \(input(app).value ?? "nothing")")
+    }
+
+    // An open search takes Esc before the line does
+    @MainActor
+    func testEscapeOnTheLineClosesTheSearchFirst() throws {
+        let app = openGame()
+        logIn(app)
+        input(app).tap()
+        input(app).typeText("lok")
+        app.pressKey("f", modifierFlags: .command)
+        let search = app.buttons["Close the search"]
+        XCTAssertTrue(search.waitForExistence(timeout: 5))
+        input(app).tap()
+        app.pressKey(.escape)
+        XCTAssertTrue(search.waitForNonExistence(timeout: 5), "Esc closes the search")
+        app.pressKey("n")
+        XCTAssertTrue(showsLine(app, "lokn"), "the field holds \(input(app).value ?? "nothing")")
+    }
+
     // Return ends a field's editing: the password field that the name brings must take the focus, keyboard and all, as
     // the player is about to type into it
     @MainActor

@@ -1427,19 +1427,21 @@ its `IFrontend`, and keeps the passwords the engine does not (`PasswordStore`, i
   the field rather than put in its text, so the keyboard and VoiceOver read only what was typed; the right arrow (the
   left one after text written from the right), a tap on it or VoiceOver's action accepts it. A line kept once sent is
   selected whole (`TypedLine.selection`), so typing replaces it, and so is a command brought back from the history while
-  "Highlight history" is on. The History button or Control-R opens `HistorySheet`: the pinned commands and the
-  history's, searched as typed; a row puts its command on the line, its button sends it, and its swipes, context menu
-  and VoiceOver actions pin, unpin or forget it.
-  `CommandSuggestions` keeps one `SuggestionSession` and `PinnedCommands` per profile, in `Application Support/suggest`,
-  saved as the app goes to the background. The movement pad (`MovementPad`: Swipe, Thumb, Classic, or Room exits, whose
-  keys are the ways out of the player's room, `GameSession.roomExits`, every key while the map does not know the room,
-  knows only ways the pad lacks or the player shows them all, and "no way out" for a room with none) is over the
-  console's text by default (`MovementPadOverText`), where the player drags it or puts it with its move button's list or
-  VoiceOver actions, kept as a share of the room the console leaves it (`PadPlace`), see-through at rest as the jump to
-  the newest line is (`SeeThrough.padResting`), opaque under a finger or a pointer, with VoiceOver, Reduce Transparency
-  or Increase Contrast, with the jump to the newest line kept clear of it (`JumpSpot`); or under the quick bar
-  with "Movement pad over the text" off, while the console is too small to hold it whole, or while the map is
-  in front of the text, as on Android. It hides while a hardware keyboard is attached, the on-screen keyboard is up, the game hides input or the window is too low
+  "Highlight history" is on. Esc selects the line too, or empties the password, then gives it up, unless something over
+  the screen or on it takes Esc (`escapeTaken`: a sheet, the search, the map in front or a map's controls), as a focused
+  field has a key before any key command. The History button or Control-R opens `HistorySheet`: the pinned commands and
+  the history's, searched as typed; a row puts its command on the line, its button sends it, and its swipes, context
+  menu and VoiceOver actions pin, unpin or forget it. `CommandSuggestions` keeps one `SuggestionSession` and
+  `PinnedCommands` per profile, in `Application Support/suggest`, saved as the app goes to the background. The movement
+  pad (`MovementPad`: Swipe, Thumb, Classic, or Room exits, whose keys are the ways out of the player's room,
+  `GameSession.roomExits`, every key while the map does not know the room, knows only ways the pad lacks or the player
+  shows them all, and "no way out" for a room with none) is over the console's text by default (`MovementPadOverText`),
+  where the player drags it or puts it with its move button's list or VoiceOver actions, kept as a share of the room the
+  console leaves it (`PadPlace`), see-through at rest as the jump to the newest line is (`SeeThrough.padResting`),
+  opaque under a finger or a pointer, with VoiceOver, Reduce Transparency or Increase Contrast, with the jump to the
+  newest line kept clear of it (`JumpSpot`); or under the quick bar with "Movement pad over the text" off, while the
+  console is too small to hold it whole, or while the map is in front of the text, as on Android. It hides while a
+  hardware keyboard is attached, the on-screen keyboard is up, the game hides input or the window is too low
   (`PadConditions`). The Thumb pad folds into a walking figure under the input line until it is tapped, while the app
   runs. Each game's "Diagonal directions" is in the pad's design list; Game options has the pad's two switches, as the
   settings will.
