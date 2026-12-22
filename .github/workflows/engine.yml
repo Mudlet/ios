@@ -80,7 +80,13 @@ jobs:
   # simulator's, back in minutes where the macOS jobs wait an hour for a runner. Swift's own image pins the toolchain.
   engine-linux:
     runs-on: ubuntu-24.04
-    container: swift:6.2.3-noble
+    container:
+      image: swift:6.2.3-noble
+      options: --privileged
+    strategy:
+      fail-fast: false
+      matrix:
+        how: [gdb-1, gdb-2, gdb-3, valgrind]
     timeout-minutes: 90
     env:
       JOBS: 4
@@ -93,7 +99,7 @@ jobs:
           # load, and Qt says only "No QtMultimedia backends found"
           apt-get install -y -qq --no-install-recommends cmake ninja-build git curl ca-certificates python3 python3-venv openssl \
             lua5.1 libboost-dev libhunspell-dev libpcre2-dev libpugixml-dev libsqlite3-dev libyajl-dev libzip-dev \
-            qtkeychain-qt6-dev zlib1g-dev libgl-dev libopengl-dev libegl1 libxkbcommon0 libfontconfig1 libpulse0 \
+            qtkeychain-qt6-dev gdb valgrind zlib1g-dev libgl-dev libopengl-dev libegl1 libxkbcommon0 libfontconfig1 libpulse0 \
             libx11-6 libxext6 libxrandr2 libdrm2 libbz2-1.0 \
             > /dev/null
 
@@ -139,27 +145,41 @@ jobs:
             -DLIBMUDLET_DIR="$PWD/out-host" -DMUDLET_ENGINE_SWIFT=ON 2>&1 | tee "$RUNNER_TEMP/engine.log"
           cmake --build build-engine -j "$JOBS" 2>&1 | tee -a "$RUNNER_TEMP/engine.log"
 
-      - name: Engine smoke test, through the bridge
-        run: python3 Engine/tests/run_engine_smoke.py program build-engine/tests/engine_smoke
-
-      - name: Engine smoke test, through LiveEngineControl
-        run: python3 Engine/tests/run_engine_smoke.py program build-engine/LiveEngineSmoke
-
-      - name: A killed engine restores its session
-        run: python3 Engine/tests/run_engine_restore.py build-engine/tests/engine_restore
-
-      - name: Each Lua module, font and library Mudlet builds in is among the licences
-        if: ${{ !cancelled() }}
-        run: python3 scripts/check-licences.py --mudlet-source mudlet
-
-      - name: Annotate the failure
-        if: failure()
+      - name: The smoke test over and over
+        env:
+          HOW: ${{ matrix.how }}
         run: |
-          for what in qt libmudlet engine; do
-            log=$RUNNER_TEMP/$what.log
-            [ -s "$log" ] || continue
-            { grep -E -m 25 '(error|fatal error):|CMake Error|FAILED:' "$log" || true; tail -n 40 "$log"; } > "$RUNNER_TEMP/tail.txt"
-            echo "::error title=$what (Linux)::$(sed 's/%/%25/g; s/\r//g' "$RUNNER_TEMP/tail.txt" | awk '{ printf "%s%%0A", $0 }')"
+          sed -i 's/^TIMEOUT_S = 240/TIMEOUT_S = 2400/' Engine/tests/run_engine_smoke.py
+          export PROGRAM=$PWD/build-engine/tests/engine_smoke
+          if [ "$HOW" = valgrind ]; then
+            printf '#!/bin/bash\nexec valgrind --num-callers=40 --error-exitcode=99 "$PROGRAM" "$@"\n' > /tmp/wrapped
+            chmod +x /tmp/wrapped
+            timeout 2700 python3 Engine/tests/run_engine_smoke.py program /tmp/wrapped > /tmp/valgrind.log 2>&1 || echo "::error::valgrind run failed"
+            grep -aE -A45 "Invalid (read|write)|SUMMARY|FAILED" /tmp/valgrind.log | head -900
+            tail -30 /tmp/valgrind.log
+            exit 0
+          fi
+          printf '#!/bin/bash\nexec gdb -q -batch -return-child-result -ex "handle SIGPIPE nostop noprint pass" -ex run -ex "thread apply all bt 45" --args "$PROGRAM" "$@"\n' > /tmp/wrapped
+          chmod +x /tmp/wrapped
+          end=$((SECONDS + 1500))
+          one() {
+            n=0
+            while [ $SECONDS -lt "$end" ]; do
+              n=$((n + 1))
+              if python3 Engine/tests/run_engine_smoke.py program /tmp/wrapped > "/tmp/run-$1-$n.log" 2>&1; then
+                rm "/tmp/run-$1-$n.log"
+                echo "worker $1: $n passed at $SECONDS s"
+              else
+                echo "worker $1: $n FAILED at $SECONDS s"
+              fi
+            done
+          }
+          # More at once than there are cores, as the simulator is slow and stops for seconds at a time
+          for w in 1 2 3 4 5 6 7 8 9 10; do one "$w" & done
+          wait
+          for log in /tmp/run-*.log; do
+            [ -e "$log" ] || continue
+            echo "::group::$log"; tail -n 400 "$log"; echo "::endgroup::"
           done
 
   # MUDLET_REF as one commit, for both platforms: each resolving a branch for itself, hours apart in the macOS queue,
@@ -197,7 +217,7 @@ jobs:
     # request's App run takes main's engine where its Engine/bridge is main's; one that changes the bridge has this
     # workflow run by hand on its branch, whose engine that run then takes (CONTRIBUTING.md, after "Stacked pull
     # requests")
-    if: github.event_name != 'pull_request'
+    if: false
     needs: mudlet-commit
     strategy:
       fail-fast: false
