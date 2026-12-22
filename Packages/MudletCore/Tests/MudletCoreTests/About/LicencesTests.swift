@@ -32,6 +32,11 @@ struct LicencesTests {
         #expect(components[0].version == "")
     }
 
+    @Test func aComponentsOwnTextStandsInForItsLicences() throws {
+        let json = #"{"components": [{"id": "z", "group": "native", "name": "Z", "licence": "MIT AND ISC", "texts": ["More"], "ownText": true}]}"#
+        #expect(try Licences.parse(["notices.json": json])[0].texts == ["z", "More"])
+    }
+
     @Test func parseRefusesAComponentWithoutALicenceOrAHeading() {
         for component in [#"{"id": "x", "group": "app", "name": "X"}"#, #"{"id": "x", "group": "app", "name": "X", "licence": " "}"#,
                           #"{"id": "x", "group": "android", "name": "X", "licence": "MIT"}"#, #"{"id": "x", "name": "X", "licence": "MIT"}"#] {

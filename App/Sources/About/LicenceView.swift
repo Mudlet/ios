@@ -13,13 +13,16 @@ enum LicenceListState {
         if case .loaded(let components) = self { components } else { [] }
     }
 
-    /// The list in the app's bundle, `Licences/notices.json`; Xcode puts the folder's files at the bundle's top.
+    /// The lists in the app's bundle, `Licences.files` of `App/Resources/Licences`; Xcode puts the folder's files at the
+    /// bundle's top. One missing is said, as a list without it would pass for whole.
     static func load(from bundle: Bundle = .main) -> Self {
-        guard let url = bundle.url(forResource: "notices", withExtension: "json") else {
-            return .missing
+        var urls: [String: URL] = [:]
+        for file in Licences.files {
+            guard let url = bundle.url(forResource: file, withExtension: nil) else { return .missing }
+            urls[file] = url
         }
         do {
-            return .loaded(try Licences.parse(["notices.json": try String(contentsOf: url, encoding: .utf8)]))
+            return .loaded(try Licences.parse(try urls.mapValues { try String(contentsOf: $0, encoding: .utf8) }))
         } catch {
             return .failed(String(describing: error))
         }
@@ -84,7 +87,7 @@ struct LicenceView: View {
                         Text(.aboutLicenceTextMissing(id))
                     }
                 } header: {
-                    Text(verbatim: id).sectionHeading()
+                    Text(verbatim: id == component.id ? component.licence : id).sectionHeading()
                 }
             }
         }

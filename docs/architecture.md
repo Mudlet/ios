@@ -1580,10 +1580,10 @@ as the focus leaves it, once, not when its row scrolls off (`SettingsTyped.annou
 
 `App/Sources/About/AboutView.swift` is "Help and about": the version, desktop's Help menu's pages, the source code,
 Qt's notice and the licence list `Licences.parse` reads, each component opening its licences' full text
-(`LicenceView`). The list is `App/Resources/Licences/notices.json`, written by hand, and each licence's text
-`App/Resources/Licences/texts/<SPDX id>.txt`; Xcode copies them to the top of the app's bundle. `AboutTests` checks
-the list reads and has a text for every licence it names. The engine's libraries and Qt's third-party code join the
-list as the engine lands.
+(`LicenceView`). The list is `App/Resources/Licences/notices.json`, written by hand, and `qt-third-party.json`, the code
+from others inside Qt, which a script writes, and each licence's text `App/Resources/Licences/texts/<SPDX id>.txt`;
+Xcode copies them to the top of the app's bundle. `AboutTests` checks the list reads and has a text for every licence it
+names; [`licences.md`](licences.md) says how to change it, and what holds it to what the app ships.
 
 Every row that opens a web page is a `Link`, so VoiceOver says it leaves the app. At regular width a licence's text
 keeps to UIKit's readable width (672 points at the default text size, scaled with Dynamic Type), centred by
