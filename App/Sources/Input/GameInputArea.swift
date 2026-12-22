@@ -14,8 +14,8 @@ struct GameInputArea: View {
     @Binding var padHeight: CGFloat
     /// What the input line is asked to do as the console's caret leaves, taken and cleared
     @Binding var fromCaret: InputLine.Request?
-    /// The input line took the keyboard's focus
-    var onFocused: () -> Void = {}
+    /// The input line took the keyboard's focus, or lost it
+    var onFocused: (Bool) -> Void = { _ in }
 
     @AppStorage(PadSettings.shown) private var padOn = true
     @AppStorage(PadSettings.overText) private var padOverText = true
