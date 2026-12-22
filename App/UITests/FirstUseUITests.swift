@@ -95,8 +95,10 @@ final class FirstUseUITests: UITestCase {
         shot(app, "in-the-world")
 
         // 3. Commands, the movement pad, scrolling back
+        let beforeTheLook = newestText(app)
         send(app, "look")
-        XCTAssertTrue(waitForText(app, ["exits", "\\[ "], timeout: 30), "look showed no room")
+        waitForChange(app, from: beforeTheLook, sent: "look")
+        XCTAssertTrue(waitForText(app, ["exits", "\\[ "], after: "look", timeout: 30), "look showed no room")
         shot(app, "look")
         walkWithThePad(app)
         scrollBack(app)
@@ -114,7 +116,8 @@ final class FirstUseUITests: UITestCase {
             shot(app, "quit-no-banner")
             menu(app, "Reconnect")
         }
-        XCTAssertTrue(waitForText(app, ["name"], timeout: 60), "no name prompt after reconnecting")
+        // In the newest lines alone: the first connection's prompt may still be on screen above them
+        XCTAssertTrue(waitForText(app, ["name"], lines: 3, timeout: 60), "no name prompt after reconnecting")
         shot(app, "reconnected")
 
         // 4, second half. The character and password in the profile, so the next connection logs in by itself
@@ -149,8 +152,17 @@ final class FirstUseUITests: UITestCase {
         shot(app, "switcher")
         switcher.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", Self.listedGame)).firstMatch.tap()
         XCTAssertTrue(app.navigationBars[Self.listedGame].waitForExistence(timeout: 10), "did not switch")
-        menu(app, "Disconnect")
-        menu(app, "Reconnect")
+        // The game may have ended the connection already, waiting for a name: Disconnect is then off
+        app.buttons["Game"].tap()
+        let disconnect = app.buttons["Disconnect"]
+        XCTAssertTrue(disconnect.waitForExistence(timeout: 10), "no Disconnect in the game menu")
+        if disconnect.isEnabled {
+            disconnect.tap()
+            menu(app, "Reconnect")
+        } else {
+            note("\(Self.listedGame) ended the connection while \(Self.addedGame) was in front")
+            app.buttons["Reconnect"].tap()
+        }
         XCTAssertTrue(loggedIn(app), "the stored character and password did not log in")
         shot(app, "logged-in-by-the-profile")
         send(app, "quit")
@@ -211,7 +223,7 @@ final class FirstUseUITests: UITestCase {
         [
             (["password.*(again|retype|confirm|verify)", "(retype|confirm|verify).*password"], Self.password),
             (["password"], Self.password),
-            (["did i get that right", "is that (right|correct)", "are you sure", "really want", "\\[y/n\\]"], "y"),
+            (["did i get that right", "is that (right|correct)", "are you sure", "really want"], "y"),
             (
                 ["what be thy name", "by what name", "your name", "name\\?", "enter.*name", "new character"],
                 Self.character
@@ -228,6 +240,8 @@ final class FirstUseUITests: UITestCase {
             (["experience", "advice", "played.*mud", "mud.*before"], "1"),
             (["e-?mail"], ""),
             (["accept", "keep th(ese|is)", "reroll"], "y"),
+            // After the rest: a question above may end in it too, with another answer
+            (["[\\[(]y/n[\\])]"], "y"),
             (["press (enter|return)", "hit (enter|return)", "continue", "\\[more", "<return>"], ""),
         ]
     }
@@ -258,13 +272,13 @@ final class FirstUseUITests: UITestCase {
             refused = newest == asked ? refused + 1 : 0
             if refused == 3 {
                 keepText(app, "creation-refused")
-                XCTFail("The game refused \"\(answer)\" three times: \(newest)")
+                XCTFail("The game refused \"\(named(answer))\" three times: \(newest)")
                 return
             }
             if round < 12 { shot(app, "create-\(round)") }
             send(app, answer)
             asked = newest
-            waitForChange(app, from: newest)
+            waitForChange(app, from: newest, sent: answer)
         }
         keepText(app, "creation-too-long")
         XCTFail("\(Self.character) was not in the world after 45 rounds")
@@ -308,7 +322,7 @@ final class FirstUseUITests: UITestCase {
         let deadline = Date().addingTimeInterval(30)
         repeat {
             let lines = newestText(app, lines: 40).lowercased().split(separator: "\n")
-            let sent = lines.lastIndex { $0.trimmingCharacters(in: .whitespaces).hasSuffix("score") }
+            let sent = lines.lastIndex { endsIn("score", $0) }
             if let sent, lines[(sent + 1)...].contains(where: { $0.contains(name) }) { return true }
             // A score sheet taller than the screen pushes the command away: the prompt of hit points is the world's
             if lines.suffix(3).contains(where: { $0.range(of: Self.hitPoints, options: .regularExpression) != nil }) {
@@ -452,7 +466,12 @@ final class FirstUseUITests: UITestCase {
             return
         }
         keepText(app, "no-input-line")
-        XCTFail("The input line did not take the keyboard to send \"\(line == Self.password ? "the password" : line)\"")
+        XCTFail("The input line did not take the keyboard to send \"\(named(line))\"")
+    }
+
+    /// What was sent, for a failure's message, which a public run shows: never the password
+    private func named(_ line: String) -> String {
+        line == Self.password ? "the password" : line
     }
 
     /// The command line or the Password field, once the same one has shown for a second
@@ -536,11 +555,20 @@ final class FirstUseUITests: UITestCase {
         return lines
     }
 
+    /// Whether one of the patterns comes in the newest lines, or in those after the command `sent` while it is on
+    /// screen: the text from before it may match too
     @MainActor
-    private func waitForText(_ app: XCUIApplication, _ patterns: [String], timeout: TimeInterval) -> Bool {
+    private func waitForText(
+        _ app: XCUIApplication, _ patterns: [String], after sent: String? = nil, lines count: Int = 30,
+        timeout: TimeInterval
+    ) -> Bool {
         let deadline = Date().addingTimeInterval(timeout)
         repeat {
-            let text = newestText(app, lines: 30).lowercased()
+            var lines = newestText(app, lines: count).lowercased().split(separator: "\n")
+            if let sent, let command = lines.lastIndex(where: { endsIn(sent, $0) }) {
+                lines.removeFirst(command + 1)
+            }
+            let text = lines.joined(separator: "\n")
             if patterns.contains(where: { text.range(of: $0, options: .regularExpression) != nil }) { return true }
             sleep(2)
         } while Date() < deadline
@@ -548,12 +576,25 @@ final class FirstUseUITests: UITestCase {
         return false
     }
 
+    /// Until the game answers what was sent: the text changes at once with its echo, and an echo alone leaves the
+    /// question the newest, to be answered twice
     @MainActor
-    private func waitForChange(_ app: XCUIApplication, from text: String) {
+    private func waitForChange(_ app: XCUIApplication, from text: String, sent: String) {
         let deadline = Date().addingTimeInterval(20)
-        while Date() < deadline && newestText(app) == text { sleep(1) }
+        while Date() < deadline {
+            let newest = newestText(app)
+            let last = newest.split(separator: "\n").last ?? ""
+            if newest != text && (sent.isEmpty || !endsIn(sent, last)) { break }
+            sleep(1)
+        }
         // The rest of the game's answer
         sleep(2)
+    }
+
+    /// Whether a line of the game's text ends in the command, as its echo does, on a line of its own or after a prompt
+    private func endsIn(_ command: String, _ line: Substring) -> Bool {
+        let words = line.lowercased().split(whereSeparator: { $0 == " " || $0 == ">" })
+        return words.last.map(String.init) == command.lowercased()
     }
 
     /// A screenshot and the game's text on screen, numbered in the walkthrough's order
