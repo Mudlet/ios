@@ -35,7 +35,7 @@ private struct ProfileTransfersModifier: ViewModifier {
         content
             .environment(transfers)
             .onOpenURL { url in
-                transfers.engine.control.whenFree("link") { transfers.opened(url, games: games) }
+                transfers.engine.control.whenFree("opened \(url)") { transfers.opened(url, games: games) }
             }
             .onAppear { transfers.show = open }
             // What a file or link another app opened raises, and the list's Import's sheet, show in a window over the

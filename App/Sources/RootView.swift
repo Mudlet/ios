@@ -99,7 +99,10 @@ struct RootView: View {
         .onAppear {
             // Another game's screen reads from the engine as it appears
             GameNotifications.shared.opened = { name in
+                if engine.control.isFree { return show(name, fromRight: nil) }
+                guard engine.game(name) != nil else { return false }
                 engine.control.whenFree("notification") { _ = show(name, fromRight: nil) }
+                return true
             }
         }
         .onChange(of: engine.openGames.names) { GameNotifications.shared.gamesChanged() }

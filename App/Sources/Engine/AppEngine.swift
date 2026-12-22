@@ -215,7 +215,10 @@ final class AppEngine: IEngineHost {
     }
 
     func refresh() {
-        profiles = control.profiles()
+        control.whenFree("profiles") { [weak self] in
+            guard let self else { return }
+            profiles = control.profiles()
+        }
     }
 
     /// The games connected or connecting, by name: what keeps the app running while it is away (`BackgroundSession`)

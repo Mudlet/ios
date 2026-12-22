@@ -37,6 +37,10 @@ public final class MainConsoleLinks {
     /// link a script let go of, or one that changed as it was tapped, is no fault of theirs.
     public func request(_ link: Int) {
         guard asked.insert(link).inserted else { return }
+        engine.whenFree("link \(link)") { [weak self] in self?.ask(link) }
+    }
+
+    private func ask(_ link: Int) {
         do {
             links[link] = try engine.link(window: "", id: link)
         } catch {
