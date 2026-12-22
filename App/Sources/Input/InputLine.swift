@@ -79,7 +79,7 @@ struct InputLine: View {
     @State private var secret = ""
     @State private var noCompletion = false
     /// While a line kept once sent is still to be selected in the field
-    @State private var selectingKept: Task<Void, Never>?
+    @State private var selectingKept: (line: String, task: Task<Void, Never>)?
     /// The selection asked for with the focus: a field puts its cursor at the text's end as the focus comes to it
     @State private var focusAsked: (text: String, selection: TextSelection?, at: ContinuousClock.Instant)?
     @State private var beforeHidden: (text: String, selection: TextSelection?)?
@@ -420,8 +420,8 @@ struct InputLine: View {
     /// its cursor at the end, while the selection SwiftUI holds is unchanged and so is not given to it again. Twice, as
     /// the field may still be giving the focus up the first time; a key pressed before then selects it at once.
     private func selectKept(_ line: String) {
-        selectingKept?.cancel()
-        selectingKept = Task {
+        selectingKept?.task.cancel()
+        let task = Task {
             var times = 0
             for _ in 0..<10 where times < 2 {
                 guard (try? await Task.sleep(for: .milliseconds(50))) != nil else { return }
@@ -430,13 +430,15 @@ struct InputLine: View {
             }
             selectingKept = nil
         }
+        selectingKept = (line, task)
     }
 
     private func selectKeptNow() {
-        guard let selecting = selectingKept else { return }
-        selecting.cancel()
+        guard let kept = selectingKept else { return }
+        kept.task.cancel()
         selectingKept = nil
-        _ = Self.selectAll()
+        // Not what a script has put in its place since
+        if text == kept.line { _ = Self.selectAll() }
     }
 
     /// Whether the field with the focus selected its whole text
