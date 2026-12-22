@@ -11641,6 +11641,18 @@
         }
       }
     },
+    "recipesWhenNoTime" : {
+      "comment" : "Recipes, a design of the script library. After \"When\", for a timer whose time is not set yet",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nothing yet: it needs a time"
+          }
+        }
+      }
+    },
     "recipesWhenNone" : {
       "comment" : "Recipes, a design of the script library. After \"When\", for a trigger or an alias that has no pattern yet",
       "extractionState" : "manual",
@@ -11661,6 +11673,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ after its folder's timer"
+          }
+        }
+      }
+    },
+    "recipesWhenOffsetHint" : {
+      "comment" : "Recipes, a design of the script library. On the page that changes an offset timer's time: a timer inside another, which that one starts",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This timer runs once each time the timer it is in runs, this long after it."
           }
         }
       }

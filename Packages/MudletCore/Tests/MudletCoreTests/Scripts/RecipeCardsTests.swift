@@ -114,6 +114,7 @@ import Testing
         #expect(RecipeCard.when(item(.trigger(.init(patterns: [redText])))) == [.pattern(redText)])
         #expect(RecipeCard.when(item(.script(.init(eventHandlers: [""])))) == [.loading])
         #expect(RecipeCard.when(item(.key(.init()))) == [.noKey])
+        #expect(RecipeCard.when(item(.timer(.init()))) == [.noTime])
     }
 
     @Test func aTriggerThatOnlyHighlightsOrSoundsDoesSomething() {
@@ -121,6 +122,8 @@ import Testing
         details.highlight = true
         #expect(RecipeCard.then(item(.trigger(details))) == [.highlight])
         details.sound = true
+        #expect(RecipeCard.then(item(.trigger(details))) == [.highlight], "no file to play yet")
+        details.soundFile = "eat.ogg"
         details.command = "eat"
         #expect(RecipeCard.then(item(.trigger(details))) == [.send("eat"), .highlight, .sound])
         details.fireLength = 5
