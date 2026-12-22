@@ -14,6 +14,7 @@ struct ScriptSpeechTests {
         let engine = AppEngine(
             passwords: passwords, control: control, settings: AppSettings(store: MemorySettingsStore()))
         control.host = engine
+        control.settings = [AppSetting.readNewText.key: .bool(true)]
         let games = try names.map { name in
             let game = try #require(try engine.connect(name))
             game.nowMs = { 1_000_000 }
@@ -121,6 +122,114 @@ struct ScriptSpeechTests {
         game.line("A rat arrives.", runs: [], isPrompt: false, time: 0, lineId: 0)
         await game.linesRead()
         #expect(said == ["A rat arrives."])
+    }
+
+    // The settings, and a game whose screen does not show
+
+    @Test func newTextIsNotReadWhileItsGameHasThatOff() async throws {
+        let (engine, game) = try connectedGame()
+        var said: [String] = []
+        game.announcer = { said.append($0) }
+        try game.settings.change(AppSetting.readNewText, to: false)
+        game.line("A rat arrives.", runs: [], isPrompt: false, time: 0, lineId: 9001)
+        await game.linesRead()
+        #expect(said.isEmpty)
+        #expect(engine.speakForScripts("You feel hungry."), "scripts still speak")
+        #expect(said == ["You feel hungry."])
+        // Turned off as a line waits to be read, too
+        try game.settings.change(AppSetting.readNewText, to: true)
+        game.line("A cat arrives.", runs: [], isPrompt: false, time: 0, lineId: 9002)
+        try game.settings.change(AppSetting.readNewText, to: false)
+        await game.linesRead()
+        #expect(said == ["You feel hungry."])
+    }
+
+    @Test func scriptsSpeakInTheEnginesVoiceWithVoiceOversOff() throws {
+        let (engine, game) = try connectedGame()
+        var said: [String] = []
+        game.announcer = { said.append($0) }
+        engine.settings.set(AppSetting.scriptSpeechThroughScreenReader, false)
+        #expect(!engine.speakForScripts("You feel hungry."))
+        #expect(said.isEmpty)
+    }
+
+    // As with the profile list up over it on an iPhone
+    @Test func theGameInFrontIsReadWithNoScreenOfItsShowing() async throws {
+        let (engine, games) = try connectedGames(["First", "Second"])
+        var said: [String] = []
+        let speech = FrontGameSpeech { said.append($0) }
+        for game in games { game.frontSpeech = { speech } }
+        games[0].line("Not heard.", runs: [], isPrompt: false, time: 0, lineId: 9001)
+        games[1].line("A rat arrives.", runs: [], isPrompt: false, time: 0, lineId: 9002)
+        await games[0].linesRead()
+        await games[1].linesRead()
+        #expect(said == ["A rat arrives."])
+        #expect(engine.speakForScripts("You feel hungry."))
+        #expect(said.last == "You feel hungry.")
+    }
+
+    @Test func theFrontGamesLinesWaitForTheLastOfThemToBeSaid() async throws {
+        let (engine, game) = try connectedGame()
+        // The game does not keep it, and is in front only while it lives
+        defer { withExtendedLifetime(engine) {} }
+        var said: [String] = []
+        let speech = FrontGameSpeech { said.append($0) }
+        var now = 100.0
+        speech.now = { now }
+        game.frontSpeech = { speech }
+        game.line("One.", runs: [], isPrompt: false, time: 0, lineId: 9001)
+        await game.linesRead()
+        #expect(said == ["One."])
+        game.line("Two.", runs: [], isPrompt: false, time: 0, lineId: 9002)
+        game.line("Three.", runs: [], isPrompt: false, time: 0, lineId: 9003)
+        try await Task.sleep(for: .milliseconds(600))
+        #expect(said == ["One."])
+        speech.ended("A row's label")
+        #expect(speech.busy)
+        speech.ended("One.")
+        await game.linesRead()
+        #expect(said == ["One.", "Two.\nThree."])
+        // A script's speech does not wait, nor is it waited for; and a clear leaves what does waiting
+        #expect(game.scriptSpeech("Low health."))
+        #expect(said.last == "Low health.")
+        game.line("Four.", runs: [], isPrompt: false, time: 0, lineId: 9004)
+        game.cleared()
+        #expect(said.last == "Low health.")
+        speech.ended("Two.\nThree.")
+        await game.linesRead()
+        #expect(said.last == "Four.")
+        // One whose end is never told holds the rest up only so long
+        now += FrontGameSpeech.longest
+        #expect(!speech.busy)
+    }
+
+    // An iPad's window shows another game than the one in front, whose own screen does not
+    @Test(arguments: [0, 1]) func speechIsSaidForTheLineOfItsWords(speaker: Int) async throws {
+        let (engine, games) = try connectedGames(["First", "Second"])
+        var said: [String] = []
+        games[0].announcer = { said.append("First: " + $0) }
+        let speech = FrontGameSpeech { said.append("Second: " + $0) }
+        games[1].frontSpeech = { speech }
+        games[speaker].line("A rat arrives.", runs: [], isPrompt: false, time: 0, lineId: 9001)
+        #expect(engine.speakForScripts("A rat arrives."))
+        await games[speaker].linesRead()
+        #expect(said == [games[speaker].name + ": A rat arrives."])
+        // Just read, or just spoken: not again, whichever of them would say it
+        games[speaker].line("A cat arrives.", runs: [], isPrompt: false, time: 0, lineId: 9002)
+        speech.ended("A rat arrives.")
+        await games[speaker].linesRead()
+        #expect(engine.speakForScripts("A cat arrives."))
+        #expect(said.count == 2)
+    }
+
+    @Test func theAppReadsTheFrontGameWhileVoiceOverRunsAndTheAppIsNotAway() throws {
+        let (engine, games) = try connectedGames(["First", "Second"])
+        #expect(games[1].announcer == nil)
+        engine.voiceOverRuns = { true }
+        #expect(games[1].announcer != nil)
+        #expect(games[0].announcer == nil)
+        engine.alerts.appState(active: false)
+        #expect(games[1].announcer == nil)
     }
 
     // A script's announce(), as Android's ScreenReaderTest's announceIsReadAssertiveOrPolite and ProfileSession's
