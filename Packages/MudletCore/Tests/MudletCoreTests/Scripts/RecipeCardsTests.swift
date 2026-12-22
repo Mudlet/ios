@@ -108,6 +108,12 @@ import Testing
         #expect(RecipeCard.when(trigger(["", "b"])) == [.pattern(.init("b", .substring))])
         let prompt = TriggerPattern("", .prompt)
         #expect(RecipeCard.when(item(.trigger(.init(patterns: [prompt])))) == [.pattern(prompt)])
+        let anyColor = TriggerPattern("", .substring).with(type: .color)
+        #expect(RecipeCard.when(item(.trigger(.init(patterns: [anyColor])))) == [.nothing])
+        var red = ColorPattern.parse(anyColor.text)
+        red.foreground = 1
+        let redText = TriggerPattern(red.text, .color)
+        #expect(RecipeCard.when(item(.trigger(.init(patterns: [redText])))) == [.pattern(redText)])
         #expect(RecipeCard.when(item(.script(.init(eventHandlers: [""])))) == [.loading])
         #expect(RecipeCard.when(item(.key(.init()))) == [.noKey])
     }
