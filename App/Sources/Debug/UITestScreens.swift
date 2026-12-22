@@ -203,6 +203,9 @@
             "scriptsWorkbenchItem": { context in scripts(context, design: .workbench, atItem: true) },
             "scriptsOnePage": { context in scripts(context, design: .onePage) },
             "scriptsOnePageItem": { context in scripts(context, design: .onePage, atItem: true) },
+            "scriptsRecipes": { context in scripts(context, design: .recipes) },
+            "scriptsRecipesItem": { context in scripts(context, design: .recipes, atItem: true) },
+            "scriptsRecipesThen": { context in scripts(context, design: .recipes, atItem: true, part: .then) },
             "luaField": { _ in AnyView(NavigationStack { LuaFieldScreen() }) },
             "variables": { context in
                 seedVariables(context.game.engine)
@@ -404,7 +407,10 @@
         private static weak var designEngine: AppEngine?
 
         /// The script library in design, or as the settings have it, at its top or at the trigger "You hit"
-        static func scripts(_ context: Context, design: ScriptEditorDesign? = nil, atItem: Bool = false) -> AnyView {
+        static func scripts(
+            _ context: Context, design: ScriptEditorDesign? = nil, atItem: Bool = false,
+            part: RecipePart? = nil
+        ) -> AnyView {
             // Once an engine, so the library's own row can change it back: the host calls this again as its view
             // updates, and the in-process checks make an engine for each way they show the screen
             if let design, designEngine !== context.engine {
@@ -414,10 +420,14 @@
             seedScripts(context.game.engine)
             let engine = context.game.engine
             let hit = (engine as? FakeEngine)?.scripts.items[.trigger]?.first { $0.name == "You hit" }
+            var start: [ScriptRoute] = []
+            if atItem, let hit {
+                start = [.item(hit.key)] + (part.map { [.recipe(hit.key, $0, line: nil)] } ?? [])
+            }
             return AnyView(
                 ScriptLibraryView(
                     library: ScriptLibrary(engine: engine), variables: LuaVariables(engine: engine),
-                    errors: ErrorConsole(engine: engine), start: atItem ? hit.map { [.item($0.key)] } ?? [] : []
+                    errors: ErrorConsole(engine: engine), start: start
                 )
                 .environment(context.engine))
         }
