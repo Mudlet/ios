@@ -26,8 +26,10 @@ public struct WholeLines {
         if let kept = whole, kept.lowerBound > last { whole = nil }
         if following || whole == nil {
             var start = place(of: whole?.lowerBound ?? 0, in: ids)
-            // Counted among the lines kept, not by their ids: a script that deletes most lines would leave few whole
-            if ids.endIndex - start >= 2 * Self.batch { start = ids.endIndex - Self.batch }
+            // Counted among the lines kept, not by their ids: a script that deletes many lines would leave few whole
+            if !(Self.batch..<2 * Self.batch).contains(ids.endIndex - start) {
+                start = max(ids.endIndex - Self.batch, ids.startIndex)
+            }
             whole = ids[start]..<last + 1
         }
         guard let whole else { return ids.startIndex..<ids.startIndex }

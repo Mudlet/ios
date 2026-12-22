@@ -1,4 +1,5 @@
 import MudletCore
+import MudletCoreTesting
 import SwiftUI
 import Testing
 import UIKit
@@ -61,6 +62,19 @@ private final class HostedConsole {
             context.game.line(text, runs: [], isPrompt: false, time: 0, lineId: 0)
         }
     }
+
+    /// Lines from the game of one link each, numbered as the line
+    func linkedLines(_ numbers: Range<Int>) throws {
+        let engine = try #require(context.game.engine as? FakeEngine)
+        for number in numbers {
+            engine.links[number] = ConsoleLink()
+            context.game.line(
+                "A link", runs: [ColorRun(start: 0, length: 6, link: number)], isPrompt: false, time: 0, lineId: 0)
+        }
+    }
+
+    /// Whether the console has asked the engine about the link
+    func asked(_ link: Int) -> Bool { context.game.links.info(link) != nil }
 
     /// Scrolls back by hand, as far as a finger's drag goes
     func scrollBack(_ distance: CGFloat) async throws {
@@ -156,6 +170,16 @@ struct ConsoleFollowTests {
         #expect(try await console.belowTheView() > 1000, "not scrolled back")
         console.lines(250..<1500)
         #expect(try await console.upperHalf() == read)
+    }
+
+    // Each is a call to the engine on the main thread, again whenever a script changes the links
+    @Test func onlyTheLinksInViewAreAskedAbout() async throws {
+        let console = try await HostedConsole()
+        defer { console.close() }
+        try console.linkedLines(1..<181)
+        _ = try await console.settled()
+        #expect(console.asked(180))
+        #expect((1..<181).count(where: console.asked) < 90)
     }
 }
 
