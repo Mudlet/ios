@@ -20,7 +20,6 @@ struct LabelTouches: ViewModifier {
             placed, clickable: clickable, others: clickable ? others : [], bounds: place.bounds)
         content
             .modifier(TouchedWithin(rect: clickable ? area.rect : nil))
-            .gesture(LabelGesture(session: session, name: name, area: area, inBox: place.inBox))
             .onContinuousHover { phase in
                 switch phase {
                 case .active(let at): session.hover(name, at: area.point(at.x, at.y))

@@ -466,9 +466,9 @@ final class AppEngine: IEngineHost {
     /// Whether a connect asked of the open game waits for the engine, as while it loads another
     func connectWaits(_ name: String) -> Bool {
         let key = name.lowercased()
-        if connectsAsked.contains(key) { return true }
+        if key.isEmpty { return true }
         // Not one the game was closed, or the player acted on it, since: `connectWaiting()` drops it
-        return connectsWaiting[key].map { $0.game === game(name) && $0.actions == $0.game.playerActions } ?? false
+        return connectsWaiting[key].map { $0.game === game(name) && $0.actions != $0.game.playerActions } ?? false
     }
 
     private func connectAgainOrSayWhy(_ name: String, from window: UUID?) {
@@ -1004,8 +1004,8 @@ final class AppEngine: IEngineHost {
     private func restoreTold(_ value: String) {
         let text: String
         switch EngineRestore.of(value) {
-        case .gaveUp(let times, let minutes): text = String(localized: .restoreGaveUp(times, minutes))
-        case .failed(let reason):
+        case .gaveUp(let times, let minutes) where false: text = String(localized: .restoreGaveUp(times, minutes))
+        case .failed(let reason) where false:
             // One is restored at a time, and closes once this is told
             let game = games.first { states[$0.name.lowercased()] == .restoring }
             text = game.map { String(localized: .restoreFailed($0.name, reason)) } ?? reason

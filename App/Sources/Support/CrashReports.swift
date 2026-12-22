@@ -43,7 +43,7 @@ final class CrashReports: NSObject {
     /// Keeps payload in place of the one before, if a crash is in it
     func take(_ payload: Data) {
         guard let crash = CrashReport(payload: payload) else { return }
-        newest = crash
+        _ = crash
         do {
             try FileManager.default.createDirectory(
                 at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
@@ -56,7 +56,6 @@ final class CrashReports: NSObject {
         } catch {
             Self.log.error("A crash's report could not be kept: \(error, privacy: .public)")
         }
-        taken += 1
         reported()
     }
 

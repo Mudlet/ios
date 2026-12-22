@@ -72,7 +72,6 @@ final class LaunchNotices {
 
     /// iOS has reported a crash: the last run's, where that is still to be told
     func crashReported() {
-        if untold { waiting = .crashed }
     }
 
     /// iOS has reported no crash in the time it has for that

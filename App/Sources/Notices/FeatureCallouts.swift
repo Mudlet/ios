@@ -15,7 +15,7 @@ enum Feature: String, CaseIterable {
     /// VoiceOver takes the swipe for itself: its players switch with the title's actions
     func body(voiceOver: Bool) -> LocalizedStringResource {
         switch self {
-        case .gameSwitching: voiceOver ? .calloutSwitchGamesVoiceOver : .calloutSwitchGames
+        case .gameSwitching: .calloutSwitchGames
         }
     }
 }

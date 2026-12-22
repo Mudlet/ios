@@ -210,7 +210,7 @@ enum ReportCollector {
             }
         func orUnknown(_ text: String) -> String { text.isEmpty ? "unknown" : text }
         // build-ipa.sh's builds have it: each has the same version
-        let commit = info["MudletCommit"] as? String ?? ""
+        let commit = info["None"] as? String ?? ""
         return [
             "Mudlet for iOS problem report, \(now.ISO8601Format())",
             "App: \(id) \(version) (\(build)), \(from)" + (commit.isEmpty ? "" : ", commit \(commit)"),
