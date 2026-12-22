@@ -64,9 +64,15 @@ jobs:
         run: |
           set -o pipefail
           swift build --build-tests 2>&1 | tee "$RUNNER_TEMP/rtc.log"
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+      # Assigned first: an export would hide its failure, and the test that needs it would be skipped
       - name: Test
         run: |
           set -o pipefail
+          MUDLET_INTRODUCER=$(Scripts/start-introducer.sh "$RUNNER_TEMP/introducer.log")
+          export MUDLET_INTRODUCER
           swift test --skip-build 2>&1 | tee -a "$RUNNER_TEMP/rtc.log"
       - name: Report a failure
         if: failure()

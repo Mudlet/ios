@@ -156,7 +156,9 @@ extension RemoteFailure {
     /// What the player is told, with what they can do about it
     var words: String {
         switch self {
+        case .noServer: String(localized: .remoteFailedNoServer)
         case .noAnswer: String(localized: .remoteFailedNoAnswer)
+        case .noPath: String(localized: .remoteFailedNoPath)
         case .notPaired: String(localized: .remoteFailedNotPaired)
         case .wrongPC: String(localized: .remoteFailedWrongPc)
         case .otherVersion: String(localized: .remoteFailedVersion)
