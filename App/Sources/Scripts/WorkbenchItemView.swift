@@ -1,6 +1,5 @@
 import MudletCore
 import SwiftUI
-import UIKit
 
 /// The Workbench design's page of an item (Android's WorkbenchItem): its Lua first, and all else it has on a second
 /// tab. What is changed on either is one draft, which Apply saves, and Back asks whether to discard. Apply's check of
@@ -32,8 +31,7 @@ struct WorkbenchItemView: View {
                 ProgressView()
             }
         }
-        .navigationTitle(Text(verbatim: item?.name ?? ""))
-        .navigationBarTitleDisplayMode(.inline)
+        .barTitle(Text(verbatim: item?.name ?? ""))
         .navigationBarBackButtonHidden(hasDraft)
         .toolbar {
             if hasDraft {
@@ -79,49 +77,33 @@ struct WorkbenchItemView: View {
         }
     }
 
+    @ViewBuilder
     private func page(_ item: ScriptItem) -> some View {
         let binding = Binding<ScriptItem>(get: { library.item(key) ?? item }, set: { library.edit($0) })
-        // A package's own folder keeps no Lua: its settings alone
-        let lua = !item.isPackageFolder
-        // Both tabs kept, the one behind hidden: the Lua's field, made again, would lose its undo, cursor and scroll
-        return ZStack {
-            if lua {
-                tabForm(item, shown: tab == .code) {
-                    LuaField(code: binding.script, problem: library.luaProblem(key))
-                }
-            }
-            tabForm(item, shown: tab == .settings || !lua) {
-                settings(item, binding)
-            }
-        }
-        // One picker over both, so VoiceOver's and the keyboard's focus stay on it as the tab changes
-        .safeAreaInset(edge: .top, spacing: 0) {
-            if lua {
-                Group {
-                    // A menu where the segments would truncate their words (the accessibility sizes, a long
-                    // language's words), as the package manager's views: a menu has the room
-                    if typeSize.isAccessibilitySize {
-                        tabPicker(item).pickerStyle(.menu).labelsHidden()
-                    } else {
-                        ViewThatFits(in: .horizontal) {
-                            tabPicker(item).pickerStyle(.segmented).labelsHidden()
-                            tabPicker(item).pickerStyle(.menu).labelsHidden()
-                        }
+        if item.isPackageFolder {
+            // A package's own folder keeps no Lua: its settings alone
+            tabForm(item) { settings(item, binding) }
+        } else {
+            VStack(spacing: 0) {
+                picker(item)
+                // A TabView, its own bar hidden, for what it keeps: the tab behind is off the screen, so out of
+                // VoiceOver's and the keyboard's reach, yet its views stay, and with them the Lua's undo, cursor and
+                // scroll. A Form hidden behind the other still showed VoiceOver its rows
+                TabView(selection: $tab) {
+                    tabForm(item) {
+                        LuaField(code: binding.script, problem: library.luaProblem(key))
                     }
+                    .toolbar(.hidden, for: .tabBar)
+                    .tag(WorkbenchTab.code)
+                    tabForm(item) { settings(item, binding) }
+                        .toolbar(.hidden, for: .tabBar)
+                        .tag(WorkbenchTab.settings)
                 }
-                .frame(maxWidth: .infinity)
-                .padding(.horizontal)
-                .padding(.vertical, 8)
-                .background(Color(.systemGroupedBackground))
             }
-        }
-        .onChange(of: tab) {
-            // The keyboard goes with the tab left, as its focus would stay in a field hidden behind the other
-            UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
         }
     }
 
-    private func tabForm(_ item: ScriptItem, shown: Bool, @ViewBuilder content: () -> some View) -> some View {
+    private func tabForm(_ item: ScriptItem, @ViewBuilder content: () -> some View) -> some View {
         Form {
             if !item.error.isEmpty {
                 Section {
@@ -135,11 +117,26 @@ struct WorkbenchItemView: View {
             }
             content()
         }
-        .opacity(shown ? 1 : 0)
-        .allowsHitTesting(shown)
-        .accessibilityHidden(!shown)
-        // Nor the keyboard's focus, which Tab would otherwise move into a field not shown
-        .disabled(!shown)
+    }
+
+    // A menu where the segments would truncate their words (the accessibility sizes, a long language's words), as the
+    // package manager's views: a menu has the room
+    private func picker(_ item: ScriptItem) -> some View {
+        Group {
+            if typeSize.isAccessibilitySize {
+                tabPicker(item).pickerStyle(.menu)
+            } else {
+                ViewThatFits(in: .horizontal) {
+                    tabPicker(item).pickerStyle(.segmented)
+                    tabPicker(item).pickerStyle(.menu)
+                }
+            }
+        }
+        .labelsHidden()
+        .frame(maxWidth: .infinity)
+        .padding(.horizontal)
+        .padding(.vertical, 8)
+        .background(Color(.systemGroupedBackground))
     }
 
     // Named by the item, which VoiceOver reads before the tab it is on

@@ -68,6 +68,8 @@ final class ScriptDesignsUITests: UITestCase {
         name.typeText("!")
         XCTAssertTrue(app.buttons["Apply"].isEnabled, "the settings' change is the item's draft")
         app.buttons["Code"].tap()
+        XCTAssertTrue(app.textViews["Lua"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.keyboards.firstMatch.waitForNonExistence(timeout: 5), "the keyboard went with its field")
         XCTAssertTrue(app.buttons["Apply"].isEnabled, "one draft for both tabs")
     }
 
