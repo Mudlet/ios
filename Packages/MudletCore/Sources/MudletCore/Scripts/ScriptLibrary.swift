@@ -35,6 +35,8 @@ public final class ScriptLibrary {
     public private(set) var unlisted: [ScriptItemKind: String] = [:]
     /// The items deleted whose Undo is still offered: hidden from the lists, and deleted once commitDelete
     public private(set) var deleting: [ScriptItemKey] = []
+    /// How often the Lua of an item was changed under its field other than by typing there: a Discard, an Undo, a script
+    public private(set) var luaReplaced: [ScriptItemKey: Int] = [:]
     /// What the screens are to tell the player, the oldest first; each is taken off once shown
     public private(set) var notices: [ScriptNotice] = []
     /// The engine's answer to the last search
@@ -106,7 +108,9 @@ public final class ScriptLibrary {
     }
 
     public func discard(_ key: ScriptItemKey) {
+        let before = item(key)?.script
         drafts[key] = nil
+        countReplaced(key, before: before)
         dropStaleProblem(key)
     }
 
@@ -125,8 +129,9 @@ public final class ScriptLibrary {
             return false
         }
         problems[key] = problem.map { (draft.script, $0) }
-        drafts[key] = nil
+        // Read while the draft is there, as its Lua is what the field has and the engine now does
         open(key)
+        drafts[key] = nil
         // The engine keeps a name as the player gave it, trimmed, or an alias's pattern for none
         ask(key.kind)
         // An Undo of an earlier apply of this item would lose this one
@@ -298,7 +303,7 @@ public final class ScriptLibrary {
 
     /// An item a script deleted while it had changes, which no list shows
     public var goneWithDraft: ScriptItemKey? {
-        drafts.keys.filter { listed[$0.kind] != nil && !isListed($0) }.min { $0.id < $1.id }
+        drafts.keys.filter { listed[$0.kind] != nil && !isListed($0) && !deleting.contains($0) }.min { $0.id < $1.id }
     }
 
     /// Whether key is folder, or is in it or in a folder within it
@@ -332,9 +337,15 @@ public final class ScriptLibrary {
 
     // A draft the engine's item no longer differs from is none
     private func store(_ item: ScriptItem) {
+        let before = self.item(item.key)?.script
         saved[item.key] = item
         if drafts[item.key]?.changed(from: item) == false { drafts[item.key] = nil }
+        countReplaced(item.key, before: before)
         dropStaleProblem(item.key)
+    }
+
+    private func countReplaced(_ key: ScriptItemKey, before: String?) {
+        if let before, let now = item(key)?.script, now != before { luaReplaced[key, default: 0] += 1 }
     }
 
     private func dropStaleProblem(_ key: ScriptItemKey) {

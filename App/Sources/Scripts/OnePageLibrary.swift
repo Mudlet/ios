@@ -222,7 +222,6 @@ private struct OnePageItem: View {
     let focus: AccessibilityFocusState<PageSection.ID?>.Binding
     @State private var more = false
     @State private var moving = false
-    @State private var discards = 0
 
     var body: some View {
         if let item = library.item(key) {
@@ -237,8 +236,8 @@ private struct OnePageItem: View {
             ScriptNameField(name: binding.name)
             ScriptKindFields(item: binding, siblings: library.lists[key.kind] ?? [], triggerOptions: false)
             if !item.isPackageFolder {
-                // Another field after a Discard, as this one's cursor may be past the end of what the Lua goes back to
-                ForEach([discards], id: \.self) { _ in
+                // Another field for a Discard's or an Undo's Lua, which this one's cursor may be past the end of
+                ForEach([library.luaReplaced[key, default: 0]], id: \.self) { _ in
                     LuaField(code: binding.script, problem: library.luaProblem(key))
                 }
             }
@@ -291,7 +290,6 @@ private struct OnePageItem: View {
                 Text(.onePageDone)
             }
             Button {
-                discards += 1
                 place.discard(in: library)
             } label: {
                 Text(.scriptsDiscard)
@@ -309,7 +307,8 @@ private struct OnePageItem: View {
                     place.show(key, in: library)
                 }
             }
-            if !item.isPackageFolder {
+            // One a script deleted has only its changes to discard
+            if !item.isPackageFolder && library.isListed(key) {
                 Button(role: .destructive) {
                     library.deleteLater(key, name: item.name)
                     place.foldDeleted()

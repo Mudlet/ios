@@ -255,6 +255,22 @@ import Testing
         #expect(library.drafts.isEmpty)
     }
 
+    @Test func onlyWhatIsNotTypedReplacesTheLua() throws {
+        library.open(hit)
+        let first = try #require(library.item(hit))
+        var draft = first
+        draft.script = "send('hit')"
+        library.edit(draft)
+        library.apply(hit)
+        library.enable(hit, false)
+        #expect(library.luaReplaced[hit] == nil, "typed, applied and read again")
+        library.undo(first)
+        #expect(library.luaReplaced[hit] == 1)
+        library.edit(draft)
+        library.discard(hit)
+        #expect(library.luaReplaced[hit] == 2)
+    }
+
     @Test func discardingLeavesAnItemStillThereUnfolded() throws {
         var place = OnePagePlace()
         place.unfold(hit, in: library)
