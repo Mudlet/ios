@@ -28,6 +28,10 @@ struct ReportProblemTests {
             device: [], lastRun: .clean)
         #expect(unknown[2] == "Engine: Mudlet unknown, commit unknown")
         #expect(unknown[1] == "App: org.mudlet.mudlet 1.2 (34), source unknown", "StoreKit could not say")
+        let built = ReportCollector.header(
+            now: Date(timeIntervalSince1970: 0), info: info.merging(["MudletCommit": "0a1b2c3"]) { $1 }, source: nil,
+            engine: EngineInfo(version: "", commit: ""), device: [], lastRun: .clean)
+        #expect(built[1] == "App: org.mudlet.mudlet 1.2 (34), source unknown, commit 0a1b2c3")
     }
 
     @Test func theEnginesProfilesAreWhereQtKeepsItsAppData() {

@@ -34,10 +34,13 @@ beautify() {
   fi
 }
 
+# "-dirty" after it where the checkout has changes of its own; none in a copy of the source without its history
+commit=$(git describe --always --dirty --abbrev=40 --exclude='*' 2> /dev/null) || commit=""
+
 # Unsigned, as no certificate or profile is ever in the repository or CI ("Rules"): the sideloading tool signs it
 xcodebuild build -project Mudlet.xcodeproj -scheme Mudlet -configuration Release \
   -destination "generic/platform=iOS" -derivedDataPath build/DerivedData -jobs "${JOBS:-2}" \
-  MUDLET_REMOTE_PLAY="$MUDLET_REMOTE_PLAY" \
+  MUDLET_REMOTE_PLAY="$MUDLET_REMOTE_PLAY" MUDLET_COMMIT="$commit" \
   CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" 2>&1 \
   | tee build/ipa.log | beautify
 
@@ -63,3 +66,14 @@ mkdir -p build/Payload
 cp -R build/DerivedData/Build/Products/Release-iphoneos/Mudlet.app build/Payload/
 (cd build && zip -qry "$ipa" Payload)
 echo "build/$ipa"
+
+# The build's symbols, which add lines of code to a crash read with read-crash.py; not in the .ipa, for their size
+rm -f build/Mudlet-dSYM.zip
+(cd build/DerivedData/Build/Products/Release-iphoneos && zip -qry "$OLDPWD/build/Mudlet-dSYM.zip" Mudlet.app.dSYM)
+du -h build/Mudlet-dSYM.zip
+# Which build they are of, as a crash's report has it: CI names their artifact by it
+if [ -n "${GITHUB_OUTPUT:-}" ]; then
+  uuid=$(dwarfdump --uuid build/Payload/Mudlet.app/Mudlet | awk '{ print $2; exit }')
+  [ -n "$uuid" ] || { echo "The app has no UUID" >&2; exit 1; }
+  echo "uuid=$uuid" >> "$GITHUB_OUTPUT"
+fi

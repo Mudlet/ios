@@ -612,6 +612,16 @@ jobs:
           path: build/Mudlet-unsigned.ipa
           if-no-files-found: error
 
+      # Kept as long as main's .ipa, to read a crash of it by its lines of code ("Reading a crash report" in
+      # CONTRIBUTING.md)
+      - name: Upload the .ipa's symbols
+        if: ${{ !cancelled() && steps.ipa.outcome == 'success' && github.ref == 'refs/heads/main' }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: mudlet-dsym-${{ needs.when.outputs.commit }}-${{ steps.ipa.outputs.uuid }}
+          path: build/Mudlet-dSYM.zip
+          if-no-files-found: error
+
       # The unit tests alone (MudletTests), as the ui job runs the UI tests; a run by hand's, the tests it names. A
       # step's timeout fails the step, where the job's cancels it: the logs and results are uploaded after either.
       # After the .ipa, whose failure leaves the tests to run

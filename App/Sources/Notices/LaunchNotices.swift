@@ -45,7 +45,46 @@ final class LaunchNotices {
     init(defaults: UserDefaults) {
         runs = AppRuns(store: defaults, bootedAt: Self.bootedAt)
         lastEnding = runs.started()
-        showing = defaults.bool(forKey: "resetForUITests") ? nil : runs.notice(after: lastEnding)
+        guard !defaults.bool(forKey: "resetForUITests") else { return }
+        guard case .endedAway = lastEnding else {
+            showing = runs.notice(after: lastEnding)
+            return
+        }
+        // iOS stopping the app away and a crash there end a run alike, but for iOS's report of the crash
+        // (`CrashReports`), which comes within moments of the start if at all. What else the start asks does not wait for
+        // it, as the notice waits for that to go
+        untold = true
+        Task { [weak self] in
+            try? await Task.sleep(for: Self.reportWait)
+            self?.noReportCame()
+        }
+    }
+
+    /// How long a start after a run that ended away waits for iOS's report of a crash
+    static let reportWait = Duration.seconds(2)
+
+    /// Whether the last run ended away and nothing has told the player how yet
+    private var untold = false
+
+    /// A notice decided a moment into the start, until nothing is over its window: something else may be up by then,
+    /// under which SwiftUI would drop it unshown, and which a notice showing would close (`busy`)
+    private(set) var waiting: LaunchNotice?
+
+    /// iOS has reported a crash: the last run's, where that is still to be told
+    func crashReported() {
+        if untold { waiting = .crashed }
+    }
+
+    /// iOS has reported no crash in the time it has for that
+    func noReportCame() {
+        if untold, waiting == nil { waiting = runs.notice(after: lastEnding) }
+    }
+
+    func showWaiting() {
+        guard let waiting else { return }
+        showing = waiting
+        self.waiting = nil
+        untold = false
     }
 
     /// The games that lose their connection if iOS ends the app away are the engine's connected ones, as they are by
@@ -129,6 +168,7 @@ final class LaunchNotices {
 struct LaunchNoticeAlerts: ViewModifier {
     let notices: LaunchNotices
     @State private var window = UUID()
+    @State private var cover = CoverProbe()
 
     func body(content: Content) -> some View {
         content
@@ -161,9 +201,20 @@ struct LaunchNoticeAlerts: ViewModifier {
                 Text(.crashOfferMessage)
             }
             .environment(\.launchNotices, LaunchNoticesPlace(notices: notices, window: window))
+            .coverProbe(cover)
+            .task(id: waits) {
+                guard waits else { return }
+                while cover.covered {
+                    guard (try? await Task.sleep(for: .milliseconds(500))) != nil else { return }
+                }
+                notices.showWaiting()
+            }
             .onAppear { notices.claim(for: window) }
             .onDisappear { notices.release(from: window) }
     }
+
+    /// Whether a notice waits to show in this window
+    private var waits: Bool { notices.waiting != nil && notices.shownIn == window }
 
     private func shown(_ notice: LaunchNotice) -> Binding<Bool> {
         Binding(
