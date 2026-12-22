@@ -137,18 +137,33 @@ public enum LuaEditing {
     /// How many lines text has, as Lua counts them: one more than its line breaks
     public static func lineCount(_ text: String) -> Int { lineStarts(Array(text.utf16)).count }
 
-    // Where each line starts: after a \n, or a \r alone, as pasted code can have, which Lua counts too
+    // Where each line starts, as Lua's lexer has it (llex.c's inclinenumber): after a \n or a \r, as pasted code can
+    // have, or after the two together, whichever comes first
     private static func lineStarts(_ units: [UInt16]) -> [Int] {
-        let carriageReturn = UInt16(UInt8(ascii: "\r"))
-        return [0]
-            + units.indices.filter {
-                switch units[$0] {
-                case newLine: true
-                case carriageReturn: $0 + 1 == units.count || units[$0 + 1] != newLine
-                default: false
-                }
-            }
-            .map { $0 + 1 }
+        var starts = [0]
+        var at = 0
+        while at < units.count {
+            let unit = units[at]
+            at += 1
+            guard unit == newLine || unit == carriageReturn else { continue }
+            if at < units.count, units[at] == newLine || units[at] == carriageReturn, units[at] != unit { at += 1 }
+            starts.append(at)
+        }
+        return starts
+    }
+
+    /// Whether the \r at position ends no line, as it goes with the \n before it: Lua takes the two as one break, where
+    /// a text view, which knows only \r\n, breaks at each
+    public static func returnEndsNoLine(_ text: NSString, at position: Int) -> Bool {
+        func breaks(_ at: Int) -> Bool { [newLine, carriageReturn].contains(text.character(at: at)) }
+        guard position > 0, text.character(at: position) == carriageReturn, text.character(at: position - 1) == newLine
+        else { return false }
+        var at = position - 1
+        while at > 0, breaks(at - 1) { at -= 1 }
+        while at < position - 1 {
+            at += text.character(at: at) != text.character(at: at + 1) ? 2 : 1
+        }
+        return at == position - 1
     }
 
     /// The line, from 1, that position is on
@@ -177,6 +192,7 @@ public enum LuaEditing {
     }
 
     private static let newLine = UInt16(UInt8(ascii: "\n"))
+    private static let carriageReturn = UInt16(UInt8(ascii: "\r"))
 
     private static func clamp(_ value: Int, _ count: Int) -> Int { min(max(value, 0), count) }
 

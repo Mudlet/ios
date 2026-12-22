@@ -147,9 +147,20 @@ import Testing
         #expect(indented("ab", 1, 1) == "a  []b", "with nothing selected, where the cursor is")
     }
 
+    @Test func aReturnAfterANewLineEndsNoLineOfItsOwn() {
+        func ends(_ text: String) -> [Int] {
+            (0..<text.utf16.count).filter { LuaEditing.returnEndsNoLine(text as NSString, at: $0) }
+        }
+        #expect(ends("a\n\rb") == [2])
+        #expect(ends("a\r\n\rb\r\nc\rd").isEmpty, "each \\r here starts a break")
+        #expect(ends("a\n\n\r\n\rb") == [3, 5])
+    }
+
     @Test func aLineEndsWhereLuaCountsOne() {
         #expect(LuaEditing.lineCount("a\rb\r\nc\u{2028}d\u{2029}e\nf") == 4)
         #expect(LuaEditing.lineCount("") == 1)
+        #expect(LuaEditing.lineCount("a\n\rb\n\r\nc\r\n\rd\n\ne\r\rf") == 10)
+        #expect(LuaEditing.lineStart("a\n\rb", line: 2) == 3)
         #expect(LuaEditing.lineStart("a\rb\r\nc", line: 3) == 5)
         #expect(LuaEditing.lineStart("a\rb", line: 9) == 2)
         #expect(LuaEditing.lineStart("a\nb", line: 0) == 0)

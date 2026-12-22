@@ -107,7 +107,7 @@ import UIKit
     @Test(arguments: ["\u{0C}", "\u{2028}", "\u{2029}"])
     func whatLuaCountsNoLineForStartsNone(_ separator: String) throws {
         view.frame = CGRect(x: 0, y: 0, width: 300, height: 400)
-        view.show("a\(separator)b\nlast")
+        view.show("a\(separator)b\n\rlast")
         view.layoutIfNeeded()
         let text = try #require(field(view))
         let numbers = try #require(texts(view).first { !$0.isEditable })
