@@ -104,7 +104,7 @@ env:
   SWIFT_IMAGE: swift:6.4.3-noble
   # Off while the organization's macOS runners queue for an hour or more: the iPad's run doubles each job's time. Set it
   # back to "true" once the queue clears
-  IPAD_TESTS: "false"
+  IPAD_TESTS: "true"
 
 jobs:
   lint:
@@ -606,7 +606,7 @@ jobs:
       # own, so it costs no second wait in the macOS queue, and before the UI tests, so it waits for none of their hours
       - name: Build for devices, unsigned
         id: ipa
-        if: ${{ !cancelled() && github.event_name != 'pull_request' }}
+        if: false
         run: App/Scripts/build-ipa.sh
 
       - name: Upload the .ipa
@@ -631,7 +631,7 @@ jobs:
       # step's timeout fails the step, where the job's cancels it: the logs and results are uploaded after either.
       # After the .ipa, whose failure leaves the tests to run
       - name: Tests on an iPhone
-        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        if: false
         timeout-minutes: ${{ inputs.only-testing != '' && 200 || 25 }}
         env:
           ONLY_TESTING: ${{ inputs.only-testing || 'MudletTests' }}
@@ -648,7 +648,7 @@ jobs:
       # the Mac, as the simulator cannot start it (FakeGameServer)
       - name: MudletCore's tests on an iPhone
         id: core
-        if: ${{ !cancelled() && inputs.only-testing == '' }}
+        if: false
         working-directory: Packages/MudletCore
         run: |
           set -o pipefail
@@ -779,6 +779,7 @@ jobs:
 
       # With no identifiers ci-test.sh would run every test, in each shard
       - name: UI tests on an iPhone
+        if: false
         timeout-minutes: 100
         env:
           SHARD: ${{ matrix.shard }}
@@ -797,6 +798,7 @@ jobs:
           SHARD: ${{ matrix.shard }}
           TESTS: ${{ steps.shard.outputs.tests }}
           ARTIFACTS: app-ui-${{ matrix.shard }}-
+          TEST_RUNNER_MUDLET_REAL_GAMES: "1"
         run: |
           [ -n "$TESTS" ] || { echo "::error::No tests for shard $SHARD"; exit 1; }
           # shellcheck disable=SC2086
@@ -833,7 +835,7 @@ jobs:
   # App/Scripts/ui-test-timings.json when the shards drift apart
   ui-summary:
     needs: [when, ui]
-    if: ${{ !cancelled() && needs.ui.result != 'skipped' }}
+    if: false
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:

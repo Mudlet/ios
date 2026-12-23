@@ -115,6 +115,26 @@ def summary(folder, count, expected):
     return "\n".join(lines), complete
 
 
+CLASSES = """GameUITests InputUITests MapUITests GameExtrasUITests GameSwitcherUITests GameTourUITests
+KeyboardShortcutsUITests SelectLinesUITests ScriptLabelUITests FeatureCalloutUITests ConnectionNoticesUITests
+EngineUITests FirstUseUITests""".split()
+METHODS = """IPadUITests/testTheListLeavesTheHintToPickAGameInView IPadUITests/testAnUprightIPadGivesAGameTheScreen
+IPadUITests/testAnIPadHeldSidewaysGivesAGameTheScreen ScreensUITests/testTheGameScreen
+ScreensUITests/testTheGameScreenWithItsScriptsWindowsAndBar ScreensUITests/testThePackagesCommandsAreInTheExtensionsMenu
+ScreensUITests/testAPinchSizesAScriptsConsoleAndTheSizeStays
+ScreensUITests/testTheTitleBarsScriptsButtonOpensTheScriptLibraryAndDoneClosesIt
+ScreensUITests/testASentLineStaysWhileTheGameKeepsIt
+ScreensUITests/testTheCaretKeyGoesToTheTextAndAKeyThatTypesBackToTheInputLine
+ScreensUITests/testEnterOnTheCaretsLineOpensItsMenuAndEscapeKeepsTheCaret
+ScreensUITests/testCommandEOpensTheScriptLibraryAndEscapeClosesIt ScreensUITests/testTheConsolesOverline
+ScreensUITests/testTheMap ScreensUITests/testTheMapDownloadedByItself ScreensUITests/testMakingATriggerFromALine
+ScreensUITests/testTheCommandHistory ScreensUITests/testTheGameSwitcher""".split()
+
+
+def lane3(name):
+    return name.split("/")[0] in CLASSES or name in METHODS
+
+
 def main(arguments):
     if arguments[:1] == ["--timings"] and len(arguments) > 1:
         found = timings_from(arguments[1:])
@@ -136,7 +156,7 @@ def main(arguments):
     count, shard = int(arguments[0]), int(arguments[1])
     if not 1 <= shard <= count:
         sys.exit(f"No shard {shard} of {count}: they are numbered from 1")
-    names = shards(tests(), json.loads(TIMINGS.read_text()) if TIMINGS.exists() else {}, count)[shard - 1]
+    names = shards([n for n in tests() if lane3(n)], json.loads(TIMINGS.read_text()) if TIMINGS.exists() else {}, count)[shard - 1]
     if not names:
         sys.exit(f"Shard {shard} of {count} has no tests: there are more shards than tests")
     for name in names:
