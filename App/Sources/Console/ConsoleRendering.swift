@@ -141,8 +141,15 @@ enum ConsoleRendering {
         }
         starts.append(offset)
         indices.append(text.endIndex)
+        // By halves, as a search for one letter cuts a long line at each
         func boundary(_ utf16Offset: Int) -> Int {
-            starts.firstIndex { $0 >= utf16Offset } ?? starts.count - 1
+            var low = 0
+            var high = starts.count - 1
+            while low < high {
+                let middle = (low + high) / 2
+                if starts[middle] >= utf16Offset { high = middle } else { low = middle + 1 }
+            }
+            return low
         }
         let covered = spans.map { boundary($0.start)..<boundary($0.end) }
         var cuts: Set<Int> = [0, starts.count - 1]
