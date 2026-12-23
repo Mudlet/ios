@@ -325,7 +325,13 @@ struct MapFilesMenu: View {
         }
         .background {
             Color.clear
-                .sheet(isPresented: $sharing, onDismiss: { model.files.shareOver() }) {
+                .sheet(
+                    isPresented: $sharing,
+                    onDismiss: {
+                        // Told once the sheet has gone, when another share may be on its way
+                        if !sharing { model.files.shareOver() }
+                    }
+                ) {
                     if let shared = model.files.shared { ShareSheet(url: shared) }
                 }
                 .accessibilityHidden(true)
