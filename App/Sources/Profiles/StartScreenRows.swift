@@ -88,6 +88,7 @@ struct LargeGame: View {
                 } icon: {
                     Image(systemName: "play.fill")
                 }
+                .labelStyle(.row)
                 .frame(maxWidth: .infinity, minHeight: 34)
             }
             .buttonStyle(FilledButtonStyle())
@@ -215,6 +216,25 @@ struct FindGameRow: View {
         .hoverEffect(.highlight)
         .focused(keyFocus, equals: .find)
     }
+}
+
+/// A row's icon and words side by side. The system's own style in a list cuts the words at the larger text sizes, as the
+/// accessibility audit has it, where these wrap
+struct RowLabelStyle: LabelStyle {
+    @ScaledMetric private var iconWidth: CGFloat = 26
+
+    func makeBody(configuration: Configuration) -> some View {
+        HStack(spacing: 12) {
+            configuration.icon
+                .frame(minWidth: iconWidth)
+                .accessibilityHidden(true)
+            configuration.title
+        }
+    }
+}
+
+extension LabelStyle where Self == RowLabelStyle {
+    static var row: RowLabelStyle { RowLabelStyle() }
 }
 
 /// A way to a game that is not a tap on one, a row under the player's games. A new one goes here

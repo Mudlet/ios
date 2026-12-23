@@ -1,12 +1,13 @@
 # The games the start screen offers
 
-Behind "Find a game", the start screen offers the games of Mudlet's connection dialog, by name as the player's language sorts them, each with its logo, name and the first paragraph of its description, or its
-address where it has none, in the game's own English, untranslated as on the desktop. A tap saves a profile of the game's name, address and TLS choice and connects it, as on Android; its info
-button shows the whole description, the address and the game's links, with Connect, which does the same as the tap. The
-name is the desktop's own, so Mudlet treats the profile as that game, as it does one made from its connection dialog. A
-game the player has a profile for, of its name or at its address (any of its hosts, and its port), is left out
-(`ListedGames.offered`). The search over them finds a game by its name first, then by its description
-(`ListedGames.search`), those hidden too.
+Behind "Find a game", the start screen offers the games of Mudlet's connection dialog, by name as the player's language
+sorts them, each with its logo, name and the first paragraph of its description, or its address where it has none, in
+the game's own English, untranslated as on the desktop. A tap saves a profile of the game's name, address and TLS choice
+and connects it, as on Android; its info button shows the whole description, the address and the game's links, with
+Connect, which does the same as the tap. The name is the desktop's own, so Mudlet treats the profile as that game, as it
+does one made from its connection dialog. A game the player has a profile for, of its name or at its address (any of its
+hosts, and its port), is left out (`ListedGames.offered`). The search over them finds a game by its name first, then by
+its description (`ListedGames.search`), those hidden too.
 
 A swipe on a game, or VoiceOver's Hide action, hides it: `HiddenGames` keeps its name in `UserDefaults` as
 `hiddenGames`, Android's name. "Show N hidden games" ends the list and lists them below it, each with Show, on its row, its swipe and its menu. A hidden

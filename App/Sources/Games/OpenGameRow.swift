@@ -38,7 +38,6 @@ struct OpenGameRow: View {
                         VStack(alignment: .leading, spacing: 2) {
                             Text(verbatim: game.name)
                                 .font(.body)
-                                .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 1)
                             // In the primary colour: the secondary grey falls just short of the contrast asked
                             Text(verbatim: words)
                                 .font(.footnote)
