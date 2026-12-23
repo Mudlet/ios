@@ -7,6 +7,11 @@
         private func has(_ name: String) -> Bool { fault == name || fault == "all" }
 
         var body: some View {
+            // The bar `launch` waits for
+            NavigationStack { page.navigationTitle(Text(verbatim: "Seeded")).navigationBarTitleDisplayMode(.inline) }
+        }
+
+        private var page: some View {
             VStack(spacing: 40) {
                 Text(verbatim: "Nothing wrong here")
                 if has("contrast") { Text(verbatim: "Too faint").foregroundStyle(Color(white: 0.8)) }
