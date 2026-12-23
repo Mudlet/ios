@@ -128,7 +128,8 @@ class UITestCase: XCTestCase {
     ///   section's heading, which iOS 26 lays on a sheet's glass, of the game's own text and its links, in the colours
     ///   the game and Mudlet chose, and of text under or just below a translucent bar or the keyboard, under or just
     ///   above the search field floating at a list's foot (each one's crop attached, `keepsCrop`), or partly scrolled
-    ///   out of its list, which the audit measures against the blur of the edge's effect or against what lies beyond;
+    ///   out of its list, or on an iPad wholly, which the audit measures against the blur of the edge's effect or
+    ///   against what lies beyond;
     /// - the text size of a navigation bar, which UIKit caps, and text that grows but is "partially" unsupported (the
     ///   screenshots at the largest size show it); of the main console's lines, which the app scales to the player's
     ///   text size and pinch where the audit cannot see it, as the font is not a text style's; of a script's console's
@@ -195,8 +196,26 @@ class UITestCase: XCTestCase {
         func partlyScrolledOut(_ element: XCUIElement) -> Bool {
             lists.contains { $0.intersects(element.frame) && !$0.contains(element.frame) }
         }
+        // What is wholly out of a bar that scrolls sideways lies beside it, under what is there: another column on an
+        // iPad. Its crop is of that. The very element, by its frame, as the same words may be in a list elsewhere
+        func scrolledOut(_ element: XCUIElement) -> Bool {
+            let frame = element.frame
+            // Not by identifier, which XCTest takes no longer than 128 characters
+            let words = NSPredicate(format: "label == %@", element.label)
+            return scrolling.contains { lists in
+                lists.containing(words).allElementsBoundByIndex.contains { list in
+                    !list.frame.intersects(frame) && (list.frame.minY...list.frame.maxY).contains(frame.midY)
+                        && list.descendants(matching: element.elementType).matching(words).allElementsBoundByIndex
+                            .contains { $0.frame == frame }
+                }
+            }
+        }
+        func misreadPrompt(_ element: XCUIElement) -> Bool {
+            onAnIPad && element.elementType == .searchField && Self.misreadPrompts.contains(element.label)
+        }
         let cells = listRowsTextClipped ? app.cells.allElementsBoundByIndex.map(\.frame) : []
-        let misread = atTheLargest ? Self.misreadRowTextsAtTheLargest : Self.misreadRowTexts
+        let misread = (atTheLargest ? Self.misreadRowTextsAtTheLargest : Self.misreadRowTexts)
+            .union(!onAnIPad ? [] : atTheLargest ? Self.misreadOnAnIPadAtTheLargest : Self.misreadOnAnIPad)
         func wholeInACell(_ element: XCUIElement) -> Bool {
             element.elementType == .staticText && misread.contains(element.label)
                 && app.frame.contains(element.frame) && cells.contains { $0.contains(element.frame) }
@@ -214,7 +233,8 @@ class UITestCase: XCTestCase {
                     ignored =
                         [.button, .textField, .secureTextField].contains(element.elementType)
                         || partlyScrolledOut(element)
-                        || (listRowsTextClipped && (wholeInACell(element) || wholeInABar(element))
+                        || (listRowsTextClipped
+                            && (wholeInACell(element) || wholeInABar(element) || misreadPrompt(element))
                             && self.keepsCrop(of: element, waived: "Text clipped"))
                 case .contrast:
                     ignored =
@@ -223,11 +243,14 @@ class UITestCase: XCTestCase {
                             && self.keepsCrop(of: element, waived: "Contrast"))
                         || partlyScrolledOut(element)
                         || (onAnIPad && Self.misreadContrastsOnAnIPad.contains(element.label)
-                            && app.frame.contains(element.frame) && self.keepsCrop(of: element, waived: "Contrast"))
+                            && app.frame.contains(element.frame)
+                            && Self.contrast(in: element.screenshot().image) >= 4.5
+                            && self.keepsCrop(of: element, waived: "Contrast"))
                         || (atTheLargest && Self.misreadContrastsAtTheLargest.contains { element.label.hasPrefix($0) }
                             && self.keepsCrop(of: element, waived: "Contrast"))
                         || (notice.intersects(element.frame) && !notice.contains(element.frame))
                         || Self.ownColours.contains(element.identifier)
+                        || (onAnIPad && scrolledOut(element) && self.keepsCrop(of: element, waived: "Contrast"))
                 case .dynamicType:
                     ignored =
                         inABar(element) || issue.compactDescription.contains("partially")
@@ -320,6 +343,17 @@ class UITestCase: XCTestCase {
     /// whose screenshot shows all three, and "Open another game" in 50976931981, on two lines
     static let misreadRowTextsAtTheLargest: Set<String> = ["Share", "Copy", "Open a GitHub issue", "Open another game"]
 
+    /// And on an iPad, in the library beside an item, in run 51288211091: the double-length texts of the row that picks
+    /// the design, each whole in its crop, and at the largest size "Variables" on one line and "Error Console" on two
+    static let misreadOnAnIPad: Set<String> = [
+        "Script editor design Script editor design", "Workbench Workbench", "Experimental Experimental",
+    ]
+    static let misreadOnAnIPadAtTheLargest: Set<String> = ["Variables", "Error Console"]
+
+    /// The prompt of an iPad's script library's search field, which the audit names as cut beside an item: whole in
+    /// run 51288211091's screenshots at each size, and in double length
+    static let misreadPrompts: Set<String> = ["Search all scripts", "Search all scripts Search all scripts"]
+
     /// A listed game's name as its page's bar title, which the audit named as cut in each of main's runs from
     /// 50801948640 to 50879187557, and again in 50892607939 once the title could take a smaller size: the screenshots
     /// and the crop show it whole, at its full size and clear of the bar's buttons. And the profile list's title in
@@ -331,13 +365,44 @@ class UITestCase: XCTestCase {
 
     /// Texts whose contrast the audit misread on an iPad: the second of Workbench's kinds, in its bar at the foot of the
     /// library, which lies beside an item there on a sidebar's glass. It named that one in each Workbench test of runs
-    /// 51209245096 and 51231994220, and not on a phone; in the screenshot it is (124, 88, 13) on (252, 253, 252), 6.3:1
-    static let misreadContrastsOnAnIPad: Set<String> = ["Aliases 0"]
+    /// 51209245096 and 51231994220, and not on a phone; in the screenshot it is (124, 88, 13) on (252, 253, 252), 6.3:1.
+    /// And in 51288211091 an item's name in its selected row, and a Recipes card's line, each black in its crop on the
+    /// row's pale beige or grey. Waived only while the crop's own contrast is enough (`contrast(in:)`)
+    static let misreadContrastsOnAnIPad: Set<String> = ["Aliases 0", "You hit", "A line starts with “You hit”"]
 
     /// The starts of texts whose contrast the audit misread at the largest size: the profile editor's proxy note, named
     /// in run 51047513867 and not in 50946682585 or 50962811072, whose crop there is black on the form's grey
     /// throughout
     static let misreadContrastsAtTheLargest = ["A change to the proxy is used"]
+
+    /// The contrast, as WCAG has it, of a picture's commonest colour, a text's background, with the colour farthest
+    /// from it, the middle of the text's strokes; 1 for no picture
+    private static func contrast(in image: UIImage) -> Double {
+        guard let picture = image.cgImage,
+            let context = CGContext(
+                data: nil, width: picture.width, height: picture.height, bitsPerComponent: 8,
+                bytesPerRow: picture.width * 4, space: CGColorSpaceCreateDeviceRGB(),
+                bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)
+        else { return 1 }
+        context.draw(picture, in: CGRect(x: 0, y: 0, width: picture.width, height: picture.height))
+        guard let pixels = context.data?.assumingMemoryBound(to: UInt8.self) else { return 1 }
+        func linear(_ value: UInt8) -> Double {
+            let part = Double(value) / 255
+            return part <= 0.04045 ? part / 12.92 : pow((part + 0.055) / 1.055, 2.4)
+        }
+        var counts: [[UInt8]: Int] = [:]
+        for at in stride(from: 0, to: picture.width * picture.height * 4, by: 4) {
+            counts[[pixels[at], pixels[at + 1], pixels[at + 2]], default: 0] += 1
+        }
+        func luminance(_ colour: [UInt8]) -> Double {
+            0.2126 * linear(colour[0]) + 0.7152 * linear(colour[1]) + 0.0722 * linear(colour[2])
+        }
+        guard let ground = counts.max(by: { $0.value < $1.value }).map({ luminance($0.key) }) else { return 1 }
+        return counts.keys.map { colour in
+            let text = luminance(colour)
+            return (max(text, ground) + 0.05) / (min(text, ground) + 0.05)
+        }.max() ?? 1
+    }
 
     /// Attaches the crop of an element whose finding is waived, which a person checks it by, and waives it
     @MainActor

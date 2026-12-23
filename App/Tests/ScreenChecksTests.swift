@@ -213,6 +213,52 @@ struct ScreenChecksTests {
         #expect(under == (variant == .largestText), "\(row) \(itsSwitch)")
     }
 
+    // As the library's kinds, scrolled out of their bar at its foot, lie under the item open beside it on an iPad
+    @Test func whatIsScrolledOutOfABarIsNotOverWhatIsBesideIt() async throws {
+        let screen = VStack {
+            heading
+            HStack(spacing: 0) {
+                ScrollView(.horizontal) {
+                    HStack {
+                        ForEach(0..<5) { kind in
+                            Button {
+                            } label: {
+                                Text(verbatim: "Kind \(kind)").frame(width: 80, height: 44)
+                            }
+                        }
+                    }
+                }
+                .frame(width: 130, height: 44)
+                Button {
+                } label: {
+                    Text(verbatim: "Beside").frame(width: 200, height: 44)
+                }
+            }
+        }
+        let (elements, bounds) = try await ScreenHost.show(screen, .plain, ready: "Beside")
+        let beside = try #require(elements.first { $0.label == "Beside" })
+        #expect(elements.contains { $0.label.hasPrefix("Kind") && $0.frame.intersects(beside.frame) }, "\(elements)")
+        let findings = ScreenAudit.findings(elements, inside: bounds)
+        #expect(findings.isEmpty, "\(findings)")
+    }
+
+    // VoiceOver reaches it all the same
+    @Test func whatIsScrolledOutOfABarStillNeedsWordsAndRoom() {
+        func checks(_ first: (String, CGRect), _ second: (String, CGRect)) -> [ScreenAudit.Check] {
+            let kinds = [first, second].map { label, frame in
+                ScreenAudit.Element(
+                    label: label, value: "", traits: [.button, .header], frame: frame,
+                    shown: CGRect(x: 0, y: 700, width: 130, height: 44))
+            }
+            return ScreenAudit.findings(kinds, inside: CGRect(x: 0, y: 0, width: 400, height: 800)).map(\.check)
+        }
+        let keys = CGRect(x: 200, y: 700, width: 80, height: 44)
+        #expect(checks(("Keys", keys), ("Buttons", keys.offsetBy(dx: 90, dy: 0))).isEmpty)
+        #expect(checks(("Keys", keys), ("Buttons", keys.offsetBy(dx: 60, dy: 0))) == [.overlappingControls])
+        let tiny = CGRect(x: 300, y: 710, width: 10, height: 10)
+        #expect(checks(("Keys", keys), ("", tiny)) == [.unlabelled, .smallTarget])
+    }
+
     @Test func voiceOverReadsNoneOfWhatTheGameConceals() async throws {
         let context = try ScreenHost.context()
         let hidden = FakeText("The answer is ").plus("north", attributes: .concealed)
