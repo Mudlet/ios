@@ -73,7 +73,7 @@ struct LargeGame: View {
                     }
                 }
             }
-            if let listed { GameLogo(game: listed, height: 48) }
+            if let listed { GameLogo(game: listed, height: 48, alignment: .leading) }
             Text(verbatim: name)
                 .font(.title.bold())
                 .frame(maxWidth: .infinity, alignment: .leading)
