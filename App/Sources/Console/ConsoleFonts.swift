@@ -355,7 +355,7 @@ enum FontFace {
     }
 
     private static func asciiWidths(_ font: CTFont) -> [CGFloat] {
-        ConsoleFont.averageSample.map { CTLineGetTypographicBounds(line(String($0), font), nil, nil, nil) }
+        ConsoleFont.averageSample.map { CGFloat(CTLineGetTypographicBounds(line(String($0), font), nil, nil, nil)) }
     }
 
     private static func line(_ text: String, _ font: CTFont) -> CTLine {
