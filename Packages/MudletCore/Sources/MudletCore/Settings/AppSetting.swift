@@ -8,6 +8,10 @@ public enum AppSetting {
     /// Android's does: it is a stored name.
     public static let textSize = Setting<Int>.int("textSizeSp", default: 14, range: 6...32)
 
+    /// "Font": what the main console draws the game's text in, the id of a `ConsoleFontChoice`, as Android stores it.
+    /// A script's `setFont()` leaves it alone (`docs/divergences.md`, "The main console's font").
+    public static let consoleFont = Setting<String>.text("consoleFont", default: ConsoleFontChoice.device.id)
+
     /// "Read new text aloud": new game lines are announced while VoiceOver is on, as Mudlet's own setting has it.
     public static let readNewText = Setting<Bool>.bool("announceIncomingText", default: true, mudlet: true)
 
@@ -236,7 +240,7 @@ public enum AppSetting {
 
     public static let all: [any AnySetting] =
         [
-            textSize, readNewText, advertiseScreenReader, blankLines, caretKey, undoWrap, undoWrapWidth,
+            textSize, consoleFont, readNewText, advertiseScreenReader, blankLines, caretKey, undoWrap, undoWrapWidth,
             consoleBufferSize, useMaxConsoleBufferSize, showSentText, unixLineEndings, clearInputAfterSend,
             commandSeparator, highlightHistory, showPasswords, runAllKeyBindings, offerSecureConnection,
             serverEncoding, gmcp, msdp, mssp, msp, mxp, mtts, mnes, naws, charset, newEnviron, closedCaptions,
