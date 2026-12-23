@@ -185,36 +185,69 @@ final class AppMapModel {
     /// double tap (tapped) does too, where VoiceOver's and the keyboard's walk still walk. A double tap walks to the
     /// room, as on the desktop.
     func touch(_ kind: PointerEvent.Kind, at: MapPoint, reach: Double, tapped: Bool = false) {
-        guard let frame else { return }
+        guard frame != nil else { return }
         let room = mover.roomAt(at, reach: reach)
         if rooms.linking != nil, kind == .press || tapped {
             if let room { run { () throws(EngineRefusal) in try rooms.link(to: room.id) } }
             return
         }
-        let point = room.map { MapPoint($0.position.x, $0.position.y) } ?? mover.shift.invert(at)
         // Why the pointer was refused outlives the room's details coming, which would otherwise clear it unseen
         var pointerRefusal: String?
+        if let sent = send(kind, room: room, at: at) {
+            if sent && kind == .doubleClick, let room { walked(to: room.name, id: room.id) }
+            if !sent { pointerRefusal = refusal }
+        }
+        if kind == .press { showRoom(room?.id) }
+        if let pointerRefusal, refusal == nil { refusal = pointerRefusal }
+    }
+
+    /// Whether the engine took a tap or a double tap on room, or on the point at of the map as shown; nil off the frame
+    private func send(_ kind: PointerEvent.Kind, room: MapRoomPlace?, at: MapPoint) -> Bool? {
+        guard let frame else { return nil }
+        let point = room.map { MapPoint($0.position.x, $0.position.y) } ?? mover.shift.invert(at)
         let onFrame =
             room != nil
             || (point.x >= 0 && point.y >= 0 && point.x < Double(frame.size.width)
                 && point.y < Double(frame.size.height))
-        if onFrame {
-            // Qt::LeftButton; a tap is the press alone, on the finger's lift, so that a pinch selects nothing
-            let event = PointerEvent(kind: kind, position: Point(x: point.x, y: point.y), button: 1, buttons: 1)
-            let sent = run { () throws(EngineRefusal) in
-                if target == .mapper { try engine.mapPointer(event) } else { try engine.appMapPointer(event) }
-            }
-            if sent && kind == .doubleClick, let room { walked(to: room.name, id: room.id) }
-            if !sent { pointerRefusal = refusal }
+        guard onFrame else { return nil }
+        // Qt::LeftButton; a tap is the press alone, on the finger's lift, so that a pinch selects nothing
+        let event = PointerEvent(kind: kind, position: Point(x: point.x, y: point.y), button: 1, buttons: 1)
+        return run { () throws(EngineRefusal) in
+            if target == .mapper { try engine.mapPointer(event) } else { try engine.appMapPointer(event) }
         }
-        if kind == .press {
-            if let room {
-                run { () throws(EngineRefusal) in try rooms.ask(room.id) }
-            } else {
-                rooms.close()
-            }
+    }
+
+    private func showRoom(_ room: Int?) {
+        if let room {
+            run { () throws(EngineRefusal) in try rooms.ask(room) }
+        } else {
+            rooms.close()
         }
-        if let pointerRefusal, refusal == nil { refusal = pointerRefusal }
+    }
+
+    /// A tap the map moved under before it was shown: its room, nil for none, and why the engine refused it
+    struct Press {
+        let room: Int?
+        var refusal: String?
+    }
+
+    /// The first half of touch's press, for a tap the map is about to move under: the engine picks the room, for
+    /// show(_:) to show
+    func press(at: MapPoint, reach: Double) -> Press {
+        let room = mover.roomAt(at, reach: reach)
+        var press = Press(room: room?.id)
+        if rooms.linking == nil, send(.press, room: room, at: at) == false { press.refusal = refusal }
+        return press
+    }
+
+    /// The other half, once the map has moved: shows the room, or none, or leads the exit that waits for its room there
+    func show(_ press: Press) {
+        guard rooms.linking == nil else {
+            if let room = press.room { run { () throws(EngineRefusal) in try rooms.link(to: room) } }
+            return
+        }
+        showRoom(press.room)
+        if refusal == nil { refusal = press.refusal }
     }
 
     /// Sends a drag's, a pinch's or a scroll's moves not yet sent, as it ends
