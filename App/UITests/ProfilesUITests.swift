@@ -247,7 +247,14 @@ final class ProfilesUITests: UITestCase {
         let close = app.buttons["Close game"]
         XCTAssertTrue(close.waitForExistence(timeout: 5))
         XCTAssertFalse(delete.isEnabled)
-        try audit(app, growing: Self.profileEditorsLowRows.map(\.label))
+        screenshot(app, named: "profile-editor-open-game")
+        for row in Self.openProfileEditorsLowRows {
+            let shown = element(row, in: app)
+            scrollEitherWay(to: shown, in: app)
+            XCTAssertLessThan(shown.frame.height, row.grown, "\(row.label), before it grows")
+        }
+        scrollTo(delete, in: app)
+        try audit(app, growing: (Self.profileEditorsLowRows + Self.openProfileEditorsLowRows).map(\.label))
         scrollEitherWay(to: close, in: app)
         close.tap()
         // The fake game is connected, so its close asks first: an action sheet on an iPhone, a popover on an iPad
@@ -258,5 +265,18 @@ final class ProfilesUITests: UITestCase {
         XCTAssertTrue(close.waitForNonExistence(timeout: 5))
         scrollEitherWay(to: delete, in: app)
         XCTAssertTrue(delete.isEnabled)
+    }
+
+    // What the audit is not asked of them (`growing`)
+    @MainActor
+    func testTheOpenGamesRowsInTheEditorGrowAtTheLargestTextSize() throws {
+        let app = launch(Self.largestText + ["-uiTestScreen", "profileEditor"])
+        XCTAssertTrue(app.textFields["Address"].waitForExistence(timeout: 30))
+        for row in Self.openProfileEditorsLowRows {
+            let shown = element(row, in: app)
+            scrollEitherWay(to: shown, in: app)
+            XCTAssertGreaterThan(shown.frame.height, row.grown, "\(row.label) grows")
+            screenshot(app, named: "profile-editor-open-game-largest-text")
+        }
     }
 }

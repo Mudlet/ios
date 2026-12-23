@@ -290,6 +290,27 @@ class UITestCase: XCTestCase {
         LowRow(kind: .button, label: "Delete", grown: 70),
     ]
 
+    /// And those there only while the profile's game is open: at the default size the button is 52 points high, and a
+    /// note a line of 30; on an iPad a grown note can still be one line. The audit named the button on an iPhone and the first note on an iPad in run
+    /// 51285148652. ProfilesUITests sees each grow
+    static let openProfileEditorsLowRows = [
+        LowRow(kind: .note, label: "Close this game first", grown: 50),
+        LowRow(kind: .button, label: "Close game", grown: 70),
+        LowRow(kind: .note, label: "Close the game before deleting it", grown: 50),
+    ]
+
+    @MainActor
+    func element(_ row: LowRow, in app: XCUIApplication) -> XCUIElement {
+        switch row.kind {
+        // By its identifier, as a button's own text is a static text of the same label
+        case .heading:
+            app.staticTexts.matching(NSPredicate(format: "identifier == 'sectionHeading' AND label == %@", row.label))
+                .firstMatch
+        case .button: app.buttons.matching(NSPredicate(format: "label == %@", row.label)).firstMatch
+        case .note: app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", row.label)).firstMatch
+        }
+    }
+
     /// How far above the floating search field its scroll edge's effect fades the rows, in points: in run 50749902211
     /// the field's frame, at the largest size, started at 782.3, and in 50743327574 a count's text above it faded from
     /// 730 down
