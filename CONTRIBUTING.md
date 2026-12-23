@@ -123,6 +123,26 @@ change to a layout. CI uploads the screenshots as the `app-screenshots` artifact
 `app-ui-<shard>-screenshots`, so a pull request that changes a screen shows it before and after. Failures are annotations
 on the check run, with the counts in the job's summary.
 
+### A tap that did nothing
+
+Where a UI test fails as if a tap was never made, `build/<name>-touches.log` says what became of it: the simulator's own
+log of the touches it was sent, which `ci-test.sh` keeps when the tests fail, and CI uploads with the logs. Find the tap
+by its time, which `build/<name>.log` gives from the test's start. XCTest makes a touchscreen for each tap and takes it
+away about a tenth of a second after the finger lifts, so a tap that went well reads, from `backboardd` unless said:
+
+- `digitizer attached`, then `contact 2 presence: touching`: the finger went down.
+- `contact 2 presence: none`: it lifted.
+- `service canceled`, from `testmanagerd`, `digitizer detached`, and `digitizer did disappear` with `contacts: []`: the
+  touchscreen went, with no finger on it.
+
+Typing makes a touchscreen too, which no finger touches. Without `presence: none` before the touchscreen goes, the lift
+never came, and the touch was lost between XCTest and the simulator, not in the app.
+
+A `cancel` between the first two is the system taking the touch from the app: `system gesture stealing the touches` for
+the home gesture, `soft cancel` with `canceling paths` where another app comes to the front. A tap that reads as it
+should was the simulator's to deliver, and it did, so look in the app: a window that came over the control, or a cancel
+of the app's own, leaves no line here.
+
 ## Sideload
 
 The app's CI on `main`'s pushes uploads `Mudlet-unsigned.ipa` as the `mudlet-ipa` artifact; pull requests don't build
