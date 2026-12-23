@@ -641,7 +641,12 @@ jobs:
         run: |
           # Unquoted, to split the identifiers
           # shellcheck disable=SC2086
-          App/Scripts/ci-test.sh iphone "platform=iOS Simulator,name=iPhone 17,OS=$SIMULATOR_OS" $ONLY_TESTING
+          App/Scripts/ci-test.sh passing "platform=iOS Simulator,name=iPhone 17,OS=$SIMULATOR_OS" \
+            MudletUITests/CancelledTouchUITests/test1None
+          echo "After a pass:"; ls -la build; pgrep -fl "log stream" || echo "no stream left"
+          App/Scripts/ci-test.sh iphone "platform=iOS Simulator,name=iPhone 17,OS=$SIMULATOR_OS" $ONLY_TESTING || failed=1
+          echo "After a failure:"; ls -la build; pgrep -fl "log stream" || echo "no stream left"
+          exit "${failed:-0}"
 
       # MudletCore's own tests on the same iPhone, as the app ships them: in this job rather than one of their own, as
       # macOS runners are scarce. After the app's, whose build they do not need. The fake game they connect to runs on
@@ -692,7 +697,7 @@ jobs:
           if-no-files-found: ignore
 
       - name: Upload the logs and results
-        if: failure() || cancelled()
+        if: always()
         uses: actions/upload-artifact@v7
         with:
           name: app-test-results

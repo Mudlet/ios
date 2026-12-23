@@ -11,6 +11,7 @@ struct MudletApp: App {
     @State private var background: BackgroundSession
 
     init() {
+        TapProbe.start()
         #if DEBUG
             let engineFolder = Self.resetForUITests()
             // XCTest waits for the app to be still before each step, which every sheet's and push's animation delays
