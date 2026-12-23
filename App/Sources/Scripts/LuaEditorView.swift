@@ -61,6 +61,7 @@ final class LuaFieldModel {
 
     /// Types symbol over what is selected
     func type(_ symbol: String) {
+        TapProbe.say("typed \(symbol) with \(view == nil ? "no view" : "its view")")
         edit { LuaEditing.insert(symbol, in: $0, from: $1.location, to: NSMaxRange($1)) }
     }
 
