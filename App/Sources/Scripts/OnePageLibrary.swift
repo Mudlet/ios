@@ -335,7 +335,7 @@ private struct OnePageItem: View {
                     library.deleteLater(key, name: item.name)
                     place.foldDeleted()
                 } label: {
-                    Text(.scriptsDelete)
+                    Text(.scriptsDelete).foregroundStyle(Color.errorText)
                 }
             }
         }

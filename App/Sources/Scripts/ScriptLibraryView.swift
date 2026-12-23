@@ -707,7 +707,7 @@ struct ScriptRowStatus: View {
 
     var body: some View {
         if library.drafts[key] != nil {
-            Text(.scriptsRowDraft).font(.footnote).foregroundStyle(.orange)
+            Text(.scriptsRowDraft).font(.footnote).foregroundStyle(Color.warningText)
         }
         if saysLuaProblem, let problem = library.luaProblem(key) {
             ScriptItemNotice(problem: problem).font(.footnote)
@@ -721,7 +721,7 @@ struct ScriptRowStatus: View {
     @ViewBuilder private var status: some View {
         switch item.rowStatus(children: children) {
         case .notRunning(let error):
-            Text(.scriptsRowError(error)).font(.footnote).foregroundStyle(.red)
+            Text(.scriptsRowError(error)).font(.footnote).foregroundStyle(Color.errorText)
         case .holds(let count):
             if saysHolds {
                 Text(.scriptsRowHolds(count)).font(.footnote)

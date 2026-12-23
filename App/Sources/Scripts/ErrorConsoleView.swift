@@ -106,7 +106,7 @@ struct ErrorConsoleView: View {
                     Image(systemName: entry.debug ? "ant" : "exclamationmark.triangle")
                 }
                 .font(.footnote)
-                .foregroundStyle(entry.debug ? Color.secondary : Color.red)
+                .foregroundStyle(entry.debug ? Color.secondary : Color.errorText)
                 if let source = ErrorConsoleView.source(entry) {
                     Text(verbatim: source).font(.footnote).foregroundStyle(.secondary)
                 }
@@ -130,7 +130,7 @@ struct ErrorConsoleRowLabel: View {
                     .font(.footnote.bold())
                     .foregroundStyle(.white)
                     .padding(.horizontal, 6)
-                    .background(.red, in: .capsule)
+                    .background(Color.badge, in: .capsule)
                     .accessibilityHidden(true)
             }
         } label: {
