@@ -683,7 +683,9 @@ which holds here too. The port keeps Android's behaviour where a player could se
   nothing past `mostCopiedChars`; `selectionItems` is what its toolbar offers, `commandLineText` what "Put on command
   line" gives, and `selectedSpan`, `lineUnder` and `edgeScroll` place the toolbar and drag the handles.
 - `ConsoleLinks` reads a line's links from its runs (`linkSpans`), names a link by its tool tip (`linkLabel`), and
-  paints and blanks one as `IEngine.link` last said it looks (`linkRuns`, `concealLinks`), after `linksChanged`.
+  paints and blanks one as `IEngine.link` last said it looks (`linkRuns`, `concealed`), after `linksChanged`. What the
+  game conceals, by a link or by the text's own attribute, is blanks to VoiceOver too, in a line read, in the new text
+  it says and in a script's console, where TalkBack reads the attribute's.
 - `ScrollThumb` is a console's scroll bar thumb: its place and size, how far a drag moves the rows, and whether it
   is white or black on the console's colour, as desktop picks.
 - `ScrollbackBudget.maxLines` is the most lines a console keeps, from the device's memory, as on Android.
@@ -1372,7 +1374,7 @@ its `IFrontend`, and keeps the passwords the engine does not (`PasswordStore`, i
   `timeStamps` is `true` each line starts with the time it came (`timeStamp`), in desktop's colour, and VoiceOver reads
   it first.
 - Its links (`ConsoleLineView`) are kept by the game's `MainConsoleLinks`: a line asks about its links as it shows and
-  again after `linksChanged`, and draws them as the answer says (`linkRuns`, `concealLinks`). SwiftUI draws a link in
+  again after `linksChanged`, and draws them as the answer says (`linkRuns`, `concealed`). SwiftUI draws a link in
   `AttributedString` in the tint, not its run's colour, so the line is drawn without links, and over it the same text,
   laid out alike, invisible and with a `mudlet-link:` URL on each link not concealed or disabled
   (`ConsoleRendering.linkLayer`): a tap on one comes to the console's `openURL`, which follows it, and VoiceOver reads

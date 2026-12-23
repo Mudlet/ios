@@ -257,6 +257,7 @@ struct ConsoleRowView: View {
         let ids = Array(Set(row.runs.map(\.link).filter { $0 != 0 })).sorted()
         let links = ids.compactMap { id in session.link(window: window, id: id).map { (id, $0) } }
         Text(ConsoleWindowView.attributed(row))
+            .readsConcealedAsBlanks(row.text, runs: row.runs)
             .environment(
                 \.openURL,
                 OpenURLAction { url in

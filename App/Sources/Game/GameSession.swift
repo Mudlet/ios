@@ -372,7 +372,7 @@ final class GameSession: IFrontend {
             links.prune(to: lines.map { ($0.text, $0.runs) })
         }
         openGames?.line(name, text: text, isPrompt: isPrompt, lineId: lineId)
-        speak(text, lineId: lineId)
+        speak(text, runs: runs, lineId: lineId)
     }
 
     /// A line of the app's own among the game's, which no script changes. The line still being written is not it, though
@@ -393,8 +393,10 @@ final class GameSession: IFrontend {
 
     /// VoiceOver says the game's new lines a moment after they stop coming, as one announcement, so a burst is not
     /// cut off line by line, as Android's TalkBack does.
-    private func speak(_ text: String, lineId: Int64) {
-        guard readsNewText, bringsNews(), !text.trimmingCharacters(in: .whitespaces).isEmpty else { return }
+    private func speak(_ text: String, runs: [ColorRun], lineId: Int64) {
+        guard readsNewText, bringsNews() else { return }
+        let text = readable(text, runs: runs)
+        guard !text.trimmingCharacters(in: .whitespaces).isEmpty else { return }
         if echoes.lineEchoesSpeech(text, nowMs: nowMs()) { return }
         if unannounced.count == Self.unannouncedLimit {
             unannounced.removeFirst()
@@ -417,6 +419,16 @@ final class GameSession: IFrontend {
             guard !Task.isCancelled, let self else { return }
             self.sayUnannounced()
         }
+    }
+
+    /// The line without what the game conceals in it. Its links are asked about here, as the console, which shows them
+    /// as their answers say, may not have drawn the line yet
+    private func readable(_ text: String, runs: [ColorRun]) -> String {
+        let spans = ConsoleLinks.linkSpans(runs, length: text.utf16.count)
+        for span in spans { links.request(span.link) }
+        let answers = Dictionary(
+            uniqueKeysWithValues: Set(spans.map(\.link)).compactMap { id in links.info(id).map { (id, $0) } })
+        return ConsoleLinks.concealed(text, runs: ConsoleLinks.linkRuns(runs) { answers[$0] })
     }
 
     // Asked as a line comes and again as it is said, as on Android: the player may have turned it off meanwhile
@@ -502,6 +514,7 @@ final class GameSession: IFrontend {
         }
         // A script's gag or rewrite reaches what is still to be said too
         if let queued = unannounced.firstIndex(where: { $0.lineId == lineId }) {
+            let text = readable(text, runs: runs)
             if deleted || text.trimmingCharacters(in: .whitespaces).isEmpty {
                 unannounced.remove(at: queued)
             } else {

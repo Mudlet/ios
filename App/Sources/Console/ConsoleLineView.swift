@@ -41,8 +41,9 @@ struct ConsoleLineView: View {
                 text: Self.drawn(line.text), runs: line.runs, colors: colors, blinkText: blinkText, stamp: stamp,
                 matched: ScrollbackSearch.matchedRanges(line.text, runs: line.runs, query: searchQuery)
             )
+            .readsConcealedAsBlanks(line.text, runs: line.runs, stamp: stamp)
             .accessibilityIdentifier(AccessibilityIDs.consoleLine)
-            .accessibilityHidden(Self.isBlank(line.text))
+            .accessibilityHidden(Self.isBlank(ConsoleLinks.concealed(line.text, runs: line.runs)))
             .consoleLineMenu(line.text, actions: actions)
         } else {
             linked(spans, stamp: stamp)
@@ -57,7 +58,7 @@ struct ConsoleLineView: View {
                 links.info(id).map { (id, $0) }
             })
         let runs = ConsoleLinks.linkRuns(line.runs) { answers[$0] }
-        let text = Self.drawn(ConsoleLinks.concealLinks(line.text, spans: spans) { answers[$0] })
+        let text = Self.drawn(ConsoleLinks.concealed(line.text, runs: runs))
         let matched = ScrollbackSearch.matchedRanges(
             line.text, runs: runs, hidden: spans.filter { answers[$0.link]?.concealed == true }, query: searchQuery)
         // A concealed link is blanks no tap or action reaches

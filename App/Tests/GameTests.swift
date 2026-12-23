@@ -221,6 +221,17 @@ struct GameSessionTests {
         #expect(spoken.components(separatedBy: "\n").count == GameSession.burstTail)
     }
 
+    @Test func whatTheGameConcealsIsNotSaid() async throws {
+        let (_, game) = try connectedGame()
+        try #require(game.engine as? FakeEngine).links[7] = ConsoleLink(concealed: true)
+        var said: [String] = []
+        game.announcer = { said.append($0) }
+        let line = FakeText("The answer is ").plus("north", attributes: .concealed).plus(", or ").plus("south", link: 7)
+        game.line(line.text, runs: line.runs, isPrompt: false, time: 0, lineId: 0)
+        await game.linesRead()
+        #expect(said == ["The answer is      , or      "])
+    }
+
     @Test func aLineAScriptGagsIsNotSaid() async throws {
         let (_, game) = try connectedGame()
         game.engine.send("Ann")
