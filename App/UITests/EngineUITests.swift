@@ -14,8 +14,7 @@ final class EngineUITests: UITestCase {
         app.buttons["Add a game"].tap()
         let nameField = app.textFields["Name"]
         XCTAssertTrue(nameField.waitForExistence(timeout: 10))
-        nameField.tap()
-        nameField.typeText(name)
+        enter(name, in: nameField)
         // The port before the address, so moving on to the address commits it. A tap at the field's trailing end puts
         // the caret after what is there, left to right as this test runs, which deletes then clear: not Command-A,
         // which a field may not have taken focus for yet
@@ -25,9 +24,8 @@ final class EngineUITests: UITestCase {
         portField.coordinate(withNormalizedOffset: CGVector(dx: 0.98, dy: 0.5)).tap()
         let shown = portField.value as? String ?? ""
         portField.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: shown.count) + port)
-        XCTAssertEqual(portField.value as? String, port)
-        app.textFields["Address"].tap()
-        app.textFields["Address"].typeText("127.0.0.1")
+        waitForText(port, in: portField)
+        enter("127.0.0.1", in: app.textFields["Address"])
         app.buttons["Save"].tap()
 
         let row = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "\(name), 127.0.0.1, port \(port)"))
@@ -49,10 +47,8 @@ final class EngineUITests: UITestCase {
         app.buttons["Add a game"].tap()
         let nameField = app.textFields["Name"]
         XCTAssertTrue(nameField.waitForExistence(timeout: 10))
-        nameField.tap()
-        nameField.typeText("Kept game")
-        app.textFields["Address"].tap()
-        app.textFields["Address"].typeText("127.0.0.1")
+        enter("Kept game", in: nameField)
+        enter("127.0.0.1", in: app.textFields["Address"])
         app.buttons["Save"].tap()
         let row = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Kept game, 127.0.0.1")).firstMatch
         XCTAssertTrue(row.waitForExistence(timeout: 30))

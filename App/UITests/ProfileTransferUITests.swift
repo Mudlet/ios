@@ -19,10 +19,8 @@ final class ProfileTransferUITests: UITestCase {
         element(app.buttons, "Add a game").tap()
         let name = app.textFields.firstMatch
         XCTAssertTrue(name.waitForExistence(timeout: 10))
-        name.tap()
-        name.typeText("Test Game")
-        app.textFields.element(boundBy: 1).tap()
-        app.textFields.element(boundBy: 1).typeText("fake.example")
+        enter("Test Game", in: name)
+        enter("fake.example", in: app.textFields.element(boundBy: 1))
         element(app.buttons, "Save").tap()
         let row = element(app.buttons, "Test Game")
         XCTAssertTrue(row.waitForExistence(timeout: 10))

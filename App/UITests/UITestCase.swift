@@ -59,6 +59,24 @@ class UITestCase: XCTestCase {
         }
     }
 
+    /// Types into a text field and waits for the field to hold it (`waitForText`)
+    @MainActor
+    func enter(_ text: String, in field: XCUIElement) {
+        field.tap()
+        field.typeText(text)
+        waitForText(text, in: field)
+    }
+
+    /// What was typed can reach the field seconds after `typeText` returns, on CI's simulator: a Save tapped meanwhile
+    /// saves the part that has, as "1" of "127.0.0.1" in run 51175622859
+    @MainActor
+    func waitForText(_ text: String, in field: XCUIElement) {
+        let held = XCTNSPredicateExpectation(predicate: NSPredicate(format: "value == %@", text), object: field)
+        XCTAssertEqual(
+            XCTWaiter.wait(for: [held], timeout: 30), .completed,
+            "typed \(text), the field holds \(field.value ?? "nothing")")
+    }
+
     /// One of the player's games in the profile list, by its name: not its row under Open games, which begins the same
     /// but reads the game's state where this reads its address
     @MainActor
@@ -109,9 +127,6 @@ class UITestCase: XCTestCase {
     /// - with `listRowsTextClipped`, "Text clipped" on a row's text the audit was seen to misread, its frame inside its
     ///   list's cell and the window, or on a bar title it was, inside its bar and clear of its buttons, each one's crop
     ///   attached to the result for a person to check (`keepsCrop`).
-    /// - with `whole`, "Text clipped" on those texts outside a list, each a text whose label is longer than what it draws,
-    ///   which the audit takes for cut: only for one the test audits without this at the largest size. Each one's crop is
-    ///   attached.
     /// - with `notice`, the frame of a notice the app shows over a list, the contrast of text partly under it, which
     ///   the audit measures against the notice.
     /// - with `atTheLargest`, the contrast of `misreadContrastsAtTheLargest`, each one's crop attached.
@@ -122,7 +137,7 @@ class UITestCase: XCTestCase {
     @MainActor
     func audit(
         _ app: XCUIApplication, waiving listRowsTextClipped: Bool = false, atTheLargest: Bool = false,
-        under notice: CGRect = .null, growing: [String] = [], whole: Set<String> = []
+        under notice: CGRect = .null, growing: [String] = []
     ) throws {
         let bars = app.navigationBars.allElementsBoundByIndex.map(\.frame)
         let toolbars = app.toolbars.allElementsBoundByIndex.map(\.frame)
@@ -185,8 +200,6 @@ class UITestCase: XCTestCase {
                         [.button, .textField, .secureTextField].contains(element.elementType)
                         || partlyScrolledOut(element)
                         || (listRowsTextClipped && (wholeInACell(element) || wholeInABar(element))
-                            && self.keepsCrop(of: element, waived: "Text clipped"))
-                        || (whole.contains(element.label) && app.frame.contains(element.frame)
                             && self.keepsCrop(of: element, waived: "Text clipped"))
                 case .contrast:
                     ignored =
