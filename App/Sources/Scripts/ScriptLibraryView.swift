@@ -33,7 +33,9 @@ extension [ScriptRoute] {
 
 /// The profile's script library (Android's ScriptLibraryScreen): its kinds, the Variables view and the error console,
 /// a search over every kind, and each kind's items a folder at a time. The game screen presents it, at the library or
-/// with pages already open over it (`start`), the trigger made from a line of the game's text.
+/// with pages already open over it (`start`), the trigger made from a line of the game's text. On an iPad's wide window
+/// an item's page, Variables and the error console open beside the library, as on Android, but in One page, which has
+/// its items in the list.
 struct ScriptLibraryView: View {
     let library: ScriptLibrary
     let variables: LuaVariables
@@ -46,6 +48,8 @@ struct ScriptLibraryView: View {
     @State private var searchShown = false
     @FocusState private var searching: Bool
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.horizontalSizeClass) private var width
+    @Environment(\.verticalSizeClass) private var height
     @Environment(AppEngine.self) private var engine
 
     init(library: ScriptLibrary, variables: LuaVariables, errors: ErrorConsole, start: [ScriptRoute] = []) {
@@ -59,17 +63,107 @@ struct ScriptLibraryView: View {
     private var searched: Bool { !query.trimmingCharacters(in: .whitespaces).isEmpty }
     private var onePageShows: Bool { design == .onePage && !searched && path.isEmpty }
 
+    // Not on a large phone on its side, which is as wide but low, nor for a trigger made from a line, a screen of its own
+    // on Android too: a tap in the library would lose what was picked of the line
+    private var roomBeside: Bool {
+        width == .regular && height == .regular && design != .onePage && !path.contains(where: \.isTriggerFromLine)
+    }
+    /// Whether pages open beside the library, as there was room when none was last open: one open stays where it is as
+    /// the window is resized, since moving it would make it anew, with what was done in it lost
+    @State private var besideKept: Bool?
+    private var beside: Bool { besideKept ?? roomBeside }
+    /// The pages the library's own open and leave, and those a page opened from it does
+    private var inLibrary: Binding<[ScriptRoute]> { beside ? $path.inLibrary : $path }
+    private var opened: Binding<[ScriptRoute]> { beside ? $path.besideLibrary : $path }
+
     var body: some View {
-        NavigationStack(path: $path) {
-            top
+        // Whose appearing and going are the library's, not one layout's as the other takes its place
+        ZStack { columns }
+            .safeAreaInset(edge: .bottom) {
+                ScriptNoticeBar(library: library, path: $path, beside: beside)
+            }
+            .onAppear {
+                for kind in ScriptItemKind.allCases { library.ask(kind) }
+                unfoldItemOpened()
+            }
+            .onChange(of: path) { unfoldItemOpened() }
+            .onChange(of: [roomBeside, path.besideLibrary.isEmpty], initial: true) {
+                if besideKept == nil || path.besideLibrary.isEmpty { besideKept = roomBeside }
+            }
+            .onChange(of: design) {
+                // Picked with a page open beside the library, which One page would have over its list
+                guard design == .onePage, !path.isEmpty else { return }
+                unfoldItemOpened()
+                path = []
+            }
+            .onChange(of: library.notices.last) {
+                // Beside the library, or its list, an item stays in reach while its delete can still be undone
+                guard beside, case .deleted(let key, _) = library.notices.last else { return }
+                path.leaveEach { library.isIn($0, key) }
+            }
+            .onChange(of: onePageShows) {
+                // A search, a page opened over it or another design took its place
+                if !onePageShows { onePage.apply(in: library) }
+            }
+            .onDisappear {
+                if design == .onePage, let key = onePage.unfolded { library.applyUnlessItBreaks(key) }
+                library.close()
+            }
+    }
+
+    @ViewBuilder private var columns: some View {
+        if beside {
+            // Both always, as Android's: an upright iPad would hide the library otherwise. In a window made too narrow
+            // for both, the page open, until it closes
+            NavigationSplitView(columnVisibility: .constant(.all), preferredCompactColumn: .constant(.detail)) {
+                stack
+                    .toolbar(removing: .sidebarToggle)
+                    .navigationSplitViewColumnWidth(min: 300, ideal: 360, max: 420)
+            } detail: {
+                NavigationStack(path: opened) {
+                    ContentUnavailableView {
+                        Text(.scriptsPick)
+                    }
+                    .navigationDestination(for: ScriptRoute.self) { page($0).id($0) }
+                }
+            }
+            .navigationSplitViewStyle(.balanced)
+        } else {
+            stack
+        }
+    }
+
+    /// Whether a page opened beside the library covers it, in a window made too narrow for both
+    private var libraryCovered: Bool { beside && width == .compact && !path.besideLibrary.isEmpty }
+
+    /// A page of the library's own, told where its rows open theirs. Each by itself: a folder's list, pushed in a split
+    /// view's sidebar, is given none of what is set on the stack (run 51209245096), and opened an item over itself
+    private func ofLibrary(_ page: some View) -> some View {
+        page
+            .environment(
+                \.scriptBeside,
+                beside
+                    ? ScriptBeside(shown: path.besideLibrary.first) {
+                        // Else the search a result was found with keeps the keyboard, over the item
+                        searching = false
+                        path.besideLibrary = [$0]
+                    } : nil
+            )
+            // Its keys too
+            .disabled(libraryCovered)
+    }
+
+    private var stack: some View {
+        NavigationStack(path: inLibrary) {
+            ofLibrary(top)
                 .navigationTitle(Text(.scriptsTitle))
                 .navigationBarTitleDisplayMode(.inline)
                 .searchable(text: $query, isPresented: $searchShown, prompt: Text(.scriptsSearchPrompt))
                 .searchFocused($searching)
                 .background {
                     // Command-F, as a search field takes it in Apple's apps: a button no one sees, for its key command
-                    // alone, and only while this page is on top, so that Variables' own takes it there
-                    if path.isEmpty {
+                    // alone, and only while this page is on top, so that Variables' own takes it there, beside it too
+                    if inLibrary.wrappedValue.isEmpty && path.last != .variables && !libraryCovered {
                         Button {
                             searching = true
                         } label: {
@@ -88,29 +182,14 @@ struct ScriptLibraryView: View {
                         } label: {
                             Text(.scriptsDone)
                         }
-                        .keyboardShortcut(.cancelAction)
+                        // Not from an item beside the library, whose fields' Escape would close it all
+                        .keyboardShortcut(path.isEmpty || !beside ? .cancelAction : nil)
                     }
                     ToolbarItem(placement: .primaryAction) {
                         ScriptHelpMenu()
                     }
                 }
-                .navigationDestination(for: ScriptRoute.self) { page($0) }
-        }
-        .safeAreaInset(edge: .bottom) {
-            ScriptNoticeBar(library: library, path: $path)
-        }
-        .onAppear {
-            for kind in ScriptItemKind.allCases { library.ask(kind) }
-            unfoldItemOpened()
-        }
-        .onChange(of: path) { unfoldItemOpened() }
-        .onChange(of: onePageShows) {
-            // A search, a page opened over it or another design took its place
-            if !onePageShows { onePage.apply(in: library) }
-        }
-        .onDisappear {
-            if design == .onePage, let key = onePage.unfolded { library.applyUnlessItBreaks(key) }
-            library.close()
+                .navigationDestination(for: ScriptRoute.self) { ofLibrary(page($0)) }
         }
     }
 
@@ -122,7 +201,7 @@ struct ScriptLibraryView: View {
         } else {
             switch design {
             case .workbench:
-                WorkbenchLibrary(library: library, errors: errors, place: $workbench, path: $path)
+                WorkbenchLibrary(library: library, errors: errors, place: $workbench, path: inLibrary)
             case .onePage:
                 OnePageLibrary(library: library, errors: errors, place: $onePage, path: $path)
             case .current, .recipes:
@@ -135,17 +214,17 @@ struct ScriptLibraryView: View {
     private func page(_ route: ScriptRoute) -> some View {
         switch route {
         case .folder(let kind, let parent):
-            ScriptFolderView(library: library, kind: kind, parent: parent, path: $path)
+            ScriptFolderView(library: library, kind: kind, parent: parent, path: inLibrary)
         case .item(let key):
             if design == .workbench {
-                WorkbenchItemView(library: library, key: key, path: $path) { dismiss() }
+                WorkbenchItemView(library: library, key: key, path: opened) { dismiss() }
             } else {
-                ScriptItemView(library: library, key: key, path: $path)
+                ScriptItemView(library: library, key: key, path: opened)
             }
         case .variables:
             VariablesView(variables: variables)
         case .errors:
-            ErrorConsoleView(errors: errors, library: library, path: $path)
+            ErrorConsoleView(errors: errors, library: library, path: opened)
         case .triggerFromLine(let line, let recent):
             TriggerFromLineView(library: library, line: line, recent: recent) { key in
                 // The trigger's page takes the maker's place, as on Android: Back from it is not Make again
@@ -210,16 +289,18 @@ struct ScriptLibraryExtras: View {
 
     var body: some View {
         Section {
-            NavigationLink(value: ScriptRoute.variables) {
+            ScriptLink(route: .variables) {
                 Label {
                     Text(.scriptsVariables)
                 } icon: {
                     Image(systemName: "x.squareroot")
                 }
             }
-            NavigationLink(value: ScriptRoute.errors) {
+            .markedBeside(.variables)
+            ScriptLink(route: .errors) {
                 ErrorConsoleRowLabel(errors: errors)
             }
+            .markedBeside(.errors)
         }
     }
 }
@@ -513,9 +594,7 @@ struct ScriptRow: View {
                 }
                 .buttonStyle(.plain)
             } else {
-                NavigationLink(
-                    value: item.holdsItems(children: children) ? ScriptRoute.folder(kind, item.id) : .item(key)
-                ) {
+                ScriptLink(route: item.holdsItems(children: children) ? .folder(kind, item.id) : .item(key)) {
                     label
                 }
             }
@@ -524,6 +603,7 @@ struct ScriptRow: View {
             }
             .labelsHidden()
         }
+        .markedBeside(.item(key))
         .swipeActions {
             if !item.isPackageFolderRow {
                 deleteButton
@@ -664,9 +744,10 @@ struct ScriptSearchResults: View {
                         }
                         .tint(.primary)
                     } else {
-                        NavigationLink(value: ScriptRoute.item(key)) {
+                        ScriptLink(route: .item(key)) {
                             row(result)
                         }
+                        .markedBeside(.item(key))
                     }
                 }
             }
@@ -706,6 +787,8 @@ struct ScriptSearchResults: View {
 struct ScriptNoticeBar: View {
     let library: ScriptLibrary
     @Binding var path: [ScriptRoute]
+    /// Whether the pages opened are beside the library
+    let beside: Bool
 
     var body: some View {
         if let notice = library.notices.first {
@@ -779,7 +862,11 @@ struct ScriptNoticeBar: View {
     private func finish(_ notice: ScriptNotice) {
         if case .deleted(let key, _) = notice {
             // Before the delete, while the library still knows what was in it
-            path.leave { library.isIn($0, key) }
+            if beside {
+                path.leaveEach { library.isIn($0, key) }
+            } else {
+                path.leave { library.isIn($0, key) }
+            }
             library.commitDelete(key)
         }
         library.shown(notice)
