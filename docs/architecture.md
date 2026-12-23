@@ -282,6 +282,15 @@ page and speak through the app; and it records a replay and plays it, reads an i
 console. CI's `package` job runs the second on the simulator (`LiveEngineTests`); on Linux both run against a host build
 (`docs/ai-instructions.md`, Commands).
 
+One crash of `EngineSmoke` is unexplained. In main's run 51116982690, on the x86_64 simulator, the app died with no
+failed check at its last step but the stop, where "Smoke" opens again as "Last" closes with a save waiting; the last
+line it wrote was of `Host::loadSecuredPassword()`. The job passed on its re-run, and no crash report was kept: the smoke
+test has printed one since #370, so look for it in the next such failure. What found nothing: Mudlet's code for that
+step, read at 6859dbb; the step repeated some 2,200 times under AddressSanitizer and 4,200 under gdb on Linux, and 80
+times on an Intel Mac's simulator (51175172986); ThreadSanitizer on Linux (51133884153), whose reports were all of calls
+handed over to the engine's thread. That leaves what only iOS has there, such as Secure Transport, the Keychain or
+sound, or a race too rare for these.
+
 ### Restoring the session
 
 The engine restores the session as on Android (Mudlet/android's `docs/architecture.md`, "Restoring the session"),
