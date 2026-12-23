@@ -1345,7 +1345,7 @@ its `IFrontend`, and keeps the passwords the engine does not (`PasswordStore`, i
   that comes any way, by a tap there, the editor, an import or a link, goes back to "My games", as Back does, VoiceOver's
   scrub, and Escape with the keyboard's focus on a game. The page takes the place of the player's games in the same
   screen, as on Android, rather than being pushed over them: a newcomer's is not over anything. Android stands the large
-  game beside the rest from 600dp; here an iPad has its games in a column beside the game, 360 points wide rather than
+  game beside the rest from 600dp; here an iPad has its games in a column beside the game, 380 points wide rather than
   iPadOS's 320, in which "Find a game" is cut.
 - Play on the large game while it is open, or a tap on another open one, shows it, and its close asks first while it is
   connected or trying to connect, as the switcher's does (`closeGameQuestion`); VoiceOver's focus goes to the open game
