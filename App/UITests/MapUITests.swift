@@ -55,8 +55,9 @@ final class MapUITests: UITestCase {
         // The player's room is in the middle; a little off it, as a zoom about the very middle leaves the map following
         let finger = map.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
             .withOffset(CGVector(dx: 4, dy: 4))
-        let hall = app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH 'Great Hall'"))
-            .firstMatch
+        // The room's card: what the map says of the player's place begins the same, "Great Hall (1) in Castle"
+        let hall = app.descendants(matching: .any)
+            .matching(NSPredicate(format: "label BEGINSWITH 'Great Hall' AND label CONTAINS 'room 1'")).firstMatch
         finger.tap()
         XCTAssertTrue(hall.waitForExistence(timeout: 5), "a tap shows the room under it")
         app.buttons["Close the room"].tap()
