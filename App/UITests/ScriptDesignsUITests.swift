@@ -105,7 +105,10 @@ final class ScriptDesignsUITests: UITestCase {
         XCTAssertTrue(app.buttons["Apply"].isEnabled, "one draft for both tabs")
 
         app.buttons["Settings"].tap()
-        let toGame = app.buttons["Back to the game"]
+        // Not the game's last lines at the library's foot, beside the page on an iPad, whose button is called the same
+        let toGame = app.buttons.matching(
+            NSPredicate(format: "label == 'Back to the game' AND identifier != 'gameStrip'")
+        ).firstMatch
         scrollTo(toGame, in: app)
         XCTAssertTrue(toGame.isEnabled, "the way out that keeps the draft")
     }
@@ -189,5 +192,55 @@ final class ScriptDesignsUITests: UITestCase {
         found.tap()
         XCTAssertTrue(name.waitForExistence(timeout: 5), "what the search found unfolds in the list")
         XCTAssertTrue(app.keyboards.firstMatch.waitForNonExistence(timeout: 5), "and the search is over")
+    }
+
+    @MainActor
+    func testRecipesLeadsANewItemThroughItsPartsAndItsOverviewAppliesThem() throws {
+        let app = launch(["-uiTestScreen", "scriptsRecipes"])
+        let combat = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Combat'")).firstMatch
+        XCTAssertTrue(combat.waitForExistence(timeout: 30), "the triggers' cards, the first kind's")
+        combat.tap()
+        let hit = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'You hit'")).firstMatch
+        XCTAssertTrue(hit.waitForExistence(timeout: 10), "a folder opens as a page")
+        XCTAssertTrue(hit.label.contains("A line starts with “You hit”"), hit.label)
+        XCTAssertTrue(hit.label.contains("Run its Lua (1 line)"), hit.label)
+        screenshot(app, named: "recipes-folder")
+        try audit(app, waiving: true)
+
+        app.buttons["Add"].tap()
+        // The menu's, with its symbol, and not the button that is there for Command-N alone
+        let item = app.buttons.matching(NSPredicate(format: "label == 'New Item' AND identifier == 'bolt'")).firstMatch
+        XCTAssertTrue(item.waitForExistence(timeout: 5))
+        item.tap()
+        let name = app.alerts.textFields.firstMatch
+        XCTAssertTrue(name.waitForExistence(timeout: 5))
+        name.typeText("Dodge")
+        app.alerts.buttons["Add"].tap()
+        XCTAssertTrue(
+            app.staticTexts["Part 1 of 3"].waitForExistence(timeout: 10), "a new item opens on its first part")
+        app.buttons["Add Pattern"].tap()
+        // A field that grows down, which XCTest may take for a text view
+        let pattern = app.descendants(matching: .any).matching(
+            NSPredicate(format: "label == 'Text to match' AND elementType IN {49, 52}")
+        ).firstMatch
+        XCTAssertTrue(pattern.waitForExistence(timeout: 5))
+        pattern.tap()
+        pattern.typeText("You dodge")
+        screenshot(app, named: "recipes-when")
+        let then = app.buttons["Next: Then"]
+        scrollTo(then, in: app)
+        then.tap()
+        XCTAssertTrue(app.staticTexts["Part 2 of 3"].waitForExistence(timeout: 10))
+        try audit(app)
+        app.navigationBars.buttons.firstMatch.tap()
+        let when = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'When'")).firstMatch
+        XCTAssertTrue(when.waitForExistence(timeout: 10), "Back goes to the overview, not to the part before")
+        XCTAssertTrue(when.label.contains("A line has “You dodge”"), when.label)
+        screenshot(app, named: "recipes-overview")
+        try audit(app)
+        let apply = app.buttons["Apply"]
+        XCTAssertTrue(apply.isEnabled)
+        apply.tap()
+        XCTAssertFalse(apply.isEnabled)
     }
 }

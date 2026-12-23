@@ -122,7 +122,7 @@ import Testing
     }
 
     // Android's Experimental row, last on Appearance; a design iOS has not got yet is not offered
-    @Test func theScriptEditorDesignIsLastOnAppearanceWithTheDesignsIOSHas() throws {
+    @Test func theScriptEditorDesignIsLastOnAppearanceWithItsFourDesigns() throws {
         let row = try #require(SettingsCatalogue.rows.last { $0.page == .appearance })
         #expect(row.id == "scriptEditorDesign")
         #expect(row.experimental)
@@ -130,15 +130,7 @@ import Testing
             Issue.record("the script editor's design is not a choice row")
             return
         }
-        #expect(setting.choiceValues == ["CURRENT", "WORKBENCH", "ONE_PAGE"])
-    }
-
-    @Test func theLibraryOpensAsTheCurrentDesignForOneIOSHasNotGot() {
-        #expect(ScriptEditorDesign.current.inUse == .current)
-        #expect(ScriptEditorDesign.workbench.inUse == .workbench)
-        #expect(ScriptEditorDesign.onePage.inUse == .onePage)
-        #expect(ScriptEditorDesign.recipes.inUse == .current)
-        #expect(BlankLines.hide.inUse == .hide, "another setting's options are each offered")
+        #expect(setting.choiceValues == ["CURRENT", "WORKBENCH", "ONE_PAGE", "RECIPES"])
     }
 
     @Test func aLogsNameHasNoPathSeparator() {

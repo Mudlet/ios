@@ -72,21 +72,26 @@ struct ScriptKindFields: View {
     let siblings: [ScriptItemInfo]
     /// Whether a trigger's options follow its patterns and command, or the page has them elsewhere
     var triggerOptions = true
+    /// The one part of the item to show, as the Recipes design does; nil for all
+    var only: RecipePart?
 
     var body: some View {
         switch item.kind {
         case .trigger:
             if !item.folder {
-                TriggerFields(trigger: $item.trigger)
-                if triggerOptions { TriggerOptions(trigger: $item.trigger) }
+                TriggerFields(trigger: $item.trigger, only: only)
+                if triggerOptions && only != .when { TriggerOptions(trigger: $item.trigger, only: only) }
             }
-        case .alias: if !item.folder { AliasFields(alias: $item.alias) }
-        case .script: if !item.folder { EventHandlerFields(handlers: $item.scriptDetails.eventHandlers) }
-        case .timer: if !item.folder { TimerFields(timer: $item.timer) }
-        case .key: if !item.folder { KeyFields(key: $item.keyBinding) }
-        case .button: ButtonFields(button: $item.button, part: part)
+        case .alias: if !item.folder { AliasFields(alias: $item.alias, only: only) }
+        case .script:
+            if !item.folder && shows(.when) { EventHandlerFields(handlers: $item.scriptDetails.eventHandlers) }
+        case .timer: if !item.folder { TimerFields(timer: $item.timer, only: only) }
+        case .key: if !item.folder { KeyFields(key: $item.keyBinding, only: only) }
+        case .button: ButtonFields(button: $item.button, part: part, only: only)
         }
     }
+
+    private func shows(_ part: RecipePart) -> Bool { only == nil || only == part }
 
     private var part: ButtonPart {
         let info = ScriptItemInfo(id: item.id, parent: item.parent, folder: item.folder, package: item.package)
@@ -110,76 +115,96 @@ private struct CommandField: View {
     }
 }
 
-private struct TriggerFields: View {
-    @Binding var trigger: ScriptItemDetails.Trigger
+private struct CommandSection: View {
+    @Binding var command: String
 
     var body: some View {
         Section {
-            ForEach(trigger.patterns.indices, id: \.self) { index in
-                PatternRow(
-                    pattern: $trigger.patterns.safe(index, otherwise: .new(.substring)), number: index + 1,
-                    count: trigger.patterns.count,
-                    move: { trigger.patterns = trigger.patterns.moved(from: index, to: index + $0) },
-                    remove: { trigger.patterns.remove(at: index) })
-            }
-            Button {
-                trigger.patterns.append(.new(.substring))
-            } label: {
-                Label {
-                    Text(.scriptsPatternAdd)
-                } icon: {
-                    Image(systemName: "plus")
-                }
-            }
-        } header: {
-            Text(.scriptsPatterns).sectionHeading()
-        }
-        Section {
-            CommandField(title: .scriptsCommand, text: $trigger.command)
+            CommandField(title: .scriptsCommand, text: $command)
         } header: {
             Text(.scriptsCommand).sectionHeading()
         }
     }
 }
 
-/// How a trigger matches and fires, which few triggers change
+private struct TriggerFields: View {
+    @Binding var trigger: ScriptItemDetails.Trigger
+    let only: RecipePart?
+
+    var body: some View {
+        if only == nil || only == .when {
+            Section {
+                ForEach(trigger.patterns.indices, id: \.self) { index in
+                    PatternRow(
+                        pattern: $trigger.patterns.safe(index, otherwise: .new(.substring)), number: index + 1,
+                        count: trigger.patterns.count,
+                        move: { trigger.patterns = trigger.patterns.moved(from: index, to: index + $0) },
+                        remove: { trigger.patterns.remove(at: index) })
+                }
+                Button {
+                    trigger.patterns.append(.new(.substring))
+                } label: {
+                    Label {
+                        Text(.scriptsPatternAdd)
+                    } icon: {
+                        Image(systemName: "plus")
+                    }
+                }
+            } header: {
+                Text(.scriptsPatterns).sectionHeading()
+            }
+        }
+        if only == nil || only == .then { CommandSection(command: $trigger.command) }
+    }
+}
+
+/// How a trigger matches and fires, and what it does beyond its command and Lua, which few triggers change
 struct TriggerOptions: View {
     @Binding var trigger: ScriptItemDetails.Trigger
+    var only: RecipePart?
 
     var body: some View {
         Section {
-            if trigger.patterns.count > 1 {
-                Toggle(isOn: Binding(get: { trigger.lineDelta >= 0 }, set: { trigger = trigger.withMatchAll($0) })) {
-                    Text(.scriptsMatchAll)
+            if only != .then { firing }
+            if only != .more { effects }
+        }
+    }
+
+    @ViewBuilder private var firing: some View {
+        if trigger.patterns.count > 1 {
+            Toggle(isOn: Binding(get: { trigger.lineDelta >= 0 }, set: { trigger = trigger.withMatchAll($0) })) {
+                Text(.scriptsMatchAll)
+            }
+            if trigger.lineDelta >= 0 {
+                Stepper(value: $trigger.lineDelta, in: 0...ScriptItemDetails.Trigger.maxMatchLines) {
+                    Text(.scriptsMatchWithin(trigger.lineDelta))
                 }
-                if trigger.lineDelta >= 0 {
-                    Stepper(value: $trigger.lineDelta, in: 0...ScriptItemDetails.Trigger.maxMatchLines) {
-                        Text(.scriptsMatchWithin(trigger.lineDelta))
-                    }
-                }
             }
-            Toggle(isOn: $trigger.matchAll) {
-                Text(.scriptsEveryOccurrence)
-            }
-            Toggle(isOn: $trigger.filter) {
-                Text(.scriptsOnlyPassMatches)
-            }
-            Stepper(value: $trigger.fireLength, in: 0...ScriptItemDetails.Trigger.maxFireLines) {
-                Text(.scriptsKeepFiring(trigger.fireLength))
-            }
-            Toggle(isOn: $trigger.highlight) {
-                Text(.scriptsHighlight)
-            }
-            if trigger.highlight {
-                RGBPicker(title: .scriptsHighlightText, color: $trigger.highlightFg)
-                RGBPicker(title: .scriptsHighlightBackground, color: $trigger.highlightBg)
-            }
-            Toggle(isOn: $trigger.sound) {
-                Text(.scriptsSound)
-            }
-            if trigger.sound {
-                CommandField(title: .scriptsSoundFile, text: $trigger.soundFile)
-            }
+        }
+        Toggle(isOn: $trigger.matchAll) {
+            Text(.scriptsEveryOccurrence)
+        }
+        Toggle(isOn: $trigger.filter) {
+            Text(.scriptsOnlyPassMatches)
+        }
+        Stepper(value: $trigger.fireLength, in: 0...ScriptItemDetails.Trigger.maxFireLines) {
+            Text(.scriptsKeepFiring(trigger.fireLength))
+        }
+    }
+
+    @ViewBuilder private var effects: some View {
+        Toggle(isOn: $trigger.highlight) {
+            Text(.scriptsHighlight)
+        }
+        if trigger.highlight {
+            RGBPicker(title: .scriptsHighlightText, color: $trigger.highlightFg)
+            RGBPicker(title: .scriptsHighlightBackground, color: $trigger.highlightBg)
+        }
+        Toggle(isOn: $trigger.sound) {
+            Text(.scriptsSound)
+        }
+        if trigger.sound {
+            CommandField(title: .scriptsSoundFile, text: $trigger.soundFile)
         }
     }
 }
@@ -354,18 +379,17 @@ private struct RGBPicker: View {
 
 private struct AliasFields: View {
     @Binding var alias: ScriptItemDetails.Alias
+    let only: RecipePart?
 
     var body: some View {
-        Section {
-            CommandField(title: .scriptsPatternRegex, text: $alias.pattern)
-        } header: {
-            Text(.scriptsAliasPattern).sectionHeading()
+        if only == nil || only == .when {
+            Section {
+                CommandField(title: .scriptsPatternRegex, text: $alias.pattern)
+            } header: {
+                Text(.scriptsAliasPattern).sectionHeading()
+            }
         }
-        Section {
-            CommandField(title: .scriptsCommand, text: $alias.command)
-        } header: {
-            Text(.scriptsCommand).sectionHeading()
-        }
+        if only == nil || only == .then { CommandSection(command: $alias.command) }
     }
 }
 
@@ -405,24 +429,23 @@ private struct EventHandlerFields: View {
 
 private struct TimerFields: View {
     @Binding var timer: ScriptItemDetails.Timer
+    let only: RecipePart?
 
     var body: some View {
-        Section {
-            ForEach(TimePart.allCases, id: \.self) { part in
-                LabeledContent {
-                    TimePartField(part: part, time: $timer.time)
-                } label: {
-                    Text(part.title)
+        if only == nil || only == .when {
+            Section {
+                ForEach(TimePart.allCases, id: \.self) { part in
+                    LabeledContent {
+                        TimePartField(part: part, time: $timer.time)
+                    } label: {
+                        Text(part.title)
+                    }
                 }
+            } header: {
+                Text(.scriptsTimerTime).sectionHeading()
             }
-        } header: {
-            Text(.scriptsTimerTime).sectionHeading()
         }
-        Section {
-            CommandField(title: .scriptsCommand, text: $timer.command)
-        } header: {
-            Text(.scriptsCommand).sectionHeading()
-        }
+        if only == nil || only == .then { CommandSection(command: $timer.command) }
     }
 }
 
@@ -477,38 +500,37 @@ extension TimePart {
 
 private struct KeyFields: View {
     @Binding var key: ScriptItemDetails.Key
+    let only: RecipePart?
 
     var body: some View {
-        Section {
-            Picker(selection: $key.key) {
-                Text(.scriptsKeyNone).tag(0)
-                if key.key != 0 && !QtKeys.pickable.contains(key.key) {
-                    Text(verbatim: key.engineKeyName).tag(key.key)
+        if only == nil || only == .when {
+            Section {
+                Picker(selection: $key.key) {
+                    Text(.scriptsKeyNone).tag(0)
+                    if key.key != 0 && !QtKeys.pickable.contains(key.key) {
+                        Text(verbatim: key.engineKeyName).tag(key.key)
+                    }
+                    ForEach(QtKeys.pickable, id: \.self) { code in
+                        Text(Self.name(code)).tag(code)
+                    }
+                } label: {
+                    Text(.scriptsKey)
                 }
-                ForEach(QtKeys.pickable, id: \.self) { code in
-                    Text(Self.name(code)).tag(code)
+                .darkMenuValue()
+                ForEach(KeyModifier.allCases, id: \.self) { modifier in
+                    Toggle(
+                        isOn: Binding(
+                            get: { heldKeys(key.modifiers).contains(modifier) },
+                            set: { key.modifiers = withHeld(key.modifiers, modifier, $0) })
+                    ) {
+                        Text(modifier.title)
+                    }
                 }
-            } label: {
-                Text(.scriptsKey)
+            } header: {
+                Text(.scriptsKey).sectionHeading()
             }
-            .darkMenuValue()
-            ForEach(KeyModifier.allCases, id: \.self) { modifier in
-                Toggle(
-                    isOn: Binding(
-                        get: { heldKeys(key.modifiers).contains(modifier) },
-                        set: { key.modifiers = withHeld(key.modifiers, modifier, $0) })
-                ) {
-                    Text(modifier.title)
-                }
-            }
-        } header: {
-            Text(.scriptsKey).sectionHeading()
         }
-        Section {
-            CommandField(title: .scriptsCommand, text: $key.command)
-        } header: {
-            Text(.scriptsCommand).sectionHeading()
-        }
+        if only == nil || only == .then { CommandSection(command: $key.command) }
     }
 
     static func name(_ code: Int) -> LocalizedStringResource {
@@ -550,6 +572,7 @@ extension KeyModifier {
 private struct ButtonFields: View {
     @Binding var button: ScriptItemDetails.Button
     let part: ButtonPart
+    let only: RecipePart?
 
     var body: some View {
         switch part {
@@ -582,18 +605,27 @@ private struct ButtonFields: View {
         case .menu:
             styleSheet
         case .button:
-            Section {
-                CommandField(title: .scriptsButtonDown, text: $button.commandDown)
-                Toggle(isOn: $button.pushDown) {
-                    Text(.scriptsButtonPushDown)
-                }
-                if button.pushDown {
-                    CommandField(title: .scriptsButtonUp, text: $button.commandUp)
-                }
-            } header: {
-                Text(.scriptsCommand).sectionHeading()
+            if only == .when {
+                Section { pushDown }
             }
-            styleSheet
+            if only == nil || only == .then {
+                Section {
+                    CommandField(title: .scriptsButtonDown, text: $button.commandDown)
+                    if only == nil { pushDown }
+                    if button.pushDown {
+                        CommandField(title: .scriptsButtonUp, text: $button.commandUp)
+                    }
+                } header: {
+                    Text(.scriptsCommand).sectionHeading()
+                }
+            }
+            if only == nil || only == .more { styleSheet }
+        }
+    }
+
+    private var pushDown: some View {
+        Toggle(isOn: $button.pushDown) {
+            Text(.scriptsButtonPushDown)
         }
     }
 
@@ -619,5 +651,15 @@ extension BarLocation {
         case .right: .scriptsBarRight
         case .floating: .scriptsBarFloating
         }
+    }
+}
+
+extension ScriptItemDetails.Key {
+    /// The keys held and the key, such as "Control + F1"
+    var combination: String {
+        let held = heldKeys(modifiers)
+        let last = QtKeys.pickable.contains(key) ? String(localized: KeyFields.name(key)) : engineKeyName
+        return (KeyModifier.allCases.filter(held.contains).map { String(localized: $0.title) } + [last])
+            .joined(separator: " + ")
     }
 }

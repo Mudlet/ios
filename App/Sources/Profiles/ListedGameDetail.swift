@@ -92,6 +92,8 @@ enum AccessibilityIDs {
     static let windowLine = "windowLine"
     /// A script's label, its text in the script's pixels at the label's scale, as the script laid it out for them
     static let scriptLabel = "scriptLabel"
+    /// The game's last lines at the script library's foot, each cut to one line
+    static let gameStrip = "gameStrip"
     /// The game menu's Map item, which the title bar's map button shares its label with
     static let gameMenuMap = "gameMenuMap"
     /// The game menu's Settings item, which the profile list's settings button, beside it in a split view, shares its

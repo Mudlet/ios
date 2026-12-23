@@ -11281,6 +11281,594 @@
         }
       }
     },
+    "recipesChange" : {
+      "comment" : "Recipes, a design of the script library. What VoiceOver says a tap on a part of an item's overview does: it opens the page that changes that part",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Opens the page that changes it"
+          }
+        }
+      }
+    },
+    "recipesFinish" : {
+      "comment" : "Recipes, a design of the script library. The button that leaves the last part of an item for the item's overview, with what was changed kept",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Done"
+          }
+        }
+      }
+    },
+    "recipesLuaLines" : {
+      "comment" : "Recipes, a design of the script library. How long an item's Lua is, in \"Run its Lua (%@)\". %lld is the number of lines",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld line"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld lines"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "recipesMatchAny" : {
+      "comment" : "Recipes, a design of the script library. On a trigger's overview, under its name: it has several patterns, and runs when a line matches any of them",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fire when any pattern matches"
+          }
+        }
+      }
+    },
+    "recipesMore" : {
+      "comment" : "Recipes, a design of the script library. The title of an item's third part: its name and the options few items change",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Name and options"
+          }
+        }
+      }
+    },
+    "recipesMoreHint" : {
+      "comment" : "Recipes, a design of the script library. On the page that changes an item's name and options",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "What it is called in the lists, and how it behaves."
+          }
+        }
+      }
+    },
+    "recipesMoreLines" : {
+      "comment" : "Recipes, a design of the script library. Under the first lines of an item's Lua on its overview: how many more lines there are. %lld is the number",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "and %lld more line"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "and %lld more lines"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "recipesNext" : {
+      "comment" : "Recipes, a design of the script library. The button at the foot of a page that changes one part of an item: it goes to the next part. %@ is that part's title, such as \"Then\"",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Next: %@"
+          }
+        }
+      }
+    },
+    "recipesPart" : {
+      "comment" : "Recipes, a design of the script library. Over a page that changes one part of an item. %1$lld is which part it is, %2$lld how many there are",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Part %1$lld of %2$lld"
+          }
+        }
+      }
+    },
+    "recipesThen" : {
+      "comment" : "Recipes, a design of the script library. The label before what an item does once it runs, on its card, and the title of the page that changes it",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Then"
+          }
+        }
+      }
+    },
+    "recipesThenHighlight" : {
+      "comment" : "Recipes, a design of the script library. After \"Then\", for a trigger that highlights the text it matched",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Highlight the text it matched"
+          }
+        }
+      }
+    },
+    "recipesThenHint" : {
+      "comment" : "Recipes, a design of the script library. On the page that changes what an item does once it runs",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "What it sends to the game, as if you had typed it, and the Lua it runs."
+          }
+        }
+      }
+    },
+    "recipesThenLua" : {
+      "comment" : "Recipes, a design of the script library. After \"Then\", for an item with Lua code. %@ is how long it is, such as \"12 lines\"",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Run its Lua (%@)"
+          }
+        }
+      }
+    },
+    "recipesThenNone" : {
+      "comment" : "Recipes, a design of the script library. After \"Then\", for an item that sends nothing and has no Lua yet",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nothing yet"
+          }
+        }
+      }
+    },
+    "recipesThenSend" : {
+      "comment" : "Recipes, a design of the script library. After \"Then\", for an item that sends a command. %@ is the command",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Send “%@” to the game"
+          }
+        }
+      }
+    },
+    "recipesThenSendUp" : {
+      "comment" : "Recipes, a design of the script library. After \"Then\", for a push-down button's command when it is let up. %@ is the command",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Send “%@” when let up"
+          }
+        }
+      }
+    },
+    "recipesThenSound" : {
+      "comment" : "Recipes, a design of the script library. After \"Then\", for a trigger that plays a sound",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Play its sound"
+          }
+        }
+      }
+    },
+    "recipesWhen" : {
+      "comment" : "Recipes, a design of the script library. The label before what makes an item run, on its card, and the title of the page that changes it",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "When"
+          }
+        }
+      }
+    },
+    "recipesWhenAlias" : {
+      "comment" : "Recipes, a design of the script library. After \"When\", for an alias. %@ is its pattern, a regular expression",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You type what matches %@"
+          }
+        }
+      }
+    },
+    "recipesWhenAliasHint" : {
+      "comment" : "Recipes, a design of the script library. On the page that changes an alias's pattern",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "An alias runs when a command you type matches its pattern."
+          }
+        }
+      }
+    },
+    "recipesWhenAll" : {
+      "comment" : "Recipes, a design of the script library. After \"When\", for a trigger, before its patterns, one a line: every one of them has to match",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "All of these match:"
+          }
+        }
+      }
+    },
+    "recipesWhenButtonHint" : {
+      "comment" : "Recipes, a design of the script library. On the page that changes how a button is pressed",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A button runs when you tap it on its toolbar."
+          }
+        }
+      }
+    },
+    "recipesWhenClick" : {
+      "comment" : "Recipes, a design of the script library. After \"When\", for a button that is clicked",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You tap its button"
+          }
+        }
+      }
+    },
+    "recipesWhenColor" : {
+      "comment" : "Recipes, a design of the script library. After \"When\", for a trigger's pattern of the Colour trigger type",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Text comes in the colours it names"
+          }
+        }
+      }
+    },
+    "recipesWhenEvents" : {
+      "comment" : "Recipes, a design of the script library. After \"When\", for a script with event handlers. %@ is the events' names, with commas between",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The profile loads, or one of these events is raised: %@"
+          }
+        }
+      }
+    },
+    "recipesWhenExact" : {
+      "comment" : "Recipes, a design of the script library. After \"When\", for a trigger's pattern of the Exact match type. %@ is the pattern's text",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A line is exactly “%@”"
+          }
+        }
+      }
+    },
+    "recipesWhenKey" : {
+      "comment" : "Recipes, a design of the script library. After \"When\", for a key. %@ is the keys held and the key, such as \"Control + F1\"",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You press %@"
+          }
+        }
+      }
+    },
+    "recipesWhenKeyHint" : {
+      "comment" : "Recipes, a design of the script library. On the page that changes a key's keys",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A key runs when you press its keys on a keyboard."
+          }
+        }
+      }
+    },
+    "recipesWhenLua" : {
+      "comment" : "Recipes, a design of the script library. After \"When\", for a trigger's pattern of the Lua function type. %@ is the Lua code",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This Lua returns true: %@"
+          }
+        }
+      }
+    },
+    "recipesWhenMore" : {
+      "comment" : "Recipes, a design of the script library. After a trigger's first patterns on its card: how many more it has. %lld is the number",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "and %lld more pattern"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "and %lld more patterns"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "recipesWhenNoKey" : {
+      "comment" : "Recipes, a design of the script library. After \"When\", for a key binding whose key is not picked yet",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nothing yet: it needs a key"
+          }
+        }
+      }
+    },
+    "recipesWhenNoTime" : {
+      "comment" : "Recipes, a design of the script library. After \"When\", for a timer whose time is not set yet",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nothing yet: it needs a time"
+          }
+        }
+      }
+    },
+    "recipesWhenNone" : {
+      "comment" : "Recipes, a design of the script library. After \"When\", for a trigger or an alias that has no pattern yet",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nothing yet: it needs a pattern"
+          }
+        }
+      }
+    },
+    "recipesWhenOffset" : {
+      "comment" : "Recipes, a design of the script library. After \"When\", for an offset timer: one inside another timer, which runs once, that long after that one. %@ is its time, such as \"00:00:05.000\"",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ after the timer it is in"
+          }
+        }
+      }
+    },
+    "recipesWhenOffsetHint" : {
+      "comment" : "Recipes, a design of the script library. On the page that changes an offset timer's time: a timer inside another, which that one starts",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This timer runs once each time the timer it is in runs, this long after it."
+          }
+        }
+      }
+    },
+    "recipesWhenPrompt" : {
+      "comment" : "Recipes, a design of the script library. After \"When\", for a trigger's pattern of the Prompt type",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The game shows its prompt"
+          }
+        }
+      }
+    },
+    "recipesWhenPush" : {
+      "comment" : "Recipes, a design of the script library. After \"When\", for a button that stays down until it is tapped again",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You tap its button to push it down, and again to let it up"
+          }
+        }
+      }
+    },
+    "recipesWhenRegex" : {
+      "comment" : "Recipes, a design of the script library. After \"When\", for a trigger's pattern of the Perl regex type. %@ is the regular expression",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A line matches %@"
+          }
+        }
+      }
+    },
+    "recipesWhenScript" : {
+      "comment" : "Recipes, a design of the script library. After \"When\", for a script with no event handlers",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The profile loads"
+          }
+        }
+      }
+    },
+    "recipesWhenScriptHint" : {
+      "comment" : "Recipes, a design of the script library. On the page that changes a script's event handlers",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A script's code runs when the profile loads. Name events here to have Mudlet call the function of the script's name when one is raised."
+          }
+        }
+      }
+    },
+    "recipesWhenSpacer" : {
+      "comment" : "Recipes, a design of the script library. After \"When\", for a trigger's pattern of the Line spacer type. %@ is a number of lines",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lines to skip: %@"
+          }
+        }
+      }
+    },
+    "recipesWhenStart" : {
+      "comment" : "Recipes, a design of the script library. After \"When\", for a trigger's pattern of the Start of line type. %@ is the pattern's text",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A line starts with “%@”"
+          }
+        }
+      }
+    },
+    "recipesWhenSubstring" : {
+      "comment" : "Recipes, a design of the script library. After \"When\", for a trigger's pattern of the Substring type. %@ is the pattern's text",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A line has “%@”"
+          }
+        }
+      }
+    },
+    "recipesWhenTimer" : {
+      "comment" : "Recipes, a design of the script library. After \"When\", for a timer. %@ is its time, such as \"00:01:30.000\"",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Every %@"
+          }
+        }
+      }
+    },
+    "recipesWhenTimerHint" : {
+      "comment" : "Recipes, a design of the script library. On the page that changes a timer's time",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A timer runs again each time its time has passed, while it is switched on."
+          }
+        }
+      }
+    },
+    "recipesWhenTriggerHint" : {
+      "comment" : "Recipes, a design of the script library. On the page that changes a trigger's patterns",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A trigger runs when a line from the game matches its patterns."
+          }
+        }
+      }
+    },
     "refusalTitle" : {
       "comment" : "The title of the alert that shows why Mudlet refused something, as when a game of that name already exists; the reason under it is in English",
       "extractionState" : "manual",
@@ -13094,7 +13682,7 @@
       }
     },
     "scriptsBackToGame" : {
-      "comment" : "Workbench, a design of the script library. On an item's page, the button that closes the script library and shows the game, keeping what was changed and not applied",
+      "comment" : "The button that closes the script library and shows the game: on an item's page in Workbench, one of the library's designs, keeping what was changed and not applied, and, for VoiceOver, the game's last lines at the library's foot",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
@@ -21555,6 +22143,30 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Every item in one list, changed where it is and saved as you fold it"
+          }
+        }
+      }
+    },
+    "settingsScriptEditorRecipes" : {
+      "comment" : "The fourth choice of \"Script editor design\": items explained in words, as a recipe's steps",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Recipes"
+          }
+        }
+      }
+    },
+    "settingsScriptEditorRecipesHint" : {
+      "comment" : "Under \"Recipes\": what that design is like",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cards that say when each item runs and what it does, changed a step at a time"
           }
         }
       }

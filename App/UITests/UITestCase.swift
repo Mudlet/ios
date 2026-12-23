@@ -122,7 +122,8 @@ class UITestCase: XCTestCase {
     }
 
     /// The accessibility audit, less what the app does not decide:
-    /// - text a view cuts on purpose (the listed games' summaries, their whole description a tap away), that
+    /// - text a view cuts on purpose (the listed games' summaries, their whole description a tap away; the game's last
+    ///   lines in the script library, whole on the game's screen), that
     ///   scrolls in its one-line field, or that runs on past the edge of its scrolling list;
     /// - the contrast of a disabled control, which WCAG exempts, of a button, whose glass the system draws, of a list
     ///   section's heading, which iOS 26 lays on a sheet's glass, of the game's own text and its links, in the colours
@@ -205,6 +206,9 @@ class UITestCase: XCTestCase {
             element.elementType == .staticText && Self.misreadBarTitles.contains(element.label)
                 && bars.contains { $0.contains(element.frame) } && !barButtons.contains { $0.intersects(element.frame) }
         }
+        // The game's last lines at the script library's foot, cut on purpose: a tap shows them whole on the game's screen
+        let strip = app.buttons["gameStrip"]
+        let stripFrame = strip.exists ? strip.frame : .null
         try app.performAccessibilityAuditByType { issue in
             let ignored: Bool
             if let element = issue.element {
@@ -212,7 +216,7 @@ class UITestCase: XCTestCase {
                 case .textClipped:
                     ignored =
                         [.button, .textField, .secureTextField].contains(element.elementType)
-                        || partlyScrolledOut(element)
+                        || partlyScrolledOut(element) || stripFrame.contains(element.frame)
                         || (listRowsTextClipped && (wholeInACell(element) || wholeInABar(element))
                             && self.keepsCrop(of: element, waived: "Text clipped"))
                 case .contrast:
@@ -391,7 +395,8 @@ extension XCUIApplication {
     @MainActor
     private var bars: [CGRect] {
         (navigationBars.allElementsBoundByIndex + searchFields.allElementsBoundByIndex
-            + toolbars.allElementsBoundByIndex).map(\.frame)
+            + toolbars.allElementsBoundByIndex + buttons.matching(identifier: "gameStrip").allElementsBoundByIndex)
+            .map(\.frame)
     }
 
     /// Where a finger reaches a list's rows: under the navigation bar and above what floats over the list's foot, as

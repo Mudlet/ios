@@ -71,6 +71,14 @@ struct ConsoleLinksTests {
         #expect(ConsoleLinks.concealLinks("go: north or south", spans: spans) { _ in nil } == "go: north or south")
     }
 
+    @Test func textDrawnConcealedIsReadAsBlanksWhateverConcealsIt() {
+        let line = [run(0, 4), run(4, 5, fg: 1, [.concealed]), run(9, 4), run(13, 5, link: 8)]
+        #expect(ConsoleLinks.concealed("go: north or south", runs: line) == "go:       or south")
+        let painted = ConsoleLinks.linkRuns(line) { [8: answer(concealed: true)][$0] }
+        #expect(ConsoleLinks.concealed("go: north or south", runs: painted) == "go:       or      ")
+        #expect(ConsoleLinks.concealed("go", runs: [run(1, 9, [.concealed]), run(5, 2, [.concealed])]) == "g ")
+    }
+
     @Test func spansAndBlanksCountUTF16Units() {
         // "🐀: north", the emoji before the link two units
         let line = [run(0, 4), run(4, 5, link: 9)]
