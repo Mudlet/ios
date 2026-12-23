@@ -7,7 +7,7 @@ import UIKit
 
 // The Lua field's text view, apart from its page: what typing, an Undo from elsewhere and a long line do to it
 @MainActor
-@Suite struct LuaEditorTests {
+@Suite(.serialized) struct LuaEditorTests {
     private let model = LuaFieldModel()
     private let view: LuaEditorView
 
@@ -199,12 +199,19 @@ import UIKit
         let names = [
             UIResponder.keyboardWillShowNotification, UIResponder.keyboardDidShowNotification,
             UIResponder.keyboardWillChangeFrameNotification, UIResponder.keyboardDidChangeFrameNotification,
+            UIResponder.keyboardWillHideNotification, UIResponder.keyboardDidHideNotification,
         ]
         let observers = names.map { name in
             NotificationCenter.default.addObserver(forName: name, object: nil, queue: nil) { _ in
                 MainActor.assumeIsolated {
                     keyboard.heard = .now
-                    if name == UIResponder.keyboardDidShowNotification { keyboard.shown = true }
+                    switch name {
+                    case UIResponder.keyboardDidShowNotification: keyboard.shown = true
+                    // The last test's, going
+                    case UIResponder.keyboardWillHideNotification, UIResponder.keyboardDidHideNotification:
+                        keyboard.shown = false
+                    default: break
+                    }
                 }
             }
         }
