@@ -173,6 +173,9 @@ release) becomes a skill of its own, added to this list.
     lists them), holding a `Bool`, an `Int` (a colour as `0xRRGGBB`), a `String`, or for a `SettingChoice` its raw
     value, Android's constant name; and `gamesAwaitingDefaults`, the names of the games added in the app not yet given
     the app's settings, as an array of strings.
+  - The values of `consoleFont`: `device`, `bitstreamVeraSansMono`, `ubuntuMono` (`ConsoleFontChoice`) and `added:`
+    before the id of a font the player added, the 16 hex digits that name its file `<id>.font` in
+    `Application Support/fonts` (`FontStore`). Android's values and file names.
   - `UserDefaults` `installRun` (`AppEngine.installRunKey`), a `Bool`, true once this install has run with its engine
     started: before that, a run with no profile forgets the Keychain's passwords, which an earlier install left. The
     app's own; Android's passwords go with its uninstall.

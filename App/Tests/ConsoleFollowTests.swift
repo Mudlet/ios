@@ -8,7 +8,7 @@ import UIKit
 
 /// Waits until it holds, as the simulator stops for seconds at a time on CI
 @MainActor
-private func until(_ what: Comment, _ holds: () -> Bool) async throws {
+func until(_ what: Comment, _ holds: () -> Bool) async throws {
     let end = ContinuousClock.now + .seconds(30)
     while !holds() {
         try #require(ContinuousClock.now < end, what)
@@ -97,6 +97,11 @@ private final class HostedConsole {
             (Self.scrollView(in: window) != nil) == shown
         }
     }
+
+    /// The size the game has been told its screen has
+    var screenSize: Size? { (context.game.engine as? FakeEngine)?.screenSize }
+
+    func choose(_ font: ConsoleFontChoice) { context.engine.fonts.choose(font) }
 
     /// A search finds the line, which scrolls to it
     func find(_ line: Int) { space.searchFound = line }
@@ -252,6 +257,28 @@ struct ConsoleFollowTests {
         #expect(console.told(180) == "second")
         #expect((1..<181).count { console.told($0) == "second" } < 90)
         #expect(console.told(1) == "first")
+    }
+}
+
+/// The console draws in the font chosen, and tells the game the columns that fit in it
+@MainActor
+@Suite(.serialized)
+struct ConsoleFontPickedTests {
+    @Test func aFontPickedDrawsTheConsoleAtOnceAndTellsTheGameTheColumnsThatFitInIt() async throws {
+        let console = try await HostedConsole()
+        defer { console.close() }
+        try console.linkedLines(1..<11)
+        try await until("the game is told no size") { (console.screenSize?.width ?? 0) > 0 }
+        let device = try #require(console.screenSize)
+        let height = try await console.settled().contentSize.height
+
+        console.choose(.ubuntuMono)
+        // Half as wide as high, where the device's is three fifths
+        try await until("no more columns fit") { (console.screenSize?.width ?? 0) > device.width * 11 / 10 }
+        #expect(try await console.settled().contentSize.height < height)
+
+        console.choose(.device)
+        try await until("the device's font is not back") { console.screenSize == device }
     }
 }
 

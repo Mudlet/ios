@@ -24,31 +24,35 @@ enum ConsoleRendering {
 
     /// The line in its colours, after stamp, the time it came, where timestamps show. With increasedContrast, iOS's
     /// Increase Contrast, text that reads at less than 4.5:1 on what is under it is moved until it does
-    /// (`ConsoleContrast`). The search's matches (`ScrollbackSearch.matchedRanges`) are in its colours.
+    /// (`ConsoleContrast`). The search's matches (`ScrollbackSearch.matchedRanges`) are in its colours. face is the
+    /// console's font, for its bold and italic faces.
     static func attributed(
         _ text: String, runs: [ColorRun], colors: ConsoleColors, blinkMs: Int64? = nil, stamp: String? = nil,
-        matched: [Range<Int>] = [], increasedContrast: Bool = false
+        matched: [Range<Int>] = [], increasedContrast: Bool = false, face: ConsoleFace? = nil
     ) -> AttributedString {
         joined(
             build(
                 text, runs: runs, colors: colors, blinkMs: blinkMs, stamp: stamp, matched: matched, links: nil,
-                increasedContrast: increasedContrast))
+                increasedContrast: increasedContrast, face: face))
     }
 
     /// The line as attributed draws it, as text whose overlined stretches carry their overline's colour
-    /// (`ConsoleOverline`) for `ConsoleOverlineRenderer` to draw, as SwiftUI's text has no overline
+    /// (`ConsoleOverline`), and bold ones in a font with no bold face how it is made (`ConsoleMadeBold`), for
+    /// `ConsoleTextRenderer` to draw, as SwiftUI's text can do neither
     static func text(
         _ text: String, runs: [ColorRun], colors: ConsoleColors, blinkMs: Int64? = nil, stamp: String? = nil,
-        matched: [Range<Int>] = [], increasedContrast: Bool = false
+        matched: [Range<Int>] = [], increasedContrast: Bool = false, face: ConsoleFace? = nil
     ) -> Text {
         let pieces = build(
             text, runs: runs, colors: colors, blinkMs: blinkMs, stamp: stamp, matched: matched, links: nil,
-            increasedContrast: increasedContrast)
-        guard pieces.contains(where: { $0.overline != nil }) else { return Text(joined(pieces)) }
+            increasedContrast: increasedContrast, face: face)
+        guard pieces.contains(where: \.drawnByRenderer) else { return Text(joined(pieces)) }
         // A custom attribute is set on a Text, not in an AttributedString, so the line is the pieces' texts joined
         return pieces.reduce(Text(verbatim: "")) { line, piece in
-            guard let overline = piece.overline else { return line + Text(piece.text) }
-            return line + Text(piece.text).customAttribute(ConsoleOverline(color: overline))
+            var text = Text(piece.text)
+            if let overline = piece.overline { text = text.customAttribute(ConsoleOverline(color: overline)) }
+            if let bold = piece.madeBold { text = text.customAttribute(bold) }
+            return line + text
         }
     }
 
@@ -57,12 +61,12 @@ enum ConsoleRendering {
     /// tint, whatever the colour its run gives it.
     static func linkLayer(
         _ text: String, runs: [ColorRun], colors: ConsoleColors, blinkMs: Int64? = nil, stamp: String? = nil,
-        links: [LinkSpan]
+        links: [LinkSpan], face: ConsoleFace? = nil
     ) -> AttributedString {
         joined(
             build(
                 text, runs: runs, colors: colors, blinkMs: blinkMs, stamp: stamp, matched: [], links: links,
-                increasedContrast: false))
+                increasedContrast: false, face: face))
     }
 
     private static let linkScheme = "mudlet-link"
@@ -81,7 +85,10 @@ enum ConsoleRendering {
     /// A stretch of a line in one style, with its overline's colour where it has one
     private struct Piece {
         let text: AttributedString
-        let overline: Color?
+        var overline: Color?
+        var madeBold: ConsoleMadeBold?
+
+        var drawnByRenderer: Bool { overline != nil || madeBold != nil }
     }
 
     private static func joined(_ pieces: [Piece]) -> AttributedString {
@@ -90,7 +97,7 @@ enum ConsoleRendering {
 
     private static func build(
         _ text: String, runs: [ColorRun], colors: ConsoleColors, blinkMs: Int64?, stamp: String?,
-        matched: [Range<Int>], links: [LinkSpan]?, increasedContrast: Bool
+        matched: [Range<Int>], links: [LinkSpan]?, increasedContrast: Bool, face: ConsoleFace?
     ) -> [Piece] {
         var spans = ConsoleText.spans(runs, length: text.utf16.count, colors: colors, blinkMs: blinkMs)
         var colors = colors
@@ -105,13 +112,19 @@ enum ConsoleRendering {
         if let stamp {
             var style = AttributeContainer()
             style.foregroundColor = links == nil ? stampColor : Color.clear
-            result.append(Piece(text: AttributedString(stamp, attributes: style), overline: nil))
+            result.append(Piece(text: AttributedString(stamp, attributes: style)))
         }
         let cuts = links?.flatMap { [$0.start, $0.end] } ?? []
         for segment in segments(text, spans: spans, cuts: cuts) {
-            var style = style(segment.span, colors)
-            // The link layer is invisible, its overlines too
+            var style = style(segment.span, colors, face)
+            // The link layer is invisible, its overlines and made bold too
             let overline = links == nil ? segment.span?.overlineColor.map { Color($0) } : nil
+            var madeBold: ConsoleMadeBold?
+            if links == nil, segment.span?.bold == true, let offset = face?.boldOffset {
+                // The renderer's to draw, once, under both drawings of the text
+                madeBold = ConsoleMadeBold(offset: offset, background: segment.span?.background.map { Color($0) })
+                style[AttributeScopes.SwiftUIAttributes.BackgroundColorAttribute.self] = nil
+            }
             if let links {
                 style.foregroundColor = Color.clear
                 style[AttributeScopes.SwiftUIAttributes.BackgroundColorAttribute.self] = nil
@@ -121,7 +134,9 @@ enum ConsoleRendering {
                 }
             }
             result.append(
-                Piece(text: AttributedString(String(text[segment.range]), attributes: style), overline: overline))
+                Piece(
+                    text: AttributedString(String(text[segment.range]), attributes: style), overline: overline,
+                    madeBold: madeBold))
         }
         return result
     }
@@ -167,22 +182,28 @@ enum ConsoleRendering {
         }
     }
 
-    private static func style(_ span: ConsoleSpan?, _ colors: ConsoleColors) -> AttributeContainer {
+    private static func style(
+        _ span: ConsoleSpan?, _ colors: ConsoleColors, _ face: ConsoleFace?
+    ) -> AttributeContainer {
         var style = AttributeContainer()
         style.foregroundColor = Color(span?.foreground ?? colors.foreground)
         guard let span else { return style }
         if let background = span.background {
             style.backgroundColor = Color(background)
         }
-        var intent = InlinePresentationIntent()
-        if span.bold {
-            intent.insert(.stronglyEmphasized)
-        }
-        if span.italic {
-            intent.insert(.emphasized)
-        }
-        if !intent.isEmpty {
-            style.inlinePresentationIntent = intent
+        if let font = face?.styled(bold: span.bold, italic: span.italic) {
+            style.font = font
+        } else {
+            var intent = InlinePresentationIntent()
+            if span.bold {
+                intent.insert(.stronglyEmphasized)
+            }
+            if span.italic {
+                intent.insert(.emphasized)
+            }
+            if !intent.isEmpty {
+                style.inlinePresentationIntent = intent
+            }
         }
         if span.underline {
             style.underlineStyle = Text.LineStyle.single
@@ -209,6 +230,7 @@ struct ConsoleLineText: View {
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.colorSchemeContrast) private var contrast
+    @Environment(\.consoleFace) private var face
 
     var body: some View {
         if ConsoleText.pulses(runs, blinkText: blinkText, reduceMotion: reduceMotion) {
@@ -222,9 +244,10 @@ struct ConsoleLineText: View {
     private func drawn(blinkMs: Int64?) -> some View {
         let line = ConsoleRendering.text(
             text, runs: runs, colors: colors, blinkMs: blinkMs, stamp: stamp, matched: matched,
-            increasedContrast: contrast == .increased)
-        if runs.contains(where: { $0.attributes.contains(.overline) }) {
-            line.textRenderer(ConsoleOverlineRenderer())
+            increasedContrast: contrast == .increased, face: face)
+        let boldMade = face?.boldOffset != nil
+        if runs.contains(where: { $0.attributes.contains(.overline) || boldMade && $0.attributes.contains(.bold) }) {
+            line.textRenderer(ConsoleTextRenderer())
         } else {
             line
         }
@@ -260,28 +283,57 @@ struct ConsolePulse<Line: View>: View {
     }
 }
 
-/// The colour of a stretch of text's overline, for `ConsoleOverlineRenderer`
+/// The colour of a stretch of text's overline, for `ConsoleTextRenderer`
 struct ConsoleOverline: TextAttribute {
     let color: Color
 }
 
-/// Text with its overlines (`ConsoleOverline`) drawn over it, as desktop's TTextEdit draws a link's or a block
-/// element's by hand (drawCustomDecorations): a line 1 point thick, 1 point below the top of the line of text
-/// (`textRect.top() + 1`, a pen 1 pixel wide, Qt's pixels being points on iOS), across each overlined run. Every
-/// overline is drawn so, where desktop draws text's other overlines with its font's: SwiftUI's text has no overline.
-struct ConsoleOverlineRenderer: TextRenderer {
+/// Bold text in a font that has no bold face, for `ConsoleTextRenderer`: drawn again offset points beside itself, in
+/// the columns it has in the plain face, on background
+struct ConsoleMadeBold: TextAttribute {
+    let offset: CGFloat
+    let background: Color?
+}
+
+/// Text with its bold made (`ConsoleMadeBold`) and its overlines (`ConsoleOverline`) drawn over it, as desktop's
+/// TTextEdit draws a link's or a block element's by hand (drawCustomDecorations): a line 1 point thick, 1 point below
+/// the top of the line of text (`textRect.top() + 1`, a pen 1 pixel wide, Qt's pixels being points on iOS), across
+/// each overlined run. Every overline is drawn so, where desktop draws text's other overlines with its font's:
+/// SwiftUI's text has no overline.
+struct ConsoleTextRenderer: TextRenderer {
     func draw(layout: Text.Layout, in context: inout GraphicsContext) {
         for line in layout {
-            context.draw(line)
             // The line's top rather than each run's, so a line's overlines are level, as desktop's cells' tops are
-            let top = line.typographicBounds.rect.minY
+            let rows = line.typographicBounds.rect
+            if line.contains(where: { $0[ConsoleMadeBold.self] != nil }) {
+                for run in line { draw(run, rows: rows, in: context) }
+            } else {
+                context.draw(line)
+            }
             for run in line {
                 guard let overline = run[ConsoleOverline.self] else { continue }
                 let bounds = run.typographicBounds.rect
                 context.fill(
-                    Path(CGRect(x: bounds.minX, y: top + 1, width: bounds.width, height: 1)),
+                    Path(CGRect(x: bounds.minX, y: rows.minY + 1, width: bounds.width, height: 1)),
                     with: .color(overline.color))
             }
         }
+    }
+
+    private func draw(_ run: Text.Layout.Run, rows: CGRect, in context: GraphicsContext) {
+        guard let bold = run[ConsoleMadeBold.self] else {
+            context.draw(run)
+            return
+        }
+        if let background = bold.background {
+            let bounds = run.typographicBounds.rect
+            context.fill(
+                Path(CGRect(x: bounds.minX, y: rows.minY, width: bounds.width, height: rows.height)),
+                with: .color(background))
+        }
+        context.draw(run)
+        var beside = context
+        beside.translateBy(x: bold.offset, y: 0)
+        beside.draw(run)
     }
 }

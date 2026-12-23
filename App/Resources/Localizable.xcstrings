@@ -2689,6 +2689,186 @@
         }
       }
     },
+    "fontAdd" : {
+      "comment" : "Button under the list of fonts for the game's text: picks a font file (.ttf or .otf) from the player's files",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add a font file"
+          }
+        }
+      }
+    },
+    "fontAdded" : {
+      "comment" : "Under \"Add a font file\", once a font was added: %@ is its name",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ added"
+          }
+        }
+      }
+    },
+    "fontAdding" : {
+      "comment" : "Under \"Add a font file\", while the file is checked and copied",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Adding the font…"
+          }
+        }
+      }
+    },
+    "fontBroken" : {
+      "comment" : "In the list of fonts for the game's text: a font the player added whose file is missing or damaged",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Font that cannot be opened"
+          }
+        }
+      }
+    },
+    "fontClose" : {
+      "comment" : "Button that closes the list of fonts for the game's text without picking one",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Close"
+          }
+        }
+      }
+    },
+    "fontDamaged" : {
+      "comment" : "Under \"Add a font file\": the font file the player picked is damaged",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "That font is damaged, so text cannot be shown in it."
+          }
+        }
+      }
+    },
+    "fontDevice" : {
+      "comment" : "In the list of fonts for the game's text: the monospaced font of the iPhone or iPad itself",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Device default"
+          }
+        }
+      }
+    },
+    "fontLost" : {
+      "comment" : "In the font setting, and over the game's text as a game opens: the font the player had chosen is gone",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The font chosen for the game's text is missing or damaged. The text is in the device's own font."
+          }
+        }
+      }
+    },
+    "fontNotAFont" : {
+      "comment" : "Under \"Add a font file\": the file the player picked is not a font",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "That file is not a .ttf or .otf font."
+          }
+        }
+      }
+    },
+    "fontNotCopied" : {
+      "comment" : "Under \"Add a font file\": the file the player picked could not be copied into the app",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Could not copy that font. The file could not be read, or the device is full."
+          }
+        }
+      }
+    },
+    "fontNotMonospaced" : {
+      "comment" : "Under a font for the game's text whose letters are of different widths",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Not monospaced: maps and tables will not line up."
+          }
+        }
+      }
+    },
+    "fontRemove" : {
+      "comment" : "Button beside a font the player added, read by VoiceOver: %@ is the font's name",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Remove %@"
+          }
+        }
+      }
+    },
+    "fontRemoved" : {
+      "comment" : "Under \"Add a font file\", once a font was removed: %@ is its name",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ removed"
+          }
+        }
+      }
+    },
+    "fontTooLarge" : {
+      "comment" : "Under \"Add a font file\": the font file the player picked is too large. %lld is the largest size in megabytes, 32",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "That font is too large. A font can be up to %lld MB."
+          }
+        }
+      }
+    },
+    "fontUnnamed" : {
+      "comment" : "In the list of fonts for the game's text: a font the player added whose file gives it no name",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Font without a name"
+          }
+        }
+      }
+    },
     "gameAnnounce" : {
       "comment" : "What VoiceOver says when a script of a game other than the one on screen asks it to say something; %1$@ is the game's (profile's) name, %2$@ what the script asked to be said",
       "extractionState" : "manual",
@@ -16490,7 +16670,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Text size, the movement pad and the map"
+            "value" : "Text size and font, the movement pad and the map"
           }
         }
       }
@@ -17427,6 +17607,42 @@
                 }
               }
             }
+          }
+        }
+      }
+    },
+    "settingsConsoleFont" : {
+      "comment" : "A setting on the Appearance page, and the title of the list it opens: the font (typeface) of the game's text",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Font"
+          }
+        }
+      }
+    },
+    "settingsConsoleFontHint" : {
+      "comment" : "Under the font setting, what it does",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The font of the game's text, for every game. In a monospaced one, whose letters are all as wide, maps and tables line up."
+          }
+        }
+      }
+    },
+    "settingsConsoleFontKeywords" : {
+      "comment" : "Words a player might search the settings for to find the font setting, besides the words of its name and description, separated by commas. Use the words a player of your language would search for, not a translation word for word. Keep the fonts' names (Bitstream Vera Sans Mono, Ubuntu Mono) and ttf and otf, the endings of font files' names, as they are.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "typeface, fixed width, Bitstream Vera Sans Mono, Ubuntu Mono, ttf, otf, add font"
           }
         }
       }

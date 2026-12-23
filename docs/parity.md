@@ -139,6 +139,7 @@ logic is merged and the screen is in a pull request, the line says both.
 | Settings pages, per game or for the app | `ui/settings/SettingsScreen.kt`, `data/Settings.kt` | model merged (`Core/Settings/`); screens merged (`App/Sources/Settings/`, #59), opened from the profile list with every open game's pages, and from the game menu with the game's and the app's; Clear stored media (`Core/Game/MediaCache.swift`); a page reads its values again as it opens |
 | Settings search | `ui/settings/SettingsSearch.kt` | merged (`App/Sources/Settings/SettingsView.swift`, `SettingsSearch.swift`) |
 | Colour picker with a contrast preview | `ui/settings/ColourDialog.kt`, `ColourPicking.kt` | logic merged (`Core/Appearance/ColourPreview.swift`, #92; `Core/Settings/ColourPicking.swift`, #69); dialog merged (`App/Sources/Appearance/ColourDialog.swift`, #97) |
+| Font of the game's text: the device's, two of Mudlet's, or a file the player adds (Mudlet/android#369) | `ui/ConsoleFonts.kt`, `ui/settings/FontRow.kt`, `data/FontFile.kt`, `data/FontStore.kt` | `Core/Settings/ConsoleFontChoice.swift`, `FontFile.swift`, `FontStore.swift`; `App/Sources/Console/ConsoleFonts.swift`, `App/Sources/Appearance/FontRow.swift` |
 | Server encoding | `ui/settings/EncodingLabels.kt` | merged (`Core/Game/ServerEncodings.swift`, `App/Sources/Settings/`) |
 | App language | `ui/settings/AppLanguages.kt` | logic merged (`Core/Appearance/AppLanguages.swift`); the Language row merged (`App/Sources/Appearance/AppLanguageRow.swift`, #97), chosen in iOS's Settings (`docs/divergences.md`); the app's text in Android's languages by `App/Scripts/import-android-translations.py` (CONTRIBUTING.md, "Translations") |
 | Theme: light, dark, Mudlet's sandstone | `ui/theme/` | colours merged (`Core/Appearance/MudletColourScheme.swift`); the tint merged (`App/Resources/Assets.xcassets/AccentColor.colorset`, #97); wallpaper colours not on iOS, which has none |
@@ -184,7 +185,7 @@ What desktop Mudlet shows a game's text with and both phone apps do not; each to
 
 | Gap | Android | iOS |
 |---|---|---|
-| Overlined text (SGR 53) is drawn without its line | `ui/AnsiText.kt` | drawn: `ConsoleSpan.overline` (`Core/Console/ConsoleText.swift`, #214) marks it, and `ConsoleOverlineRenderer` (`App/Sources/Console/ConsoleRendering.swift`) draws its line as desktop's `TTextEdit` does, merged (#135) |
+| Overlined text (SGR 53) is drawn without its line | `ui/AnsiText.kt` | drawn: `ConsoleSpan.overline` (`Core/Console/ConsoleText.swift`, #214) marks it, and `ConsoleTextRenderer` (`App/Sources/Console/ConsoleRendering.swift`) draws its line as desktop's `TTextEdit` does, merged (#135) |
 | Text with no background of its own, in the console's background colour, is lifted to grey, which desktop does not do, and the lift ignores a console background that is itself that grey | `ui/AnsiText.kt`, which also lifts before reverse swaps the colours, so reversed black draws grey cells | the same, before reverse for a run with no background of its own; reverse otherwise as desktop's (`Core/Console/ConsoleText.swift`, `spans`, #214) |
 
 ## Not features
