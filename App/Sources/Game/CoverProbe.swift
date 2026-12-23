@@ -26,6 +26,25 @@ final class CoverProbe {
         while let parent = own.parent { own = parent }
         return top !== own
     }
+
+    /// The field or the editor being typed in in the probe's window, on its screen or over it
+    var typing: UIResponder? {
+        let focused = FirstResponder()
+        // With no target an action goes to the first responder
+        UIApplication.shared.sendAction(#selector(UIResponder.nameItself), to: nil, from: focused, for: nil)
+        guard let field = focused.responder as? UIView & UITextInput, field.window === view?.window else { return nil }
+        return field
+    }
+}
+
+private final class FirstResponder {
+    var responder: UIResponder?
+}
+
+extension UIResponder {
+    @objc fileprivate func nameItself(_ sender: Any) {
+        (sender as? FirstResponder)?.responder = self
+    }
 }
 
 extension View {
