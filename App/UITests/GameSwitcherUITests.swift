@@ -5,7 +5,7 @@ import XCTest
 final class GameSwitcherUITests: UITestCase {
     private static let games = ["Abandoned Realms", "Achaea", "3Kingdoms"]
 
-    /// Opens each game from the profile list's More games in turn, the last in front
+    /// Opens each game of Mudlet's from the start screen in turn, the last in front
     @MainActor
     private func openGames(_ names: [String] = games, _ arguments: [String] = [], callouts: Bool = false)
         -> XCUIApplication
@@ -19,11 +19,7 @@ final class GameSwitcherUITests: UITestCase {
     private func open(_ names: [String], in app: XCUIApplication) {
         for (i, name) in names.enumerated() {
             if i > 0 { backToList(app) }
-            let row = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", name)).firstMatch
-            // Sorted by name, it may be above the last one added
-            scrollEitherWay(to: row, in: app)
-            XCTAssertTrue(row.waitForExistence(timeout: 10))
-            row.tap()
+            listedGame(app, name).tap()
             XCTAssertTrue(title(app, name, place: i + 1, of: i + 1).waitForExistence(timeout: 10))
         }
     }
@@ -36,9 +32,7 @@ final class GameSwitcherUITests: UITestCase {
         let callout = app.descendants(matching: .any)["featureCallout"]
         XCTAssertFalse(callout.waitForExistence(timeout: 3), "one game open")
         backToList(app)
-        let second = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", Self.games[1])).firstMatch
-        scrollTo(second, in: app)
-        second.tap()
+        listedGame(app, Self.games[1]).tap()
         XCTAssertTrue(callout.waitForExistence(timeout: 10))
         XCTAssertTrue(app.staticTexts["Switch between your games"].exists)
         screenshot(app, named: "callout-switch-games")
@@ -166,7 +160,7 @@ final class GameSwitcherUITests: UITestCase {
         XCTAssertTrue(row(app, "3Kingdoms").isSelected)
 
         app.buttons["Open another game"].tap()
-        XCTAssertTrue(app.navigationBars["Profiles"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.navigationBars["My games"].waitForExistence(timeout: 10))
     }
 
     @MainActor
@@ -277,7 +271,7 @@ final class GameSwitcherUITests: UITestCase {
         XCTAssertTrue(app.textFields["Find a room"].waitForExistence(timeout: 5))
         backToList(app)
         closeFromList(app, Self.games[1])
-        app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", Self.games[0])).firstMatch.tap()
+        profileRow(app, Self.games[0]).tap()
         showing(app, Self.games[0], place: 1, of: 1)
         XCTAssertFalse(app.textFields["Find a room"].waitForExistence(timeout: 2), "the map is in front")
         XCTAssertFalse(app.keyboards.firstMatch.exists)

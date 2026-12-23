@@ -11,10 +11,7 @@ final class GameUITests: UITestCase {
 
     @MainActor
     private func tapGame(_ app: XCUIApplication) {
-        let game = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Abandoned Realms'")).firstMatch
-        scrollTo(game, in: app)
-        XCTAssertTrue(game.waitForExistence(timeout: 10))
-        game.tap()
+        listedGame(app, "Abandoned Realms").tap()
     }
 
     /// The title's element, whatever its type: its name and state are read as one

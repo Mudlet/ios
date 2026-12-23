@@ -90,7 +90,25 @@ enum ListedGames {
         }
     }
 
-    /// The games the player has no profile for yet, which the profile list offers below their profiles.
+    /// The game `profile` is: the one of its name, else one at its address, as `profile(for:in:)` matches them
+    static func game(of profile: ProfileAddress, in games: [ListedGame]) -> ListedGame? {
+        games.first { $0.name.caseInsensitiveCompare(profile.name) == .orderedSame }
+            ?? games.first { self.profile(for: $0, in: [profile]) != nil }
+    }
+
+    /// The `games` with `query` in their name, then those with it only in what they say of themselves, as Android's
+    /// search has them; all of them for a blank one
+    static func search(_ games: [ListedGame], for query: String) -> [ListedGame] {
+        let text = query.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !text.isEmpty else { return games }
+        let named = games.filter { $0.name.localizedStandardContains(text) }
+        return named
+            + games.filter {
+                !$0.name.localizedStandardContains(text) && $0.description.localizedStandardContains(text)
+            }
+    }
+
+    /// The games the player has no profile for yet, which the start screen offers behind "Find a game".
     static func offered(_ games: [ListedGame], profiles: [ProfileAddress]) -> [ListedGame] {
         games.filter { profile(for: $0, in: profiles) == nil }
     }

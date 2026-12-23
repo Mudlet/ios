@@ -11,7 +11,7 @@ final class EngineUITests: UITestCase {
         let port = String(server.port)
         let name = "Fake game"
         let app = launch(realEngine: true)
-        app.buttons["Add a game"].tap()
+        addAGame(app)
         let nameField = app.textFields["Name"]
         XCTAssertTrue(nameField.waitForExistence(timeout: 10))
         enter(name, in: nameField)
@@ -28,8 +28,7 @@ final class EngineUITests: UITestCase {
         enter("127.0.0.1", in: app.textFields["Address"])
         app.buttons["Save"].tap()
 
-        let row = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "\(name), 127.0.0.1, port \(port)"))
-            .firstMatch
+        let row = profileRow(app, name)
         XCTAssertTrue(row.waitForExistence(timeout: 30))
         row.tap()
         XCTAssertTrue(app.navigationBars[name].waitForExistence(timeout: 30))
@@ -44,13 +43,13 @@ final class EngineUITests: UITestCase {
     @MainActor
     func testAGameAddedOnTheRealEngineIsThereAfterARestart() throws {
         let app = launch(realEngine: true)
-        app.buttons["Add a game"].tap()
+        addAGame(app)
         let nameField = app.textFields["Name"]
         XCTAssertTrue(nameField.waitForExistence(timeout: 10))
         enter("Kept game", in: nameField)
         enter("127.0.0.1", in: app.textFields["Address"])
         app.buttons["Save"].tap()
-        let row = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Kept game, 127.0.0.1")).firstMatch
+        let row = profileRow(app, "Kept game")
         XCTAssertTrue(row.waitForExistence(timeout: 30))
 
         relaunchKeepingState(app)
