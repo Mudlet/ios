@@ -82,8 +82,12 @@ struct ScriptLibraryView: View {
     var body: some View {
         // Whose appearing and going are the library's, not one layout's as the other takes its place
         ZStack { columns }
-            .safeAreaInset(edge: .bottom) {
-                ScriptNoticeBar(library: library, path: $path, beside: beside)
+            // Here too, so that a notice that shows as the layout changes is neither said again nor shown for longer
+            .task(id: library.notices.first) {
+                guard let notice = library.notices.first else { return }
+                await notices.wait(for: notice)
+                guard !Task.isCancelled else { return }
+                notices.finish(notice)
             }
             .onAppear {
                 for kind in ScriptItemKind.allCases { library.ask(kind) }
@@ -124,17 +128,29 @@ struct ScriptLibraryView: View {
                     .navigationSplitViewColumnWidth(min: 300, ideal: 360, max: 420)
             } detail: {
                 NavigationStack(path: opened) {
-                    ContentUnavailableView {
-                        Text(.scriptsPick)
-                    }
-                    .navigationDestination(for: ScriptRoute.self) { page($0).id($0) }
+                    withNotices(
+                        ContentUnavailableView {
+                            Text(.scriptsPick)
+                        }
+                    )
+                    .navigationDestination(for: ScriptRoute.self) { withNotices(page($0)).id($0) }
                 }
             }
             .navigationSplitViewStyle(.balanced)
         } else {
             stack
+                .safeAreaInset(edge: .bottom) { notices }
         }
     }
+
+    /// A page beside the library with the notices at its foot. An inset round both columns would lie over the library's
+    /// own bar, as a split view gives its columns no room for one, and a page pushed in one may be given none of what is
+    /// set on its stack, as in `ofLibrary`
+    private func withNotices(_ page: some View) -> some View {
+        page.safeAreaInset(edge: .bottom) { notices }
+    }
+
+    private var notices: ScriptNoticeBar { ScriptNoticeBar(library: library, path: $path, beside: beside) }
 
     /// Whether a page opened beside the library covers it, in a window made too narrow for both
     private var libraryCovered: Bool { beside && width == .compact && !path.besideLibrary.isEmpty }
@@ -838,14 +854,14 @@ struct ScriptNoticeBar: View {
             .padding(.vertical, 8)
             .background(.regularMaterial, in: .rect(cornerRadius: 12))
             .padding(.horizontal)
-            .task(id: notice) {
-                AccessibilityNotification.Announcement(announcement(notice)).post()
-                try? await Task.sleep(for: .seconds(8))
-                await library.engine.untilFree()
-                guard !Task.isCancelled else { return }
-                finish(notice)
-            }
         }
+    }
+
+    /// Says notice and waits for as long as it shows
+    func wait(for notice: ScriptNotice) async {
+        AccessibilityNotification.Announcement(announcement(notice)).post()
+        try? await Task.sleep(for: .seconds(8))
+        await library.engine.untilFree()
     }
 
     private func message(_ notice: ScriptNotice) -> LocalizedStringResource {
@@ -879,7 +895,7 @@ struct ScriptNoticeBar: View {
         }
     }
 
-    private func finish(_ notice: ScriptNotice) {
+    func finish(_ notice: ScriptNotice) {
         if case .deleted(let key, _) = notice {
             // Before the delete, while the library still knows what was in it
             if beside {
