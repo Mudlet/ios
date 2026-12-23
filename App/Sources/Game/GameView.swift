@@ -1,5 +1,6 @@
 import MudletCore
 import SwiftUI
+import UIKit
 
 /// The game screen: the title with the connection's state, which switches games, the banner after a drop, the search
 /// bar, the main console (`ConsoleView`), and the input line with its history. VoiceOver says new text as it comes.
