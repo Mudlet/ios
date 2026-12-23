@@ -84,15 +84,16 @@ with passwords and addresses taken out: Copy, and paste it under the step's numb
 2. Go back to Profiles (the < at the top left), swipe left on Aardwolf, Edit. Under Log in automatically, type your
    character's name and password, and Save. iOS may offer to keep the password in its Passwords app: Not Now or
    Save, either is fine.
-3. Tap Aardwolf, then Game > Disconnect and Game > Reconnect: it logs you in by itself.
+3. Tap Aardwolf, then Game > Disconnect from Aardwolf and Game > Reconnect to Aardwolf: it logs you in by itself.
 4. Close Mudlet from the app switcher and open it again: it opens on Aardwolf and logs in by itself, the password
-   kept. (Had you quit the game first, it opens on it without connecting: Game > Reconnect.)
+   kept. (Had you quit the game first, it opens on it without connecting: Game > Reconnect to
+   Aardwolf.)
 
 **5. A second game**
 
 1. On Profiles, Add a game: Name `Discworld`, Address `discworld.starturtle.net`, Port `4242`, Save, and connect.
 2. The game screen's "⋯" (Game) > Games… shows both open games: switch back to Aardwolf, then to Discworld.
-3. Game > Disconnect, then Game > Reconnect.
+3. Game > Disconnect from Discworld, then Game > Reconnect to Discworld.
 
 **6. What a player tries next**
 
