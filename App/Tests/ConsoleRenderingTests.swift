@@ -78,4 +78,22 @@ struct ConsoleRenderingTests {
         #expect(line.map(\.0) == ["a", "b"])
         #expect(line.map(\.1) == [nil, ConsoleText.ansiColor(1)])
     }
+
+    @Test func theSearchsMatchesAreBlackOnYellowAlsoWithIncreasedContrast() throws {
+        let line = FakeText("The rat ", fg: 1).plus("bites", fg: 2)
+        for increased in [false, true] {
+            let drawn = ConsoleRendering.attributed(
+                line.text, runs: line.runs, colors: ConsoleColors(), stamp: "12:00:00.000 ",
+                matched: ScrollbackSearch.matchedRanges(line.text, query: "RAT B"), increasedContrast: increased)
+            let marked = drawn.runs.filter {
+                let background = $0.attributes[AttributeScopes.SwiftUIAttributes.BackgroundColorAttribute.self]
+                return isClose(background?.resolve(in: EnvironmentValues()), to: ConsoleColor(rgb: 0xFFFF00))
+            }
+            #expect(marked.map { String(drawn[$0.range].characters) }.joined() == "rat b")
+            for run in marked {
+                let color = run.attributes[AttributeScopes.SwiftUIAttributes.ForegroundColorAttribute.self]
+                #expect(isClose(color?.resolve(in: EnvironmentValues()), to: ConsoleColor(rgb: 0x000000)))
+            }
+        }
+    }
 }

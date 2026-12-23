@@ -675,8 +675,9 @@ which holds here too. The port keeps Android's behaviour where a player could se
   `lineId`, only among the lines of the engine instance in use, and a deleted line keeps its place, drawn as nothing,
   as each line's number is its place.
 - `ScrollbackSearch` is the search of the main console's scrollback, as desktop's search box: `matchStarts` where a
-  query is in a line, overlapping and case ignored, and `nextMatchingLine` the line found going up or down from the
-  last one.
+  query is in a line, overlapping and case ignored, `matchedRanges` the stretches it matches, in whole characters
+  and with none of what the game conceals, and `nextMatchingLine` the line found going up or down from the last one.
+  `ConsoleText.marked` puts those stretches in the search's colours, black on yellow as desktop's.
 - `LineSelection` is a selection of whole lines by their numbers, so it stays on its lines as new ones come.
   `copiedLines` joins them as desktop's copy does, a line feed between two and a deleted line left out, and gives
   nothing past `mostCopiedChars`; `selectionItems` is what its toolbar offers, `commandLineText` what "Put on command
@@ -1459,7 +1460,8 @@ its `IFrontend`, and keeps the passwords the engine does not (`PasswordStore`, i
 - The game screen's menu brings the map and puts it away, as the title bar's map button does; it opens the search bar
   (⌘F, `ConsoleSearchBar`), which finds lines of the main console as desktop's search box does (`ConsoleSearch`; ⌘G and
   ⇧⌘G step, Esc closes it for the input line, and it opens empty), scrolls to each and says what it found to VoiceOver,
-  and "Game options" (`GameExtrasSheet`):
+  with every match in the text marked while the bar shows (`ConsoleView.searchQuery`); and "Game options"
+  (`GameExtrasSheet`):
   the game's address, the lag as desktop's latency box shows it, the emergency stop, replay recording, "Share the
   replay" once a recording is saved and while none runs (`GameSession.shareableReplay`: a copy of it from the log
   folder, made at the tap, to the share sheet, or an alert if the copy fails, as Android does), "Play a replay" (a

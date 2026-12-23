@@ -99,6 +99,30 @@ public enum ConsoleText {
     /// The app's own lines in the console, as a reconnect's, are drawn in amber
     public static let markerColor = ConsoleColor(rgb: 0xFFB000)
 
+    /// A match of the search, as desktop's TTextEdit draws one: black on yellow
+    public static let matchForeground = ConsoleColor(rgb: 0x000000)
+    public static let matchBackground = ConsoleColor(rgb: 0xFFFF00)
+
+    /// The spans with those of matched (`ScrollbackSearch.matchedRanges`) after them, which are drawn over them: each
+    /// stretch in the search's colours, and otherwise in the style it had
+    public static func marked(_ spans: [ConsoleSpan], matched: [Range<Int>]) -> [ConsoleSpan] {
+        spans
+            + matched.flatMap { match in
+                let edges = spans.flatMap { [$0.start, $0.end] }.filter { match.lowerBound < $0 && $0 < match.upperBound }
+                let cuts = Set(edges + [match.lowerBound, match.upperBound]).sorted()
+                return zip(cuts, cuts.dropFirst()).map { start, end in
+                    // The one drawn there, a later span being over an earlier one
+                    let under = spans.last { $0.start <= start && end <= $0.end }
+                    var span = under ?? ConsoleSpan(start: start, end: end, foreground: matchForeground)
+                    span.start = start
+                    span.end = end
+                    span.foreground = matchForeground
+                    span.background = matchBackground
+                    return span
+                }
+            }
+    }
+
     /// ANSI colour code, 0 to 255, as the console draws it: the first 16 as above, then xterm's 6x6x6 cube and its
     /// greys, as Mudlet's Host::getAnsiColor() makes them
     public static func ansiColor(_ code: Int) -> ConsoleColor {

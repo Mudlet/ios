@@ -17,6 +17,8 @@ struct ConsoleLineView: View {
     let links: MainConsoleLinks
     let timeStamps: Bool
     let blinkText: Bool
+    /// What the search looks for, whose matches are marked; empty for no search
+    var searchQuery = ""
     let actions: ConsoleLineActions
 
     /// What a change of has the line's links asked about
@@ -36,7 +38,8 @@ struct ConsoleLineView: View {
         let stamp = timeStamps && line.time > 0 ? timeStamp(Int(line.time)) : nil
         if spans.isEmpty {
             ConsoleLineText(
-                text: Self.drawn(line.text), runs: line.runs, colors: colors, blinkText: blinkText, stamp: stamp
+                text: Self.drawn(line.text), runs: line.runs, colors: colors, blinkText: blinkText, stamp: stamp,
+                matched: ScrollbackSearch.matchedRanges(line.text, runs: line.runs, query: searchQuery)
             )
             .accessibilityIdentifier(AccessibilityIDs.consoleLine)
             .accessibilityHidden(Self.isBlank(line.text))
@@ -55,12 +58,14 @@ struct ConsoleLineView: View {
             })
         let runs = ConsoleLinks.linkRuns(line.runs) { answers[$0] }
         let text = Self.drawn(ConsoleLinks.concealLinks(line.text, spans: spans) { answers[$0] })
+        let matched = ScrollbackSearch.matchedRanges(
+            line.text, runs: runs, hidden: spans.filter { answers[$0.link]?.concealed == true }, query: searchQuery)
         // A concealed link is blanks no tap or action reaches
         let reachable = spans.filter { answers[$0.link]?.concealed != true }
         let followable = reachable.filter { answers[$0.link]?.disabled != true }
         let menus = Self.menus(reachable, answers: answers, text: line.text)
         // The row's width, so a right click past the end of a short line is still the line's, as a line without links
-        ConsoleLineText(text: text, runs: runs, colors: colors, blinkText: blinkText, stamp: stamp)
+        ConsoleLineText(text: text, runs: runs, colors: colors, blinkText: blinkText, stamp: stamp, matched: matched)
             .frame(maxWidth: .infinity, alignment: .leading)
             .accessibilityHidden(true)
             .overlay(alignment: .topLeading) {

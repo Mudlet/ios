@@ -4,7 +4,8 @@ import SwiftUI
 /// The main console: the game's lines, then the line still being written, in their colours on the console's own
 /// background (`ConsoleColors.of` status `consoleColors`), each a `ConsoleLineView`. It follows the newest line until
 /// the player scrolls back; then a button counts the lines that came since and jumps to the newest (⌘↓), as does each
-/// of jumpRequests, which the input line's ⌘↓ makes. Each of searchSteps scrolls to the line searchFound.
+/// of jumpRequests, which the input line's ⌘↓ makes. Each of searchSteps scrolls to the line searchFound, and each match
+/// of searchQuery is marked, as desktop's search marks them.
 ///
 /// The text is the "Text size" setting (`AppSetting.textSize`), scaled by Dynamic Type; a two-finger pinch changes
 /// the setting, as Android's `pinchToZoom` does. The engine is told the columns and rows that fit
@@ -29,6 +30,8 @@ struct ConsoleView: View {
     var jumpRequests = 0
     var searchFound: Int?
     var searchSteps = 0
+    /// What the search looks for while its bar shows
+    var searchQuery = ""
     /// Where the movement pad is over the text, which the jump to the newest keeps clear of
     var padOverText: PxRect?
     /// What a line's menu does beyond copying and sharing
@@ -289,7 +292,7 @@ struct ConsoleView: View {
     private func lineView(_ line: ConsoleLine, blinkText: Bool, boxed: Int?) -> some View {
         ConsoleLineView(
             line: line, colors: colors, links: game.links, timeStamps: game.timeStampsShown, blinkText: blinkText,
-            actions: lineActions
+            searchQuery: searchQuery, actions: lineActions
         )
         .frame(maxWidth: .infinity, alignment: .leading)
         .background { selectionMark(line) }

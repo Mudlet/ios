@@ -12,6 +12,36 @@ struct ScrollbackSearchTests {
         #expect(ScrollbackSearch.matchStarts("aaa", query: "") == [])
     }
 
+    @Test func matchesThatOverlapOrTouchAreOneStretchAndEachTakesItsCharactersWhole() {
+        #expect(ScrollbackSearch.matchedRanges("A rat, a RAT", query: "rat") == [2..<5, 9..<12])
+        #expect(ScrollbackSearch.matchedRanges("banana", query: "ana") == [1..<6])
+        #expect(ScrollbackSearch.matchedRanges("abab c ab", query: "ab") == [0..<4, 7..<9])
+        #expect(ScrollbackSearch.matchedRanges("abc", query: "") == [])
+        #expect(ScrollbackSearch.matchedRanges("abc", query: "x") == [])
+        // The thumb and its skin tone are one character of four units, found by either of its halves
+        #expect(ScrollbackSearch.matchedRanges("a👍🏽b", query: "👍") == [1..<5])
+        #expect(ScrollbackSearch.matchedRanges("a👍🏽b", query: "🏽") == [1..<5])
+        #expect(ScrollbackSearch.matchedRanges("e\u{301}x", query: "e") == [0..<2])
+        // Wide characters, a unit each
+        #expect(ScrollbackSearch.matchedRanges("北の森へ", query: "の森") == [1..<3])
+    }
+
+    @Test func whatTheGameConcealsIsNotMarked() {
+        let hidden = ColorRun(start: 5, length: 6, attributes: .concealed)
+        #expect(ScrollbackSearch.matchedRanges("open secret door", runs: [hidden], query: "secret") == [])
+        // Nor what is found only with some of it
+        #expect(ScrollbackSearch.matchedRanges("open secret door", runs: [hidden], query: "t door") == [])
+        #expect(ScrollbackSearch.matchedRanges("open secret door", runs: [hidden], query: "door") == [12..<16])
+        #expect(ScrollbackSearch.matchedRanges("open secret door", runs: [hidden], query: " ") == [4..<5, 11..<12])
+        let link = LinkSpan(link: 1, start: 5, end: 11)
+        #expect(ScrollbackSearch.matchedRanges("open secret door", hidden: [link], query: "e") == [2..<3])
+        // A run past the line's end, and two of no text
+        for past in [(5, Int.max), (.max, .max), (5, -3)].map({ ColorRun(start: $0, length: $1, attributes: .concealed) }) {
+            let found = ScrollbackSearch.matchedRanges("open secret", runs: [past], query: "e")
+            #expect(found == (past.length == .max && past.start == 5 ? [2..<3] : [2..<3, 6..<7, 9..<10]))
+        }
+    }
+
     @Test func theFirstSearchUpStartsAtTheBottomAndEachNextGoesOnFromTheLast() throws {
         let bottom = try #require(ScrollbackSearch.nextMatchingLine(lines, query: "rat", from: lines.count, up: true))
         #expect(bottom == 3)
