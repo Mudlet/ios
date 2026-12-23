@@ -45,6 +45,7 @@ final class TypedLine {
     var kept: String?
     /// The command brought back from the history and selected whole
     var recalled: String?
+    @ObservationIgnored let field = FieldOfLine()
 
     /// What is selected, empty where the cursor is, in UTF-16 units from the text's start: at its end until the field
     /// says, and while what it said is of a longer text than this
@@ -61,6 +62,9 @@ final class TypedLine {
 
     /// Replaces the line, with the cursor at its end or all of it selected
     func put(_ line: String, whole: Bool = false) {
+        let end = line.utf16.count
+        // First, as the field tells SwiftUI of its cursor, which would take the selection's place
+        field.hold(line, selected: (whole ? 0 : end)..<end)
         text = line
         selection = TextSelection(range: (whole ? line.startIndex : line.endIndex)..<line.endIndex)
     }
@@ -71,9 +75,10 @@ final class TypedLine {
         var units = Array(text.utf16)
         units.replaceSubrange(selected, with: characters.utf16)
         let line = String(decoding: units, as: UTF16.self)
+        let cursor = selected.lowerBound + characters.utf16.count
+        field.hold(line, selected: cursor..<cursor)
         text = line
-        selection = TextSelection(
-            insertionPoint: String.Index(utf16Offset: selected.lowerBound + characters.utf16.count, in: line))
+        selection = TextSelection(insertionPoint: String.Index(utf16Offset: cursor, in: line))
     }
 }
 

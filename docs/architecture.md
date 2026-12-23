@@ -1448,7 +1448,9 @@ its `IFrontend`, and keeps the passwords the engine does not (`PasswordStore`, i
   pad. The input line's buttons go beside its field while they leave it half the line, else on a row of their own under
   it (MudletCore's `InputLineRow`), as on a phone held upright. Return sends the line and leaves the keyboard up
   (`ReturnKeepsFocus`, as a SwiftUI field would give the focus up), so that the console keeps its height, and its place
-  while it is scrolled back. The input line (`InputLine`) steps through the engine's
+  while it is scrolled back. What replaces the line's text puts it in the UIKit field as well (`FieldOfLine`), as
+  SwiftUI leaves the field alone when its text was typed and replaced within one update, and the next key would join
+  what was typed. The input line (`InputLine`) steps through the engine's
   history with its buttons and a hardware keyboard's arrows (`HistoryPosition`), completes with Tab or its button
   (`complete(_:fromHistory: false)`), a Tab with nothing to complete moving the focus on as Full Keyboard Access needs;
   with Shift, Control, Option or Command held these keys are left to what they make, such as a selection, the number
