@@ -220,16 +220,20 @@ struct ConsoleWindowView: View {
 
     /// A row's text in its runs' colours and attributes; a run's background of -1 is the window's own
     static func attributed(_ row: WindowText.Row) -> AttributedString {
-        var text = AttributedString(row.text)
-        let utf16 = row.text.utf16
+        // Blanks where the game conceals it, as a link is drawn in the tint, whatever its run's colour
+        let words = ConsoleLinks.concealed(row.text, runs: row.runs)
+        var text = AttributedString(words)
+        let utf16 = words.utf16
         for run in row.runs {
             guard run.length > 0, run.start >= 0, run.start + run.length <= utf16.count,
-                let lower = utf16.index(utf16.startIndex, offsetBy: run.start).samePosition(in: row.text),
-                let upper = utf16.index(utf16.startIndex, offsetBy: run.start + run.length).samePosition(in: row.text),
+                let lower = utf16.index(utf16.startIndex, offsetBy: run.start).samePosition(in: words),
+                let upper = utf16.index(utf16.startIndex, offsetBy: run.start + run.length).samePosition(in: words),
                 let range = Range(lower..<upper, in: text)
             else { continue }
             if run.fg >= ColorRun.rgbFlag { text[range].foregroundColor = Color(rgb: run.fg) }
             if run.bg >= ColorRun.rgbFlag { text[range].backgroundColor = Color(rgb: run.bg) }
+            if run.link != 0 { text[range].link = URL(string: "\(Self.linkScheme):\(run.link)") }
+            if run.attributes.contains(.concealed) { continue }
             if run.attributes.contains(.underline) { text[range].underlineStyle = Text.LineStyle.single }
             if run.attributes.contains(.italic) { text[range].inlinePresentationIntent = .emphasized }
             if run.attributes.contains(.bold) {
@@ -237,7 +241,6 @@ struct ConsoleWindowView: View {
                     .stronglyEmphasized)
             }
             if run.attributes.contains(.strikeOut) { text[range].strikethroughStyle = Text.LineStyle.single }
-            if run.link != 0 { text[range].link = URL(string: "\(Self.linkScheme):\(run.link)") }
         }
         return text
     }
@@ -255,7 +258,10 @@ struct ConsoleRowView: View {
 
     var body: some View {
         let ids = Array(Set(row.runs.map(\.link).filter { $0 != 0 })).sorted()
-        let links = ids.compactMap { id in session.link(window: window, id: id).map { (id, $0) } }
+        let asked = ids.compactMap { id in session.link(window: window, id: id).map { (id, $0) } }
+        // A concealed link is blanks no tap or action reaches, as the main console's
+        let links = asked.filter { !$0.1.concealed }
+        let row = Self.concealing(Set(asked.filter { $0.1.concealed }.map(\.0)), in: row)
         Text(ConsoleWindowView.attributed(row))
             .environment(
                 \.openURL,
@@ -289,10 +295,12 @@ struct ConsoleRowView: View {
             }
             .accessibilityActions {
                 ForEach(links.filter { !$0.1.disabled }, id: \.0) { id, link in
+                    let words = ConsoleLinks.linkLabel(link, text: Self.text(of: id, in: row))
+                    let blank = words.trimmingCharacters(in: .whitespaces).isEmpty
                     Button {
                         follow(id)
                     } label: {
-                        Text(.windowsFollowLink(link.tooltip.isEmpty ? Self.text(of: id, in: row) : link.tooltip))
+                        Text(.windowsFollowLink(blank ? String(localized: .consoleLinkHidden) : words))
                     }
                 }
             }
@@ -302,9 +310,20 @@ struct ConsoleRowView: View {
         if session.followLink(window: window, id: id, item: item) { unsentLinks?.add() }
     }
 
+    /// The row with the links of ids concealed, and no longer links
+    static func concealing(_ ids: Set<Int>, in row: WindowText.Row) -> WindowText.Row {
+        guard !ids.isEmpty else { return row }
+        var row = row
+        for i in row.runs.indices where ids.contains(row.runs[i].link) {
+            row.runs[i].attributes.insert(.concealed)
+            row.runs[i].link = 0
+        }
+        return row
+    }
+
     /// What of the row the link's runs hold
     static func text(of id: Int, in row: WindowText.Row) -> String {
-        let utf16 = Array(row.text.utf16)
+        let utf16 = Array(ConsoleLinks.concealed(row.text, runs: row.runs).utf16)
         return row.runs.filter { $0.link == id && $0.start >= 0 && $0.start + $0.length <= utf16.count }
             .map { String(decoding: utf16[$0.start..<($0.start + $0.length)], as: UTF16.self) }
             .joined()

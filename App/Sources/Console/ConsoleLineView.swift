@@ -41,8 +41,9 @@ struct ConsoleLineView: View {
                 text: Self.drawn(line.text), runs: line.runs, colors: colors, blinkText: blinkText, stamp: stamp,
                 matched: ScrollbackSearch.matchedRanges(line.text, runs: line.runs, query: searchQuery)
             )
+            .readsConcealedAsBlanks(line.text, runs: line.runs, stamp: stamp)
             .accessibilityIdentifier(AccessibilityIDs.consoleLine)
-            .accessibilityHidden(Self.isBlank(line.text))
+            .accessibilityHidden(Self.isBlank(ConsoleLinks.concealed(line.text, runs: line.runs)))
             .consoleLineMenu(line.text, actions: actions)
         } else {
             linked(spans, stamp: stamp)
@@ -57,13 +58,13 @@ struct ConsoleLineView: View {
                 links.info(id).map { (id, $0) }
             })
         let runs = ConsoleLinks.linkRuns(line.runs) { answers[$0] }
-        let text = Self.drawn(ConsoleLinks.concealLinks(line.text, spans: spans) { answers[$0] })
+        let text = Self.drawn(ConsoleLinks.concealed(line.text, runs: runs))
         let matched = ScrollbackSearch.matchedRanges(
             line.text, runs: runs, hidden: spans.filter { answers[$0.link]?.concealed == true }, query: searchQuery)
         // A concealed link is blanks no tap or action reaches
         let reachable = spans.filter { answers[$0.link]?.concealed != true }
         let followable = reachable.filter { answers[$0.link]?.disabled != true }
-        let menus = Self.menus(reachable, answers: answers, text: line.text)
+        let menus = Self.menus(reachable, answers: answers, text: text)
         // The row's width, so a right click past the end of a short line is still the line's, as a line without links
         ConsoleLineText(text: text, runs: runs, colors: colors, blinkText: blinkText, stamp: stamp, matched: matched)
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -79,7 +80,7 @@ struct ConsoleLineView: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .contentShape(Rectangle())
                 .accessibilityIdentifier(AccessibilityIDs.consoleLine)
-                .accessibilityHidden(Self.isBlank(text))
+                .accessibilityHidden(Self.isBlank(text) && reachable.isEmpty)
                 .accessibilityActions {
                     if ConsoleLineMenu.offered(for: line.text) {
                         Button {
@@ -95,7 +96,7 @@ struct ConsoleLineView: View {
                             }
                         }
                     }
-                    ForEach(Self.actions(reachable, answers: answers, text: line.text)) { action in
+                    ForEach(Self.actions(reachable, answers: answers, text: text)) { action in
                         Button {
                             follow(action.link, item: action.item)
                         } label: {
@@ -138,6 +139,12 @@ struct ConsoleLineView: View {
         return String(decoding: units[start..<min(max(span.end, start), units.count)], as: UTF16.self)
     }
 
+    /// The link's tool tip or words, or that it is hidden where the game conceals its words
+    private static func name(of span: LinkSpan, info: ConsoleLink?, text: String) -> String {
+        let label = ConsoleLinks.linkLabel(info, text: Self.text(of: span, in: text))
+        return isBlank(label) ? String(localized: .consoleLinkHidden) : label
+    }
+
     /// One of VoiceOver's actions on a line: following a link, or picking item from its menu
     struct LinkAction: Identifiable, Hashable {
         let id: Int
@@ -154,7 +161,7 @@ struct ConsoleLineView: View {
         for span in spans {
             let info = answers[span.link]
             guard info?.disabled != true else { continue }
-            var label = ConsoleLinks.linkLabel(info, text: Self.text(of: span, in: text))
+            var label = Self.name(of: span, info: info, text: text)
             if info?.visited == true {
                 label = String(localized: .consoleLinkVisited(label))
             }
@@ -191,7 +198,7 @@ struct ConsoleLineView: View {
             guard let info = answers[span.link], info.menu, !info.disabled, seen.insert(span.link).inserted else {
                 return nil
             }
-            let name = ConsoleLinks.linkLabel(info, text: Self.text(of: span, in: text))
+            let name = Self.name(of: span, info: info, text: text)
             let title = info.menuTitle.isEmpty ? name : info.menuTitle
             return LinkMenu(link: span.link, title: title, items: info.items)
         }

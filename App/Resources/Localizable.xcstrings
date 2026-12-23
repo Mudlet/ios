@@ -1873,6 +1873,18 @@
         }
       }
     },
+    "consoleLinkHidden" : {
+      "comment" : "VoiceOver's name for a link in the game's text whose words the game hides, in place of those words: \"Follow link: hidden link\"",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "hidden link"
+          }
+        }
+      }
+    },
     "consoleLinkMenuItem" : {
       "comment" : "VoiceOver's action on a line of the game's text that picks an item from the menu of one of its links; %1$@ is the link's name (its tool tip, or its text), %2$@ the item, both as the game wrote them",
       "extractionState" : "manual",

@@ -231,6 +231,20 @@ struct ConsoleLineText: View {
     }
 }
 
+extension View {
+    /// Has VoiceOver read none of what the game conceals in the line, which is drawn in the colour behind it: the text
+    /// itself, which sighted players see as blank, would be read with the rest
+    @ViewBuilder
+    func readsConcealedAsBlanks(_ text: String, runs: [ColorRun], stamp: String? = nil) -> some View {
+        let read = ConsoleLinks.concealed(text, runs: runs)
+        if read == text {
+            self
+        } else {
+            accessibilityLabel(Text(verbatim: (stamp ?? "") + read))
+        }
+    }
+}
+
 /// A blinking line drawn ten times a second, by the milliseconds since 1970, while it is in view: a line out of view
 /// that has a view all the same, as the console's newest have, would be drawn for nothing
 struct ConsolePulse<Line: View>: View {

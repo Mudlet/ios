@@ -66,9 +66,16 @@ struct ConsoleLinksTests {
         let painted = ConsoleLinks.linkRuns(line) { answers[$0] }
         #expect(painted[1].attributes == [.underline, .concealed])
         #expect(painted[3].attributes == [])
-        let spans = ConsoleLinks.linkSpans(line, length: 18)
-        #expect(ConsoleLinks.concealLinks("go: north or south", spans: spans) { answers[$0] } == "go:       or south")
-        #expect(ConsoleLinks.concealLinks("go: north or south", spans: spans) { _ in nil } == "go: north or south")
+        #expect(ConsoleLinks.concealed("go: north or south", runs: painted) == "go:       or south")
+        #expect(ConsoleLinks.concealed("go: north or south", runs: line) == "go: north or south")
+    }
+
+    @Test func textDrawnConcealedIsReadAsBlanksWhateverConcealsIt() {
+        let line = [run(0, 4), run(4, 5, fg: 1, [.concealed]), run(9, 4), run(13, 5, link: 8)]
+        #expect(ConsoleLinks.concealed("go: north or south", runs: line) == "go:       or south")
+        let painted = ConsoleLinks.linkRuns(line) { [8: answer(concealed: true)][$0] }
+        #expect(ConsoleLinks.concealed("go: north or south", runs: painted) == "go:       or      ")
+        #expect(ConsoleLinks.concealed("go", runs: [run(1, 9, [.concealed]), run(5, 2, [.concealed])]) == "g ")
     }
 
     @Test func spansAndBlanksCountUTF16Units() {
@@ -76,6 +83,7 @@ struct ConsoleLinksTests {
         let line = [run(0, 4), run(4, 5, link: 9)]
         let spans = ConsoleLinks.linkSpans(line, length: 9)
         #expect(spans == [LinkSpan(link: 9, start: 4, end: 9)])
-        #expect(ConsoleLinks.concealLinks("🐀: north", spans: spans) { _ in ConsoleLink(concealed: true) } == "🐀:      ")
+        let painted = ConsoleLinks.linkRuns(line) { _ in ConsoleLink(concealed: true) }
+        #expect(ConsoleLinks.concealed("🐀: north", runs: painted) == "🐀:      ")
     }
 }

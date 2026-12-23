@@ -221,6 +221,33 @@ struct GameSessionTests {
         #expect(spoken.components(separatedBy: "\n").count == GameSession.burstTail)
     }
 
+    @Test func whatTheGameConcealsIsNotSaid() async throws {
+        let (_, game) = try connectedGame()
+        try #require(game.engine as? FakeEngine).links[7] = ConsoleLink(concealed: true)
+        var said: [String] = []
+        game.announcer = { said.append($0) }
+        let line = FakeText("The answer is ").plus("north", attributes: .concealed).plus(", or ").plus("south", link: 7)
+        game.line(line.text, runs: line.runs, isPrompt: false, time: 0, lineId: 0)
+        await game.linesRead()
+        #expect(said == ["The answer is      , or      "])
+
+        // Concealed between its coming and its being said
+        game.line("north", runs: [ColorRun(start: 0, length: 5, link: 8)], isPrompt: false, time: 0, lineId: 0)
+        try #require(game.engine as? FakeEngine).links[8] = ConsoleLink(concealed: true)
+        game.linksChanged([8])
+        await game.linesRead()
+        #expect(said.count == 1)
+
+        // Nor counted, and what is not said is no line read, which a script's speech of it would be taken to echo
+        for _ in 0..<3 { game.line("Seen", runs: [], isPrompt: false, time: 0, lineId: 0) }
+        let hidden = FakeText("").plus("north", attributes: .concealed)
+        for _ in 0..<3 { game.line(hidden.text, runs: hidden.runs, isPrompt: false, time: 0, lineId: 0) }
+        await game.linesRead()
+        #expect(said.last == "Seen\nSeen\nSeen")
+        #expect(game.scriptSpeech("north"))
+        #expect(said.last == "north")
+    }
+
     @Test func aLineAScriptGagsIsNotSaid() async throws {
         let (_, game) = try connectedGame()
         game.engine.send("Ann")

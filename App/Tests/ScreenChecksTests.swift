@@ -176,6 +176,21 @@ struct ScreenChecksTests {
         #expect(!ScreenAudit.findings(elements, inside: bounds).contains { $0.check == .overlappingControls })
     }
 
+    @Test func voiceOverReadsNoneOfWhatTheGameConceals() async throws {
+        let context = try ScreenHost.context()
+        let hidden = FakeText("The answer is ").plus("north", attributes: .concealed)
+        let screen = VStack {
+            ConsoleLineView(
+                line: ConsoleLine(id: 0, text: hidden.text, runs: hidden.runs, isPrompt: false, lineId: 0, time: 0),
+                colors: ConsoleColors(), links: context.game.links, timeStamps: false, blinkText: false,
+                actions: ConsoleLineActions())
+            Text(verbatim: "Ready")
+        }
+        let (elements, _) = try await ScreenHost.show(screen, .plain, ready: "Ready")
+        #expect(elements.contains { $0.label.hasPrefix("The answer is") })
+        #expect(!elements.contains { $0.label.contains("north") })
+    }
+
     // No screen of UITestScreens shows a script's own map with its buttons
     @Test(arguments: ScreenHost.Variant.allCases)
     func theButtonsOverAScriptsMapAreAFingersSize(_ variant: ScreenHost.Variant) async throws {

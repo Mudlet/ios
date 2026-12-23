@@ -63,13 +63,14 @@ public enum ConsoleLinks {
         return painted
     }
 
-    /// text with the characters of each of its spans that info says the game conceals as blanks, as they are drawn
-    public static func concealLinks(_ text: String, spans: [LinkSpan], info: (Int) -> ConsoleLink?) -> String {
-        let hidden = spans.filter { info($0.link)?.concealed == true }
+    /// text with the characters of each run drawn concealed as blanks, for what reads it aloud: a link's the game
+    /// conceals, once linkRuns has painted runs, and any other text's
+    public static func concealed(_ text: String, runs: [ColorRun]) -> String {
+        let hidden = runs.filter { $0.attributes.contains(.concealed) }
         if hidden.isEmpty { return text }
         var units = Array(text.utf16)
-        for span in hidden {
-            for i in span.start..<span.end { units[i] = 0x20 }
+        for run in hidden {
+            for i in units.indices.clamped(to: run.start..<max(run.start, run.start + run.length)) { units[i] = 0x20 }
         }
         return String(decoding: units, as: UTF16.self)
     }
