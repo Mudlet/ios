@@ -10,6 +10,7 @@ private final class HostedInputLine {
     private struct Line: View {
         let typed: TypedLine
         let hidden: Bool
+        let clears: Bool
         let onSend: (String) -> Void
         @State private var request: InputLine.Request? = .focus
 
@@ -24,15 +25,16 @@ private final class HostedInputLine {
                     onSend($0)
                     return true
                 },
-                onDismissHidden: {}, onComplete: { _ in "" })
+                onDismissHidden: {}, onComplete: { _ in "" }, clearAfterSend: clears)
         }
     }
 
     let field: UITextField
+    let typed = TypedLine()
     private(set) var sent: [String] = []
     private let window: UIWindow
 
-    init(hidden: Bool) async throws {
+    init(hidden: Bool, clears: Bool = true) async throws {
         let scene = try #require(
             UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first,
             "the test host has no window scene")
@@ -40,7 +42,7 @@ private final class HostedInputLine {
         self.window = window
         var send: (String) -> Void = { _ in }
         window.rootViewController = UIHostingController(
-            rootView: Line(typed: TypedLine(), hidden: hidden, onSend: { send($0) }))
+            rootView: Line(typed: typed, hidden: hidden, clears: clears, onSend: { send($0) }))
         window.makeKeyAndVisible()
         var found: UITextField?
         // The focus, and Return's delegate with it, come only once the simulator has drawn the line
@@ -84,5 +86,26 @@ private final class HostedInputLine {
         #expect(line.field.text == "")
         line.enter("north")
         #expect(line.sent == ["look", "north"])
+    }
+
+    // Diagnostics: a replacement without Return, as Tab's and the history's, and a line kept once sent
+    @Test func probeReplacedWithinAnUpdate() async throws {
+        let line = try await HostedInputLine(hidden: false)
+        defer { line.close() }
+        for letter in "nor" { line.field.insertText(String(letter)) }
+        line.typed.put("north")
+        try await Task.sleep(for: .milliseconds(500))
+        #expect(line.field.text == "north")
+        line.field.insertText("x")
+        #expect(line.typed.text == "northx")
+    }
+
+    @Test func probeKeptLineIsReplaced() async throws {
+        let line = try await HostedInputLine(hidden: false, clears: false)
+        defer { line.close() }
+        line.enter("look")
+        try await Task.sleep(for: .milliseconds(500))
+        line.field.insertText("q")
+        #expect(line.typed.text == "q")
     }
 }
