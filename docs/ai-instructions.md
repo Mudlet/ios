@@ -185,8 +185,8 @@ release) becomes a skill of its own, added to this list.
     keys). The pairing with Mudlet on a PC, its secret in it, is `remote:pc` beside them (`PasswordStore.Kind.remote`
     and `RemotePlay.storedAs`), Android's key too. All are kept on this device only
     (`kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly`).
-  - `UserDefaults` `lastProfile` (`AppEngine.lastPlayedKey`): the name of the profile last opened, which the start
-    screen offers first, Android's preference of the name.
+  - `UserDefaults` `lastProfile` (`AppEngine.lastPlayedKey`): the name of the game last in front, which the start
+    screen offers first; Android's preference of the name.
   - `UserDefaults` `hiddenGames`: the names of the games the player hid from "Find a game", an array of strings
     (`HiddenGames`), as Android's preference of that name.
   - A profile's backup and copies (`Packages/MudletCore/Sources/MudletCore/Profiles`), desktop's and Android's
