@@ -168,10 +168,10 @@ final class AppEngine: IEngineHost {
 
     /// The `UserDefaults` key that holds `lastPlayed`: Android's preference of the name
     static let lastPlayedKey = "lastProfile"
-    /// The profile the player last opened, by name, which the start screen offers first while none is open. Not the
-    /// first of `profiles`: the engine puts one just added there too
+    /// The profile the player last opened, or turned to while it was open, by name, which the start screen offers first
+    /// while none is open. Not the first of `profiles`: the engine puts one just added there too
     private(set) var lastPlayed: String? {
-        didSet { defaults.set(lastPlayed, forKey: Self.lastPlayedKey) }
+        didSet { if lastPlayed != oldValue { defaults.set(lastPlayed, forKey: Self.lastPlayedKey) } }
     }
 
     #if REMOTE_PLAY
@@ -672,6 +672,7 @@ final class AppEngine: IEngineHost {
         }
         guard bringForward(name) else { return false }
         frontsChosen += 1
+        lastPlayed = name
         return true
     }
 
