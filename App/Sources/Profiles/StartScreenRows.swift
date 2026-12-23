@@ -219,8 +219,8 @@ struct FindGameRow: View {
 }
 
 /// A row's icon and words side by side. The system's own style in a list cuts the words at the larger text sizes, as the
-/// accessibility audit has it, where these wrap
-struct RowLabelStyle: LabelStyle {
+/// accessibility audit has it, where these wrap. SwiftUI is named, as MudletCore has a `LabelStyle` too
+struct RowLabelStyle: SwiftUI.LabelStyle {
     @ScaledMetric private var iconWidth: CGFloat = 26
 
     func makeBody(configuration: Configuration) -> some View {
@@ -233,7 +233,7 @@ struct RowLabelStyle: LabelStyle {
     }
 }
 
-extension LabelStyle where Self == RowLabelStyle {
+extension SwiftUI.LabelStyle where Self == RowLabelStyle {
     static var row: RowLabelStyle { RowLabelStyle() }
 }
 
