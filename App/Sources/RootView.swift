@@ -43,8 +43,8 @@ struct RootView: View {
     var body: some View {
         NavigationSplitView(columnVisibility: $columns, preferredCompactColumn: $compactColumn) {
             ProfileListView(
-                engine: engine, games: games, isColumn: sizeClass == .regular, front: front, window: window,
-                open: { showGame($0) }, close: { try closeShowing($0) }
+                engine: engine, games: games, front: front, window: window, open: { showGame($0) },
+                close: { try closeShowing($0) }
             )
             .onGeometryChange(for: CGFloat.self) {
                 $0.size.width

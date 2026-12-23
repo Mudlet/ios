@@ -9,9 +9,6 @@ import SwiftUI
 struct ProfileListView: View {
     let engine: AppEngine
     let games: [ListedGame]
-    /// Whether it is a column beside the games, as in an iPad's wide window, whose bar has less room: Import and Help
-    /// are then in a menu, or its title would be cut
-    let isColumn: Bool
     /// The game shown beside the list, marked as chosen in it
     let front: String?
     /// The window the list is in, which is to show the game a tap here opens, once it is open
@@ -177,10 +174,8 @@ struct ProfileListView: View {
         }
         .navigationTitle(Text(.profilesTitle))
         .toolbar {
-            if !isColumn {
-                ToolbarItem(placement: .topBarLeading) {
-                    ProfileImportButton(picking: $importing)
-                }
+            ToolbarItem(placement: .topBarLeading) {
+                ProfileImportButton(picking: $importing)
             }
             ToolbarItem(placement: .primaryAction) {
                 Button {
@@ -205,31 +200,16 @@ struct ProfileListView: View {
                 .help(Text(.profilesSettingsButton))
             }
             ToolbarItem(placement: .primaryAction) {
-                if isColumn {
-                    Menu {
-                        ProfileImportButton(picking: $importing, hasKey: false)
-                        aboutButton
-                    } label: {
-                        Label {
-                            Text(.profilesMore)
-                        } icon: {
-                            Image(systemName: "ellipsis")
-                        }
+                Button {
+                    showingAbout = true
+                } label: {
+                    Label {
+                        Text(.aboutTitle)
+                    } icon: {
+                        Image(systemName: "questionmark.circle")
                     }
-                    .help(Text(.profilesMore))
-                } else {
-                    aboutButton
-                        .help(Text(.aboutTitle))
                 }
-            }
-        }
-        .background {
-            // For its Command-I, which the menu's item might take only while the menu is open. Not seen, and VoiceOver
-            // has the menu's
-            if isColumn {
-                ProfileImportButton(picking: $importing)
-                    .opacity(0)
-                    .accessibilityHidden(true)
+                .help(Text(.aboutTitle))
             }
         }
         .settingsScreen(
@@ -326,18 +306,6 @@ struct ProfileListView: View {
         #endif
         .onChange(of: addresses, initial: true) {
             hidden.show(ListedGames.hiddenWithProfile(games, profiles: addresses, hidden: hidden.names))
-        }
-    }
-
-    private var aboutButton: some View {
-        Button {
-            showingAbout = true
-        } label: {
-            Label {
-                Text(.aboutTitle)
-            } icon: {
-                Image(systemName: "questionmark.circle")
-            }
         }
     }
 
