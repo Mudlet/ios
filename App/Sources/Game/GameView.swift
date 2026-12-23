@@ -174,6 +174,7 @@ struct GameView: View {
                 }
                 // At the bottom are the pad over the text and the jump to the newest line
                 .toastNotice($linkNotSent, at: .top)
+                .lostFontNotice(in: $linkNotSent)
                 .environment(\.unsentLinks, unsentLinks)
                 .onChange(of: unsentLinks.count) { linkNotSent = ToastMessage(game.whyLinkSentNothing()) }
                 .onPreferenceChange(MapTakesEscape.self) { takes in

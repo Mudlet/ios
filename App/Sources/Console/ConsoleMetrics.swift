@@ -4,16 +4,13 @@ import UIKit
 /// The main console's grid of characters, which the game is told as its screen size (NAWS), as Android's Console.kt
 /// measures it
 enum ConsoleMetrics {
-    // A run of characters, shaped as a line of game text is, rather than one on its own
-    private static let cellsMeasured = 100
-
-    /// One character of the console's font, the monospaced system font at points: its advance and its line's height
+    /// One character of font at points: its advance, the average one's in a font of many widths, and its line's height
     @MainActor
-    static func cell(points: CGFloat) -> CGSize {
-        let font = UIFont.monospacedSystemFont(ofSize: points, weight: .regular)
-        let row = String(repeating: "M", count: cellsMeasured) as NSString
-        let width = row.size(withAttributes: [.font: font]).width / CGFloat(cellsMeasured)
-        return CGSize(width: width, height: font.lineHeight)
+    static func cell(_ font: ConsoleFont = .device, points: CGFloat) -> CGSize {
+        let drawn = font.uiFont(size: points)
+        let row = font.widthSample as NSString
+        let width = row.size(withAttributes: [.font: drawn]).width / CGFloat(row.length)
+        return CGSize(width: width, height: drawn.lineHeight + max(drawn.leading, 0))
     }
 
     /// The columns and rows of cell that fit in console, sidePadding narrower; nil before the console is laid out

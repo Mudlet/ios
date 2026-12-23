@@ -77,6 +77,8 @@ public struct SettingsRow: Sendable, Identifiable {
         case action(SettingsAction)
         /// The app's language, which iOS keeps for each app itself, as Android 13 and later do: no setting of the app's.
         case appLanguage
+        /// The font of the game's text, from a list that fonts of the player's own are added to.
+        case font(Setting<String>)
     }
 
     public let page: SettingsPage
@@ -107,7 +109,7 @@ public struct SettingsRow: Sendable, Identifiable {
         switch kind {
         case let .action(action): return action.rawValue
         case .appLanguage: return "appLanguage"
-        case .toggle, .choice, .number, .typedNumber, .typedText, .colour, .pick: return setting?.key ?? ""
+        case .toggle, .choice, .number, .typedNumber, .typedText, .colour, .pick, .font: return setting?.key ?? ""
         }
     }
 
@@ -121,6 +123,7 @@ public struct SettingsRow: Sendable, Identifiable {
         case let .typedText(setting, _): setting
         case let .colour(setting): setting
         case let .pick(setting, _): setting
+        case let .font(setting): setting
         case .action, .appLanguage: nil
         }
     }
@@ -330,6 +333,7 @@ public enum SettingsCatalogue {
     private static let appearance: [SettingsRow] = [
         SettingsRow(.appearance, .appLanguage),
         SettingsRow(.appearance, .number(AppSetting.textSize, NumberSlider(6...32, showsSample: true))),
+        SettingsRow(.appearance, .font(AppSetting.consoleFont)),
         SettingsRow(.appearance, .toggle(AppSetting.movementPad)),
         SettingsRow(.appearance, .toggle(AppSetting.movementPadOverText)),
         SettingsRow(.appearance, .choice(AppSetting.movementPadDesign)),

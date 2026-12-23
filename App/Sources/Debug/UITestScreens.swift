@@ -116,6 +116,17 @@
                     Color(uiColor: .systemBackground).ignoresSafeArea()
                         .sheet(isPresented: .constant(true)) { AppLanguageSheet() })
             },
+            "fontList": { context in
+                // One added too, with its button to remove it and what came of adding it
+                if let vera = Bundle.main.url(forResource: "VeraMono", withExtension: "ttf") {
+                    context.engine.fonts.add(vera)
+                }
+                return AnyView(
+                    Color(uiColor: .systemBackground).ignoresSafeArea()
+                        .sheet(isPresented: .constant(true)) {
+                            FontList(fonts: context.engine.fonts, settings: context.engine.settings)
+                        })
+            },
             "listedGame": { _ in
                 // One with a description and links
                 let games = ListedGames.load()
@@ -490,9 +501,12 @@
             // What another check of the screens left decided, which a game reads as it opens
             MapAutoDownloadStore().forget(profile: "Fake")
             let control = FakeEngineControl(host: nil, profiles: [Profile(name: "Fake", host: "fake.example")])
+            let settings = AppSettings(store: MemorySettingsStore())
+            // A folder of each check's own, as the fonts one adds would be another's
+            let fonts = URL.temporaryDirectory.appending(path: "test-fonts-\(UUID().uuidString)")
             let engine = AppEngine(
-                passwords: PasswordStore(items: MemorySecrets()), control: control,
-                settings: AppSettings(store: MemorySettingsStore()), repositoryFetch: AppEngine.noRepository)
+                passwords: PasswordStore(items: MemorySecrets()), control: control, settings: settings,
+                fonts: ConsoleFonts(settings: settings, folder: fonts), repositoryFetch: AppEngine.noRepository)
             control.host = engine
             return try engine.connect("Fake").map { Context(engine: engine, game: $0) }
         }

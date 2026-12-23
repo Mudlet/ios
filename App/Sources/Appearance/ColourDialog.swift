@@ -189,6 +189,9 @@ private struct PreviewRow: View {
     let preview: ColourPreview
     let otherRgb: Int
 
+    @Environment(AppEngine.self) private var appEngine: AppEngine?
+    @ScaledMetric(relativeTo: .body) private var bodySize: CGFloat = 17
+
     var body: some View {
         let colours = preview.colours(rgb: rgb, otherRgb: otherRgb)
         let ratio = MapBehindText.contrast(colours.text, colours.background)
@@ -196,7 +199,7 @@ private struct PreviewRow: View {
             HStack(spacing: 8) {
                 ColourSwatch(rgb: rgb, size: 48)
                 Text(.settingsTextSizeSample)
-                    .font(.body.monospaced())
+                    .font((appEngine?.fonts.current ?? .device).font(size: bodySize))
                     .foregroundStyle(SettingsBinding.colour(colours.text))
                     .padding(8)
                     .frame(maxWidth: .infinity, alignment: .leading)

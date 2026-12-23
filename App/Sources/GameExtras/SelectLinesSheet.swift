@@ -19,6 +19,9 @@ struct SelectLinesSheet: View {
     var selectAllRequests = 0
 
     @Environment(\.dismiss) private var dismiss
+    @Environment(AppEngine.self) private var appEngine: AppEngine?
+    /// The body text's size, which Dynamic Type scales
+    @ScaledMetric(relativeTo: .body) private var textSize: CGFloat = 17
     @State private var selection: LineSelection?
     @State private var tooLong = false
     @State private var cover = CoverProbe()
@@ -142,7 +145,7 @@ struct SelectLinesSheet: View {
                     .foregroundStyle(selected ? Color.accentColor : Color.secondary)
                     .accessibilityHidden(true)
                 Text(verbatim: line.text.isEmpty ? " " : line.text)
-                    .font(.system(.body, design: .monospaced))
+                    .font((appEngine?.fonts.current ?? .device).font(size: textSize))
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
             .frame(minHeight: 44)

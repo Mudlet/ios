@@ -509,11 +509,11 @@ it (`ButtonBarsView`), and in what they leave the console, placed by `WindowLayo
 (`ScriptWindowsView`), the movement pad and the map's notices over them at the console's place, and along the bottom,
 while there are pages, the window switcher's row, whose tab opens a page in the pane over the console and closes it
 again. It lays out fitted from 600 points wide (`LayoutMode.auto`) or while the main area is adaptive, at the width of a
-character of the console's monospaced body font at the player's text size, and gives the session the main window's size
-and device (a fine pointer that hovers while `GCMouse` finds a mouse or trackpad) and the user windows' places, laid out
-with every window drawn. In a right-to-left language the area is mirrored, windows and map corner alike, as Android's
-is, while scripts are told their places from the left. VoiceOver reads the console, then the windows, then the bars, as
-TalkBack does on Android. What the windows, bars and borders draw round or over the console goes to `GameMapLayers`
+character of the console's font at the player's text size, and gives the session the main window's size and device (a
+fine pointer that hovers while `GCMouse` finds a mouse or trackpad) and the user windows' places, laid out with every
+window drawn. In a right-to-left language the area is mirrored, windows and map corner alike, as Android's is, while
+scripts are told their places from the left. VoiceOver reads the console, then the windows, then the bars, as TalkBack
+does on Android. What the windows, bars and borders draw round or over the console goes to `GameMapLayers`
 (`WindowsOverConsole`), whose map in the console's corner keeps clear of it, and which, while a script's mapper window
 is drawn (`ScriptMapperDrawn`), is in neither the corner nor behind the text; one shown, drawn or waiting as a page,
 keeps it from beside the text, as on Android, so the area is wide enough to dock it. A label's web link opens in the app
@@ -666,7 +666,7 @@ which holds here too. The port keeps Android's behaviour where a player could se
   light (`resolveRunColors`), except a run with no background of its own: the lift has already changed its colour, so
   it is swapped as usual; and an overlined span (SGR 53, until 55) has `overline`, for a line along the top in its
   foreground as drawn (`overlineColor`, `drawCustomDecorations`). SwiftUI's text has no overline, so the app's
-  `ConsoleOverlineRenderer` draws it as desktop draws a link's by hand: 1 point thick, 1 point below the top of the
+  `ConsoleTextRenderer` draws it as desktop draws a link's by hand: 1 point thick, 1 point below the top of the
   line of text, across each overlined run; desktop draws other text's with its font's overline. The app makes an
   `AttributedString` of them, and draws its own lines, as a reconnect's, in `ConsoleText.markerColor`. A line pulses
   only while the game's "Blinking text" (`ProfileSettings.value(AppSetting.blinkText)`) is on and Reduce Motion is off
@@ -1007,6 +1007,41 @@ square that VoiceOver steps by named actions and a hue bar it adjusts, both step
 colour typed as `#rrggbb`, and red, green and blue sliders, folded. Its logic is `ColourPicking` and `Hsb`
 (`MudletCore/Settings`). `AppLanguageRow` shows the language the app is in, and opens the languages it has with the way
 to iOS's Settings, where an app's language is chosen (`docs/divergences.md`).
+
+## The game's font
+
+Settings, Appearance, Font (`AppSetting.consoleFont`; `App/Sources/Console/ConsoleFonts.swift` and
+`App/Sources/Appearance/FontRow.swift`, after Android's `ConsoleFonts.kt` and `FontRow.kt`) is the font the main console
+draws in, for every game. It is one of:
+
+- `device`, the default: iOS's own monospace, SF Mono.
+- `bitstreamVeraSansMono` and `ubuntuMono`: Mudlet's console fonts, in `App/Resources/Fonts`, each in its regular, bold,
+  italic and bold italic. They are the files of Mudlet's `src/fonts`, unchanged, 1 MB in all. The engine has the same
+  files, but compiled into its library as Qt resources, which only Qt reads.
+- `added:<id>`: a `.ttf` or `.otf` the player picked in the system's file picker, copied to
+  `Application Support/fonts/<id>.font`, the id made from its contents (`FontStore`, in
+  `Packages/MudletCore/Sources/MudletCore/Settings`). It is one face, so its italic is slanted and its bold drawn twice
+  from it (`ConsoleMadeBold`), in the columns of the plain text.
+
+The fonts are opened from their files' bytes and never registered with iOS, so none of them can take the place of a font
+of the same name elsewhere in the app. The ligatures of all but the device's are off, as the desktop draws each
+character by itself.
+
+A file is copied first, up to 32 MB, then checked: that its first bytes are a font's, that its tables are all there and
+within it (`FontFile`), and that iOS opens it and Latin letters come out in it, not in another font iOS draws in its
+place, of a size text has (`FontFace.draws`). Any other is deleted again, and the list says why. A font not all of
+whose letters are as wide is taken with a warning (`docs/divergences.md`, "The main console's font"). The log never has
+a font's name or where it came from.
+
+A font that is missing or no longer opens gives way to the device's: the setting's row says so, and so does the game
+screen, once and not under a sheet or while the player is away (`LostFontNotice`), after which the device's is the
+choice.
+
+The console's cell is measured in the font (`ConsoleMetrics`), so a change of font sends `setScreenSize` again as a
+change of size does, and the main window's size with it (`ScriptWindowsArea`), once a pinch of the text rests. A
+character a font lacks is drawn in Menlo, or in another of iOS's fonts where that lacks it too. Bitstream Vera Sans
+Mono has only Latin letters, no Greek, Cyrillic or box drawing; Menlo, made from it, has them exactly as wide, so they
+stay in its columns. Ubuntu Mono, a sixth narrower, has them itself.
 
 ## The game's text: what the player does to it
 
@@ -1399,7 +1434,7 @@ its `IFrontend`, and keeps the passwords the engine does not (`PasswordStore`, i
   line's, where desktop's and Android's are the link's under the finger or pointer (`docs/divergences.md`).
 - The text is the "Text size" setting (`AppSetting.textSize`, the app's `AppEngine.settings`), scaled by Dynamic
   Type; a two-finger pinch changes the setting, as Android's `pinchToZoom` does. `ConsoleMetrics` counts the columns
-  and rows of the monospaced font that fit, which the game is told with `setScreenSize` (NAWS) once they have held for
+  and rows of the font chosen ("The game's font") that fit, which the game is told with `setScreenSize` (NAWS) once they have held for
   200 ms. Only the game on screen is told; keeping them for the next start (`StartSizes`) is not done yet.
 - The status `connection`, as `ConnectionWatch` follows it with the profile's "Reconnect automatically", gives the
   game's `ConnectionState`, which drives the banner under the title (`ConnectionBannerView`), as Android's
@@ -1588,6 +1623,7 @@ cloud backup from a transfer to a new phone and sends some data to the new phone
 |---|---|---|---|
 | `mudlet/`: profiles, scripts, packages, maps, media, `Mudlet.ini`, fonts | yes | yes / yes | the player's games |
 | a profile's older dated saves in `map/` and `current/` | yes | no / yes | Android's cloud keeps 25 MB an app; an iCloud backup has no quota of its own |
+| `fonts/`: the fonts added for the game's text (`FontStore`) | yes | no / yes | the player's choice. Android's cloud keeps 25 MB an app, which one font can be more than |
 | `mudlet/profiles/<name>/log/` (logs and replays) | no | no / yes | the game's text, and what the player sent |
 | the suggestions' folder but the `*.pins`: `<profile>.txt` | no | no / yes | learned from what the player typed and the game's lines |
 | `<profile>.pins` (pinned commands) | yes | yes / yes | the player's own choice |
