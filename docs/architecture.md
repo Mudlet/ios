@@ -1028,12 +1028,14 @@ of the same name elsewhere in the app. The ligatures of all but the device's are
 character by itself.
 
 A file is copied first, up to 32 MB, then checked: that its first bytes are a font's, that its tables are all there and
-within it (`FontFile`), and that iOS opens it and text comes out in it, of a size text has (`FontFace.draws`). Any other
-is deleted again, and the list says why. A font not all of whose letters are as wide is taken with a warning
-(`docs/divergences.md`, "The main console's font"). The log never has a font's name or where it came from.
+within it (`FontFile`), and that iOS opens it and Latin letters come out in it, not in another font iOS draws in its
+place, of a size text has (`FontFace.draws`). Any other is deleted again, and the list says why. A font not all of
+whose letters are as wide is taken with a warning (`docs/divergences.md`, "The main console's font"). The log never has
+a font's name or where it came from.
 
 A font that is missing or no longer opens gives way to the device's: the setting's row says so, and so does the game
-screen, once and not under a sheet (`LostFontNotice`), after which the device's is the choice.
+screen, once and not under a sheet or while the player is away (`LostFontNotice`), after which the device's is the
+choice.
 
 The console's cell is measured in the font (`ConsoleMetrics`), so a change of font sends `setScreenSize` again as a
 change of size does, and the main window's size with it (`ScriptWindowsArea`), once a pinch of the text rests. A
