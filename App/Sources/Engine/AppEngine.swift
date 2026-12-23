@@ -42,6 +42,8 @@ final class AppEngine: IEngineHost {
     let passwords: PasswordStore
     /// The app's settings, the one copy every game's own settings fall back on until Mudlet gives them
     let settings: AppSettings
+    /// The font of the games' text, which settings keep
+    let fonts: ConsoleFonts
     /// The open games' states, by name in lower case: `openGames.games` changes with each line, which the editor
     /// reading it would be drawn again for
     private var states: [String: ProfileState] = [:]
@@ -175,7 +177,8 @@ final class AppEngine: IEngineHost {
     /// start() calls.
     init(
         passwords: PasswordStore, control: any IEngineControl,
-        settings: AppSettings, notifications: any GameNotificationPosting = GameNotifications.shared,
+        settings: AppSettings, fonts: ConsoleFonts? = nil,
+        notifications: any GameNotificationPosting = GameNotifications.shared,
         defaults: UserDefaults = .standard, startEngine: (@MainActor (any IEngineHost) -> Bool)? = nil,
         repositoryFetch: @escaping RepositoryFetch = PackageRepository.https,
         webPages: ScriptWebPageOpener = .shared
@@ -185,6 +188,7 @@ final class AppEngine: IEngineHost {
         self.repositoryFetch = repositoryFetch
         self.control = control
         self.settings = settings
+        self.fonts = fonts ?? ConsoleFonts(settings: settings)
         self.notifications = notifications
         quietFrontend = QuietFrontend(notifications: notifications)
         alerts = GameAlerts(

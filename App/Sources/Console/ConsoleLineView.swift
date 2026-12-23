@@ -31,6 +31,7 @@ struct ConsoleLineView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.accessibilityVoiceOverEnabled) private var voiceOver
     @Environment(\.unsentLinks) private var unsentLinks
+    @Environment(\.consoleFace) private var face
     @State private var inView = false
 
     var body: some View {
@@ -73,7 +74,7 @@ struct ConsoleLineView: View {
                     ConsoleRendering.linkLayer(
                         text, runs: runs, colors: colors,
                         blinkMs: ConsoleText.pulses(runs, blinkText: blinkText, reduceMotion: reduceMotion) ? 0 : nil,
-                        stamp: stamp, links: followable)
+                        stamp: stamp, links: followable, face: face)
                 )
                 .tint(.clear)
                 .frame(maxWidth: .infinity, alignment: .leading)

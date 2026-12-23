@@ -77,6 +77,9 @@ struct SettingsRowView: View {
         case .pick(let setting, let choices):
             PickRow(row: row, setting: setting, choices: choices, owner: owner, refused: refused)
                 .accessibilityFocused(focus, equals: row.id)
+        case .font:
+            FontRow(row: row)
+                .accessibilityFocused(focus, equals: row.id)
         case .appLanguage:
             AppLanguageRow(row: row)
                 .accessibilityFocused(focus, equals: row.id)
@@ -237,6 +240,7 @@ private struct NumberRow: View {
     @State private var position = 0.0
     @State private var sliding = false
     @ScaledMetric(relativeTo: .body) private var scale: CGFloat = 1
+    @Environment(AppEngine.self) private var appEngine: AppEngine?
 
     init(
         row: SettingsRow, setting: Setting<Int>, slider: NumberSlider, owner: any SettingsOwner,
@@ -283,7 +287,7 @@ private struct NumberRow: View {
             .accessibilityHidden(true)
             if slider.showsSample {
                 Text(.settingsTextSizeSample)
-                    .font(.system(size: CGFloat(size) * scale, design: .monospaced))
+                    .font((appEngine?.fonts.current ?? .device).font(size: CGFloat(size) * scale))
                     .foregroundStyle(SettingsBinding.colour(owner.value(AppSetting.foregroundColour)))
                     .padding(8)
                     .frame(maxWidth: .infinity, alignment: .leading)
