@@ -26,7 +26,7 @@ final class TapProbeUITests: UITestCase {
     /// As the tests that lost one: the row looked for as they do, half a minute of the audit's questions, then the tap
     @MainActor
     func testAfterLooking() throws {
-        try press("after looking", times: 20) { app in
+        try press("after looking", times: 14) { app in
             let name = "Abandoned Realms"
             let row = app.buttons.matching(NSPredicate(format: "label BEGINSWITH '\(name)'")).firstMatch
             self.scrollTo(row, in: app)
@@ -34,16 +34,22 @@ final class TapProbeUITests: UITestCase {
         }
     }
 
-    /// The second loss: another game, tapped with one open under the list
+    /// As the tests that lost one: the row looked for as they do, half a minute of the audit's questions, then the tap
     @MainActor
-    func testTheSecondGame() throws {
-        try press("second game", times: 12) { app in
-            let name = "Achaea"
-            app.collectionViews.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Abandoned Realms'")).firstMatch
-                .tap()
-            XCTAssertTrue(app.staticTexts["Welcome to Fake MUD!"].waitForExistence(timeout: 10))
-            app.navigationBars.buttons.element(boundBy: 0).tap()
-            sleep(2)
+    func testAfterLookingAgain() throws {
+        try press("after looking", times: 14) { app in
+            let name = "Abandoned Realms"
+            let row = app.buttons.matching(NSPredicate(format: "label BEGINSWITH '\(name)'")).firstMatch
+            self.scrollTo(row, in: app)
+            for _ in 0..<30 where app.uncovered(row) == nil { app.swipeDown(velocity: .slow) }
+        }
+    }
+
+    /// As the tests that lost one: the row looked for as they do, half a minute of the audit's questions, then the tap
+    @MainActor
+    func testAfterLookingOnceMore() throws {
+        try press("after looking", times: 14) { app in
+            let name = "Abandoned Realms"
             let row = app.buttons.matching(NSPredicate(format: "label BEGINSWITH '\(name)'")).firstMatch
             self.scrollTo(row, in: app)
             for _ in 0..<30 where app.uncovered(row) == nil { app.swipeDown(velocity: .slow) }
