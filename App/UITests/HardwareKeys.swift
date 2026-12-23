@@ -9,7 +9,7 @@ extension XCUIApplication {
     /// modifiers, so that Command-G types a "g": a key that does nothing with Control or without it, and the one meant
     /// soon after, before the simulator takes the keyboard away again
     @MainActor
-    private func wakeKeyboard() {
+    func wakeKeyboard() {
         typeKey(.F19, modifierFlags: .control)
         Thread.sleep(forTimeInterval: 0.5)
     }
@@ -70,7 +70,7 @@ extension XCUIApplication {
     /// Sends a key as the event a keyboard makes, which XCUIDevice sends for the device's own buttons. XCTest has no
     /// public way: should a new Xcode lose this one, the press fails rather than passing for one that did nothing
     @MainActor
-    private static func sendKey(_ usage: UInt32) -> Bool {
+    static func sendKey(_ usage: UInt32, duration: Double = 0.05) -> Bool {
         guard let events: AnyClass = NSClassFromString("XCDeviceEvent"),
             let make = class_getClassMethod(events, NSSelectorFromString("deviceEventWithPage:usage:duration:")),
             let send = class_getInstanceMethod(XCUIDevice.self, NSSelectorFromString("performDeviceEvent:error:"))
@@ -79,7 +79,7 @@ extension XCUIApplication {
         typealias Send = @convention(c) (AnyObject, Selector, AnyObject, UnsafeMutableRawPointer?) -> Bool
         let keyboardPage: UInt32 = 0x07
         let made = unsafeBitCast(method_getImplementation(make), to: Make.self)(
-            events, method_getName(make), keyboardPage, usage, 0.05)
+            events, method_getName(make), keyboardPage, usage, duration)
         guard let event = made?.takeUnretainedValue() else { return false }
         return unsafeBitCast(method_getImplementation(send), to: Send.self)(
             XCUIDevice.shared, method_getName(send), event, nil)

@@ -25,6 +25,7 @@ struct GameScreenActions {
 
 extension FocusedValues {
     @Entry var gameScreen: GameScreenActions?
+    @Entry var searchStep: ((Bool) -> Void)?
     /// Opens Help and about over the profile list or the game screen, whichever has the focus: each presents its own
     @Entry var openAbout: (() -> Void)?
     /// True while the game screen that gives openAbout has the script library or the package manager over it, where
@@ -38,6 +39,7 @@ extension FocusedValues {
 struct GameCommands: Commands {
     @FocusedValue(\.gameScreen) private var shown
     @FocusedValue(\.openAbout) private var openAbout
+    @FocusedValue(\.searchStep) private var searchStep
     @FocusedValue(\.aboutBlocked) private var aboutBlocked
 
     /// The game screen for an item's action: none while something is presented over it, as the keys are then for what
@@ -68,6 +70,22 @@ struct GameCommands: Commands {
             }
             .keyboardShortcut("f", modifiers: .command)
             .disabled(shown == nil)
+            if ConsoleSearchBar.inMenu {
+                Button {
+                    searchStep?(true)
+                } label: {
+                    Text(.searchUp)
+                }
+                .keyboardShortcut("g", modifiers: .command)
+                .disabled(searchStep == nil)
+                Button {
+                    searchStep?(false)
+                } label: {
+                    Text(.searchDown)
+                }
+                .keyboardShortcut("g", modifiers: [.command, .shift])
+                .disabled(searchStep == nil)
+            }
             Button {
                 acting.map { $0.game.reconnect(to: $0.profile) }
             } label: {

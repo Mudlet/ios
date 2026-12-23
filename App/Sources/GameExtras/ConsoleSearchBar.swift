@@ -1,3 +1,4 @@
+import GameController
 import MudletCore
 import SwiftUI
 
@@ -18,6 +19,9 @@ struct ConsoleSearchBar: View {
     var takesEscape = true
 
     @FocusState private var focused: Bool
+    @State private var probe = ""
+    @State private var steps = 0
+    static let inMenu = ProcessInfo.processInfo.arguments.contains("-searchKeysInMenu")
     @State private var announced: LocalizedStringResource?
     /// Whether the query was typed in this bar, rather than kept with its game
     @State private var typed = false
@@ -50,10 +54,10 @@ struct ConsoleSearchBar: View {
             }
             Group {
                 button("chevron.up", .searchUp) { step(up: true) }
-                    .keyboardShortcut("g", modifiers: .command)
+                    .keyboardShortcut(Self.inMenu ? nil : KeyboardShortcut("g", modifiers: .command))
                     .disabled(search.query.isEmpty)
                 button("chevron.down", .searchDown) { step(up: false) }
-                    .keyboardShortcut("g", modifiers: [.command, .shift])
+                    .keyboardShortcut(Self.inMenu ? nil : KeyboardShortcut("g", modifiers: [.command, .shift]))
                     .disabled(search.query.isEmpty)
                 button("xmark", .searchClose) { onClose(focused) }
                     .keyboardShortcut(takesEscape ? KeyboardShortcut.cancelAction : nil)
@@ -68,6 +72,23 @@ struct ConsoleSearchBar: View {
                     .foregroundStyle(.secondary)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding([.horizontal, .bottom])
+            }
+        }
+        .overlay(alignment: .bottomTrailing) {
+            Text(verbatim: "probe steps=\(steps) \(probe)").font(.caption2).accessibilityIdentifier("searchProbe")
+        }
+        .focusedSceneValue(\.searchStep, Self.inMenu && !search.query.isEmpty ? { step(up: $0) } : nil)
+        .task {
+            let start = Date()
+            while !Task.isCancelled {
+                // Set again and again, as the keyboard comes and goes
+                GCKeyboard.coalesced?.keyboardInput?.keyChangedHandler = { _, _, code, down in
+                    guard code == .keyG || code == .leftGUI || code == .rightGUI || code == .F19 else { return }
+                    let name = code == .keyG ? "G" : code == .F19 ? "F19" : "Cmd"
+                    let at = String(format: "%.2f", Date().timeIntervalSince(start))
+                    MainActor.assumeIsolated { probe = String((probe + " \(name)\(down ? "+" : "-")@\(at)").suffix(300)) }
+                }
+                try? await Task.sleep(for: .milliseconds(50))
             }
         }
         .background(.bar)
@@ -86,6 +107,7 @@ struct ConsoleSearchBar: View {
     }
 
     private func step(up: Bool) {
+        steps += 1
         search.step(lines.texts, linesAdded: lines.linesAdded, up: up)
         if let found = search.found, !search.exhausted {
             onFound(found)
