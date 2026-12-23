@@ -117,12 +117,6 @@ struct ScriptLibraryView: View {
             // for both, the page open, until it closes
             NavigationSplitView(columnVisibility: .constant(.all), preferredCompactColumn: .constant(.detail)) {
                 stack
-                    .environment(
-                        \.scriptBeside,
-                        ScriptBeside(shown: path.besideLibrary.first) { path.besideLibrary = [$0] }
-                    )
-                    // Its keys too, under a page that covers it in a narrow window
-                    .disabled(width == .compact && !path.besideLibrary.isEmpty)
                     .toolbar(removing: .sidebarToggle)
                     .navigationSplitViewColumnWidth(min: 300, ideal: 360, max: 420)
             } detail: {
@@ -139,9 +133,21 @@ struct ScriptLibraryView: View {
         }
     }
 
+    /// A page of the library's own, told where its rows open theirs. Each by itself: a folder's list, pushed in a split
+    /// view's sidebar, is given none of what is set on the stack (run 51209245096), and opened an item over itself
+    private func ofLibrary(_ page: some View) -> some View {
+        page
+            .environment(
+                \.scriptBeside,
+                beside ? ScriptBeside(shown: path.besideLibrary.first) { path.besideLibrary = [$0] } : nil
+            )
+            // Its keys too, under a page that covers it in a narrow window
+            .disabled(beside && width == .compact && !path.besideLibrary.isEmpty)
+    }
+
     private var stack: some View {
         NavigationStack(path: inLibrary) {
-            top
+            ofLibrary(top)
                 .navigationTitle(Text(.scriptsTitle))
                 .navigationBarTitleDisplayMode(.inline)
                 .searchable(text: $query, isPresented: $searchShown, prompt: Text(.scriptsSearchPrompt))
@@ -175,7 +181,7 @@ struct ScriptLibraryView: View {
                         ScriptHelpMenu()
                     }
                 }
-                .navigationDestination(for: ScriptRoute.self) { page($0) }
+                .navigationDestination(for: ScriptRoute.self) { ofLibrary(page($0)) }
         }
     }
 
