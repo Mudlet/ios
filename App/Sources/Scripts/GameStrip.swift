@@ -22,7 +22,6 @@ struct GameStrip: View {
     let game: GameSession?
     let place: Place
     let toGame: () -> Void
-    @Environment(\.colorSchemeContrast) private var contrast
 
     private static let count = 2
 
@@ -34,10 +33,8 @@ struct GameStrip: View {
                 Button(action: toGame) {
                     VStack(alignment: .leading) {
                         ForEach(lines) { line in
-                            Text(
-                                ConsoleRendering.attributed(
-                                    line.text, runs: line.runs, colors: colors,
-                                    increasedContrast: contrast == .increased)
+                            ConsoleLineText(
+                                text: line.text, runs: line.runs, colors: colors, blinkText: game.blinkText
                             )
                             .lineLimit(1)
                         }

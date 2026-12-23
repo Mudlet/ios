@@ -395,7 +395,8 @@ extension XCUIApplication {
     @MainActor
     private var bars: [CGRect] {
         (navigationBars.allElementsBoundByIndex + searchFields.allElementsBoundByIndex
-            + toolbars.allElementsBoundByIndex).map(\.frame)
+            + toolbars.allElementsBoundByIndex + buttons.matching(identifier: "gameStrip").allElementsBoundByIndex)
+            .map(\.frame)
     }
 
     /// Where a finger reaches a list's rows: under the navigation bar and above what floats over the list's foot, as

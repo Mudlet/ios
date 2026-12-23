@@ -137,6 +137,11 @@ struct ScriptLibraryView: View {
         }
     }
 
+    /// Whether the search field is at the foot, as iOS 26 has it on a phone; before, it is under the title
+    private var searchFloats: Bool {
+        if #available(iOS 26, *) { width == .compact } else { false }
+    }
+
     /// Whether a page opened beside the library covers it, in a window made too narrow for both
     private var libraryCovered: Bool { beside && width == .compact && !path.besideLibrary.isEmpty }
 
@@ -163,7 +168,7 @@ struct ScriptLibraryView: View {
                 .safeAreaInset(edge: .bottom, spacing: 0) {
                     // Workbench has it over its own bar
                     if searched || design != .workbench {
-                        GameStrip(game: game, place: width == .compact ? .overSearch : .foot) { dismiss() }
+                        GameStrip(game: game, place: searchFloats ? .overSearch : .foot) { dismiss() }
                     }
                 }
                 .navigationTitle(Text(.scriptsTitle))
