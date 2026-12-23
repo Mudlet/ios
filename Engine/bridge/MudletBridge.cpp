@@ -1334,16 +1334,17 @@ void setFront(Engine* engine, const std::string& name)
     });
 }
 
+// Not waited for either: they answer nothing, and are given before each openProfileLater, which comes after them
 void setStartScreenSize(Engine* engine, int32_t columns, int32_t rows)
 {
-    call(engine, [&] {
+    engine->qt->post([engine, columns, rows] {
         engine->running->engine->setStartScreenSize(columns, rows);
     });
 }
 
 void setStartMainWindowSize(Engine* engine, int32_t width, int32_t height)
 {
-    call(engine, [&] {
+    engine->qt->post([engine, width, height] {
         engine->running->engine->setStartMainWindowSize(width, height);
     });
 }
@@ -1351,7 +1352,7 @@ void setStartMainWindowSize(Engine* engine, int32_t width, int32_t height)
 void setStartMainWindowDevice(Engine* engine, const MainWindowDevice& device)
 {
     const ::MainWindowDevice given{device.coarsePointer, device.hover, device.devicePixelRatio, device.pixelScale};
-    call(engine, [&] {
+    engine->qt->post([engine, given] {
         engine->running->engine->setStartMainWindowDevice(given);
     });
 }

@@ -74,6 +74,7 @@ private struct WindowsArea<Console: View, OverConsole: View>: View {
     @ScaledMetric(relativeTo: .body) private var dynamicTypePercent: CGFloat = 100
     @ScaledMetric(relativeTo: .body) private var switcherHeight = WindowsMetrics.switcher
     @Environment(\.displayScale) private var displayScale
+    @Environment(\.startSizes) private var startSizes
 
     var body: some View {
         GeometryReader { proxy in
@@ -84,6 +85,9 @@ private struct WindowsArea<Console: View, OverConsole: View>: View {
             let asShown = laidOut(session.state, size, switcher: switcher)
             let drawn = session.drawn
             let layout = drawn == session.state ? asShown : laidOut(drawn, size, switcher: switcher)
+            // For the next profile opened, which has no windows yet
+            let startSize = laidOut(ScriptWindows(charWidth: session.state.charWidth), size, switcher: switcher)
+                .mainWindowSize
             let device = asShown.device(
                 density: Double(displayScale), pointer: PointerConnection.shared.connected)
             ZStack(alignment: .topLeading) {
@@ -124,6 +128,21 @@ private struct WindowsArea<Console: View, OverConsole: View>: View {
             .task(id: textSize) {
                 try? await Task.sleep(for: ConsoleView.screenSizeSettle)
                 if !Task.isCancelled { restingTextSize = textSize }
+            }
+            .task(
+                id: startSizes.map {
+                    StartSizesMeasured(
+                        value: StartMeasures(size: startSize, device: device), window: $0.window)
+                }
+            ) {
+                // As the console's: a turn or the keyboard's going lays this out before the window has its new name, or
+                // the area its room
+                try? await Task.sleep(for: ConsoleView.screenSizeSettle)
+                guard !Task.isCancelled, let startSizes else { return }
+                if let size = startSize {
+                    startSizes.keeper.keep(mainWindow: size, in: startSizes.window)
+                }
+                if let device { startSizes.keeper.keep(device: device, in: startSizes.window) }
             }
             .onChange(of: asShown.placements, initial: true) { _, placements in session.place(placements) }
             // A page the layout no longer offers can no longer be open, and one an MXP frame put another of its pages
@@ -182,6 +201,12 @@ private struct WindowsArea<Console: View, OverConsole: View>: View {
         ]
         return rects + round.filter { $0.width > 0 && $0.height > 0 }
     }
+}
+
+/// What is kept of the main window for the next game opened
+private struct StartMeasures: Equatable {
+    let size: MudletCore.Size?
+    let device: MainWindowDevice?
 }
 
 /// What ScriptWindowsArea draws over the main console or round it, in its points, for the game screen's map in the
