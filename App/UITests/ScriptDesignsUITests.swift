@@ -106,7 +106,10 @@ final class ScriptDesignsUITests: UITestCase {
         XCTAssertTrue(app.buttons["Apply"].isEnabled, "one draft for both tabs")
 
         app.buttons["Settings"].tap()
-        let toGame = app.buttons["Back to the game"]
+        // Not the game's last lines at the library's foot, beside the page on an iPad, whose button is called the same
+        let toGame = app.buttons.matching(
+            NSPredicate(format: "label == 'Back to the game' AND identifier != 'gameStrip'")
+        ).firstMatch
         scrollTo(toGame, in: app)
         XCTAssertTrue(toGame.isEnabled, "the way out that keeps the draft")
     }

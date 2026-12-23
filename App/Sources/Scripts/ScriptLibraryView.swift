@@ -53,6 +53,7 @@ struct ScriptLibraryView: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.horizontalSizeClass) private var width
     @Environment(\.verticalSizeClass) private var height
+    @Environment(\.scriptsGame) private var game
     @Environment(AppEngine.self) private var engine
 
     init(library: ScriptLibrary, variables: LuaVariables, errors: ErrorConsole, start: [ScriptRoute] = []) {
@@ -146,18 +147,32 @@ struct ScriptLibraryView: View {
     /// over the search field iOS 26 floats at a phone's foot, which then takes a tap meant for Undo (run 51288211091).
     /// Nor round both columns beside each other, where it would lie over the library's own bar, as a split view gives its
     /// columns no room for one; and a page pushed in one may be given none of what is set on its stack, as in
-    /// `ofLibrary`
-    private func withNotices(_ page: some View, shown: Bool = true) -> some View {
-        page.safeAreaInset(edge: .bottom) {
-            if shown {
-                notices
-                    // At the largest text the field stands higher than the room iOS says it takes
-                    .padding(.bottom, 8)
+    /// `ofLibrary`. Under them, where there is a `strip`, the game's last lines
+    private func withNotices(_ page: some View, shown: Bool = true, strip: GameStrip.Place? = nil) -> some View {
+        page.safeAreaInset(edge: .bottom, spacing: 0) {
+            VStack(spacing: 0) {
+                if shown {
+                    notices
+                        // At the largest text the field stands higher than the room iOS says it takes
+                        .padding(.vertical, 8)
+                }
+                if let strip { GameStrip(game: game, place: strip) { dismiss() } }
             }
         }
     }
 
     private var notices: ScriptNoticeBar { ScriptNoticeBar(library: library, path: $path, beside: beside) }
+
+    /// Whether the search field is at the foot, as iOS 26 has it on a phone; before, it is under the title
+    private var searchFloats: Bool {
+        if #available(iOS 26, *) { width == .compact } else { false }
+    }
+
+    /// Where the library's first page has the game's last lines; Workbench has them over its own bar
+    private var strip: GameStrip.Place? {
+        guard searched || design != .workbench else { return nil }
+        return searchFloats ? .overSearch : .foot
+    }
 
     /// Whether a page opened beside the library covers it, in a window made too narrow for both
     private var libraryCovered: Bool { beside && width == .compact && !path.besideLibrary.isEmpty }
@@ -181,7 +196,7 @@ struct ScriptLibraryView: View {
 
     private var stack: some View {
         NavigationStack(path: inLibrary) {
-            withNotices(ofLibrary(top), shown: !beside)
+            ofLibrary(withNotices(top, shown: !beside, strip: strip))
                 .barTitle(Text(.scriptsTitle), short: true)
                 .searchable(text: $query, isPresented: $searchShown, prompt: Text(.scriptsSearchPrompt))
                 .searchFocused($searching)
@@ -214,7 +229,9 @@ struct ScriptLibraryView: View {
                         ScriptHelpMenu()
                     }
                 }
-                .navigationDestination(for: ScriptRoute.self) { withNotices(ofLibrary(page($0)), shown: !beside) }
+                .navigationDestination(for: ScriptRoute.self) { route in
+                    ofLibrary(withNotices(page(route), shown: !beside, strip: route.isFolder ? .foot : nil))
+                }
         }
     }
 
@@ -226,7 +243,9 @@ struct ScriptLibraryView: View {
         } else {
             switch design {
             case .workbench:
-                WorkbenchLibrary(library: library, errors: errors, place: $workbench, path: inLibrary)
+                WorkbenchLibrary(library: library, errors: errors, game: game, place: $workbench, path: inLibrary) {
+                    dismiss()
+                }
             case .onePage:
                 OnePageLibrary(library: library, errors: errors, place: $onePage, path: $path)
             case .recipes:
