@@ -11299,6 +11299,18 @@
         }
       }
     },
+    "profilesMore" : {
+      "comment" : "The menu button in the bar over the profile list on an iPad, as VoiceOver reads it and as it shows when held: its menu has Import a profile and Help and about",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "More"
+          }
+        }
+      }
+    },
     "profilesPick" : {
       "comment" : "On a wide screen, where a game opens beside the list of games: what that space shows until one is open",
       "extractionState" : "manual",
