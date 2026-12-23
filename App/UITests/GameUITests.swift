@@ -251,6 +251,7 @@ final class GameUITests: UITestCase {
         XCTAssertTrue(history.waitForExistence(timeout: 10))
         app.pressKey("d", modifierFlags: .command)
         app.pressKey("?", modifierFlags: .command)
+        app.closeHelpMenuOnAnIPad()
         // Not Escape: the history opens searching, and Escape ends the search
         app.buttons["Close the history"].firstMatch.tap()
         XCTAssertTrue(history.waitForNonExistence(timeout: 10))
