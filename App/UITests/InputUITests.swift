@@ -270,6 +270,70 @@ final class InputUITests: UITestCase {
     }
 
     @MainActor
+    private func menuStays(_ name: String, _ arguments: [String] = [], prepare: (XCUIApplication) -> Void = { _ in })
+        throws
+    {
+        let app = openGame(Self.noHardwareKeyboard + ["-probeTrace"] + arguments)
+        logIn(app)
+        prepare(app)
+        try hideKeyboard(app)
+        XCTAssertTrue(app.otherElements["movementPad"].waitForExistence(timeout: 5))
+        sleep(3)
+        let before = app.staticTexts["trace"].label
+        app.buttons["Movement pad design"].tap()
+        let start = Date()
+        var looks: [String] = []
+        while Date().timeIntervalSince(start) < 7 {
+            let there = app.buttons["Classic"].exists
+            looks.append("\(String(format: "%.1f", Date().timeIntervalSince(start)))\(there ? "y" : "n")")
+            usleep(200_000)
+        }
+        let open = app.buttons["Classic"].exists
+        screenshot(app, named: "menu-" + name)
+        if open { app.buttons["Classic"].tap() }
+        sleep(1)
+        let after = app.staticTexts["trace"].label
+        print("PROBE \(name) looks: \(looks.joined(separator: " "))")
+        print("PROBE \(name) before: \(before.suffix(900))")
+        print("PROBE \(name) after: \(after.dropFirst(before.count))")
+        XCTAssertTrue(open, "\(name): the menu closed by itself")
+    }
+
+    @MainActor
+    private func buildInterface(_ app: XCUIApplication) {
+        send(app, #"gmcp Char.Vitals {"hp":160,"maxhp":160,"mana":150,"maxmana":150,"moves":500,"maxmoves":500}"#)
+        send(app, #"gmcp Char.MaxStats {"maxhp":160,"maxmana":150,"maxmoves":500}"#)
+        send(app, #"gmcp Comm.Channel {"chan":"newbie","msg":"hello","player":"Bob"}"#)
+        sleep(5)
+    }
+
+    @MainActor func testProbeMenuPlain() throws { try menuStays("plain") }
+
+    @MainActor func testProbeMenuText() throws { try menuStays("text") { self.send($0, "pace 60 2") } }
+
+    @MainActor func testProbeMenuInterface() throws { try menuStays("interface", prepare: buildInterface) }
+
+    @MainActor
+    func testProbeMenuInterfaceNoTouch() throws {
+        try menuStays("no-touch", ["-probeNoTouch"], prepare: buildInterface)
+    }
+
+    @MainActor
+    func testProbeMenuInterfaceStable() throws {
+        try menuStays("stable", ["-probeStable"], prepare: buildInterface)
+    }
+
+    @MainActor
+    func testProbeMenuTextStable() throws {
+        try menuStays("text-stable", ["-probeStable"]) { self.send($0, "pace 60 2") }
+    }
+
+    @MainActor
+    func testProbeMenuUnderTheLine() throws {
+        try menuStays("under-line", ["-movementPadOverText", "NO"], prepare: buildInterface)
+    }
+
+    @MainActor
     func testTheMovementPadWalks() throws {
         let app = openGame(Self.noHardwareKeyboard)
         logIn(app)

@@ -258,8 +258,12 @@ struct MovementPadOverText: View {
                             padSize = $0
                         }
                         .simultaneousGesture(
-                            DragGesture(minimumDistance: 0).updating($touched) { _, held, _ in held = true }
+                            DragGesture(minimumDistance: 0).updating($touched) { _, held, _ in held = true },
+                            isEnabled: !ProbeTrace.has("-probeNoTouch")
                         )
+                        .onAppear { ProbeTrace.add("pad over appears") }
+                        .onDisappear { ProbeTrace.add("pad over goes") }
+                        .onChange(of: touched) { ProbeTrace.add("touched \(touched)") }
                         // Its keys' size is picked for the room inside the margin, where it is to fit
                         .frame(maxWidth: max(geometry.size.width - 2 * margin, 0), alignment: .topLeading)
                         .offset(x: margin + at.x, y: margin + at.y)
