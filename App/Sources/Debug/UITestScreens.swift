@@ -21,6 +21,7 @@
         }
 
         static let screens: [String: @MainActor (Context) -> AnyView] = [
+            "seededFault": { _ in AnyView(SeededFault()) },
             "about": { context in AnyView(NavigationStack { AboutView(engine: context.engine) }) },
             "report": { context in AnyView(NavigationStack { ReportProblemView(engine: context.engine) }) },
             "game": { context in
