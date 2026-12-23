@@ -12,6 +12,8 @@ struct OpenGameRow: View {
     var close: () -> Void
     /// Opens its editor; nil in the switcher, which has none
     var edit: (() -> Void)?
+    /// Whether a tap on the start screen is opening it: its screen comes once its profile has loaded
+    var opening = false
     var focus: AccessibilityFocusState<OpenGameFocus?>.Binding
     /// The start screen's arrow-key focus; nil in the switcher, which has none
     var keyFocus: FocusState<ListRow?>.Binding?
@@ -62,7 +64,7 @@ struct OpenGameRow: View {
             .accessibilityFocused(focus, equals: .game(game.name))
             .keyFocused(keyFocus, equals: .open(game.name))
 
-            if let edit { EditGameButton(name: game.name, edit: edit) }
+            EditOrOpening(name: game.name, opening: opening, edit: edit)
             Button(action: close) {
                 Label {
                     Text(.gameClose(game.name))

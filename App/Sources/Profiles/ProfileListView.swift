@@ -93,6 +93,14 @@ struct ProfileListView: View {
             lastPlayed: engine.lastPlayed)
     }
 
+    /// The row with the wheel, that of the game a tap is opening
+    private var openingRow: ListRow? {
+        guard !finding, let name = engine.profiles.map(\.name).first(where: engine.awaitsLoad) else { return nil }
+        func isIt(_ other: String) -> Bool { other.caseInsensitiveCompare(name) == .orderedSame }
+        if let large = mine.large, isIt(large) { return .large }
+        return mine.open.first(where: isIt).map { .open($0) } ?? .profile(name)
+    }
+
     /// The rows a hardware keyboard's arrows move between, top to bottom; a game's buttons beside its own are reached
     /// by Tab
     private var keyRows: [ListRow] {
@@ -327,6 +335,12 @@ struct ProfileListView: View {
         .onChange(of: engine.profiles.map(\.name)) { known, now in
             if now.contains(where: { !known.contains($0) }) { findingPicked = nil }
         }
+        // Under the large game, and the others open, it can be out of view: once laid out, as it may come from the
+        // other page
+        .onChange(of: openingRow) { _, row in
+            guard let row else { return }
+            Task { withAnimation(reduceMotion ? nil : .default) { proxy.scrollTo(row) } }
+        }
         .onChange(of: finding) {
             query = ""
             justHidden = nil
@@ -503,7 +517,8 @@ struct ProfileListView: View {
             listed: ListedGames.game(
                 of: ProfileAddress(name: name, host: profile?.host ?? "", port: profile?.port ?? 0), in: games),
             play: { isOpen ? bringToFront(name) : connect(name) },
-            reconnect: state.map { $0.takesConnect && !$0.mudletRetries } == true ? { connect(name) } : nil,
+            // While Mudlet retries too: its state stays once it has given up (`ConnectionState.takesConnect`)
+            reconnect: state?.takesConnect == true ? { connect(name) } : nil,
             edit: profile.map { profile in { editing = EditorTarget(profile: profile) } },
             close: { if let game { askToClose(game) } },
             focus: $gameFocus, keyFocus: $focusedRow
@@ -619,6 +634,8 @@ struct ProfileListView: View {
     }
 
     private func bringToFront(_ name: String) {
+        // One closing opens again once it has closed, and one still loading is shown once it has
+        guard engine.isOpen(name) else { return connect(name) }
         let other = !isFront(name)
         guard engine.setFront(name) else { return }
         // As Android's: bringing another game to the front from here is a switch the player knows of
@@ -640,6 +657,7 @@ struct ProfileListView: View {
             bringToFront: { bringToFront(game.name) },
             close: { askToClose(game) },
             edit: profile.map { profile in { editing = EditorTarget(profile: profile) } },
+            opening: engine.awaitsLoad(game.name),
             focus: $gameFocus,
             keyFocus: $focusedRow
         )
