@@ -199,7 +199,7 @@ struct ScreenChecksTests {
         try #require(game.engine as? FakeEngine).links[7] = ConsoleLink(concealed: true)
         let line = FakeText("The answer is ").plus("north", link: 7)
         game.line(line.text, runs: line.runs, isPrompt: false, time: 0, lineId: 0)
-        let newest = try #require(GameStrip.last(game).last)
+        let newest = try #require(GameStrip.last(1, of: game).last)
         for link in GameStrip.shown(newest, links: game.links).links { game.links.request(link) }
         #expect(GameStrip.shown(newest, links: game.links).text == "The answer is      ")
     }

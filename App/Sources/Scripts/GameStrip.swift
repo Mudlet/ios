@@ -23,11 +23,20 @@ struct GameStrip: View {
     let place: Place
     let toGame: () -> Void
 
-    private static let count = 2
+    @Environment(\.dynamicTypeSize) private var textSize
+    @Environment(\.verticalSizeClass) private var height
+
+    private static let most = 2
+    /// Fewer at the accessibility text sizes, and none there on a phone on its side, which would have no room for the
+    /// library's rows
+    private var count: Int {
+        if !textSize.isAccessibilitySize { return Self.most }
+        return height == .compact ? 0 : 1
+    }
 
     var body: some View {
         if let game, !PadConditions.shared.keyboardUp {
-            let lines = Self.last(game).map { Self.shown($0, links: game.links) }
+            let lines = Self.last(count, of: game).map { Self.shown($0, links: game.links) }
             if !lines.isEmpty {
                 let colors = ConsoleColors.of(game.statuses["consoleColors"])
                 Button(action: toGame) {
@@ -90,7 +99,7 @@ struct GameStrip: View {
     }
 
     /// The newest lines, the one still being written among them
-    static func last(_ game: GameSession) -> [ConsoleLine] {
+    static func last(_ count: Int, of game: GameSession) -> [ConsoleLine] {
         Array((game.lines.suffix(count) + (game.tailLine.map { [$0] } ?? [])).suffix(count))
     }
 }
