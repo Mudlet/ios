@@ -155,7 +155,7 @@ private struct WindowsArea<Console: View, OverConsole: View>: View {
     private var charWidth: Double {
         ConsoleMetrics.cell(
             appEngine?.fonts.current ?? .device,
-            points: CGFloat(restingTextSize ?? textSize) * dynamicTypePercent / 100
+            points: CGFloat(textSize) * dynamicTypePercent / 100
         ).width
     }
 
