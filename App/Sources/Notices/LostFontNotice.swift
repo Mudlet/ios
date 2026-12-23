@@ -32,9 +32,6 @@ private struct LostFontNotice: ViewModifier {
                 }
                 left = false
             }
-            .onReceive(NotificationCenter.default.publisher(for: UIScene.didEnterBackgroundNotification)) { _ in
-                if message != nil, message == said { left = true }
-            }
             .onReceive(NotificationCenter.default.publisher(for: UIScene.willEnterForegroundNotification)) { _ in
                 // Still up as the player returns, it starts afresh: what is left of its time may be none
                 if left, message == said { message = nil }
