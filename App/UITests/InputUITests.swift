@@ -378,15 +378,28 @@ final class InputUITests: UITestCase {
         choosesTheClassicPad(app)
     }
 
-    // The map in front takes the keyboard's focus too
+    // The map in front can take the keyboard's focus too
     @MainActor
-    func testThePadsMenuStaysOpenUnderTheMapInFront() throws {
+    func testTheMapInFrontPutsTheKeyboardAwayAndThePadsMenuStaysOpenUnderIt() throws {
         try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .phone, "a phone's map in front")
         let app = openGame(Self.noHardwareKeyboard)
         logIn(app)
-        try hideKeyboard(app)
+        let search = app.textFields["Find a room"]
+        let keyboard = app.keyboards.firstMatch
+        input(app).tap()
+        XCTAssertTrue(keyboard.waitForExistence(timeout: 5), "the keyboard is up")
+        app.navigationBars.buttons["Game"].tap()
+        app.buttons["gameMenuMap"].tap()
+        XCTAssertTrue(search.waitForExistence(timeout: 5))
+        XCTAssertTrue(keyboard.waitForNonExistence(timeout: 5), "the map from the menu puts the keyboard away")
         app.navigationBars.buttons["Map"].tap()
-        XCTAssertTrue(app.textFields["Find a room"].waitForExistence(timeout: 5))
+        XCTAssertTrue(search.waitForNonExistence(timeout: 5))
+        input(app).tap()
+        XCTAssertTrue(keyboard.waitForExistence(timeout: 5), "the keyboard is up again")
+        app.navigationBars.buttons["Map"].tap()
+        XCTAssertTrue(search.waitForExistence(timeout: 5))
+        XCTAssertTrue(keyboard.waitForNonExistence(timeout: 5), "the map puts the keyboard away")
+        XCTAssertTrue(app.otherElements["movementPad"].waitForExistence(timeout: 5), "the pad shows")
         choosesTheClassicPad(app)
     }
 
