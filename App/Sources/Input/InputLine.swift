@@ -191,6 +191,7 @@ struct InputLine: View {
         .autocorrectionDisabled()
         .submitLabel(.send)
         .onSubmit(submit)
+        .returnKeepsFocus(focused, perform: submit)
         .overlay(alignment: .leading) {
             if let suggestion {
                 GhostText(typed: text, ghost: suggestion) { accept(suggestion) }
@@ -356,6 +357,7 @@ struct InputLine: View {
             .focused($secretFocused)
             .submitLabel(.send)
             .onSubmit(submitHidden)
+            .returnKeepsFocus(secretFocused, secure: true, perform: submitHidden)
             .onKeyPress(keys: ["a", "c"], phases: [.down, .repeat]) { press in linesKey(press) }
             // Not as it repeats: held a moment too long, the one that empties the field would close it as well
             .onKeyPress(.escape, phases: .down) { _ in escape() }
@@ -464,7 +466,8 @@ struct InputLine: View {
 
     /// Gives the line the focus, with what is selected of it now
     private func takeFocus() {
-        focusAsked = (text, typed.selection, .now)
+        // With the focus there already, the ask would wait for the next time the player's own tap brings it
+        if !focused { focusAsked = (text, typed.selection, .now) }
         focused = true
     }
 

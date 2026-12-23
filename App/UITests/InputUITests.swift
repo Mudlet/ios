@@ -106,6 +106,8 @@ final class InputUITests: UITestCase {
         XCTAssertTrue(showsLine(app, "x"), "the field holds \(input(app).value ?? "nothing")")
         // With the buttons too, the field keeping the keyboard
         app.pressKey(.downArrow)
+        // The key hides the simulator's keyboard for a moment, and the button moves from under a tap as it comes back
+        XCTAssertTrue(app.buttons["Hide the keyboard"].waitForExistence(timeout: 10))
         app.buttons["Previous command"].tap()
         XCTAssertTrue(showsLine(app, "look"), "the field holds \(input(app).value ?? "nothing")")
         app.pressKey("z")
@@ -360,6 +362,25 @@ final class InputUITests: UITestCase {
         screenshot(app, named: "movement-pad-classic")
         app.buttons["Previous command"].tap()
         XCTAssertTrue(showsLine(app, "n"), "the pad's word is sent as if typed")
+    }
+
+    // A script's labels take the keyboard's focus, for a hardware keyboard's keys: with none, a menu opening over them
+    // must not bring the on-screen keyboard up, which takes the pad away and its menu with it
+    @MainActor
+    func testThePadsMenuStaysOpenOverAScriptsLabels() throws {
+        let app = launch(["-uiTestScreen", "scriptLabels"] + Self.noHardwareKeyboard)
+        XCTAssertTrue(
+            app.descendants(matching: .any)["scriptLabel"].firstMatch.waitForExistence(timeout: 30),
+            "the script's labels")
+        try hideKeyboard(app)
+        XCTAssertTrue(app.otherElements["movementPad"].waitForExistence(timeout: 5), "the pad shows")
+        app.buttons["Movement pad design"].tap()
+        let classic = app.buttons["Classic"]
+        XCTAssertTrue(classic.waitForExistence(timeout: 5), "the menu opens")
+        XCTAssertFalse(app.keyboards.firstMatch.waitForExistence(timeout: 3), "a keyboard came up with the menu")
+        XCTAssertTrue(classic.exists, "the menu closed by itself")
+        classic.tap()
+        XCTAssertTrue(app.buttons["Go north"].waitForExistence(timeout: 5), "the Classic pad")
     }
 
     @MainActor
