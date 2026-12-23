@@ -100,6 +100,10 @@ struct MapCanvas: View {
             .focusable(PadConditions.shared.hardwareKeyboard)
             .focused($focused)
             .onAppear { if takesFocus { focused = true } }
+            // A keyboard connected while the map shows, or one back from its sleep; not from a field being typed in
+            .onChange(of: PadConditions.shared.hardwareKeyboard) { _, attached in
+                if attached && takesFocus && !UITextField.oneHasFocus { focused = true }
+            }
             .onKeyPress(keys: [.upArrow, .downArrow, .leftArrow, .rightArrow]) { press in
                 guard let fit else { return .ignored }
                 switch press.key {
@@ -465,4 +469,13 @@ private struct MapAccessibility: ViewModifier {
         let mode: LocalizedStringResource = model.frame?.viewOnly == false ? .mapEditing : .mapViewing
         return model.mover.following ? Text(mode) : Text(.mapNotFollowing(String(localized: mode)))
     }
+}
+
+extension UITextField {
+    /// Whether one has the focus: only then does the action find a target
+    fileprivate static var oneHasFocus: Bool {
+        UIApplication.shared.sendAction(#selector(answersWithFocus), to: nil, from: nil, for: nil)
+    }
+
+    @objc private func answersWithFocus() {}
 }
