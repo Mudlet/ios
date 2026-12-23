@@ -139,15 +139,22 @@ struct ScriptLibraryView: View {
             .navigationSplitViewStyle(.balanced)
         } else {
             stack
-                .safeAreaInset(edge: .bottom) { notices }
         }
     }
 
-    /// A page beside the library with the notices at its foot. An inset round both columns would lie over the library's
-    /// own bar, as a split view gives its columns no room for one, and a page pushed in one may be given none of what is
-    /// set on its stack, as in `ofLibrary`
-    private func withNotices(_ page: some View) -> some View {
-        page.safeAreaInset(edge: .bottom) { notices }
+    /// A page with the notices at its foot, where they are `shown`. Each page's own, as an inset round the stack lies
+    /// over the search field iOS 26 floats at a phone's foot, which then takes a tap meant for Undo (run 51288211091).
+    /// Nor round both columns beside each other, where it would lie over the library's own bar, as a split view gives its
+    /// columns no room for one; and a page pushed in one may be given none of what is set on its stack, as in
+    /// `ofLibrary`
+    private func withNotices(_ page: some View, shown: Bool = true) -> some View {
+        page.safeAreaInset(edge: .bottom) {
+            if shown {
+                notices
+                    // At the largest text the field stands higher than the room iOS says it takes
+                    .padding(.bottom, 8)
+            }
+        }
     }
 
     private var notices: ScriptNoticeBar { ScriptNoticeBar(library: library, path: $path, beside: beside) }
@@ -174,7 +181,7 @@ struct ScriptLibraryView: View {
 
     private var stack: some View {
         NavigationStack(path: inLibrary) {
-            ofLibrary(top)
+            withNotices(ofLibrary(top), shown: !beside)
                 .navigationTitle(Text(.scriptsTitle))
                 .navigationBarTitleDisplayMode(.inline)
                 .searchable(text: $query, isPresented: $searchShown, prompt: Text(.scriptsSearchPrompt))
@@ -208,7 +215,7 @@ struct ScriptLibraryView: View {
                         ScriptHelpMenu()
                     }
                 }
-                .navigationDestination(for: ScriptRoute.self) { ofLibrary(page($0)) }
+                .navigationDestination(for: ScriptRoute.self) { withNotices(ofLibrary(page($0)), shown: !beside) }
         }
     }
 
