@@ -10,7 +10,8 @@ extension EnvironmentValues {
     /// (ExitLinkBanner) then leave to it. For the app's own map, the search bar alone.
     @Entry var escapeTaken = false
     /// Whether the app's map is in front of the script windows, which are then only hidden, so a mapper's page of the
-    /// dock still under them would share the map's key commands (zoom, search, centre) with it
+    /// dock still under them would share the map's key commands (zoom, search, centre) with it. For the input line,
+    /// which puts the on-screen keyboard away for the map.
     @Entry var appMapInFront = false
 }
 

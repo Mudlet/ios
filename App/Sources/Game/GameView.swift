@@ -197,19 +197,14 @@ struct GameView: View {
                         cover.covered || selectionShown || kept.searching || mapInFront || mapTakesEscape
                     }
                 )
+                .environment(\.appMapInFront, mapInFront)
                 .tourTarget(.inputLine)
             }
         }
         .tourScreen(ready: !presenting)
-        // The map in front covers the text, which no keyboard focus then reaches. The on-screen keyboard goes down so the
-        // map has its room, as on Android: with no hardware keyboard the map takes no focus from the input line
+        // The map in front covers the text, which no keyboard focus then reaches
         .onChange(of: mapInFront) { _, inFront in
-            guard inFront else { return }
-            caret = false
-            if !PadConditions.shared.hardwareKeyboard && !UserDefaults.standard.bool(forKey: "probeNoLower") {
-                UIApplication.shared.sendAction(
-                    #selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
-            }
+            if inFront { caret = false }
         }
         // Under the title, as Android's, until the player switches or taps the title, never over what this screen
         // presents. Not on the title: a toolbar item's overlay is cut to the navigation bar
