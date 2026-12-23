@@ -102,8 +102,12 @@ final class ProfileListUITests: UITestCase {
             XCTAssertTrue(hidden.waitForNonExistence(timeout: 5))
             // Above, if anywhere: the audit draws the text at other sizes, which can leave the list anywhere below, half
             // its games away in main's run 51102693144. Past it to the top, if a fast swipe goes over it, then down to it
-            let heading = app.staticTexts["More games"]
-            for _ in 0..<40 where app.uncovered(game) == nil && app.uncovered(heading) == nil {
+            // The heading, or at the largest text size, which leaves it below, the welcome
+            let top = [
+                app.staticTexts["More games"],
+                app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'No games of your own'")).firstMatch,
+            ]
+            for _ in 0..<40 where app.uncovered(game) == nil && top.allSatisfy({ app.uncovered($0) == nil }) {
                 app.scrolled.swipeDown(velocity: .fast)
             }
             scrollTo(game, in: app)
