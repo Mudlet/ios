@@ -25,7 +25,7 @@ struct GameScreenActions {
 
 extension FocusedValues {
     @Entry var gameScreen: GameScreenActions?
-    /// Opens Help and about over the profile list or the game screen, whichever has the focus: each presents its own
+    /// Opens Help and about over the start screen or the game screen, whichever has the focus: each presents its own
     @Entry var openAbout: (() -> Void)?
     /// True while the game screen that gives openAbout has the script library or the package manager over it, where
     /// About cannot show
@@ -48,7 +48,7 @@ struct GameCommands: Commands {
     }
 
     var body: some Commands {
-        // The app's Help menu and Command-?, iPadOS's key for help: one item for the profile list and the game screen,
+        // The app's Help menu and Command-?, iPadOS's key for help: one item for the start screen and the game screen,
         // where a key on the game menu's item would work only while that menu is open
         CommandGroup(replacing: .help) {
             Button {

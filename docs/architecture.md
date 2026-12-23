@@ -1102,7 +1102,7 @@ engine (`IEngineControl.setFront`), and a closed front game's successor is given
 is active for it unless in the background, as `AwayFromScreen` counts an inactive app's lines as seen.
 
 The switcher (`App/Sources/Games`, Android's `docs/multi-profile.md`, "The switcher") switches through RootView's
-`GameNavigation`, in the environment: the way the profile list opens a game, so a switch shows the game beside the list
+`GameNavigation`, in the environment: the way the start screen opens a game, so a switch shows the game beside the list
 in a regular width and in place of the game pushed over it, with no push, in a compact one. The game shown follows
 `OpenGames.front`, whose title the game screen shows: when the game shown closes, RootView shows the engine's new front
 game in the same column, or the list once none is open.
@@ -1135,7 +1135,7 @@ list or the switcher, does not (without one: `docs/divergences.md`, "A switch le
   it does not know as the engine sent it), its unread lines ("99+" past 99) and a bell for `attention`, which VoiceOver
   hears in the row's label rather than from the badges; a row brings its game to the front, its close button closes it,
   asking first while that would end a connection, one on its way, or Mudlet's reconnecting and retrying
-  (`ConnectionState.live`), and "Open another game" shows the profile list, or says why not at the cap.
+  (`ConnectionState.live`), and "Open another game" shows the start screen, or says why not at the cap.
   RootView presents it with `.gameSwitcher` on the game's column, not on the game screen, which a close of the game in
   front replaces with the next: a popover pointing at the title at regular width and a sheet at compact width
   (`presentationCompactAdaptation(.sheet)`), saying over itself why the engine refused a close.
@@ -1306,7 +1306,7 @@ its `IFrontend`, and keeps the passwords the engine does not (`PasswordStore`, i
   `-keepUITestEngine YES`, takes as it is), and hands it to every window's
   `RootView`, and its control to `BackgroundSession`: a view's state may be made again, and Qt allows one engine in a
   process. `RootView`'s `.task` starts it (`AppEngine.start()`, `start(host:)`), once the first frame is up, as the
-  start waits for Qt on its thread: the profile list says it has none only once the engine runs, and fills in from it.
+  start waits for Qt on its thread: the start screen welcomes a newcomer only once the engine runs, and fills in from it.
   Until then `LiveEngineControl` drops `BackgroundSession`'s `setAppState` and `save`. Launched with `-fakeEngine YES`,
   a debug build runs `MudletCoreTesting`'s `FakeEngineControl` instead, whose profiles last only as long as the app runs
   and whose games are all the fake one: the scheme's tests (`project.yml`) give it to the unit tests' host, and
@@ -1330,18 +1330,29 @@ its `IFrontend`, and keeps the passwords the engine does not (`PasswordStore`, i
   branch's newest instead of its commit's own. The script and the `when` job call GitHub through `scripts/gh-api.sh`,
   which tries again for a minute what a 5xx or a lost connection failed.
 - `RootView` is one `NavigationSplitView` driven by the game in front, so a window resized across the widths keeps
-  it: compact (an iPhone, or an iPad window as narrow), the game is pushed over the profile list; regular, the list
+  it: compact (an iPhone, or an iPad window as narrow), the game is pushed over the start screen; regular, the list
   is over the place of a game (`.prominentDetail`), beside "Pick a game to play it, or add one.", until a game is
   picked, which then has the room to itself: the button in its corner and Open another game bring the list back.
   The list marks the game in front as selected, for VoiceOver too.
-- The profile list (`App/Sources/Profiles/ProfileListView.swift`) shows the games open, with the switcher's row
-  (`OpenGameRow`), then the engine's profiles, in the engine's order, then "More games"
-  ([`listed-games.md`](listed-games.md)). A tap on an open game shows it, and its close asks first while it is connected
-  or trying to connect, as the switcher's does (`closeGameQuestion`); VoiceOver's focus goes to the open game after it,
-  else the one before, else the first profile. A tap on a profile opens it beside the games open (`openProfile` with
-  `alongside`) with its stored passwords, connects it and shows its game once `profileOpened` says it has opened
-  (`AppEngine.shown`), which the real engine tells after `openProfile` returns, or at once, brought to the front, if it
-  was open already, and connected again if its connection has ended (`AppEngine.connectAgain`), as a link's yes does.
+- The start screen (`App/Sources/Profiles/ProfileListView.swift`, its rows in `StartScreenRows.swift`) is Android's,
+  for picking up where the player left off. "My games" has the game in front large, or while none is open the one last
+  played (`AppEngine.lastPlayed`, as the engine's order puts a profile only added first too), with Play, and Reconnect
+  while it is open and nothing dials for it; then the other games open, with the switcher's row (`OpenGameRow`) and an
+  Edit; then the rest in short rows, in the engine's order (`StartGames` lays them out); and under them "Find a game",
+  Add a game and Import a profile. A new way to a game goes beside those (`StartWay`), not in the bar, whose title it
+  would cut on an iPad. No row shows a profile's address: its editor has it. "Find a game" is a page of the games Mudlet
+  lists ([`listed-games.md`](listed-games.md)), with a search, on which a player with no game starts, welcomed; a game
+  that comes any way, by a tap there, the editor, an import or a link, goes back to "My games", as Back does, VoiceOver's
+  scrub, and Escape with the keyboard's focus on a game. The page takes the place of the player's games in the same
+  screen, as on Android, rather than being pushed over them: a newcomer's is not over anything. Android stands the large
+  game beside the rest from 600dp; here an iPad has its games in a column beside the game, 360 points wide rather than
+  iPadOS's 320, in which "Find a game" is cut.
+- Play on the large game while it is open, or a tap on another open one, shows it, and its close asks first while it is
+  connected or trying to connect, as the switcher's does (`closeGameQuestion`); VoiceOver's focus goes to the open game
+  after it, else the one before, else the large one. Play on one not open opens its profile beside the games open
+  (`openProfile` with `alongside`) with its stored passwords, connects it and shows its game once `profileOpened` says
+  it has opened (`AppEngine.shown`), which the real engine tells after `openProfile` returns; Reconnect connects one
+  whose connection has ended again (`AppEngine.connectAgain`), as a link's yes does.
   The engine refuses to open a profile while it closes, so a tap on one closing (`profileState` `closing`, or the app's
   own close before the engine says so, as of a run the restore's passwords opened that the app closes unseen) opens it
   once `profileClosed` comes, or shows it if the engine was refused the close. It is shown in the window whose list was
@@ -1349,17 +1360,17 @@ its `IFrontend`, and keeps the passwords the engine does not (`PasswordStore`, i
   kill, the profile the engine restores first (`profileOpened` with state `restoring`) is shown, in any window, unless
   one already is; the app gives each restored profile its stored passwords, and a Keychain that cannot read them is said
   in an alert in any window (`AppEngine.lateRefusal`), as a tap's connect would say it. A tap on a listed game saves a
-  profile of its name and connects it the same way. The profile's row has a wheel until its game's screen comes, which
-  waits for the load, and the list scrolls to it for a listed game just added. Its pencil, a swipe or the context menu
-  edits a profile; a swipe or the menu deletes one. With a hardware keyboard the arrows walk the open games, the
-  profiles and Show hidden games once Tab is in the list, and Return opens the one focused; when the focused game's row
+  profile of its name and connects it the same way. A game has a wheel in its Edit's place until its screen comes, which
+  waits for the load, and is the large one at once if none is open. Its pencil, a swipe or the context menu edits a
+  profile; a swipe or the menu deletes one that is not open. With a hardware keyboard the arrows walk the games, Find a
+  game and the ways under it once Tab is in the list, and Return opens the one focused; when the focused game's row
   goes (closed, hidden, deleted, or a listed game saved as the player's), Tab puts the focus back in the list.
-- The first run with VoiceOver on asks over the profile list, once, whether to tell games a screen reader is in use
+- The first run with VoiceOver on asks over the start screen, once, whether to tell games a screen reader is in use
   (`ScreenReaderOffer`), as Android's `OfferScreenReaderSetting`: the answer is `advertiseScreenReader` for the games to
-  come and each open now (`setForEveryGame`), and an answer or putting it away sets `screenReaderOffered`. The profile
-  list is the first screen in every width, so it asks there rather than over the whole app.
+  come and each open now (`setForEveryGame`), and an answer or putting it away sets `screenReaderOffered`. The start
+  screen is the first in every width, so it asks there rather than over the whole app.
 - In a debug build, the developers' Self-test (`App/Sources/Support/SelfTestView.swift`, MudletCore's `SelfTest`)
-  opens from a button below the games, or from its profile's row, as on Android: `AppEngine` gives the `Self-test`
+  opens from a button under the games, or from its profile's Play, as on Android: `AppEngine` gives the `Self-test`
   profile a frontend that feeds the self-test's screen, not a game, and passes it the engine's statuses.
 - The editor (`ProfileEditor.swift`, a sheet) asks for what connecting needs: a new game's name, which cannot change
   later as the engine keeps the name a profile was created with, the address, port and TLS, then the character and
@@ -1592,7 +1603,7 @@ its `IFrontend`, and keeps the passwords the engine does not (`PasswordStore`, i
   `.zip`, shared or opened from Files or Mail, is moved out of `Documents/Inbox`, which backups would take
   (`AppFiles.adopt`; one that cannot be moved, or arrives while another import runs, is removed from there once done
   with), read through with the import's checks, writing nothing, and offered for its name in the import's sheet. One
-  dropped on the profile list (`profileFileDrop`, Android's `ProfileFileDrop`) goes the same way, copied as the drop
+  dropped on the start screen (`profileFileDrop`, Android's `ProfileFileDrop`) goes the same way, copied as the drop
   arrives into a folder of its own under the staging folder (`AppFiles.copyDropped`), removed once the import is done
   with it; a drop of more than one .zip takes none (other files dropped with one are not seen, where Android takes
   none), and one while another import runs says so. A link
@@ -1603,7 +1614,7 @@ its `IFrontend`, and keeps the passwords the engine does not (`PasswordStore`, i
   list's Import's sheet, show in a window of their own over the scene's (`OverlayWindow`), shown only while it has one
   up: a sheet, cover or alert already up in the scene's window, from any screen, would cover what the app's screens
   presented. In that window the root, the import's sheet and a link's editor each present while in front
-  (`transferHost`). A game a link shows closes the profile list's sheets and covers (`linkShown`), which would hide it,
+  (`transferHost`). A game a link shows closes the start screen's sheets and covers (`linkShown`), which would hide it,
   and the editor when nothing in it is unsaved. A sheet raised replaces an alert showing, after a moment with nothing
   presented (`hold`), as SwiftUI drops a presentation made while another goes; the window lets a touch outside what it
   presents through, and what it holds but could not show it presents afresh once, then drops (`dropUnshown`).
@@ -1691,14 +1702,14 @@ hold each of Mudlet's settings to exactly one game page. `App/Sources/Settings` 
 sections (each open game's, "New games" unless opened from a game, the app's) with a search over each row's label, hint,
 keywords and options; `SettingsPageView`, one page's rows in a `Form`; and `SettingsText`, the app's strings for each
 row by its `id`. A `SettingsOwner` is whose values a page changes: `AppSettings` for "New games" and the app's own
-pages, `ProfileSettings` for an open game's. The profile list's navigation bar opens `SettingsView` with the pages of
+pages, `ProfileSettings` for an open game's. The start screen's navigation bar opens `SettingsView` with the pages of
 every open game that has loaded, "New games" and the app's; the game menu's Settings opens the game's pages and the
 app's, as Android's game menu does, and the refused certificate question's "Game settings" opens them at its row. Each
 owner's values are read again as they are to be shown (`SettingsOwner.reread`), as a script or the movement pad's own
 menu may have changed them, but a game's not while a profile loads, which the engine's answer would wait for. A game
 added in the app is given the "New games" values as it first loads (`ProfileSettings.loaded`).
 
-`settingsScreen` always presents `SettingsView` as a full-screen cover, never on the caller's stack: the profile list is
+`settingsScreen` always presents `SettingsView` as a full-screen cover, never on the caller's stack: the start screen is
 a split view's sidebar, whose size class is not the window's, and an iPad sheet is a compact form sheet. Inside, the
 view follows its own width: a stack of its own at compact width, a sidebar beside the page at regular width, Close
 (and Escape) on whatever is on screen. `SettingsNavigation` keeps the page chosen across a change of width, and the
@@ -1721,10 +1732,9 @@ and the link to Qt's source are constants of `HelpLink`, so no list the app fail
 holds the list's Qt entry to them. `AboutView` pushes `LicenceView` onto whatever navigation stack presents it, and
 does not make one of its own.
 
-The profile list's top bar and the game menu open it, as on Android, so help is in reach from inside a game (beside a
-game, as on an iPad, the list's bar has it in a menu with Import, or the list's title would be cut):
+The start screen's top bar and the game menu open it, as on Android, so help is in reach from inside a game:
 `aboutScreen(isPresented:engine:)` presents it as a sheet in a navigation stack of its own, with Done, which Escape also
-presses. A keyboard opens it by the app's Help menu, Command-?, which `GameCommands` holds: the profile list and the
+presses. A keyboard opens it by the app's Help menu, Command-?, which `GameCommands` holds: the start screen and the
 game screen each offer `openAbout` as a focused scene value, and whichever SwiftUI takes presents the sheet over itself,
 unless something is presented over that screen (`CoverProbe`): SwiftUI drops a sheet asked for under another and leaves
 its flag set, so About would not open again.
@@ -1903,7 +1913,7 @@ control with `.featureCallout(_:wanted:place:)`; callouts wait while `calloutsHe
 while a launch notice or the tour shows. The game screen has one (`Feature.gameSwitching`): once two games are open, as
 Android's, and never over what the screen presents. It goes for good with Got it, the game switcher shown (from the title,
 the game menu or the menu bar) or a game picked in it, a switch by the title's swipe or keys, or another game brought
-to the front from the profile list, as on Android.
+to the front from the start screen, as on Android.
 
 A callout is a popover at its control (`CalloutPlace.popover`), or a card under the top of the view it is on
 (`underTop`). The popover is modal, as SwiftUI's popovers are: it takes the keyboard's focus, a tap elsewhere only
@@ -1921,7 +1931,7 @@ while a launch notice holds the callouts. The game screen marks the controls the
 the console, the input line, the scripts button and the menu with Settings. The marks give their frames through the
 environment (`TourTargets`), not an anchor preference, as no preference reaches past a toolbar item to the tour. The
 tour waits too for a game screen to be on screen with nothing it presents over it (`tourScreen(ready:)`), so the
-profile list alone, Help and about, or the settings over the game, never have it start under them. A card per step
+start screen alone, Help and about, or the settings over the game, never have it start under them. A card per step
 sits at the other end of the screen from the control, which is lit through the dimmed screen; the screen under it takes
 neither touches nor keys, and VoiceOver reads the card alone, moving to each step's title. It shows once
 (`GameTourShown`), the first time a game's screen is up, and again after Help and about's Take a UI tour calls

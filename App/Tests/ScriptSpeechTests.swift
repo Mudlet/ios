@@ -153,7 +153,7 @@ struct ScriptSpeechTests {
         #expect(said.isEmpty)
     }
 
-    // As with the profile list up over it on an iPhone
+    // As with the start screen up over it on an iPhone
     @Test func theGameInFrontIsReadWithNoScreenOfItsShowing() async throws {
         let (engine, games) = try connectedGames(["First", "Second"])
         var said: [String] = []

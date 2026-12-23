@@ -2,7 +2,7 @@ import MudletCore
 import SwiftUI
 import UniformTypeIdentifiers
 
-/// The profile list's Import: a `.zip` of one profile's folder, as Export writes it or as a player zips desktop's,
+/// The start screen's Import: a `.zip` of one profile's folder, as Export writes it or as a player zips desktop's,
 /// picked in Files (Android's `ProfileImport.kt`). It is unpacked and checked away from the engine's profiles, then
 /// added under a name the player confirms, which is never one a profile already has. The picker is the list's
 /// (`profileImporter`), as a toolbar item can be rebuilt or folded into a menu while it shows.
