@@ -136,8 +136,10 @@ class UITestCase: XCTestCase {
     ///   the script's pixels, as the script laid it out for them, as on the desktop and Android;
     /// - the system's unnamed elements, such as the keyboard's, a game's own name the audit takes for an address
     ///   ("Avalon.de"), and findings that name no element, which leave nothing to fix;
-    /// - the hit region of the game's own lines, whose links sit inline in its text, and on an iPad of a search
-    ///   field's own buttons, such as its clear button, which UIKit draws at 20 points and the app cannot size;
+    /// - the hit region of the game's own lines, whose links sit inline in its text, of a script's label, as large as
+    ///   the script made it, which takes the taps about a smaller one where nothing else does (`LabelTouchArea`), and on
+    ///   an iPad of a search field's own buttons, such as its clear button, which UIKit draws at 20 points and the app
+    ///   cannot size;
     /// - with `listRowsTextClipped`, "Text clipped" on a row's text the audit was seen to misread, its frame inside its
     ///   list's cell and the window, or on a bar title it was, inside its bar and clear of its buttons, each one's crop
     ///   attached to the result for a person to check (`keepsCrop`).
@@ -237,7 +239,7 @@ class UITestCase: XCTestCase {
                             && self.keepsCrop(of: element, waived: "Dynamic Type"))
                 case .hitRegion:
                     ignored =
-                        Self.gameText.contains(element.identifier)
+                        Self.gameText.contains(element.identifier) || element.identifier == "scriptLabel"
                         || (onAnIPad && element.elementType == .button
                             && searchFields.contains { $0.contains(element.frame) })
                 case .sufficientElementDescription:
@@ -451,6 +453,19 @@ extension XCUIApplication {
             }
             seen = seen || exists
         }
+    }
+
+    /// Closes the Help menu that iPadOS 26 opens at Command-? while the app's item in it is disabled, as behind a sheet:
+    /// until it is closed it takes the next Escape or tap. The menu is the system's, and not among the app's elements.
+    @MainActor
+    func closeHelpMenuOnAnIPad(file: StaticString = #filePath, line: UInt = #line) {
+        guard UIDevice.current.userInterfaceIdiom == .pad, #available(iOS 26, *) else { return }
+        let item = XCUIApplication(bundleIdentifier: "com.apple.springboard").descendants(matching: .any)[
+            "Help and about"
+        ].firstMatch
+        XCTAssertTrue(item.waitForExistence(timeout: 10), "the Help menu", file: file, line: line)
+        pressKey(.escape)
+        XCTAssertTrue(item.waitForNonExistence(timeout: 10), "Escape closes the menu", file: file, line: line)
     }
 
     /// A tap in the middle of the element's uncovered part, where `tap()` takes the middle of all of it on the screen

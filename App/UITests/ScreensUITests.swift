@@ -138,6 +138,8 @@ final class ScreensUITests: UITestCase {
         // Help's key does nothing behind the library: About cannot show over it, nor come once it has gone
         app.pressKey("?", modifierFlags: .command)
         XCTAssertFalse(app.navigationBars["Help and about"].waitForExistence(timeout: 2))
+        app.closeHelpMenuOnAnIPad()
+        XCTAssertTrue(triggers.exists)
         app.pressKey(.escape)
         XCTAssertTrue(triggers.waitForNonExistence(timeout: 10), "Escape is the library's Done")
         XCTAssertTrue(scripts.waitForExistence(timeout: 10), "back on the game screen")
