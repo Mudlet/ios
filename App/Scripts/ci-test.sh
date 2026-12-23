@@ -44,6 +44,11 @@ if [ -n "$simulator" ]; then
   xcrun simctl bootstatus "$simulator" -b > /dev/null
 fi
 
+xcrun simctl spawn "$simulator" log stream --level debug --style compact \
+  --predicate 'process IN {"backboardd", "SpringBoard", "testmanagerd", "Mudlet"} AND NOT subsystem CONTAINS "xctest"' \
+  > "build/$name-stream.log" 2>&1 &
+streaming=$!
+began=$(date +%s)
 status=0
 # Each test at most 15 minutes, half again the slowest that has passed (607 s, on Intel; 186 s on Apple silicon): a
 # stuck one fails, and the runner is restarted for the rest, where without a limit it waits out the step's own time
@@ -52,6 +57,14 @@ xcodebuild test-without-building -project Mudlet.xcodeproj -scheme Mudlet -desti
   -test-timeouts-enabled YES -default-test-execution-time-allowance 900 -maximum-test-execution-time-allowance 900 2>&1 \
   | tee "build/$name.log" | xcbeautify --renderer github-actions || status=$?
 
+kill "$streaming" || true
+for level in "--info --debug" ""; do
+  # shellcheck disable=SC2086
+  time xcrun simctl spawn "$simulator" log show $level --style compact --last "$((($(date +%s) - began) / 60 + 1))m" \
+    > "build/$name-show${level:+-debug}.log" 2>&1 || true
+done
+ls -la build/*.log
+gzip build/"$name"-stream.log build/"$name"-show*.log
 if [ -d "$result" ]; then
   xcrun xcresulttool export attachments --path "$result" --output-path "build/screenshots/$name" > /dev/null || true
   xcrun xcresulttool get test-results summary --path "$result" --compact > "build/$name-summary.json" || true
