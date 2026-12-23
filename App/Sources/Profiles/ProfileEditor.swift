@@ -37,6 +37,7 @@ struct ProfileEditor: View {
     @State private var closing: String?
     @AccessibilityFocusState private var deleteFocused: Bool
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.gameNavigation) private var navigation
 
     /// draft: what a new game starts with, as a link from another app fills it in
     init(
@@ -499,7 +500,7 @@ struct ProfileEditor: View {
             }
             // Not one a connect loads, which shows it once loaded
             let loading = engine.awaitsLoad(name)
-            try engine.openOffline(name)
+            try engine.openOffline(name, from: navigation.window)
             if !loading {
                 onOpenGame(name)
             }

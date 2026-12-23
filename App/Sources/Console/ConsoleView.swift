@@ -41,6 +41,7 @@ struct ConsoleView: View {
 
     @Environment(AppEngine.self) private var appEngine
     @Environment(\.unsentLinks) private var unsentLinks
+    @Environment(\.startSizes) private var startSizes
     // A hundred, so the scale keeps its fraction
     @ScaledMetric(relativeTo: .body) private var dynamicTypePercent: CGFloat = 100
     // Whether the view shows `place`: it opens at the newest line, which a player scrolled back is not at
@@ -240,6 +241,11 @@ struct ConsoleView: View {
                 game.engine.whenFree("screen") { [engine = game.engine] in
                     engine.setScreenSize(columns: screen.columns, rows: screen.rows)
                 }
+            }
+            .task(id: startSizes.map { StartSizesMeasured(value: screen, window: $0.window) }) {
+                try? await Task.sleep(for: Self.screenSizeSettle)
+                guard !Task.isCancelled, let screen, let startSizes else { return }
+                startSizes.keeper.keep(screen: screen, in: startSizes.window)
             }
             .simultaneousGesture(pinch)
             .environment(

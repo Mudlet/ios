@@ -181,6 +181,8 @@ private struct RemoteGameView: View {
         VStack(spacing: 0) {
             RemoteStatusView(remote: remote, game: game)
             ConsoleView(game: game, place: place, atBottom: $atBottom, jumpRequests: jumpRequests)
+                // Not of a game this device's engine opens
+                .environment(\.startSizes, nil)
                 .overlay(alignment: .top) {
                     if place.selection != nil {
                         LineSelectionBar(game: game, place: place, copyRequests: copyRequests)

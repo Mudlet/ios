@@ -554,6 +554,14 @@ func runLiveEngineSmoke(host hostName: String, port: Int, configDir: String, rep
         check(false, "pointer() on the mini console: \(error)")
     }
 
+    // For the profile's next load, in which a script reads the main window from its first line, as a package's does
+    session?.runLua("""
+        permScript('Reads the size', '', [[
+          local w, h = getMainWindowSize()
+          sizeAsItLoads = string.format('%dx%d %s', w, h, getMainWindowInfo().pointer)
+        ]])
+        enableScript('Reads the size')
+        """)
     do {
         try control.closeProfile("Smoke")
         check(true, "closeProfile")
@@ -563,6 +571,9 @@ func runLiveEngineSmoke(host hostName: String, port: Int, configDir: String, rep
     check(wait(seconds: 30) { host.events.contains(.closed("Smoke")) }, "the profile closed")
 
     // The app stops the engine while it loads a map file, with a script waiting for a file, which the stop ends
+    control.setStartScreenSize(columns: 90, rows: 30)
+    control.setStartMainWindowSize(width: 1200, height: 800)
+    control.setStartMainWindowDevice(MainWindowDevice(coarsePointer: true, hover: false))
     do {
         try control.openProfile("Smoke", passwords: ProfilePasswords(), connect: false, alongside: false)
     } catch {
@@ -570,6 +581,11 @@ func runLiveEngineSmoke(host hostName: String, port: Int, configDir: String, rep
     }
     check(wait(seconds: 30) { host.events.filter { if case .opened("Smoke", _, _) = $0 { true } else { false } }.count == 2 },
           "the profile opened again")
+    // The script keeps what it read as it ran
+    host.sessions["Smoke"]?.runLua("echo('as it loaded ' .. tostring(sizeAsItLoads) .. '\\n')")
+    check(wait(seconds: 30) { lines().contains { $0.text == "as it loaded 1200x800 coarse" } },
+          "a script read the sizes given before the open as the profile loaded: "
+              + "\(lines().suffix(5).map(\.text))")
     host.sessions["Smoke"]?.runLua("tempTimer(0, function() invokeFileDialog(true, 'Never answered') end)")
     let neverAnswered = wait(seconds: 30) { picks().last?.title == "Never answered" } ? picks().last?.id : nil
     check(neverAnswered != nil, "a pick waits as the engine stops")

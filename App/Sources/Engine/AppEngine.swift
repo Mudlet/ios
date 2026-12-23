@@ -87,6 +87,8 @@ final class AppEngine: IEngineHost {
 
     /// Where start() records that this install has run, under `installRunKey`
     private let defaults: UserDefaults
+    /// What the game screen measured, which a profile's scripts read from their first line
+    let startSizes: StartSizesKeeper
     /// Whether start() has looked for a first run
     private var firstRunChecked = false
     /// The profiles connects opened whose profileOpened may yet come, each with the window that asked, by their names
@@ -195,6 +197,7 @@ final class AppEngine: IEngineHost {
             games: openGames, poster: notifications,
             withText: { [settings] in settings[AppSetting.gameTextInNotifications] })
         self.defaults = defaults
+        startSizes = StartSizesKeeper(defaults: defaults)
         self.startEngine = startEngine
         started = startEngine == nil
         running = startEngine == nil
@@ -211,6 +214,7 @@ final class AppEngine: IEngineHost {
             running = startEngine(self)
             started = true
             if running {
+                startSizes.give(to: control)
                 onRunning(true)
             } else {
                 // The bridge refuses a start only while another engine of this process runs, as Qt allows one
@@ -543,6 +547,7 @@ final class AppEngine: IEngineHost {
             openings[key] = nil
             throw error
         }
+        startSizes.give(to: control, for: openings[key]?.window)
         // The player's choice: a game whose load ends after it waits in the list, as the engine loads one profile at
         // a time and the screen of one shown would wait for this load
         let chosenBefore = frontsChosen
@@ -676,7 +681,7 @@ final class AppEngine: IEngineHost {
     /// settings or map; one open already only comes to the front, connected or not. Returns its game, or nil for one
     /// a connect is loading, which that shows once loaded.
     @discardableResult
-    func openOffline(_ name: String) throws -> GameSession? {
+    func openOffline(_ name: String, from window: UUID? = nil) throws -> GameSession? {
         #if DEBUG
             // Its screen is the self-test's, from the list
             if isSelfTest(name) { throw EngineRefusal(String(localized: .selfTestOpenOffline)) }
@@ -689,6 +694,7 @@ final class AppEngine: IEngineHost {
         }
         if game(name) == nil {
             try checkRoom(for: name)
+            startSizes.give(to: control, for: window)
             try control.openProfile(name, passwords: storedPasswords(name), connect: false, alongside: true)
         }
         // By the name it opened under: the switcher matches names exactly, and the one asked for may differ in case
@@ -1024,6 +1030,7 @@ final class AppEngine: IEngineHost {
         // A started engine that waited tells this once it runs (LiveEngineControl), having told nothing before
         if started, !running {
             running = true
+            startSizes.give(to: control)
             onRunning(true)
             forgetAnEarlierInstallsPasswords()
         }
