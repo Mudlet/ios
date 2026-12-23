@@ -1429,7 +1429,9 @@ its `IFrontend`, and keeps the passwords the engine does not (`PasswordStore`, i
 - The bottom of the game screen is `GameInputArea` (`App/Sources/Input`): the replay bar while a replay plays, the input
   line, the row of the folded Thumb pad's walking figure, the Sound button and the pinned commands, and the movement
   pad. The input line's buttons go beside its field while they leave it half the line, else on a row of their own under
-  it (MudletCore's `InputLineRow`), as on a phone held upright. The input line (`InputLine`) steps through the engine's
+  it (MudletCore's `InputLineRow`), as on a phone held upright. Return sends the line and leaves the keyboard up
+  (`ReturnKeepsFocus`, as a SwiftUI field would give the focus up), so that the console keeps its height, and its place
+  while it is scrolled back. The input line (`InputLine`) steps through the engine's
   history with its buttons and a hardware keyboard's arrows (`HistoryPosition`), completes with Tab or its button
   (`complete(_:fromHistory: false)`), a Tab with nothing to complete moving the focus on as Full Keyboard Access needs;
   with Shift, Control, Option or Command held these keys are left to what they make, such as a selection, the number
