@@ -176,6 +176,43 @@ struct ScreenChecksTests {
         #expect(!ScreenAudit.findings(elements, inside: bounds).contains { $0.check == .overlappingControls })
     }
 
+    // The field floats at a phone's foot, and takes what is tapped over it
+    @Test(arguments: ScriptEditorDesign.allCases, ScreenHost.Variant.allCases)
+    func aScriptNoticeIsClearOfTheSearchField(_ design: ScriptEditorDesign, _ variant: ScreenHost.Variant)
+        async throws
+    {
+        let context = try ScreenHost.context()
+        context.engine.settings.set(AppSetting.scriptEditorDesign, design)
+        let engine = context.game.engine
+        let library = ScriptLibrary(engine: engine)
+        let key = try #require(library.add(.alias, parent: 0, folder: false, name: "Before"))
+        var item = try #require(library.item(key))
+        item.name = "After"
+        library.edit(item)
+        library.apply(key)
+        if let added = library.notices.first { library.shown(added) }
+        let screen = ScriptLibraryView(
+            library: library, variables: LuaVariables(engine: engine), errors: ErrorConsole(engine: engine)
+        )
+        .environment(context.engine)
+        let (elements, bounds) = try await ScreenHost.show(screen, variant, ready: "Saved")
+        #expect(elements.contains { $0.label == "Undo" }, "\(elements)")
+        let findings = ScreenAudit.findings(elements, inside: bounds).filter { $0.check == .overlappingControls }
+        #expect(findings.isEmpty, "\(findings)")
+    }
+
+    // Beside a name in letters this large they leave it a letter's width in an iPad's library
+    @Test(arguments: ["scriptsWorkbench", "scriptsRecipes"], [ScreenHost.Variant.plain, .largestText])
+    func aScriptsSwitchIsUnderItsNameAtTheLargestText(_ name: String, _ variant: ScreenHost.Variant) async throws {
+        // Not called on #require's own result, which crashes Xcode 26.5's compiler
+        let make = try #require(UITestScreens.screens[name])
+        let (elements, _) = try await ScreenHost.show(make(try ScreenHost.context()), variant, ready: "Combat")
+        let row = try #require(elements.first { $0.label.hasPrefix("Combat,") }, "\(elements)")
+        let itsSwitch = try #require(elements.first { $0.label == "Combat" }, "\(elements)")
+        let under = itsSwitch.frame.minY >= row.frame.maxY - 1
+        #expect(under == (variant == .largestText), "\(row) \(itsSwitch)")
+    }
+
     @Test func voiceOverReadsNoneOfWhatTheGameConceals() async throws {
         let context = try ScreenHost.context()
         let hidden = FakeText("The answer is ").plus("north", attributes: .concealed)
