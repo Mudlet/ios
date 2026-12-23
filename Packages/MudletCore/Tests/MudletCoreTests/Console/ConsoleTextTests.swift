@@ -162,4 +162,22 @@ struct ConsoleTextTests {
         let reversed = ConsoleText.spans([ColorRun(start: 0, length: 1, fg: red, bg: red, attributes: .reverse)], length: 1)
         #expect(reversed.first?.background == ConsoleColor(rgb: 0x000000))
     }
+
+    @Test func aMatchIsBlackOnYellowAndKeepsTheRestOfItsStyle() {
+        let red = ConsoleText.ansiColor(1)
+        let black = ConsoleText.matchForeground
+        let yellow = ConsoleText.matchBackground
+        let spans = [
+            ConsoleSpan(start: 0, end: 4, foreground: red, bold: true),
+            ConsoleSpan(start: 6, end: 9, foreground: red, background: red, underline: true),
+        ]
+        // From inside the first, over the text no span covers, into the second
+        #expect(
+            ConsoleText.marked(spans, matched: [2..<7]) == spans + [
+                ConsoleSpan(start: 2, end: 4, foreground: black, background: yellow, bold: true),
+                ConsoleSpan(start: 4, end: 6, foreground: black, background: yellow),
+                ConsoleSpan(start: 6, end: 7, foreground: black, background: yellow, underline: true),
+            ])
+        #expect(ConsoleText.marked(spans, matched: []) == spans)
+    }
 }

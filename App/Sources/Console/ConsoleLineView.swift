@@ -17,6 +17,8 @@ struct ConsoleLineView: View {
     let links: MainConsoleLinks
     let timeStamps: Bool
     let blinkText: Bool
+    /// What the search looks for, whose matches are marked; empty for no search
+    var searchQuery = ""
     let actions: ConsoleLineActions
 
     /// What a change of has the line's links asked about
@@ -34,20 +36,23 @@ struct ConsoleLineView: View {
     var body: some View {
         let spans = ConsoleLinks.linkSpans(line.runs, length: line.text.utf16.count)
         let stamp = timeStamps && line.time > 0 ? timeStamp(Int(line.time)) : nil
+        // Of the line as the game sent it, as the search finds it, though a concealed link is drawn as blanks
+        let matched = ScrollbackSearch.matchedRanges(line.text, query: searchQuery)
         if spans.isEmpty {
             ConsoleLineText(
-                text: Self.drawn(line.text), runs: line.runs, colors: colors, blinkText: blinkText, stamp: stamp
+                text: Self.drawn(line.text), runs: line.runs, colors: colors, blinkText: blinkText, stamp: stamp,
+                matched: matched
             )
             .accessibilityIdentifier(AccessibilityIDs.consoleLine)
             .accessibilityHidden(Self.isBlank(line.text))
             .consoleLineMenu(line.text, actions: actions)
         } else {
-            linked(spans, stamp: stamp)
+            linked(spans, stamp: stamp, matched: matched)
         }
     }
 
     @ViewBuilder
-    private func linked(_ spans: [LinkSpan], stamp: String?) -> some View {
+    private func linked(_ spans: [LinkSpan], stamp: String?, matched: [Range<Int>]) -> some View {
         // A value the link functions take without reaching the main actor's links again
         let answers = Dictionary(
             uniqueKeysWithValues: Set(spans.map(\.link)).compactMap { id in
@@ -60,7 +65,7 @@ struct ConsoleLineView: View {
         let followable = reachable.filter { answers[$0.link]?.disabled != true }
         let menus = Self.menus(reachable, answers: answers, text: line.text)
         // The row's width, so a right click past the end of a short line is still the line's, as a line without links
-        ConsoleLineText(text: text, runs: runs, colors: colors, blinkText: blinkText, stamp: stamp)
+        ConsoleLineText(text: text, runs: runs, colors: colors, blinkText: blinkText, stamp: stamp, matched: matched)
             .frame(maxWidth: .infinity, alignment: .leading)
             .accessibilityHidden(true)
             .overlay(alignment: .topLeading) {

@@ -98,6 +98,29 @@ final class GameExtrasUITests: UITestCase {
         try audit(app)
     }
 
+    /// Whether the line has a search's match in it, by a stretch of yellow longer than any stroke of its own yellow text
+    @MainActor
+    private func marked(_ line: XCUIElement) -> Bool {
+        guard let image = line.screenshot().image.cgImage, let space = CGColorSpace(name: CGColorSpace.sRGB) else {
+            XCTFail("no picture of the line")
+            return false
+        }
+        var pixels = [UInt8](repeating: 0, count: image.width * image.height * 4)
+        pixels.withUnsafeMutableBytes { bytes in
+            CGContext(
+                data: bytes.baseAddress, width: image.width, height: image.height, bitsPerComponent: 8,
+                bytesPerRow: image.width * 4, space: space, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
+            )?.draw(image, in: CGRect(x: 0, y: 0, width: image.width, height: image.height))
+        }
+        var stretch = 0
+        for pixel in 0..<image.width * image.height {
+            let yellow = pixels[pixel * 4] > 240 && pixels[pixel * 4 + 1] > 240 && pixels[pixel * 4 + 2] < 40
+            stretch = yellow && pixel % image.width > 0 ? stretch + 1 : 0
+            if stretch == 60 { return true }
+        }
+        return false
+    }
+
     @MainActor
     func testTheSearchStepsWithCommandGAndClosesWithEscape() throws {
         let app = openGame()
@@ -105,13 +128,17 @@ final class GameExtrasUITests: UITestCase {
         app.buttons["Search the text"].tap()
         let field = app.textFields["Search the game's text"]
         XCTAssertTrue(field.waitForExistence(timeout: 10))
+        let welcome = app.staticTexts["Welcome to Fake MUD!"]
+        XCTAssertFalse(marked(welcome))
         field.typeText("welcome")
         app.pressKey("g", modifierFlags: .command)
         XCTAssertTrue(app.staticTexts["Found"].waitForExistence(timeout: 5))
+        XCTAssertTrue(marked(welcome), "the match is marked in the text")
         app.pressKey("g", modifierFlags: .command)
         XCTAssertTrue(app.staticTexts["No more above"].waitForExistence(timeout: 5))
         app.pressKey(.escape)
         XCTAssertTrue(field.waitForNonExistence(timeout: 5), "Escape closes the search")
+        XCTAssertFalse(marked(welcome), "the marks go with the search")
         let line = app.textFields["Command"]
         let focused = XCTNSPredicateExpectation(
             predicate: NSPredicate(format: "hasKeyboardFocus == true"), object: line)
