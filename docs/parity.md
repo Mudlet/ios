@@ -6,11 +6,11 @@ release build shows), **built, not reachable** (on `main`, but nothing in a rele
 cannot see it yet; the debug build's `-uiTestScreen` harness, `App/Sources/Debug/UITestScreens.swift`, shows some of
 these to the tests), **PR #n** (open), **missing**, or **not on iOS** (with why). The app runs the live engine
 (`LiveEngineControl`); a debug build launched with `-fakeEngine YES`, as most UI tests are, the fake one and its fake
-game. The ports were taken from commit 9e9427083c; this list was last checked against Android's `main` at 0d6a1be, whose
-changes since 64abf64b52 are the scrollback's length (Android #361) and the fake game's TLS timings and new commands
-(Android #362). Android's later changes, to keep this up to date, are `git log 0d6a1be..main -- app/ protocol/ suggest/
-engine-service/ native/` there. The fake game, `Engine/tests/fake_telnet.py`, is Android's at that commit, and moves
-with it: `scripts/check-fake-game.py` gives the command that refreshes it.
+game. The ports were taken from commit 9e9427083c; this list was last checked against Android's `main` at 6655ad9, whose
+changes since 0d6a1be are a link's Unicode host (Android #363), the font of the game's text (Android #369) and the start
+screen (Android #368). Android's later changes, to keep this up to date, are `git log 6655ad9..main -- app/ protocol/
+suggest/ engine-service/ native/` there. The fake game, `Engine/tests/fake_telnet.py`, is Android's at that commit, and
+moves with it: `scripts/check-fake-game.py` gives the command that refreshes it.
 
 Paths: Android's are under `app/src/main/kotlin/org/mudlet/android/` unless they name a module. `Core/` is
 `Packages/MudletCore/Sources/MudletCore/` and `Suggest/` is `Packages/MudletCore/Sources/MudletSuggest/`. Where the
@@ -30,7 +30,7 @@ logic is merged and the screen is in a pull request, the line says both.
 | Delete a profile | `ui/profiles/ProfileEditor.kt` | merged (`App/Sources/Profiles/ProfileEditor.swift`) |
 | Profile editor: a warning under the password that it goes unencrypted while TLS is off | `ui/profiles/ProfileEditor.kt` | merged (#200) |
 | Profile editor: Close game, where deleting needs the game closed, asking first while it is connected or connecting | `ui/profiles/ProfileEditor.kt`, `ui/game/CloseGame.kt` | merged (#200) |
-| telnet:// and telnets:// links from other apps | `ui/profiles/TelnetLink.kt`, `GameLinkPrompt.kt` | logic merged (`Core/Profiles/TelnetLink.swift`), a host's ß, ς, joiners and "_" read as desktop's Qt reads them, not as Android does (`docs/architecture.md`, "Telnet links"); opened from other apps merged (#98, `App/Sources/Transfer/GameLinkPrompt.swift`, `ProfileTransfers.opened`), an open game whose connection ended connected again |
+| telnet:// and telnets:// links from other apps | `ui/profiles/TelnetLink.kt`, `GameLinkPrompt.kt` | logic merged (`Core/Profiles/TelnetLink.swift`), a Unicode host read as desktop's Qt reads it, as on Android (#363), and "_" taken, which Android refuses (`docs/architecture.md`, "Telnet links"); opened from other apps merged (#98, `App/Sources/Transfer/GameLinkPrompt.swift`, `ProfileTransfers.opened`), an open game whose connection ended connected again |
 | A profile's logs: view, share, delete | `ui/profiles/ProfileLogs.kt`, `data/LogFiles.kt` | names merged (`Core/Game/LogNaming.swift`); files merged (`Core/Input/LogFiles.swift`); the list merged in Game options (#52), and in the profile editor, with delete, which Android lacks (#212, `App/Sources/GameExtras/LogList.swift`) |
 
 ## Connection

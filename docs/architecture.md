@@ -1696,16 +1696,17 @@ kept and a password dropped. Anything else is refused, and so, unlike on Android
 address written another way ("010.0.0.1" is 8.0.0.1, "0x7f.0.0.1" is 127.0.0.1), which would show one address and
 connect to another. It finds the profile the link is for, the last used at its address, a `telnets://` link only one
 that connects securely; the game of Mudlet's at any of its hosts, through `TelnetLinkGame` until the app has a games
-list; or names a new profile after the host, as desktop does. Android reads the host with Java's `IDN.toASCII`;
-Foundation on Linux has no IDNA, so `IDNA` holds the part a host needs: nameprep's case folding, NFKC and prohibited
-characters (not its bidi rule), RFC 3492's Punycode, and STD3's letter-digit-hyphen and length rules. A label may also
-have "_" (`my_game.example.com`), ASCII or Unicode, as Qt's `QUrl::toAce` takes it. Android refuses it, as Java's STD3
-rules do, until its own change to take it merges. "_" makes no host an address, as inet_aton reads no number with one.
-For UTS #46's deviation characters it follows desktop's Qt, whose `QUrl::toAce` uses UTS #46 nontransitional processing,
-rather than Android's IDNA2003: ß and final sigma are kept (`straße.de` is `xn--strae-oqa.de`, where Android gives
-`strasse.de`), capital sharp s is ß, and a zero width joiner or non-joiner is kept where RFC 5892's CONTEXTJ rules allow
-it (after a virama, or a non-joiner between Arabic-type letters that join across it) and refuses the host elsewhere,
-where Android drops it. Qt's looser reading of those rules takes a few such hosts the app refuses
+list; or names a new profile after the host, as desktop does. The host is read as desktop's `QUrl::toAce` reads it, UTS
+#46 with nontransitional processing, as on Android. Foundation on Linux has no IDNA, so `IDNA` holds the part a host
+needs: nameprep's case folding, NFKC and prohibited characters (not its bidi rule), RFC 3492's Punycode, and STD3's
+letter-digit-hyphen and length rules. ß and final sigma are kept (`straße.de` is `xn--strae-oqa.de`), capital sharp s is
+ß, and a zero width joiner or non-joiner is kept where RFC 5892's CONTEXTJ rules allow it (after a virama, or a
+non-joiner between Arabic-type letters that join across it) and refuses the host elsewhere. In a host typed with any
+non-ASCII character, a label with "--" third and fourth is refused, one in ASCII too (`r3---sn.bücher.example`), but for
+an `xn--` one in ASCII; a host typed in ASCII may have them (`r3---sn.example`). Two hosts desktop takes are refused on
+Android alone: one with "_" in a label (`my_game.example.com`), ASCII or Unicode, and one typed with any non-ASCII
+character that has an `xn--` label standing for no valid name (`xn--zz.bücher.example`). "_" makes no host an address,
+as inet_aton reads no number with one. Qt's looser reading of the CONTEXTJ rules takes a few hosts the app refuses
 (`docs/divergences.md`, "A telnet link's host with a joiner Qt takes but RFC 5892 does not"). An IPv6 link matches a
 profile at the same address however it is written, and names a new one with "-" for its ":". What a link opened from
 another app does is under "The app".
