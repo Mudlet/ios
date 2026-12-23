@@ -51,13 +51,13 @@ account signs for a year.
 
 Take it as someone who has never played a MUD would. For each step write "ok", or its number and what happened in your
 own words ("4.2: the keyboard covered the text"). A screenshot (side button and volume up) helps whenever something
-looks wrong. When something goes wrong, Help and about (the "?" on Profiles), Report a problem, collects the app's log
+looks wrong. When something goes wrong, Help and about (the "?" on My games), Report a problem, collects the app's log
 with passwords and addresses taken out: Copy, and paste it under the step's number.
 
 **1. The first start**
 
 1. Open Mudlet. It explains why it would like to send notifications: Continue, and Allow when iOS asks.
-2. Profiles lists the games you can play right away, Aardwolf among them.
+2. Find a game welcomes you and lists the games you can play right away, Aardwolf among them.
 
 **2. A game from the list**
 
@@ -81,17 +81,17 @@ with passwords and addresses taken out: Copy, and paste it under the step's numb
 
 1. Type `quit`. Mudlet says the connection was lost: tap Reconnect, and log in with your name and password again.
    (A game whose profile has Reconnect automatically on reconnects by itself instead.)
-2. Go back to Profiles (the < at the top left), swipe left on Aardwolf, Edit. Under Log in automatically, type your
-   character's name and password, and Save. iOS may offer to keep the password in its Passwords app: Not Now or
-   Save, either is fine.
-3. Tap Aardwolf, then Game > Disconnect from Aardwolf and Game > Reconnect to Aardwolf: it logs you in by itself.
+2. Go back to My games (the < at the top left), which shows Aardwolf large, and tap its pencil. Under Log in
+   automatically, type your character's name and password, and Save. iOS may offer to keep the password in its
+   Passwords app: Not Now or Save, either is fine.
+3. Tap Play, then Game > Disconnect from Aardwolf and Game > Reconnect to Aardwolf: it logs you in by itself.
 4. Close Mudlet from the app switcher and open it again: it opens on Aardwolf and logs in by itself, the password
    kept. (Had you quit the game first, it opens on it without connecting: Game > Reconnect to
    Aardwolf.)
 
 **5. A second game**
 
-1. On Profiles, Add a game: Name `Discworld`, Address `discworld.starturtle.net`, Port `4242`, Save, and connect.
+1. On My games, Add a game: Name `Discworld`, Address `discworld.starturtle.net`, Port `4242`, Save, and connect.
 2. The game screen's "⋯" (Game) > Games… shows both open games: switch back to Aardwolf, then to Discworld.
 3. Game > Disconnect from Discworld, then Game > Reconnect to Discworld.
 

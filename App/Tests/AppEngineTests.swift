@@ -901,6 +901,41 @@ struct AppEngineTests {
         fresh.defaults.removePersistentDomain(forName: fresh.suite)
     }
 
+    // What the start screen offers first: not a game only added, nor one the engine refused to open
+    @Test func theGameLastInFrontIsKeptAndForgottenWithItsProfile() throws {
+        let fresh = try freshDefaults()
+        defer { forget(fresh) }
+        let defaults = fresh.defaults
+        let control = FakeEngineControl(host: nil)
+        let engine = makeEngine(control, defaults: defaults)
+        control.host = engine
+        for name in ["Fake", "Other", "Third"] {
+            try engine.save(Profile(name: name, host: "fake.example"), password: nil)
+        }
+        #expect(engine.lastPlayed == nil)
+        try engine.connect("Fake")
+        #expect(engine.lastPlayed == "Fake")
+        try engine.openOffline("Other")
+        #expect(engine.lastPlayed == "Other")
+        control.openRefusal = EngineRefusal("no")
+        // The refusal comes with the engine's answer
+        try engine.connect("Third")
+        #expect(engine.lastPlayed == "Other")
+
+        #expect(makeEngine(FakeEngineControl(host: nil), defaults: defaults).lastPlayed == "Other", "after a restart")
+
+        #expect(engine.setFront("Fake"))
+        #expect(engine.lastPlayed == "Fake", "turned to while open")
+        #expect(engine.setFront("Other"))
+        try engine.close("Other")
+        #expect(engine.lastPlayed == "Fake", "the one the close left in front")
+        try engine.close("Fake")
+        #expect(engine.lastPlayed == "Fake")
+        try engine.delete("fake")
+        #expect(engine.lastPlayed == nil)
+        #expect(defaults.string(forKey: AppEngine.lastPlayedKey) == nil)
+    }
+
     @Test func aFirstRunWithNoProfileForgetsTheKeychainsPasswordsOnceStarted() throws {
         let fresh = try freshDefaults()
         defer { forget(fresh) }

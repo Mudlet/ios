@@ -11,10 +11,7 @@ final class GameUITests: UITestCase {
 
     @MainActor
     private func tapGame(_ app: XCUIApplication) {
-        let game = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Abandoned Realms'")).firstMatch
-        scrollTo(game, in: app)
-        XCTAssertTrue(game.waitForExistence(timeout: 10))
-        game.tap()
+        app.tapUncovered(listedGame(app, "Abandoned Realms"))
     }
 
     /// The title's element, whatever its type: its name and state are read as one
@@ -31,7 +28,7 @@ final class GameUITests: UITestCase {
         input.typeText(line + "\n")
     }
 
-    // A new install's first game shows the tour, which the profile list does not, and Help and about takes it again
+    // A new install's first game shows the tour, which the start screen does not, and Help and about takes it again
     @MainActor
     func testTheFirstGameShowsTheTourAndHelpTakesItAgain() throws {
         let app = XCUIApplication()

@@ -188,7 +188,7 @@ extension LicenceGroup {
 }
 
 extension View {
-    /// Opens Help and about over this view while `isPresented`: from the profile list's top bar and from the game menu,
+    /// Opens Help and about over this view while `isPresented`: from the start screen's top bar and from the game menu,
     /// as on Android, so help is in reach from inside a game. Done, or Escape, puts it away.
     func aboutScreen(isPresented: Binding<Bool>, engine: AppEngine) -> some View {
         sheet(isPresented: isPresented) {

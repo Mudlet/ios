@@ -1,7 +1,7 @@
 import Foundation
 import Observation
 
-/// The games of "More games" the player hid, by name, kept in `UserDefaults` as `hiddenGames` (an array of strings,
+/// The games of "Find a game" the player hid, by name, kept in `UserDefaults` as `hiddenGames` (an array of strings,
 /// Android's name for the same list), which is the player's data.
 @MainActor
 @Observable

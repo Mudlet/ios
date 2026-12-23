@@ -49,12 +49,12 @@ class UITestCase: XCTestCase {
         XCTAssertTrue(app.navigationBars.firstMatch.waitForExistence(timeout: 30))
     }
 
-    /// Back to the profile list from a game: the back button where the game was pushed over the list, nothing where
-    /// the list is beside it
+    /// Back to the start screen from a game: the back button where the game was pushed over it, nothing where it is
+    /// beside the game
     @MainActor
     func backToList(_ app: XCUIApplication) {
-        let list = app.navigationBars["Profiles"]
-        if !(list.exists && list.isHittable) {
+        // Waited for, where something over it, as iOS's offer to save a password, is still going
+        if !app.startBar.exists || !app.startBar.wait(for: \.isHittable, toEqual: true, timeout: 3) {
             app.navigationBars.buttons.element(boundBy: 0).tap()
         }
     }
@@ -77,11 +77,51 @@ class UITestCase: XCTestCase {
             "typed \(text), the field holds \(field.value ?? "nothing")")
     }
 
-    /// One of the player's games in the profile list, by its name: not its row under Open games, which begins the same
-    /// but reads the game's state where this reads its address
+    /// Play for one of the player's games on the start screen, by its name: the large one's button, or another's row
     @MainActor
     func profileRow(_ app: XCUIApplication, _ name: String) -> XCUIElement {
-        app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@ AND label CONTAINS ', port '", name)).firstMatch
+        // Double length doubles the text, not the name in it
+        app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Play' AND label ENDSWITH %@", name)).firstMatch
+    }
+
+    /// One of the games Mudlet lists that the player has not added, scrolled to on its page, which is opened if the
+    /// player's own games show
+    @MainActor
+    func listedGame(_ app: XCUIApplication, _ name: String) -> XCUIElement {
+        XCTAssertTrue(app.startBar.waitForExistence(timeout: 10))
+        if app.startBar.identifier.hasPrefix("My games") {
+            let find = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Find a game'")).firstMatch
+            scrollTo(find, in: app)
+            find.tap()
+            let page = app.navigationBars.matching(NSPredicate(format: "identifier BEGINSWITH 'Find a game'"))
+            XCTAssertTrue(page.firstMatch.waitForExistence(timeout: 5))
+        }
+        // In the list: the title of the game beside it begins with the name too
+        let game = app.collectionViews.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", name)).firstMatch
+        scrollEitherWay(to: game, in: app)
+        XCTAssertTrue(game.waitForExistence(timeout: 10))
+        return game
+    }
+
+    /// Swipes a row for its action and taps it, again where nothing came of the swipe: on a slow simulator an iPad once
+    /// took one for a press (run 51242295027)
+    @MainActor
+    func swipe(_ row: XCUIElement, for action: String, in app: XCUIApplication, rightToLeft: Bool = false) {
+        let button = app.buttons[action].firstMatch
+        for _ in 0..<3 where !button.exists {
+            if rightToLeft { row.swipeRight() } else { row.swipeLeft() }
+            _ = button.waitForExistence(timeout: 3)
+        }
+        button.tap()
+    }
+
+    /// Opens a new game's editor from the start screen
+    @MainActor
+    func addAGame(_ app: XCUIApplication) {
+        let add = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Add a game'")).firstMatch
+        XCTAssertTrue(app.startBar.waitForExistence(timeout: 10))
+        scrollTo(add, in: app)
+        add.tap()
     }
 
     /// Swipes the list up until the element is on screen, as a long list makes its rows only as they come into view
@@ -196,8 +236,10 @@ class UITestCase: XCTestCase {
         func underAToolbar(_ element: XCUIElement) -> Bool {
             toolbars.contains { $0.intersects(element.frame) && !$0.contains(element.frame) }
         }
+        // Off the screen too: a list in an iPad's column ends above the screen's foot, and a row past both is in neither
         func partlyScrolledOut(_ element: XCUIElement) -> Bool {
             lists.contains { $0.intersects(element.frame) && !$0.contains(element.frame) }
+                || !app.frame.contains(element.frame)
         }
         // What is wholly out of a bar that scrolls sideways lies beside it, under what is there: another column on an
         // iPad. Its crop is of that. The very element, by its frame, as the same words may be in a list elsewhere
@@ -351,19 +393,19 @@ class UITestCase: XCTestCase {
     /// code unchanged, and once these were waived, "Experimental" and the double-length "Variables Variables" in
     /// 50749902211, and the double-length "Error Console Error Console" in 50757414099; each crop showed the text whole
     /// on one line. Then the report's buttons, "Copy" in 50801948640, "Share" in 50827705157 and "Open a GitHub issue"
-    /// in 50879187557, and one of the player's games' address, in each of those runs, whose label is longer than the
-    /// "abandonedrealms.com:9000" it draws. Then the switcher's "Open another game", at one frame in each of main's
-    /// full runs from 50745168191 to 50962811072, and once it was waived, the double-length "Disconnected Disconnected"
+    /// in 50879187557. Then the switcher's "Open another game", at one frame in each of main's full runs from
+    /// 50745168191 to 50962811072, and once it was waived, the double-length "Disconnected Disconnected"
     /// in 50979810866 and "Open another game Open another game" in 50982373302, whose screenshots show each whole.
     /// Making the library's rows one element each, a bare label or no accessibility value changed only which row it
     /// named. Only these texts, each seen whole: at the largest size, where a row's text can be cut, all but
     /// `misreadRowTextsAtTheLargest` are audited in full. And a trigger's "Add Pattern", in One page and on Workbench's
-    /// settings in 51094174491, whole in each crop
+    /// settings in 51094174491, whole in each crop. And the start screen's "Connected" under a game's name in
+    /// 51285148652, whose screenshot shows it whole
     static let misreadRowTexts: Set<String> = [
         "Keys", "Variables", "Error Console", "Workbench", "Script editor design", "Experimental",
         "Variables Variables", "Error Console Error Console", "Share", "Copy", "Open a GitHub issue",
-        "abandonedrealms.com, port 9000", "Open another game", "Disconnected Disconnected",
-        "Open another game Open another game", "Add Pattern",
+        "Open another game", "Disconnected Disconnected",
+        "Open another game Open another game", "Add Pattern", "Connected",
     ]
 
     /// Of those, the ones seen whole at the largest size too: the report's buttons, "Copy" named in run 50946682585,
@@ -383,19 +425,20 @@ class UITestCase: XCTestCase {
 
     /// A listed game's name as its page's bar title, which the audit named as cut in each of main's runs from
     /// 50801948640 to 50879187557, and again in 50892607939 once the title could take a smaller size: the screenshots
-    /// and the crop show it whole, at its full size and clear of the bar's buttons. And the profile list's title in
-    /// double length, named in 51102693144, whole in its screenshot too: the audit foresees it cut at the largest text
-    /// size, and it would be, 152 points wide (125 at the default size, a bar's title growing 1.22 times) with some 125
-    /// between the bar's buttons. "Profiles" takes 71 there, so a translation has room to be 1.7 times as long, and is
-    /// audited in full at each size
-    static let misreadBarTitles: Set<String> = ["Abandoned Realms", "Profiles Profiles"]
+    /// and the crop show it whole, at its full size and clear of the bar's buttons
+    static let misreadBarTitles: Set<String> = ["Abandoned Realms"]
 
     /// Texts whose contrast the audit misread on an iPad: the second of Workbench's kinds, in its bar at the foot of the
     /// library, which lies beside an item there on a sidebar's glass. It named that one in each Workbench test of runs
     /// 51209245096 and 51231994220, and not on a phone; in the screenshot it is (124, 88, 13) on (252, 253, 252), 6.3:1.
     /// And in 51288211091 an item's name in its selected row, and a Recipes card's line, each black in its crop on the
-    /// row's pale beige or grey. Waived only while the crop's own contrast is enough (`contrast(in:)`)
-    static let misreadContrastsOnAnIPad: Set<String> = ["Aliases 0", "You hit", "A line starts with “You hit”"]
+    /// row's pale beige or grey. And in 51285148652 two black ones: the last game in view on the start screen's "Find a
+    /// game", at the foot of its glass over a game, 17.9:1, and the double-length hint beside it, 13.1:1. Waived only
+    /// while the crop's own contrast is enough (`contrast(in:)`)
+    static let misreadContrastsOnAnIPad: Set<String> = [
+        "Aliases 0", "You hit", "A line starts with “You hit”", "Carrion Fields",
+        "Pick a game to play it, or add one. Pick a game to play it, or add one.",
+    ]
 
     /// The starts of texts whose contrast the audit misread at the largest size: the profile editor's proxy note, named
     /// in run 51047513867 and not in 50946682585 or 50962811072, whose crop there is black on the form's grey
@@ -517,11 +560,19 @@ extension XCUIApplication {
         return !part.isNull && part.height > 0 && part.height >= min(44, frame.height) ? part : nil
     }
 
-    /// What a swipe scrolls: the app's middle, but the profile list where it is beside a game or the room for one, as
+    /// The start screen's bar, on the player's own games or on Mudlet's, in double length too
+    @MainActor
+    var startBar: XCUIElement {
+        navigationBars.matching(
+            NSPredicate(format: "identifier BEGINSWITH 'My games' OR identifier BEGINSWITH 'Find a game'")
+        ).firstMatch
+    }
+
+    /// What a swipe scrolls: the app's middle, but the start screen where it is beside a game or the room for one, as
     /// on an iPad, whose middle is then not the list's
     @MainActor
     var scrolled: XCUIElement {
-        let bar = navigationBars["Profiles"]
+        let bar = startBar
         guard bar.exists, bar.isHittable, bar.frame.width < windows.firstMatch.frame.width else { return self }
         let middle = bar.frame.midX
         return collectionViews.allElementsBoundByIndex.first { $0.frame.minX < middle && middle < $0.frame.maxX }

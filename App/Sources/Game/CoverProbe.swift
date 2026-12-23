@@ -19,7 +19,12 @@ final class CoverProbe {
                 && ($0 is HoldingWindow || $0.rootViewController?.presentedViewController != nil)
         }
         if above == true { return true }
-        while let presented = top.presentedViewController { top = presented }
+        // An active search is presented too, and covers nothing
+        var next = top
+        while let presented = next.presentedViewController {
+            next = presented
+            if !(presented is UISearchController) { top = presented }
+        }
         guard let screen else { return false }
         return top !== screen
     }

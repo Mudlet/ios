@@ -16,13 +16,13 @@ final class ProfileTransferUITests: UITestCase {
     /// Adds the game "Test Game" and opens its editor
     @MainActor
     private func editNewGame(_ app: XCUIApplication) {
-        element(app.buttons, "Add a game").tap()
+        addAGame(app)
         let name = app.textFields.firstMatch
         XCTAssertTrue(name.waitForExistence(timeout: 10))
         enter("Test Game", in: name)
         enter("fake.example", in: app.textFields.element(boundBy: 1))
         element(app.buttons, "Save").tap()
-        let row = element(app.buttons, "Test Game")
+        let row = profileRow(app, "Test Game")
         XCTAssertTrue(row.waitForExistence(timeout: 10))
         row.press(forDuration: 1)
         element(app.buttons, "Edit").tap()
@@ -52,7 +52,10 @@ final class ProfileTransferUITests: UITestCase {
     @MainActor
     private func checkTheEditorsCopyAndExport(_ suffix: String, _ arguments: [String]) throws {
         let app = launch(arguments)
-        XCTAssertTrue(element(app.buttons, "Import a profile").waitForExistence(timeout: 10))
+        XCTAssertTrue(app.startBar.waitForExistence(timeout: 10))
+        let importing = element(app.buttons, "Import a profile")
+        scrollTo(importing, in: app)
+        XCTAssertTrue(importing.exists)
         editNewGame(app)
 
         let settingsOnly = element(app.buttons, "Copy settings only")

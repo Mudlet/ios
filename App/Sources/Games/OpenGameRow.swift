@@ -1,8 +1,8 @@
 import MudletCore
 import SwiftUI
 
-/// An open game, in the switcher and atop the profile list: its name, state and badges, which brings it to the front,
-/// marked while it is; then its close button
+/// An open game, in the switcher and on the start screen: its name, state and badges, which brings it to the front,
+/// marked while it is; then its edit button, on the start screen, and its close button
 struct OpenGameRow: View {
     let game: OpenGame
     /// Its connection as its banner shows it (`AppEngine.connectionState(of:)`)
@@ -10,31 +10,38 @@ struct OpenGameRow: View {
     let isFront: Bool
     var bringToFront: () -> Void
     var close: () -> Void
+    /// Opens its editor; nil in the switcher, which has none
+    var edit: (() -> Void)?
+    /// Whether a tap on the start screen is opening it: its screen comes once its profile has loaded
+    var opening = false
     var focus: AccessibilityFocusState<OpenGameFocus?>.Binding
-    /// The profile list's arrow-key focus; nil in the switcher, which has none
+    /// The start screen's arrow-key focus; nil in the switcher, which has none
     var keyFocus: FocusState<ListRow?>.Binding?
 
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     var body: some View {
         let words = state.words
-        HStack(spacing: 12) {
+        // At the accessibility sizes the badges and the buttons go under the name, which then has the row's width: beside
+        // them its words break in three
+        let large = dynamicTypeSize.isAccessibilitySize
+        let layout =
+            large
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 4)) : AnyLayout(HStackLayout(spacing: 12))
+        layout {
             Button(action: bringToFront) {
                 HStack(spacing: 12) {
-                    Image(systemName: "checkmark")
-                        .foregroundStyle(.tint)
-                        .opacity(isFront ? 1 : 0)
-                        .accessibilityHidden(true)
-                    // At the accessibility sizes the badges go under the name, which then has the row's width
-                    let layout =
-                        dynamicTypeSize.isAccessibilitySize
-                        ? AnyLayout(VStackLayout(alignment: .leading, spacing: 4))
-                        : AnyLayout(HStackLayout(spacing: 12))
+                    // Its room is kept so that the names line up, where there is room to keep
+                    if isFront || !large {
+                        Image(systemName: "checkmark")
+                            .foregroundStyle(.tint)
+                            .opacity(isFront ? 1 : 0)
+                            .accessibilityHidden(true)
+                    }
                     layout {
                         VStack(alignment: .leading, spacing: 2) {
                             Text(verbatim: game.name)
                                 .font(.body)
-                                .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 1)
                             // In the primary colour: the secondary grey falls just short of the contrast asked
                             Text(verbatim: words)
                                 .font(.footnote)
@@ -60,19 +67,31 @@ struct OpenGameRow: View {
             .accessibilityFocused(focus, equals: .game(game.name))
             .keyFocused(keyFocus, equals: .open(game.name))
 
-            Button(action: close) {
-                Label {
-                    Text(.gameClose(game.name))
-                } icon: {
-                    Image(systemName: "xmark.circle")
+            HStack(spacing: 12) {
+                EditOrOpening(name: game.name, opening: opening, edit: edit)
+                Button(action: close) {
+                    Label {
+                        Text(.gameClose(game.name))
+                    } icon: {
+                        Image(systemName: "xmark.circle")
+                    }
+                    .labelStyle(.iconTarget)
+                    .font(.title3)
                 }
-                .labelStyle(.iconTarget)
-                .font(.title3)
+                .buttonStyle(.borderless)
             }
-            .buttonStyle(.borderless)
         }
         // A trackpad's or mouse's right click, or a long press
         .contextMenu {
+            if let edit {
+                Button(action: edit) {
+                    Label {
+                        Text(.profileEditLabel(game.name))
+                    } icon: {
+                        Image(systemName: "pencil")
+                    }
+                }
+            }
             Button(role: .destructive, action: close) {
                 Label {
                     Text(.gameClose(game.name))
@@ -113,6 +132,8 @@ struct OpenGameRow: View {
 /// Where VoiceOver's focus goes once an open game closes
 enum OpenGameFocus: Hashable {
     case game(String)
+    /// The game the start screen shows large
+    case large
     /// The switcher's Open another game
     case openAnother
 }

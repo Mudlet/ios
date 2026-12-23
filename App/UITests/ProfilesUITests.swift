@@ -4,7 +4,7 @@ final class ProfilesUITests: UITestCase {
     @MainActor
     func testAGameIsAddedConnectedAndDeleted() throws {
         let app = launch()
-        app.buttons["Add a game"].tap()
+        addAGame(app)
         let name = app.textFields["Name"]
         XCTAssertTrue(name.waitForExistence(timeout: 10))
         enter("Test Game", in: name)
@@ -30,8 +30,7 @@ final class ProfilesUITests: UITestCase {
         try audit(app)
 
         backToList(app)
-        row.swipeLeft()
-        app.buttons["Edit"].tap()
+        swipe(row, for: "Edit", in: app)
         let stored = app.staticTexts["A password is stored for this game. Type a new one to replace it."]
         XCTAssertTrue(stored.waitForExistence(timeout: 10))
         let delete = app.buttons["Delete"]
@@ -44,7 +43,7 @@ final class ProfilesUITests: UITestCase {
     @MainActor
     func testAGameThatIsNotOpenIsDeleted() throws {
         let app = launch()
-        app.buttons["Add a game"].tap()
+        addAGame(app)
         let name = app.textFields["Name"]
         XCTAssertTrue(name.waitForExistence(timeout: 10))
         enter("Test Game", in: name)
@@ -53,37 +52,38 @@ final class ProfilesUITests: UITestCase {
 
         let row = profileRow(app, "Test Game")
         XCTAssertTrue(row.waitForExistence(timeout: 10))
-        row.swipeLeft()
-        app.buttons["Delete"].firstMatch.tap()
+        swipe(row, for: "Delete", in: app)
         // An action sheet on an iPhone, a popover on an iPad
         let onSheet = app.sheets.firstMatch.waitForExistence(timeout: 5)
         let confirm = onSheet ? app.sheets.buttons["Delete"] : app.popovers.buttons["Delete"]
         XCTAssertTrue(confirm.waitForExistence(timeout: 10))
         confirm.tap()
         XCTAssertFalse(row.waitForExistence(timeout: 2))
-        let empty = NSPredicate(format: "label BEGINSWITH 'No games of your own yet'")
-        XCTAssertTrue(app.staticTexts.matching(empty).firstMatch.exists)
+        XCTAssertTrue(app.staticTexts["Welcome to Mudlet"].waitForExistence(timeout: 5))
     }
 
     @MainActor
     func testAListedGameIsAddedAndConnectedByATap() throws {
         let app = launch()
-        let game = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Abandoned Realms'")).firstMatch
-        XCTAssertTrue(game.waitForExistence(timeout: 10))
-        game.tap()
+        app.tapUncovered(listedGame(app, "Abandoned Realms"))
         XCTAssertTrue(app.navigationBars["Abandoned Realms"].waitForExistence(timeout: 10))
         XCTAssertTrue(app.staticTexts["Welcome to Fake MUD!"].waitForExistence(timeout: 10))
 
         backToList(app)
-        XCTAssertTrue(app.staticTexts["Your games"].waitForExistence(timeout: 10))
-        let profile = NSPredicate(format: "label CONTAINS 'abandonedrealms.com, port 9000'")
-        XCTAssertTrue(app.buttons.matching(profile).firstMatch.exists)
+        XCTAssertTrue(app.navigationBars["My games"].waitForExistence(timeout: 10))
+        XCTAssertTrue(profileRow(app, "Abandoned Realms").exists)
+        // Its address is the game's, in its editor alone
+        app.buttons["Edit Abandoned Realms"].tap()
+        let address = app.textFields["Address"]
+        XCTAssertTrue(address.waitForExistence(timeout: 10))
+        XCTAssertEqual(address.value as? String, "abandonedrealms.com")
+        XCTAssertEqual(app.textFields["Port"].value as? String, "9000")
     }
 
     @MainActor
     func testTheEditorSaysWhySaveIsOffAndReturnSaves() throws {
         let app = launch()
-        app.buttons["Add a game"].tap()
+        addAGame(app)
         let name = app.textFields["Name"]
         XCTAssertTrue(name.waitForExistence(timeout: 10))
         enter("Test Game", in: name)
@@ -100,7 +100,7 @@ final class ProfilesUITests: UITestCase {
     @MainActor
     func testReturnInThePortSavesThePortTyped() throws {
         let app = launch()
-        app.buttons["Add a game"].tap()
+        addAGame(app)
         let name = app.textFields["Name"]
         XCTAssertTrue(name.waitForExistence(timeout: 10))
         enter("Test Game", in: name)
@@ -111,15 +111,17 @@ final class ProfilesUITests: UITestCase {
         port.typeText("4000")
         // A hardware keyboard's Return: the number pad has none
         app.pressKey(.return)
-        let row = app.buttons.matching(NSPredicate(format: "label CONTAINS 'fake.example, port 4000'")).firstMatch
-        XCTAssertTrue(row.waitForExistence(timeout: 10))
+        XCTAssertTrue(profileRow(app, "Test Game").waitForExistence(timeout: 10))
+        app.buttons["Edit Test Game"].tap()
+        XCTAssertTrue(port.waitForExistence(timeout: 10))
+        XCTAssertEqual(port.value as? String, "4000")
     }
 
     @MainActor
     func testTheEditorAtTheLargestTextSizeAndRightToLeft() throws {
         for (name, arguments) in [("largest-text", Self.largestText), ("right-to-left", Self.rightToLeft)] {
             let app = launch(arguments)
-            app.buttons["Add a game"].tap()
+            addAGame(app)
             XCTAssertTrue(app.textFields["Name"].waitForExistence(timeout: 10))
             screenshot(app, named: "profile-editor-" + name)
             try audit(app)
@@ -139,7 +141,7 @@ final class ProfilesUITests: UITestCase {
     @MainActor
     private func openOfflineAndSetTheProxy(_ name: String, _ arguments: [String]) throws {
         let app = launch(arguments)
-        app.buttons["Add a game"].tap()
+        addAGame(app)
         let gameName = app.textFields["Name"]
         XCTAssertTrue(gameName.waitForExistence(timeout: 10))
         enter("Test Game", in: gameName)
@@ -149,8 +151,7 @@ final class ProfilesUITests: UITestCase {
         let row = profileRow(app, "Test Game")
         XCTAssertTrue(row.waitForExistence(timeout: 10))
         scrollTo(row, in: app)
-        row.swipeLeft()
-        app.buttons["Edit"].tap()
+        swipe(row, for: "Edit", in: app)
         let whileOpen = app.staticTexts["A game's proxy can be set while the game is open."]
         scrollTo(whileOpen, in: app)
         XCTAssertTrue(whileOpen.waitForExistence(timeout: 10))
@@ -171,8 +172,7 @@ final class ProfilesUITests: UITestCase {
         app.navigationBars.buttons.element(boundBy: 0).tap()
         XCTAssertTrue(row.waitForExistence(timeout: 10))
         scrollTo(row, in: app)
-        row.swipeLeft()
-        app.buttons["Edit"].tap()
+        swipe(row, for: "Edit", in: app)
         let use = app.switches["Connect through a proxy"]
         scrollTo(use, in: app)
         XCTAssertTrue(use.waitForExistence(timeout: 10))
@@ -201,14 +201,14 @@ final class ProfilesUITests: UITestCase {
         }
         let save = app.buttons["Save"]
         save.tap()
-        // An iPad's number pad is a popover, which the first tap outside it only closes
-        if !save.waitForNonExistence(timeout: 5) { save.tap() }
+        // An iPad's number pad is a popover, which the first tap outside it only closes; the whole keyboard can come up
+        // then, and move the sheet from under the second
+        for _ in 0..<2 where !save.waitForNonExistence(timeout: 5) { save.tap() }
         XCTAssertTrue(save.waitForNonExistence(timeout: 10))
 
         XCTAssertTrue(row.waitForExistence(timeout: 10))
         scrollTo(row, in: app)
-        row.swipeLeft()
-        app.buttons["Edit"].tap()
+        swipe(row, for: "Edit", in: app)
         let savedHost = app.textFields["Proxy address"]
         scrollTo(savedHost, in: app)
         XCTAssertTrue(savedHost.waitForExistence(timeout: 10))
@@ -227,7 +227,7 @@ final class ProfilesUITests: UITestCase {
     @MainActor
     func testTheEditorSaysThePasswordGoesUnencryptedWhileTlsIsOff() throws {
         let app = launch()
-        app.buttons["Add a game"].tap()
+        addAGame(app)
         XCTAssertTrue(app.textFields["Name"].waitForExistence(timeout: 10))
         let tls = app.switches["Secure connection (TLS)"]
         XCTAssertEqual(tls.value as? String, "0", "a new game starts with TLS off")

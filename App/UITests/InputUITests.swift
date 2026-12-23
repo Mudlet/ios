@@ -6,10 +6,7 @@ final class InputUITests: UITestCase {
     @MainActor
     private func openGame(_ arguments: [String] = []) -> XCUIApplication {
         let app = launch(arguments)
-        let game = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Abandoned Realms'")).firstMatch
-        scrollTo(game, in: app)
-        XCTAssertTrue(game.waitForExistence(timeout: 10))
-        game.tap()
+        app.tapUncovered(listedGame(app, "Abandoned Realms"))
         XCTAssertTrue(app.staticTexts["Welcome to Fake MUD!"].waitForExistence(timeout: 10))
         return app
     }

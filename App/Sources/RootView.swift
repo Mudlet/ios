@@ -46,14 +46,19 @@ struct RootView: View {
     var body: some View {
         NavigationSplitView(columnVisibility: $columns, preferredCompactColumn: $compactColumn) {
             ProfileListView(
-                engine: engine, games: games, front: front, window: window, open: { showGame($0) },
-                close: { try closeShowing($0) }
+                engine: engine, games: games, isColumn: sizeClass == .regular,
+                inView: sizeClass == .regular ? columns != .detailOnly : compactColumn == .sidebar, front: front,
+                window: window,
+                open: { showGame($0) }, close: { try closeShowing($0) }
             )
             .onGeometryChange(for: CGFloat.self) {
                 $0.size.width
             } action: {
                 listWidth = $0
             }
+            // At the 320 points iPadOS gives it, "Find a game" is cut between Back and the bar's other buttons, and at
+            // 360 it would be at the largest text size, where a bar's title is 1.22 times as wide
+            .navigationSplitViewColumnWidth(min: 320, ideal: 380, max: 420)
         } detail: {
             NavigationStack {
                 if let front, let game = engine.game(front) {

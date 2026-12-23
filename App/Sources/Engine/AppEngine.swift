@@ -24,7 +24,7 @@ final class AppEngine: IEngineHost {
     private(set) var running: Bool
     /// The games open, in the order opened
     private(set) var games: [GameSession] = []
-    /// The profile last deleted, by name, until the profile list is used (Android's `DeletedProfile`); kept while the
+    /// The profile last deleted, by name, until the start screen is used (Android's `DeletedProfile`); kept while the
     /// player is elsewhere, as nothing outside the list uses it
     private(set) var deleted: String?
     /// The game a connect asked to show, once it is open, or one the engine restored after a kill
@@ -168,6 +168,15 @@ final class AppEngine: IEngineHost {
     /// The `UserDefaults` key that says this install has run with its engine started: a Bool, true once it has
     static let installRunKey = "installRun"
 
+    /// The `UserDefaults` key that holds `lastPlayed`: Android's preference of the name
+    static let lastPlayedKey = "lastProfile"
+    /// The game last in front, by name, which the start screen offers first while none is open (`noteFront`). Android's
+    /// is the one last opened, which another open beside it may have been left for since. Not the first of `profiles`:
+    /// the engine puts one just added there too
+    private(set) var lastPlayed: String? {
+        didSet { if lastPlayed != oldValue { defaults.set(lastPlayed, forKey: Self.lastPlayedKey) } }
+    }
+
     #if REMOTE_PLAY
         /// The game on the PC this device is paired with, kept while its screen comes and goes
         @ObservationIgnored private(set) lazy var remoteGame = RemoteGame(passwords: passwords, settings: settings) {
@@ -202,6 +211,7 @@ final class AppEngine: IEngineHost {
         started = startEngine == nil
         running = startEngine == nil
         profiles = control.profiles()
+        lastPlayed = defaults.string(forKey: Self.lastPlayedKey)
         fileRequests.answer = { [control] id, path in control.answerFilePick(id: id, path: path) }
     }
 
@@ -408,11 +418,12 @@ final class AppEngine: IEngineHost {
         MapAutoDownloadStore().forget(profile: name)
         PackageInterfacePreferences().forget(profile: name)
         ConsoleZooms.forget(name, in: UserDefaults.standard)
+        if lastPlayed?.caseInsensitiveCompare(name) == .orderedSame { lastPlayed = nil }
         deleted = name
         refresh()
     }
 
-    /// The profile list said what it had to of the last delete
+    /// The start screen said what it had to of the last delete
     func forgetDeleted() {
         deleted = nil
     }
@@ -674,7 +685,13 @@ final class AppEngine: IEngineHost {
     private func bringForward(_ name: String) -> Bool {
         guard openGames.setFront(name) else { return false }
         control.setFront(name)
+        noteFront()
         return true
+    }
+
+    /// Keeps the game in front as the one last played; one still loading is not shown yet, and may never be
+    private func noteFront() {
+        if let front = openGames.front, !awaitsLoad(front) { lastPlayed = front }
     }
 
     /// Opens the profile beside the games open without connecting, as desktop's Offline, to work on its scripts,
@@ -702,6 +719,7 @@ final class AppEngine: IEngineHost {
         frontsChosen += 1
         control.setFront(front)
         openGames.setFront(front)
+        noteFront()
         // Once a connect's load is over, which the read would wait for
         refreshUnlessLoading()
         return game(name)
@@ -879,6 +897,7 @@ final class AppEngine: IEngineHost {
             openGames.setFront(front)
             control.setFront(front)
         }
+        noteFront()
         states[key] = state
         // A new run: any close of the profile has ended
         closingHere.remove(key)
@@ -1007,6 +1026,7 @@ final class AppEngine: IEngineHost {
         if let next = openGames.closed(name) {
             control.setFront(next)
         }
+        noteFront()
         tellGamesOnline()
         onConnection()
         guard let opening = openings[key] else { return }
