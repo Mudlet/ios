@@ -1,7 +1,7 @@
 import XCTest
 
 /// A new player's first use of the app, end to end, on real games over the internet rather than the fake engine: the
-/// first start, a game from More games and one added by its address, the game's text, commands, the movement pad,
+/// first start, a game from Find a game and one added by its address, the game's text, commands, the movement pad,
 /// scrolling back, a drop and its reconnect, switching between the two, and a character of their own logged in by the
 /// profile's stored password, still stored after the app starts again.
 ///
@@ -60,11 +60,9 @@ final class FirstUseUITests: UITestCase {
         } else {
             note("No notifications explanation on the first start")
         }
-        let listed = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", Self.listedGame)).firstMatch
-        XCTAssertTrue(app.navigationBars["Profiles"].waitForExistence(timeout: 30))
-        shot(app, "profile-list")
-        scrollTo(listed, in: app)
-        XCTAssertTrue(listed.waitForExistence(timeout: 10), "\(Self.listedGame) is not in More games")
+        XCTAssertTrue(app.navigationBars["Find a game"].waitForExistence(timeout: 30))
+        shot(app, "start-screen")
+        let listed = listedGame(app, Self.listedGame)
         shot(app, "games-list-\(Self.listedGame)")
         let about = app.buttons["About \(Self.listedGame)"]
         var connected = Date()
@@ -123,13 +121,10 @@ final class FirstUseUITests: UITestCase {
         // 4, second half. The character and password in the profile, so the next connection logs in by itself
         backToList(app)
         let row = profileRow(app, Self.listedGame)
-        // The list keeps its place down in More games, where the game was found; the player's games are at its top
-        for _ in 0..<10 where !row.exists { app.swipeDown() }
         XCTAssertTrue(row.waitForExistence(timeout: 10), "no profile was saved for \(Self.listedGame)")
         scrollTo(row, in: app)
-        shot(app, "profile-list-with-game")
-        row.swipeLeft()
-        app.buttons["Edit"].firstMatch.tap()
+        shot(app, "start-screen-with-game")
+        swipe(row, for: "Edit", in: app)
         let character = app.textFields["Character"]
         scrollTo(character, in: app)
         XCTAssertTrue(character.waitForExistence(timeout: 10))
@@ -159,7 +154,7 @@ final class FirstUseUITests: UITestCase {
 
         // The password still stored once the app starts again
         relaunchKeepingState(app)
-        // The app opens again on the game it was showing, as Android's does, over Profiles, once the engine has started,
+        // The app opens again on the game it was showing, as Android's does, over My games, once the engine has started,
         // which on a real game took more than 10 s; and as it was left: not connected, after the quit
         let reopened = app.navigationBars[Self.listedGame].waitForExistence(timeout: 60)
         if reopened {
@@ -168,11 +163,9 @@ final class FirstUseUITests: UITestCase {
             backToList(app)
         }
         let again = profileRow(app, Self.listedGame)
-        for _ in 0..<10 where !again.exists { app.swipeDown() }
-        XCTAssertTrue(again.waitForExistence(timeout: 30), "no \(Self.listedGame) on Profiles after a new start")
+        XCTAssertTrue(again.waitForExistence(timeout: 30), "no \(Self.listedGame) on My games after a new start")
         scrollTo(again, in: app)
-        again.swipeLeft()
-        app.buttons["Edit"].firstMatch.tap()
+        swipe(again, for: "Edit", in: app)
         let stored = app.staticTexts["A password is stored for this game. Type a new one to replace it."]
         scrollTo(stored, in: app)
         XCTAssertTrue(stored.waitForExistence(timeout: 10), "the password was not kept")
@@ -440,9 +433,7 @@ final class FirstUseUITests: UITestCase {
     @MainActor
     private func addByAddress(_ app: XCUIApplication) {
         backToList(app)
-        let add = app.buttons["Add a game"]
-        XCTAssertTrue(add.waitForExistence(timeout: 10))
-        add.tap()
+        addAGame(app)
         let name = app.textFields["Name"]
         XCTAssertTrue(name.waitForExistence(timeout: 10))
         name.tap()
