@@ -2,8 +2,9 @@
 // (EngineThread), and the test, which blocks while it waits for the game, on a queue of its own. A timer on the main
 // run loop counts its ticks meanwhile, which only a main thread the engine leaves alone can.
 //
-// Arguments after the app's: <host> <port> <tls-port>; the engine keeps its files in the app's Library. Every line of the report
-// goes to standard output, which `xcrun simctl launch --console` shows, and the app exits with the test's status.
+// Arguments after the app's: <host> <port> <tls-port> <sound-port>; the engine keeps its files in the app's Library. All
+// the app and the engine write goes to EngineSmoke.log there, for run_engine_smoke.py: `xcrun simctl launch --console`
+// may end with the app before it has read the last of its standard output. The app exits with the test's status.
 
 #include "EngineSmoke.h"
 
@@ -13,6 +14,7 @@
 #include <atomic>
 #include <cstdio>
 #include <string>
+#include <unistd.h>
 
 namespace {
 
@@ -74,6 +76,15 @@ void say(const std::string& line)
 int main(int argc, char* argv[])
 {
     @autoreleasepool {
+        NSString* log = [NSHomeDirectory() stringByAppendingPathComponent:@"Library/EngineSmoke.log"];
+        // Open until the app exits, as simctl may take the end of its console for the app's
+        if (dup(STDOUT_FILENO) < 0 || !std::freopen(log.UTF8String, "w", stdout)
+            || dup2(fileno(stdout), STDERR_FILENO) < 0) {
+            std::perror("EngineSmoke.log");
+            return 2;
+        }
+        // A file's is written only as it fills, which a crash would lose
+        std::setvbuf(stdout, nullptr, _IOLBF, 0);
         return UIApplicationMain(argc, argv, nil, NSStringFromClass([SmokeAppDelegate class]));
     }
 }
