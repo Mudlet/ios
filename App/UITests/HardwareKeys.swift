@@ -8,6 +8,13 @@ extension XCUIApplication {
     /// The simulator attaches its keyboard on a key, and loses that key, or with a text field focused only its
     /// modifiers, so that Command-G types a "g": a key that does nothing with Control or without it, and the one meant
     /// soon after, before the simulator takes the keyboard away again
+    ///
+    /// Not sure: on an iPad the first Command-F after a launch was lost in one of 12 presses, all of it, Command too, and
+    /// four other ways were no surer. Of 12 each in run 51405700345: F19 alone as a hardware press (`sendKey`) with
+    /// `typeKey` at once after it lost 12; F19 and then "f", both hardware presses while `perform(withKeyModifiers:)`
+    /// held Command, 12; and F19 pressed twice a second while `typeKey` ran, 5. This way and then the key as a hardware
+    /// press while Command is held lost none of 20 in run 51343853597, where this lost 2, but Command-G and Command-F in
+    /// 51363819674, and it returns some 10 s late, after a notice a test looks for has gone
     @MainActor
     private func wakeKeyboard() {
         typeKey(.F19, modifierFlags: .control)
