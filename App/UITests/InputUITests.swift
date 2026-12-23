@@ -106,6 +106,9 @@ final class InputUITests: UITestCase {
         XCTAssertTrue(showsLine(app, "x"), "the field holds \(input(app).value ?? "nothing")")
         // With the buttons too, the field keeping the keyboard
         app.pressKey(.downArrow)
+        // The key hides the simulator's keyboard for a moment, and the button moves from under a tap as it comes back;
+        // with a hardware keyboard connected it never shows
+        _ = app.buttons["Hide the keyboard"].waitForExistence(timeout: 5)
         app.buttons["Previous command"].tap()
         XCTAssertTrue(showsLine(app, "look"), "the field holds \(input(app).value ?? "nothing")")
         app.pressKey("z")
@@ -360,6 +363,56 @@ final class InputUITests: UITestCase {
         screenshot(app, named: "movement-pad-classic")
         app.buttons["Previous command"].tap()
         XCTAssertTrue(showsLine(app, "n"), "the pad's word is sent as if typed")
+    }
+
+    // A script's labels take the keyboard's focus, for a hardware keyboard's keys: with none, a menu opening over them
+    // must not bring the on-screen keyboard up, which takes the pad away and its menu with it
+    @MainActor
+    func testThePadsMenuStaysOpenOverAScriptsLabels() throws {
+        let app = launch(["-uiTestScreen", "scriptLabels"] + Self.noHardwareKeyboard)
+        XCTAssertTrue(
+            app.descendants(matching: .any)["scriptLabel"].firstMatch.waitForExistence(timeout: 30),
+            "the script's labels")
+        try hideKeyboard(app)
+        XCTAssertTrue(app.otherElements["movementPad"].waitForExistence(timeout: 5), "the pad shows")
+        choosesTheClassicPad(app)
+    }
+
+    // The map in front can take the keyboard's focus too
+    @MainActor
+    func testTheMapInFrontPutsTheKeyboardAwayAndThePadsMenuStaysOpenUnderIt() throws {
+        try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .phone, "a phone's map in front")
+        let app = openGame(Self.noHardwareKeyboard)
+        logIn(app)
+        let search = app.textFields["Find a room"]
+        let keyboard = app.keyboards.firstMatch
+        input(app).tap()
+        XCTAssertTrue(keyboard.waitForExistence(timeout: 5), "the keyboard is up")
+        app.navigationBars.buttons["Game"].tap()
+        app.buttons["gameMenuMap"].tap()
+        XCTAssertTrue(search.waitForExistence(timeout: 5))
+        XCTAssertTrue(keyboard.waitForNonExistence(timeout: 5), "the map from the menu puts the keyboard away")
+        app.navigationBars.buttons["Map"].tap()
+        XCTAssertTrue(search.waitForNonExistence(timeout: 5))
+        input(app).tap()
+        XCTAssertTrue(keyboard.waitForExistence(timeout: 5), "the keyboard is up again")
+        app.navigationBars.buttons["Map"].tap()
+        XCTAssertTrue(search.waitForExistence(timeout: 5))
+        XCTAssertTrue(keyboard.waitForNonExistence(timeout: 5), "the map puts the keyboard away")
+        XCTAssertTrue(app.otherElements["movementPad"].waitForExistence(timeout: 5), "the pad shows")
+        choosesTheClassicPad(app)
+    }
+
+    /// Picks the Classic pad from the pad's menu, which stays open for it
+    @MainActor
+    private func choosesTheClassicPad(_ app: XCUIApplication) {
+        app.buttons["Movement pad design"].tap()
+        let classic = app.buttons["Classic"]
+        XCTAssertTrue(classic.waitForExistence(timeout: 5), "the menu opens")
+        XCTAssertFalse(app.keyboards.firstMatch.waitForExistence(timeout: 3), "a keyboard came up with the menu")
+        XCTAssertTrue(classic.exists, "the menu closed by itself")
+        classic.tap()
+        XCTAssertTrue(app.buttons["Go north"].waitForExistence(timeout: 5), "the Classic pad")
     }
 
     @MainActor

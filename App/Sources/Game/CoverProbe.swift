@@ -20,11 +20,33 @@ final class CoverProbe {
         }
         if above == true { return true }
         while let presented = top.presentedViewController { top = presented }
+        guard let screen else { return false }
+        return top !== screen
+    }
+
+    /// The field or the editor being typed in on the probe's screen, not one in what is presented over it
+    var typing: UIView? { (screen?.view).flatMap { Self.typing(in: $0) } }
+
+    /// The same, or one over the screen: any in the probe's window
+    var typingInWindow: UIView? { (view?.window).flatMap { Self.typing(in: $0) } }
+
+    /// Looked for in the views, as an action with no target finds only the first responder of the window with the keys,
+    /// not that of an iPad's other one
+    private static func typing(in view: UIView) -> UIView? {
+        if view.isFirstResponder { return view is UITextInput ? view : nil }
+        for part in view.subviews {
+            if let field = typing(in: part) { return field }
+        }
+        return nil
+    }
+
+    /// The outermost controller the probe is in, which is what presents and is presented
+    private var screen: UIViewController? {
         var responder: UIResponder? = view
         while let next = responder, !(next is UIViewController) { responder = next.next }
-        guard var own = responder as? UIViewController else { return false }
+        guard var own = responder as? UIViewController else { return nil }
         while let parent = own.parent { own = parent }
-        return top !== own
+        return own
     }
 }
 

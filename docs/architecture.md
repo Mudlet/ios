@@ -791,7 +791,9 @@ the line. A tapped link, or linked image, goes to `ScriptWindowsSession.followLa
 action, but a click-through label's, which takes no touches. A label that takes clicks is a button that VoiceOver,
 Full Keyboard Access, and Return or Space on a keyboard's focus click (`ScriptWindowsSession.click`: the pointer's
 entering, press and release at its middle, as Android's TalkBack sends them, and no leaving, which would start the
-closing of a Geyser nested menu the click opened), with an action for the right button.
+closing of a Geyser nested menu the click opened), with an action for the right button. It takes the keyboard's focus
+with a hardware keyboard only (`PadConditions`), as the map does: with none, SwiftUI gives a view that can take it the
+focus as a menu opens over the game, and iOS puts its keyboard up, which takes the movement pad and its menu away.
 
 A finger or a mouse on a label is sent to it as the desktop's label gets a mouse
 (`App/Sources/ScriptWindows/LabelTouches.swift`, whose logic is MudletCore's `LabelTouch`, Android's `labelGestures`): a
@@ -848,7 +850,8 @@ copy draws once more after a change at which one missed what another found.
   settings, the screen's width and `MapPlacement`: one map to read at a time, beside the text on the trailing side,
   in front of it (Escape, or the title bar's map button, sends it back), or else behind the text or in its corner;
   while neither the map in front nor the one beside asks for the map at its size, it asks at the console's, as
-  Android's `BackgroundMap` does. `MapToggleButton` is the title bar's map button. Hiding the map in the corner from
+  Android's `BackgroundMap` does. As it comes in front the on-screen keyboard goes down, as Android's, and a hardware
+  keyboard's keys are the map's. `MapToggleButton` is the title bar's map button. Hiding the map in the corner from
   its panel turns "Map in the corner" off and shows `MapCornerHiddenNotice` over the text: where to turn it on again,
   with Undo, as Android's snackbar, read out by VoiceOver, going by itself after 10 s but not while VoiceOver runs.
   `AppMapModel` with target `.mapper` is the mapper window's map, which `ScriptMapView` draws wherever it is placed
@@ -1441,7 +1444,9 @@ its `IFrontend`, and keeps the passwords the engine does not (`PasswordStore`, i
 - The bottom of the game screen is `GameInputArea` (`App/Sources/Input`): the replay bar while a replay plays, the input
   line, the row of the folded Thumb pad's walking figure, the Sound button and the pinned commands, and the movement
   pad. The input line's buttons go beside its field while they leave it half the line, else on a row of their own under
-  it (MudletCore's `InputLineRow`), as on a phone held upright. The input line (`InputLine`) steps through the engine's
+  it (MudletCore's `InputLineRow`), as on a phone held upright. Return sends the line and leaves the keyboard up
+  (`ReturnKeepsFocus`, as a SwiftUI field would give the focus up), so that the console keeps its height, and its place
+  while it is scrolled back. The input line (`InputLine`) steps through the engine's
   history with its buttons and a hardware keyboard's arrows (`HistoryPosition`), completes with Tab or its button
   (`complete(_:fromHistory: false)`), a Tab with nothing to complete moving the focus on as Full Keyboard Access needs;
   with Shift, Control, Option or Command held these keys are left to what they make, such as a selection, the number
