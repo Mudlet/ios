@@ -177,6 +177,16 @@ import UIKit
         return window
     }
 
+    /// Long enough for a scroll that should not come to have moved the page, as UIKit animates its own
+    private static let stays = Duration.milliseconds(400)
+
+    /// Waits for the scroll that brings `holds`, whose way there a slow Mac was seen half through after 100 ms
+    private func until(_ what: Comment, _ holds: () -> Bool) async throws {
+        let deadline = ContinuousClock.now + .seconds(30)
+        while !holds(), ContinuousClock.now < deadline { try await Task.sleep(for: .milliseconds(20)) }
+        #expect(holds(), what)
+    }
+
     @Test func selectAllLeavesThePageWhereItIs() async throws {
         let window = try show(view)
         defer { window.isHidden = true }
@@ -188,12 +198,11 @@ import UIKit
         text.selectedRange = NSRange(location: 2, length: 0)
         try await Task.sleep(for: .milliseconds(100))
         text.selectAll(nil)
-        try await Task.sleep(for: .milliseconds(100))
+        try await Task.sleep(for: Self.stays)
         #expect(text.selectedRange.length == 200)
         #expect(sideways.contentOffset.x < 50)
         text.selectedRange = NSRange(location: 200, length: 0)
-        try await Task.sleep(for: .milliseconds(100))
-        #expect(sideways.contentOffset.x > 1_000, "a cursor that moves is followed")
+        try await until("a cursor that moves is followed") { sideways.contentOffset.x > 1_000 }
     }
 
     // Shift and Down, held to the last line, and Shift and Up past where the selection started
@@ -207,12 +216,10 @@ import UIKit
         #expect(text.becomeFirstResponder())
         text.selectedRange = NSRange(location: 0, length: 1)
         text.selectedRange = NSRange(location: 0, length: 200)
-        try await Task.sleep(for: .milliseconds(100))
-        #expect(sideways.contentOffset.x > 1_000)
+        try await until("the end that moved is followed") { sideways.contentOffset.x > 1_000 }
         text.selectedRange = NSRange(location: 190, length: 10)
         text.selectedRange = NSRange(location: 0, length: 190)
-        try await Task.sleep(for: .milliseconds(100))
-        #expect(sideways.contentOffset.x < 50)
+        try await until("the start is, once it is what moves") { sideways.contentOffset.x < 50 }
     }
 
     // One page's Discard is under the Lua, whose field may still have the focus
@@ -232,15 +239,13 @@ import UIKit
         let text = try #require(field(view))
         #expect(text.becomeFirstResponder())
         text.selectedRange = NSRange(location: text.text.utf16.count, length: 0)
-        try await Task.sleep(for: .milliseconds(100))
-        #expect(page.contentOffset.y > 1_000, "the cursor is followed")
+        try await until("the cursor is followed") { page.contentOffset.y > 1_000 }
         view.show(code)
         fit()
-        try await Task.sleep(for: .milliseconds(100))
+        try await Task.sleep(for: Self.stays)
         #expect(page.contentOffset.y > 1_000)
         view.go(toLine: 1)
-        try await Task.sleep(for: .milliseconds(100))
-        #expect(page.contentOffset.y < 50, "a line asked for is gone to")
+        try await until("a line asked for is gone to") { page.contentOffset.y < 50 }
     }
 
     // As a list's row is updated late while the player types on
