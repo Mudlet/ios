@@ -102,6 +102,18 @@ class UITestCase: XCTestCase {
         return game
     }
 
+    /// Swipes a row for its action and taps it, again where nothing came of the swipe: on a slow simulator an iPad once
+    /// took one for a press (run 51242295027)
+    @MainActor
+    func swipe(_ row: XCUIElement, for action: String, in app: XCUIApplication, rightToLeft: Bool = false) {
+        let button = app.buttons[action].firstMatch
+        for _ in 0..<3 where !button.exists {
+            if rightToLeft { row.swipeRight() } else { row.swipeLeft() }
+            _ = button.waitForExistence(timeout: 3)
+        }
+        button.tap()
+    }
+
     /// Opens a new game's editor from the start screen
     @MainActor
     func addAGame(_ app: XCUIApplication) {
@@ -219,8 +231,10 @@ class UITestCase: XCTestCase {
         func underAToolbar(_ element: XCUIElement) -> Bool {
             toolbars.contains { $0.intersects(element.frame) && !$0.contains(element.frame) }
         }
+        // Off the screen too: a list in an iPad's column ends above the screen's foot, and a row past both is in neither
         func partlyScrolledOut(_ element: XCUIElement) -> Bool {
             lists.contains { $0.intersects(element.frame) && !$0.contains(element.frame) }
+                || !app.frame.contains(element.frame)
         }
         let cells = listRowsTextClipped ? app.cells.allElementsBoundByIndex.map(\.frame) : []
         let misread = atTheLargest ? Self.misreadRowTextsAtTheLargest : Self.misreadRowTexts

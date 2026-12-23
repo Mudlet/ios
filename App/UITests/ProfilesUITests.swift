@@ -30,8 +30,7 @@ final class ProfilesUITests: UITestCase {
         try audit(app)
 
         backToList(app)
-        row.swipeLeft()
-        app.buttons["Edit"].tap()
+        swipe(row, for: "Edit", in: app)
         let stored = app.staticTexts["A password is stored for this game. Type a new one to replace it."]
         XCTAssertTrue(stored.waitForExistence(timeout: 10))
         let delete = app.buttons["Delete"]
@@ -53,8 +52,7 @@ final class ProfilesUITests: UITestCase {
 
         let row = profileRow(app, "Test Game")
         XCTAssertTrue(row.waitForExistence(timeout: 10))
-        row.swipeLeft()
-        app.buttons["Delete"].firstMatch.tap()
+        swipe(row, for: "Delete", in: app)
         // An action sheet on an iPhone, a popover on an iPad
         let onSheet = app.sheets.firstMatch.waitForExistence(timeout: 5)
         let confirm = onSheet ? app.sheets.buttons["Delete"] : app.popovers.buttons["Delete"]
@@ -153,8 +151,7 @@ final class ProfilesUITests: UITestCase {
         let row = profileRow(app, "Test Game")
         XCTAssertTrue(row.waitForExistence(timeout: 10))
         scrollTo(row, in: app)
-        row.swipeLeft()
-        app.buttons["Edit"].tap()
+        swipe(row, for: "Edit", in: app)
         let whileOpen = app.staticTexts["A game's proxy can be set while the game is open."]
         scrollTo(whileOpen, in: app)
         XCTAssertTrue(whileOpen.waitForExistence(timeout: 10))
@@ -175,8 +172,7 @@ final class ProfilesUITests: UITestCase {
         app.navigationBars.buttons.element(boundBy: 0).tap()
         XCTAssertTrue(row.waitForExistence(timeout: 10))
         scrollTo(row, in: app)
-        row.swipeLeft()
-        app.buttons["Edit"].tap()
+        swipe(row, for: "Edit", in: app)
         let use = app.switches["Connect through a proxy"]
         scrollTo(use, in: app)
         XCTAssertTrue(use.waitForExistence(timeout: 10))
@@ -211,8 +207,7 @@ final class ProfilesUITests: UITestCase {
 
         XCTAssertTrue(row.waitForExistence(timeout: 10))
         scrollTo(row, in: app)
-        row.swipeLeft()
-        app.buttons["Edit"].tap()
+        swipe(row, for: "Edit", in: app)
         let savedHost = app.textFields["Proxy address"]
         scrollTo(savedHost, in: app)
         XCTAssertTrue(savedHost.waitForExistence(timeout: 10))

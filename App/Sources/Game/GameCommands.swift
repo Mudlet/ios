@@ -23,8 +23,16 @@ struct GameScreenActions {
     var caretKey: CaretKey = .none
 }
 
+/// The start screen in the focused window, while it is in view, for the app's Game menu
+struct StartScreenActions {
+    let addGame: () -> Void
+    /// nil while an import is read or written
+    let importProfile: (() -> Void)?
+}
+
 extension FocusedValues {
     @Entry var gameScreen: GameScreenActions?
+    @Entry var startScreen: StartScreenActions?
     /// Opens Help and about over the start screen or the game screen, whichever has the focus: each presents its own
     @Entry var openAbout: (() -> Void)?
     /// True while the game screen that gives openAbout has the script library or the package manager over it, where
@@ -37,6 +45,7 @@ extension FocusedValues {
 /// may not be taken at all.
 struct GameCommands: Commands {
     @FocusedValue(\.gameScreen) private var shown
+    @FocusedValue(\.startScreen) private var start
     @FocusedValue(\.openAbout) private var openAbout
     @FocusedValue(\.aboutBlocked) private var aboutBlocked
 
@@ -61,6 +70,23 @@ struct GameCommands: Commands {
         }
         // SwiftUI's: MudletCore has a CommandMenu of its own, the packages' commands
         SwiftUI.CommandMenu(Text(.gameMenu)) {
+            // Disabled, not only without effect, where the start screen is out of view or has the script library over
+            // it beside a game: Command-N is the library's there, and may be a script's key in the game
+            Button {
+                start?.addGame()
+            } label: {
+                Text(.profileAdd)
+            }
+            .keyboardShortcut("n", modifiers: .command)
+            .disabled(start == nil || aboutBlocked == true)
+            Button {
+                start?.importProfile?()
+            } label: {
+                Text(.profilesImport)
+            }
+            .keyboardShortcut("i", modifiers: .command)
+            .disabled(start?.importProfile == nil || aboutBlocked == true)
+            Divider()
             Button {
                 acting?.search()
             } label: {
