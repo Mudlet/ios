@@ -22,6 +22,8 @@ public struct MapSecondTouch: Sendable {
 
     private let within: Double
     private var touch: Mark?
+    /// Where the last touch went down, and when it lifted
+    private var lifted: Mark?
     private var tap: Mark?
     private var moved = false
 
@@ -36,9 +38,11 @@ public struct MapSecondTouch: Sendable {
     /// Whether at is where another touch than the one under way went down: a drag's every move gives where it began
     public func isNew(_ at: Point) -> Bool { touch?.at != at }
 
-    /// A finger went down. Told again of the same touch it changes nothing.
+    /// A finger went down. Told again of the same touch it changes nothing, nor of a quick flick's first move after
+    /// its lift, which both come at one time.
     public mutating func down(_ at: Point, time: Double) {
         guard isNew(at) else { return }
+        if let lifted, lifted.at == at, time <= lifted.time { return }
         isSecond = tap.map { time - $0.time <= within && hypot(at.x - $0.at.x, at.y - $0.at.y) <= Self.reach } ?? false
         touch = Mark(at: at, time: time)
         tap = nil
@@ -56,6 +60,7 @@ public struct MapSecondTouch: Sendable {
         {
             tap = Mark(at: touch.at, time: time)
         }
+        lifted = touch.map { Mark(at: $0.at, time: time) }
         touch = nil
     }
 

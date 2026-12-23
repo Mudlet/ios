@@ -47,6 +47,17 @@ import Testing
         #expect(!touch.isSecond, "the same finger's first move, told of after its lift")
     }
 
+    @Test func aSecondTouchsFlickToldOfAfterItsLiftStillZooms() {
+        var touch = tapped(room, time: 10)
+        touch.down(room, time: 10.1)
+        touch.up(Point(x: 100, y: 260), time: 10.15)
+        touch.down(room, time: 10.15)
+        touch.moves()
+        #expect(touch.isSecond && touch.zoomed)
+        touch.down(room, time: 10.3)
+        #expect(!touch.isSecond && !touch.zoomed, "another finger there, later")
+    }
+
     @Test func aFingerThatRestedOnTheMapHasNotTappedIt() {
         var touch = MapSecondTouch()
         touch.down(room, time: 10)
