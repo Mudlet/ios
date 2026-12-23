@@ -56,6 +56,11 @@ if [ -n "$simulator" ]; then
     sleep 5
   done > "build/$name-load.log" 2>&1 &
   watchers="$watchers $!"
+  # A busier Mac, to see whether that loses more taps
+  for _ in 1 2 3; do
+    yes > /dev/null &
+    watchers="$watchers $!"
+  done
   # shellcheck disable=SC2064,SC2086
   trap "kill $watchers 2> /dev/null || true; kill \$(cat 'build/$name-fake-game.log.pid') 2> /dev/null || true" EXIT
 fi
