@@ -326,7 +326,15 @@ struct ProfileListView: View {
         .accessibilityHidden(true)
     }
 
+    // In parts, as the whole in one expression is more than the compiler checks in the time it gives itself
     private func screen(_ proxy: ScrollViewProxy) -> some View {
+        presentingRemoteAndSelfTest(presenting(page(proxy)))
+            .onChange(of: addresses, initial: true) {
+                hidden.show(ListedGames.hiddenWithProfile(games, profiles: addresses, hidden: hidden.names))
+            }
+    }
+
+    private func page(_ proxy: ScrollViewProxy) -> some View {
         ZStack {
             if finding { finder(proxy) } else { home }
         }
@@ -354,46 +362,59 @@ struct ProfileListView: View {
             justHidden = nil
         }
         .navigationTitle(finding ? Text(.startFind) : Text(.startMyGames))
-        .toolbar {
-            if finding, !newcomer {
-                ToolbarItem(placement: .topBarLeading) {
-                    Button {
-                        leaveFinder()
-                    } label: {
-                        Label {
-                            Text(.startBack)
-                        } icon: {
-                            Image(systemName: "chevron.backward")
-                        }
-                    }
-                    .help(Text(.startBack))
-                }
-            }
-            ToolbarItem(placement: .primaryAction) {
-                Button {
-                    showingSettings = true
-                } label: {
-                    Image(systemName: "gearshape")
-                }
-                .keyboardShortcut(",", modifiers: .command)
-                .accessibilityLabel(Text(.profilesSettingsButton))
-                .help(Text(.profilesSettingsButton))
-            }
-            ToolbarItem(placement: .primaryAction) {
-                Button {
-                    showingAbout = true
-                } label: {
-                    Label {
-                        Text(.aboutTitle)
-                    } icon: {
-                        Image(systemName: "questionmark.circle")
-                    }
-                }
-                .help(Text(.aboutTitle))
+        .toolbar { bar }
+        .background { keys }
+        .safeAreaInset(edge: .bottom) {
+            if let justHidden {
+                HiddenGameUndo(name: justHidden) { undoHide(justHidden) }
             }
         }
-        .background { keys }
-        .settingsScreen(
+        .onChange(of: hidden.names) {
+            if let justHidden, !hidden.names.contains(justHidden) { self.justHidden = nil }
+        }
+    }
+
+    @ToolbarContentBuilder private var bar: some ToolbarContent {
+        if finding, !newcomer {
+            ToolbarItem(placement: .topBarLeading) {
+                Button {
+                    leaveFinder()
+                } label: {
+                    Label {
+                        Text(.startBack)
+                    } icon: {
+                        Image(systemName: "chevron.backward")
+                    }
+                }
+                .help(Text(.startBack))
+            }
+        }
+        ToolbarItem(placement: .primaryAction) {
+            Button {
+                showingSettings = true
+            } label: {
+                Image(systemName: "gearshape")
+            }
+            .keyboardShortcut(",", modifiers: .command)
+            .accessibilityLabel(Text(.profilesSettingsButton))
+            .help(Text(.profilesSettingsButton))
+        }
+        ToolbarItem(placement: .primaryAction) {
+            Button {
+                showingAbout = true
+            } label: {
+                Label {
+                    Text(.aboutTitle)
+                } icon: {
+                    Image(systemName: "questionmark.circle")
+                }
+            }
+            .help(Text(.aboutTitle))
+        }
+    }
+
+    private func presenting(_ page: some View) -> some View {
+        page.settingsScreen(
             isPresented: $showingSettings, settings: engine.settings,
             // Mudlet answers for no other's
             games: engine.games.filter { engine.isLoaded($0.name) }.map(\.settings)
@@ -438,56 +459,49 @@ struct ProfileListView: View {
         .onChange(of: editing?.id) { _, id in
             if id != nil { used() }
         }
-        .safeAreaInset(edge: .bottom) {
-            if let justHidden {
-                HiddenGameUndo(name: justHidden) { undoHide(justHidden) }
-            }
-        }
-        .onChange(of: hidden.names) {
-            if let justHidden, !hidden.names.contains(justHidden) { self.justHidden = nil }
-        }
         .refusalAlert($refusal)
         .profileImporter(isPresented: $importing)
-        #if REMOTE_PLAY
-            // The whole screen, as a sheet pulled down by mistake would close the channel to the PC
-            .fullScreenCover(isPresented: $showingRemote) {
-                NavigationStack {
-                    RemotePlayView(remote: engine.remoteGame)
-                    .toolbar {
-                        ToolbarItem(placement: .cancellationAction) {
-                            Button {
-                                showingRemote = false
-                            } label: {
-                                Text(.close)
+    }
+
+    private func presentingRemoteAndSelfTest(_ page: some View) -> some View {
+        page
+            #if REMOTE_PLAY
+                // The whole screen, as a sheet pulled down by mistake would close the channel to the PC
+                .fullScreenCover(isPresented: $showingRemote) {
+                    NavigationStack {
+                        RemotePlayView(remote: engine.remoteGame)
+                        .toolbar {
+                            ToolbarItem(placement: .cancellationAction) {
+                                Button {
+                                    showingRemote = false
+                                } label: {
+                                    Text(.close)
+                                }
                             }
                         }
                     }
                 }
-            }
-        #endif
-        #if DEBUG
-            // The self-test's profile closes with its screen, as nothing else shows it, and the list takes in the
-            // profile its Connect saved
-            .sheet(isPresented: $showingSelfTest, onDismiss: closeSelfTest) {
-                NavigationStack {
-                    SelfTestView(selfTest: engine.selfTest, control: engine.control) { engine.selfTestSession }
-                    .onAppear { engine.selfTestShown = true }
-                    .toolbar {
-                        ToolbarItem(placement: .cancellationAction) {
-                            Button {
-                                showingSelfTest = false
-                            } label: {
-                                Text(.close)
+            #endif
+            #if DEBUG
+                // The self-test's profile closes with its screen, as nothing else shows it, and the list takes in the
+                // profile its Connect saved
+                .sheet(isPresented: $showingSelfTest, onDismiss: closeSelfTest) {
+                    NavigationStack {
+                        SelfTestView(selfTest: engine.selfTest, control: engine.control) { engine.selfTestSession }
+                        .onAppear { engine.selfTestShown = true }
+                        .toolbar {
+                            ToolbarItem(placement: .cancellationAction) {
+                                Button {
+                                    showingSelfTest = false
+                                } label: {
+                                    Text(.close)
+                                }
+                                .keyboardShortcut(.cancelAction)
                             }
-                            .keyboardShortcut(.cancelAction)
                         }
                     }
                 }
-            }
-        #endif
-        .onChange(of: addresses, initial: true) {
-            hidden.show(ListedGames.hiddenWithProfile(games, profiles: addresses, hidden: hidden.names))
-        }
+            #endif
     }
 
     /// The modifiers a player holds: an arrow key also carries `.numericPad`, as UIKit marks it
