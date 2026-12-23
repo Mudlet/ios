@@ -45,7 +45,7 @@ private final class ReturnDelegate: NSObject, UITextFieldDelegate {
     var onReturn: () -> Void = {}
     /// The view behind this one's field, which tells it from the others, also those of another window
     weak var behind: UIView?
-    /// The field that last began editing, which is this one's once SwiftUI says it has the focus: either can come first
+    /// This window's field that last began editing, which is this one's once SwiftUI says it has the focus: either can come first
     private weak var begun: UITextField?
     private weak var field: UITextField?
     // UIKit asks for it on the main thread, through methods of NSObject's that belong to no actor
@@ -60,7 +60,10 @@ private final class ReturnDelegate: NSObject, UITextFieldDelegate {
     }
 
     @objc private func began(_ notification: Notification) {
-        begun = notification.object as? UITextField
+        let field = notification.object as? UITextField
+        // Each window has a field with its focus: another's beginning takes nothing from this one's
+        if let window = behind?.window, field?.window !== window { return }
+        begun = field
         attach()
     }
 
