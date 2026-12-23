@@ -14,20 +14,16 @@ extension XCUIApplication {
         Thread.sleep(forTimeInterval: 0.5)
     }
 
-    /// Presses a key that types: with modifiers held, as Command and "e", or a letter alone, as with the focus on
+    /// Presses a letter, a digit or "?", with modifiers held, as Command and "e", or alone, as with the focus on
     /// something that takes no text, where `typeKey` delivers nothing
     @MainActor
     func pressKey(
         _ key: String, modifierFlags: XCUIElement.KeyModifierFlags = [], file: StaticString = #filePath,
         line: UInt = #line
     ) {
-        wakeKeyboard()
-        guard modifierFlags.isEmpty else {
-            typeKey(key, modifierFlags: modifierFlags)
-            return
-        }
-        let letters = Array("abcdefghijklmnopqrstuvwxyz").map(String.init)
-        send(letters.firstIndex(of: key).map { 0x04 + UInt32($0) }, file: file, line: line)
+        // A keyboard's own way to it, which the simulator's US layout reads back
+        let shift: XCUIElement.KeyModifierFlags = key == "?" ? .shift : []
+        press(Self.usage(key), holding: modifierFlags.union(shift), file: file, line: line)
     }
 
     /// Presses a key that types nothing, alone or with modifiers held
@@ -36,24 +32,37 @@ extension XCUIApplication {
         _ key: XCUIKeyboardKey, modifierFlags: XCUIElement.KeyModifierFlags = [], file: StaticString = #filePath,
         line: UInt = #line
     ) {
-        wakeKeyboard()
-        guard modifierFlags.isEmpty else {
-            typeKey(key, modifierFlags: modifierFlags)
-            return
-        }
-        send(Self.usage(key), file: file, line: line)
+        press(Self.usage(key), holding: modifierFlags, file: file, line: line)
     }
 
+    /// XCTest holds the modifiers, and the key goes as one alone does. `typeKey` with modifiers looks for the app and
+    /// what may interrupt it before it presses, up to 1.6 s after `wakeKeyboard`'s key, when the simulator can have
+    /// taken the keyboard away again: in run 51343853597 it lost the first Command-G after a launch once in ten presses
+    /// on an iPhone and once on an iPad, and this none
     @MainActor
-    private func send(_ usage: UInt32?, file: StaticString, line: UInt) {
+    private func press(
+        _ usage: UInt32?, holding modifiers: XCUIElement.KeyModifierFlags, file: StaticString, line: UInt
+    ) {
         guard let usage else {
             XCTFail("no HID usage listed for this key", file: file, line: line)
             return
         }
-        XCTAssertTrue(Self.sendKey(usage), "the key could not be sent to the simulator", file: file, line: line)
+        wakeKeyboard()
+        var sent = false
+        if modifiers.isEmpty {
+            sent = Self.sendKey(usage)
+        } else {
+            XCUIElement.perform(withKeyModifiers: modifiers) { sent = Self.sendKey(usage) }
+        }
+        XCTAssertTrue(sent, "the key could not be sent to the simulator", file: file, line: line)
     }
 
-    /// The key's usage on USB HID's keyboard page
+    /// The key's usage on USB HID's keyboard page, which has the digits from 1, and 0 after 9
+    private static func usage(_ key: String) -> UInt32? {
+        let keys = Array("abcdefghijklmnopqrstuvwxyz1234567890").map(String.init)
+        return key == "?" ? 0x38 : keys.firstIndex(of: key).map { 0x04 + UInt32($0) }
+    }
+
     private static func usage(_ key: XCUIKeyboardKey) -> UInt32? {
         switch key {
         case .return: 0x28
