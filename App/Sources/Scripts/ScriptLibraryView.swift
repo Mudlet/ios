@@ -133,16 +133,24 @@ struct ScriptLibraryView: View {
         }
     }
 
+    /// Whether a page opened beside the library covers it, in a window made too narrow for both
+    private var libraryCovered: Bool { beside && width == .compact && !path.besideLibrary.isEmpty }
+
     /// A page of the library's own, told where its rows open theirs. Each by itself: a folder's list, pushed in a split
     /// view's sidebar, is given none of what is set on the stack (run 51209245096), and opened an item over itself
     private func ofLibrary(_ page: some View) -> some View {
         page
             .environment(
                 \.scriptBeside,
-                beside ? ScriptBeside(shown: path.besideLibrary.first) { path.besideLibrary = [$0] } : nil
+                beside
+                    ? ScriptBeside(shown: path.besideLibrary.first) {
+                        // Else the search a result was found with keeps the keyboard, over the item
+                        searching = false
+                        path.besideLibrary = [$0]
+                    } : nil
             )
-            // Its keys too, under a page that covers it in a narrow window
-            .disabled(beside && width == .compact && !path.besideLibrary.isEmpty)
+            // Its keys too
+            .disabled(libraryCovered)
     }
 
     private var stack: some View {
@@ -155,7 +163,7 @@ struct ScriptLibraryView: View {
                 .background {
                     // Command-F, as a search field takes it in Apple's apps: a button no one sees, for its key command
                     // alone, and only while this page is on top, so that Variables' own takes it there, beside it too
-                    if inLibrary.wrappedValue.isEmpty && path.last != .variables {
+                    if inLibrary.wrappedValue.isEmpty && path.last != .variables && !libraryCovered {
                         Button {
                             searching = true
                         } label: {
