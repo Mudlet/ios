@@ -182,8 +182,7 @@ struct ScriptLibraryView: View {
     private var stack: some View {
         NavigationStack(path: inLibrary) {
             withNotices(ofLibrary(top), shown: !beside)
-                .navigationTitle(Text(.scriptsTitle))
-                .navigationBarTitleDisplayMode(.inline)
+                .barTitle(Text(.scriptsTitle), short: true)
                 .searchable(text: $query, isPresented: $searchShown, prompt: Text(.scriptsSearchPrompt))
                 .searchFocused($searching)
                 .background {
@@ -626,7 +625,7 @@ struct ScriptRow: View {
     private var name: Text { Text(verbatim: item.shownName) }
 
     var body: some View {
-        HStack {
+        ScriptRowLayout {
             if let onTap {
                 Button(action: onTap) {
                     label
@@ -639,6 +638,7 @@ struct ScriptRow: View {
                     label
                 }
             }
+        } controls: {
             Toggle(isOn: Binding(get: { item.enabled }, set: { library.enable(key, $0) })) {
                 name
             }
@@ -696,6 +696,23 @@ struct ScriptRow: View {
             } icon: {
                 Image(systemName: "trash")
             }
+        }
+    }
+}
+
+/// A row's label with its menu and switch beside it, or under it at the accessibility text sizes, where they leave a
+/// name a letter's width: an iPad's library is narrow beside an item
+struct ScriptRowLayout<Label: View, Controls: View>: View {
+    @ViewBuilder let label: Label
+    @ViewBuilder let controls: Controls
+    @Environment(\.dynamicTypeSize) private var typeSize
+
+    var body: some View {
+        let layout =
+            typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading)) : AnyLayout(HStackLayout())
+        layout {
+            label
+            HStack { controls }
         }
     }
 }
