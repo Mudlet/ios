@@ -75,6 +75,11 @@ final class ProfileListUITests: UITestCase {
         let second = listedGame(app, "3Scapes")
         for _ in 0..<4 where !second.hasFocus { app.pressKey(.downArrow) }
         XCTAssertTrue(second.hasFocus, "the arrows walk past the first game")
+        // Down until the welcome is out of view, then back up to it
+        for _ in 0..<12 { app.pressKey(.downArrow) }
+        for _ in 0..<20 where !add.hasFocus { app.pressKey(.upArrow) }
+        XCTAssertTrue(add.hasFocus, "the arrows walk back up to Add a game")
+        for _ in 0..<4 where !second.hasFocus { app.pressKey(.downArrow) }
         app.pressKey(.return)
         XCTAssertTrue(app.navigationBars["3Scapes"].waitForExistence(timeout: 10))
         XCTAssertTrue(app.staticTexts["Welcome to Fake MUD!"].waitForExistence(timeout: 10))

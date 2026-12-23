@@ -192,6 +192,7 @@ struct ProfileListView: View {
                     StartWelcome {
                         ways(StartWay.first)
                     }
+                    .id(ListRow.welcome)
                 }
             }
             Section {
@@ -496,7 +497,12 @@ struct ProfileListView: View {
         }
         let next = rows[at + step]
         // A list makes its rows as they scroll into view, and focus cannot go to a row not made yet
-        proxy.scrollTo(next)
+        // The welcome's buttons are in its row, which the list knows by that alone
+        if finding, case .way(let way) = next, StartWay.first.contains(way) {
+            proxy.scrollTo(ListRow.welcome)
+        } else {
+            proxy.scrollTo(next)
+        }
         pendingRow = next
         Task {
             focusedRow = next
@@ -859,6 +865,8 @@ enum ListRow: Hashable {
     case hiddenToggle
     /// Find a game
     case find
+    /// What a newcomer reads over Mudlet's games, to scroll to
+    case welcome
     case way(StartWay)
 }
 
