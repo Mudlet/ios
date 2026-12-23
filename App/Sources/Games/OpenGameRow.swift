@@ -1,8 +1,8 @@
 import MudletCore
 import SwiftUI
 
-/// An open game, in the switcher and atop the profile list: its name, state and badges, which brings it to the front,
-/// marked while it is; then its close button
+/// An open game, in the switcher and on the start screen: its name, state and badges, which brings it to the front,
+/// marked while it is; then its edit button, on the start screen, and its close button
 struct OpenGameRow: View {
     let game: OpenGame
     /// Its connection as its banner shows it (`AppEngine.connectionState(of:)`)
@@ -10,8 +10,10 @@ struct OpenGameRow: View {
     let isFront: Bool
     var bringToFront: () -> Void
     var close: () -> Void
+    /// Opens its editor; nil in the switcher, which has none
+    var edit: (() -> Void)?
     var focus: AccessibilityFocusState<OpenGameFocus?>.Binding
-    /// The profile list's arrow-key focus; nil in the switcher, which has none
+    /// The start screen's arrow-key focus; nil in the switcher, which has none
     var keyFocus: FocusState<ListRow?>.Binding?
 
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
@@ -60,6 +62,7 @@ struct OpenGameRow: View {
             .accessibilityFocused(focus, equals: .game(game.name))
             .keyFocused(keyFocus, equals: .open(game.name))
 
+            if let edit { EditGameButton(name: game.name, edit: edit) }
             Button(action: close) {
                 Label {
                     Text(.gameClose(game.name))
@@ -73,6 +76,15 @@ struct OpenGameRow: View {
         }
         // A trackpad's or mouse's right click, or a long press
         .contextMenu {
+            if let edit {
+                Button(action: edit) {
+                    Label {
+                        Text(.profileEditLabel(game.name))
+                    } icon: {
+                        Image(systemName: "pencil")
+                    }
+                }
+            }
             Button(role: .destructive, action: close) {
                 Label {
                     Text(.gameClose(game.name))
@@ -113,6 +125,8 @@ struct OpenGameRow: View {
 /// Where VoiceOver's focus goes once an open game closes
 enum OpenGameFocus: Hashable {
     case game(String)
+    /// The game the start screen shows large
+    case large
     /// The switcher's Open another game
     case openAnother
 }

@@ -2786,7 +2786,7 @@
       }
     },
     "gameClose" : {
-      "comment" : "The close button of an open game in the game sheet, read by VoiceOver; the placeholder is the game's (profile's) name",
+      "comment" : "The close button of an open game in the game sheet and on the start screen, read by VoiceOver; the placeholder is the game's (profile's) name",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
@@ -3350,7 +3350,7 @@
       }
     },
     "gameReconnect" : {
-      "comment" : "The game screen's menu item, and the connection banner's button after a drop, that connects to the game again",
+      "comment" : "The game screen's menu item, and the connection banner's button after a drop and the start screen's for a game open and not connected, that connects to the game again",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
@@ -3470,7 +3470,7 @@
       }
     },
     "gameShow" : {
-      "comment" : "VoiceOver's hint for an open game in the game sheet: activating it brings that game to the front",
+      "comment" : "VoiceOver's hint for an open game in the game sheet and on the start screen: activating it brings that game to the front",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
@@ -3650,7 +3650,7 @@
       }
     },
     "gamesTitle" : {
-      "comment" : "The game switcher sheet's title, above a row for each game open at once, and the heading of the profile list's section of them",
+      "comment" : "The game switcher sheet's title, above a row for each game open at once, and the start screen's heading over the games open but the one shown large above them",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
@@ -4610,7 +4610,7 @@
       }
     },
     "listedGameConnect" : {
-      "comment" : "The button in a game's details, opened from \"More games\", that adds the game to the player's games and connects to it",
+      "comment" : "The button in a game's details, opened from \"Find a game\", that adds the game to the player's games and connects to it",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
@@ -4622,7 +4622,7 @@
       }
     },
     "listedGameConnectHint" : {
-      "comment" : "What VoiceOver adds, after a pause, to a game's row in the profile list, one of the player's or one under More games: what a double tap does",
+      "comment" : "What VoiceOver adds, after a pause, to a game's row under \"Find a game\": what a double tap does",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
@@ -4634,7 +4634,7 @@
       }
     },
     "listedGameHidden" : {
-      "comment" : "Below the profile list after the player hid a game from \"More games\", beside or above Undo, until the player next uses the list or the game is shown again; %@ is the game's name. VoiceOver also reads it",
+      "comment" : "Below the start screen after the player hid a game from \"Find a game\", beside or above Undo, until the player next uses the list or the game is shown again; %@ is the game's name. VoiceOver also reads it",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
@@ -4646,7 +4646,7 @@
       }
     },
     "listedGameHiddenUndo" : {
-      "comment" : "Beside or below \"%@ hidden\" at the bottom of the profile list: shows the game just hidden in \"More games\" again",
+      "comment" : "Beside or below \"%@ hidden\" at the bottom of the start screen: shows the game just hidden under \"Find a game\" again",
       "extractionState" : "manual",
       "localizations" : {
         "ar" : {
@@ -4772,7 +4772,7 @@
       }
     },
     "listedGameHide" : {
-      "comment" : "The swipe action, the context menu's item (a long press, or a right click with a trackpad or mouse) and VoiceOver's action on one of Mudlet's known games in the More games list that takes it out of the list",
+      "comment" : "The swipe action, the context menu's item (a long press, or a right click with a trackpad or mouse) and VoiceOver's action on one of Mudlet's known games under \"Find a game\" that takes it out of the list",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
@@ -4808,7 +4808,7 @@
       }
     },
     "listedGameShow" : {
-      "comment" : "The swipe action and the context menu's item (a long press, or a right click with a trackpad or mouse) on a hidden game, listed below Show … hidden games, that puts it back into the More games list",
+      "comment" : "The swipe action and the context menu's item (a long press, or a right click with a trackpad or mouse) on a hidden game, listed below Show … hidden games, that puts it back into the list of Mudlet's known games",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
@@ -4820,13 +4820,13 @@
       }
     },
     "listedGameShowLabel" : {
-      "comment" : "VoiceOver's action on a hidden game that puts it back into the More games list; %@ is the game's name",
+      "comment" : "The button beside a hidden game that puts it back into the list of Mudlet's known games (\"Find a game\"), as VoiceOver reads it and as it shows when held; %@ is the game's name",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Show %@ in More games"
+            "value" : "Show %@ again"
           }
         }
       }
@@ -6069,18 +6069,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Zoom out of the map"
-          }
-        }
-      }
-    },
-    "moreGamesTitle" : {
-      "comment" : "The heading in the profile list above the games Mudlet knows (as in its desktop connection dialog) that the player has not added yet",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "More games"
           }
         }
       }
@@ -10400,7 +10388,7 @@
       }
     },
     "profileAdd" : {
-      "comment" : "The profile list's button that opens the editor for a new game",
+      "comment" : "The start screen's button that opens the editor for a new game",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
@@ -10652,13 +10640,13 @@
       }
     },
     "profileDeletedGameStays" : {
-      "comment" : "Atop the profile list after the player deleted a profile named after a game Mudlet lists; %@ is the game's name. The game is offered again under \"More games\". VoiceOver also reads it",
+      "comment" : "Atop the start screen after the player deleted a profile named after a game Mudlet lists: the game is offered again on the page \"Find a game\" (startFind), whose name to use here too; %@ is the game's name. VoiceOver also reads it",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Removed everything saved for %@. The game itself stays in the list, ready to play again."
+            "value" : "Removed everything saved for %@. The game itself is still under “Find a game”, ready to play again."
           }
         }
       }
@@ -10676,7 +10664,7 @@
       }
     },
     "profileEdit" : {
-      "comment" : "The action on one of the player's games in the profile list that opens its editor",
+      "comment" : "The action on one of the player's games on the start screen that opens its editor",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
@@ -10688,7 +10676,7 @@
       }
     },
     "profileEditLabel" : {
-      "comment" : "What VoiceOver, and the pointer over it, say for the pencil button on one of the player's games in the profile list, which opens its editor; %@ is the game's (profile's) name",
+      "comment" : "What VoiceOver, and the pointer over it, say for the pencil button on one of the player's games on the start screen, which opens its editor; %@ is the game's (profile's) name",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
@@ -11072,7 +11060,7 @@
       }
     },
     "profileOpening" : {
-      "comment" : "What VoiceOver says for the turning wheel on one of the player's games in the profile list, from the tap on it until its screen shows; %@ is the game's (profile's) name",
+      "comment" : "What VoiceOver says for the turning wheel on one of the player's games on the start screen, from the tap on it until its screen shows; %@ is the game's (profile's) name",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
@@ -11095,38 +11083,14 @@
         }
       }
     },
-    "profilesEmpty" : {
-      "comment" : "The profile list's text while the player has no games of their own yet, above the games Mudlet knows (More games), as on the app's first start. Written for players who have never played a MUD",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "No games of your own yet. Each game below is a world made of text that you play together with other people. Tap one to connect: the game then asks you to make a character, or to log in to one you have. You can also add a game by its address."
-          }
-        }
-      }
-    },
     "profilesImport" : {
-      "comment" : "The profile list's button that imports a profile from a .zip file",
+      "comment" : "The start screen's button that imports a profile from a .zip file",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Import a profile"
-          }
-        }
-      }
-    },
-    "profilesMore" : {
-      "comment" : "The menu button in the bar over the profile list on an iPad, as VoiceOver reads it and as it shows when held: its menu has Import a profile and Help and about",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "More"
           }
         }
       }
@@ -11144,7 +11108,7 @@
       }
     },
     "profilesSettingsButton" : {
-      "comment" : "The button in the navigation bar of the profile list that opens the settings, as VoiceOver reads it and as it shows when held",
+      "comment" : "The button in the navigation bar of the start screen that opens the settings, as VoiceOver reads it and as it shows when held",
       "extractionState" : "manual",
       "localizations" : {
         "ar" : {
@@ -11269,38 +11233,14 @@
         }
       }
     },
-    "profilesTitle" : {
-      "comment" : "The title of the first screen, the list of the player's games and Mudlet's listed ones",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Profiles"
-          }
-        }
-      }
-    },
     "profilesWaiting" : {
-      "comment" : "The profile list's text before the engine (the part of the app that runs the game's connection) has started, as on the app's first start",
+      "comment" : "The start screen's text before the engine (the part of the app that runs the game's connection) has started, as on the app's first start",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Starting Mudlet…"
-          }
-        }
-      }
-    },
-    "profilesYours" : {
-      "comment" : "The heading of the player's own games in the profile list, above More games",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Your games"
           }
         }
       }
@@ -16076,7 +16016,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "This is the self-test's own profile: open it from Self-test, below the games."
+            "value" : "This is the self-test's own profile: open it from Self-test on the start screen."
           }
         }
       }
@@ -22568,7 +22508,7 @@
       }
     },
     "settingsTitle" : {
-      "comment" : "The settings screen, reached from the navigation bar of the profile list and of the game screen",
+      "comment" : "The settings screen, reached from the navigation bar of the start screen and of the game screen",
       "extractionState" : "manual",
       "localizations" : {
         "ar" : {
@@ -22874,7 +22814,7 @@
       }
     },
     "showFewerGames" : {
-      "comment" : "The button at the end of the More games list while the hidden games are listed below it: a tap folds them away again",
+      "comment" : "The button at the end of the list of Mudlet's known games while the hidden games are listed below it: a tap folds them away again",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
@@ -22886,7 +22826,7 @@
       }
     },
     "showHiddenGames" : {
-      "comment" : "The button at the end of the More games list that lists the games the player took out of it, below it; %lld is how many there are",
+      "comment" : "The button at the end of the list of Mudlet's known games that lists the games the player took out of it, below it; %lld is how many there are",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
@@ -22917,6 +22857,162 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Mute all media"
+          }
+        }
+      }
+    },
+    "startBack" : {
+      "comment" : "The button in the bar over \"Find a game\" that goes back to the player's own games, as VoiceOver reads it and as it shows when held",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Back"
+          }
+        }
+      }
+    },
+    "startFind" : {
+      "comment" : "The start screen's entry, and the title of the page it opens, with the games Mudlet knows that the player has not added",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Find a game"
+          }
+        }
+      }
+    },
+    "startFindCount" : {
+      "comment" : "Under \"Find a game\": how many games Mudlet knows that the player has not added; %lld is that number",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld game to choose from"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld games to choose from"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "startLastPlayed" : {
+      "comment" : "Over the name of the game the player last played, at the top of the start screen",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Last played"
+          }
+        }
+      }
+    },
+    "startMyGames" : {
+      "comment" : "The start screen's title: the games the player has added",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "My games"
+          }
+        }
+      }
+    },
+    "startOtherGames" : {
+      "comment" : "The start screen's heading over the player's games but the one shown large above them",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Other games"
+          }
+        }
+      }
+    },
+    "startPlay" : {
+      "comment" : "The start screen's button that starts a game, or goes back to it while it is open",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Play"
+          }
+        }
+      }
+    },
+    "startPlayGame" : {
+      "comment" : "What VoiceOver reads for a button on the start screen that starts one of the player's games, or goes back to it while it is open: keep the button's word, \"Play\", in it; %@ is the game's (profile's) name",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Play %@"
+          }
+        }
+      }
+    },
+    "startSearch" : {
+      "comment" : "The search field over the games Mudlet knows, before anything is typed in it",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Search games"
+          }
+        }
+      }
+    },
+    "startSearchNone" : {
+      "comment" : "%@ is what the player searched the games for",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No game matches “%@”."
+          }
+        }
+      }
+    },
+    "startWelcomeText" : {
+      "comment" : "Under \"Welcome to Mudlet\", over the games Mudlet knows. For players who have never played a MUD: a tap on a game connects to it, and the game itself then asks to make a character or log in to one",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Each game is a world made of text, played together with other people. Pick one: it asks you to make a character or log in."
+          }
+        }
+      }
+    },
+    "startWelcomeTitle" : {
+      "comment" : "The heading of the start screen while the player has no games yet, as on the app's first start",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Welcome to Mudlet"
           }
         }
       }

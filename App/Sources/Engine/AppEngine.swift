@@ -164,6 +164,14 @@ final class AppEngine: IEngineHost {
     /// The `UserDefaults` key that says this install has run with its engine started: a Bool, true once it has
     static let installRunKey = "installRun"
 
+    /// The `UserDefaults` key that holds `lastPlayed`: Android's preference of the name
+    static let lastPlayedKey = "lastProfile"
+    /// The profile the player last opened, by name, which the start screen offers first while none is open. Not the
+    /// first of `profiles`: the engine puts one just added there too
+    private(set) var lastPlayed: String? {
+        didSet { defaults.set(lastPlayed, forKey: Self.lastPlayedKey) }
+    }
+
     #if REMOTE_PLAY
         /// The game on the PC this device is paired with, kept while its screen comes and goes
         @ObservationIgnored private(set) lazy var remoteGame = RemoteGame(passwords: passwords, settings: settings) {
@@ -195,6 +203,7 @@ final class AppEngine: IEngineHost {
         started = startEngine == nil
         running = startEngine == nil
         profiles = control.profiles()
+        lastPlayed = defaults.string(forKey: Self.lastPlayedKey)
         fileRequests.answer = { [control] id, path in control.answerFilePick(id: id, path: path) }
     }
 
@@ -400,6 +409,7 @@ final class AppEngine: IEngineHost {
         MapAutoDownloadStore().forget(profile: name)
         PackageInterfacePreferences().forget(profile: name)
         ConsoleZooms.forget(name, in: UserDefaults.standard)
+        if lastPlayed?.caseInsensitiveCompare(name) == .orderedSame { lastPlayed = nil }
         deleted = name
         refresh()
     }
@@ -563,6 +573,7 @@ final class AppEngine: IEngineHost {
     private func openAnswered(_ name: String, asked: Int, refusal: EngineRefusal?) {
         let key = name.lowercased()
         opensUnanswered -= 1
+        if refusal == nil { lastPlayed = name }
         // Taken only by the open it was for: a close during the load drops it (profileClosed), and a connect after
         // that close makes one of its own
         if openings[key]?.answerAwaited == asked {
@@ -686,6 +697,7 @@ final class AppEngine: IEngineHost {
         if game(name) == nil {
             try checkRoom(for: name)
             try control.openProfile(name, passwords: storedPasswords(name), connect: false, alongside: true)
+            lastPlayed = name
         }
         // By the name it opened under: the switcher matches names exactly, and the one asked for may differ in case
         let front = game(name)?.name ?? name

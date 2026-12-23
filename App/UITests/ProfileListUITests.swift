@@ -4,8 +4,7 @@ final class ProfileListUITests: UITestCase {
     @MainActor
     func testAGameIsHiddenBySwipeAndShownAgain() throws {
         let app = launch()
-        let game = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Abandoned Realms'")).firstMatch
-        XCTAssertTrue(game.waitForExistence(timeout: 10))
+        let game = listedGame(app, "Abandoned Realms")
 
         game.swipeLeft()
         app.buttons["Hide"].tap()
@@ -20,23 +19,23 @@ final class ProfileListUITests: UITestCase {
 
         scrollTo(game, in: app)
         // On its row, as well as its swipe's Show and its menu's
-        app.buttons["Show Abandoned Realms in More games"].tap()
+        app.buttons["Show Abandoned Realms again"].tap()
         XCTAssertFalse(showHidden.waitForExistence(timeout: 2))
 
         relaunchKeepingState(app)
-        XCTAssertTrue(game.waitForExistence(timeout: 10))
+        XCTAssertTrue(listedGame(app, "Abandoned Realms").exists)
     }
 
     @MainActor
     func testAHiddenGameStaysHiddenAfterARestart() throws {
         let app = launch()
-        let game = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Abandoned Realms'")).firstMatch
-        XCTAssertTrue(game.waitForExistence(timeout: 10))
+        let game = listedGame(app, "Abandoned Realms")
         game.swipeLeft()
         app.buttons["Hide"].tap()
 
         relaunchKeepingState(app)
-        XCTAssertTrue(app.navigationBars.firstMatch.waitForExistence(timeout: 30))
+        // The game after it, where it would be
+        XCTAssertTrue(listedGame(app, "Accursed Lands").exists)
         XCTAssertFalse(game.waitForExistence(timeout: 2))
     }
 
@@ -44,8 +43,7 @@ final class ProfileListUITests: UITestCase {
     @MainActor
     func testAGameIsHiddenAndShownFromItsContextMenu() throws {
         let app = launch()
-        let game = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Abandoned Realms'")).firstMatch
-        XCTAssertTrue(game.waitForExistence(timeout: 10))
+        let game = listedGame(app, "Abandoned Realms")
         game.press(forDuration: 1.5)
         let hide = app.buttons["Hide"]
         XCTAssertTrue(hide.waitForExistence(timeout: 5))
@@ -69,14 +67,86 @@ final class ProfileListUITests: UITestCase {
         // An iPhone moves no keyboard focus without Full Keyboard Access
         try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .pad, "an iPad's keyboard focus")
         let app = launch()
-        let first = app.buttons.matching(NSPredicate(format: "label BEGINSWITH '3Kingdoms'")).firstMatch
-        XCTAssertTrue(first.waitForExistence(timeout: 10))
-        app.pressKey(.tab)
-        app.pressKey(.downArrow)
-        app.pressKey(.downArrow)
+        let first = listedGame(app, "3Kingdoms")
+        let add = app.buttons["Add a game"]
+        for _ in 0..<8 where !add.hasFocus && !first.hasFocus { app.pressKey(.tab) }
+        XCTAssertTrue(add.hasFocus || first.hasFocus, "Tab reaches no row of the list")
+        // Past Import, which has a place of its own above the games
+        let second = listedGame(app, "3Scapes")
+        for _ in 0..<4 where !second.hasFocus { app.pressKey(.downArrow) }
+        XCTAssertTrue(second.hasFocus, "the arrows walk past the first game")
         app.pressKey(.return)
+        XCTAssertTrue(app.navigationBars["3Scapes"].waitForExistence(timeout: 10))
         XCTAssertTrue(app.staticTexts["Welcome to Fake MUD!"].waitForExistence(timeout: 10))
-        XCTAssertFalse(app.navigationBars["3Kingdoms"].exists)
+    }
+
+    // Mudlet's games are behind Find a game once the player has one of their own; a search there finds by name, then
+    // by what a game says of itself, and Back, or the way a game came, goes to the player's own
+    @MainActor
+    func testFindAGameSearchesAndBackGoesToThePlayersGames() throws {
+        let app = launch()
+        XCTAssertTrue(app.navigationBars["Find a game"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.staticTexts["Welcome to Mudlet"].exists)
+        XCTAssertFalse(app.navigationBars.buttons["Back"].exists, "there are no games of the player's to go back to")
+        addAGame(app)
+        XCTAssertTrue(app.textFields["Name"].waitForExistence(timeout: 10))
+        enter("Test Game", in: app.textFields["Name"])
+        enter("fake.example", in: app.textFields["Address"])
+        app.buttons["Save"].tap()
+
+        let mine = app.navigationBars["My games"]
+        XCTAssertTrue(mine.waitForExistence(timeout: 10))
+        XCTAssertTrue(profileRow(app, "Test Game").exists)
+        XCTAssertFalse(app.staticTexts["Last played"].exists, "it was never played")
+        app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Find a game'")).firstMatch.tap()
+        XCTAssertTrue(app.navigationBars["Find a game"].waitForExistence(timeout: 5))
+        XCTAssertFalse(app.staticTexts["Welcome to Mudlet"].exists)
+        let search = app.searchFields.firstMatch
+        search.tap()
+        search.typeText("achaea")
+        let achaea = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Achaea'")).firstMatch
+        XCTAssertTrue(achaea.waitForExistence(timeout: 5))
+        XCTAssertFalse(app.buttons.matching(NSPredicate(format: "label BEGINSWITH '3Kingdoms'")).firstMatch.exists)
+        screenshot(app, named: "find-a-game-search")
+        search.typeText("zzz")
+        XCTAssertTrue(app.staticTexts["No game matches “achaeazzz”."].waitForExistence(timeout: 5))
+        for _ in 0..<3 { search.typeText(XCUIKeyboardKey.delete.rawValue) }
+        XCTAssertTrue(achaea.waitForExistence(timeout: 5))
+        achaea.tap()
+        XCTAssertTrue(app.navigationBars["Achaea"].waitForExistence(timeout: 10))
+        backToList(app)
+        XCTAssertTrue(mine.waitForExistence(timeout: 10), "a game added goes back to the player's own")
+
+        app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Find a game'")).firstMatch.tap()
+        app.navigationBars["Find a game"].buttons["Back"].tap()
+        XCTAssertTrue(mine.waitForExistence(timeout: 5))
+    }
+
+    // The player's own games: the one in front large, another open and one that is not in rows under it
+    @MainActor
+    func testTheGameInFrontIsLargeAndTheOthersAreRowsUnderIt() throws {
+        for (name, arguments) in [
+            ("", [String]()), ("-largest-text", Self.largestText), ("-double-length", Self.doubleLength),
+            ("-right-to-left", Self.rightToLeft),
+        ] {
+            let app = launch(arguments)
+            for game in ["Abandoned Realms", "Achaea"] {
+                listedGame(app, game).tap()
+                XCTAssertTrue(app.staticTexts["Welcome to Fake MUD!"].waitForExistence(timeout: 10))
+                backToList(app)
+            }
+            let large = app.staticTexts.matching(NSPredicate(format: "label CONTAINS 'Achaea, Connected'")).firstMatch
+            XCTAssertTrue(large.waitForExistence(timeout: 10))
+            let other = app.buttons.matching(NSPredicate(format: "label CONTAINS 'Abandoned Realms, Connected'"))
+                .firstMatch
+            screenshot(app, named: "start-screen-two-open" + name)
+            try audit(app)
+            scrollTo(other, in: app)
+            XCTAssertTrue(other.exists)
+            scrollTo(app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Find a game'")).firstMatch, in: app)
+            screenshot(app, named: "start-screen-two-open-foot" + name)
+            try audit(app)
+        }
     }
 
     @MainActor
@@ -85,7 +155,7 @@ final class ProfileListUITests: UITestCase {
             ("", [String]()), ("-largest-text", Self.largestText), ("-right-to-left", Self.rightToLeft),
         ] {
             let app = launch(arguments)
-            let game = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Abandoned Realms'")).firstMatch
+            let game = listedGame(app, "Abandoned Realms")
             // Below the welcome at the largest text size
             scrollTo(game, in: app)
             XCTAssertTrue(game.waitForExistence(timeout: 10))
@@ -102,12 +172,8 @@ final class ProfileListUITests: UITestCase {
             XCTAssertTrue(hidden.waitForNonExistence(timeout: 5))
             // Above, if anywhere: the audit draws the text at other sizes, which can leave the list anywhere below, half
             // its games away in main's run 51102693144. Past it to the top, if a fast swipe goes over it, then down to it
-            // The heading, or at the largest text size, which leaves it below, the welcome
-            let top = [
-                app.staticTexts["More games"],
-                app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'No games of your own'")).firstMatch,
-            ]
-            for _ in 0..<40 where app.uncovered(game) == nil && top.allSatisfy({ app.uncovered($0) == nil }) {
+            let top = app.staticTexts["Welcome to Mudlet"]
+            for _ in 0..<40 where app.uncovered(game) == nil && app.uncovered(top) == nil {
                 app.scrolled.swipeDown(velocity: .fast)
             }
             scrollTo(game, in: app)
@@ -119,15 +185,14 @@ final class ProfileListUITests: UITestCase {
     @MainActor
     func testUndoStaysUntilTheListIsUsed() throws {
         let app = launch()
-        let first = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Abandoned Realms'")).firstMatch
-        XCTAssertTrue(first.waitForExistence(timeout: 10))
+        let first = listedGame(app, "Abandoned Realms")
         first.swipeLeft()
         app.buttons["Hide"].tap()
         let hidden = app.staticTexts["Abandoned Realms hidden"]
         XCTAssertTrue(hidden.waitForExistence(timeout: 5))
         XCTAssertFalse(hidden.waitForNonExistence(timeout: 12))
 
-        let second = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Achaea'")).firstMatch
+        let second = listedGame(app, "Achaea")
         second.swipeLeft()
         app.buttons["Hide"].tap()
         XCTAssertTrue(app.staticTexts["Achaea hidden"].waitForExistence(timeout: 5))
@@ -136,8 +201,7 @@ final class ProfileListUITests: UITestCase {
         let showHidden = app.buttons["Show 2 hidden games"]
         scrollTo(showHidden, in: app)
         showHidden.tap()
-        let achaea = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Achaea'")).firstMatch
-        scrollTo(achaea, in: app)
+        let achaea = listedGame(app, "Achaea")
         achaea.swipeLeft()
         app.buttons["Show"].tap()
         XCTAssertTrue(app.staticTexts["Achaea hidden"].waitForNonExistence(timeout: 5))
@@ -147,6 +211,7 @@ final class ProfileListUITests: UITestCase {
     func testAListedGamesDetailsConnectIt_andCloseDoesNot() throws {
         let app = launch()
         let about = app.buttons["About Abandoned Realms"]
+        scrollTo(about, in: app)
         XCTAssertTrue(about.waitForExistence(timeout: 10))
         about.tap()
         let close = app.buttons["Close"]
@@ -170,9 +235,7 @@ final class ProfileListUITests: UITestCase {
     @MainActor
     func testAGamesRowHasItsEdit() throws {
         let app = launch()
-        let listed = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Abandoned Realms'")).firstMatch
-        XCTAssertTrue(listed.waitForExistence(timeout: 10))
-        listed.tap()
+        listedGame(app, "Abandoned Realms").tap()
         XCTAssertTrue(app.staticTexts["Welcome to Fake MUD!"].waitForExistence(timeout: 10))
         backToList(app)
         let edit = app.buttons["Edit Abandoned Realms"]
@@ -184,29 +247,23 @@ final class ProfileListUITests: UITestCase {
         XCTAssertTrue(app.switches["Diagonal directions on the movement pad"].waitForExistence(timeout: 10))
     }
 
-    /// The open game's row, not its title, which an iPad has on the screen too: "Abandoned Realms, Connected, game 1 of 1"
-    private var openRow: NSPredicate {
-        NSPredicate(format: "label BEGINSWITH 'Abandoned Realms, Connected' AND NOT label CONTAINS ', game '")
-    }
-
-    // An open game atop the list shows it and closes after asking; its profile deleted, the game is offered again
+    // The game in front shows from the start screen and closes after asking, then as the one last played; its profile
+    // deleted, the game is offered again
     @MainActor
-    func testOpenGamesAtopTheList_andADeletedGameStays() throws {
+    func testTheGameInFrontAtopTheStartScreen_andADeletedGameStays() throws {
         let app = launch()
-        let listed = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Abandoned Realms'")).firstMatch
-        XCTAssertTrue(listed.waitForExistence(timeout: 10))
-        listed.tap()
+        listedGame(app, "Abandoned Realms").tap()
         XCTAssertTrue(app.staticTexts["Welcome to Fake MUD!"].waitForExistence(timeout: 10))
 
         backToList(app)
-        let open = app.buttons.matching(openRow).firstMatch
+        let open = app.staticTexts["Abandoned Realms, Connected"]
         XCTAssertTrue(open.waitForExistence(timeout: 10))
-        XCTAssertTrue(app.staticTexts["Open games"].exists)
+        XCTAssertFalse(app.staticTexts["Open games"].exists, "no other is open")
         XCTAssertTrue(open.isSelected)
+        XCTAssertFalse(app.buttons["Reconnect to Abandoned Realms"].exists)
         screenshot(app, named: "profile-list-open-games")
-        // The game's address, which the audit takes for cut, shown whole: `misreadRowTexts`
-        try audit(app, waiving: true)
-        open.tap()
+        try audit(app)
+        profileRow(app, "Abandoned Realms").tap()
         XCTAssertTrue(app.navigationBars["Abandoned Realms"].waitForExistence(timeout: 10))
 
         backToList(app)
@@ -215,7 +272,8 @@ final class ProfileListUITests: UITestCase {
         XCTAssertTrue(close.waitForExistence(timeout: 10))
         close.tap()
         XCTAssertTrue(open.waitForNonExistence(timeout: 10))
-        XCTAssertFalse(app.staticTexts["Open games"].exists)
+        XCTAssertTrue(app.staticTexts["Abandoned Realms, Last played"].waitForExistence(timeout: 5))
+        screenshot(app, named: "start-screen-last-played")
 
         let row = profileRow(app, "Abandoned Realms")
         row.swipeLeft()
@@ -227,12 +285,12 @@ final class ProfileListUITests: UITestCase {
         confirm.tap()
         let stays = NSPredicate(format: "label BEGINSWITH 'Removed everything saved for Abandoned Realms.'")
         XCTAssertTrue(app.staticTexts.matching(stays).firstMatch.waitForExistence(timeout: 10))
-        XCTAssertTrue(listed.exists)
+        XCTAssertTrue(app.navigationBars["Find a game"].exists, "no games of the player's are left")
         XCTAssertFalse(profileRow(app, "Abandoned Realms").exists)
         screenshot(app, named: "profile-list-deleted-game-stays")
         try audit(app)
 
-        listed.tap()
+        listedGame(app, "Abandoned Realms").tap()
         XCTAssertTrue(app.staticTexts["Welcome to Fake MUD!"].waitForExistence(timeout: 10))
         backToList(app)
         XCTAssertFalse(app.staticTexts.matching(stays).firstMatch.exists)

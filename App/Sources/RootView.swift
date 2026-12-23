@@ -51,6 +51,8 @@ struct RootView: View {
             } action: {
                 listWidth = $0
             }
+            // At the 320 points iPadOS gives it, "Find a game" is cut between Back and the bar's other buttons
+            .navigationSplitViewColumnWidth(min: 320, ideal: 360, max: 420)
         } detail: {
             NavigationStack {
                 if let front, let game = engine.game(front) {
