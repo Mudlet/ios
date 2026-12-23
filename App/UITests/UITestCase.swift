@@ -463,6 +463,9 @@ extension XCUIApplication {
         let item = XCUIApplication(bundleIdentifier: "com.apple.springboard").descendants(matching: .any)[
             "Help and about"
         ].firstMatch
+        Thread.sleep(forTimeInterval: 2)
+        print("HELPMENU", XCUIApplication(bundleIdentifier: "com.apple.springboard").debugDescription)
+        print("HELPMENU app", debugDescription)
         XCTAssertTrue(item.waitForExistence(timeout: 10), "the Help menu", file: file, line: line)
         pressKey(.escape)
         XCTAssertTrue(item.waitForNonExistence(timeout: 10), "Escape closes the menu", file: file, line: line)
