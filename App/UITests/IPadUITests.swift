@@ -14,6 +14,23 @@ final class IPadUITests: UITestCase {
     }
 
     @MainActor
+    func testTheListsTitleIsWholeAndTheBarsMenuHasImportAndHelp() throws {
+        try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .pad, "an iPad's layout")
+        let app = launch()
+        let bar = app.navigationBars["Profiles"]
+        let title = bar.staticTexts["Profiles"]
+        XCTAssertTrue(title.waitForExistence(timeout: 30))
+        // Some 71 points whole; "P…" took 30 (run 51209245096)
+        XCTAssertGreaterThan(title.frame.width, 60, "the title is cut")
+        screenshot(app, named: "ipad-profile-list")
+        try audit(app)
+        bar.buttons["More"].tap()
+        XCTAssertTrue(app.buttons["Import a profile"].waitForExistence(timeout: 5))
+        app.buttons["Help and about"].tap()
+        XCTAssertTrue(app.navigationBars["Help and about"].waitForExistence(timeout: 5))
+    }
+
+    @MainActor
     func testProfileListInLandscape() throws {
         try landscapeOnAnIPad()
         try checkScreen(named: "ipad-profile-list-landscape", ready: "Abandoned Realms")

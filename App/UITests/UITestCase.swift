@@ -99,6 +99,15 @@ class UITestCase: XCTestCase {
         for _ in 0..<30 where app.uncovered(element) == nil { app.scrolled.swipeDown(velocity: .slow) }
     }
 
+    /// Help and about's button over the profile list, which an iPad has in the bar's menu, opened here
+    @MainActor
+    func listsHelp(_ app: XCUIApplication) -> XCUIElement {
+        XCTAssertTrue(app.navigationBars["Profiles"].waitForExistence(timeout: 10))
+        let more = app.navigationBars["Profiles"].buttons["More"]
+        if more.exists { more.tap() }
+        return app.buttons["Help and about"]
+    }
+
     @MainActor
     func screenshot(_ app: XCUIApplication, named name: String) {
         let screenshot = XCTAttachment(screenshot: app.screenshot())

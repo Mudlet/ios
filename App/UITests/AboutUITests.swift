@@ -6,7 +6,7 @@ final class AboutUITests: UITestCase {
     @MainActor
     func testHelpAndAboutOpensFromTheProfileListAndDoneClosesIt() throws {
         let app = launch()
-        let open = app.buttons["Help and about"]
+        let open = listsHelp(app)
         XCTAssertTrue(open.waitForExistence(timeout: 10))
         open.tap()
         let about = app.navigationBars["Help and about"]
@@ -16,7 +16,7 @@ final class AboutUITests: UITestCase {
         try audit(app)
         about.buttons["Done"].tap()
         XCTAssertTrue(about.waitForNonExistence(timeout: 5))
-        XCTAssertTrue(open.isHittable)
+        XCTAssertTrue(app.buttons["Add a game"].isHittable)
     }
 
     // As Android's: under the version, the Mudlet the engine was built from, the commit or that it is not known, and
@@ -24,7 +24,7 @@ final class AboutUITests: UITestCase {
     @MainActor
     func testHelpAndAboutSaysWhichMudletTheEngineIsAndHowToRelinkQt() throws {
         let app = launch()
-        app.buttons["Help and about"].tap()
+        listsHelp(app).tap()
         XCTAssertTrue(app.navigationBars["Help and about"].waitForExistence(timeout: 5))
         let built = app.staticTexts.matching(
             NSPredicate(
@@ -61,7 +61,7 @@ final class AboutUITests: UITestCase {
     @MainActor
     func testCommandQuestionMarkOpensHelpAndAboutFromTheListAndFromAGame() throws {
         let app = launch()
-        XCTAssertTrue(app.buttons["Help and about"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["Add a game"].waitForExistence(timeout: 10))
         let about = app.navigationBars["Help and about"]
         app.pressKey("?", modifierFlags: .command)
         XCTAssertTrue(about.waitForExistence(timeout: 5))
