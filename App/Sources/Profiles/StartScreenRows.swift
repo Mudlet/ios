@@ -107,7 +107,8 @@ struct LargeGame: View {
                 .buttonStyle(.bordered)
                 .buttonBorderShape(.capsule)
                 .hoverEffect(.highlight)
-                .accessibilityLabel(Text(retries ? .gameReconnectNowTo(name) : .gameReconnectTo(name)))
+                .accessibilityLabel(
+                    Text(retries ? LocalizedStringResource.gameReconnectNowTo(name) : .gameReconnectTo(name)))
             }
         }
         .padding(.vertical, 4)
