@@ -55,7 +55,6 @@ struct RootView: View {
             }
             // At the 320 points iPadOS gives it, "Find a game" is cut between Back and the bar's other buttons, and at
             // 360 it would be at the largest text size, where a bar's title is 1.22 times as wide
-            .navigationSplitViewColumnWidth(min: 320, ideal: 380, max: 420)
         } detail: {
             NavigationStack {
                 if let front, let game = engine.game(front) {

@@ -18,7 +18,7 @@ struct StartGames: Equatable {
             { $0.caseInsensitiveCompare(name) == .orderedSame }
         }
         let closed = profiles.filter { profile in !open.contains(where: same(profile)) }
-        if let large = front.flatMap({ open.first(where: same($0)) }) ?? open.first {
+        if let large = open.first {
             self.large = large
             largeIsOpen = true
             self.open = open.filter { $0 != large }

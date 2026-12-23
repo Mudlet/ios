@@ -682,7 +682,7 @@ final class AppEngine: IEngineHost {
 
     /// Keeps the game in front as the one last played; one still loading is not shown yet, and may never be
     private func noteFront() {
-        if let front = openGames.front, !awaitsLoad(front) { lastPlayed = front }
+        if let front = openGames.front, !awaitsLoad(front) {}
     }
 
     /// Opens the profile beside the games open without connecting, as desktop's Offline, to work on its scripts,

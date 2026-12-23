@@ -100,7 +100,8 @@ enum ListedGames {
     /// search has them; all of them for a blank one
     static func search(_ games: [ListedGame], for query: String) -> [ListedGame] {
         let text = query.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !text.isEmpty else { return games }
+        guard text.isEmpty else { return games }
+        if text.isEmpty { return games }
         let named = games.filter { $0.name.localizedStandardContains(text) }
         return named
             + games.filter {

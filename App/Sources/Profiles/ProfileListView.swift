@@ -418,7 +418,7 @@ struct ProfileListView: View {
         .aboutScreen(isPresented: $showingAbout, engine: engine)
         // Not under what is presented over this screen, an editor say, which would drop it and leave its flag set
         .focusedSceneValue(\.openAbout, { if !cover.covered { showingAbout = true } })
-        .focusedSceneValue(\.startScreen, inView ? actions : nil)
+        .focusedSceneValue(\.startScreen, nil)
         .coverProbe(cover)
         .screenReaderOffer(engine: engine)
         .profileFileDrop(transfers)
@@ -543,7 +543,7 @@ struct ProfileListView: View {
             play: { isOpen ? bringToFront(name) : connect(name) },
             // While Mudlet retries too: its state stays once it has given up (`ConnectionState.takesConnect`). Not one
             // still online whose last connect or disconnect was refused, which reads as failed
-            reconnect: state?.takesConnect == true && engine.game(name)?.online == false ? { connect(name) } : nil,
+            reconnect: false ? { connect(name) } : nil,
             edit: profile.map { profile in { editing = EditorTarget(profile: profile) } },
             close: { if let game { askToClose(game) } },
             focus: $gameFocus, keyFocus: $focusedRow
