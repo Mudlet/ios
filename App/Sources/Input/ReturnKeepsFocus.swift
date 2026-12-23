@@ -6,19 +6,38 @@ extension View {
     /// A SwiftUI field gives the focus up on Return, and one asked for again in `onSubmit` comes only after the
     /// keyboard has gone down: the console grows and shrinks again, and one scrolled back less than the keyboard's
     /// height finds itself at the newest line and follows it. `onSubmit` is still needed, for a field not found here.
-    /// `secure` says that the field is a `SecureField`, and `text` what the field is to hold once `perform` is done.
+    /// `secure` says that the field is a `SecureField`, and `line` is given the field while it has the keyboard.
     func returnKeepsFocus(
-        _ focused: Bool, secure: Bool = false, text: @escaping () -> String, perform: @escaping () -> Void
+        _ focused: Bool, secure: Bool = false, line: FieldOfLine, perform: @escaping () -> Void
     ) -> some View {
         background(
-            ReturnKeepsFocus(focused: focused, secure: secure, text: text, onReturn: perform).accessibilityHidden(true))
+            ReturnKeepsFocus(focused: focused, secure: secure, line: line, onReturn: perform).accessibilityHidden(true))
+    }
+}
+
+/// The UIKit field behind a SwiftUI one while it has the keyboard, for what replaces its text. SwiftUI leaves the field
+/// as it is when its text was typed and replaced within one update, as a fast Return's or Tab's is, and the next key
+/// would join what was typed.
+@MainActor
+final class FieldOfLine {
+    fileprivate(set) weak var field: UITextField?
+
+    /// Puts the text in the field, with its cursor at the end or this much of it selected, in UTF-16 units
+    func hold(_ text: String, selected: Range<Int>? = nil) {
+        guard let field else { return }
+        if field.text != text { field.text = text }
+        guard let selected,
+            let start = field.position(from: field.beginningOfDocument, offset: selected.lowerBound),
+            let end = field.position(from: start, offset: selected.count)
+        else { return }
+        field.selectedTextRange = field.textRange(from: start, to: end)
     }
 }
 
 private struct ReturnKeepsFocus: UIViewRepresentable {
     let focused: Bool
     let secure: Bool
-    let text: () -> String
+    let line: FieldOfLine
     let onReturn: () -> Void
 
     func makeCoordinator() -> ReturnDelegate { ReturnDelegate(secure: secure) }
@@ -32,7 +51,7 @@ private struct ReturnKeepsFocus: UIViewRepresentable {
 
     func updateUIView(_ view: UIView, context: Context) {
         context.coordinator.focused = focused
-        context.coordinator.text = text
+        context.coordinator.line = line
         context.coordinator.onReturn = onReturn
         if focused { context.coordinator.attach() } else { context.coordinator.detach() }
     }
@@ -47,7 +66,14 @@ private struct ReturnKeepsFocus: UIViewRepresentable {
 final class ReturnDelegate: NSObject, UITextFieldDelegate {
     private let secure: Bool
     var focused = false
-    var text: () -> String = { "" }
+    /// The line of the game in front, which another takes the place of while the field stays
+    var line: FieldOfLine? {
+        didSet {
+            guard line !== oldValue else { return }
+            if oldValue?.field === field { oldValue?.field = nil }
+            line?.field = field
+        }
+    }
     var onReturn: () -> Void = {}
     /// The view behind this one's field, which tells it from the others, also those of another window
     weak var behind: UIView?
@@ -79,6 +105,7 @@ final class ReturnDelegate: NSObject, UITextFieldDelegate {
         field = begun
         swiftUIs = begun.delegate
         begun.delegate = self
+        line?.field = begun
     }
 
     private func isOwn(_ other: UITextField) -> Bool {
@@ -90,6 +117,8 @@ final class ReturnDelegate: NSObject, UITextFieldDelegate {
 
     func detach() {
         if let field, field.delegate === self { field.delegate = swiftUIs }
+        // Another view of the line may have its field there already
+        if line?.field === field { line?.field = nil }
         field = nil
         swiftUIs = nil
     }
@@ -104,10 +133,6 @@ final class ReturnDelegate: NSObject, UITextFieldDelegate {
     func textFieldShouldReturn(_ textField: UITextField) -> Bool {
         guard focused else { return swiftUIs?.textFieldShouldReturn?(textField) ?? true }
         onReturn()
-        // SwiftUI leaves the field as it is when its text was typed and replaced within one update, as a fast Return's
-        // is, and the next key would join the line sent
-        let left = text()
-        if textField.text != left { textField.text = left }
         return false
     }
 

@@ -29,6 +29,7 @@ private final class HostedInputLine {
     }
 
     let field: UITextField
+    let typed = TypedLine()
     private(set) var sent: [String] = []
     private let window: UIWindow
 
@@ -40,7 +41,7 @@ private final class HostedInputLine {
         self.window = window
         var send: (String) -> Void = { _ in }
         window.rootViewController = UIHostingController(
-            rootView: Line(typed: TypedLine(), hidden: hidden, onSend: { send($0) }))
+            rootView: Line(typed: typed, hidden: hidden, onSend: { send($0) }))
         window.makeKeyAndVisible()
         var found: UITextField?
         // The focus, and Return's delegate with it, come only once the simulator has drawn the line
@@ -84,5 +85,42 @@ private final class HostedInputLine {
         #expect(line.field.text == "")
         line.enter("north")
         #expect(line.sent == ["look", "north"])
+    }
+
+    @Test(arguments: [false, true])
+    func theNextKeyFollowsALineReplacedAsItWasTyped(atOnce: Bool) async throws {
+        let line = try await HostedInputLine(hidden: false)
+        defer { line.close() }
+        for letter in "nor" { line.field.insertText(String(letter)) }
+        // As Tab's completion does
+        line.typed.put("north")
+        if !atOnce { try await Task.sleep(for: .milliseconds(500)) }
+        #expect(line.field.text == "north")
+        line.field.insertText("x")
+        #expect(line.typed.text == "northx")
+    }
+
+    @Test(arguments: [false, true])
+    func theNextKeyReplacesALineRecalledAsItWasTyped(atOnce: Bool) async throws {
+        let line = try await HostedInputLine(hidden: false)
+        defer { line.close() }
+        for letter in "nor" { line.field.insertText(String(letter)) }
+        // As the up arrow does, with the history's commands selected
+        line.typed.put("look", whole: true)
+        if !atOnce { try await Task.sleep(for: .milliseconds(500)) }
+        #expect(line.typed.selectedWhole)
+        line.field.insertText("x")
+        #expect(line.typed.text == "x")
+    }
+
+    @Test func aKeyPutInAtTheCursorLeavesItAfterTheKey() async throws {
+        let line = try await HostedInputLine(hidden: false)
+        defer { line.close() }
+        for letter in "nrth" { line.field.insertText(String(letter)) }
+        line.typed.selection = TextSelection(insertionPoint: String.Index(utf16Offset: 1, in: line.typed.text))
+        // As a key pressed over the console does
+        line.typed.insert("o")
+        line.field.insertText("x")
+        #expect(line.typed.text == "noxrth")
     }
 }
