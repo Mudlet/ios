@@ -286,7 +286,8 @@ final class GameUITests: UITestCase {
                 let shown = XCTNSPredicateExpectation(
                     predicate: NSPredicate { _, _ in console.frame.contains(newest.frame) }, object: nil)
                 XCTAssertEqual(
-                    XCTWaiter().wait(for: [shown], timeout: 5), .completed,
+                    // Asking for the two frames took CI's iPad six seconds once
+                    XCTWaiter().wait(for: [shown], timeout: 30), .completed,
                     "the end of \(command) is in view, \(arguments)")
                 XCTAssertFalse(jump.exists, "the console still follows the newest line after \(command), \(arguments)")
                 screenshot(app, named: "game-screen-\(command)\(arguments.isEmpty ? "" : "-largest-text")")
