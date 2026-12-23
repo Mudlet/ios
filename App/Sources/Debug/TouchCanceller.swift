@@ -37,7 +37,9 @@ enum TouchCanceller {
                 window = over
             case "ask": UNUserNotificationCenter.current().requestAuthorization(options: [.alert]) { _, _ in }
             case "leave":
-                if let url = URL(string: UIApplication.openSettingsURLString) { UIApplication.shared.open(url) }
+                if let url = URL(string: UIApplication.openSettingsURLString) {
+                    UIApplication.shared.open(url, options: [:], completionHandler: nil)
+                }
             case "keyboard": view.window?.endEditing(true)
             default: break
             }
