@@ -35,10 +35,6 @@ private struct LostFontNotice: ViewModifier {
             .onReceive(NotificationCenter.default.publisher(for: UIScene.didEnterBackgroundNotification)) { _ in
                 if message != nil, message == said { left = true }
             }
-            .onReceive(NotificationCenter.default.publisher(for: UIScene.willEnterForegroundNotification)) { _ in
-                // Still up as the player returns, it starts afresh: what is left of its time may be none
-                if left, message == said { message = nil }
-            }
             .task(id: due) {
                 guard due > 0 else { return }
                 // UIKit tells no one that what covered the screen went
