@@ -28,18 +28,6 @@ final class ProfileTransferUITests: UITestCase {
         element(app.buttons, "Edit").tap()
     }
 
-    @MainActor
-    private func element(_ row: LowRow, in app: XCUIApplication) -> XCUIElement {
-        switch row.kind {
-        // By its identifier, as a button's own text is a static text of the same label
-        case .heading:
-            app.staticTexts.matching(NSPredicate(format: "identifier == 'sectionHeading' AND label == %@", row.label))
-                .firstMatch
-        case .button: app.buttons.matching(NSPredicate(format: "label == %@", row.label)).firstMatch
-        case .note: app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", row.label)).firstMatch
-        }
-    }
-
     // A test for each layout: the four in one take longer than the 15 minutes CI gives a test
     @MainActor
     func testTheEditorsCopyAndExportAndTheCopySheet() throws {
