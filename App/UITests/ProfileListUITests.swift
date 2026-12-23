@@ -113,6 +113,12 @@ final class ProfileListUITests: UITestCase {
         screenshot(app, named: "find-a-game-search")
         search.typeText("zzz")
         XCTAssertTrue(app.staticTexts["No game matches “achaeazzz”."].waitForExistence(timeout: 5))
+        // As a player does who finds no game: the search is no cover over the screen
+        app.pressKey("n", modifierFlags: .command)
+        XCTAssertTrue(app.textFields["Name"].waitForExistence(timeout: 10))
+        app.buttons["Cancel"].tap()
+        XCTAssertTrue(app.textFields["Name"].waitForNonExistence(timeout: 10))
+        search.tap()
         for _ in 0..<3 { search.typeText(XCUIKeyboardKey.delete.rawValue) }
         XCTAssertTrue(achaea.waitForExistence(timeout: 5))
         achaea.tap()
