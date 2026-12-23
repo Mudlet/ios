@@ -366,12 +366,14 @@ struct ConsoleFontsTests {
         try await until("the loss is not said once the sheet is gone") { screen.said.message?.text == lost }
         // The player leaves the app with the toast up, which goes while they are away
         NotificationCenter.default.post(name: UIScene.didEnterBackgroundNotification, object: nil)
+        try await Task.sleep(for: .milliseconds(300))
         screen.said.message = nil
         try await until("the loss is not said to a player who is back") { screen.said.message?.text == lost }
         #expect(chosen == id, "the choice, as nobody read it in the background")
         // The player is back before it goes: it starts afresh, and is read once closed
         let before = screen.said.message
         NotificationCenter.default.post(name: UIScene.didEnterBackgroundNotification, object: nil)
+        try await Task.sleep(for: .milliseconds(300))
         NotificationCenter.default.post(name: UIScene.willEnterForegroundNotification, object: nil)
         try await until("the loss does not start afresh for a player who is back") {
             screen.said.message?.text == lost && screen.said.message != before
