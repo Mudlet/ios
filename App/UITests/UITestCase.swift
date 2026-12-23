@@ -144,6 +144,7 @@ class UITestCase: XCTestCase {
     ///   attached to the result for a person to check (`keepsCrop`).
     /// - with `notice`, the frame of a notice the app shows over a list, the contrast of text partly under it, which
     ///   the audit measures against the notice.
+    /// - on an iPad, the contrast of `misreadContrastsOnAnIPad`, each one's crop attached.
     /// - with `atTheLargest`, the contrast of `misreadContrastsAtTheLargest`, each one's crop attached.
     /// - with `growing`, the starts of labels, the text size of those low on the screen, which leave it as the audit
     ///   draws the text larger and are then taken for text that does not grow: only for text that the test sees grow at
@@ -225,6 +226,8 @@ class UITestCase: XCTestCase {
                         || ((underTheSearch(element) || underAToolbar(element))
                             && self.keepsCrop(of: element, waived: "Contrast"))
                         || partlyScrolledOut(element)
+                        || (onAnIPad && Self.misreadContrastsOnAnIPad.contains(element.label)
+                            && app.frame.contains(element.frame) && self.keepsCrop(of: element, waived: "Contrast"))
                         || (atTheLargest && Self.misreadContrastsAtTheLargest.contains { element.label.hasPrefix($0) }
                             && self.keepsCrop(of: element, waived: "Contrast"))
                         || (notice.intersects(element.frame) && !notice.contains(element.frame))
@@ -329,6 +332,11 @@ class UITestCase: XCTestCase {
     /// between the bar's buttons. "Profiles" takes 71 there, so a translation has room to be 1.7 times as long, and is
     /// audited in full at each size
     static let misreadBarTitles: Set<String> = ["Abandoned Realms", "Profiles Profiles"]
+
+    /// Texts whose contrast the audit misread on an iPad: the second of Workbench's kinds, in its bar at the foot of the
+    /// library, which lies beside an item there on a sidebar's glass. It named that one in each Workbench test of runs
+    /// 51209245096 and 51231994220, and not on a phone; in the screenshot it is (124, 88, 13) on (252, 253, 252), 6.3:1
+    static let misreadContrastsOnAnIPad: Set<String> = ["Aliases 0"]
 
     /// The starts of texts whose contrast the audit misread at the largest size: the profile editor's proxy note, named
     /// in run 51047513867 and not in 50946682585 or 50962811072, whose crop there is black on the form's grey
