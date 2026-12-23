@@ -104,7 +104,7 @@ env:
   SWIFT_IMAGE: swift:6.4.3-noble
   # Off while the organization's macOS runners queue for an hour or more: the iPad's run doubles each job's time. Set it
   # back to "true" once the queue clears
-  IPAD_TESTS: "true"
+  IPAD_TESTS: "false"
 
 jobs:
   lint:
@@ -631,7 +631,7 @@ jobs:
       # step's timeout fails the step, where the job's cancels it: the logs and results are uploaded after either.
       # After the .ipa, whose failure leaves the tests to run
       - name: Tests on an iPhone
-        if: ${{ false }}
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
         timeout-minutes: ${{ inputs.only-testing != '' && 200 || 25 }}
         env:
           ONLY_TESTING: ${{ inputs.only-testing || 'MudletTests' }}

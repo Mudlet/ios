@@ -4,7 +4,6 @@ import XCTest
 final class TapProbeUITests: UITestCase {
     @MainActor
     private func press(_ way: String, times: Int, before: (XCUIApplication) -> Void) throws {
-        try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .pad)
         var lost = 0
         let name = way == "second game" ? "Achaea" : "Abandoned Realms"
         for turn in 1...times {
