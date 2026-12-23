@@ -7,10 +7,8 @@ final class ProfilesUITests: UITestCase {
         app.buttons["Add a game"].tap()
         let name = app.textFields["Name"]
         XCTAssertTrue(name.waitForExistence(timeout: 10))
-        name.tap()
-        name.typeText("Test Game")
-        app.textFields["Address"].tap()
-        app.textFields["Address"].typeText("fake.example")
+        enter("Test Game", in: name)
+        enter("fake.example", in: app.textFields["Address"])
         let password = app.secureTextFields["Password"]
         password.tap()
         password.typeText("secret")
@@ -49,10 +47,8 @@ final class ProfilesUITests: UITestCase {
         app.buttons["Add a game"].tap()
         let name = app.textFields["Name"]
         XCTAssertTrue(name.waitForExistence(timeout: 10))
-        name.tap()
-        name.typeText("Test Game")
-        app.textFields["Address"].tap()
-        app.textFields["Address"].typeText("fake.example")
+        enter("Test Game", in: name)
+        enter("fake.example", in: app.textFields["Address"])
         app.buttons["Save"].tap()
 
         let row = profileRow(app, "Test Game")
@@ -90,8 +86,7 @@ final class ProfilesUITests: UITestCase {
         app.buttons["Add a game"].tap()
         let name = app.textFields["Name"]
         XCTAssertTrue(name.waitForExistence(timeout: 10))
-        name.tap()
-        name.typeText("Test Game")
+        enter("Test Game", in: name)
         XCTAssertTrue(app.staticTexts["The game's address, like game.example.com"].waitForExistence(timeout: 5))
         XCTAssertFalse(app.buttons["Save"].isEnabled)
         try audit(app)
@@ -108,10 +103,8 @@ final class ProfilesUITests: UITestCase {
         app.buttons["Add a game"].tap()
         let name = app.textFields["Name"]
         XCTAssertTrue(name.waitForExistence(timeout: 10))
-        name.tap()
-        name.typeText("Test Game")
-        app.textFields["Address"].tap()
-        app.textFields["Address"].typeText("fake.example")
+        enter("Test Game", in: name)
+        enter("fake.example", in: app.textFields["Address"])
         let port = app.textFields["Port"]
         // A double tap selects the 23 a new game starts with, wherever the caret would land
         port.doubleTap()
@@ -149,10 +142,8 @@ final class ProfilesUITests: UITestCase {
         app.buttons["Add a game"].tap()
         let gameName = app.textFields["Name"]
         XCTAssertTrue(gameName.waitForExistence(timeout: 10))
-        gameName.tap()
-        gameName.typeText("Test Game")
-        app.textFields["Address"].tap()
-        app.textFields["Address"].typeText("fake.example")
+        enter("Test Game", in: gameName)
+        enter("fake.example", in: app.textFields["Address"])
         app.buttons["Save"].tap()
 
         let row = profileRow(app, "Test Game")
