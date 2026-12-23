@@ -73,4 +73,16 @@ public enum ConsoleLinks {
         }
         return String(decoding: units, as: UTF16.self)
     }
+
+    /// text with the characters of each run drawn concealed as blanks, for what reads it aloud: a link's the game
+    /// conceals, once linkRuns has painted runs, and any other text's
+    public static func concealed(_ text: String, runs: [ColorRun]) -> String {
+        let hidden = runs.filter { $0.attributes.contains(.concealed) }
+        if hidden.isEmpty { return text }
+        var units = Array(text.utf16)
+        for run in hidden {
+            for i in units.indices.clamped(to: run.start..<max(run.start, run.start + run.length)) { units[i] = 0x20 }
+        }
+        return String(decoding: units, as: UTF16.self)
+    }
 }

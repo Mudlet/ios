@@ -427,6 +427,7 @@
                     library: ScriptLibrary(engine: engine), variables: LuaVariables(engine: engine),
                     errors: ErrorConsole(engine: engine), start: start
                 )
+                .environment(\.scriptsGame, context.game)
                 .environment(context.engine))
         }
 

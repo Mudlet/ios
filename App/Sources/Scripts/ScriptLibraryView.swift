@@ -53,6 +53,7 @@ struct ScriptLibraryView: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.horizontalSizeClass) private var width
     @Environment(\.verticalSizeClass) private var height
+    @Environment(\.scriptsGame) private var game
     @Environment(AppEngine.self) private var engine
 
     init(library: ScriptLibrary, variables: LuaVariables, errors: ErrorConsole, start: [ScriptRoute] = []) {
@@ -159,6 +160,12 @@ struct ScriptLibraryView: View {
     private var stack: some View {
         NavigationStack(path: inLibrary) {
             ofLibrary(top)
+                .safeAreaInset(edge: .bottom, spacing: 0) {
+                    // Workbench has it over its own bar
+                    if searched || design != .workbench {
+                        GameStrip(game: game, place: width == .compact ? .overSearch : .foot) { dismiss() }
+                    }
+                }
                 .navigationTitle(Text(.scriptsTitle))
                 .navigationBarTitleDisplayMode(.inline)
                 .searchable(text: $query, isPresented: $searchShown, prompt: Text(.scriptsSearchPrompt))
@@ -204,7 +211,9 @@ struct ScriptLibraryView: View {
         } else {
             switch design {
             case .workbench:
-                WorkbenchLibrary(library: library, errors: errors, place: $workbench, path: inLibrary)
+                WorkbenchLibrary(library: library, errors: errors, game: game, place: $workbench, path: inLibrary) {
+                    dismiss()
+                }
             case .onePage:
                 OnePageLibrary(library: library, errors: errors, place: $onePage, path: $path)
             case .recipes:
@@ -220,6 +229,7 @@ struct ScriptLibraryView: View {
         switch route {
         case .folder(let kind, let parent):
             ScriptFolderView(library: library, kind: kind, parent: parent, path: inLibrary, recipes: design == .recipes)
+                .safeAreaInset(edge: .bottom, spacing: 0) { GameStrip(game: game, place: .foot) { dismiss() } }
         case .item(let key):
             if design == .workbench {
                 WorkbenchItemView(library: library, key: key, path: opened) { dismiss() }
