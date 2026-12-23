@@ -91,6 +91,7 @@ struct GameView: View {
     }
 
     var body: some View {
+        let _ = Task { @MainActor in ProbeTrace.add("game body") }
         BoundKeys(
             game: game, caret: caret, caretReachable: !mapInFront,
             onCaretKey: { if caret { leaveCaret("") } else { caret = true } },
@@ -201,6 +202,9 @@ struct GameView: View {
             }
         }
         .tourScreen(ready: !presenting)
+        .overlay(alignment: .center) { ProbeTraceText() }
+        .onAppear { ProbeTrace.add("game appears") }
+        .onDisappear { ProbeTrace.add("game goes") }
         // The map in front covers the text, which no keyboard focus then reaches
         .onChange(of: mapInFront) { _, inFront in
             if inFront { caret = false }

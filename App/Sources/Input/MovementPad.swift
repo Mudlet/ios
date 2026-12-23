@@ -105,29 +105,11 @@ struct MovementPad<Move: View>: View {
                     Image(systemName: "chevron.down")
                 }
             }
-            Menu {
-                Picker(selection: Binding(get: { design }, set: { onDesign($0) })) {
-                    Text(.movementPadDesignSwipe).tag(MovementPadDesign.swipe)
-                    Text(.movementPadDesignThumb).tag(MovementPadDesign.thumb)
-                    Text(.movementPadDesignClassic).tag(MovementPadDesign.classic)
-                    Text(.movementPadDesignExits).tag(MovementPadDesign.exits)
-                } label: {
-                    Text(.movementPadDesign)
-                }
-                Toggle(isOn: $overText) {
-                    Text(.movementPadOverText)
-                }
-                if diagonals.game != nil {
-                    Toggle(isOn: Binding(get: { diagonals.on }, set: { onDiagonals($0) })) {
-                        Text(.movementPadDiagonals)
-                    }
-                }
-            } label: {
-                Label {
-                    Text(.movementPadDesign)
-                } icon: {
-                    Image(systemName: "square.grid.3x3")
-                }
+            if ProbeTrace.has("-probeStable") {
+                PadDesignMenu(design: design, diagonals: diagonals, onDesign: onDesign, onDiagonals: onDiagonals)
+                    .equatable()
+            } else {
+                PadDesignMenu(design: design, diagonals: diagonals, onDesign: onDesign, onDiagonals: onDiagonals)
             }
             if design == .exits, roomKeys != nil {
                 Button {
@@ -355,5 +337,47 @@ private struct SwipeStrip: View {
                     }
                 }
             }
+    }
+}
+
+struct PadDesignMenu: View, Equatable {
+    let design: MovementPadDesign
+    let diagonals: PadDiagonals
+    let onDesign: (MovementPadDesign) -> Void
+    let onDiagonals: (Bool) -> Void
+    @AppStorage(PadSettings.overText) private var overText = true
+
+    nonisolated static func == (a: PadDesignMenu, b: PadDesignMenu) -> Bool {
+        a.design == b.design && a.diagonals.game == b.diagonals.game && a.diagonals.on == b.diagonals.on
+    }
+
+    var body: some View {
+        let _ = Task { @MainActor in ProbeTrace.add("menu body") }
+        Menu {
+            Picker(selection: Binding(get: { design }, set: { onDesign($0) })) {
+                Text(.movementPadDesignSwipe).tag(MovementPadDesign.swipe)
+                Text(.movementPadDesignThumb).tag(MovementPadDesign.thumb)
+                Text(.movementPadDesignClassic).tag(MovementPadDesign.classic)
+                Text(.movementPadDesignExits).tag(MovementPadDesign.exits)
+            } label: {
+                Text(.movementPadDesign)
+            }
+            Toggle(isOn: $overText) {
+                Text(.movementPadOverText)
+            }
+            if diagonals.game != nil {
+                Toggle(isOn: Binding(get: { diagonals.on }, set: { onDiagonals($0) })) {
+                    Text(.movementPadDiagonals)
+                }
+            }
+        } label: {
+            Label {
+                Text(.movementPadDesign)
+            } icon: {
+                Image(systemName: "square.grid.3x3")
+            }
+        }
+        .onAppear { ProbeTrace.add("menu appears") }
+        .onDisappear { ProbeTrace.add("menu goes") }
     }
 }
