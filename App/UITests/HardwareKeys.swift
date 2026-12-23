@@ -79,7 +79,7 @@ extension XCUIApplication {
     /// Sends a key as the event a keyboard makes, which XCUIDevice sends for the device's own buttons. XCTest has no
     /// public way: should a new Xcode lose this one, the press fails rather than passing for one that did nothing
     @MainActor
-    private static func sendKey(_ usage: UInt32) -> Bool {
+    static func sendKey(_ usage: UInt32) -> Bool {
         guard let events: AnyClass = NSClassFromString("XCDeviceEvent"),
             let make = class_getClassMethod(events, NSSelectorFromString("deviceEventWithPage:usage:duration:")),
             let send = class_getInstanceMethod(XCUIDevice.self, NSSelectorFromString("performDeviceEvent:error:"))
