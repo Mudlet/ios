@@ -219,11 +219,5 @@ checkContextJRules (qurlidna.cpp) also takes, as the character after a ZWNJ, a l
 after an Arabic beh and a ZWNJ), a join-causing tatweel, or a joiner after a virama. The app refuses such a host, as the
 RFC and Python's `idna` package (IDNA2008) do. A joiner is invisible, so a host Qt takes and the rule does not reads
 like another name, which is what the rule is there to stop; a registry following IDNA2008 gives out no such name, so a
-game is unlikely to be at one (`docs/architecture.md`, "Telnet links").
-
-## A telnet link's host with "--" in a Unicode label
-
-Desktop's `QUrl::toAce` refuses a Unicode label with "--" third and fourth (UTS #46's CheckHyphens). The app reads a
-link's host as Android's `IDN.toASCII` does for this (`IDNA`): the label is taken unless it starts "xn--", so a link
-opens the same game on both phones. A Unicode label with "--" there is one no IDNA2008 registry gives out
+game is unlikely to be at one
 (`docs/architecture.md`, "Telnet links").

@@ -2,10 +2,9 @@ import Testing
 
 @testable import MudletCore
 
-// A host's ASCII form as Java's IDN.toASCII with STD3 rules gives it, but for UTS #46's deviation characters, which
-// are kept as Qt's QUrl::toAce keeps them by default, and "_", which toAce takes; and RFC 3492's Punycode under it. The
-// deviation characters' and joiners' expected forms are Python's idna package's, with uts46=True and
-// transitional=False.
+// A host's ASCII form as Qt's QUrl::toAce gives it by default (UTS #46, nontransitional), but for the joiners
+// docs/divergences.md names; and RFC 3492's Punycode under it. The deviation characters' and joiners' expected forms are
+// Python's idna package's, with uts46=True and transitional=False.
 struct IDNATests {
     private func scalars(_ values: [UInt32]) -> String {
         var view = String.UnicodeScalarView()
@@ -223,6 +222,24 @@ struct IDNATests {
         #expect(IDNA.toASCII("xn--bücher.example") == nil, "a Unicode label cannot already have the prefix")
         #expect(IDNA.toASCII("a..b") == nil)
         #expect(IDNA.toASCII("") == nil)
+    }
+
+    // UTS #46's CheckHyphens, which Qt 6.12.0's toAce and Mudlet/android's TelnetLink (with ICU 79) both apply to every
+    // label of a name typed with any non-ASCII character, and to none of one typed in ASCII
+    @Test func refusesHyphensThirdAndFourthInANameTypedInUnicode() {
+        for host in [
+            "ab--ü.example", "bü--cher.example", "ß---a.example", "ab--c.bücher.example", "bücher.r3---sn.example",
+            "ab--c。example", "ｒ３－－－ｓｎ.example", "r3-\u{AD}--sn.example", "\u{10428}--a.example",
+        ] {
+            #expect(IDNA.toASCII(host) == nil, "\(host)")
+        }
+        #expect(IDNA.toASCII("r3---sn.example") == "r3---sn.example", "a name typed in ASCII")
+        #expect(IDNA.toASCII("a--ü.example") == "xn--a---joa.example", "second and third")
+        #expect(IDNA.toASCII("abc--ü.example") == "xn--abc---ova.example", "fourth and fifth")
+        #expect(
+            IDNA.toASCII("\u{10428}a--b.example") == "xn--a--b-9k5y.example",
+            "counted in UTF-16 units, as Qt and ICU count")
+        #expect(IDNA.toASCII("ｘｎ－－zz.example") == "xn--zz.example", "an ACE label, as Qt takes it")
     }
 
     @Test func refusesALabelOver63OrAHostOver253() {
