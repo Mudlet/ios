@@ -104,18 +104,25 @@ struct ProfileListView: View {
     /// The rows a hardware keyboard's arrows move between, top to bottom; a game's buttons beside its own are reached
     /// by Tab
     private var keyRows: [ListRow] {
-        guard finding else {
+        let first = StartWay.first.map(ListRow.way)
+        let more = StartWay.more.map(ListRow.way)
+        var rows: [ListRow] = []
+        if finding {
+            let welcomes = newcomer && !searching
+            if welcomes { rows += first }
+            rows += found.map { ListRow.listed($0.name) }
+            if !hiddenOffered.isEmpty, !searching { rows.append(.hiddenToggle) }
+            rows += hiddenFound.map { ListRow.listed($0.name) }
+            if welcomes { rows += more }
+        } else {
             let mine = self.mine
-            return (mine.large == nil ? [] : [.large]) + mine.open.map { .open($0) }
-                + mine.others.map { .profile($0) } + (offersGames ? [.find] : [])
-                + StartWay.first.map { .way($0) } + StartWay.more.map { .way($0) }
+            if mine.large != nil { rows.append(.large) }
+            rows += mine.open.map(ListRow.open)
+            rows += mine.others.map(ListRow.profile)
+            if offersGames { rows.append(.find) }
+            rows += first + more
         }
-        let welcomes = newcomer && !searching
-        return (welcomes ? StartWay.first.map { .way($0) } : [])
-            + found.map { .listed($0.name) }
-            + (hiddenOffered.isEmpty || searching ? [] : [.hiddenToggle])
-            + hiddenFound.map { .listed($0.name) }
-            + (welcomes ? StartWay.more.map { .way($0) } : [])
+        return rows
     }
 
     /// None until the engine has listed the profiles, as those already added are left out
