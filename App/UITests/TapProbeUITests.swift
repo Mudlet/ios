@@ -6,50 +6,43 @@ final class TapProbeUITests: UITestCase {
     private func press(_ way: String, times: Int, before: (XCUIApplication) -> Void) throws {
         try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .pad)
         var lost = 0
+        let name = way == "second game" ? "Achaea" : "Abandoned Realms"
         for turn in 1...times {
             let app = launch()
             XCTAssertTrue(app.startBar.waitForExistence(timeout: 10))
             before(app)
-            let row = app.collectionViews.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Abandoned Realms'"))
+            let row = app.collectionViews.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", name))
                 .firstMatch
             XCTAssertTrue(row.waitForExistence(timeout: 10))
             let from = Date()
             row.tap()
-            let opened = app.staticTexts["Welcome to Fake MUD!"].waitForExistence(timeout: 8)
+            let opened = app.navigationBars[name].waitForExistence(timeout: 8)
             if !opened { lost += 1 }
             print("TAPPROBE \(way) \(turn): \(opened ? "opened" : "LOST") tapped from \(from)")
         }
         print("TAPPROBE \(way): \(lost) lost of \(times)")
     }
 
-    @MainActor
-    func testAtOnce() throws { try press("at once", times: 15) { _ in } }
-
+    /// As the tests that lost one: the row looked for as they do, half a minute of the audit's questions, then the tap
     @MainActor
     func testAfterLooking() throws {
-        try press("after looking", times: 12) { _ = self.listedGame($0, "Abandoned Realms") }
-    }
-
-    @MainActor
-    func testAfterASheet() throws {
-        try press("after a sheet", times: 12) { app in
-            self.addAGame(app)
-            XCTAssertTrue(app.textFields["Name"].waitForExistence(timeout: 10))
-            app.buttons["Cancel"].tap()
-            XCTAssertTrue(app.textFields["Name"].waitForNonExistence(timeout: 10))
+        try press("after looking", times: 20) { app in
+            let name = "Abandoned Realms"
+            _ = self.listedGame(app, name)
         }
     }
 
+    /// The second loss: another game, tapped with one open under the list
     @MainActor
-    func testAfterCommandN() throws {
-        try press("after Command-N", times: 12) { app in
-            app.pressKey("n", modifierFlags: .command)
-            guard app.textFields["Name"].waitForExistence(timeout: 5) else {
-                print("TAPPROBE no editor")
-                return
-            }
-            app.buttons["Cancel"].tap()
-            XCTAssertTrue(app.textFields["Name"].waitForNonExistence(timeout: 10))
+    func testTheSecondGame() throws {
+        try press("second game", times: 12) { app in
+            let name = "Achaea"
+            app.collectionViews.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Abandoned Realms'")).firstMatch
+                .tap()
+            XCTAssertTrue(app.staticTexts["Welcome to Fake MUD!"].waitForExistence(timeout: 10))
+            app.navigationBars.buttons.element(boundBy: 0).tap()
+            sleep(2)
+            _ = self.listedGame(app, name)
         }
     }
 }
