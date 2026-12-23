@@ -466,7 +466,8 @@ struct InputLine: View {
 
     /// Gives the line the focus, with what is selected of it now
     private func takeFocus() {
-        focusAsked = (text, typed.selection, .now)
+        // With the focus there already, the ask would wait for the next time the player's own tap brings it
+        if !focused { focusAsked = (text, typed.selection, .now) }
         focused = true
     }
 
