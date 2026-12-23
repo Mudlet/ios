@@ -126,7 +126,7 @@ final class GameSession: IFrontend {
     @ObservationIgnored var saysAloud: (String) -> Void = { GameSession.post($0, assertive: false) }
     /// The game's lines not said yet, by their ids, so a script's change to a line changes what is said; past
     /// unannouncedLimit the oldest go, counted in unannouncedDropped
-    private var unannounced: [(lineId: Int64, text: String)] = []
+    private var unannounced: [(lineId: Int64, text: String, runs: [ColorRun])] = []
     private var unannouncedDropped = 0
     private var announcing: Task<Void, Never>?
     /// When the lines not said yet began to come: a game that never pauses is still heard
@@ -394,15 +394,15 @@ final class GameSession: IFrontend {
     /// VoiceOver says the game's new lines a moment after they stop coming, as one announcement, so a burst is not
     /// cut off line by line, as Android's TalkBack does.
     private func speak(_ text: String, runs: [ColorRun], lineId: Int64) {
-        guard readsNewText, bringsNews() else { return }
-        let text = readable(text, runs: runs)
-        guard !text.trimmingCharacters(in: .whitespaces).isEmpty else { return }
+        guard readsNewText, bringsNews(), !text.trimmingCharacters(in: .whitespaces).isEmpty else { return }
         if echoes.lineEchoesSpeech(text, nowMs: nowMs()) { return }
         if unannounced.count == Self.unannouncedLimit {
             unannounced.removeFirst()
             unannouncedDropped += 1
         }
-        unannounced.append((lineId, text))
+        unannounced.append((lineId, text, runs))
+        // Answered by the time it is said, whether or not the console has drawn the line
+        for span in ConsoleLinks.linkSpans(runs, length: text.utf16.count) { links.request(span.link) }
         let now = ContinuousClock.now
         let since = unannouncedSince ?? now
         unannouncedSince = since
@@ -421,14 +421,12 @@ final class GameSession: IFrontend {
         }
     }
 
-    /// The line without what the game conceals in it. Its links are asked about here, as the console, which shows them
-    /// as their answers say, may not have drawn the line yet
-    private func readable(_ text: String, runs: [ColorRun]) -> String {
-        let spans = ConsoleLinks.linkSpans(runs, length: text.utf16.count)
-        for span in spans { links.request(span.link) }
-        let answers = Dictionary(
-            uniqueKeysWithValues: Set(spans.map(\.link)).compactMap { id in links.info(id).map { (id, $0) } })
-        return ConsoleLinks.concealed(text, runs: ConsoleLinks.linkRuns(runs) { answers[$0] })
+    /// A line waiting to be said, what the game conceals in it as blanks
+    private func readable(_ line: (lineId: Int64, text: String, runs: [ColorRun])) -> String {
+        let links = Set(line.runs.map(\.link)).filter { self.links.info($0)?.concealed == true }
+        return ConsoleLinks.concealed(
+            line.text,
+            runs: ConsoleLinks.linkRuns(line.runs) { links.contains($0) ? ConsoleLink(concealed: true) : nil })
     }
 
     // Asked as a line comes and again as it is said, as on Android: the player may have turned it off meanwhile
@@ -444,14 +442,16 @@ final class GameSession: IFrontend {
     private func takeUnannounced(first: Int? = nil) -> String? {
         let taken = first ?? unannounced.count
         let count = taken + unannouncedDropped
-        let lines = unannounced.prefix(taken).map(\.text)
+        let lines = Array(unannounced.prefix(taken))
         unannounced.removeFirst(taken)
         unannouncedDropped = 0
         if unannounced.isEmpty { unannouncedSince = nil }
         guard !lines.isEmpty, readsNewText else { return nil }
         let said = count <= Self.burstLines ? lines : Array(lines.suffix(Self.burstTail))
-        for line in said { echoes.lineRead(line, nowMs: nowMs()) }
-        let text = said.joined(separator: "\n")
+        for line in said { echoes.lineRead(line.text, nowMs: nowMs()) }
+        let text = said.map(readable).filter { !$0.trimmingCharacters(in: .whitespaces).isEmpty }
+            .joined(separator: "\n")
+        if text.isEmpty { return nil }
         return count <= Self.burstLines ? text : String(localized: .announceBurst(count)) + " " + text
     }
 
@@ -514,11 +514,11 @@ final class GameSession: IFrontend {
         }
         // A script's gag or rewrite reaches what is still to be said too
         if let queued = unannounced.firstIndex(where: { $0.lineId == lineId }) {
-            let text = readable(text, runs: runs)
             if deleted || text.trimmingCharacters(in: .whitespaces).isEmpty {
                 unannounced.remove(at: queued)
             } else {
                 unannounced[queued].text = text
+                unannounced[queued].runs = runs
             }
         }
     }

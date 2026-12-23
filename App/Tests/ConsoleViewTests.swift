@@ -108,6 +108,31 @@ struct ConsoleLineViewTests {
         #expect(actions.map(\.label) == ["Follow link: south"])
     }
 
+    @Test func aLinkIsNotNamedByWordsTheGameConceals() {
+        let blanked = "Exits:      , south"
+        #expect(
+            ConsoleLineView.actions([north, south], answers: [:], text: blanked).map(\.label)
+                == ["Follow link: south"])
+        let tip = [1: ConsoleLink(tooltip: "Go north")]
+        #expect(
+            ConsoleLineView.actions([north], answers: tip, text: blanked).map(\.label) == ["Follow link: Go north"])
+    }
+
+    @Test func aScriptsConsoleConcealsWhatTheGameDoes() {
+        let row = WindowText.Row(
+            text: "a north b",
+            runs: [
+                ColorRun(start: 0, length: 2), ColorRun(start: 2, length: 5, link: 4), ColorRun(start: 7, length: 2),
+            ])
+        #expect(ConsoleRowView.concealing([], in: row) == row)
+        let hidden = ConsoleRowView.concealing([4], in: row)
+        #expect(hidden.runs[1].link == 0)
+        #expect(ConsoleLinks.concealed(hidden.text, runs: hidden.runs) == "a       b")
+        let drawn = ConsoleWindowView.attributed(hidden)
+        let color = drawn.runs.first { String(drawn[$0.range].characters) == "north" }?.foregroundColor
+        #expect(color == .clear)
+    }
+
     @Test func aDisabledLinksMenuOffersNoItems() {
         let menu = ConsoleLink(menu: true, items: [ConsoleLink.Item(label: "Go north")], disabled: true)
         #expect(ConsoleLineView.actions([north], answers: [1: menu], text: text).isEmpty)

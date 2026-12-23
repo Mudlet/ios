@@ -64,7 +64,7 @@ struct ConsoleLineView: View {
         // A concealed link is blanks no tap or action reaches
         let reachable = spans.filter { answers[$0.link]?.concealed != true }
         let followable = reachable.filter { answers[$0.link]?.disabled != true }
-        let menus = Self.menus(reachable, answers: answers, text: line.text)
+        let menus = Self.menus(reachable, answers: answers, text: text)
         // The row's width, so a right click past the end of a short line is still the line's, as a line without links
         ConsoleLineText(text: text, runs: runs, colors: colors, blinkText: blinkText, stamp: stamp, matched: matched)
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -96,7 +96,7 @@ struct ConsoleLineView: View {
                             }
                         }
                     }
-                    ForEach(Self.actions(reachable, answers: answers, text: line.text)) { action in
+                    ForEach(Self.actions(reachable, answers: answers, text: text)) { action in
                         Button {
                             follow(action.link, item: action.item)
                         } label: {
@@ -156,6 +156,8 @@ struct ConsoleLineView: View {
             let info = answers[span.link]
             guard info?.disabled != true else { continue }
             var label = ConsoleLinks.linkLabel(info, text: Self.text(of: span, in: text))
+            // Nothing to name it but words the game conceals
+            guard !isBlank(label) else { continue }
             if info?.visited == true {
                 label = String(localized: .consoleLinkVisited(label))
             }

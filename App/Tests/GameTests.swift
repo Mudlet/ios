@@ -230,6 +230,14 @@ struct GameSessionTests {
         game.line(line.text, runs: line.runs, isPrompt: false, time: 0, lineId: 0)
         await game.linesRead()
         #expect(said == ["The answer is      , or      "])
+
+        // Concealed between its coming and its being said
+        game.line("north", runs: [ColorRun(start: 0, length: 5, link: 8)], isPrompt: false, time: 0, lineId: 0)
+        try #require(game.engine as? FakeEngine).links[8] = ConsoleLink(concealed: true)
+        game.linksChanged([8])
+        game.links.request(8)
+        await game.linesRead()
+        #expect(said.count == 1)
     }
 
     @Test func aLineAScriptGagsIsNotSaid() async throws {
