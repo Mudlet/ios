@@ -129,12 +129,14 @@ struct ConsoleLineViewTests {
         #expect(hidden.runs[1].link == 0)
         #expect(ConsoleLinks.concealed(hidden.text, runs: hidden.runs) == "a       b")
         let drawn = ConsoleWindowView.attributed(hidden)
-        let color = drawn.runs.first { String(drawn[$0.range].characters) == "north" }?.foregroundColor
-        #expect(color == .clear)
+        #expect(String(drawn.characters) == "a       b")
+        #expect(drawn.runs.allSatisfy { $0.link == nil })
         // One the engine does not conceal, over concealed words, is still followed
         var open = row
         open.runs[1].attributes = .concealed
-        #expect(ConsoleWindowView.attributed(open).runs.contains { $0.link != nil && $0.foregroundColor == .clear })
+        let followed = ConsoleWindowView.attributed(open)
+        #expect(String(followed.characters) == "a       b")
+        #expect(followed.runs.contains { $0.link != nil })
     }
 
     @Test func aDisabledLinksMenuOffersNoItems() {
