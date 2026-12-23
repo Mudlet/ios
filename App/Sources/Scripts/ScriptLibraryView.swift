@@ -82,9 +82,6 @@ struct ScriptLibraryView: View {
     var body: some View {
         // Whose appearing and going are the library's, not one layout's as the other takes its place
         ZStack { columns }
-            .safeAreaInset(edge: .bottom) {
-                ScriptNoticeBar(library: library, path: $path, beside: beside)
-            }
             .onAppear {
                 for kind in ScriptItemKind.allCases { library.ask(kind) }
                 unfoldItemOpened()
@@ -129,12 +126,18 @@ struct ScriptLibraryView: View {
                     }
                     .navigationDestination(for: ScriptRoute.self) { page($0).id($0) }
                 }
+                // Beside the library, whose own bar an inset round both columns would lie over: a split view gives its
+                // columns no room for one
+                .safeAreaInset(edge: .bottom) { notices }
             }
             .navigationSplitViewStyle(.balanced)
         } else {
             stack
+                .safeAreaInset(edge: .bottom) { notices }
         }
     }
+
+    private var notices: some View { ScriptNoticeBar(library: library, path: $path, beside: beside) }
 
     /// Whether a page opened beside the library covers it, in a window made too narrow for both
     private var libraryCovered: Bool { beside && width == .compact && !path.besideLibrary.isEmpty }
