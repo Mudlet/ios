@@ -351,7 +351,7 @@ final class FirstUseUITests: UITestCase {
     @MainActor
     private func probeTheMenu(_ app: XCUIApplication) {
         let trace = app.buttons["trace"]
-        for mode in 0..<4 {
+        for mode in 0..<3 {
             trace.tap()
             sleep(1)
             app.buttons.matching(NSPredicate(format: "label == 'Movement pad design'")).firstMatch.tap()

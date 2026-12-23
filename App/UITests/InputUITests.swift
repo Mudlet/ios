@@ -348,6 +348,43 @@ final class InputUITests: UITestCase {
     }
 
     @MainActor
+    private func menuStays(_ name: String, prepare: (XCUIApplication) -> Void = { _ in }) throws {
+        let app = openGame(Self.noHardwareKeyboard + ["-probeTrace"])
+        logIn(app)
+        prepare(app)
+        try hideKeyboard(app)
+        XCTAssertTrue(app.otherElements["movementPad"].waitForExistence(timeout: 5))
+        sleep(3)
+        let trace = app.buttons["trace"]
+        trace.tap()
+        app.buttons["Movement pad design"].firstMatch.tap()
+        let start = Date()
+        var looks: [String] = []
+        while Date().timeIntervalSince(start) < 5 {
+            let there = app.buttons["Classic"].exists
+            looks.append("\(String(format: "%.1f", Date().timeIntervalSince(start)))\(there ? "y" : "n")")
+            usleep(200_000)
+        }
+        screenshot(app, named: "menu-" + name)
+        if app.buttons["Classic"].exists { app.buttons["Classic"].tap() }
+        sleep(1)
+        print("PROBE \(name) looks: \(looks.joined(separator: " "))")
+        print("PROBE \(name) trace: \(trace.label)")
+    }
+
+    @MainActor func testProbeMenuPlain() throws { try menuStays("plain") }
+
+    @MainActor
+    func testProbeMenuVitals() throws {
+        try menuStays("vitals") { app in
+            self.send(app, #"gmcp Char.Vitals {"hp":160,"maxhp":160,"mana":150,"maxmana":150,"moves":500}"#)
+            self.send(app, #"gmcp Comm.Channel {"chan":"newbie","msg":"hello","player":"Bob"}"#)
+            sleep(3)
+            self.send(app, "pace 60 2")
+        }
+    }
+
+    @MainActor
     func testTheMovementPadWalks() throws {
         let app = openGame(Self.noHardwareKeyboard)
         logIn(app)

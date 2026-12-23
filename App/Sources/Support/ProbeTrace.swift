@@ -6,7 +6,7 @@ import UIKit
 final class ProbeTrace {
     static let shared = ProbeTrace()
     static let on = has("-probeTrace")
-    /// 0 and 1 the app as it is, 2 without the pad's touch gesture, 3 without its material
+    /// 0 the app as it is, 1 a keyboard counts by what it covers, 2 by whose field has the focus
     private(set) var mode = -1
     @ObservationIgnored private(set) var text = ""
     @ObservationIgnored weak var view: UIView?
@@ -24,7 +24,6 @@ final class ProbeTrace {
         mode += 1
         text = ""
         Self.add("mode \(mode)")
-        MainThreadWatch.arm(seconds: 9)
     }
 }
 
@@ -92,4 +91,41 @@ struct ProbeTraceText: UIViewRepresentable {
     }
 
     func updateUIView(_ view: Trace, context: Context) {}
+}
+
+@MainActor
+enum ProbeKeyboard {
+    static weak var first: UIResponder?
+
+    static var responder: UIResponder? {
+        first = nil
+        UIApplication.shared.sendAction(#selector(UIResponder.probeFirst), to: nil, from: nil, for: nil)
+        return first
+    }
+
+    static func covered(_ note: Notification) -> CGFloat {
+        guard let end = note.userInfo?[UIResponder.keyboardFrameEndUserInfoKey] as? CGRect else { return -1 }
+        return end.intersection(UIScreen.main.bounds).height
+    }
+
+    static func told(_ note: Notification) -> String {
+        let begin = note.userInfo?[UIResponder.keyboardFrameBeginUserInfoKey] as? CGRect ?? .null
+        let end = note.userInfo?[UIResponder.keyboardFrameEndUserInfoKey] as? CGRect ?? .null
+        let local = note.userInfo?[UIResponder.keyboardIsLocalUserInfoKey] as? Bool
+        let who = responder
+        return
+            "\(begin) to \(end) covers \(covered(note)) local \(String(describing: local)) first \(who.map { String(describing: type(of: $0)) } ?? "none") text \(who is any UITextInput)"
+    }
+
+    static func up(_ note: Notification) -> Bool {
+        switch ProbeTrace.shared.mode {
+        case 1: covered(note) > 0
+        case 2: responder is any UITextInput
+        default: true
+        }
+    }
+}
+
+extension UIResponder {
+    @objc func probeFirst() { ProbeKeyboard.first = self }
 }

@@ -55,6 +55,7 @@ struct MovementPad<Move: View>: View {
 
     var body: some View {
         // The side is the screen's, in a language written from the right too
+        let _ = Task { @MainActor in ProbeTrace.add("pad body") }
         let keysFirst = (side == .left) == (direction == .leftToRight)
         ViewThatFits(in: .horizontal) {
             ForEach(keySides, id: \.self) { keySide in

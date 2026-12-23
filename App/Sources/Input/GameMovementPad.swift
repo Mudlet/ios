@@ -25,11 +25,20 @@ final class PadConditions {
 
     private init() {
         let center = NotificationCenter.default
-        center.addObserver(forName: UIResponder.keyboardWillShowNotification, object: nil, queue: .main) { _ in
-            MainActor.assumeIsolated { PadConditions.shared.keyboardUp = true }
+        center.addObserver(forName: UIResponder.keyboardWillShowNotification, object: nil, queue: .main) {
+            nonisolated(unsafe) let note = $0
+            MainActor.assumeIsolated {
+                let up = ProbeKeyboard.up(note)
+                ProbeTrace.add("willShow \(ProbeKeyboard.told(note)) taken as \(up)")
+                PadConditions.shared.keyboardUp = up
+            }
         }
-        center.addObserver(forName: UIResponder.keyboardWillHideNotification, object: nil, queue: .main) { _ in
-            MainActor.assumeIsolated { PadConditions.shared.keyboardUp = false }
+        center.addObserver(forName: UIResponder.keyboardWillHideNotification, object: nil, queue: .main) {
+            nonisolated(unsafe) let note = $0
+            MainActor.assumeIsolated {
+                ProbeTrace.add("willHide \(ProbeKeyboard.told(note))")
+                PadConditions.shared.keyboardUp = false
+            }
         }
         center.addObserver(forName: .GCKeyboardDidConnect, object: nil, queue: .main) { _ in
             MainActor.assumeIsolated { PadConditions.shared.hardwareKeyboard = PadConditions.keyboardAttached }
@@ -236,6 +245,11 @@ struct MovementPadOverText: View {
                     game: game, enabled: padOn, width: geometry.size.width, compactHeight: verticalSizeClass == .compact
                 )
             let shown = wanted && fitting
+            let _ = Task { @MainActor in
+                ProbeTrace.add(
+                    "over body wanted \(wanted) fitting \(fitting) keyboard \(PadConditions.shared.keyboardUp) hardware \(PadConditions.shared.hardwareKeyboard) hides \(game.hidesInput) \(Int(geometry.size.width))x\(Int(geometry.size.height)) spare \(Int(spare))"
+                )
+            }
             let at = (dragged ?? place).offset(area: area, pad: pad)
             ZStack(alignment: .topLeading) {
                 Color.clear.allowsHitTesting(false)
@@ -250,7 +264,7 @@ struct MovementPadOverText: View {
                         .background {
                             RoundedRectangle(cornerRadius: 12)
                                 .fill(
-                                    ProbeTrace.shared.mode == 3 ? AnyShapeStyle(.gray) : AnyShapeStyle(.regularMaterial)
+                                    ProbeTrace.shared.mode == 99 ? AnyShapeStyle(.gray) : AnyShapeStyle(.regularMaterial)
                                 )
                                 .opacity(fillOpacity)
                                 .animation(reduceMotion ? nil : .spring(duration: 0.25), value: fillOpacity)
@@ -266,7 +280,7 @@ struct MovementPadOverText: View {
                                 .onEnded {
                                     ProbeTrace.add("ended, seen \(Int(-$0.time.timeIntervalSinceNow * 1000)) ms late")
                                 },
-                            isEnabled: ProbeTrace.shared.mode != 2
+                            isEnabled: ProbeTrace.shared.mode != 98
                         )
                         .onAppear { ProbeTrace.add("pad over appears") }
                         .onDisappear { ProbeTrace.add("pad over goes") }
