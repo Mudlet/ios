@@ -5618,7 +5618,7 @@
       }
     },
     "mapFileMenu" : {
-      "comment" : "The menu that loads the map from a file or saves it to one",
+      "comment" : "The menu that loads the map from a file, saves it to one or shares it",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
@@ -5709,6 +5709,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Saving the map…"
+          }
+        }
+      }
+    },
+    "mapFileShare" : {
+      "comment" : "In the map file menu: offers the map file to other apps through iOS's share sheet",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Share map…"
           }
         }
       }
