@@ -364,6 +364,25 @@ final class InputUITests: UITestCase {
         XCTAssertTrue(showsLine(app, "n"), "the pad's word is sent as if typed")
     }
 
+    // A script's labels take the keyboard's focus, for a hardware keyboard's keys: with none, a menu opening over them
+    // must not bring the on-screen keyboard up, which takes the pad away and its menu with it
+    @MainActor
+    func testThePadsMenuStaysOpenOverAScriptsLabels() throws {
+        let app = launch(["-uiTestScreen", "scriptLabels"] + Self.noHardwareKeyboard)
+        XCTAssertTrue(
+            app.descendants(matching: .any)["scriptLabel"].firstMatch.waitForExistence(timeout: 30),
+            "the script's labels")
+        try hideKeyboard(app)
+        XCTAssertTrue(app.otherElements["movementPad"].waitForExistence(timeout: 5), "the pad shows")
+        app.buttons["Movement pad design"].tap()
+        let classic = app.buttons["Classic"]
+        XCTAssertTrue(classic.waitForExistence(timeout: 5), "the menu opens")
+        XCTAssertFalse(app.keyboards.firstMatch.waitForExistence(timeout: 3), "a keyboard came up with the menu")
+        XCTAssertTrue(classic.exists, "the menu closed by itself")
+        classic.tap()
+        XCTAssertTrue(app.buttons["Go north"].waitForExistence(timeout: 5), "the Classic pad")
+    }
+
     @MainActor
     func testTheThumbPadWalksAgainAndThePadOverTheTextMoves() throws {
         let app = openGame(Self.noHardwareKeyboard)
