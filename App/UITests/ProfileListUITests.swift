@@ -122,6 +122,26 @@ final class ProfileListUITests: UITestCase {
         XCTAssertTrue(mine.waitForExistence(timeout: 5))
     }
 
+    // Disconnected, Play goes to the game as it is, and Reconnect connects it
+    @MainActor
+    func testADisconnectedGameReconnectsFromTheStartScreen() throws {
+        let app = launch()
+        listedGame(app, "Abandoned Realms").tap()
+        XCTAssertTrue(app.staticTexts["Welcome to Fake MUD!"].waitForExistence(timeout: 10))
+        app.buttons["Game"].tap()
+        app.buttons["Disconnect from Abandoned Realms"].tap()
+        XCTAssertTrue(app.buttons["Connect to Abandoned Realms"].waitForExistence(timeout: 10))
+        backToList(app)
+        XCTAssertTrue(app.staticTexts["Abandoned Realms, Disconnected"].waitForExistence(timeout: 10))
+        let reconnect = app.buttons["Reconnect to Abandoned Realms"]
+        XCTAssertTrue(reconnect.exists)
+        screenshot(app, named: "start-screen-reconnect")
+        try audit(app)
+        reconnect.tap()
+        XCTAssertTrue(app.navigationBars["Abandoned Realms"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["Connect to Abandoned Realms"].waitForNonExistence(timeout: 10))
+    }
+
     // The player's own games: the one in front large, another open and one that is not in rows under it
     @MainActor
     func testTheGameInFrontIsLargeAndTheOthersAreRowsUnderIt() throws {

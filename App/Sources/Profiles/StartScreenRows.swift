@@ -16,7 +16,7 @@ struct LargeGame: View {
     let isFront: Bool
     let listed: ListedGame?
     var play: () -> Void
-    /// nil while something dials for it, or it is not open
+    /// nil while it is connected, or on the way to it, or not open
     var reconnect: (() -> Void)?
     var edit: (() -> Void)?
     var close: () -> Void
@@ -97,15 +97,17 @@ struct LargeGame: View {
             .focused(keyFocus, equals: .large)
             // Play goes to the game as it is, which may be open offline, or disconnected and only to be read
             if let reconnect {
+                // As its banner says it
+                let retries = state?.mudletRetries == true
                 Button(action: reconnect) {
-                    Text(.gameReconnect)
+                    Text(retries ? LocalizedStringResource.gameReconnectNow : .gameReconnect)
                         .bold()
                         .frame(maxWidth: .infinity, minHeight: 34)
                 }
                 .buttonStyle(.bordered)
                 .buttonBorderShape(.capsule)
                 .hoverEffect(.highlight)
-                .accessibilityLabel(Text(.gameReconnectTo(name)))
+                .accessibilityLabel(Text(retries ? .gameReconnectNowTo(name) : .gameReconnectTo(name)))
             }
         }
         .padding(.vertical, 4)
@@ -146,7 +148,7 @@ struct OtherGameRow: View {
 
 /// The pencil that opens a game's editor, or while its profile loads for a tap here, a wheel in its place: the game's
 /// screen comes once it has loaded
-private struct EditOrOpening: View {
+struct EditOrOpening: View {
     let name: String
     let opening: Bool
     var edit: (() -> Void)?
@@ -162,7 +164,7 @@ private struct EditOrOpening: View {
     }
 }
 
-struct EditGameButton: View {
+private struct EditGameButton: View {
     let name: String
     var edit: () -> Void
 

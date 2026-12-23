@@ -1302,7 +1302,7 @@ its `IFrontend`, and keeps the passwords the engine does not (`PasswordStore`, i
 - The start screen (`App/Sources/Profiles/ProfileListView.swift`, its rows in `StartScreenRows.swift`) is Android's,
   for picking up where the player left off. "My games" has the game in front large, or while none is open the one last
   played (`AppEngine.lastPlayed`, as the engine's order puts a profile only added first too), with Play, and Reconnect
-  while it is open and nothing dials for it; then the other games open, with the switcher's row (`OpenGameRow`) and an
+  while it is open and not connected, or on the way to it; then the other games open, with the switcher's row (`OpenGameRow`) and an
   Edit; then the rest in short rows, in the engine's order (`StartGames` lays them out); and under them "Find a game",
   Add a game and Import a profile. A new way to a game goes beside those (`StartWay`), not in the bar, whose title it
   would cut on an iPad. No row shows a profile's address: its editor has it. "Find a game" is a page of the games Mudlet
