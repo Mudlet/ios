@@ -7,7 +7,7 @@ import UIKit
 
 // The Lua field's text view, apart from its page: what typing, an Undo from elsewhere and a long line do to it
 @MainActor
-@Suite struct LuaEditorTests {
+@Suite(.serialized) struct LuaEditorTests {
     private let model = LuaFieldModel()
     private let view: LuaEditorView
 
@@ -187,6 +187,41 @@ import UIKit
         #expect(holds(), what)
     }
 
+    @MainActor private final class Keyboard {
+        var shown = false
+        var heard = ContinuousClock.now
+    }
+
+    /// Gives text the focus and waits for the keyboard to be up and still: as it comes, after its last notification too,
+    /// UIKit scrolls to whatever is selected by then, all of it as well (run 51265875323)
+    private func focus(_ text: UITextView) async throws {
+        let keyboard = Keyboard()
+        let names = [
+            UIResponder.keyboardWillShowNotification, UIResponder.keyboardDidShowNotification,
+            UIResponder.keyboardWillChangeFrameNotification, UIResponder.keyboardDidChangeFrameNotification,
+            UIResponder.keyboardWillHideNotification, UIResponder.keyboardDidHideNotification,
+        ]
+        let observers = names.map { name in
+            NotificationCenter.default.addObserver(forName: name, object: nil, queue: nil) { _ in
+                MainActor.assumeIsolated {
+                    keyboard.heard = .now
+                    switch name {
+                    case UIResponder.keyboardDidShowNotification: keyboard.shown = true
+                    // The last test's, going
+                    case UIResponder.keyboardWillHideNotification, UIResponder.keyboardDidHideNotification:
+                        keyboard.shown = false
+                    default: break
+                    }
+                }
+            }
+        }
+        defer { observers.forEach(NotificationCenter.default.removeObserver) }
+        #expect(text.becomeFirstResponder())
+        try await until("the keyboard is up and still") {
+            keyboard.shown && ContinuousClock.now - keyboard.heard > .seconds(1)
+        }
+    }
+
     @Test func selectAllLeavesThePageWhereItIs() async throws {
         let window = try show(view)
         defer { window.isHidden = true }
@@ -194,7 +229,7 @@ import UIKit
         view.layoutIfNeeded()
         let text = try #require(field(view))
         let sideways = try #require(text.superview as? UIScrollView)
-        #expect(text.becomeFirstResponder())
+        try await focus(text)
         text.selectedRange = NSRange(location: 2, length: 0)
         try await Task.sleep(for: .milliseconds(100))
         text.selectAll(nil)
@@ -237,7 +272,7 @@ import UIKit
         view.show(code + "b()\nc()")
         fit()
         let text = try #require(field(view))
-        #expect(text.becomeFirstResponder())
+        try await focus(text)
         text.selectedRange = NSRange(location: text.text.utf16.count, length: 0)
         try await until("the cursor is followed") { page.contentOffset.y > 1_000 }
         view.show(code)
