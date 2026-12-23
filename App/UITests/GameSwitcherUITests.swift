@@ -280,7 +280,8 @@ final class GameSwitcherUITests: UITestCase {
         XCTAssertTrue(app.textFields["Find a room"].waitForExistence(timeout: 5))
         backToList(app)
         closeFromList(app, Self.games[0])
-        open(Array(Self.games.prefix(1)), in: app)
+        profileRow(app, Self.games[0]).tap()
+        showing(app, Self.games[0], place: 1, of: 1)
         XCTAssertFalse(app.textFields["Find a room"].waitForExistence(timeout: 2), "the map is in front")
     }
 
