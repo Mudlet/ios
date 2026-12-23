@@ -42,6 +42,25 @@ for runtime, devices in listed["devices"].items():
 ' "$destination")
 if [ -n "$simulator" ]; then
   xcrun simctl bootstatus "$simulator" -b > /dev/null
+  # What iOS itself says of touches meanwhile, and how busy the Mac is
+  xcrun simctl spawn "$simulator" log stream --level debug --style compact --predicate '
+    ((process == "backboardd" OR process == "SpringBoard") AND (category CONTAINS[c] "touch" OR category CONTAINS[c] "gesture"
+      OR category CONTAINS[c] "digitizer" OR category CONTAINS[c] "hid" OR eventMessage CONTAINS[c] "cancel"
+      OR eventMessage CONTAINS[c] "touch" OR eventMessage CONTAINS[c] "digitizer"))
+    OR process == "testmanagerd"
+    OR (process == "Mudlet" AND (eventMessage CONTAINS "TAPPROBE"
+      OR (subsystem BEGINSWITH "com.apple.UIKit" AND eventMessage CONTAINS[c] "cancel")))' \
+    > "build/$name-system.log" 2>&1 &
+  watchers=$!
+  while :; do
+    date -u +%FT%TZ
+    sysctl -n vm.loadavg
+    ps -Arcwwwxo %cpu,command | head -8 || true
+    sleep 5
+  done > "build/$name-load.log" 2>&1 &
+  watchers="$watchers $!"
+  # shellcheck disable=SC2064,SC2086
+  trap "kill $watchers 2> /dev/null || true; kill \$(cat 'build/$name-fake-game.log.pid') 2> /dev/null || true" EXIT
 fi
 
 status=0
