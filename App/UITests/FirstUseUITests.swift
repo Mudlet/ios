@@ -159,6 +159,17 @@ final class FirstUseUITests: UITestCase {
 
         // The password still stored once the app starts again
         relaunchKeepingState(app)
+        nonisolated(unsafe) let test = self
+        let timer = Timer(timeInterval: 6, repeats: true) { _ in
+            MainActor.assumeIsolated {
+                let shown = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+                shown.name = "probe-tick"
+                shown.lifetime = .keepAlways
+                test.add(shown)
+            }
+        }
+        RunLoop.main.add(timer, forMode: .common)
+        defer { timer.invalidate() }
         // The app opens again on the game it was showing, as Android's does, over Profiles, once the engine has started,
         // which on a real game took more than 10 s; and as it was left: not connected, after the quit
         let reopened = app.navigationBars[Self.listedGame].waitForExistence(timeout: 60)

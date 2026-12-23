@@ -229,6 +229,7 @@ struct ConsolePulse<Line: View>: View {
 
     var body: some View {
         TimelineView(.animation(minimumInterval: 0.1, paused: !inView)) { context in
+            let _ = ProbeCounts.add("pulse")
             line(Int64(context.date.timeIntervalSince1970 * 1000))
         }
         .onScrollVisibilityChange(threshold: 0.01) { inView = $0 }

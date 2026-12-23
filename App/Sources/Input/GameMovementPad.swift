@@ -26,10 +26,14 @@ final class PadConditions {
     private init() {
         let center = NotificationCenter.default
         center.addObserver(forName: UIResponder.keyboardWillShowNotification, object: nil, queue: .main) { _ in
-            MainActor.assumeIsolated { PadConditions.shared.keyboardUp = true }
+            MainActor.assumeIsolated {
+                PadConditions.shared.keyboardUp = true; ProbeCounts.add("kbShow")
+            }
         }
         center.addObserver(forName: UIResponder.keyboardWillHideNotification, object: nil, queue: .main) { _ in
-            MainActor.assumeIsolated { PadConditions.shared.keyboardUp = false }
+            MainActor.assumeIsolated {
+                PadConditions.shared.keyboardUp = false; ProbeCounts.add("kbHide")
+            }
         }
         center.addObserver(forName: .GCKeyboardDidConnect, object: nil, queue: .main) { _ in
             MainActor.assumeIsolated { PadConditions.shared.hardwareKeyboard = PadConditions.keyboardAttached }

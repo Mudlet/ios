@@ -91,6 +91,7 @@ struct GameView: View {
     }
 
     var body: some View {
+        let _ = ProbeCounts.add("game body")
         BoundKeys(
             game: game, caret: caret, caretReachable: !mapInFront,
             onCaretKey: { if caret { leaveCaret("") } else { caret = true } },

@@ -75,6 +75,7 @@ struct ConsoleView: View {
 
     var body: some View {
         ScrollViewReader { proxy in
+            let _ = ProbeCounts.add("console body")
             let blinkText = game.blinkText
             // Once, as it goes through all the lines kept
             let boxed = caret ? caretLine : nil

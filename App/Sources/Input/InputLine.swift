@@ -94,6 +94,7 @@ struct InputLine: View {
     @Environment(\.layoutDirection) private var layoutDirection
 
     var body: some View {
+        let _ = ProbeCounts.add("input body")
         HStack(spacing: 4) {
             if hiddenInput {
                 hiddenField
