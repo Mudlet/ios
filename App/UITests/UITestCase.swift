@@ -115,6 +115,7 @@ class UITestCase: XCTestCase {
     /// - with `notice`, the frame of a notice the app shows over a list, the contrast of text partly under it, which
     ///   the audit measures against the notice.
     /// - with `atTheLargest`, the contrast of `misreadContrastsAtTheLargest`, each one's crop attached.
+    /// - the contrast of `unseenTexts` where they cannot be touched, each one's crop attached.
     /// - with `growing`, the starts of labels, the text size of those low on the screen, which leave it as the audit
     ///   draws the text larger and are then taken for text that does not grow: only for text that the test sees grow at
     ///   the largest size. Each one's crop is attached.
@@ -190,6 +191,8 @@ class UITestCase: XCTestCase {
                         !element.isEnabled || [.button, .link].contains(element.elementType) || underACover(element)
                         || (underTheSearch(element) && self.keepsCrop(of: element, waived: "Contrast"))
                         || partlyScrolledOut(element)
+                        || (element.elementType == .staticText && Self.unseenTexts.contains(element.label)
+                            && !element.isHittable && self.keepsCrop(of: element, waived: "Contrast"))
                         || (atTheLargest && Self.misreadContrastsAtTheLargest.contains { element.label.hasPrefix($0) }
                             && self.keepsCrop(of: element, waived: "Contrast"))
                         || (notice.intersects(element.frame) && !notice.contains(element.frame))
@@ -299,6 +302,11 @@ class UITestCase: XCTestCase {
     /// in run 51047513867 and not in 50946682585 or 50962811072, whose crop there is black on the form's grey
     /// throughout
     static let misreadContrastsAtTheLargest = ["A change to the proxy is used"]
+
+    /// The words of a button no one sees, hears or touches, there for its key alone, which the audit can name all the
+    /// same, in the middle of what the button is behind: One page's "Done" for Command-S, in run 51102693144, and the
+    /// script library's Command-F, in run 51202680582
+    static let unseenTexts: Set<String> = ["Done", "Search triggers, aliases and more"]
 
     /// Attaches the crop of an element whose finding is waived, which a person checks it by, and waives it
     @MainActor
