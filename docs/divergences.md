@@ -221,3 +221,33 @@ RFC and Python's `idna` package (IDNA2008) do. A joiner is invisible, so a host 
 like another name, which is what the rule is there to stop; a registry following IDNA2008 gives out no such name, so a
 game is unlikely to be at one
 (`docs/architecture.md`, "Telnet links").
+
+## The main console's font
+
+The player picks the font of the game's text in the app's settings (Appearance, Font), for every game, as the text size
+is. The desktop keeps a display font in each profile, and "Preferences > Main display" and a script's
+`setFont("main", ...)` change it there. The app leaves that one alone, as Android's does: `setFont()` on the main console
+still changes it in the engine and is saved with the profile, `getFont("main")` gives it, and the app does not draw in
+it. A profile goes back to a desktop with the font it came with, and a font a script chose for a desktop's screen does
+not change what the player picked for a small one. So `getFont("main")` can name another font than the one on the screen.
+
+The device's own monospace is the choice until the player makes another, where the desktop starts in Bitstream Vera Sans
+Mono: the two are nearly the same width, and the device's has the letters of more languages.
+
+A font that is not monospaced can be picked, as on the desktop with "monospaced fonts only" off, and says under it that
+maps and tables will not line up. The desktop still draws it in cells of its average width. The app lays each line out in
+the font's own widths, as the text VoiceOver, Dynamic Type and selection work on, so nothing lines up in it, and tells the
+game as many columns as printable ASCII characters of their average width fit; a line wider than the console wraps.
+
+The input line and the search bar keep the app's own font, where the desktop's take the console's: nothing in them
+stands in columns, and Dynamic Type sizes them for a finger.
+
+## A script's window's font
+
+A mini console, user window or MXP frame is drawn in the device's monospace, whatever font a script's `setFont()` gave
+it, but for the two of Mudlet's fonts the app carries for the main console (`ConsoleFonts.forWindow`): Ubuntu Mono, and
+Bitstream Vera Sans Mono once the player has picked that for the game's text. Vera is also what the engine reports for
+every console no script gave a font, so until then the device's monospace stands in for it, as it does on the main
+console: drawn by name, it would change the windows of every player who picked nothing. The desktop draws any family by
+its name. Drawing the others would mean carrying the rest of Mudlet's fonts in the app a second time, and a script made
+for a desktop names fonts iOS lacks. As on Android, which draws the others in the nearest of its four kinds of font.

@@ -54,7 +54,7 @@ struct MudletApp: App {
             if !PasswordStore(items: KeychainSecrets()).forgetAll() {
                 log.error("The UI tests' reset could not forget the Keychain's passwords")
             }
-            for removed in [CommandSuggestions.folder, folder] {
+            for removed in [CommandSuggestions.folder, ConsoleFonts.folder, folder] {
                 do {
                     try FileManager.default.removeItem(at: removed)
                 } catch CocoaError.fileNoSuchFile {

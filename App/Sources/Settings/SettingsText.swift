@@ -117,6 +117,7 @@ enum SettingsText {
         case "logFileName": .settingsLogFileName
         case "logFileNameFormat": .settingsLogNameFormat
         case "textSizeSp": .settingsTextSize
+        case "consoleFont": .settingsConsoleFont
         case "movementPad": .settingsMovementPad
         case "mapBehindText": .settingsMapBehindText
         case "mapInCorner": .settingsMapInCorner
@@ -194,6 +195,7 @@ enum SettingsText {
         case "logTimestamps": .settingsLogTimestampsHint
         case "logFileName": .settingsLogFileNameHint
         case "textSizeSp": .settingsTextSizeHint
+        case "consoleFont": .settingsConsoleFontHint
         case "movementPad": .settingsMovementPadHint
         case "mapBehindText": .settingsMapBehindTextHint
         case "mapInCorner": .settingsMapInCornerHint
@@ -318,6 +320,7 @@ enum SettingsText {
         case "logFileName": .settingsLogFileNameKeywords
         case "logFileNameFormat": .settingsLogNameFormatKeywords
         case "textSizeSp": .settingsTextSizeKeywords
+        case "consoleFont": .settingsConsoleFontKeywords
         case "movementPad": .settingsMovementPadKeywords
         case "mapBehindText": .settingsMapBehindTextKeywords
         case "mapInCorner": .settingsMapInCornerKeywords

@@ -16,6 +16,11 @@ final class ScreensUITests: UITestCase {
     }
 
     @MainActor
+    func testTheFontsOfTheGamesText() throws {
+        try checkScreen(uiTestScreen: "fontList", ready: "Device default")
+    }
+
+    @MainActor
     func testTheGameScreen() throws {
         try checkScreen(uiTestScreen: "game", ready: "Welcome to Fake MUD!")
     }

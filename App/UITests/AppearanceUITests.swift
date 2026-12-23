@@ -107,6 +107,24 @@ final class AppearanceUITests: XCTestCase {
     }
 
     @MainActor
+    func testAFontPickedIsTheSettingsAndTheList() throws {
+        let app = launch()
+        open(app, page: "Appearance")
+        tap(app, row: "Font")
+        let ubuntu = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Ubuntu Mono")).firstMatch
+        XCTAssertTrue(ubuntu.waitForExistence(timeout: 10))
+        XCTAssertFalse(ubuntu.isSelected)
+        app.tapUncovered(ubuntu)
+        // Picking one closes the list
+        XCTAssertTrue(app.buttons["Add a font file"].waitForNonExistence(timeout: 5))
+        XCTAssertTrue(row(app, "Font", showing: "Ubuntu Mono").waitForExistence(timeout: 5))
+
+        tap(app, row: "Font")
+        XCTAssertTrue(app.buttons["Add a font file"].waitForExistence(timeout: 10))
+        XCTAssertTrue(ubuntu.isSelected)
+    }
+
+    @MainActor
     private func checkColourDialog(named name: String, arguments: [String] = []) throws {
         let app = launch(screen: "colourDialog", arguments: arguments)
         // Its first heading: at the largest text size the colour's field is below the fold, which a list makes only
@@ -194,9 +212,9 @@ final class AppearanceUITests: XCTestCase {
         }
     }
 
-    /// The colour row `label`, read with its "#rrggbb"
+    /// The row `label`, read with its value, as a colour's "#rrggbb"
     @MainActor
-    private func row(_ app: XCUIApplication, _ label: String, showing hex: String) -> XCUIElement {
-        app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@ AND label CONTAINS %@", label, hex)).firstMatch
+    private func row(_ app: XCUIApplication, _ label: String, showing value: String) -> XCUIElement {
+        app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@ AND label CONTAINS %@", label, value)).firstMatch
     }
 }
