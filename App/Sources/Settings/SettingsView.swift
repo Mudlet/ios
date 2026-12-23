@@ -109,7 +109,12 @@ struct SettingsView: View {
             }
         }
         .navigationTitle(Text(.settingsTitle))
-        .searchable(text: $query, prompt: Text(.settingsSearch))
+        // In a sidebar the system's own choice hides the field until the list is pulled down, with nothing to say so
+        .searchable(
+            text: $query,
+            placement: sizeClass == .regular ? .navigationBarDrawer(displayMode: .always) : .automatic,
+            prompt: Text(.settingsSearch)
+        )
         .searchFocused($searchFocused)
         .background {
             // A keyboard shortcut needs a control to hang on; this one is not seen, and VoiceOver has the field
