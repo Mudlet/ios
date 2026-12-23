@@ -28,6 +28,11 @@ struct GameView: View {
     @State private var jumpRequests = 0
     // ⌘C there, while lines of the console are selected
     @State private var copyRequests = 0
+    // ⌘C and ⌘A there while the lines' sheet is up, under which it keeps the keyboard's focus
+    @State private var sheetCopies = 0
+    @State private var sheetSelectAlls = 0
+    // Not `selectingLines`, which stays set where SwiftUI drops the sheet for another presentation
+    @State private var linesSheetUp = false
     @State private var padFitsOverText = true
     @State private var padOverText: PxRect?
     @State private var padUnderLine: CGFloat = 0
@@ -39,6 +44,7 @@ struct GameView: View {
     /// keeps clear of
     @State private var windowsOverConsole: [CGRect] = []
     @State private var scriptMapperDrawn = false
+    @State private var mapTakesEscape = false
     private var mapInFront: Bool { map.placement.place(fits: map.fits) == .inFront }
     /// Whether lines of the console are selected, and not under the map in front
     private var selectionShown: Bool { kept.place.selection != nil && !mapInFront }
@@ -107,8 +113,7 @@ struct GameView: View {
                         onFound: { found in
                             kept.searchFound = found
                             searchSteps += 1
-                        }, onClose: { kept.searching = false }, focusRequests: searchFocusRequests,
-                        takesEscape: !selectionShown)
+                        }, onClose: closeSearch, focusRequests: searchFocusRequests, takesEscape: !selectionShown)
                 }
                 GameMapLayers(
                     model: game.mapModel, foreground: colors.foreground.rgb, background: colors.background.rgb,
@@ -158,6 +163,7 @@ struct GameView: View {
                     .environment(\.escapeTaken, kept.searching || selectionShown || mapInFront)
                     .environment(\.appMapInFront, mapInFront)
                 }
+                // For the app's own map, which is not under itself in front
                 .environment(\.escapeTaken, kept.searching || selectionShown)
                 // The action is not isolated to the main actor in the SDK, though SwiftUI calls it there
                 .onPreferenceChange(MapFitsBeside.self) { fits in MainActor.assumeIsolated { map.fits = fits } }
@@ -171,16 +177,25 @@ struct GameView: View {
                 .toastNotice($linkNotSent, at: .top)
                 .environment(\.unsentLinks, unsentLinks)
                 .onChange(of: unsentLinks.count) { linkNotSent = ToastMessage(game.whyLinkSentNothing()) }
+                .onPreferenceChange(MapTakesEscape.self) { takes in
+                    MainActor.assumeIsolated { mapTakesEscape = takes }
+                }
                 Divider()
                 GameInputArea(
                     game: game, typed: kept.typed, onJumpToNewest: atBottom ? nil : { jumpRequests += 1 },
-                    onCopyConsole: selectionShown ? { copyRequests += 1 } : nil,
+                    onCopyConsole: linesSheetUp
+                        ? { sheetCopies += 1 } : selectionShown ? { copyRequests += 1 } : nil,
+                    // The input line's again as the sheet slides away; a second ⌘C then would copy its text over the lines
+                    onSelectAllLines: selectingLines && linesSheetUp ? { sheetSelectAlls += 1 } : nil,
                     padFitsOverText: padFitsOverText && !mapInFront,
                     padHeight: $padUnderLine, fromCaret: $fromCaret,
                     // A caret still waiting for the focus would take it back
                     onFocused: { focused in
                         lineHasFocus = focused
                         if focused { caret = false }
+                    },
+                    escapeTaken: {
+                        cover.covered || selectionShown || kept.searching || mapInFront || mapTakesEscape
                     }
                 )
                 .tourTarget(.inputLine)
@@ -442,7 +457,11 @@ struct GameView: View {
         // presented over this screen either, the history say, which would drop it and leave its flag set.
         .focusedSceneValue(\.openAbout, { if !cover.covered { aboutShown = true } })
         .focusedSceneValue(\.aboutBlocked, scriptsUp || packagesUp)
-        .sheet(isPresented: $selectingLines) { SelectLinesSheet(game: game) }
+        .sheet(isPresented: $selectingLines) {
+            SelectLinesSheet(game: game, copyRequests: sheetCopies, selectAllRequests: sheetSelectAlls)
+                .onAppear { linesSheetUp = true }
+                .onDisappear { linesSheetUp = false }
+        }
         // The whole screen, as Android's package manager is a screen of its own
         .fullScreenCover(isPresented: $packagesShown) {
             PackagesView(
@@ -555,8 +574,17 @@ struct GameView: View {
     private func openSearch() {
         // Before the search's field asks for the focus, which a caret still waiting for it would take back
         caret = false
+        // Emptied here rather than as it closes, when its field can still write its text once more as editing ends
+        if !kept.searching { kept.search.queryChanged("") }
         kept.searching = true
         searchFocusRequests += 1
+    }
+
+    private func closeSearch(hadFocus: Bool) {
+        kept.searching = false
+        // The focus goes on to where keys type, as desktop's find bar gives it to its console. On a touch screen it would
+        // bring the on-screen keyboard back over the text.
+        if hadFocus && PadConditions.shared.hardwareKeyboard { fromCaret = .focus }
     }
 
     private var console: some View {

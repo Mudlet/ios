@@ -352,6 +352,28 @@ final class GameUITests: UITestCase {
         XCTAssertTrue(jump.waitForNonExistence(timeout: 2))
     }
 
+    /// Return leaves the keyboard up: were it to go down and come back, the console would grow to the newest line and
+    /// follow it from there
+    @MainActor
+    func testALineSentAFewLinesBackLeavesTheConsoleThere() throws {
+        let app = openGame()
+        send(app, "Ann")
+        send(app, "secret")
+        fillScreen(app)
+        let console = app.scrollViews.containing(.staticText, identifier: "consoleLine").firstMatch
+        let middle = console.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+        // Held at its end, so that it goes no further: less than the keyboard's height
+        middle.press(
+            forDuration: 0.05, thenDragTo: middle.withOffset(CGVector(dx: 0, dy: 80)), withVelocity: .slow,
+            thenHoldForDuration: 0.5)
+        XCTAssertTrue(app.buttons["Jump to newest"].waitForExistence(timeout: 5), "the console was scrolled back")
+        send(app, "look")
+        let jump = app.buttons.matching(NSPredicate(format: "label ENDSWITH 'new lines'")).firstMatch
+        XCTAssertTrue(jump.waitForExistence(timeout: 10), "the console left its place as the line was sent")
+        XCTAssertTrue(app.keyboards.firstMatch.exists, "the keyboard went down with the line sent")
+        screenshot(app, named: "game-screen-sent-scrolled-back")
+    }
+
     // The field would take ⌘↓ as the end of its text, before the button's shortcut saw it
     @MainActor
     func testCommandDownJumpsToTheNewestFromTheInputLine() throws {

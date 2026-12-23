@@ -1,5 +1,6 @@
 import MudletCore
 import SwiftUI
+import UIKit
 
 /// The line the player types commands in, which `typed` keeps. Return or the Send button hands the line to `onSend` and leaves the
 /// keyboard up. The up and down buttons, and a hardware keyboard's arrows, step through `history` (newest first); the
@@ -7,7 +8,10 @@ import SwiftUI
 /// it is nil or while input is hidden. The completion button, or a hardware Tab, hands the line to `onComplete`, whose
 /// answer replaces it; an empty answer says there is none, or after a Tab moves the focus on. `request` from the game
 /// screen (a script's command line, a command picked in the history, text a hardware key typed while the console had
-/// the focus, Esc) changes the line, which then calls `onRequestDone`.
+/// the focus) changes the line, which then calls `onRequestDone`.
+///
+/// A hardware Esc selects the line whole, and the up button starts from the newest command again, as on the desktop,
+/// unless `escapeTaken` says that the key is for something else on the screen, such as an open search.
 ///
 /// A hardware ⌘↓ calls `onJumpToNewest` while there is one, as the field would take it as the end of its text, and ⌘C
 /// `onCopyConsole`, which copies the console's selected lines ahead of the field's own text, as on desktop.
@@ -17,12 +21,12 @@ import SwiftUI
 /// desktop.
 ///
 /// Each change of the line or its cursor goes to `onInputChanged`; `ghost` answers with the rest of the best
-/// suggestion for the line as it is, shown greyed after it. A tap on it, a hardware right arrow at the end of the
-/// line, or VoiceOver's action puts it on the line without sending it. There is none while input is hidden.
+/// suggestion for the line as it is with the cursor at its end, shown greyed after it. A tap on it, a hardware arrow
+/// that points at it, or VoiceOver's action puts it on the line without sending it. There is none while input is hidden.
 ///
-/// A line that was sent is emptied, or with `clearAfterSend` off it stays, as desktop Mudlet's does: Send sends it
-/// again and the up button goes to the command before it. Desktop's selecting it whole, and its "Highlight history"
-/// selecting a recalled command, wait for a text field that takes a selection set with its text.
+/// A line that was sent is emptied, or with `clearAfterSend` off it stays, selected whole, as desktop Mudlet's does:
+/// typing replaces it, Send sends it again and the up button goes to the command before it. With `highlightHistory`,
+/// as desktop's option of that name, a command the up and down buttons bring back is selected whole too.
 struct InputLine: View {
     enum Request: Equatable {
         /// A script's sendCmdLine or a link's prompt: the line, replaced
@@ -32,8 +36,6 @@ struct InputLine: View {
         case picked(String)
         /// What a hardware key typed while the console had the focus: in at the cursor, with the focus
         case typed(String)
-        /// A hardware Esc, as in desktop's command line
-        case escape
         /// The focus, as after a prompt: link in a label, or a switch to this game
         case focus
 
@@ -50,7 +52,7 @@ struct InputLine: View {
         private var givesFocus: Bool {
             switch self {
             case .picked, .typed, .focus: true
-            case .commandLine, .escape: false
+            case .commandLine: false
             }
         }
     }
@@ -68,18 +70,28 @@ struct InputLine: View {
     var ghost: (_ input: String, _ cursor: Int) -> String? = { _, _ in nil }
     var onInputChanged: (_ input: String, _ cursor: Int) -> Void = { _, _ in }
     var clearAfterSend = true
+    var highlightHistory = true
     var onHistory: (() -> Void)?
     var onJumpToNewest: (() -> Void)?
     var onCopyConsole: (() -> Void)?
+    var onSelectAllLines: (() -> Void)?
+    var escapeTaken: () -> Bool = { false }
     var historyKey = true
     /// One of its fields took the keyboard's focus, or none has it any more
     var onFocused: (Bool) -> Void = { _ in }
 
     @State private var secret = ""
     @State private var noCompletion = false
+    /// While a line kept once sent is still to be selected in the field
+    @State private var selectingKept: (line: String, task: Task<Void, Never>)?
+    /// The selection asked for with the focus: a field puts its cursor at the text's end as the focus comes to it
+    @State private var focusAsked: (text: String, selection: TextSelection?, at: ContinuousClock.Instant)?
+    @State private var beforeHidden: (text: String, selection: TextSelection?)?
     @FocusState private var focused: Bool
+    @State private var linesKeyTaken = false
     @FocusState private var secretFocused: Bool
     @AccessibilityFocusState private var completeFocused: Bool
+    @Environment(\.layoutDirection) private var layoutDirection
 
     var body: some View {
         HStack(spacing: 4) {
@@ -93,8 +105,15 @@ struct InputLine: View {
             let hadFocus = wasHidden ? secretFocused : focused
             if !hidden { secret = "" }
             noCompletion = false
+            // The line's field goes while the password's shows, and what was selected in it with it
+            if hidden {
+                beforeHidden = (text, typed.selection)
+            } else if let before = beforeHidden {
+                beforeHidden = nil
+                if before.text == text { typed.selection = before.selection }
+            }
             if hadFocus {
-                if hidden { secretFocused = true } else { focused = true }
+                if hidden { secretFocused = true } else { takeFocus() }
             }
         }
         .onChange(of: focused || secretFocused) { _, has in
@@ -107,10 +126,7 @@ struct InputLine: View {
         }
     }
 
-    private var text: String {
-        get { typed.text }
-        nonmutating set { typed.text = newValue }
-    }
+    private var text: String { typed.text }
 
     private var at: HistoryPosition {
         get { typed.at }
@@ -122,11 +138,27 @@ struct InputLine: View {
         nonmutating set { typed.kept = newValue }
     }
 
-    // The cursor is taken to be at the end, where a recall, a completion and a suggestion put it
-    private var cursor: Int { text.utf16.count }
-
     private var shownGhost: String? {
-        ghost(text, cursor)
+        typed.selected.isEmpty ? ghost(text, typed.selected.upperBound) : nil
+    }
+
+    /// The way the line runs, and the ghost after it: that of its first letter, or the app's while it has none
+    private var lineDirection: LayoutDirection {
+        Self.writtenFromTheRight(text, else: layoutDirection == .rightToLeft) ? .rightToLeft : .leftToRight
+    }
+
+    /// The line and where it is selected, for the changes of either
+    private struct Edited: Equatable {
+        let text: String
+        let selected: Range<Int>
+    }
+
+    // What VoiceOver says of a line that typing replaces, as Android's
+    private var selectedHint: Text? {
+        // A tap that brings the focus puts the cursor where it is, so before that typing replaces nothing
+        guard focused, typed.selectedWhole else { return nil }
+        if text == kept { return Text(.inputKept) }
+        return text == typed.recalled ? Text(.inputRecalled) : nil
     }
 
     private var commandField: some View {
@@ -148,7 +180,8 @@ struct InputLine: View {
 
     private var field: some View {
         let suggestion = shownGhost
-        return TextField(text: $typed.text) {
+        let towardsGhost: KeyEquivalent = lineDirection == .rightToLeft ? .leftArrow : .rightArrow
+        return TextField(text: $typed.text, selection: $typed.selection, prompt: nil, axis: nil) {
             Text(.gameInput)
         }
         // A text field's label is only its placeholder: VoiceOver's name for it is its own
@@ -158,13 +191,16 @@ struct InputLine: View {
         .autocorrectionDisabled()
         .submitLabel(.send)
         .onSubmit(submit)
+        .returnKeepsFocus(focused, perform: submit)
         .overlay(alignment: .leading) {
             if let suggestion {
                 GhostText(typed: text, ghost: suggestion) { accept(suggestion) }
             }
         }
+        .environment(\.layoutDirection, lineDirection)
         // The line's own text first, which a value of the modifier's would otherwise replace, then the suggestion
         .accessibilityValue(suggestion.map { Text(.inputSuggestion(text, text + $0)) } ?? Text(verbatim: text))
+        .accessibilityHint(selectedHint ?? Text(verbatim: ""))
         .accessibilityActions {
             if let suggestion {
                 Button {
@@ -173,6 +209,11 @@ struct InputLine: View {
                     Text(.inputAcceptSuggestion(text + suggestion))
                 }
             }
+        }
+        // Before the key reaches the field, so that what it types replaces the kept line
+        .onKeyPress(phases: .down) { _ in
+            selectKeptNow()
+            return .ignored
         }
         // A held modifier leaves the key to what it makes: ⇧→ a selection, ⇧Tab the focus back
         .onKeyPress(.upArrow, phases: [.down, .repeat]) { press in
@@ -190,23 +231,28 @@ struct InputLine: View {
             move(at.forward())
             return .handled
         }
-        .onKeyPress(keys: ["c"], phases: .down) { press in
-            guard let onCopyConsole, Self.commandAlone(press.modifiers) else { return .ignored }
-            onCopyConsole()
-            return .handled
-        }
+        .onKeyPress(keys: ["a", "c"], phases: [.down, .repeat]) { press in linesKey(press) }
+        .onKeyPress(.escape, phases: .down) { _ in escape() }
         // With nothing to complete, Tab moves the focus on, as Full Keyboard Access needs it to
         .onKeyPress(.tab, phases: [.down, .repeat]) { press in
             Self.unmodified(press.modifiers) && completed() ? .handled : .ignored
         }
-        .onKeyPress(.rightArrow, phases: [.down, .repeat]) { press in
-            guard Self.unmodified(press.modifiers), let suggestion else { return .ignored }
+        .onKeyPress(keys: [.leftArrow, .rightArrow], phases: [.down, .repeat]) { press in
+            guard Self.unmodified(press.modifiers), press.key == towardsGhost, let suggestion else { return .ignored }
             accept(suggestion)
             return .handled
         }
-        .onChange(of: text) {
+        .onChange(of: Edited(text: text, selected: typed.selected)) {
             noCompletion = false
             inputChanged()
+        }
+        .onChange(of: focused) {
+            // Long after, the player's own tap brings the focus, and the cursor to where it is
+            guard focused, let asked = focusAsked else { return }
+            focusAsked = nil
+            if let selection = asked.selection, asked.text == text, ContinuousClock.now - asked.at < .seconds(1) {
+                typed.selection = selection
+            }
         }
         .onAppear(perform: inputChanged)
     }
@@ -279,6 +325,16 @@ struct InputLine: View {
         .labelStyle(.iconTarget)
     }
 
+    /// Whether text runs from the right: by its first letter, as the field runs it, or with none as `else` says
+    nonisolated static func writtenFromTheRight(_ text: String, else fallback: Bool) -> Bool {
+        guard let letter = text.unicodeScalars.first(where: \.properties.isAlphabetic) else { return fallback }
+        // The blocks of the scripts written from the right, as Swift gives no letter's direction
+        return switch letter.value {
+        case 0x0590...0x08FF, 0xFB1D...0xFDFF, 0xFE70...0xFEFF, 0x10800...0x10FFF, 0x1E800...0x1EFFF: true
+        default: false
+        }
+    }
+
     /// Whether a key was pressed with no modifier the player holds. UIKit marks the arrow keys as the number pad's, so
     /// an arrow's own press is never without a modifier.
     nonisolated static func unmodified(_ modifiers: EventModifiers) -> Bool {
@@ -301,6 +357,10 @@ struct InputLine: View {
             .focused($secretFocused)
             .submitLabel(.send)
             .onSubmit(submitHidden)
+            .returnKeepsFocus(secretFocused, secure: true, perform: submitHidden)
+            .onKeyPress(keys: ["a", "c"], phases: [.down, .repeat]) { press in linesKey(press) }
+            // Not as it repeats: held a moment too long, the one that empties the field would close it as well
+            .onKeyPress(.escape, phases: .down) { _ in escape() }
             Button(action: onDismissHidden) {
                 Label {
                     Text(.inputPasswordClose)
@@ -322,20 +382,35 @@ struct InputLine: View {
         .frame(minHeight: 44)
     }
 
-    private func inputChanged() {
-        if hiddenInput { return }
-        onInputChanged(text, cursor)
+    /// ⌘A and ⌘C for the console's lines, before the field takes them for its own text
+    private func linesKey(_ press: KeyPress) -> KeyPress.Result {
+        // The repeats of a key held go where its press went, though a copy ends what there was to copy
+        if press.phase == .down {
+            let act = press.key == "a" ? onSelectAllLines : onCopyConsole
+            linesKeyTaken = act != nil && Self.commandAlone(press.modifiers)
+            if linesKeyTaken { act?() }
+        }
+        return linesKeyTaken ? .handled : .ignored
     }
 
-    private func show(_ line: String) {
-        text = line
+    private func inputChanged() {
+        if hiddenInput { return }
+        onInputChanged(text, typed.selected.upperBound)
+    }
+
+    private func show(_ line: String, whole: Bool = false) {
+        typed.put(line, whole: whole)
         noCompletion = false
         kept = nil
+        typed.recalled = nil
     }
 
     private func move(_ moved: HistoryPosition) {
         at = moved
-        show(moved.shown(history))
+        // The line being typed, below the newest command, is as it was left
+        let recalls = highlightHistory && moved.canGoForward
+        show(moved.shown(history), whole: recalls)
+        if recalls { typed.recalled = text }
     }
 
     // A kept line is the history's newest already, so the way back from it starts at the command before
@@ -351,14 +426,48 @@ struct InputLine: View {
             return
         }
         at = HistoryPosition()
-        if clearAfterSend || line.isEmpty {
-            text = ""
-            kept = nil
-        } else {
-            kept = line
-        }
+        show(clearAfterSend ? "" : line, whole: true)
+        if !text.isEmpty { kept = line }
         // Sending the same line again leaves it as it was, so it is asked for again
         inputChanged()
+        takeFocus()
+        if !text.isEmpty { selectKept(line) }
+    }
+
+    /// Selects the kept line in the field itself: Return ends its editing, and the field that takes the focus back puts
+    /// its cursor at the end, while the selection SwiftUI holds is unchanged and so is not given to it again. Twice, as
+    /// the field may still be giving the focus up the first time; a key pressed before then selects it at once.
+    private func selectKept(_ line: String) {
+        selectingKept?.task.cancel()
+        let task = Task {
+            var times = 0
+            for _ in 0..<10 where times < 2 {
+                guard (try? await Task.sleep(for: .milliseconds(50))) != nil else { return }
+                guard !hiddenInput, text == line else { break }
+                if focused && Self.selectAll() { times += 1 }
+            }
+            selectingKept = nil
+        }
+        selectingKept = (line, task)
+    }
+
+    private func selectKeptNow() {
+        guard let kept = selectingKept else { return }
+        kept.task.cancel()
+        selectingKept = nil
+        // Not what a script has put in its place since
+        if text == kept.line { _ = Self.selectAll() }
+    }
+
+    /// Whether the field with the focus selected its whole text
+    private static func selectAll() -> Bool {
+        UIApplication.shared.sendAction(#selector(UIResponder.selectAll(_:)), to: nil, from: nil, for: nil)
+    }
+
+    /// Gives the line the focus, with what is selected of it now
+    private func takeFocus() {
+        // With the focus there already, the ask would wait for the next time the player's own tap brings it
+        if !focused { focusAsked = (text, typed.selection, .now) }
         focused = true
     }
 
@@ -385,9 +494,21 @@ struct InputLine: View {
         return true
     }
 
+    // A focused field has the key before the key commands do, and even under a sheet: what is over it comes first
+    private func escape() -> KeyPress.Result {
+        if escapeTaken() { return .ignored }
+        if hiddenInput {
+            if secret.isEmpty { onDismissHidden() } else { secret = "" }
+        } else {
+            at = HistoryPosition()
+            typed.put(text, whole: true)
+        }
+        return .handled
+    }
+
     private func accept(_ suggestion: String) {
         show(text + suggestion)
-        focused = true
+        takeFocus()
     }
 
     private func handle(_ request: Request) {
@@ -398,25 +519,17 @@ struct InputLine: View {
         case .picked(let line):
             at = HistoryPosition()
             show(line)
-            if hiddenInput { secretFocused = true } else { focused = true }
+            if hiddenInput { secretFocused = true } else { takeFocus() }
         case .typed(let characters):
             if hiddenInput {
                 secret += characters
                 secretFocused = true
             } else {
-                text += characters
-                focused = true
-            }
-        case .escape:
-            if hiddenInput {
-                secretFocused = true
-                if secret.isEmpty { onDismissHidden() } else { secret = "" }
-            } else {
-                focused = true
-                at = HistoryPosition()
+                typed.insert(characters)
+                takeFocus()
             }
         case .focus:
-            if hiddenInput { secretFocused = true } else { focused = true }
+            if hiddenInput { secretFocused = true } else { takeFocus() }
         }
     }
 }

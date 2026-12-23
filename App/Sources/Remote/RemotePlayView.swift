@@ -189,7 +189,8 @@ private struct RemoteGameView: View {
             Divider()
             RemoteInputLine(
                 remote: remote, game: game, onJumpToNewest: atBottom ? nil : { jumpRequests += 1 },
-                onCopyConsole: place.selection == nil ? nil : { copyRequests += 1 }
+                onCopyConsole: place.selection == nil ? nil : { copyRequests += 1 },
+                escapeTaken: { place.selection != nil }
             )
             .padding(.horizontal)
             // A line of its own for each game in front there: what was not sent, a password among it, is not to stay for
@@ -221,6 +222,7 @@ private struct RemoteInputLine: View {
     let game: GameSession
     let onJumpToNewest: (() -> Void)?
     let onCopyConsole: (() -> Void)?
+    let escapeTaken: () -> Bool
 
     @State private var typed = TypedLine()
     @State private var request: InputLine.Request?
@@ -238,8 +240,10 @@ private struct RemoteInputLine: View {
             // Mudlet there completes nothing for a phone
             onComplete: { _ in "" },
             clearAfterSend: game.settings.value(AppSetting.clearInputAfterSend),
+            highlightHistory: game.settings.value(AppSetting.highlightHistory),
             onJumpToNewest: onJumpToNewest,
-            onCopyConsole: onCopyConsole
+            onCopyConsole: onCopyConsole,
+            escapeTaken: escapeTaken
         )
         // The console's selected lines, put on the command line
         // At first too: another game may come to the front there, which makes this again, before it is taken
