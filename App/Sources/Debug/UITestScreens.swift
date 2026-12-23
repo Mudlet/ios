@@ -121,11 +121,9 @@
                 if let vera = Bundle.main.url(forResource: "VeraMono", withExtension: "ttf") {
                     context.engine.fonts.add(vera)
                 }
-                return AnyView(
-                    Color(uiColor: .systemBackground).ignoresSafeArea()
-                        .sheet(isPresented: .constant(true)) {
-                            FontList(fonts: context.engine.fonts, settings: context.engine.settings)
-                        })
+                // Not in the sheet Settings shows it in: in the window ScreenHost makes on an iPad, a sheet asked for as
+                // the window comes up is not shown
+                return AnyView(FontList(fonts: context.engine.fonts, settings: context.engine.settings))
             },
             "listedGame": { _ in
                 // One with a description and links
