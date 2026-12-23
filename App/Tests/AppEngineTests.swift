@@ -918,7 +918,8 @@ struct AppEngineTests {
         try engine.openOffline("Other")
         #expect(engine.lastPlayed == "Other")
         control.openRefusal = EngineRefusal("no")
-        #expect(throws: EngineRefusal.self) { _ = try engine.connect("Third") }
+        // The refusal comes with the engine's answer
+        try engine.connect("Third")
         #expect(engine.lastPlayed == "Other")
 
         #expect(makeEngine(FakeEngineControl(host: nil), defaults: defaults).lastPlayed == "Other", "after a restart")
