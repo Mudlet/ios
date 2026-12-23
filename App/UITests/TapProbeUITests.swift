@@ -12,30 +12,24 @@ final class TapProbeUITests: UITestCase {
         var row = listedGame(app, "Abandoned Realms")
         row.press(forDuration: 1)
         print("TAPPROBE forced in the app: \(app.navigationBars["Abandoned Realms"].exists ? "opened" : "LOST")")
-        // By iOS: its own gesture from the screen's bottom edge, then its top, takes the touch from the app
-        for (from, to) in [(0.999, 0.4), (0.001, 0.6)] {
-            print("TAPPROBE forced by iOS from \(from), at \(Date())")
-            app = launch(["-tapProbeForce", "system"])
-            row = listedGame(app, "Abandoned Realms")
-            let start = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: from))
-            start.press(
-                forDuration: 0.02, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: to)))
-            print("TAPPROBE forced by iOS from \(from): the app is \(app.state.rawValue)")
-        }
-        // The list's own scroll, which takes the touch from the row in the app
-        print("TAPPROBE a scroll, at \(Date())")
-        app = launch(["-tapProbeForce", "scroll"])
+        // By iOS: its own gesture from the screen's bottom edge takes the touch from the app
+        print("TAPPROBE forced by iOS, at \(Date())")
+        app = launch(["-tapProbeForce", "system"])
         row = listedGame(app, "Abandoned Realms")
-        row.press(forDuration: 0.05, thenDragTo: app.navigationBars.firstMatch)
+        let bottom = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.999))
+        bottom.press(forDuration: 0.02, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.4)))
     }
 
     /// As the tests that lost one: the row looked for as they do, half a minute of the tree's questions, then the tap.
-    /// Thirteen a test, as CI ends one after 15 minutes
+    /// For 12 minutes a test, as CI ends one after 15
     @MainActor
     private func look() throws {
         try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .pad)
         var lost = 0
-        for turn in 1...13 {
+        var turn = 0
+        let end = Date().addingTimeInterval(720)
+        while Date() < end {
+            turn += 1
             let app = launch()
             XCTAssertTrue(app.startBar.waitForExistence(timeout: 10))
             let row = listedGame(app, "Abandoned Realms")
@@ -45,7 +39,7 @@ final class TapProbeUITests: UITestCase {
             if !opened { lost += 1 }
             print("TAPPROBE \(turn): \(opened ? "opened" : "LOST") tapped from \(from)")
         }
-        print("TAPPROBE in all: \(lost) lost of 13")
+        print("TAPPROBE in all: \(lost) lost of \(turn)")
     }
 
     @MainActor func testA() throws { try look() }
@@ -55,4 +49,5 @@ final class TapProbeUITests: UITestCase {
     @MainActor func testE() throws { try look() }
     @MainActor func testF() throws { try look() }
     @MainActor func testG() throws { try look() }
+    @MainActor func testH() throws { try look() }
 }
