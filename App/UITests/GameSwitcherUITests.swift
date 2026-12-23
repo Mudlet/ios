@@ -84,7 +84,10 @@ final class GameSwitcherUITests: UITestCase {
 
     @MainActor
     private func closeFromList(_ app: XCUIApplication, _ name: String) {
-        app.buttons["Close \(name)"].tap()
+        let row = app.buttons["Close \(name)"]
+        // The open games are at the list's top, and a list scrolled down has not made their rows
+        for _ in 0..<10 where app.uncovered(row) == nil { app.scrolled.swipeDown() }
+        row.tap()
         let close = app.buttons["Close game"]
         XCTAssertTrue(close.waitForExistence(timeout: 10))
         close.tap()
