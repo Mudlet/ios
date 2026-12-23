@@ -1,7 +1,6 @@
 import XCTest
 
-/// An item's Lua as it is typed: the field tells its new text and its new cursor in an order of its own, and a new line
-/// is to be indented all the same, where the cursor is
+/// An item's Lua as it is typed: a new line is indented where the cursor is, and the keys over the keyboard type
 final class LuaFieldUITests: UITestCase {
     @MainActor
     private func luaField() -> (XCUIApplication, XCUIElement) {
@@ -44,5 +43,21 @@ final class LuaFieldUITests: UITestCase {
         for _ in 0..<4 { app.typeKey(.leftArrow, modifierFlags: []) }
         type(["\n", "z"], in: field)
         XCTAssertEqual(field.value as? String, "  x\n  z\n  y")
+    }
+
+    @MainActor
+    func testTheKeysOverTheKeyboardTypeWhatLuaUsesMost() throws {
+        let (app, field) = luaField()
+        field.typeText("x")
+        app.buttons["="].tap()
+        app.buttons["{"].tap()
+        XCTAssertEqual(field.value as? String, "x={")
+        field.typeText("\nsendA")
+        XCTAssertEqual(field.value as? String, "x={\n  sendA")
+        let function = app.buttons["sendAll"]
+        XCTAssertTrue(function.waitForExistence(timeout: 5), "Mudlet's functions for the name being typed")
+        screenshot(app, named: "lua-field")
+        function.tap()
+        XCTAssertEqual(field.value as? String, "x={\n  sendAll(")
     }
 }

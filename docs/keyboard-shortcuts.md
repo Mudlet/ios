@@ -58,6 +58,7 @@ not taken; the game sheet and the map are reached from the game menu instead.
 | ⌘F | Search the scripts | scripts |
 | ⌘N, ⇧⌘N | A new item, and a new folder (a new menu for buttons), where one kind is shown | scripts |
 | ⌘S | Apply, and on One page fold the item, which applies it | a script's editor |
+| ⌘F | Find and replace in the Lua: the system's own, while the field or its find bar has the cursor | a script's editor |
 | ⌘F, ⇧⌘R | Search and refresh the variables | variables |
 | ⌘S | Save | profile editor |
 | ⌘−, ⌘= | Zoom the map out and in | map (map lane) |

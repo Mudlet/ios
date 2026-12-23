@@ -75,25 +75,6 @@ public enum LuaEditing {
         return insert(leading + (deeper ? indent : ""), in: after.text, from: after.cursor, to: after.cursor)
     }
 
-    /// Where the cursor is once the player has typed into before to make after, given seen, the field's text and
-    /// cursor as last seen together: the field may tell its new text before or after its new cursor. Without seen,
-    /// past where the two first differ, which is too far for a unit typed just before the same unit, as Return is at
-    /// the end of any line but the last.
-    public static func typedCursor(before: String, after: String, seen: LuaEdit?) -> Int {
-        let old = Array(before.utf16)
-        let new = Array(after.utf16)
-        let typed = max(new.count - old.count, 0)
-        func typedAt(_ at: Int) -> Bool {
-            at >= 0 && at <= old.count && new[..<at].elementsEqual(old[..<at])
-                && new[(at + typed)...].elementsEqual(old[at...])
-        }
-        if let seen {
-            if seen.text == after && typedAt(seen.cursor - typed) { return seen.cursor }
-            if seen.text == before && typedAt(seen.cursor) { return seen.cursor + typed }
-        }
-        return zip(old, new).prefix { $0 == $1 }.count + typed
-    }
-
     private static func inName(_ unit: UInt16) -> Bool {
         guard let scalar = Unicode.Scalar(unit) else { return false }
         return scalar == "_" || scalar == "." || scalar == ":" || CharacterSet.alphanumerics.contains(scalar)
@@ -128,20 +109,97 @@ public enum LuaEditing {
         return insert(function.name + "(", in: text, from: cursor - prefix.utf16.count, to: cursor)
     }
 
-    /// Where line, from 1, starts in text; the last line's start for a line past it
-    public static func lineStart(_ text: String, line: Int) -> Int {
+    /// text with each line that the selection from start to end is on a step deeper, and the selection as it then is:
+    /// from the start of its first line where it began there. An empty selection gets the step where it is.
+    public static func indent(_ text: String, from start: Int, to end: Int) -> (text: String, selected: Range<Int>) {
         let units = Array(text.utf16)
-        var start = 0
-        for _ in 0..<max(line - 1, 0) {
-            guard let next = units[start...].firstIndex(of: newLine) else { return start }
-            start = next + 1
+        let from = clamp(min(start, end), units.count)
+        let to = clamp(max(start, end), units.count)
+        let step = indent.utf16.count
+        if from == to {
+            return (insert(indent, in: text, from: from, to: from).text, (from + step)..<(from + step))
         }
-        return start
+        let all = lineStarts(units)
+        let first = all.last { $0 <= from } ?? 0
+        // A selection that ends at a line's start has none of that line
+        let starts = all.filter { $0 >= first && $0 < to }
+        var deeper = units
+        for at in starts.reversed() { deeper.insert(contentsOf: Array(indent.utf16), at: at) }
+        return (string(deeper), (from == first ? from : from + step)..<(to + step * starts.count))
     }
 
-    /// How many lines text has: one more than its line breaks
-    public static func lineCount(_ text: String) -> Int {
-        text.utf16.reduce(1) { $1 == newLine ? $0 + 1 : $0 }
+    /// Where line, from 1, starts in text; the last line's start for a line past it
+    public static func lineStart(_ text: String, line: Int) -> Int {
+        let starts = lineStarts(Array(text.utf16))
+        return starts[clamp(line - 1, starts.count - 1)]
+    }
+
+    /// How many lines text has, as Lua counts them: one more than its line breaks
+    public static func lineCount(_ text: String) -> Int { lineStarts(Array(text.utf16)).count }
+
+    // Where each line starts, as Lua's lexer has it (llex.c's inclinenumber): after a \n or a \r, as pasted code can
+    // have, or after the two together, whichever comes first
+    private static func lineStarts(_ units: [UInt16]) -> [Int] {
+        var starts = [0]
+        var at = 0
+        while at < units.count {
+            let unit = units[at]
+            at += 1
+            guard unit == newLine || unit == carriageReturn else { continue }
+            if at < units.count, units[at] == newLine || units[at] == carriageReturn, units[at] != unit { at += 1 }
+            starts.append(at)
+        }
+        return starts
+    }
+
+    /// edit with each line break, whichever of Lua's it is, as a \n alone, and its cursor on the line it was on
+    public static func plainBreaks(_ edit: LuaEdit) -> LuaEdit {
+        let units = Array(edit.text.utf16)
+        guard units.contains(carriageReturn) else { return edit }
+        var plain: [UInt16] = []
+        var cursor: Int?
+        var at = 0
+        while at < units.count {
+            let unit = units[at]
+            let breaks = unit == newLine || unit == carriageReturn
+            let pair = breaks && at + 1 < units.count && units[at + 1] == (unit == newLine ? carriageReturn : newLine)
+            // Between a pair is before its line break
+            if cursor == nil, edit.cursor < at + (pair ? 2 : 1) { cursor = plain.count }
+            plain.append(breaks ? newLine : unit)
+            at += pair ? 2 : 1
+        }
+        return LuaEdit(string(plain), cursor: cursor ?? plain.count)
+    }
+
+    /// text with Return pressed over what is selected, from start to end: a line more than without the selection, as deep
+    /// as autoIndent has it. Every line break is then a \n alone, as beside a \r the new one would be one break with it.
+    public static func pressReturn(in text: String, from start: Int, to end: Int) -> LuaEdit {
+        let units = Array(text.utf16)
+        let from = clamp(min(start, end), units.count)
+        let to = clamp(max(start, end), units.count)
+        var before = plainBreaks(LuaEdit(text, cursor: from))
+        if from != to {
+            // Each side by itself: a \r before the selection and a \n after it are two breaks, not one
+            let kept = plainBreaks(LuaEdit(string(units[..<from]), cursor: from))
+            let rest = plainBreaks(LuaEdit(string(units[to...]), cursor: 0))
+            before = LuaEdit(kept.text + rest.text, cursor: kept.cursor)
+        }
+        let after = insert("\n", in: before.text, from: before.cursor, to: before.cursor)
+        return autoIndent(before: before.text, after: after)
+    }
+
+    /// Whether the \r at position ends no line, as it goes with the \n before it: Lua takes the two as one break, where
+    /// a text view, which knows only \r\n, breaks at each
+    public static func returnEndsNoLine(_ text: NSString, at position: Int) -> Bool {
+        func breaks(_ at: Int) -> Bool { [newLine, carriageReturn].contains(text.character(at: at)) }
+        guard position > 0, text.character(at: position) == carriageReturn, text.character(at: position - 1) == newLine
+        else { return false }
+        var at = position - 1
+        while at > 0, breaks(at - 1) { at -= 1 }
+        while at < position - 1 {
+            at += text.character(at: at) != text.character(at: at + 1) ? 2 : 1
+        }
+        return at == position - 1
     }
 
     /// The line, from 1, that position is on
@@ -170,6 +228,7 @@ public enum LuaEditing {
     }
 
     private static let newLine = UInt16(UInt8(ascii: "\n"))
+    private static let carriageReturn = UInt16(UInt8(ascii: "\r"))
 
     private static func clamp(_ value: Int, _ count: Int) -> Int { min(max(value, 0), count) }
 

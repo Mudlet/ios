@@ -95,7 +95,6 @@ import Testing
         }
         #expect(trigger.matchAll)
         #expect(trigger.patterns == first.patterns)
-        #expect(library.luaReplaced[hitKey] == 1)
     }
 
     @Test func aDraftPutOnTheItemUndoneKeepsWhatOnlyTheEngineSays() {

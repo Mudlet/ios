@@ -290,12 +290,13 @@ class UITestCase: XCTestCase {
     /// in 50979810866 and "Open another game Open another game" in 50982373302, whose screenshots show each whole.
     /// Making the library's rows one element each, a bare label or no accessibility value changed only which row it
     /// named. Only these texts, each seen whole: at the largest size, where a row's text can be cut, all but
-    /// `misreadRowTextsAtTheLargest` are audited in full
+    /// `misreadRowTextsAtTheLargest` are audited in full. And a trigger's "Add Pattern", in One page and on Workbench's
+    /// settings in 51094174491, whole in each crop
     static let misreadRowTexts: Set<String> = [
         "Keys", "Variables", "Error Console", "Workbench", "Script editor design", "Experimental",
         "Variables Variables", "Error Console Error Console", "Share", "Copy", "Open a GitHub issue",
         "abandonedrealms.com, port 9000", "Open another game", "Disconnected Disconnected",
-        "Open another game Open another game",
+        "Open another game Open another game", "Add Pattern",
     ]
 
     /// Of those, the ones seen whole at the largest size too: the report's buttons, "Copy" named in run 50946682585,

@@ -2,6 +2,38 @@ import XCTest
 
 // The script editor's designs other than the current one, and the library's row that picks between them
 final class ScriptDesignsUITests: UITestCase {
+    // The library's own search has the key too
+    @MainActor
+    func testCommandFInOnePagesLuaFindsInItAndNotInTheLibrary() throws {
+        let app = launch(["-uiTestScreen", "scriptsOnePage"])
+        let hit = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'You hit'")).firstMatch
+        XCTAssertTrue(hit.waitForExistence(timeout: 30))
+        hit.tap()
+        let name = app.textFields["Name"]
+        XCTAssertTrue(name.waitForExistence(timeout: 5))
+        let lua = app.textViews["Lua"]
+        scrollTo(lua, in: app)
+        lua.tap()
+        let code = lua.value as? String
+        app.pressKey("f", modifierFlags: .command)
+        app.typeText("hit")
+        screenshot(app, named: "one-page-find")
+        XCTAssertEqual(lua.value as? String, code, "typed in the find bar")
+        XCTAssertTrue(name.exists, "the library's search would have put its results in the list's place")
+        app.pressKey("f", modifierFlags: .command)
+        app.typeText("echo")
+        screenshot(app, named: "one-page-find-again")
+        XCTAssertEqual(lua.value as? String, code)
+        XCTAssertTrue(name.exists, "nor does it take the key from the find bar")
+
+        // The bar may close as another field takes the cursor, or stay
+        scrollEitherWay(to: name, in: app)
+        name.tap()
+        app.pressKey("f", modifierFlags: .command)
+        app.typeText("hit")
+        XCTAssertTrue(name.waitForNonExistence(timeout: 5), "from another field, the library's search")
+    }
+
     @MainActor
     func testWorkbenchOpensAFolderInPlaceAndItsLastRowGoesBackToTheCurrentDesign() throws {
         let app = launch(["-uiTestScreen", "scriptsWorkbench"])
@@ -61,7 +93,7 @@ final class ScriptDesignsUITests: UITestCase {
         let name = app.textFields["Name"]
         XCTAssertTrue(name.exists)
         screenshot(app, named: "workbench-item-settings")
-        try audit(app)
+        try audit(app, waiving: true)
 
         XCTAssertFalse(app.buttons["Apply"].isEnabled)
         name.tap()
@@ -94,7 +126,7 @@ final class ScriptDesignsUITests: UITestCase {
         XCTAssertTrue(lua.waitForNonExistence(timeout: 5))
         XCTAssertTrue(problem.isHittable, "over the other tab too")
         screenshot(app, named: "workbench-item-problem")
-        try audit(app)
+        try audit(app, waiving: true)
         app.buttons["Go to line 1"].tap()
         XCTAssertTrue(lua.waitForExistence(timeout: 5))
         XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 5), "the field has the focus")
@@ -125,7 +157,7 @@ final class ScriptDesignsUITests: UITestCase {
         XCTAssertTrue(name.waitForExistence(timeout: 5), "the item unfolds in the list")
         XCTAssertFalse(app.navigationBars.buttons["Apply"].exists)
         screenshot(app, named: "one-page-item")
-        try audit(app)
+        try audit(app, waiving: true)
         scrollEitherWay(to: name, in: app)
         name.tap()
         name.typeText("s")

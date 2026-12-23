@@ -48,28 +48,11 @@ import Testing
         #expect(LuaEditing.autoIndent(before: "  a\n", after: deleted) == deleted)
     }
 
-    /// What the field shows once Enter is typed at the | of before, the cursor worked out as the field does: from the
-    /// text and cursor last seen together, which are seenBefore's or, if the cursor moved first, the edit's own
-    private func enterInField(_ before: String, cursorMovedFirst: Bool = false) -> String {
-        let at = edit(before)
-        let typed = LuaEditing.insert("\n", in: at.text, from: at.cursor, to: at.cursor)
-        let seen = cursorMovedFirst ? typed : at
-        let cursor = LuaEditing.typedCursor(before: at.text, after: typed.text, seen: seen)
-        return marked(LuaEditing.autoIndent(before: at.text, after: LuaEdit(typed.text, cursor: cursor)))
-    }
-
     @Test func aNewLineBeforeAnotherIsIndentedByTheLineItEnds() {
-        #expect(enterInField("if x then|\nend") == "if x then\n  |\nend")
-        #expect(enterInField("if x then|\nend", cursorMovedFirst: true) == "if x then\n  |\nend")
-        #expect(enterInField("  a|\n\nb") == "  a\n  |\n\nb")
-        #expect(enterInField("  a\n|\nb") == "  a\n\n|\nb", "an empty line has nothing to carry on")
-        #expect(enterInField("  a\n|b") == "  a\n\n|b", "nor has the start of a line")
-    }
-
-    @Test func withNoCursorSeenANewLineIsWhereTheTextsFirstDiffer() {
-        #expect(LuaEditing.typedCursor(before: "ab", after: "a\nb", seen: nil) == 2)
-        #expect(LuaEditing.typedCursor(before: "ab", after: "a\nb", seen: LuaEdit("other", cursor: 1)) == 2)
-        #expect(LuaEditing.typedCursor(before: "ab", after: "a\nb", seen: LuaEdit("ab", cursor: 2)) == 2, "a cursor typing at would not make after")
+        #expect(enter("if x then|\nend") == "if x then\n  |\nend")
+        #expect(enter("  a|\n\nb") == "  a\n  |\n\nb")
+        #expect(enter("  a\n|\nb") == "  a\n\n|\nb", "an empty line has nothing to carry on")
+        #expect(enter("  a\n|b") == "  a\n\n|b", "nor has the start of a line")
     }
 
     @Test func anInsertReplacesWhatIsSelected() {
@@ -146,5 +129,64 @@ import Testing
         #expect(LuaEditing.lineCount("") == 1)
         #expect(LuaEditing.line(text, at: 0) == 1)
         #expect(LuaEditing.line(text, at: 9) == 4)
+    }
+
+    @Test func indentMovesEachLineSelectedAStepDeeper() {
+        func indented(_ text: String, _ from: Int, _ to: Int) -> String {
+            let deeper = LuaEditing.indent(text, from: from, to: to)
+            var units = Array(deeper.text.utf16)
+            units.insert(UInt16(UInt8(ascii: "]")), at: deeper.selected.upperBound)
+            units.insert(UInt16(UInt8(ascii: "[")), at: deeper.selected.lowerBound)
+            return String(decoding: units, as: UTF16.self)
+        }
+        #expect(indented("a\nb\nc", 0, 3) == "[  a\n  b]\nc")
+        #expect(indented("abc\nb", 1, 5) == "  a[bc\n  b]", "from the middle of a line")
+        #expect(indented("a\nb\nc", 0, 2) == "[  a\n]b\nc", "none of the line the selection only reaches")
+        #expect(indented("a\nb\nc", 3, 0) == "[  a\n  b]\nc", "whichever end comes first")
+        #expect(indented("a\rb\rc", 4, 5) == "a\rb\r[  c]", "a \\r alone ends a line")
+        #expect(indented("ab", 1, 1) == "a  []b", "with nothing selected, where the cursor is")
+    }
+
+    @Test func eachLineBreakBecomesANewLineAlone() {
+        let mixed = "a\rb\r\nc\n\rd\n\ne"
+        #expect(LuaEditing.plainBreaks(LuaEdit(mixed, cursor: 0)) == LuaEdit("a\nb\nc\nd\n\ne", cursor: 0))
+        for (cursor, plain) in [(1, 1), (2, 2), (3, 3), (4, 3), (5, 4), (8, 6), (12, 10)] {
+            #expect(LuaEditing.plainBreaks(LuaEdit(mixed, cursor: cursor)).cursor == plain, "\(cursor)")
+        }
+        let alone = LuaEdit("a\nb", cursor: 2)
+        #expect(LuaEditing.plainBreaks(alone) == alone)
+    }
+
+    @Test func returnAddsALineWhateverBreaksAreBesideIt() {
+        func returned(_ text: String, _ from: Int, _ to: Int) -> String {
+            marked(LuaEditing.pressReturn(in: text, from: from, to: to))
+        }
+        #expect(returned("ab", 1, 1) == "a\n|b")
+        #expect(returned("a\rb", 2, 2) == "a\n\n|b")
+        #expect(returned("a\r\nb", 1, 1) == "a\n|\nb")
+        #expect(returned("a\n\rb", 2, 2) == "a\n|\nb", "between the two of one break")
+        #expect(returned("a\rx\nb", 2, 3) == "a\n\n|\nb", "the selection was all that kept the two breaks apart")
+        #expect(returned("a\nx\rb", 3, 2) == "a\n\n|\nb", "whichever end comes first")
+        #expect(returned("a\r\nb", 0, 4) == "\n|")
+        #expect(returned("  if a then\rb", 11, 11) == "  if a then\n    |\nb", "as deep as the line opens")
+    }
+
+    @Test func aReturnAfterANewLineEndsNoLineOfItsOwn() {
+        func ends(_ text: String) -> [Int] {
+            (0..<text.utf16.count).filter { LuaEditing.returnEndsNoLine(text as NSString, at: $0) }
+        }
+        #expect(ends("a\n\rb") == [2])
+        #expect(ends("a\r\n\rb\r\nc\rd").isEmpty, "each \\r here starts a break")
+        #expect(ends("a\n\n\r\n\rb") == [3, 5])
+    }
+
+    @Test func aLineEndsWhereLuaCountsOne() {
+        #expect(LuaEditing.lineCount("a\rb\r\nc\u{2028}d\u{2029}e\nf") == 4)
+        #expect(LuaEditing.lineCount("") == 1)
+        #expect(LuaEditing.lineCount("a\n\rb\n\r\nc\r\n\rd\n\ne\r\rf") == 10)
+        #expect(LuaEditing.lineStart("a\n\rb", line: 2) == 3)
+        #expect(LuaEditing.lineStart("a\rb\r\nc", line: 3) == 5)
+        #expect(LuaEditing.lineStart("a\rb", line: 9) == 2)
+        #expect(LuaEditing.lineStart("a\nb", line: 0) == 0)
     }
 }
