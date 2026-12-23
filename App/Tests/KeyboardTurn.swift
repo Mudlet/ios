@@ -1,0 +1,37 @@
+import Testing
+
+/// Has the suites whose fields take the keyboard run one after the other: suites run at once in one process, and
+/// another's field takes the keyboard from one still at work
+struct KeyboardTurn: SuiteTrait, TestScoping {
+    private actor Turn {
+        static let shared = Turn()
+        private var taken = false
+        private var waiting: [CheckedContinuation<Void, Never>] = []
+
+        func take() async {
+            guard taken else {
+                taken = true
+                return
+            }
+            await withCheckedContinuation { waiting.append($0) }
+        }
+
+        func give() {
+            if waiting.isEmpty { taken = false } else { waiting.removeFirst().resume() }
+        }
+    }
+
+    func provideScope(
+        for test: Test, testCase: Test.Case?, performing function: @Sendable () async throws -> Void
+    ) async throws {
+        await Turn.shared.take()
+        let result: Result<Void, any Error>
+        do { result = .success(try await function()) } catch { result = .failure(error) }
+        await Turn.shared.give()
+        try result.get()
+    }
+}
+
+extension Trait where Self == KeyboardTurn {
+    static var keyboardTurn: Self { Self() }
+}
