@@ -7,7 +7,7 @@ import UIKit
 
 // The Lua field's text view, apart from its page: what typing, an Undo from elsewhere and a long line do to it
 @MainActor
-@Suite(.serialized) struct LuaEditorTests {
+@Suite(.serialized, .keyboardTurn) struct LuaEditorTests {
     private let model = LuaFieldModel()
     private let view: LuaEditorView
 
