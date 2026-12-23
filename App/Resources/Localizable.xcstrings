@@ -2738,13 +2738,13 @@
       }
     },
     "fontDamaged" : {
-      "comment" : "Under \"Add a font file\": the font file the player picked is damaged",
+      "comment" : "Under \"Add a font file\": the font file the player picked is damaged, or holds only symbols or another script's letters",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "That font is damaged, so text cannot be shown in it."
+            "value" : "Text cannot be shown in that font: it is damaged, or has no Latin letters."
           }
         }
       }

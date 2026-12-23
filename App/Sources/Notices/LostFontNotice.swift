@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 
 /// Says once, in the toast message shows, that the font chosen for the game's text is gone (`ConsoleFonts.lost`), and
 /// that the device's own is drawn instead. Another message may take its place before the player has read it, or be up
@@ -12,6 +13,8 @@ private struct LostFontNotice: ViewModifier {
     /// Counts the times it is to be said
     @State private var due = 0
     @State private var cover = CoverProbe()
+    /// Whether the player left the app while it was said
+    @State private var left = false
 
     func body(content: Content) -> some View {
         content
@@ -21,17 +24,21 @@ private struct LostFontNotice: ViewModifier {
             }
             .onChange(of: message) { old, new in
                 guard new == nil, engine.fonts.lost else { return }
-                // The toast goes by itself under a sheet too, where nobody read it
-                if old == said, !cover.covered {
+                // The toast goes by itself under a sheet and in the background too, where nobody read it
+                if old == said, !cover.covered, !left {
                     engine.fonts.lostTold()
                 } else {
                     due += 1
                 }
+                left = false
+            }
+            .onReceive(NotificationCenter.default.publisher(for: UIScene.didEnterBackgroundNotification)) { _ in
+                if message != nil, message == said { left = true }
             }
             .task(id: due) {
                 guard due > 0 else { return }
                 // UIKit tells no one that what covered the screen went
-                while cover.covered {
+                while cover.covered || UIApplication.shared.applicationState == .background {
                     guard (try? await Task.sleep(for: .milliseconds(500))) != nil else { return }
                 }
                 guard engine.fonts.lost, message == nil else { return }

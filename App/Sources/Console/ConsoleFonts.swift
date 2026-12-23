@@ -330,10 +330,14 @@ enum FontFace {
         return most - least < sameWidth
     }
 
-    /// Whether text comes out in the font in data, of a size that text has
+    /// Whether text comes out in the font in data, and not in another that iOS draws in its place, of a size that text
+    /// has
     static func draws(_ data: Data) -> Bool {
         guard let descriptor = CTFontManagerCreateFontDescriptorFromData(data as CFData) else { return false }
         let font = CTFontCreateWithFontDescriptor(descriptor, trialSize, nil)
+        let letters = Array(trialText.utf16)
+        var glyphs = [CGGlyph](repeating: 0, count: letters.count)
+        guard CTFontGetGlyphsForCharacters(font, letters, &glyphs, letters.count) else { return false }
         let widths = asciiWidths(font)
         let ascent = CTFontGetAscent(font)
         let height = ascent + CTFontGetDescent(font)
