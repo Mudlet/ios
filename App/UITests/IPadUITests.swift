@@ -16,26 +16,30 @@ final class IPadUITests: UITestCase {
     @MainActor
     func testTheStartScreensTitlesAreWhole() throws {
         try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .pad, "an iPad's layout")
-        let app = launch()
-        // Whole as a newcomer has it, with no Back beside it
-        let find = app.navigationBars["Find a game"].staticTexts["Find a game"]
-        XCTAssertTrue(find.waitForExistence(timeout: 30))
-        let whole = find.frame.width
-        XCTAssertGreaterThan(whole, 80, "the title is cut")
-        screenshot(app, named: "ipad-find-a-game-newcomer")
-        listedGame(app, "Abandoned Realms").tap()
-        XCTAssertTrue(app.staticTexts["Welcome to Fake MUD!"].waitForExistence(timeout: 10))
-        backToList(app)
-        let mine = app.navigationBars["My games"].staticTexts["My games"]
-        XCTAssertTrue(mine.waitForExistence(timeout: 10))
-        XCTAssertGreaterThan(mine.frame.width, 70, "the title is cut")
-        screenshot(app, named: "ipad-start-screen")
-        try audit(app)
-        app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Find a game'")).firstMatch.tap()
-        XCTAssertTrue(app.navigationBars["Find a game"].buttons["Back"].waitForExistence(timeout: 5))
-        XCTAssertEqual(find.frame.width, whole, accuracy: 1, "the title is cut beside Back")
-        screenshot(app, named: "ipad-find-a-game")
-        try audit(app)
+        for (name, arguments) in [("", [String]()), ("-largest-text", Self.largestText)] {
+            let app = launch(arguments)
+            // Whole as a newcomer has it, with no Back beside it
+            let find = app.navigationBars["Find a game"].staticTexts["Find a game"]
+            XCTAssertTrue(find.waitForExistence(timeout: 30))
+            let whole = find.frame.width
+            XCTAssertGreaterThan(whole, 80, "the title is cut")
+            screenshot(app, named: "ipad-find-a-game-newcomer" + name)
+            listedGame(app, "Abandoned Realms").tap()
+            XCTAssertTrue(app.staticTexts["Welcome to Fake MUD!"].waitForExistence(timeout: 10))
+            backToList(app)
+            let mine = app.navigationBars["My games"].staticTexts["My games"]
+            XCTAssertTrue(mine.waitForExistence(timeout: 10))
+            XCTAssertGreaterThan(mine.frame.width, 70, "the title is cut")
+            screenshot(app, named: "ipad-start-screen" + name)
+            try audit(app)
+            let entry = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Find a game'")).firstMatch
+            scrollTo(entry, in: app)
+            entry.tap()
+            XCTAssertTrue(app.navigationBars["Find a game"].buttons["Back"].waitForExistence(timeout: 5))
+            XCTAssertEqual(find.frame.width, whole, accuracy: 1, "the title is cut beside Back")
+            screenshot(app, named: "ipad-find-a-game" + name)
+            try audit(app)
+        }
     }
 
     @MainActor

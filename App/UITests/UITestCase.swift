@@ -325,9 +325,7 @@ class UITestCase: XCTestCase {
     /// code unchanged, and once these were waived, "Experimental" and the double-length "Variables Variables" in
     /// 50749902211, and the double-length "Error Console Error Console" in 50757414099; each crop showed the text whole
     /// on one line. Then the report's buttons, "Copy" in 50801948640, "Share" in 50827705157 and "Open a GitHub issue"
-    /// in 50879187557, and one of the player's games' address, in each of those runs, whose label is longer than the
-    /// "abandonedrealms.com:9000" it draws. Then the switcher's "Open another game", at one frame in each of main's
-    /// full runs from 50745168191 to 50962811072, and once it was waived, the double-length "Disconnected Disconnected"
+    /// in 50879187557. Then the switcher's "Open another game", at one frame in each of main's full runs from 50745168191 to 50962811072, and once it was waived, the double-length "Disconnected Disconnected"
     /// in 50979810866 and "Open another game Open another game" in 50982373302, whose screenshots show each whole.
     /// Making the library's rows one element each, a bare label or no accessibility value changed only which row it
     /// named. Only these texts, each seen whole: at the largest size, where a row's text can be cut, all but
