@@ -10,7 +10,7 @@ Everything is in [`App/Resources/Licences`](../App/Resources/Licences):
 
 | File | What | Written by |
 |---|---|---|
-| `notices.json` | this app, Mudlet, Qt, the libraries `scripts/build-mudlet-deps.sh` builds, what Mudlet's own build adds (Lua and its C modules, Communi, QtKeychain, fonts, icons, a 3D model, Lua files), and MudletCore's packages | hand |
+| `notices.json` | this app, Mudlet, Qt, the libraries `scripts/build-mudlet-deps.sh` builds, what Mudlet's own build adds (Lua and its C modules, Communi, QtKeychain, fonts, two of them in `App/Resources/Fonts` too, icons, a 3D model, Lua files), and MudletCore's packages | hand |
 | `qt-third-party.json` | the code from others inside the Qt modules the engine links, from Qt's `qt_attribution.json` files, FFmpeg among it | `scripts/qt-attributions.py` |
 | `texts/<id>.txt` | the text of each licence, named by its SPDX identifier, from Qt's `LICENSES/`, the SPDX list or Mudlet/android; or a component's own, named by its id | hand, `qt-attributions.py` |
 

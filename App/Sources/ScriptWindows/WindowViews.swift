@@ -12,6 +12,7 @@ import UIKit
 struct ConsoleWindowView: View {
     let session: ScriptWindowsSession
     let window: ScriptWindowInfo
+    @Environment(AppEngine.self) private var appEngine: AppEngine?
     @State private var follow = ConsoleFollow()
     /// The row at the top of the view, by which SwiftUI keeps the rows in view in place as rows come and go
     @State private var topRow: Int?
@@ -37,6 +38,7 @@ struct ConsoleWindowView: View {
         let scrolledBackTo = window.console?.scrolledBackTo
         let reported = ConsoleZoom.points(window.fontSize)
         let actions = zoomActions(reported: reported)
+        let face = ConsoleFace(font, points: points)
         VStack(spacing: 0) {
             ScrollViewReader { reader in
                 ScrollView {
@@ -44,7 +46,7 @@ struct ConsoleWindowView: View {
                         // Each row by its number in the console, so the rows in view stay put as new ones come
                         ForEach(text.rowIDs, id: \.self) { id in
                             ConsoleRowView(session: session, window: window.name, row: text.row(id))
-                                .font(.system(size: points, design: .monospaced))
+                                .consoleFace(face)
                                 .accessibilityIdentifier(AccessibilityIDs.windowLine)
                                 .modifier(actions)
                                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -182,12 +184,15 @@ struct ConsoleWindowView: View {
             }
     }
 
+    /// The text's font: Mudlet's own where the window is in one (`ConsoleFonts.forWindow`), else the device's monospace
+    private var font: ConsoleFont { appEngine?.fonts.forWindow(window.fontFamily) ?? .device }
+
     private var points: CGFloat { pinched.map { CGFloat($0) } ?? (window.fontSize > 0 ? window.fontSize : 13) }
 
     /// A mouse wheel's turn scrolls by the rows desktop's console does, as many as fit the view counting as its screen
     /// for Control's half a screen
     private func turned(_ notches: Double, shift: Bool, control: Bool, text: WindowText, reader: ScrollViewProxy) {
-        let rowHeight = ConsoleMetrics.cell(points: points).height
+        let rowHeight = ConsoleMetrics.cell(font, points: points).height
         guard rowHeight > 0, visibleHeight > 0 else { return }
         let screenRows = max(Int(visibleHeight / rowHeight), 1)
         let rows = wheel.rows(notches: notches, shift: shift, control: control, screenRows: screenRows)
@@ -219,7 +224,7 @@ struct ConsoleWindowView: View {
     static let linkScheme = "mudlet-console-link"
 
     /// A row's text in its runs' colours and attributes; a run's background of -1 is the window's own
-    static func attributed(_ row: WindowText.Row) -> AttributedString {
+    static func attributed(_ row: WindowText.Row, face: ConsoleFace? = nil) -> AttributedString {
         var text = AttributedString(row.text)
         let utf16 = row.text.utf16
         for run in row.runs {
@@ -231,10 +236,15 @@ struct ConsoleWindowView: View {
             if run.fg >= ColorRun.rgbFlag { text[range].foregroundColor = Color(rgb: run.fg) }
             if run.bg >= ColorRun.rgbFlag { text[range].backgroundColor = Color(rgb: run.bg) }
             if run.attributes.contains(.underline) { text[range].underlineStyle = Text.LineStyle.single }
-            if run.attributes.contains(.italic) { text[range].inlinePresentationIntent = .emphasized }
-            if run.attributes.contains(.bold) {
-                text[range].inlinePresentationIntent = (text[range].inlinePresentationIntent ?? []).union(
-                    .stronglyEmphasized)
+            let bold = run.attributes.contains(.bold)
+            let italic = run.attributes.contains(.italic)
+            if let font = face?.styled(bold: bold, italic: italic) {
+                text[range].font = font
+            } else if bold || italic {
+                var intent = InlinePresentationIntent()
+                if bold { intent.insert(.stronglyEmphasized) }
+                if italic { intent.insert(.emphasized) }
+                text[range].inlinePresentationIntent = intent
             }
             if run.attributes.contains(.strikeOut) { text[range].strikethroughStyle = Text.LineStyle.single }
             if run.link != 0 { text[range].link = URL(string: "\(Self.linkScheme):\(run.link)") }
@@ -252,11 +262,12 @@ struct ConsoleRowView: View {
     let row: WindowText.Row
 
     @Environment(\.unsentLinks) private var unsentLinks
+    @Environment(\.consoleFace) private var face
 
     var body: some View {
         let ids = Array(Set(row.runs.map(\.link).filter { $0 != 0 })).sorted()
         let links = ids.compactMap { id in session.link(window: window, id: id).map { (id, $0) } }
-        Text(ConsoleWindowView.attributed(row))
+        Text(ConsoleWindowView.attributed(row, face: face))
             .environment(
                 \.openURL,
                 OpenURLAction { url in

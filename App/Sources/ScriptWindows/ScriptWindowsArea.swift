@@ -1,7 +1,6 @@
 import GameController
 import MudletCore
 import SwiftUI
-import UIKit
 
 /// The game area (Android's ScriptWindowsArea): the profile's button bars round it (ButtonBarsView), and in what they
 /// leave, `console` where WindowLayout places the main console, the script windows round and over it
@@ -54,8 +53,6 @@ enum WindowsMetrics {
     /// The window switcher's row at the default text size, which grows with the text up to maxSwitcherShare of the area
     static let switcher: CGFloat = 52
     static let maxSwitcherShare: CGFloat = 0.25
-    // As many characters as Android measures the console's width of a character by, for the rounding of their widths
-    static let charSample = String(repeating: "M", count: 50)
 }
 
 /// What the bars leave of the game area: the console, the windows and the switcher, as ScriptWindowsArea says
@@ -69,8 +66,9 @@ private struct WindowsArea<Console: View, OverConsole: View>: View {
 
     @State private var selected: WindowKey?
     @State private var origin = CGPoint.zero
-    // The size of the console's text, which is the body style's, so that Mudlet's grid is the console's
-    @ScaledMetric(relativeTo: .body) private var textSize: CGFloat = 17
+    @Environment(AppEngine.self) private var appEngine: AppEngine?
+    // A hundred, so the scale keeps its fraction
+    @ScaledMetric(relativeTo: .body) private var dynamicTypePercent: CGFloat = 100
     @ScaledMetric(relativeTo: .body) private var switcherHeight = WindowsMetrics.switcher
     @Environment(\.displayScale) private var displayScale
 
@@ -145,11 +143,13 @@ private struct WindowsArea<Console: View, OverConsole: View>: View {
         return WindowLayout.of(state, area)
     }
 
-    /// The width of a character of the console's text
+    /// The width of a character of the console's text, which `ConsoleView` draws in the same font and size, so that
+    /// Mudlet's grid is the console's
     private var charWidth: Double {
-        let font = UIFont.monospacedSystemFont(ofSize: textSize, weight: .regular)
-        let sample = WindowsMetrics.charSample as NSString
-        return Double(sample.size(withAttributes: [.font: font]).width) / Double(sample.length)
+        let textSize = appEngine?.settings[AppSetting.textSize] ?? AppSetting.textSize.defaultValue
+        return ConsoleMetrics.cell(
+            appEngine?.fonts.current ?? .device, points: CGFloat(textSize) * dynamicTypePercent / 100
+        ).width
     }
 
     /// What is drawn over the console or round it, in the whole area's points: the windows, docks' and frames' headers,

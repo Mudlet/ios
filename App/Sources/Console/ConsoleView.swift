@@ -6,9 +6,9 @@ import SwiftUI
 /// the player scrolls back; then a button counts the lines that came since and jumps to the newest (⌘↓), as does each
 /// of jumpRequests, which the input line's ⌘↓ makes. Each of searchSteps scrolls to the line searchFound.
 ///
-/// The text is the "Text size" setting (`AppSetting.textSize`), scaled by Dynamic Type; a two-finger pinch changes
-/// the setting, as Android's `pinchToZoom` does. The engine is told the columns and rows that fit
-/// (`setScreenSize`, which a game that asks hears as NAWS) once they have held for a moment.
+/// The text is the "Text size" setting (`AppSetting.textSize`), scaled by Dynamic Type; a two-finger pinch changes the
+/// setting, as Android's `pinchToZoom` does. Its font is the "Font" setting (`ConsoleFonts`). The engine is told the
+/// columns and rows that fit (`setScreenSize`, which a game that asks hears as NAWS) once they have held for a moment.
 ///
 /// With `caret`, desktop Mudlet's caret mode, a hardware keyboard's focus is on one line, the last until it moves,
 /// which VoiceOver reads and a frame marks: Up and Down move it a line, Page Up and Page Down a screen less a line,
@@ -98,7 +98,7 @@ struct ConsoleView: View {
                             .id(tail.id)
                     }
                 }
-                .font(.system(size: points, design: .monospaced))
+                .consoleFace(ConsoleFace(font, points: points))
                 .textSelection(.enabled)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(.horizontal, Self.sidePadding / 2)
@@ -499,7 +499,7 @@ struct ConsoleView: View {
         let rows = wheel.rows(notches: notches, shift: shift, control: control, screenRows: screen.rows)
         guard rows != 0 else { return }
         var offset = ConsoleWheel.offset(
-            room.offset, rows: rows, rowHeight: ConsoleMetrics.cell(points: points).height, within: room.ends)
+            room.offset, rows: rows, rowHeight: ConsoleMetrics.cell(font, points: points).height, within: room.ends)
         // Any scroll up leaves the bottom, as on desktop, though a small text's rows fall within its slack: else new
         // text would scroll it back
         if rows < 0 {
@@ -539,9 +539,11 @@ struct ConsoleView: View {
         CGFloat(appEngine.settings[AppSetting.textSize]) * dynamicTypePercent / 100
     }
 
+    private var font: ConsoleFont { appEngine.fonts.current }
+
     /// The columns and rows that fit; nil before the console is laid out
     private var screen: StartSizes.Screen? {
-        ConsoleMetrics.fit(consoleSize, sidePadding: Self.sidePadding, cell: ConsoleMetrics.cell(points: points))
+        ConsoleMetrics.fit(consoleSize, sidePadding: Self.sidePadding, cell: ConsoleMetrics.cell(font, points: points))
     }
 
     private var pinch: some Gesture {
