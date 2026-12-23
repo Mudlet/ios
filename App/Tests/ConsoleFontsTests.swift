@@ -347,6 +347,14 @@ struct ConsoleFontsTests {
         screen.said.message = nil
         try await until("the loss is not said again") { screen.said.message?.text == lost }
         #expect(chosen == id)
+        // A sheet over the screen, under which the toast goes by itself
+        screen.cover()
+        screen.said.message = nil
+        try await Task.sleep(for: .milliseconds(700))
+        #expect(chosen == id, "the choice, as nobody read it under the sheet")
+        #expect(screen.said.message == nil)
+        screen.uncover()
+        try await until("the loss is not said once the sheet is gone") { screen.said.message?.text == lost }
         screen.said.message = nil
         try await until("the choice is still the lost font") { chosen == ConsoleFontChoice.device.id }
         try await Task.sleep(for: .milliseconds(300))
@@ -382,6 +390,10 @@ struct ConsoleFontsTests {
             window.rootViewController = UIHostingController(rootView: Screen(said: said).environment(engine))
             window.isHidden = false
         }
+
+        func cover() { window.rootViewController?.present(UIViewController(), animated: false) }
+
+        func uncover() { window.rootViewController?.dismiss(animated: false) }
 
         func close() {
             window.isHidden = true

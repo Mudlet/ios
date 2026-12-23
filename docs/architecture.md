@@ -1016,7 +1016,7 @@ is deleted again, and the list says why. A font not all of whose letters are as 
 (`docs/divergences.md`, "The main console's font"). The log never has a font's name or where it came from.
 
 A font that is missing or no longer opens gives way to the device's: the setting's row says so, and so does the game
-screen, once (`LostFontNotice`), after which the device's is the choice.
+screen, once and not under a sheet (`LostFontNotice`), after which the device's is the choice.
 
 The console's cell is measured in the font (`ConsoleMetrics`), so a change of font sends `setScreenSize` again as a
 change of size does, and the main window's size with it (`ScriptWindowsArea`). A character a font lacks is drawn in
