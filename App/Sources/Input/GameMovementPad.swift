@@ -248,7 +248,11 @@ struct MovementPadOverText: View {
                         .padding(4)
                         // The fill alone eases, not the pad, which a drag moves at once
                         .background {
-                            RoundedRectangle(cornerRadius: 12).fill(.regularMaterial).opacity(fillOpacity)
+                            RoundedRectangle(cornerRadius: 12)
+                                .fill(
+                                    ProbeTrace.shared.mode == 3 ? AnyShapeStyle(.gray) : AnyShapeStyle(.regularMaterial)
+                                )
+                                .opacity(fillOpacity)
                                 .animation(reduceMotion ? nil : .spring(duration: 0.25), value: fillOpacity)
                         }
                         .onHover { hovered = $0 }
@@ -258,8 +262,11 @@ struct MovementPadOverText: View {
                             padSize = $0
                         }
                         .simultaneousGesture(
-                            DragGesture(minimumDistance: 0).updating($touched) { _, held, _ in held = true },
-                            isEnabled: !ProbeTrace.has("-probeNoTouch")
+                            DragGesture(minimumDistance: 0).updating($touched) { _, held, _ in held = true }
+                                .onEnded {
+                                    ProbeTrace.add("ended, seen \(Int(-$0.time.timeIntervalSinceNow * 1000)) ms late")
+                                },
+                            isEnabled: ProbeTrace.shared.mode != 2
                         )
                         .onAppear { ProbeTrace.add("pad over appears") }
                         .onDisappear { ProbeTrace.add("pad over goes") }

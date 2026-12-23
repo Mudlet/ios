@@ -1,59 +1,95 @@
 import SwiftUI
 import UIKit
 
-/// Probe only: what happened when, for a test to read
+/// Probe only: what happened when, for a test to read, with the main thread's stack while it is held up
 @MainActor @Observable
 final class ProbeTrace {
     static let shared = ProbeTrace()
     static let on = has("-probeTrace")
-    private(set) var text = ""
+    /// 0 and 1 the app as it is, 2 without the pad's touch gesture, 3 without its material
+    private(set) var mode = -1
+    @ObservationIgnored private(set) var text = ""
+    @ObservationIgnored weak var view: UIView?
     @ObservationIgnored private let start = ContinuousClock.now
 
     static func has(_ argument: String) -> Bool { CommandLine.arguments.contains(argument) }
 
     static func add(_ what: @autoclosure () -> String) {
         guard on else { return }
-        let ms = Int((ContinuousClock.now - shared.start) / .milliseconds(1))
-        shared.text += "\(ms) \(what()); "
+        shared.text += "\(Int((ContinuousClock.now - shared.start) / .milliseconds(1))) \(what()); "
+        shared.view?.accessibilityLabel = shared.text
     }
 
-    /// The view with the keyboard's focus in any of the app's windows
-    static var responder: UIView? {
-        for case let scene as UIWindowScene in UIApplication.shared.connectedScenes {
-            for window in scene.windows {
-                if let found = first(in: window) { return found }
-            }
-        }
-        return nil
-    }
-
-    private static func first(in view: UIView) -> UIView? {
-        if view.isFirstResponder { return view }
-        for child in view.subviews {
-            if let found = first(in: child) { return found }
-        }
-        return nil
-    }
-
-    static var responderName: String { responder.map { String(describing: type(of: $0)) } ?? "none" }
-
-    /// The game screen's fields, the command line among them
-    static func fields(in view: UIView? = nil) -> [UITextField] {
-        if let view { return (view as? UITextField).map { [$0] } ?? view.subviews.flatMap { fields(in: $0) } }
-        return UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.flatMap(\.windows)
-            .flatMap { fields(in: $0) }
+    func next() {
+        mode += 1
+        text = ""
+        Self.add("mode \(mode)")
+        MainThreadWatch.arm(seconds: 9)
     }
 }
 
-struct ProbeTraceText: View {
-    var body: some View {
-        if ProbeTrace.on {
-            Text(verbatim: ProbeTrace.shared.text)
-                .font(.system(size: 4))
-                .frame(width: 20, height: 6)
-                .clipped()
-                .allowsHitTesting(false)
-                .accessibilityIdentifier("trace")
+private func takeStack(_: Int32) {
+    MainThreadWatch.count = backtrace(MainThreadWatch.frames, 64)
+}
+
+/// Samples the main thread's stack each time it has not run its queue for a while
+enum MainThreadWatch {
+    nonisolated(unsafe) static let frames = UnsafeMutablePointer<UnsafeMutableRawPointer?>.allocate(capacity: 64)
+    nonisolated(unsafe) static var count: Int32 = 0
+    nonisolated(unsafe) static var answered = 0.0
+    nonisolated(unsafe) static var until = 0.0
+
+    @MainActor static func arm(seconds: Double) {
+        _ = frames
+        count = 0
+        answered = CACurrentMediaTime()
+        until = answered + seconds
+        signal(SIGUSR1, takeStack)
+        nonisolated(unsafe) let main = pthread_self()
+        let thread = Thread {
+            while CACurrentMediaTime() < until {
+                DispatchQueue.main.async { answered = CACurrentMediaTime() }
+                usleep(40_000)
+                let held = CACurrentMediaTime() - answered
+                guard held > 0.12 else { continue }
+                count = 0
+                pthread_kill(main, SIGUSR1)
+                usleep(20_000)
+                let stack = (2..<max(2, Int(count))).map { name(frames[$0]) }.joined(separator: " < ")
+                let ms = Int(held * 1000)
+                DispatchQueue.main.async { ProbeTrace.add("HELD \(ms) ms: \(stack)") }
+                usleep(80_000)
+            }
         }
+        thread.qualityOfService = .userInteractive
+        thread.start()
     }
+
+    private static func name(_ address: UnsafeMutableRawPointer?) -> String {
+        var info = Dl_info()
+        guard let address, dladdr(address, &info) != 0 else { return "?" }
+        let image = info.dli_fname.map { String(cString: $0).split(separator: "/").last.map(String.init) ?? "" } ?? ""
+        let symbol = info.dli_sname.map { String(String(cString: $0).prefix(110)) } ?? "?"
+        return "\(image.prefix(18))`\(symbol)"
+    }
+}
+
+/// Its label is the trace, set past SwiftUI, so that a trace draws nothing again; a tap takes the next mode
+struct ProbeTraceText: UIViewRepresentable {
+    final class Trace: UIView {
+        @objc func tapped() { ProbeTrace.shared.next() }
+    }
+
+    func makeUIView(context: Context) -> Trace {
+        let view = Trace()
+        ProbeTrace.shared.view = view
+        view.isAccessibilityElement = true
+        view.accessibilityLabel = "trace"
+        view.accessibilityTraits = .button
+        view.accessibilityIdentifier = "trace"
+        view.addGestureRecognizer(UITapGestureRecognizer(target: view, action: #selector(Trace.tapped)))
+        return view
+    }
+
+    func updateUIView(_ view: Trace, context: Context) {}
 }

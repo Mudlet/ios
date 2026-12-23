@@ -42,7 +42,7 @@ final class FirstUseUITests: UITestCase {
         let app = XCUIApplication()
         // As on a phone with no keyboard attached, where the movement pad shows once the on-screen one is down: the
         // simulator reports the Mac's (`PadConditions`), and the reset stays last for `relaunchKeepingState`
-        app.launchArguments += ["-ignoreHardwareKeyboard", "YES"] + Self.reset
+        app.launchArguments += ["-probeTrace", "-ignoreHardwareKeyboard", "YES"] + Self.reset
         app.launch()
         XCTAssertTrue(app.navigationBars.firstMatch.waitForExistence(timeout: 60), "the app did not start")
 
@@ -349,6 +349,27 @@ final class FirstUseUITests: UITestCase {
     }
 
     @MainActor
+    private func probeTheMenu(_ app: XCUIApplication) {
+        let trace = app.buttons["trace"]
+        for mode in 0..<4 {
+            trace.tap()
+            sleep(1)
+            app.buttons.matching(NSPredicate(format: "label == 'Movement pad design'")).firstMatch.tap()
+            let start = Date()
+            var looks: [String] = []
+            while Date().timeIntervalSince(start) < 5 {
+                let there = app.buttons["Classic"].exists
+                looks.append("\(String(format: "%.1f", Date().timeIntervalSince(start)))\(there ? "y" : "n")")
+            }
+            shot(app, "probe-menu-\(mode)")
+            print("PROBE \(mode) looks: \(looks.joined(separator: " "))")
+            if app.buttons["Classic"].exists { app.buttons["Swipe"].firstMatch.tap() }
+            sleep(1)
+            print("PROBE \(mode) trace: \(trace.label)")
+        }
+    }
+
+    @MainActor
     private func walkWithThePad(_ app: XCUIApplication) {
         // Down, so the keyboard leaves the pad room
         let hide = app.buttons["Hide the keyboard"]
@@ -371,6 +392,7 @@ final class FirstUseUITests: UITestCase {
             return
         }
         shot(app, "movement-pad")
+        probeTheMenu(app)
         // The design is a picker in the pad's menu, both named "Movement pad design": with a game's own switches in the
         // menu too, the picker can show as a submenu of its own, the second of the name
         let classic = app.buttons["Classic"]

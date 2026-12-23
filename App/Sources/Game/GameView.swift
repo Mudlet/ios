@@ -202,7 +202,7 @@ struct GameView: View {
             }
         }
         .tourScreen(ready: !presenting)
-        .overlay(alignment: .center) { ProbeTraceText() }
+        .overlay(alignment: .leading) { if ProbeTrace.on { ProbeTraceText().frame(width: 24, height: 24) } }
         .onAppear { ProbeTrace.add("game appears") }
         .onDisappear { ProbeTrace.add("game goes") }
         // The map in front covers the text, which no keyboard focus then reaches
