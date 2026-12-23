@@ -195,7 +195,8 @@ struct ProfileListView: View {
 
     /// Mudlet's games the player has not added, with a search, which finds those hidden too
     private func finder(_ proxy: ScrollViewProxy) -> some View {
-        List {
+        let _ = TapProbe.note("the finder's body")
+        return List {
             notice
             if newcomer, !searching {
                 Section {
@@ -343,6 +344,7 @@ struct ProfileListView: View {
         }
         // Under the large game, and the others open, it can be out of view: once laid out, as it may come from the
         // other page
+        .onChange(of: focusedRow) { old, new in TapProbe.note("focus from \(String(describing: old)) to \(String(describing: new))") }
         .onChange(of: openingRow) { _, row in
             guard let row else { return }
             Task { withAnimation(reduceMotion ? nil : .default) { proxy.scrollTo(row) } }
