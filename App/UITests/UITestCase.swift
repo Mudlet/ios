@@ -49,12 +49,11 @@ class UITestCase: XCTestCase {
         XCTAssertTrue(app.navigationBars.firstMatch.waitForExistence(timeout: 30))
     }
 
-    /// Back to the profile list from a game: the back button where the game was pushed over the list, nothing where
-    /// the list is beside it
+    /// Back to the start screen from a game: the back button where the game was pushed over it, nothing where it is
+    /// beside the game
     @MainActor
     func backToList(_ app: XCUIApplication) {
-        let list = app.navigationBars["Profiles"]
-        if !(list.exists && list.isHittable) {
+        if !app.startBar.exists || !app.startBar.isHittable {
             app.navigationBars.buttons.element(boundBy: 0).tap()
         }
     }
@@ -77,11 +76,39 @@ class UITestCase: XCTestCase {
             "typed \(text), the field holds \(field.value ?? "nothing")")
     }
 
-    /// One of the player's games in the profile list, by its name: not its row under Open games, which begins the same
-    /// but reads the game's state where this reads its address
+    /// Play for one of the player's games on the start screen, by its name: the large one's button, or another's row
     @MainActor
     func profileRow(_ app: XCUIApplication, _ name: String) -> XCUIElement {
-        app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@ AND label CONTAINS ', port '", name)).firstMatch
+        // Double length doubles the text, not the name in it
+        app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Play' AND label ENDSWITH %@", name)).firstMatch
+    }
+
+    /// One of the games Mudlet lists that the player has not added, scrolled to on its page, which is opened if the
+    /// player's own games show
+    @MainActor
+    func listedGame(_ app: XCUIApplication, _ name: String) -> XCUIElement {
+        XCTAssertTrue(app.startBar.waitForExistence(timeout: 10))
+        if app.startBar.identifier.hasPrefix("My games") {
+            let find = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Find a game'")).firstMatch
+            scrollTo(find, in: app)
+            find.tap()
+            let page = app.navigationBars.matching(NSPredicate(format: "identifier BEGINSWITH 'Find a game'"))
+            XCTAssertTrue(page.firstMatch.waitForExistence(timeout: 5))
+        }
+        // In the list: the title of the game beside it begins with the name too
+        let game = app.collectionViews.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", name)).firstMatch
+        scrollEitherWay(to: game, in: app)
+        XCTAssertTrue(game.waitForExistence(timeout: 10))
+        return game
+    }
+
+    /// Opens a new game's editor from the start screen
+    @MainActor
+    func addAGame(_ app: XCUIApplication) {
+        let add = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Add a game'")).firstMatch
+        XCTAssertTrue(app.startBar.waitForExistence(timeout: 10))
+        scrollTo(add, in: app)
+        add.tap()
     }
 
     /// Swipes the list up until the element is on screen, as a long list makes its rows only as they come into view
@@ -111,15 +138,6 @@ class UITestCase: XCTestCase {
     func scrollEitherWay(to element: XCUIElement, in app: XCUIApplication) {
         app.scrollUncovered(element, swipes: 8)
         for _ in 0..<30 where app.uncovered(element) == nil { app.scrolled.swipeDown(velocity: .slow) }
-    }
-
-    /// Help and about's button over the profile list, which an iPad has in the bar's menu, opened here
-    @MainActor
-    func listsHelp(_ app: XCUIApplication) -> XCUIElement {
-        XCTAssertTrue(app.navigationBars["Profiles"].waitForExistence(timeout: 10))
-        let more = app.navigationBars["Profiles"].buttons["More"]
-        if more.exists { more.tap() }
-        return app.buttons["Help and about"]
     }
 
     @MainActor
@@ -371,7 +389,7 @@ class UITestCase: XCTestCase {
     static let misreadRowTexts: Set<String> = [
         "Keys", "Variables", "Error Console", "Workbench", "Script editor design", "Experimental",
         "Variables Variables", "Error Console Error Console", "Share", "Copy", "Open a GitHub issue",
-        "abandonedrealms.com, port 9000", "Open another game", "Disconnected Disconnected",
+        "Open another game", "Disconnected Disconnected",
         "Open another game Open another game", "Add Pattern",
     ]
 
@@ -392,12 +410,8 @@ class UITestCase: XCTestCase {
 
     /// A listed game's name as its page's bar title, which the audit named as cut in each of main's runs from
     /// 50801948640 to 50879187557, and again in 50892607939 once the title could take a smaller size: the screenshots
-    /// and the crop show it whole, at its full size and clear of the bar's buttons. And the profile list's title in
-    /// double length, named in 51102693144, whole in its screenshot too: the audit foresees it cut at the largest text
-    /// size, and it would be, 152 points wide (125 at the default size, a bar's title growing 1.22 times) with some 125
-    /// between the bar's buttons. "Profiles" takes 71 there, so a translation has room to be 1.7 times as long, and is
-    /// audited in full at each size
-    static let misreadBarTitles: Set<String> = ["Abandoned Realms", "Profiles Profiles"]
+    /// and the crop show it whole, at its full size and clear of the bar's buttons
+    static let misreadBarTitles: Set<String> = ["Abandoned Realms"]
 
     /// Texts whose contrast the audit misread on an iPad: the second of Workbench's kinds, in its bar at the foot of the
     /// library, which lies beside an item there on a sidebar's glass. It named that one in each Workbench test of runs
@@ -526,11 +540,19 @@ extension XCUIApplication {
         return !part.isNull && part.height > 0 && part.height >= min(44, frame.height) ? part : nil
     }
 
-    /// What a swipe scrolls: the app's middle, but the profile list where it is beside a game or the room for one, as
+    /// The start screen's bar, on the player's own games or on Mudlet's, in double length too
+    @MainActor
+    var startBar: XCUIElement {
+        navigationBars.matching(
+            NSPredicate(format: "identifier BEGINSWITH 'My games' OR identifier BEGINSWITH 'Find a game'")
+        ).firstMatch
+    }
+
+    /// What a swipe scrolls: the app's middle, but the start screen where it is beside a game or the room for one, as
     /// on an iPad, whose middle is then not the list's
     @MainActor
     var scrolled: XCUIElement {
-        let bar = navigationBars["Profiles"]
+        let bar = startBar
         guard bar.exists, bar.isHittable, bar.frame.width < windows.firstMatch.frame.width else { return self }
         let middle = bar.frame.midX
         return collectionViews.allElementsBoundByIndex.first { $0.frame.minX < middle && middle < $0.frame.maxX }

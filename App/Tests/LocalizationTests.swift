@@ -4,6 +4,6 @@ import Testing
 
 struct LocalizationTests {
     @Test func theCatalogIsBuiltIntoTheApp() {
-        #expect(String(localized: .profilesTitle) == "Profiles")
+        #expect(String(localized: .startMyGames) == "My games")
     }
 }

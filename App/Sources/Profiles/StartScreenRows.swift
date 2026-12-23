@@ -1,0 +1,262 @@
+import MudletCore
+import SwiftUI
+
+/// The game to go on with, large, as Android's start screen has it: its state and badges while it is open, with Close,
+/// and Reconnect once nothing dials for it; else "Last played", if it is. Its logo is that of the game Mudlet lists
+/// that it is, if it is one.
+struct LargeGame: View {
+    let name: String
+    /// Its run, while it is open
+    let game: OpenGame?
+    /// Its connection as its banner shows it (`AppEngine.connectionState(of:)`), while it is open
+    let state: ConnectionState?
+    let lastPlayed: Bool
+    /// Whether it is opening: its screen comes once its profile has loaded
+    let opening: Bool
+    let isFront: Bool
+    let listed: ListedGame?
+    var play: () -> Void
+    /// nil while something dials for it, or it is not open
+    var reconnect: (() -> Void)?
+    var edit: (() -> Void)?
+    var close: () -> Void
+    var focus: AccessibilityFocusState<OpenGameFocus?>.Binding
+    var keyFocus: FocusState<ListRow?>.Binding
+
+    @Environment(\.dynamicTypeSize) private var typeSize
+
+    /// What is over the name: the name's label says it to VoiceOver
+    private var over: String? {
+        state?.words ?? (lastPlayed ? String(localized: .startLastPlayed) : nil)
+    }
+
+    private var label: String {
+        if let game, let state {
+            return GameSwitcherText.description(
+                name: name, state: state.words, unread: game.unread, attention: game.attention)
+        }
+        return over.map { String(localized: .gameState(name, $0)) } ?? name
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            // At the accessibility sizes a word of the state's needs the row's width
+            let layout =
+                typeSize.isAccessibilitySize
+                ? AnyLayout(VStackLayout(alignment: .leading, spacing: 4)) : AnyLayout(HStackLayout(spacing: 8))
+            layout {
+                HStack(spacing: 8) {
+                    if let over {
+                        // In the primary colour: the secondary grey falls just short of the contrast asked
+                        Text(verbatim: over)
+                            .font(.subheadline)
+                            .accessibilityHidden(true)
+                    }
+                    if let game { GameBadges(unread: game.unread, attention: game.attention) }
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                HStack(spacing: 8) {
+                    EditOrOpening(name: name, opening: opening, edit: edit)
+                    if game != nil {
+                        Button(action: close) {
+                            Label {
+                                Text(.gameClose(name))
+                            } icon: {
+                                Image(systemName: "xmark.circle")
+                            }
+                            .labelStyle(.iconTarget)
+                            .font(.title3)
+                        }
+                        .buttonStyle(.borderless)
+                        .hoverEffect(.highlight)
+                        .help(Text(.gameClose(name)))
+                    }
+                }
+            }
+            if let listed { GameLogo(game: listed, height: 48) }
+            Text(verbatim: name)
+                .font(.title.bold())
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .accessibilityLabel(Text(verbatim: label))
+                .accessibilityAddTraits(isFront ? [.isHeader, .isSelected] : .isHeader)
+                // Before the buttons over it
+                .accessibilitySortPriority(1)
+                .accessibilityFocused(focus, equals: .large)
+            Button(action: play) {
+                Label {
+                    Text(.startPlay)
+                } icon: {
+                    Image(systemName: "play.fill")
+                }
+                .frame(maxWidth: .infinity, minHeight: 34)
+            }
+            .buttonStyle(FilledButtonStyle())
+            .contentShape(.hoverEffect, Capsule())
+            .hoverEffect(.highlight)
+            .accessibilityLabel(Text(.startPlayGame(name)))
+            .focused(keyFocus, equals: .large)
+            // Play goes to the game as it is, which may be open offline, or disconnected and only to be read
+            if let reconnect {
+                Button(action: reconnect) {
+                    Text(.gameReconnect)
+                        .bold()
+                        .frame(maxWidth: .infinity, minHeight: 34)
+                }
+                .buttonStyle(.bordered)
+                .buttonBorderShape(.capsule)
+                .hoverEffect(.highlight)
+                .accessibilityLabel(Text(.gameReconnectTo(name)))
+            }
+        }
+        .padding(.vertical, 4)
+        .accessibilityElement(children: .contain)
+    }
+}
+
+/// One of the player's games that is neither open nor the large one, in a short row: a tap plays it.
+struct OtherGameRow: View {
+    let name: String
+    let opening: Bool
+    var play: () -> Void
+    var edit: () -> Void
+    var keyFocus: FocusState<ListRow?>.Binding
+
+    var body: some View {
+        HStack {
+            Button(action: play) {
+                HStack(spacing: 12) {
+                    Image(systemName: "play.fill")
+                        .foregroundStyle(.tint)
+                        .accessibilityHidden(true)
+                    Text(verbatim: name)
+                        .font(.headline)
+                }
+                .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .contentShape(.hoverEffect, RoundedRectangle(cornerRadius: 8))
+            .hoverEffect(.highlight)
+            .accessibilityLabel(Text(.startPlayGame(name)))
+            .focused(keyFocus, equals: .profile(name))
+            EditOrOpening(name: name, opening: opening, edit: edit)
+        }
+    }
+}
+
+/// The pencil that opens a game's editor, or while its profile loads for a tap here, a wheel in its place: the game's
+/// screen comes once it has loaded
+private struct EditOrOpening: View {
+    let name: String
+    let opening: Bool
+    var edit: (() -> Void)?
+
+    var body: some View {
+        if opening {
+            ProgressView()
+                .frame(minWidth: 44, minHeight: 44)
+                .accessibilityLabel(Text(.profileOpening(name)))
+        } else if let edit {
+            EditGameButton(name: name, edit: edit)
+        }
+    }
+}
+
+struct EditGameButton: View {
+    let name: String
+    var edit: () -> Void
+
+    var body: some View {
+        Button(action: edit) {
+            Label {
+                Text(.profileEditLabel(name))
+            } icon: {
+                Image(systemName: "pencil")
+            }
+            .labelStyle(.iconTarget)
+        }
+        .buttonStyle(.borderless)
+        .hoverEffect(.highlight)
+        .help(Text(.profileEditLabel(name)))
+    }
+}
+
+/// "Find a game", which goes to the `count` games Mudlet offers
+struct FindGameRow: View {
+    let count: Int
+    var find: () -> Void
+    var keyFocus: FocusState<ListRow?>.Binding
+
+    var body: some View {
+        Button(action: find) {
+            HStack(spacing: 12) {
+                Image(systemName: "magnifyingglass")
+                    .foregroundStyle(.tint)
+                    .accessibilityHidden(true)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(.startFind)
+                        .font(.headline)
+                    Text(.startFindCount(count))
+                        .font(.subheadline)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                Image(systemName: "chevron.forward")
+                    .font(.footnote.bold())
+                    .foregroundStyle(.secondary)
+                    .accessibilityHidden(true)
+            }
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .contentShape(.hoverEffect, RoundedRectangle(cornerRadius: 8))
+        .hoverEffect(.highlight)
+        .focused(keyFocus, equals: .find)
+    }
+}
+
+/// A way to a game that is not a tap on one, a row under the player's games. A new one goes here
+enum StartWay: Hashable {
+    case add, importProfile
+    /// Mudlet on the player's PC
+    case remote
+    /// The developers' screen, as on Android's in a debug build
+    case selfTest
+
+    /// Those a player with no games yet has over Mudlet's too
+    static let first: [StartWay] = [.add, .importProfile]
+    static let more: [StartWay] = {
+        var ways: [StartWay] = []
+        #if REMOTE_PLAY
+            ways.append(.remote)
+        #endif
+        #if DEBUG
+            ways.append(.selfTest)
+        #endif
+        return ways
+    }()
+}
+
+/// What a player with no games yet reads over Mudlet's, with the ways to a game that is not among them, side by side
+/// where they fit so that the first games are in view
+struct StartWelcome<Ways: View>: View {
+    @ViewBuilder var ways: Ways
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text(.startWelcomeTitle)
+                .font(.title2.bold())
+                .accessibilityAddTraits(.isHeader)
+            Text(.startWelcomeText)
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 8) { ways }
+                    .fixedSize()
+                VStack(alignment: .leading, spacing: 8) { ways }
+            }
+            .buttonStyle(.bordered)
+            .buttonBorderShape(.capsule)
+            .labelStyle(.titleOnly)
+            .controlSize(.large)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+}

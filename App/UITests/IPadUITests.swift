@@ -14,20 +14,28 @@ final class IPadUITests: UITestCase {
     }
 
     @MainActor
-    func testTheListsTitleIsWholeAndTheBarsMenuHasImportAndHelp() throws {
+    func testTheStartScreensTitlesAreWhole() throws {
         try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .pad, "an iPad's layout")
         let app = launch()
-        let bar = app.navigationBars["Profiles"]
-        let title = bar.staticTexts["Profiles"]
-        XCTAssertTrue(title.waitForExistence(timeout: 30))
-        // Some 71 points whole; "P…" took 30 (run 51209245096)
-        XCTAssertGreaterThan(title.frame.width, 60, "the title is cut")
-        screenshot(app, named: "ipad-profile-list")
+        // Whole as a newcomer has it, with no Back beside it
+        let find = app.navigationBars["Find a game"].staticTexts["Find a game"]
+        XCTAssertTrue(find.waitForExistence(timeout: 30))
+        let whole = find.frame.width
+        XCTAssertGreaterThan(whole, 80, "the title is cut")
+        screenshot(app, named: "ipad-find-a-game-newcomer")
+        listedGame(app, "Abandoned Realms").tap()
+        XCTAssertTrue(app.staticTexts["Welcome to Fake MUD!"].waitForExistence(timeout: 10))
+        backToList(app)
+        let mine = app.navigationBars["My games"].staticTexts["My games"]
+        XCTAssertTrue(mine.waitForExistence(timeout: 10))
+        XCTAssertGreaterThan(mine.frame.width, 70, "the title is cut")
+        screenshot(app, named: "ipad-start-screen")
         try audit(app)
-        bar.buttons["More"].tap()
-        XCTAssertTrue(app.buttons["Import a profile"].waitForExistence(timeout: 5))
-        app.buttons["Help and about"].tap()
-        XCTAssertTrue(app.navigationBars["Help and about"].waitForExistence(timeout: 5))
+        app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Find a game'")).firstMatch.tap()
+        XCTAssertTrue(app.navigationBars["Find a game"].buttons["Back"].waitForExistence(timeout: 5))
+        XCTAssertEqual(find.frame.width, whole, accuracy: 1, "the title is cut beside Back")
+        screenshot(app, named: "ipad-find-a-game")
+        try audit(app)
     }
 
     @MainActor
@@ -49,7 +57,7 @@ final class IPadUITests: UITestCase {
         try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .pad, "an iPad's layout")
         for (name, arguments) in [("", [String]()), ("-largest-text", Self.largestText)] {
             let app = launch(arguments)
-            let list = app.navigationBars["Profiles"]
+            let list = app.startBar
             XCTAssertTrue(list.waitForExistence(timeout: 30))
             let hint = app.staticTexts["Pick a game to play it, or add one."]
             XCTAssertTrue(hint.waitForExistence(timeout: 10))
@@ -75,21 +83,16 @@ final class IPadUITests: UITestCase {
     @MainActor
     private func openAndCloseAGame() {
         let app = launch()
-        let add = app.buttons["Add a game"]
-        XCTAssertTrue(add.waitForExistence(timeout: 30))
-        // In the list: the title of the game under it begins with the name too
-        let game = app.collectionViews.buttons.matching(
-            NSPredicate(format: "label BEGINSWITH 'Abandoned Realms'")
-        ).firstMatch
-        game.tap()
+        listedGame(app, "Abandoned Realms").tap()
         XCTAssertTrue(app.staticTexts["Welcome to Fake MUD!"].waitForExistence(timeout: 10))
-        XCTAssertTrue(add.waitForNonExistence(timeout: 5), "the list is still over the game")
+        let help = app.buttons["Help and about"]
+        XCTAssertTrue(help.waitForNonExistence(timeout: 5), "the list is still over the game")
         screenshot(app, named: "ipad-game-has-the-screen")
 
         app.buttons["Show Sidebar"].firstMatch.tap()
-        XCTAssertTrue(add.waitForExistence(timeout: 5))
-        game.tap()
-        XCTAssertTrue(add.waitForNonExistence(timeout: 5), "the list is still over the game picked again")
+        XCTAssertTrue(help.waitForExistence(timeout: 5))
+        profileRow(app, "Abandoned Realms").tap()
+        XCTAssertTrue(help.waitForNonExistence(timeout: 5), "the list is still over the game picked again")
 
         app.buttons["Game"].tap()
         app.buttons["Games…"].tap()
@@ -99,7 +102,7 @@ final class IPadUITests: UITestCase {
         let confirm = app.buttons["Close game"]
         XCTAssertTrue(confirm.waitForExistence(timeout: 10))
         confirm.tap()
-        XCTAssertTrue(add.waitForExistence(timeout: 10), "no list with no game open")
+        XCTAssertTrue(help.waitForExistence(timeout: 10), "no list with no game open")
     }
 
     @MainActor
@@ -108,6 +111,7 @@ final class IPadUITests: UITestCase {
         let app = launch()
         // A row's own tap connects; its details are its About button's
         let about = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'About Abandoned Realms'")).firstMatch
+        scrollTo(about, in: app)
         XCTAssertTrue(about.waitForExistence(timeout: 10))
         about.tap()
         XCTAssertTrue(app.buttons["Close"].waitForExistence(timeout: 5))
