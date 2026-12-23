@@ -348,12 +348,13 @@ class UITestCase: XCTestCase {
     /// Making the library's rows one element each, a bare label or no accessibility value changed only which row it
     /// named. Only these texts, each seen whole: at the largest size, where a row's text can be cut, all but
     /// `misreadRowTextsAtTheLargest` are audited in full. And a trigger's "Add Pattern", in One page and on Workbench's
-    /// settings in 51094174491, whole in each crop
+    /// settings in 51094174491, whole in each crop. And the start screen's "Connected" under a game's name in
+    /// 51285148652, whose screenshot shows it whole
     static let misreadRowTexts: Set<String> = [
         "Keys", "Variables", "Error Console", "Workbench", "Script editor design", "Experimental",
         "Variables Variables", "Error Console Error Console", "Share", "Copy", "Open a GitHub issue",
         "Open another game", "Disconnected Disconnected",
-        "Open another game Open another game", "Add Pattern",
+        "Open another game Open another game", "Add Pattern", "Connected",
     ]
 
     /// Of those, the ones seen whole at the largest size too: the report's buttons, "Copy" named in run 50946682585,
@@ -367,8 +368,12 @@ class UITestCase: XCTestCase {
 
     /// Texts whose contrast the audit misread on an iPad: the second of Workbench's kinds, in its bar at the foot of the
     /// library, which lies beside an item there on a sidebar's glass. It named that one in each Workbench test of runs
-    /// 51209245096 and 51231994220, and not on a phone; in the screenshot it is (124, 88, 13) on (252, 253, 252), 6.3:1
-    static let misreadContrastsOnAnIPad: Set<String> = ["Aliases 0"]
+    /// 51209245096 and 51231994220, and not on a phone; in the screenshot it is (124, 88, 13) on (252, 253, 252), 6.3:1.
+    /// And two in run 51285148652, both black in the screenshots: the last game in view on the start screen's "Find a
+    /// game", at the foot of its glass over a game, 17.9:1, and the double-length hint beside it, 13.1:1
+    static let misreadContrastsOnAnIPad: Set<String> = [
+        "Aliases 0", "Carrion Fields", "Pick a game to play it, or add one. Pick a game to play it, or add one.",
+    ]
 
     /// The starts of texts whose contrast the audit misread at the largest size: the profile editor's proxy note, named
     /// in run 51047513867 and not in 50946682585 or 50962811072, whose crop there is black on the form's grey

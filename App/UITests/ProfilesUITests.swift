@@ -201,8 +201,9 @@ final class ProfilesUITests: UITestCase {
         }
         let save = app.buttons["Save"]
         save.tap()
-        // An iPad's number pad is a popover, which the first tap outside it only closes
-        if !save.waitForNonExistence(timeout: 5) { save.tap() }
+        // An iPad's number pad is a popover, which the first tap outside it only closes; the whole keyboard can come up
+        // then, and move the sheet from under the second
+        for _ in 0..<2 where !save.waitForNonExistence(timeout: 5) { save.tap() }
         XCTAssertTrue(save.waitForNonExistence(timeout: 10))
 
         XCTAssertTrue(row.waitForExistence(timeout: 10))

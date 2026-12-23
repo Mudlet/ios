@@ -187,12 +187,12 @@ final class ProfileListUITests: UITestCase {
             let other = app.buttons.matching(NSPredicate(format: "label CONTAINS 'Abandoned Realms, Connected'"))
                 .firstMatch
             screenshot(app, named: "start-screen-two-open" + name)
-            try audit(app)
+            try audit(app, waiving: true, atTheLargest: name == "-largest-text")
             scrollTo(other, in: app)
             XCTAssertTrue(other.exists)
             scrollTo(app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Find a game'")).firstMatch, in: app)
             screenshot(app, named: "start-screen-two-open-foot" + name)
-            try audit(app)
+            try audit(app, waiving: true, atTheLargest: name == "-largest-text")
         }
     }
 

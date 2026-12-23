@@ -938,6 +938,8 @@ struct ListedGameRow: View {
 struct GameLogo: View {
     let game: ListedGame
     let height: CGFloat
+    /// Where a narrow logo stands in the width they all have
+    var alignment: Alignment = .center
 
     var body: some View {
         Group {
@@ -950,7 +952,7 @@ struct GameLogo: View {
                 Color.clear
             }
         }
-        .frame(width: height * 4, height: height)
+        .frame(width: height * 4, height: height, alignment: alignment)
         .padding(4)
         .background(.white, in: RoundedRectangle(cornerRadius: 6))
         .accessibilityHidden(true)
