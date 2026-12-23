@@ -870,20 +870,21 @@ copy draws once more after a change at which one missed what another found.
   answers nothing else, and what the maps ask by themselves waits (`IEngine.whenFree`). Each profile stages its files in a folder of its
   own under the caches' `map-files`, so one's save empties none of another's. A picked file is staged in off the main
   thread (`MapFileRun.stage`) and deleted once loaded; a saved map waits in the caches (`saved`) until the player
-  chooses where it goes, and is deleted if they choose nowhere or it cannot go there.
-- The map screen (`App/Sources/Map`) shows them as Android's does: with no map drawn and a map offered, its middle
-  says so with "Download the map from <host>" (`MapOffer`), scrolling where it has no room; under the search, the
-  download's and the map file's bars (`MapTransfers`), each with Mudlet's progress label or the app's own, a progress
-  bar VoiceOver reads as "Map download" or "Map file progress", Cancel, then how it ended, a failure in red, with its
-  own dismiss button; "Map downloaded" goes by itself 5 s after it shows. VoiceOver reads each end out as it comes
+  chooses where it goes, and is deleted if they choose nowhere or it cannot go there; one to share waits there
+  (`shared`) while the share sheet is up, and until the next map file, as the app it went to may still read it.
+- The map screen (`App/Sources/Map`) shows them as Android's does: with no map drawn and a map offered, its middle says
+  so with "Download the map from <host>" (`MapOffer`), scrolling where it has no room; under the search, the download's
+  and the map file's bars (`MapTransfers`), each with Mudlet's progress label or the app's own, a progress bar VoiceOver
+  reads as "Map download" or "Map file progress", Cancel, then how it ended, a failure in red, with its own dismiss
+  button; "Map downloaded" goes by itself 5 s after it shows. VoiceOver reads each end out as it comes
   (`MapTransferAnnouncements`), a failure too without interrupting what it is saying, where Android's interrupts
-  TalkBack. The folder menu beside the zoom buttons (`MapFilesMenu`) loads a map through `.fileImporter` and
-  saves one as Mudlet's format or JSON through `.fileMover`, so the app asks for no storage permission; it waits while
-  one runs. Android's Share is not ported: the mover saves to any file provider. `MapAutoDownloader` downloads the
-  offered map by itself as `MapAutoDownload` decides, once in a profile's life: it asks `mapAreas` after the engine's
-  `mapDownload` call has returned, starts the download through the bar's `MapDownloadState`, keeps the profile as
-  decided in `UserDefaults` under `mapAutoDownload:` and its lowercased name (`MapAutoDownloadStore`, whose `forget`
-  goes as the profile is deleted, `AppEngine.delete`), and has the game screen's `notice` of it, a refusal of
+  TalkBack. The folder menu beside the zoom buttons (`MapFilesMenu`) loads a map through `.fileImporter` and saves one
+  as Mudlet's format or JSON through `.fileMover`, so the app asks for no storage permission; it waits while one runs.
+  Share saves it as Mudlet's format and opens the share sheet, which says how that went itself. `MapAutoDownloader`
+  downloads the offered map by itself as `MapAutoDownload` decides, once in a profile's life: it asks `mapAreas` after
+  the engine's `mapDownload` call has returned, starts the download through the bar's `MapDownloadState`, keeps the
+  profile as decided in `UserDefaults` under `mapAutoDownload:` and its lowercased name (`MapAutoDownloadStore`, whose
+  `forget` goes as the profile is deleted, `AppEngine.delete`), and has the game screen's `notice` of it, a refusal of
   `downloadMap` as its failure. The profile's `GameSession` holds one and gives it each `mapDownload`; the game screen
   shows its notice over the top of the text while the map is neither in front nor beside (`MapAutoDownloadNotice`),
   where Android's is at the bottom, which the pad over the text and the jump to the newest line keep: Cancel while

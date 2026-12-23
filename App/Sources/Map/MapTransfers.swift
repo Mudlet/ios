@@ -229,20 +229,21 @@ private struct MapEndedBar: View {
     }
 }
 
-/// The map files menu: load the map from a file the player picks, or save it as Mudlet's own format or as JSON where
-/// the player chooses, as the desktop's Map settings do. Files pass through the caches' map-files folder
-/// (MapFileStaging), each map in a folder of its own there (AppMapModel.filesFolder), so one profile's save does not
-/// empty another's; the menu waits while one runs.
+/// The map files menu: load the map from a file the player picks, save it as Mudlet's own format or as JSON where the
+/// player chooses, as the desktop's Map settings do, or share it with another app, as Android's does. Files pass
+/// through the caches' map-files folder (MapFileStaging), each map in a folder of its own there
+/// (AppMapModel.filesFolder), so one profile's save does not empty another's; the menu waits while one runs.
 struct MapFilesMenu: View {
     let model: AppMapModel
 
     @State private var picking = false
     @State private var moving = false
+    @State private var sharing = false
 
     var body: some View {
         Menu {
             Button {
-                dropUnmoved()
+                dropWaiting()
                 picking = true
             } label: {
                 Label {
@@ -257,7 +258,7 @@ struct MapFilesMenu: View {
                 Label {
                     Text(.mapFileSave)
                 } icon: {
-                    Image(systemName: "square.and.arrow.up")
+                    Image(systemName: "arrow.down.doc")
                 }
             }
             Button {
@@ -269,6 +270,18 @@ struct MapFilesMenu: View {
                     Image(systemName: "curlybraces")
                 }
             }
+            Button {
+                dropWaiting()
+                model.files.share(folder: model.filesFolder)
+                // As save
+                Task { sharing = model.files.shared != nil }
+            } label: {
+                Label {
+                    Text(.mapFileShare)
+                } icon: {
+                    Image(systemName: "square.and.arrow.up")
+                }
+            }
         } label: {
             Label {
                 Text(.mapFileMenu)
@@ -278,8 +291,9 @@ struct MapFilesMenu: View {
             .labelStyle(.iconOnly)
             .frame(minWidth: 44, minHeight: 44)
         }
-        // A saved map waiting for its mover holds nothing back: one whose mover never came is given up by the next
-        .disabled(model.files.busy && model.files.saved == nil)
+        // A saved map waiting for its mover or the share sheet holds nothing back: one for which that never came is
+        // given up by the next
+        .disabled(model.files.busy && model.files.saved == nil && model.files.shared == nil)
         .fileImporter(isPresented: $picking, allowedContentTypes: [.data]) { result in
             guard case .success(let picked) = result, model.files.beginLoad() else { return }
             let folder = model.filesFolder
@@ -309,19 +323,36 @@ struct MapFilesMenu: View {
                 )
                 .accessibilityHidden(true)
         }
+        .background {
+            Color.clear
+                .sheet(
+                    isPresented: $sharing,
+                    onDismiss: {
+                        // Told once the sheet has gone, when another share may be on its way
+                        if !sharing { model.files.shareOver() }
+                    }
+                ) {
+                    if let shared = model.files.shared { ShareSheet(url: shared) }
+                }
+                .accessibilityHidden(true)
+        }
         // Once the menu has gone, as a mover asked for while the menu closes may not come up; and as the menu comes
         // back, for a save whose mover went with the menu before it was answered
         .onChange(of: model.files.saved, initial: true) { _, saved in
             Task { moving = saved != nil }
         }
+        .onChange(of: model.files.shared, initial: true) { _, shared in
+            Task { sharing = shared != nil }
+        }
     }
 
-    private func dropUnmoved() {
+    private func dropWaiting() {
         if model.files.saved != nil { model.files.moveCancelled() }
+        model.files.shareOver()
     }
 
     private func save(_ format: MapFileStaging.Format) {
-        dropUnmoved()
+        dropWaiting()
         model.files.save(format, folder: model.filesFolder)
         // A save given up and made again to the same file changes nothing onChange sees
         Task { moving = model.files.saved != nil }
