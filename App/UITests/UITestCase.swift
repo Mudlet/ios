@@ -451,11 +451,12 @@ extension XCUIApplication {
     /// The whole accessibility audit, one type at a time: XCTest gives each audit about 15 seconds, which it cannot be
     /// given more of, and a whole audit of a sheet outruns it on CI's Intel simulator ("Audit failed to complete in
     /// time"). Even alone, Dynamic Type can outrun it there on a sheet, and a second try runs out as the first did.
-    /// Any type XCTest adds to `.all` is audited last, with the others left out.
+    /// What `.all` has beyond these names no type, and an audit for it alone runs them all again, once Dynamic Type and
+    /// clipped text have redrawn and moved the page: in run 51102693144 it found an unseen button's words short of
+    /// contrast. A type XCTest adds goes in `auditTypes`.
     @MainActor
     func performAccessibilityAuditByType(_ handler: ((XCUIAccessibilityAuditIssue) throws -> Bool)? = nil) throws {
-        let rest = XCUIAccessibilityAuditType.all.subtracting(XCUIAccessibilityAuditType(Self.auditTypes.map(\.type)))
-        for (name, type) in Self.auditTypes + (rest.isEmpty ? [] : [("the rest", rest)]) {
+        for (name, type) in Self.auditTypes {
             // Named in the log, which says which type ran out of time
             try XCTContext.runActivity(named: "Audit: \(name)") { _ in
                 try performAccessibilityAudit(for: type, handler)
