@@ -295,7 +295,7 @@ struct ConsoleRowView: View {
             }
             .accessibilityActions {
                 ForEach(links.filter { !$0.1.disabled }, id: \.0) { id, link in
-                    let words = link.tooltip.isEmpty ? Self.text(of: id, in: row) : link.tooltip
+                    let words = ConsoleLinks.linkLabel(link, text: Self.text(of: id, in: row))
                     let blank = words.trimmingCharacters(in: .whitespaces).isEmpty
                     Button {
                         follow(id)
