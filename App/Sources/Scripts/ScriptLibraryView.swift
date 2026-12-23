@@ -82,6 +82,13 @@ struct ScriptLibraryView: View {
     var body: some View {
         // Whose appearing and going are the library's, not one layout's as the other takes its place
         ZStack { columns }
+            // Here too, so that a notice that shows as the layout changes is neither said again nor shown for longer
+            .task(id: library.notices.first) {
+                guard let notice = library.notices.first else { return }
+                await notices.wait(for: notice)
+                guard !Task.isCancelled else { return }
+                notices.finish(notice)
+            }
             .onAppear {
                 for kind in ScriptItemKind.allCases { library.ask(kind) }
                 unfoldItemOpened()
@@ -137,7 +144,7 @@ struct ScriptLibraryView: View {
         }
     }
 
-    private var notices: some View { ScriptNoticeBar(library: library, path: $path, beside: beside) }
+    private var notices: ScriptNoticeBar { ScriptNoticeBar(library: library, path: $path, beside: beside) }
 
     /// Whether a page opened beside the library covers it, in a window made too narrow for both
     private var libraryCovered: Bool { beside && width == .compact && !path.besideLibrary.isEmpty }
@@ -841,14 +848,14 @@ struct ScriptNoticeBar: View {
             .padding(.vertical, 8)
             .background(.regularMaterial, in: .rect(cornerRadius: 12))
             .padding(.horizontal)
-            .task(id: notice) {
-                AccessibilityNotification.Announcement(announcement(notice)).post()
-                try? await Task.sleep(for: .seconds(8))
-                await library.engine.untilFree()
-                guard !Task.isCancelled else { return }
-                finish(notice)
-            }
         }
+    }
+
+    /// Says notice and waits for as long as it shows
+    func wait(for notice: ScriptNotice) async {
+        AccessibilityNotification.Announcement(announcement(notice)).post()
+        try? await Task.sleep(for: .seconds(8))
+        await library.engine.untilFree()
     }
 
     private func message(_ notice: ScriptNotice) -> LocalizedStringResource {
@@ -882,7 +889,7 @@ struct ScriptNoticeBar: View {
         }
     }
 
-    private func finish(_ notice: ScriptNotice) {
+    func finish(_ notice: ScriptNotice) {
         if case .deleted(let key, _) = notice {
             // Before the delete, while the library still knows what was in it
             if beside {
