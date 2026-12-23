@@ -21,9 +21,9 @@ not taken; the game sheet and the map are reached from the game menu instead.
 | A key the profile binds | The binding (`pressKey`), before any key below but ⌘E, ⌘P, ⌥⌘C, ⌘R, ⌘D and the caret key, as on desktop, where its main window's keys beat a binding: binding ↑ gives up the history's step | `BoundKeys` |
 | ⌘F | Search the game's text, or back to the search field | the app's Game menu (`GameCommands`) |
 | ⌘G, ⇧⌘G | The next and previous match, while the search bar is open | search bar |
-| Esc | End the selection of lines, else close the search bar, a sheet or the history | selection bar, search bar, sheets |
-| ⌘C | Copy the lines selected with the mouse, while there are some, before the input line's own text, as on desktop | selection bar, and the input line, which passes it on |
-| ⌘A | Select every line, while some are selected and the input line, which selects its own text, has not the focus | selection bar |
+| Esc | End the selection of lines, else close the search bar, a sheet or the history, or hide a map's controls | selection bar, search bar, sheets, map |
+| ⌘C | Copy the lines selected with the mouse, while there are some, before the input line's own text, as on desktop; in Select text, the lines selected there | selection bar and Select text, and the input line, which passes it on |
+| ⌘A | Select every line, while some are selected and the input line, which selects its own text, has not the focus; in Select text, always | selection bar and Select text, to which the input line passes it on |
 | Return | Close Game options | Game options |
 | ⌃R | The command history, unless the profile binds ⌃R | input line |
 | ⌘R | Reconnect | the app's Game menu |
@@ -37,6 +37,8 @@ not taken; the game sheet and the map are reached from the game menu instead.
 | ↑, ↓ | The earlier and later command | input line |
 | Tab | Complete the word, unless the caret key is Tab | input line |
 | → at the end of the line | Take the suggestion | input line |
+| Esc | Select the line whole, for typing to replace, and start its history from the newest again, as on desktop, once nothing above takes Esc | input line |
+| Esc | Empty the password, or once it is empty put the input line back, as on desktop, once nothing above takes Esc | password field |
 | Return | Send | input line |
 | The caret key: Tab, ⌃Tab or F6, the game's choice, else none | From the input line to the game's text, a line at a time, and back; before a binding on it, as on desktop | `BoundKeys` |
 | ↑, ↓ | The caret a line up or down | console, with the caret |

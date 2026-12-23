@@ -282,6 +282,15 @@ page and speak through the app; and it records a replay and plays it, reads an i
 console. CI's `package` job runs the second on the simulator (`LiveEngineTests`); on Linux both run against a host build
 (`docs/ai-instructions.md`, Commands).
 
+One crash of `EngineSmoke` is unexplained. In main's run 51116982690, on the x86_64 simulator, the app died with no
+failed check at its last step but the stop, where "Smoke" opens again as "Last" closes with a save waiting; the last
+line it wrote was of `Host::loadSecuredPassword()`. The job passed on its re-run, and no crash report was kept: the smoke
+test has printed one since #370, so look for it in the next such failure. What found nothing: Mudlet's code for that
+step, read at 6859dbb; the step repeated some 2,200 times under AddressSanitizer and 4,200 under gdb on Linux, and 80
+times on an Intel Mac's simulator (51175172986); ThreadSanitizer on Linux (51133884153), whose reports were all of calls
+handed over to the engine's thread. That leaves what only iOS has there, such as Secure Transport, the Keychain or
+sound, or a race too rare for these.
+
 ### Restoring the session
 
 The engine restores the session as on Android (Mudlet/android's `docs/architecture.md`, "Restoring the session"),
@@ -1270,8 +1279,8 @@ its `IFrontend`, and keeps the passwords the engine does not (`PasswordStore`, i
   which tries again for a minute what a 5xx or a lost connection failed.
 - `RootView` is one `NavigationSplitView` driven by the game in front, so a window resized across the widths keeps
   it: compact (an iPhone, or an iPad window as narrow), the game is pushed over the profile list; regular, the list
-  and the game it opened are side by side, the game given the room (`.prominentDetail`), with "Pick a game to play
-  it, or add one." until a game is open, and the list kept in view until then, as an upright iPad otherwise hides it.
+  is over the place of a game (`.prominentDetail`), beside "Pick a game to play it, or add one.", until a game is
+  picked, which then has the room to itself: the button in its corner and Open another game bring the list back.
   The list marks the game in front as selected, for VoiceOver too.
 - The profile list (`App/Sources/Profiles/ProfileListView.swift`) shows the games open, with the switcher's row
   (`OpenGameRow`), then the engine's profiles, in the engine's order, then "More games"
@@ -1425,26 +1434,32 @@ its `IFrontend`, and keeps the passwords the engine does not (`PasswordStore`, i
   (`complete(_:fromHistory: false)`), a Tab with nothing to complete moving the focus on as Full Keyboard Access needs;
   with Shift, Control, Option or Command held these keys are left to what they make, such as a selection, the number
   pad's flag UIKit puts on every arrow not counting; ⌘↓ is Jump to newest while there is newer text. It shows the rest
-  of the best suggestion greyed after the cursor, drawn over the field rather than put in its text, so the keyboard and
-  VoiceOver read only what was typed; the right arrow, a tap on it or VoiceOver's action accepts it. The History button
-  or Control-R opens `HistorySheet`: the pinned commands and the history's, searched as typed; a row puts its command on
-  the line, its button sends it, and its swipes, context menu and VoiceOver actions pin, unpin or forget it.
-  `CommandSuggestions` keeps one `SuggestionSession` and `PinnedCommands` per profile, in `Application Support/suggest`,
-  saved as the app goes to the background. The movement pad (`MovementPad`: Swipe, Thumb, Classic, or Room exits, whose
-  keys are the ways out of the player's room, `GameSession.roomExits`, every key while the map does not know the room,
-  knows only ways the pad lacks or the player shows them all, and "no way out" for a room with none) is over the
-  console's text by default (`MovementPadOverText`), where the player drags it or puts it with its move button's list or
-  VoiceOver actions, kept as a share of the room the console leaves it (`PadPlace`), see-through at rest as the jump to
-  the newest line is (`SeeThrough.padResting`), opaque under a finger or a pointer, with VoiceOver, Reduce Transparency
-  or Increase Contrast, with the jump to the newest line kept clear of it (`JumpSpot`); or under the quick bar
-  with "Movement pad over the text" off, while the console is too small to hold it whole, or while the map is
-  in front of the text, as on Android. It hides while a hardware keyboard is attached, the on-screen keyboard is up, the game hides input or the window is too low
+  of the best suggestion greyed after the cursor while that is at the end of the line with nothing selected, drawn over
+  the field rather than put in its text, so the keyboard and VoiceOver read only what was typed; the right arrow (the
+  left one after text written from the right), a tap on it or VoiceOver's action accepts it. A line kept once sent is
+  selected whole (`TypedLine.selection`), so typing replaces it, and so is a command brought back from the history while
+  "Highlight history" is on. Esc selects the line too, or empties the password, then gives it up, unless something over
+  the screen or on it takes Esc (`escapeTaken`: a sheet, the search, the map in front or a map's controls), as a focused
+  field has a key before any key command. The History button or Control-R opens `HistorySheet`: the pinned commands and
+  the history's, searched as typed; a row puts its command on the line, its button sends it, and its swipes, context
+  menu and VoiceOver actions pin, unpin or forget it. `CommandSuggestions` keeps one `SuggestionSession` and
+  `PinnedCommands` per profile, in `Application Support/suggest`, saved as the app goes to the background. The movement
+  pad (`MovementPad`: Swipe, Thumb, Classic, or Room exits, whose keys are the ways out of the player's room,
+  `GameSession.roomExits`, every key while the map does not know the room, knows only ways the pad lacks or the player
+  shows them all, and "no way out" for a room with none) is over the console's text by default (`MovementPadOverText`),
+  where the player drags it or puts it with its move button's list or VoiceOver actions, kept as a share of the room the
+  console leaves it (`PadPlace`), see-through at rest as the jump to the newest line is (`SeeThrough.padResting`),
+  opaque under a finger or a pointer, with VoiceOver, Reduce Transparency or Increase Contrast, with the jump to the
+  newest line kept clear of it (`JumpSpot`); or under the quick bar with "Movement pad over the text" off, while the
+  console is too small to hold it whole, or while the map is in front of the text, as on Android. It hides while a
+  hardware keyboard is attached, the on-screen keyboard is up, the game hides input or the window is too low
   (`PadConditions`). The Thumb pad folds into a walking figure under the input line until it is tapped, while the app
   runs. Each game's "Diagonal directions" is in the pad's design list; Game options has the pad's two switches, as the
   settings will.
 - The game screen's menu brings the map and puts it away, as the title bar's map button does; it opens the search bar
   (⌘F, `ConsoleSearchBar`), which finds lines of the main console as desktop's search box does (`ConsoleSearch`; ⌘G and
-  ⇧⌘G step, Esc closes it), scrolls to each and says what it found to VoiceOver, and "Game options" (`GameExtrasSheet`):
+  ⇧⌘G step, Esc closes it for the input line, and it opens empty), scrolls to each and says what it found to VoiceOver,
+  and "Game options" (`GameExtrasSheet`):
   the game's address, the lag as desktop's latency box shows it, the emergency stop, replay recording, "Share the
   replay" once a recording is saved and while none runs (`GameSession.shareableReplay`: a copy of it from the log
   folder, made at the tap, to the share sheet, or an alert if the copy fails, as Android does), "Play a replay" (a

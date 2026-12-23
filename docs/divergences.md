@@ -14,8 +14,8 @@ text" off: the command stays, selected, for Enter to send again or the next key 
 one key to repeat a command. On a phone the keyboard's suggestions work on what is typed after the cursor, a tap on
 the line to fix a word drops the selection and leaves the old command to delete, and the history already repeats a
 command. The setting is the profile's own (`autoClearInputLine`), so a player who wants the desktop's way turns it off
-for a game, or for new games, and a profile copied from the desktop keeps what it had; the line then stays, though not
-selected (`InputLine`).
+for a game, or for new games, and a profile copied from the desktop keeps what it had; the line then stays, selected
+(`InputLine`).
 
 ## A new game keeps 10,000 lines
 

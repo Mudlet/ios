@@ -29,6 +29,7 @@ struct GameMapLayers<Console: View>: View {
     let console: Console
 
     @Environment(\.displayScale) private var displayScale
+    @Environment(\.escapeTaken) private var escapeTaken
     @State private var textShown: Float = 0
 
     init(
@@ -131,8 +132,9 @@ struct GameMapLayers<Console: View>: View {
                     Text(.appMapSendBack)
                 }
                 .keyboardShortcut(.cancelAction)
-                // An exit waiting for its room has Escape for its own Cancel (ExitLinkBanner)
-                .disabled(model.rooms.linking != nil)
+                // An exit waiting for its room has Escape for its own Cancel (ExitLinkBanner), and an open search bar
+                // for its close
+                .disabled(model.rooms.linking != nil || escapeTaken)
                 .frame(width: 0, height: 0)
                 .opacity(0)
                 .accessibilityHidden(true)
