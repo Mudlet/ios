@@ -193,6 +193,19 @@ final class ProfileListUITests: UITestCase {
             scrollTo(app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Find a game'")).firstMatch, in: app)
             screenshot(app, named: "start-screen-two-open-foot" + name)
             try audit(app, waiving: true, atTheLargest: name == "-largest-text")
+            // Closed, its row is one of the player's others, whose name has the row's width at the largest size too
+            if name == "-largest-text" {
+                let close = app.buttons["Close Abandoned Realms"]
+                scrollEitherWay(to: close, in: app)
+                close.tap()
+                let confirm = app.sheets.firstMatch.waitForExistence(timeout: 5) ? app.sheets : app.popovers
+                confirm.buttons["Close game"].tap()
+                let closed = app.buttons["Play Abandoned Realms"]
+                XCTAssertTrue(closed.waitForExistence(timeout: 10))
+                scrollEitherWay(to: closed, in: app)
+                screenshot(app, named: "start-screen-other-game" + name)
+                try audit(app, waiving: true, atTheLargest: true)
+            }
         }
     }
 

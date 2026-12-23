@@ -125,13 +125,20 @@ struct OtherGameRow: View {
     var edit: () -> Void
     var keyFocus: FocusState<ListRow?>.Binding
 
+    @Environment(\.dynamicTypeSize) private var typeSize
+
     var body: some View {
-        HStack {
+        // As an open game's row (`OpenGameRow`): the name has the row's width at the accessibility sizes
+        let large = typeSize.isAccessibilitySize
+        let layout = large ? AnyLayout(VStackLayout(alignment: .leading, spacing: 4)) : AnyLayout(HStackLayout())
+        layout {
             Button(action: play) {
                 HStack(spacing: 12) {
-                    Image(systemName: "play.fill")
-                        .foregroundStyle(.tint)
-                        .accessibilityHidden(true)
+                    if !large {
+                        Image(systemName: "play.fill")
+                            .foregroundStyle(.tint)
+                            .accessibilityHidden(true)
+                    }
                     Text(verbatim: name)
                         .font(.headline)
                 }

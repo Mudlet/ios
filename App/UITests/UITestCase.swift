@@ -53,7 +53,8 @@ class UITestCase: XCTestCase {
     /// beside the game
     @MainActor
     func backToList(_ app: XCUIApplication) {
-        if !app.startBar.exists || !app.startBar.isHittable {
+        // Waited for, where something over it, as iOS's offer to save a password, is still going
+        if !app.startBar.exists || !app.startBar.wait(for: \.isHittable, toEqual: true, timeout: 3) {
             app.navigationBars.buttons.element(boundBy: 0).tap()
         }
     }

@@ -22,18 +22,22 @@ struct OpenGameRow: View {
 
     var body: some View {
         let words = state.words
-        HStack(spacing: 12) {
+        // At the accessibility sizes the badges and the buttons go under the name, which then has the row's width: beside
+        // them its words break in three
+        let large = dynamicTypeSize.isAccessibilitySize
+        let layout =
+            large
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 4)) : AnyLayout(HStackLayout(spacing: 12))
+        layout {
             Button(action: bringToFront) {
                 HStack(spacing: 12) {
-                    Image(systemName: "checkmark")
-                        .foregroundStyle(.tint)
-                        .opacity(isFront ? 1 : 0)
-                        .accessibilityHidden(true)
-                    // At the accessibility sizes the badges go under the name, which then has the row's width
-                    let layout =
-                        dynamicTypeSize.isAccessibilitySize
-                        ? AnyLayout(VStackLayout(alignment: .leading, spacing: 4))
-                        : AnyLayout(HStackLayout(spacing: 12))
+                    // Its room is kept so that the names line up, where there is room to keep
+                    if isFront || !large {
+                        Image(systemName: "checkmark")
+                            .foregroundStyle(.tint)
+                            .opacity(isFront ? 1 : 0)
+                            .accessibilityHidden(true)
+                    }
                     layout {
                         VStack(alignment: .leading, spacing: 2) {
                             Text(verbatim: game.name)
@@ -63,17 +67,19 @@ struct OpenGameRow: View {
             .accessibilityFocused(focus, equals: .game(game.name))
             .keyFocused(keyFocus, equals: .open(game.name))
 
-            EditOrOpening(name: game.name, opening: opening, edit: edit)
-            Button(action: close) {
-                Label {
-                    Text(.gameClose(game.name))
-                } icon: {
-                    Image(systemName: "xmark.circle")
+            HStack(spacing: 12) {
+                EditOrOpening(name: game.name, opening: opening, edit: edit)
+                Button(action: close) {
+                    Label {
+                        Text(.gameClose(game.name))
+                    } icon: {
+                        Image(systemName: "xmark.circle")
+                    }
+                    .labelStyle(.iconTarget)
+                    .font(.title3)
                 }
-                .labelStyle(.iconTarget)
-                .font(.title3)
+                .buttonStyle(.borderless)
             }
-            .buttonStyle(.borderless)
         }
         // A trackpad's or mouse's right click, or a long press
         .contextMenu {
