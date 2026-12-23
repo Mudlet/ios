@@ -116,7 +116,7 @@ private struct WorkbenchRow: View {
     private var name: Text { Text(verbatim: item.shownName) }
 
     var body: some View {
-        HStack {
+        ScriptRowLayout {
             Button(action: onTap) {
                 HStack(alignment: .firstTextBaseline) {
                     Image(systemName: holds ? (open ? "chevron.down" : "chevron.forward") : kind.symbol)
@@ -142,6 +142,7 @@ private struct WorkbenchRow: View {
                 holds
                     ? Text(open ? LocalizedStringResource.workbenchCloseFolder : .workbenchOpenFolder)
                     : Text(verbatim: ""))
+        } controls: {
             if holds {
                 ScriptHolderMenu(
                     kind: kind, item: item, name: item.shownName, onAdd: onAdd, onEdit: onEdit)

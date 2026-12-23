@@ -201,6 +201,18 @@ struct ScreenChecksTests {
         #expect(findings.isEmpty, "\(findings)")
     }
 
+    // Beside a name in letters this large they leave it a letter's width in an iPad's library
+    @Test(arguments: ["scriptsWorkbench", "scriptsRecipes"], [ScreenHost.Variant.plain, .largestText])
+    func aScriptsSwitchIsUnderItsNameAtTheLargestText(_ name: String, _ variant: ScreenHost.Variant) async throws {
+        // Not called on #require's own result, which crashes Xcode 26.5's compiler
+        let make = try #require(UITestScreens.screens[name])
+        let (elements, _) = try await ScreenHost.show(make(try ScreenHost.context()), variant, ready: "Combat")
+        let row = try #require(elements.first { $0.label.hasPrefix("Combat,") }, "\(elements)")
+        let itsSwitch = try #require(elements.first { $0.label == "Combat" }, "\(elements)")
+        let under = itsSwitch.frame.minY >= row.frame.maxY - 1
+        #expect(under == (variant == .largestText), "\(row) \(itsSwitch)")
+    }
+
     @Test func voiceOverReadsNoneOfWhatTheGameConceals() async throws {
         let context = try ScreenHost.context()
         let hidden = FakeText("The answer is ").plus("north", attributes: .concealed)

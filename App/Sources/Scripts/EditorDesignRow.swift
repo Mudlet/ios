@@ -38,6 +38,8 @@ struct EditorDesignRow: View {
                     }
                     .font(.caption)
                 }
+                // A menu's label is centred
+                .multilineTextAlignment(.leading)
             } icon: {
                 Image(systemName: "wand.and.stars")
             }
