@@ -814,7 +814,7 @@ copy draws once more after a change at which one missed what another found.
   sections after it say what each is for: `MapMoves` (a drag or pinch shown at once and sent as `moveMap`, the room a
   tap is on, a room dragged by whole places), `MapCorner` (a small mapper grown in its corner with its panel, and the
   app's map in the console's corner), `MapPlacement` (the map in front, beside the text or away), `MapLayers` (which
-  of the app's maps the game screen draws), `MapWheel`,
+  of the app's maps the game screen draws), `MapWheel`, `MapSecondTouch` (whether a touch is a tap's second),
   `RoomSearch`, `MapAutoDownload` and `TextBehindMap` (how strongly the console's text shows behind the map in front,
   and the frame's background cut out for it, from a `CGImage`'s bytes as `.abgr`). Sizes Android gives in dp are
   points here.
