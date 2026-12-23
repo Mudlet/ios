@@ -81,6 +81,7 @@ struct InputLine: View {
     var onFocused: (Bool) -> Void = { _ in }
 
     @State private var secret = ""
+    @State private var secretField = FieldOfLine()
     @State private var noCompletion = false
     /// While a line kept once sent is still to be selected in the field
     @State private var selectingKept: (line: String, task: Task<Void, Never>)?
@@ -191,7 +192,7 @@ struct InputLine: View {
         .autocorrectionDisabled()
         .submitLabel(.send)
         .onSubmit(submit)
-        .returnKeepsFocus(focused, text: { typed.text }, perform: submit)
+        .returnKeepsFocus(focused, line: typed.field, perform: submit)
         .overlay(alignment: .leading) {
             if let suggestion {
                 GhostText(typed: text, ghost: suggestion) { accept(suggestion) }
@@ -357,7 +358,7 @@ struct InputLine: View {
             .focused($secretFocused)
             .submitLabel(.send)
             .onSubmit(submitHidden)
-            .returnKeepsFocus(secretFocused, secure: true, text: { secret }, perform: submitHidden)
+            .returnKeepsFocus(secretFocused, secure: true, line: secretField, perform: submitHidden)
             .onKeyPress(keys: ["a", "c"], phases: [.down, .repeat]) { press in linesKey(press) }
             // Not as it repeats: held a moment too long, the one that empties the field would close it as well
             .onKeyPress(.escape, phases: .down) { _ in escape() }
@@ -475,7 +476,12 @@ struct InputLine: View {
     // the send, as the engine may end hidden input within it
     private func submitHidden() {
         secretFocused = true
-        if onSendHidden(secret) { secret = "" }
+        if onSendHidden(secret) { putSecret("") }
+    }
+
+    private func putSecret(_ characters: String) {
+        secretField.hold(characters)
+        secret = characters
     }
 
     // The note beside the line is not read out as it appears, so VoiceOver is told
@@ -498,7 +504,7 @@ struct InputLine: View {
     private func escape() -> KeyPress.Result {
         if escapeTaken() { return .ignored }
         if hiddenInput {
-            if secret.isEmpty { onDismissHidden() } else { secret = "" }
+            if secret.isEmpty { onDismissHidden() } else { putSecret("") }
         } else {
             at = HistoryPosition()
             typed.put(text, whole: true)
@@ -522,7 +528,7 @@ struct InputLine: View {
             if hiddenInput { secretFocused = true } else { takeFocus() }
         case .typed(let characters):
             if hiddenInput {
-                secret += characters
+                putSecret(secret + characters)
                 secretFocused = true
             } else {
                 typed.insert(characters)
