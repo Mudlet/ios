@@ -143,7 +143,7 @@ final class ProfileListUITests: UITestCase {
         app.buttons["Cancel"].tap()
         XCTAssertTrue(name.waitForNonExistence(timeout: 10))
 
-        listedGame(app, "Abandoned Realms").tap()
+        app.tapUncovered(listedGame(app, "Abandoned Realms"))
         XCTAssertTrue(app.staticTexts["Welcome to Fake MUD!"].waitForExistence(timeout: 10))
         app.pressKey("n", modifierFlags: .command)
         XCTAssertFalse(name.waitForExistence(timeout: 3))
@@ -153,7 +153,7 @@ final class ProfileListUITests: UITestCase {
     @MainActor
     func testADisconnectedGameReconnectsFromTheStartScreen() throws {
         let app = launch()
-        listedGame(app, "Abandoned Realms").tap()
+        app.tapUncovered(listedGame(app, "Abandoned Realms"))
         XCTAssertTrue(app.staticTexts["Welcome to Fake MUD!"].waitForExistence(timeout: 10))
         app.buttons["Game"].tap()
         app.buttons["Disconnect from Abandoned Realms"].tap()
@@ -178,7 +178,7 @@ final class ProfileListUITests: UITestCase {
         ] {
             let app = launch(arguments)
             for game in ["Abandoned Realms", "Achaea"] {
-                listedGame(app, game).tap()
+                app.tapUncovered(listedGame(app, game))
                 XCTAssertTrue(app.staticTexts["Welcome to Fake MUD!"].waitForExistence(timeout: 10))
                 backToList(app)
             }
@@ -291,7 +291,7 @@ final class ProfileListUITests: UITestCase {
     @MainActor
     func testAGamesRowHasItsEdit() throws {
         let app = launch()
-        listedGame(app, "Abandoned Realms").tap()
+        app.tapUncovered(listedGame(app, "Abandoned Realms"))
         XCTAssertTrue(app.staticTexts["Welcome to Fake MUD!"].waitForExistence(timeout: 10))
         backToList(app)
         let edit = app.buttons["Edit Abandoned Realms"]
@@ -308,7 +308,7 @@ final class ProfileListUITests: UITestCase {
     @MainActor
     func testTheGameInFrontAtopTheStartScreen_andADeletedGameStays() throws {
         let app = launch()
-        listedGame(app, "Abandoned Realms").tap()
+        app.tapUncovered(listedGame(app, "Abandoned Realms"))
         XCTAssertTrue(app.staticTexts["Welcome to Fake MUD!"].waitForExistence(timeout: 10))
 
         backToList(app)
@@ -345,7 +345,7 @@ final class ProfileListUITests: UITestCase {
         screenshot(app, named: "profile-list-deleted-game-stays")
         try audit(app)
 
-        listedGame(app, "Abandoned Realms").tap()
+        app.tapUncovered(listedGame(app, "Abandoned Realms"))
         XCTAssertTrue(app.staticTexts["Welcome to Fake MUD!"].waitForExistence(timeout: 10))
         backToList(app)
         XCTAssertFalse(app.staticTexts.matching(stays).firstMatch.exists)

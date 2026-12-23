@@ -6,7 +6,7 @@ final class KeyboardShortcutsUITests: UITestCase {
     @MainActor
     private func openGame() -> XCUIApplication {
         let app = launch()
-        listedGame(app, "Abandoned Realms").tap()
+        app.tapUncovered(listedGame(app, "Abandoned Realms"))
         XCTAssertTrue(app.staticTexts["Welcome to Fake MUD!"].waitForExistence(timeout: 10))
         return app
     }

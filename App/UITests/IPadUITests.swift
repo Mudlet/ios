@@ -24,7 +24,7 @@ final class IPadUITests: UITestCase {
             let whole = find.frame.width
             XCTAssertGreaterThan(whole, 80, "the title is cut")
             screenshot(app, named: "ipad-find-a-game-newcomer" + name)
-            listedGame(app, "Abandoned Realms").tap()
+            app.tapUncovered(listedGame(app, "Abandoned Realms"))
             XCTAssertTrue(app.staticTexts["Welcome to Fake MUD!"].waitForExistence(timeout: 10))
             backToList(app)
             let mine = app.navigationBars["My games"].staticTexts["My games"]
@@ -87,7 +87,7 @@ final class IPadUITests: UITestCase {
     @MainActor
     private func openAndCloseAGame() {
         let app = launch()
-        listedGame(app, "Abandoned Realms").tap()
+        app.tapUncovered(listedGame(app, "Abandoned Realms"))
         XCTAssertTrue(app.staticTexts["Welcome to Fake MUD!"].waitForExistence(timeout: 10))
         let help = app.buttons["Help and about"]
         XCTAssertTrue(help.waitForNonExistence(timeout: 5), "the list is still over the game")

@@ -65,7 +65,7 @@ final class ProfilesUITests: UITestCase {
     @MainActor
     func testAListedGameIsAddedAndConnectedByATap() throws {
         let app = launch()
-        listedGame(app, "Abandoned Realms").tap()
+        app.tapUncovered(listedGame(app, "Abandoned Realms"))
         XCTAssertTrue(app.navigationBars["Abandoned Realms"].waitForExistence(timeout: 10))
         XCTAssertTrue(app.staticTexts["Welcome to Fake MUD!"].waitForExistence(timeout: 10))
 

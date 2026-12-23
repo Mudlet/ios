@@ -11,7 +11,7 @@ final class GameUITests: UITestCase {
 
     @MainActor
     private func tapGame(_ app: XCUIApplication) {
-        listedGame(app, "Abandoned Realms").tap()
+        app.tapUncovered(listedGame(app, "Abandoned Realms"))
     }
 
     /// The title's element, whatever its type: its name and state are read as one

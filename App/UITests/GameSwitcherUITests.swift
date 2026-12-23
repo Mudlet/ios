@@ -19,7 +19,7 @@ final class GameSwitcherUITests: UITestCase {
     private func open(_ names: [String], in app: XCUIApplication) {
         for (i, name) in names.enumerated() {
             if i > 0 { backToList(app) }
-            listedGame(app, name).tap()
+            app.tapUncovered(listedGame(app, name))
             XCTAssertTrue(title(app, name, place: i + 1, of: i + 1).waitForExistence(timeout: 10))
         }
     }
@@ -32,7 +32,7 @@ final class GameSwitcherUITests: UITestCase {
         let callout = app.descendants(matching: .any)["featureCallout"]
         XCTAssertFalse(callout.waitForExistence(timeout: 3), "one game open")
         backToList(app)
-        listedGame(app, Self.games[1]).tap()
+        app.tapUncovered(listedGame(app, Self.games[1]))
         XCTAssertTrue(callout.waitForExistence(timeout: 10))
         XCTAssertTrue(app.staticTexts["Switch between your games"].exists)
         screenshot(app, named: "callout-switch-games")

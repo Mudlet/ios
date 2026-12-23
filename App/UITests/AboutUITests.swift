@@ -40,7 +40,7 @@ final class AboutUITests: UITestCase {
     @MainActor
     func testHelpAndAboutOpensFromTheGameMenuAndEscapeClosesIt() throws {
         let app = launch()
-        listedGame(app, "Abandoned Realms").tap()
+        app.tapUncovered(listedGame(app, "Abandoned Realms"))
         let welcome = app.staticTexts["Welcome to Fake MUD!"]
         XCTAssertTrue(welcome.waitForExistence(timeout: 10))
         app.buttons["Game"].tap()
@@ -65,7 +65,7 @@ final class AboutUITests: UITestCase {
         app.pressKey(.escape)
         XCTAssertTrue(about.waitForNonExistence(timeout: 5))
 
-        listedGame(app, "Abandoned Realms").tap()
+        app.tapUncovered(listedGame(app, "Abandoned Realms"))
         let welcome = app.staticTexts["Welcome to Fake MUD!"]
         XCTAssertTrue(welcome.waitForExistence(timeout: 10))
         app.pressKey("?", modifierFlags: .command)
