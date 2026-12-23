@@ -114,7 +114,7 @@ final class FirstUseUITests: UITestCase {
         } else {
             note("No banner after the game ended the connection")
             shot(app, "quit-no-banner")
-            menu(app, "Reconnect")
+            menu(app, "Reconnect to \(Self.listedGame)")
         }
         // In the newest lines alone: the first connection's prompt may still be on screen above them
         XCTAssertTrue(waitForText(app, ["name"], lines: 3, timeout: 60), "no name prompt after reconnecting")
@@ -196,14 +196,14 @@ final class FirstUseUITests: UITestCase {
     @MainActor
     private func connectAnew(_ app: XCUIApplication) {
         app.buttons["Game"].tap()
-        let disconnect = app.buttons["Disconnect"]
+        let disconnect = app.collectionViews.buttons["Disconnect from \(Self.listedGame)"]
         XCTAssertTrue(disconnect.waitForExistence(timeout: 10), "no Disconnect in the game menu")
         if disconnect.isEnabled {
             disconnect.tap()
-            menu(app, "Reconnect")
+            menu(app, "Reconnect to \(Self.listedGame)")
         } else {
             note("Not connected before the reconnect")
-            app.buttons["Reconnect"].tap()
+            app.collectionViews.buttons["Reconnect to \(Self.listedGame)"].tap()
         }
     }
 
@@ -506,11 +506,12 @@ final class FirstUseUITests: UITestCase {
         return nil
     }
 
-    /// An item of the game's menu
+    /// An item of the game's menu, looked for in the list UIKit shows a menu as: a lost connection's banner has a
+    /// Reconnect of the same name
     @MainActor
     private func menu(_ app: XCUIApplication, _ item: String) {
         app.buttons["Game"].tap()
-        let button = app.buttons[item]
+        let button = app.collectionViews.buttons[item]
         XCTAssertTrue(button.waitForExistence(timeout: 10), "no \(item) in the game menu")
         button.tap()
     }
