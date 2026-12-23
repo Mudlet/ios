@@ -259,6 +259,34 @@ struct ScreenChecksTests {
         #expect(checks(("Keys", keys), ("", tiny)) == [.unlabelled, .smallTarget])
     }
 
+    // The strip's two lines, over the kinds' bar in Workbench, and the one being written the last of them
+    @Test(arguments: ["scripts", "scriptsWorkbench", "scriptsOnePage", "scriptsRecipes"])
+    func theGamesLastLinesAreAtTheScriptLibrarysFoot(_ name: String) async throws {
+        let context = try ScreenHost.context()
+        for text in ["First", "Second"] {
+            context.game.line(text, runs: [], isPrompt: false, time: 0, lineId: 0)
+        }
+        // Not called on #require's own result, which crashes Xcode 26.5's compiler
+        let make = try #require(UITestScreens.screens[name])
+        let (elements, bounds) = try await ScreenHost.show(make(context), .plain, ready: "Back to the game")
+        let strip = try #require(elements.first { $0.label == "Back to the game" })
+        #expect(strip.value == "First\nSecond")
+        #expect(strip.traits.contains(.button))
+        #expect(strip.frame.height >= 44)
+        #expect(strip.frame.midY > bounds.midY)
+    }
+
+    @Test func whatTheGameConcealsInALinkIsBlankInTheStripToo() throws {
+        let context = try ScreenHost.context()
+        let game = context.game
+        try #require(game.engine as? FakeEngine).links[7] = ConsoleLink(concealed: true)
+        let line = FakeText("The answer is ").plus("north", link: 7)
+        game.line(line.text, runs: line.runs, isPrompt: false, time: 0, lineId: 0)
+        let newest = try #require(GameStrip.last(1, of: game).last)
+        for link in GameStrip.shown(newest, links: game.links).links { game.links.request(link) }
+        #expect(GameStrip.shown(newest, links: game.links).text == "The answer is      ")
+    }
+
     @Test func voiceOverReadsNoneOfWhatTheGameConceals() async throws {
         let context = try ScreenHost.context()
         let hidden = FakeText("The answer is ").plus("north", attributes: .concealed)

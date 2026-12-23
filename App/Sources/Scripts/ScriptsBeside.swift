@@ -32,7 +32,7 @@ extension [ScriptRoute] {
 }
 
 extension ScriptRoute {
-    fileprivate var isFolder: Bool { if case .folder = self { true } else { false } }
+    var isFolder: Bool { if case .folder = self { true } else { false } }
     var isTriggerFromLine: Bool { if case .triggerFromLine = self { true } else { false } }
 }
 

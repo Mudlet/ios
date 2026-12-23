@@ -444,6 +444,7 @@ struct GameView: View {
             ScriptLibraryView(
                 library: game.scripts, variables: game.variables, errors: game.errors, start: scriptsStart
             )
+            .environment(\.scriptsGame, game)
             .onAppear { scriptsUp = true }
             .onDisappear { scriptsUp = false }
         }
