@@ -296,6 +296,15 @@ struct ConsoleFontsTests {
         }
     }
 
+    @Test func aFontWithNoLettersIsRefused() async throws {
+        let font = CTFontCreateWithName("ZapfDingbatsITC" as CFString, 12, nil)
+        try #require(CTFontCopyPostScriptName(font) as String == "ZapfDingbatsITC", "iOS has no font of symbols alone")
+        let file = try #require(CTFontCopyAttribute(font, kCTFontURLAttribute) as? URL)
+        #expect(try await test.add(file) == .refused(.damaged))
+        #expect(chosen == ConsoleFontChoice.device.id)
+        #expect(test.stored.isEmpty)
+    }
+
     @Test func aFontDamagedInsideIsRefusedOrDrawnButNeverEndsTheApp() async throws {
         let vera = try Data(contentsOf: TestFonts.carried("VeraMono"))
         // Past the list of tables, which is checked by itself
@@ -355,6 +364,11 @@ struct ConsoleFontsTests {
         #expect(screen.said.message == nil)
         screen.uncover()
         try await until("the loss is not said once the sheet is gone") { screen.said.message?.text == lost }
+        // The player leaves the app with the toast up, which goes while they are away
+        NotificationCenter.default.post(name: UIScene.didEnterBackgroundNotification, object: nil)
+        screen.said.message = nil
+        try await until("the loss is not said to a player who is back") { screen.said.message?.text == lost }
+        #expect(chosen == id, "the choice, as nobody read it in the background")
         screen.said.message = nil
         try await until("the choice is still the lost font") { chosen == ConsoleFontChoice.device.id }
         try await Task.sleep(for: .milliseconds(300))
