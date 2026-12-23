@@ -17,11 +17,19 @@ public enum ScrollbackSearch {
     }
 
     /// The stretches of text that query matches, in UTF-16 units, matches that overlap or touch as one. A match that
-    /// starts or ends inside a character, as in an emoji of several, takes it whole.
-    public static func matchedRanges(_ text: String, query: String) -> [Range<Int>] {
-        let starts = matchStarts(text, query: query)
+    /// starts or ends inside a character, as in an emoji of several, takes it whole. A match with any of what runs
+    /// conceal in it, or of the hidden links, is left out: a mark there would tell what the game hides.
+    public static func matchedRanges(
+        _ text: String, runs: [ColorRun] = [], hidden: [LinkSpan] = [], query: String
+    ) -> [Range<Int>] {
+        var starts = matchStarts(text, query: query)
         if starts.isEmpty { return [] }
         let length = query.utf16.count
+        let concealed =
+            hidden.map { $0.start..<$0.end }
+            + ConsoleText.spans(runs.filter { $0.attributes.contains(.concealed) }, length: text.utf16.count)
+            .map { $0.start..<$0.end }
+        starts.removeAll { start in concealed.contains { $0.overlaps(start..<start + length) } }
         var matched: [Range<Int>] = []
         var next = starts.startIndex
         // The end of the last match that has started

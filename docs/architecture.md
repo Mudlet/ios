@@ -675,9 +675,9 @@ which holds here too. The port keeps Android's behaviour where a player could se
   `lineId`, only among the lines of the engine instance in use, and a deleted line keeps its place, drawn as nothing,
   as each line's number is its place.
 - `ScrollbackSearch` is the search of the main console's scrollback, as desktop's search box: `matchStarts` where a
-  query is in a line, overlapping and case ignored, `matchedRanges` the stretches it matches, in whole characters, and
-  `nextMatchingLine` the line found going up or down from the last one. `ConsoleText.marked` puts those stretches in
-  the search's colours, black on yellow as desktop's.
+  query is in a line, overlapping and case ignored, `matchedRanges` the stretches it matches, in whole characters
+  and with none of what the game conceals, and `nextMatchingLine` the line found going up or down from the last one.
+  `ConsoleText.marked` puts those stretches in the search's colours, black on yellow as desktop's.
 - `LineSelection` is a selection of whole lines by their numbers, so it stays on its lines as new ones come.
   `copiedLines` joins them as desktop's copy does, a line feed between two and a deleted line left out, and gives
   nothing past `mostCopiedChars`; `selectionItems` is what its toolbar offers, `commandLineText` what "Put on command

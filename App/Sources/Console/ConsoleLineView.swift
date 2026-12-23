@@ -36,23 +36,21 @@ struct ConsoleLineView: View {
     var body: some View {
         let spans = ConsoleLinks.linkSpans(line.runs, length: line.text.utf16.count)
         let stamp = timeStamps && line.time > 0 ? timeStamp(Int(line.time)) : nil
-        // Of the line as the game sent it, as the search finds it, though a concealed link is drawn as blanks
-        let matched = ScrollbackSearch.matchedRanges(line.text, query: searchQuery)
         if spans.isEmpty {
             ConsoleLineText(
                 text: Self.drawn(line.text), runs: line.runs, colors: colors, blinkText: blinkText, stamp: stamp,
-                matched: matched
+                matched: ScrollbackSearch.matchedRanges(line.text, runs: line.runs, query: searchQuery)
             )
             .accessibilityIdentifier(AccessibilityIDs.consoleLine)
             .accessibilityHidden(Self.isBlank(line.text))
             .consoleLineMenu(line.text, actions: actions)
         } else {
-            linked(spans, stamp: stamp, matched: matched)
+            linked(spans, stamp: stamp)
         }
     }
 
     @ViewBuilder
-    private func linked(_ spans: [LinkSpan], stamp: String?, matched: [Range<Int>]) -> some View {
+    private func linked(_ spans: [LinkSpan], stamp: String?) -> some View {
         // A value the link functions take without reaching the main actor's links again
         let answers = Dictionary(
             uniqueKeysWithValues: Set(spans.map(\.link)).compactMap { id in
@@ -60,6 +58,8 @@ struct ConsoleLineView: View {
             })
         let runs = ConsoleLinks.linkRuns(line.runs) { answers[$0] }
         let text = Self.drawn(ConsoleLinks.concealLinks(line.text, spans: spans) { answers[$0] })
+        let matched = ScrollbackSearch.matchedRanges(
+            line.text, runs: runs, hidden: spans.filter { answers[$0.link]?.concealed == true }, query: searchQuery)
         // A concealed link is blanks no tap or action reaches
         let reachable = spans.filter { answers[$0.link]?.concealed != true }
         let followable = reachable.filter { answers[$0.link]?.disabled != true }
