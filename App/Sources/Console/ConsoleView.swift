@@ -41,6 +41,7 @@ struct ConsoleView: View {
 
     @Environment(AppEngine.self) private var appEngine
     @Environment(\.unsentLinks) private var unsentLinks
+    @Environment(\.startSizes) private var startSizes
     // A hundred, so the scale keeps its fraction
     @ScaledMetric(relativeTo: .body) private var dynamicTypePercent: CGFloat = 100
     // Whether the view shows `place`: it opens at the newest line, which a player scrolled back is not at
@@ -67,8 +68,6 @@ struct ConsoleView: View {
     private static let sidePadding: CGFloat = 16
     // How near the bottom still counts as at it, and following new text
     private static let bottomSlack: CGFloat = 24
-    // The keyboard and a pinch resize the console in many small steps: only where it comes to rest goes to the game
-    private static let screenSizeSettle = Duration.milliseconds(200)
     private static let space = "console"
     // Android's: how near an edge a drag scrolls, and by how much at most each 16 ms
     private static let edgeScrollZone: Float = 32
@@ -235,11 +234,16 @@ struct ConsoleView: View {
                 consoleSize = $0
             }
             .task(id: screen) {
-                try? await Task.sleep(for: Self.screenSizeSettle)
+                try? await Task.sleep(for: ConsoleMetrics.settle)
                 guard !Task.isCancelled, let screen else { return }
                 game.engine.whenFree("screen") { [engine = game.engine] in
                     engine.setScreenSize(columns: screen.columns, rows: screen.rows)
                 }
+            }
+            .task(id: startSizes.map { StartSizesMeasured(value: screen, window: $0.window) }) {
+                try? await Task.sleep(for: ConsoleMetrics.settle)
+                guard !Task.isCancelled, let screen, let startSizes else { return }
+                startSizes.keeper.keep(screen: screen, in: startSizes.window)
             }
             .simultaneousGesture(pinch)
             .environment(

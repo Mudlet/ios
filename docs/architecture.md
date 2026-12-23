@@ -521,8 +521,8 @@ the system gives it to; a `prompt:` link gives the input line the focus (`GameIn
 the title bar's Extensions menu (`CommandsMenu`), before the map's button, as on Android. A script's console
 (`ConsoleWindowView`) is sized by a two-finger pinch, drawn at the size reached until the engine reports the size it
 set, and by VoiceOver's actions on it and on each of its rows, Larger text, Smaller text and, once the player chose a
-size, Reset text size; a two-finger double tap resets it too, as on Android. The start sizes (`StartSizes`) are not
-given yet.
+size, Reset text size; a two-finger double tap resets it too, as on Android. The main window's size a profile with no
+windows would have there, and its device, are kept for the next game opened (`StartSizesPlace`).
 
 `Scripts/Packages` is the package manager's logic (Android's `PackagesClient`, `PackageRepositoryClient` and
 `data/PackageRepository.kt`): `PackageManager` lists, installs (a file, or a repository download replacing the
@@ -941,8 +941,8 @@ copy draws once more after a change at which one missed what another found.
   `ConnectionState` the connection as the player sees it, from status `connection` and what the app saw of its changes,
   which `ConnectionWatch` follows as Android's `ProfileSession` does; `EngineRestore` what status `restore` says of a
   profile brought back after the engine restarted, which the app tells where none came back; `StartSizes` the sizes the
-  app gives `IEngineControl`'s `setStart` calls, and keeps between runs; `fontFamily` the kind of the device's fonts a
-  family a script names is drawn in. The words for each are the app's localized strings.
+  app gives `IEngineControl`'s `setStart` calls, and `StartSizesKeeper` keeps between runs; `fontFamily` the kind of
+  the device's fonts a family a script names is drawn in. The words for each are the app's localized strings.
 
 ## About, reports and updates
 
@@ -1395,7 +1395,13 @@ its `IFrontend`, and keeps the passwords the engine does not (`PasswordStore`, i
 - The text is the "Text size" setting (`AppSetting.textSize`, the app's `AppEngine.settings`), scaled by Dynamic
   Type; a two-finger pinch changes the setting, as Android's `pinchToZoom` does. `ConsoleMetrics` counts the columns
   and rows of the monospaced font that fit, which the game is told with `setScreenSize` (NAWS) once they have held for
-  200 ms. Only the game on screen is told; keeping them for the next start (`StartSizes`) is not done yet.
+  200 ms. Only the game on screen is told. They are kept too, with the main window's size and device, for the next
+  game opened from a window of that size at that text size (`StartSizesKeeper`): `AppEngine` gives them to the
+  engine as it starts, for a game it brings back, which may yet begin to load before it has them, and before each open,
+  so a profile's scripts read them from their first line. They are the last game's screen as it was, so a banner, the
+  keyboard or a map beside its text counts, as on Android: the game's own screen puts it right as it shows. Unlike
+  Android, each of an iPad's windows has its own, and none is kept while the app is away, when iOS lays its windows
+  out at other sizes for its pictures of them.
 - The status `connection`, as `ConnectionWatch` follows it with the profile's "Reconnect automatically", gives the
   game's `ConnectionState`, which drives the banner under the title (`ConnectionBannerView`), as Android's
   `ConnectionBanner`: a drop shows "Connection to … lost." with Reconnect, or, with "Reconnect automatically", says

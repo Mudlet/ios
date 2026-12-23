@@ -4,6 +4,9 @@ import UIKit
 /// The main console's grid of characters, which the game is told as its screen size (NAWS), as Android's Console.kt
 /// measures it
 enum ConsoleMetrics {
+    // The keyboard and a pinch resize the console in many small steps: only where it comes to rest goes to the game
+    static let settle = Duration.milliseconds(200)
+
     // A run of characters, shaped as a line of game text is, rather than one on its own
     private static let cellsMeasured = 100
 

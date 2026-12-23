@@ -32,6 +32,9 @@ struct RootView: View {
     /// Those still to be told, in turn: more than one game may not come back as the app starts
     @State private var refusalsWaiting: [String] = []
     @State private var cover = CoverProbe()
+    @State private var windowSize = CGSize.zero
+    @Environment(\.dynamicTypeSize) private var dynamicType
+    @Environment(\.scenePhase) private var scenePhase
 
     init(engine: AppEngine) {
         self.engine = engine
@@ -79,6 +82,22 @@ struct RootView: View {
                 refusal: $closeRefusal, attachmentAnchor: .point(.top))
         }
         .navigationSplitViewStyle(.prominentDetail)
+        .background {
+            // The whole window, whether the keyboard is up or not
+            Color.clear
+                .onGeometryChange(for: CGSize.self) {
+                    $0.size
+                } action: {
+                    windowSize = $0
+                }
+                .ignoresSafeArea()
+        }
+        // Not while the app is away, when iOS lays its windows out at other sizes for its pictures of them
+        .environment(\.startSizes, scenePhase == .active ? startSizes : nil)
+        // Of an iPad's windows, the one in use is where a game is opened
+        .onChange(of: StartSizesMeasured(value: scenePhase, window: startSizes?.window ?? ""), initial: true) {
+            if scenePhase == .active, let startSizes { startSizes.keeper.uses(startSizes.window, as: window) }
+        }
         .environment(engine)
         .crashReport(engine: engine)
         .environment(
@@ -179,6 +198,15 @@ struct RootView: View {
         }
         .scriptFileRequests(engine.fileRequests)
         .mapFileWindow { [engine] in engine.mapFile }
+    }
+
+    private var startSizes: StartSizesPlace? {
+        guard windowSize.width > 0, windowSize.height > 0 else { return nil }
+        return StartSizesPlace(
+            keeper: engine.startSizes,
+            window: StartSizesKeeper.window(
+                width: Double(windowSize.width), height: Double(windowSize.height),
+                textSize: engine.settings[AppSetting.textSize], dynamicType: "\(dynamicType)"))
     }
 
     private var noticeUp: Bool { launchNotices?.busy == true }
