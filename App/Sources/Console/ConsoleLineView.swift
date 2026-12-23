@@ -156,8 +156,7 @@ struct ConsoleLineView: View {
             let info = answers[span.link]
             guard info?.disabled != true else { continue }
             var label = ConsoleLinks.linkLabel(info, text: Self.text(of: span, in: text))
-            // Nothing to name it but words the game conceals
-            guard !isBlank(label) else { continue }
+            if isBlank(label) { label = String(localized: .consoleLinkHidden) }
             if info?.visited == true {
                 label = String(localized: .consoleLinkVisited(label))
             }

@@ -112,7 +112,7 @@ struct ConsoleLineViewTests {
         let blanked = "Exits:      , south"
         #expect(
             ConsoleLineView.actions([north, south], answers: [:], text: blanked).map(\.label)
-                == ["Follow link: south"])
+                == ["Follow link: hidden link", "Follow link: south"])
         let tip = [1: ConsoleLink(tooltip: "Go north")]
         #expect(
             ConsoleLineView.actions([north], answers: tip, text: blanked).map(\.label) == ["Follow link: Go north"])
@@ -131,6 +131,10 @@ struct ConsoleLineViewTests {
         let drawn = ConsoleWindowView.attributed(hidden)
         let color = drawn.runs.first { String(drawn[$0.range].characters) == "north" }?.foregroundColor
         #expect(color == .clear)
+        // One the engine does not conceal, over concealed words, is still followed
+        var open = row
+        open.runs[1].attributes = .concealed
+        #expect(ConsoleWindowView.attributed(open).runs.contains { $0.link != nil && $0.foregroundColor == .clear })
     }
 
     @Test func aDisabledLinksMenuOffersNoItems() {

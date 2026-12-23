@@ -230,6 +230,7 @@ struct ConsoleWindowView: View {
             else { continue }
             if run.fg >= ColorRun.rgbFlag { text[range].foregroundColor = Color(rgb: run.fg) }
             if run.bg >= ColorRun.rgbFlag { text[range].backgroundColor = Color(rgb: run.bg) }
+            if run.link != 0 { text[range].link = URL(string: "\(Self.linkScheme):\(run.link)") }
             if run.attributes.contains(.concealed) {
                 text[range].foregroundColor = run.bg >= ColorRun.rgbFlag ? Color(rgb: run.bg) : .clear
                 continue
@@ -241,7 +242,6 @@ struct ConsoleWindowView: View {
                     .stronglyEmphasized)
             }
             if run.attributes.contains(.strikeOut) { text[range].strikethroughStyle = Text.LineStyle.single }
-            if run.link != 0 { text[range].link = URL(string: "\(Self.linkScheme):\(run.link)") }
         }
         return text
     }
@@ -297,14 +297,12 @@ struct ConsoleRowView: View {
             }
             .accessibilityActions {
                 ForEach(links.filter { !$0.1.disabled }, id: \.0) { id, link in
-                    // None for a link with nothing to name it but words the game conceals
-                    let name = link.tooltip.isEmpty ? Self.text(of: id, in: row) : link.tooltip
-                    if !name.trimmingCharacters(in: .whitespaces).isEmpty {
-                        Button {
-                            follow(id)
-                        } label: {
-                            Text(.windowsFollowLink(name))
-                        }
+                    let words = link.tooltip.isEmpty ? Self.text(of: id, in: row) : link.tooltip
+                    let blank = words.trimmingCharacters(in: .whitespaces).isEmpty
+                    Button {
+                        follow(id)
+                    } label: {
+                        Text(.windowsFollowLink(blank ? String(localized: .consoleLinkHidden) : words))
                     }
                 }
             }

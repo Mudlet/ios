@@ -235,9 +235,17 @@ struct GameSessionTests {
         game.line("north", runs: [ColorRun(start: 0, length: 5, link: 8)], isPrompt: false, time: 0, lineId: 0)
         try #require(game.engine as? FakeEngine).links[8] = ConsoleLink(concealed: true)
         game.linksChanged([8])
-        game.links.request(8)
         await game.linesRead()
         #expect(said.count == 1)
+
+        // Nor counted, and what is not said is no line read, which a script's speech of it would be taken to echo
+        for _ in 0..<3 { game.line("Seen", runs: [], isPrompt: false, time: 0, lineId: 0) }
+        let hidden = FakeText("").plus("north", attributes: .concealed)
+        for _ in 0..<3 { game.line(hidden.text, runs: hidden.runs, isPrompt: false, time: 0, lineId: 0) }
+        await game.linesRead()
+        #expect(said.last == "Seen\nSeen\nSeen")
+        #expect(game.scriptSpeech("north"))
+        #expect(said.last == "north")
     }
 
     @Test func aLineAScriptGagsIsNotSaid() async throws {

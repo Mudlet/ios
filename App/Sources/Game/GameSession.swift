@@ -421,9 +421,12 @@ final class GameSession: IFrontend {
         }
     }
 
-    /// A line waiting to be said, what the game conceals in it as blanks
+    /// A line waiting to be said, what the game conceals in it as blanks. Its links are asked about here, as the console
+    /// may show none of it
     private func readable(_ line: (lineId: Int64, text: String, runs: [ColorRun])) -> String {
-        let links = Set(line.runs.map(\.link)).filter { self.links.info($0)?.concealed == true }
+        let ids = Set(line.runs.map(\.link)).subtracting([0])
+        for id in ids { links.request(id) }
+        let links = ids.filter { self.links.info($0)?.concealed == true }
         return ConsoleLinks.concealed(
             line.text,
             runs: ConsoleLinks.linkRuns(line.runs) { links.contains($0) ? ConsoleLink(concealed: true) : nil })
@@ -441,17 +444,16 @@ final class GameSession: IFrontend {
     // speech of the others is not taken for their echo.
     private func takeUnannounced(first: Int? = nil) -> String? {
         let taken = first ?? unannounced.count
-        let count = taken + unannouncedDropped
-        let lines = Array(unannounced.prefix(taken))
+        let lines = unannounced.prefix(taken).map(readable)
+            .filter { !$0.trimmingCharacters(in: .whitespaces).isEmpty }
+        let count = lines.count + unannouncedDropped
         unannounced.removeFirst(taken)
         unannouncedDropped = 0
         if unannounced.isEmpty { unannouncedSince = nil }
         guard !lines.isEmpty, readsNewText else { return nil }
         let said = count <= Self.burstLines ? lines : Array(lines.suffix(Self.burstTail))
-        for line in said { echoes.lineRead(line.text, nowMs: nowMs()) }
-        let text = said.map(readable).filter { !$0.trimmingCharacters(in: .whitespaces).isEmpty }
-            .joined(separator: "\n")
-        if text.isEmpty { return nil }
+        for line in said { echoes.lineRead(line, nowMs: nowMs()) }
+        let text = said.joined(separator: "\n")
         return count <= Self.burstLines ? text : String(localized: .announceBurst(count)) + " " + text
     }
 
