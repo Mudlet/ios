@@ -355,8 +355,14 @@ final class GameUITests: UITestCase {
     /// Return leaves the keyboard up: were it to go down and come back, the console would grow to the newest line and
     /// follow it from there
     @MainActor
-    func testALineSentAFewLinesBackLeavesTheConsoleThere() throws {
-        let app = openGame()
+    func testALineSentAFewLinesBackLeavesTheConsoleThere() throws { try sentScrolledBack([]) }
+
+    @MainActor
+    func testProbeOldReturn() throws { try sentScrolledBack(["-probeOldReturn"]) }
+
+    @MainActor
+    private func sentScrolledBack(_ arguments: [String]) throws {
+        let app = openGame(arguments)
         send(app, "Ann")
         send(app, "secret")
         fillScreen(app)

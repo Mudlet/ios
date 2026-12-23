@@ -191,7 +191,7 @@ struct InputLine: View {
         .autocorrectionDisabled()
         .submitLabel(.send)
         .onSubmit(submit)
-        .returnKeepsFocus(focused, perform: submit)
+        .returnKeepsFocus(focused && !ProbeTrace.has("-probeOldReturn"), perform: submit)
         .overlay(alignment: .leading) {
             if let suggestion {
                 GhostText(typed: text, ghost: suggestion) { accept(suggestion) }
