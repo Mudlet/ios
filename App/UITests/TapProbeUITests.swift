@@ -23,30 +23,16 @@ final class TapProbeUITests: UITestCase {
         print("TAPPROBE \(way): \(lost) lost of \(times)")
     }
 
-    /// As the tests that lost one: the row looked for as they do, half a minute of the audit's questions, then the tap
+    /// As the tests that lost one: the row looked for as they do, half a minute of the audit's questions, then the tap.
+    /// Thirteen a test, as CI ends one after 15 minutes
     @MainActor
-    func testAfterLooking() throws {
-        try press("after looking", times: 14) { app in
-            let name = "Abandoned Realms"
-            _ = self.listedGame(app, name)
-        }
+    private func look() throws {
+        try press("after looking", times: 13) { app in _ = self.listedGame(app, "Abandoned Realms") }
     }
 
-    /// As the tests that lost one: the row looked for as they do, half a minute of the audit's questions, then the tap
-    @MainActor
-    func testAfterLookingAgain() throws {
-        try press("after looking", times: 14) { app in
-            let name = "Abandoned Realms"
-            _ = self.listedGame(app, name)
-        }
-    }
-
-    /// As the tests that lost one: the row looked for as they do, half a minute of the audit's questions, then the tap
-    @MainActor
-    func testAfterLookingOnceMore() throws {
-        try press("after looking", times: 14) { app in
-            let name = "Abandoned Realms"
-            _ = self.listedGame(app, name)
-        }
-    }
+    @MainActor func testA() throws { try look() }
+    @MainActor func testB() throws { try look() }
+    @MainActor func testC() throws { try look() }
+    @MainActor func testD() throws { try look() }
+    @MainActor func testE() throws { try look() }
 }
