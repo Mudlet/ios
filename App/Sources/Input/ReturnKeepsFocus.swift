@@ -22,6 +22,7 @@ private struct ReturnKeepsFocus: UIViewRepresentable {
     func makeUIView(context: Context) -> UIView {
         let view = UIView()
         view.isUserInteractionEnabled = false
+        context.coordinator.behind = view
         return view
     }
 
@@ -42,11 +43,14 @@ private final class ReturnDelegate: NSObject, UITextFieldDelegate {
     private let secure: Bool
     var focused = false
     var onReturn: () -> Void = {}
+    /// The view behind this one's field, which tells it from the others, also those of another window
+    weak var behind: UIView?
     /// The field that last began editing, which is this one's once SwiftUI says it has the focus: either can come first
     private weak var begun: UITextField?
     private weak var field: UITextField?
     // UIKit asks for it on the main thread, through methods of NSObject's that belong to no actor
-    nonisolated(unsafe) private weak var swiftUIs: (any UITextFieldDelegate)?
+    // Held while it is stood in for: UIKit calls what it answered to when set, though SwiftUI may have let it go
+    nonisolated(unsafe) private var swiftUIs: (any UITextFieldDelegate)?
 
     init(secure: Bool) {
         self.secure = secure
@@ -61,18 +65,24 @@ private final class ReturnDelegate: NSObject, UITextFieldDelegate {
     }
 
     func attach() {
-        // The password's field takes the line's place, and can begin while the line still has the focus here
-        guard focused, let begun, begun.isSecureTextEntry == secure, begun.isFirstResponder, begun.delegate !== self
-        else { return }
+        guard focused, let begun, isOwn(begun), begun.isFirstResponder, begun.delegate !== self else { return }
         detach()
         field = begun
         swiftUIs = begun.delegate
         begun.delegate = self
     }
 
+    private func isOwn(_ other: UITextField) -> Bool {
+        // The password's field takes the line's place, and can begin while the line still has the focus here
+        guard let behind, let window = behind.window, other.window === window, other.isSecureTextEntry == secure
+        else { return false }
+        return other.bounds.contains(other.convert(CGPoint(x: behind.bounds.midX, y: behind.bounds.midY), from: behind))
+    }
+
     func detach() {
         if let field, field.delegate === self { field.delegate = swiftUIs }
         field = nil
+        swiftUIs = nil
     }
 
     /// This one's field is gone: whichever begins next is another's
