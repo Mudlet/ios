@@ -300,8 +300,9 @@ class UITestCase: XCTestCase {
     static let misreadContrastsAtTheLargest = ["A change to the proxy is used"]
 
     /// The words of a button no one sees, hears or touches, there for its key alone, which the audit can name all the
-    /// same: One page's "Done" for Command-S, behind the middle of its list, in run 51102693144
-    static let unseenTexts: Set<String> = ["Done"]
+    /// same, in the middle of what the button is behind: One page's "Done" for Command-S, in run 51102693144, and the
+    /// script library's Command-F, in run 51202680582
+    static let unseenTexts: Set<String> = ["Done", "Search triggers, aliases and more"]
 
     /// Attaches the crop of an element whose finding is waived, which a person checks it by, and waives it
     @MainActor
