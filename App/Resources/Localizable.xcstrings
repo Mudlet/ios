@@ -13874,7 +13874,7 @@
       }
     },
     "scriptsBackToGame" : {
-      "comment" : "Workbench, a design of the script library. On an item's page, the button that closes the script library and shows the game, keeping what was changed and not applied",
+      "comment" : "The button that closes the script library and shows the game: on an item's page in Workbench, one of the library's designs, keeping what was changed and not applied, and, for VoiceOver, the game's last lines at the library's foot",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {

@@ -14,8 +14,11 @@ struct WorkbenchPlace {
 struct WorkbenchLibrary: View {
     let library: ScriptLibrary
     let errors: ErrorConsole
+    /// Whose last lines are over the bar
+    let game: GameSession?
     @Binding var place: WorkbenchPlace
     @Binding var path: [ScriptRoute]
+    let toGame: () -> Void
     @State private var adding: ScriptAddRequest?
 
     private var kind: ScriptItemKind { place.kind }
@@ -51,11 +54,14 @@ struct WorkbenchLibrary: View {
         }
         .listStyle(.plain)
         .safeAreaInset(edge: .bottom) {
-            ScriptKindBar(
-                kind: Binding(get: { place.kind }, set: { if let kind = $0 { place.kind = kind } }),
-                lists: library.lists
-            )
-            .background(.bar)
+            VStack(spacing: 0) {
+                GameStrip(game: game, place: .overBar, toGame: toGame)
+                ScriptKindBar(
+                    kind: Binding(get: { place.kind }, set: { if let kind = $0 { place.kind = kind } }),
+                    lists: library.lists
+                )
+                .background(.bar)
+            }
         }
         .toolbar {
             // A new item goes after those listed, so not before they are
