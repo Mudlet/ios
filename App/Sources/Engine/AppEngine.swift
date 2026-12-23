@@ -166,8 +166,9 @@ final class AppEngine: IEngineHost {
 
     /// The `UserDefaults` key that holds `lastPlayed`: Android's preference of the name
     static let lastPlayedKey = "lastProfile"
-    /// The profile the player last opened, or turned to while it was open, by name, which the start screen offers first
-    /// while none is open. Not the first of `profiles`: the engine puts one just added there too
+    /// The game last in front, by name, which the start screen offers first while none is open (`noteFront`). Android's
+    /// is the one last opened, which another open beside it may have been left for since. Not the first of `profiles`:
+    /// the engine puts one just added there too
     private(set) var lastPlayed: String? {
         didSet { if lastPlayed != oldValue { defaults.set(lastPlayed, forKey: Self.lastPlayedKey) } }
     }
@@ -573,7 +574,6 @@ final class AppEngine: IEngineHost {
     private func openAnswered(_ name: String, asked: Int, refusal: EngineRefusal?) {
         let key = name.lowercased()
         opensUnanswered -= 1
-        if refusal == nil { lastPlayed = name }
         // Taken only by the open it was for: a close during the load drops it (profileClosed), and a connect after
         // that close makes one of its own
         if openings[key]?.answerAwaited == asked {
@@ -668,7 +668,6 @@ final class AppEngine: IEngineHost {
         }
         guard bringForward(name) else { return false }
         frontsChosen += 1
-        lastPlayed = name
         return true
     }
 
@@ -677,7 +676,13 @@ final class AppEngine: IEngineHost {
     private func bringForward(_ name: String) -> Bool {
         guard openGames.setFront(name) else { return false }
         control.setFront(name)
+        noteFront()
         return true
+    }
+
+    /// Keeps the game in front as the one last played; one still loading is not shown yet, and may never be
+    private func noteFront() {
+        if let front = openGames.front, !awaitsLoad(front) { lastPlayed = front }
     }
 
     /// Opens the profile beside the games open without connecting, as desktop's Offline, to work on its scripts,
@@ -698,13 +703,13 @@ final class AppEngine: IEngineHost {
         if game(name) == nil {
             try checkRoom(for: name)
             try control.openProfile(name, passwords: storedPasswords(name), connect: false, alongside: true)
-            lastPlayed = name
         }
         // By the name it opened under: the switcher matches names exactly, and the one asked for may differ in case
         let front = game(name)?.name ?? name
         frontsChosen += 1
         control.setFront(front)
         openGames.setFront(front)
+        noteFront()
         // Once a connect's load is over, which the read would wait for
         refreshUnlessLoading()
         return game(name)
@@ -882,6 +887,7 @@ final class AppEngine: IEngineHost {
             openGames.setFront(front)
             control.setFront(front)
         }
+        noteFront()
         states[key] = state
         // A new run: any close of the profile has ended
         closingHere.remove(key)
@@ -1010,6 +1016,7 @@ final class AppEngine: IEngineHost {
         if let next = openGames.closed(name) {
             control.setFront(next)
         }
+        noteFront()
         tellGamesOnline()
         onConnection()
         guard let opening = openings[key] else { return }
