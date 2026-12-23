@@ -93,6 +93,82 @@ final class InputUITests: UITestCase {
         XCTAssertFalse(app.buttons["Next command"].isEnabled, "back on the line being typed")
     }
 
+    // Desktop's "Highlight history", on as it comes: what is typed next replaces the command brought back
+    @MainActor
+    func testTypingReplacesACommandBroughtBack() throws {
+        let app = openGame()
+        logIn(app)
+        send(app, "look")
+        app.pressKey(.upArrow)
+        XCTAssertTrue(showsLine(app, "look"), "the field holds \(input(app).value ?? "nothing")")
+        // Letters no suggestion begins with, which the field's value would add
+        app.pressKey("x")
+        XCTAssertTrue(showsLine(app, "x"), "the field holds \(input(app).value ?? "nothing")")
+        // With the buttons too, the field keeping the keyboard
+        app.pressKey(.downArrow)
+        app.buttons["Previous command"].tap()
+        XCTAssertTrue(showsLine(app, "look"), "the field holds \(input(app).value ?? "nothing")")
+        app.pressKey("z")
+        XCTAssertTrue(showsLine(app, "z"), "the field holds \(input(app).value ?? "nothing")")
+    }
+
+    // The suggestion is after the end of the line: with the cursor in it, the arrow only moves the cursor
+    @MainActor
+    func testTheRightArrowTakesTheSuggestionOnlyAtTheEndOfTheLine() throws {
+        let app = openGame()
+        logIn(app)
+        send(app, "wave at guard")
+        let field = input(app)
+        field.typeText("wave")
+        let suggested = "wave, suggestion: wave at guard"
+        XCTAssertTrue(showsLine(app, suggested), "the field holds \(field.value ?? "nothing")")
+        app.pressKey(.leftArrow)
+        XCTAssertTrue(showsLine(app, "wave"), "the field holds \(field.value ?? "nothing")")
+        app.pressKey(.rightArrow)
+        XCTAssertTrue(showsLine(app, suggested), "the field holds \(field.value ?? "nothing")")
+        app.pressKey(.rightArrow)
+        XCTAssertTrue(showsLine(app, "wave at guard"), "the field holds \(field.value ?? "nothing")")
+    }
+
+    // Desktop's Esc: the line is selected whole, and a password is emptied, then given up
+    @MainActor
+    func testEscapeSelectsTheLineAndEmptiesThenClosesThePassword() throws {
+        let app = openGame()
+        send(app, "Ann")
+        let password = app.secureTextFields["Password"]
+        XCTAssertTrue(password.waitForExistence(timeout: 10))
+        let empty = password.value as? String
+        password.tap()
+        password.typeText("x")
+        app.pressKey(.escape)
+        let emptied = XCTNSPredicateExpectation(
+            predicate: NSPredicate(format: "value == %@", empty ?? ""), object: password)
+        XCTAssertEqual(XCTWaiter().wait(for: [emptied], timeout: 5), .completed, "the first Esc empties the field")
+        app.pressKey(.escape)
+        XCTAssertTrue(app.textFields["Command"].waitForExistence(timeout: 10), "the second puts the line back")
+        input(app).typeText("lok")
+        app.pressKey(.escape)
+        app.pressKey("n")
+        XCTAssertTrue(showsLine(app, "n"), "the field holds \(input(app).value ?? "nothing")")
+    }
+
+    // An open search takes Esc before the line does
+    @MainActor
+    func testEscapeOnTheLineClosesTheSearchFirst() throws {
+        let app = openGame()
+        logIn(app)
+        input(app).tap()
+        input(app).typeText("lok")
+        app.pressKey("f", modifierFlags: .command)
+        let search = app.buttons["Close the search"]
+        XCTAssertTrue(search.waitForExistence(timeout: 5))
+        input(app).tap()
+        app.pressKey(.escape)
+        XCTAssertTrue(search.waitForNonExistence(timeout: 5), "Esc closes the search")
+        app.pressKey("n")
+        XCTAssertTrue(showsLine(app, "lokn"), "the field holds \(input(app).value ?? "nothing")")
+    }
+
     // Return ends a field's editing: the password field that the name brings must take the focus, keyboard and all, as
     // the player is about to type into it
     @MainActor

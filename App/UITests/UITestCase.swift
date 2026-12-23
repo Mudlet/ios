@@ -125,6 +125,7 @@ class UITestCase: XCTestCase {
         under notice: CGRect = .null, growing: [String] = [], whole: Set<String> = []
     ) throws {
         let bars = app.navigationBars.allElementsBoundByIndex.map(\.frame)
+        let toolbars = app.toolbars.allElementsBoundByIndex.map(\.frame)
         let keyboard = app.keyboards.firstMatch
         let covers = bars + (keyboard.exists ? [keyboard.frame] : [])
         // iOS 26's search field floats over a list's foot on a phone, with the rows scrolled under its glass
@@ -134,7 +135,7 @@ class UITestCase: XCTestCase {
         .map(\.frame)
         let searchFields = app.searchFields.allElementsBoundByIndex.map(\.frame)
         let onAnIPad = UIDevice.current.userInterfaceIdiom == .pad
-        print("audit: floating search field at", floatingSearch)
+        print("audit: floating search field at", floatingSearch, "toolbars at", toolbars)
         // And blurs the rows a little way above it, its scroll edge's effect (`searchEdgeReach`), and all of them from
         // there to the screen's foot: in run 50994815631 a row under the field was in the list, and not to be seen
         func underTheSearch(_ element: XCUIElement) -> Bool {
@@ -156,6 +157,11 @@ class UITestCase: XCTestCase {
         }
         let scrolling = [app.collectionViews, app.scrollViews, app.tables]
         let lists = scrolling.flatMap(\.allElementsBoundByIndex).map(\.frame)
+        // And the rows partly under a toolbar at a list's foot, where the audit's larger text pushes them. Not what is
+        // inside one, which may be the toolbar's own
+        func underAToolbar(_ element: XCUIElement) -> Bool {
+            toolbars.contains { $0.intersects(element.frame) && !$0.contains(element.frame) }
+        }
         func partlyScrolledOut(_ element: XCUIElement) -> Bool {
             lists.contains { $0.intersects(element.frame) && !$0.contains(element.frame) }
         }
@@ -185,7 +191,8 @@ class UITestCase: XCTestCase {
                 case .contrast:
                     ignored =
                         !element.isEnabled || [.button, .link].contains(element.elementType) || underACover(element)
-                        || (underTheSearch(element) && self.keepsCrop(of: element, waived: "Contrast"))
+                        || ((underTheSearch(element) || underAToolbar(element))
+                            && self.keepsCrop(of: element, waived: "Contrast"))
                         || partlyScrolledOut(element)
                         || (atTheLargest && Self.misreadContrastsAtTheLargest.contains { element.label.hasPrefix($0) }
                             && self.keepsCrop(of: element, waived: "Contrast"))

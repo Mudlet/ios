@@ -107,6 +107,7 @@ struct ExitLinkBanner: View {
         }
         .padding(.horizontal)
         .background(.thinMaterial, in: RoundedRectangle(cornerRadius: 12))
+        .preference(key: MapTakesEscape.self, value: true)
         .onAppear {
             AccessibilityNotification.Announcement(String(localized: .roomEditLinkPrompt(MapWords.way(exit.direction))))
                 .post()
