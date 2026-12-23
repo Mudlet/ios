@@ -22970,13 +22970,13 @@
       }
     },
     "startSearch" : {
-      "comment" : "The search field over the games Mudlet knows, before anything is typed in it",
+      "comment" : "The search field over the games Mudlet knows, before anything is typed in it. Keep it as short: at the largest text size an iPad's has room for some ten letters",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Search games"
+            "value" : "Search"
           }
         }
       }

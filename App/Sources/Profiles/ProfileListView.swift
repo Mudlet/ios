@@ -12,6 +12,8 @@ struct ProfileListView: View {
     let games: [ListedGame]
     /// Whether it is a column beside the games, as in an iPad's wide window, whose list lays its rows on no cards
     let isColumn: Bool
+    /// Whether it is in view, with no game over it nor the list put away beside one
+    let inView: Bool
     /// The game shown beside the list, marked as chosen in it
     let front: String?
     /// The window the list is in, which is to show the game a tap here opens, once it is open
@@ -187,6 +189,7 @@ struct ProfileListView: View {
                 ways(StartWay.first)
                 ways(StartWay.more)
             }
+            .labelStyle(.row)
         }
     }
 
@@ -223,10 +226,13 @@ struct ProfileListView: View {
                 Section {
                     ways(StartWay.more)
                 }
+                .labelStyle(.row)
             }
         }
+        // In an iPad's column iOS hides the field until the list is pulled down, and nothing says so
         .searchable(
-            text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: Text(.startSearch)
+            text: $query, placement: isColumn ? .navigationBarDrawer(displayMode: .always) : .automatic,
+            prompt: Text(.startSearch)
         )
         // A game's name is no word to correct
         .autocorrectionDisabled()
@@ -271,7 +277,7 @@ struct ProfileListView: View {
                         }
                     }
                 case .importProfile:
-                    ProfileImportButton(picking: $importing, hasKey: false)
+                    ProfileImportButton(picking: $importing)
                 case .remote:
                     Button {
                         showingRemote = true
@@ -308,22 +314,6 @@ struct ProfileListView: View {
                 }
             }
         #endif
-    }
-
-    /// Add's and Import's shortcuts, which their rows would have only while the list has them in view: not seen, and
-    /// VoiceOver has the rows
-    private var keys: some View {
-        ZStack {
-            Button {
-                editing = EditorTarget(profile: nil)
-            } label: {
-                Text(.profileAdd)
-            }
-            .keyboardShortcut("n", modifiers: .command)
-            ProfileImportButton(picking: $importing)
-        }
-        .opacity(0)
-        .accessibilityHidden(true)
     }
 
     // In parts, as the whole in one expression is more than the compiler checks in the time it gives itself
@@ -363,7 +353,6 @@ struct ProfileListView: View {
         }
         .navigationTitle(finding ? Text(.startFind) : Text(.startMyGames))
         .toolbar { bar }
-        .background { keys }
         .safeAreaInset(edge: .bottom) {
             if let justHidden {
                 HiddenGameUndo(name: justHidden) { undoHide(justHidden) }
@@ -413,6 +402,13 @@ struct ProfileListView: View {
         }
     }
 
+    /// The app menu's: as the rows' buttons, whose shortcuts would work only while the list has them in view
+    private var actions: StartScreenActions {
+        StartScreenActions(
+            addGame: { if !cover.covered { editing = EditorTarget(profile: nil) } },
+            importProfile: transfers.importBusy ? nil : { if !cover.covered { importing = true } })
+    }
+
     private func presenting(_ page: some View) -> some View {
         page.settingsScreen(
             isPresented: $showingSettings, settings: engine.settings,
@@ -422,6 +418,7 @@ struct ProfileListView: View {
         .aboutScreen(isPresented: $showingAbout, engine: engine)
         // Not under what is presented over this screen, an editor say, which would drop it and leave its flag set
         .focusedSceneValue(\.openAbout, { if !cover.covered { showingAbout = true } })
+        .focusedSceneValue(\.startScreen, inView ? actions : nil)
         .coverProbe(cover)
         .screenReaderOffer(engine: engine)
         .profileFileDrop(transfers)

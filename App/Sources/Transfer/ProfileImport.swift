@@ -8,7 +8,6 @@ import UniformTypeIdentifiers
 /// (`profileImporter`), as a toolbar item can be rebuilt or folded into a menu while it shows.
 struct ProfileImportButton: View {
     @Binding var picking: Bool
-    var hasKey = true
 
     @Environment(ProfileTransfers.self) private var transfers
 
@@ -23,7 +22,6 @@ struct ProfileImportButton: View {
             }
         }
         .disabled(transfers.importBusy)
-        .keyboardShortcut(hasKey ? KeyboardShortcut("i", modifiers: .command) : nil)
     }
 }
 

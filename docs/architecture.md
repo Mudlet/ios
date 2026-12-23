@@ -1299,15 +1299,16 @@ its `IFrontend`, and keeps the passwords the engine does not (`PasswordStore`, i
   is over the place of a game (`.prominentDetail`), beside "Pick a game to play it, or add one.", until a game is
   picked, which then has the room to itself: the button in its corner and Open another game bring the list back.
   The list marks the game in front as selected, for VoiceOver too.
-- The start screen (`App/Sources/Profiles/ProfileListView.swift`, its rows in `StartScreenRows.swift`) is Android's,
-  for picking up where the player left off. "My games" has the game in front large, or while none is open the one last
+- The start screen (`App/Sources/Profiles/ProfileListView.swift`, its rows in `StartScreenRows.swift`) is Android's, for
+  picking up where the player left off. "My games" has the game in front large, or while none is open the one last
   played (`AppEngine.lastPlayed`, as the engine's order puts a profile only added first too), with Play, and Reconnect
-  while it is open and not connected, or on the way to it; then the other games open, with the switcher's row (`OpenGameRow`) and an
-  Edit; then the rest in short rows, in the engine's order (`StartGames` lays them out); and under them "Find a game",
-  Add a game and Import a profile. A new way to a game goes beside those (`StartWay`), not in the bar, whose title it
-  would cut on an iPad. No row shows a profile's address: its editor has it. "Find a game" is a page of the games Mudlet
-  lists ([`listed-games.md`](listed-games.md)), with a search, on which a player with no game starts, welcomed; a game
-  that comes any way, by a tap there, the editor, an import or a link, goes back to "My games", as Back does, VoiceOver's
+  while it is open and not connected, or on the way to it; then the other games open, with the switcher's row
+  (`OpenGameRow`) and an Edit; then the rest in short rows, in the engine's order (`StartGames` lays them out); and
+  under them "Find a game", Add a game and Import a profile, whose shortcuts are in the app's Game menu
+  (`GameCommands`). A new way to a game goes beside those (`StartWay`), not in the bar, whose title it would cut on an
+  iPad. No row shows a profile's address: its editor has it. "Find a game" is a page of the games Mudlet lists
+  ([`listed-games.md`](listed-games.md)), with a search, on which a player with no game starts, welcomed; a game that
+  comes any way, by a tap there, the editor, an import or a link, goes back to "My games", as Back does, VoiceOver's
   scrub, and Escape with the keyboard's focus on a game. The page takes the place of the player's games in the same
   screen, as on Android, rather than being pushed over them: a newcomer's is not over anything. Android stands the large
   game beside the rest from 600dp; here an iPad has its games in a column beside the game, 380 points wide rather than

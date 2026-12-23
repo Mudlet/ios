@@ -6,8 +6,7 @@ final class ProfileListUITests: UITestCase {
         let app = launch()
         let game = listedGame(app, "Abandoned Realms")
 
-        game.swipeLeft()
-        app.buttons["Hide"].tap()
+        swipe(game, for: "Hide", in: app)
         XCTAssertFalse(game.waitForExistence(timeout: 2))
 
         let showHidden = app.buttons["Show 1 hidden game"]
@@ -30,8 +29,7 @@ final class ProfileListUITests: UITestCase {
     func testAHiddenGameStaysHiddenAfterARestart() throws {
         let app = launch()
         let game = listedGame(app, "Abandoned Realms")
-        game.swipeLeft()
-        app.buttons["Hide"].tap()
+        swipe(game, for: "Hide", in: app)
 
         relaunchKeepingState(app)
         // The game after it, where it would be
@@ -127,6 +125,24 @@ final class ProfileListUITests: UITestCase {
         XCTAssertTrue(mine.waitForExistence(timeout: 5))
     }
 
+    // In the app's menu, as their rows can be out of view, and not while a game is over the start screen
+    @MainActor
+    func testCommandNAddsAGameFromTheStartScreenAlone() throws {
+        let app = launch()
+        XCTAssertTrue(app.startBar.waitForExistence(timeout: 10))
+        XCTAssertEqual(app.buttons.matching(identifier: "Add a game").count, 1, "one button to VoiceOver")
+        app.pressKey("n", modifierFlags: .command)
+        let name = app.textFields["Name"]
+        XCTAssertTrue(name.waitForExistence(timeout: 10))
+        app.buttons["Cancel"].tap()
+        XCTAssertTrue(name.waitForNonExistence(timeout: 10))
+
+        listedGame(app, "Abandoned Realms").tap()
+        XCTAssertTrue(app.staticTexts["Welcome to Fake MUD!"].waitForExistence(timeout: 10))
+        app.pressKey("n", modifierFlags: .command)
+        XCTAssertFalse(name.waitForExistence(timeout: 3))
+    }
+
     // Disconnected, Play goes to the game as it is, and Reconnect connects it
     @MainActor
     func testADisconnectedGameReconnectsFromTheStartScreen() throws {
@@ -185,8 +201,7 @@ final class ProfileListUITests: UITestCase {
             scrollTo(game, in: app)
             XCTAssertTrue(game.waitForExistence(timeout: 10))
             // The row's actions are at its end, which right to left is its left
-            if name == "-right-to-left" { game.swipeRight() } else { game.swipeLeft() }
-            app.buttons["Hide"].tap()
+            swipe(game, for: "Hide", in: app, rightToLeft: name == "-right-to-left")
             let hidden = app.staticTexts["Abandoned Realms hidden"]
             XCTAssertTrue(hidden.waitForExistence(timeout: 5))
             screenshot(app, named: "profile-list-hidden-undo" + name)
@@ -211,15 +226,13 @@ final class ProfileListUITests: UITestCase {
     func testUndoStaysUntilTheListIsUsed() throws {
         let app = launch()
         let first = listedGame(app, "Abandoned Realms")
-        first.swipeLeft()
-        app.buttons["Hide"].tap()
+        swipe(first, for: "Hide", in: app)
         let hidden = app.staticTexts["Abandoned Realms hidden"]
         XCTAssertTrue(hidden.waitForExistence(timeout: 5))
         XCTAssertFalse(hidden.waitForNonExistence(timeout: 12))
 
         let second = listedGame(app, "Achaea")
-        second.swipeLeft()
-        app.buttons["Hide"].tap()
+        swipe(second, for: "Hide", in: app)
         XCTAssertTrue(app.staticTexts["Achaea hidden"].waitForExistence(timeout: 5))
         XCTAssertFalse(hidden.exists)
 
@@ -227,8 +240,7 @@ final class ProfileListUITests: UITestCase {
         scrollTo(showHidden, in: app)
         showHidden.tap()
         let achaea = listedGame(app, "Achaea")
-        achaea.swipeLeft()
-        app.buttons["Show"].tap()
+        swipe(achaea, for: "Show", in: app)
         XCTAssertTrue(app.staticTexts["Achaea hidden"].waitForNonExistence(timeout: 5))
     }
 
@@ -301,8 +313,7 @@ final class ProfileListUITests: UITestCase {
         screenshot(app, named: "start-screen-last-played")
 
         let row = profileRow(app, "Abandoned Realms")
-        row.swipeLeft()
-        app.buttons["Delete"].firstMatch.tap()
+        swipe(row, for: "Delete", in: app)
         // An action sheet on an iPhone, a popover on an iPad
         let onSheet = app.sheets.firstMatch.waitForExistence(timeout: 5)
         let confirm = onSheet ? app.sheets.buttons["Delete"] : app.popovers.buttons["Delete"]
