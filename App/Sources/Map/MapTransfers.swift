@@ -230,9 +230,9 @@ private struct MapEndedBar: View {
 }
 
 /// The map files menu: load the map from a file the player picks, save it as Mudlet's own format or as JSON where the
-/// player chooses, as the desktop's Map settings do, or share it with another app, as Android's does. Files pass through the caches' map-files folder
-/// (MapFileStaging), each map in a folder of its own there (AppMapModel.filesFolder), so one profile's save does not
-/// empty another's; the menu waits while one runs.
+/// player chooses, as the desktop's Map settings do, or share it with another app, as Android's does. Files pass
+/// through the caches' map-files folder (MapFileStaging), each map in a folder of its own there
+/// (AppMapModel.filesFolder), so one profile's save does not empty another's; the menu waits while one runs.
 struct MapFilesMenu: View {
     let model: AppMapModel
 
