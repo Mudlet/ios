@@ -69,14 +69,14 @@ final class GameSwitcherUITests: UITestCase {
     /// A game's row in the switcher, read as its name and state, then what it has unseen
     @MainActor
     private func row(_ app: XCUIApplication, _ name: String) -> XCUIElement {
-        // Not the title, which reads the same and then its place, nor the profile list's row beside the game on an
+        // Not the title, which reads the same and then its place, nor the start screen's row beside the game on an
         // iPad, hence the switcher's list
         switcher(app).buttons.matching(
             NSPredicate(format: "label BEGINSWITH %@ AND NOT label CONTAINS ', game '", "\(name), Connected")
         ).firstMatch
     }
 
-    /// The switcher's own list, apart from the profile list's open games
+    /// The switcher's own list, apart from the start screen's open games
     @MainActor
     private func switcher(_ app: XCUIApplication) -> XCUIElement {
         app.collectionViews["gameSwitcher"]

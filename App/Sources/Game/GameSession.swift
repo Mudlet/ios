@@ -108,7 +108,7 @@ final class GameSession: IFrontend {
         set { screensAnnouncer = newValue }
     }
     private var screensAnnouncer: ((String) -> Void)?
-    /// The app's, for the front game while no screen shows it, as with the profile list, Settings or Help up: Android's
+    /// The app's, for the front game while no screen shows it, as with the start screen, Settings or Help up: Android's
     /// `Announcer` is the app's, not its game screen's. nil while VoiceOver does not run or the app is away
     @ObservationIgnored var frontSpeech: () -> FrontGameSpeech? = { nil }
     /// Whether the lines not said yet wait for the last of the front game's said over another screen to end

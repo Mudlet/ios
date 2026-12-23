@@ -130,7 +130,7 @@ final class AppearanceUITests: XCTestCase {
         return app
     }
 
-    /// A test screen (`UITestScreens`) in place of the profile list
+    /// A test screen (`UITestScreens`) in place of the start screen
     @MainActor
     private func launch(screen: String, arguments: [String] = []) -> XCUIApplication {
         let app = XCUIApplication()

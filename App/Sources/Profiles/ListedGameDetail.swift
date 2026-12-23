@@ -94,12 +94,12 @@ enum AccessibilityIDs {
     static let scriptLabel = "scriptLabel"
     /// The game menu's Map item, which the title bar's map button shares its label with
     static let gameMenuMap = "gameMenuMap"
-    /// The game menu's Settings item, which the profile list's settings button, beside it in a split view, shares its
+    /// The game menu's Settings item, which the start screen's settings button, beside it in a split view, shares its
     /// label with
     static let gameMenuSettings = "gameMenuSettings"
-    /// The game menu's Help and about item, which the profile list's button, beside it in a split view, shares its
+    /// The game menu's Help and about item, which the start screen's button, beside it in a split view, shares its
     /// label with
     static let gameMenuAbout = "gameMenuAbout"
-    /// The game switcher's list, so a test tells its rows from the profile list's Open games, which read the same
+    /// The game switcher's list, so a test tells its rows from the start screen's Open games, which read the same
     static let gameSwitcher = "gameSwitcher"
 }

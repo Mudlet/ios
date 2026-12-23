@@ -52,8 +52,11 @@ not taken; the game sheet and the map are reached from the game menu instead.
 
 | Keys | What they do | Where |
 |---|---|---|
-| ⌘N | Add a game | profile list |
-| ⌘, | Settings | profile list |
+| ⌘N | Add a game | start screen |
+| ⌘I | Import a profile | start screen |
+| ↑, ↓ | The game above or below, once Tab is in the list; Return opens it | start screen |
+| Esc | Back to My games, with the focus on a game | start screen, "Find a game" |
+| ⌘, | Settings | start screen |
 | ⌘F | Search the settings | settings |
 | ⌘F | Search the scripts | scripts |
 | ⌘N, ⇧⌘N | A new item, and a new folder (a new menu for buttons), where one kind is shown | scripts |

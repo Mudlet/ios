@@ -448,7 +448,7 @@ struct GameView: View {
         }
         .sheet(isPresented: $extrasShown) { GameExtrasSheet(game: game, profile: profile) }
         .aboutScreen(isPresented: $aboutShown, engine: engine)
-        // Not nil while the library or the package manager is up, which would leave the key to the profile list's,
+        // Not nil while the library or the package manager is up, which would leave the key to the start screen's,
         // whose About cannot show over it: blocked instead, so the menu's item is disabled. Not under anything else
         // presented over this screen either, the history say, which would drop it and leave its flag set.
         .focusedSceneValue(\.openAbout, { if !cover.covered { aboutShown = true } })
@@ -615,7 +615,7 @@ struct GameView: View {
     /// Told of no connection yet, the engine may be about to connect it, once it has loaded the others it restores
     private var mayConnectItself: Bool { game.statuses["connection"] == nil && engine.loadsAny }
 
-    /// As a tap on the game in the profile list, which connects one opened offline too; false where it was refused
+    /// As a tap on the game in the start screen, which connects one opened offline too; false where it was refused
     private func connect() -> Bool {
         do {
             try engine.connectAgain(game.name, from: navigation.window)

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Copies the games the profile list offers, Mudlet's connection dialog's, from a checkout of Mudlet/android, where
+# Copies the games the start screen offers, Mudlet's connection dialog's, from a checkout of Mudlet/android, where
 # its scripts/sync-mudlet-games.py makes them from Mudlet's src/TGameDetails.h at a pinned Mudlet commit:
 #   App/Scripts/copy-android-games.sh ../android
 # Replaces App/Resources/Games (games.json and icons/) and prints the Android commit to note in docs/listed-games.md.

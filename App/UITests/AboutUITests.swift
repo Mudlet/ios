@@ -1,6 +1,6 @@
 import XCTest
 
-/// Help and about, opened from where Android opens it: the profile list's top bar, and the game menu, so help is in
+/// Help and about, opened from where Android opens it: the start screen's top bar, and the game menu, so help is in
 /// reach from inside a game
 final class AboutUITests: UITestCase {
     @MainActor
