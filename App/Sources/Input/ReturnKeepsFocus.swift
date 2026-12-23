@@ -6,19 +6,15 @@ extension View {
     /// A SwiftUI field gives the focus up on Return, and one asked for again in `onSubmit` comes only after the
     /// keyboard has gone down: the console grows and shrinks again, and one scrolled back less than the keyboard's
     /// height finds itself at the newest line and follows it. `onSubmit` is still needed, for a field not found here.
-    /// `secure` says that the field is a `SecureField`, and `text` what the field is to hold once `perform` is done.
-    func returnKeepsFocus(
-        _ focused: Bool, secure: Bool = false, text: @escaping () -> String, perform: @escaping () -> Void
-    ) -> some View {
-        background(
-            ReturnKeepsFocus(focused: focused, secure: secure, text: text, onReturn: perform).accessibilityHidden(true))
+    /// `secure` says that the field is a `SecureField`.
+    func returnKeepsFocus(_ focused: Bool, secure: Bool = false, perform: @escaping () -> Void) -> some View {
+        background(ReturnKeepsFocus(focused: focused, secure: secure, onReturn: perform).accessibilityHidden(true))
     }
 }
 
 private struct ReturnKeepsFocus: UIViewRepresentable {
     let focused: Bool
     let secure: Bool
-    let text: () -> String
     let onReturn: () -> Void
 
     func makeCoordinator() -> ReturnDelegate { ReturnDelegate(secure: secure) }
@@ -32,7 +28,6 @@ private struct ReturnKeepsFocus: UIViewRepresentable {
 
     func updateUIView(_ view: UIView, context: Context) {
         context.coordinator.focused = focused
-        context.coordinator.text = text
         context.coordinator.onReturn = onReturn
         if focused { context.coordinator.attach() } else { context.coordinator.detach() }
     }
@@ -47,7 +42,6 @@ private struct ReturnKeepsFocus: UIViewRepresentable {
 final class ReturnDelegate: NSObject, UITextFieldDelegate {
     private let secure: Bool
     var focused = false
-    var text: () -> String = { "" }
     var onReturn: () -> Void = {}
     /// The view behind this one's field, which tells it from the others, also those of another window
     weak var behind: UIView?
@@ -104,10 +98,6 @@ final class ReturnDelegate: NSObject, UITextFieldDelegate {
     func textFieldShouldReturn(_ textField: UITextField) -> Bool {
         guard focused else { return swiftUIs?.textFieldShouldReturn?(textField) ?? true }
         onReturn()
-        // SwiftUI leaves the field as it is when its text was typed and replaced within one update, as a fast Return's
-        // is, and the next key would join the line sent
-        let left = text()
-        if textField.text != left { textField.text = left }
         return false
     }
 

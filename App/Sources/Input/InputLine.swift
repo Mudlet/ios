@@ -191,7 +191,7 @@ struct InputLine: View {
         .autocorrectionDisabled()
         .submitLabel(.send)
         .onSubmit(submit)
-        .returnKeepsFocus(focused, text: { typed.text }, perform: submit)
+        .returnKeepsFocus(focused, perform: submit)
         .overlay(alignment: .leading) {
             if let suggestion {
                 GhostText(typed: text, ghost: suggestion) { accept(suggestion) }
@@ -357,7 +357,7 @@ struct InputLine: View {
             .focused($secretFocused)
             .submitLabel(.send)
             .onSubmit(submitHidden)
-            .returnKeepsFocus(secretFocused, secure: true, text: { secret }, perform: submitHidden)
+            .returnKeepsFocus(secretFocused, secure: true, perform: submitHidden)
             .onKeyPress(keys: ["a", "c"], phases: [.down, .repeat]) { press in linesKey(press) }
             // Not as it repeats: held a moment too long, the one that empties the field would close it as well
             .onKeyPress(.escape, phases: .down) { _ in escape() }
