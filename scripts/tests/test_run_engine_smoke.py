@@ -30,7 +30,8 @@ if os.environ["ENDS_BY"]:
     os.kill(os.getpid(), int(os.environ["ENDS_BY"]))
 """
 
-# simctl with one iPhone booted, whose app says HEARD and is gone, leaving REPORT, if any, as macOS does a while after
+# simctl with one iPhone booted, whose app writes HEARD to its log, or nothing for none, and is gone, leaving REPORT, if
+# any, as macOS does a while after. Its data is the folder "data", in HOME
 FAKE_XCRUN = f"""#!{sys.executable}
 import json, os, socket, subprocess, sys
 command = sys.argv[2]
@@ -39,13 +40,17 @@ if command == "list":
         dict(state="Booted", name="iPhone", udid="1")]}})))
 elif command == "spawn":
     print("the simulator's own log")
+elif command == "get_app_container":
+    print(os.path.join(os.environ["HOME"], "data"))
 elif command == "launch":
     with socket.create_connection(("127.0.0.1", int(sys.argv[8]))) as game:
         game.sendall(b"echo smoke\\r\\n")
         heard = b""
         while b"You said: smoke" not in heard:
             heard += game.recv(4096)
-    print(os.environ["HEARD"], flush=True)
+    if os.environ["HEARD"]:
+        with open(os.path.join(os.environ["HOME"], "data", "Library", "EngineSmoke.log"), "w") as log:
+            print(os.environ["HEARD"], file=log)
     if os.environ["REPORT"]:
         folder = os.path.join(os.environ["HOME"], "Library", "Logs", "DiagnosticReports")
         os.makedirs(folder)
@@ -101,8 +106,13 @@ class RunEngineSmoke(unittest.TestCase):
         self.assertIn("run_engine_smoke.py: FAILED: the test was ended by SIGSEGV\n", output)
         self.assertEqual(status, 1)
 
-    def run_on_simulator(self, heard, report=""):
+    def run_on_simulator(self, heard, report="", earlier=None):
         with tempfile.TemporaryDirectory() as folder:
+            library = os.path.join(folder, "data", "Library")
+            os.makedirs(library)
+            if earlier is not None:
+                with open(os.path.join(library, "EngineSmoke.log"), "w") as file:
+                    file.write(earlier)
             xcrun = os.path.join(folder, "xcrun")
             with open(xcrun, "w") as file:
                 file.write(FAKE_XCRUN)
@@ -136,6 +146,12 @@ class RunEngineSmoke(unittest.TestCase):
         self.assertEqual(status, 1)
         self.assertNotIn("crash report", output)
         self.assertLess(time.monotonic() - started, 60)
+
+    def test_an_app_that_wrote_nothing_does_not_pass_by_an_earlier_runs_report(self):
+        passed = "engine smoke test passed\nEngineSmoke: passed\n"
+        status, output = self.run_on_simulator("", REPORT, earlier=passed)
+        self.assertIn('run_engine_smoke.py: FAILED: the app did not report "EngineSmoke: passed"\n', output)
+        self.assertEqual(status, 1)
 
 
 if __name__ == "__main__":

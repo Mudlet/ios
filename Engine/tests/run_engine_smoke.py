@@ -10,7 +10,8 @@ usage: run_engine_smoke.py program <engine_smoke>      the test as a program of 
        run_engine_smoke.py simulator <EngineSmoke.app>  the test as an app on the booted iOS simulator, which shares
                                                         this machine's network; with none booted, it boots an
                                                         iPhone of the newest iOS installed
-An app that dies on the simulator leaves nothing in its output: its crash report, which macOS keeps, is printed then.
+The app writes its report to a file, as simctl's console may lose the end of what an app writes just before it exits. An
+app that dies says nothing there of why: its crash report, which macOS keeps, is printed then.
 Exits 0 when everything passed. In GitHub Actions a failure is also an ::error:: annotation with the end of the report,
 and in the job's summary: a slow runner drops the last lines of a step's log, an annotation among them.
 """
@@ -32,6 +33,8 @@ import fake_telnet  # noqa: E402
 
 TIMEOUT_S = 240
 BUNDLE_ID = "org.mudlet.engine-smoke"
+# In the app's data on the simulator, as Engine/tests/ios/main.mm has it
+APP_LOG = os.path.join("Library", "EngineSmoke.log")
 # tone.ogg there is Mudlet/android's native/tests/sounds/tone.ogg, one second of a 440 Hz tone, the same bytes as
 # ffmpeg -f lavfi -i sine=frequency=440:sample_rate=22050:duration=1 -ac 1 -map_metadata -1 -fflags +bitexact
 #     -flags:a +bitexact -c:a libvorbis -q:a 0 tone.ogg
@@ -108,6 +111,16 @@ def serve_sounds():
     return server.server_address[1]
 
 
+def app_log():
+    """Where the app installed on the simulator writes its report, with no earlier run's there."""
+    data = run(["xcrun", "simctl", "get_app_container", "booted", BUNDLE_ID, "data"], check=True,
+               stdout=subprocess.PIPE, text=True).stdout.strip()
+    log = os.path.join(data, APP_LOG)
+    if os.path.exists(log):
+        os.remove(log)
+    return log
+
+
 def crash_reports(since, wait_s=90):
     """The reports macOS wrote of EngineSmoke's crashes after since, seconds since 1970, waiting for the first."""
     kept = os.path.join(os.path.expanduser("~"), "Library", "Logs", "DiagnosticReports", "EngineSmoke-*.ips")
@@ -175,7 +188,8 @@ def main():
         else:
             ensure_booted()
             run(["xcrun", "simctl", "install", "booted", target], check=True)
-            # --console waits for the app to exit, giving its standard output; its own status is not the app's
+            log = app_log()
+            # --console waits for the app to exit; its own status is not the app's
             cmd = ["xcrun", "simctl", "launch", "--console", "--terminate-running-process", "booted", BUNDLE_ID,
                    "127.0.0.1", str(port), str(tls_port), str(sound_port)]
         launched = time.time()
@@ -185,6 +199,9 @@ def main():
         except subprocess.TimeoutExpired as e:
             output = e.stdout.decode(errors="replace") if isinstance(e.stdout, bytes) else (e.stdout or "")
             status = None
+        if kind == "simulator" and os.path.exists(log):
+            with open(log, errors="replace") as file:
+                output += file.read()
     print(output, flush=True)
     # The simulator's launch does not give the app's own status, which the app's report has
     ended = ("the test " if kind == "program" else "simctl launch ") + ending(status)

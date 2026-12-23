@@ -282,14 +282,13 @@ page and speak through the app; and it records a replay and plays it, reads an i
 console. CI's `package` job runs the second on the simulator (`LiveEngineTests`); on Linux both run against a host build
 (`docs/ai-instructions.md`, Commands).
 
-One crash of `EngineSmoke` is unexplained. In main's run 51116982690, on the x86_64 simulator, the app died with no
-failed check at its last step but the stop, where "Smoke" opens again as "Last" closes with a save waiting; the last
-line it wrote was of `Host::loadSecuredPassword()`. The job passed on its re-run, and no crash report was kept: the smoke
-test has printed one since #370, so look for it in the next such failure. What found nothing: Mudlet's code for that
-step, read at 6859dbb; the step repeated some 2,200 times under AddressSanitizer and 4,200 under gdb on Linux, and 80
-times on an Intel Mac's simulator (51175172986); ThreadSanitizer on Linux (51133884153), whose reports were all of calls
-handed over to the engine's thread. That leaves what only iOS has there, such as Secure Transport, the Keychain or
-sound, or a race too rare for these.
+`EngineSmoke` writes its report to a file in its data, which `run_engine_smoke.py` reads: what `xcrun simctl launch
+--console` gives of an app's output can lack its end. In main's run 51373507494, on the arm64 simulator, the report
+ended at the engine's last save, though the app had exited by itself with status 0, which it does only once all has
+passed, and left no crash report. Run 51116982690, on the x86_64 one, likely ended the same way: its report stopped
+short with no failed check, and it was long taken for a crash. Looking for that crash found nothing: the step repeated
+some 2,200 times under AddressSanitizer and 4,200 under gdb on Linux, 80 times on an Intel Mac's simulator
+(51175172986), and ThreadSanitizer on Linux (51133884153).
 
 ### Restoring the session
 
