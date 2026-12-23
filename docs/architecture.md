@@ -1704,9 +1704,9 @@ letter-digit-hyphen and length rules. ß and final sigma are kept (`straße.de` 
 non-joiner between Arabic-type letters that join across it) and refuses the host elsewhere. In a host typed with any
 non-ASCII character, a label with "--" third and fourth is refused, one in ASCII too (`r3---sn.bücher.example`), but for
 an `xn--` one in ASCII; a host typed in ASCII may have them (`r3---sn.example`). Two hosts desktop takes are refused on
-Android alone: one with "_" in a label (`my_game.example.com`), ASCII or Unicode, and one with an `xn--` label that does
-not decode beside a Unicode one. "_" makes no host an address, as inet_aton reads no number with one. Qt's looser
-reading of the CONTEXTJ rules takes a few hosts the app refuses
+Android alone: one with "_" in a label (`my_game.example.com`), ASCII or Unicode, and one typed with any non-ASCII
+character that has an `xn--` label standing for no valid name (`xn--zz.bücher.example`). "_" makes no host an address,
+as inet_aton reads no number with one. Qt's looser reading of the CONTEXTJ rules takes a few hosts the app refuses
 (`docs/divergences.md`, "A telnet link's host with a joiner Qt takes but RFC 5892 does not"). An IPv6 link matches a
 profile at the same address however it is written, and names a new one with "-" for its ":". What a link opened from
 another app does is under "The app".

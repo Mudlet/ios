@@ -183,8 +183,8 @@ enum IDNA {
         return joined.utf8.count <= maxHost ? joined : nil
     }
 
-    // An ASCII label is only lower-cased, so an "xn--" one that does not decode is taken as it is, as Qt takes it, though
-    // Android refuses one beside a Unicode label
+    // An ASCII label is only lower-cased, so an "xn--" one that stands for no valid name is taken as it is, as Qt takes
+    // it, though Android refuses one in a host typed with any non-ASCII character
     private static func labelToASCII(_ label: String, inASCIIHost: Bool) -> String? {
         var text = label
         if !text.unicodeScalars.allSatisfy(\.isASCII) {
