@@ -517,8 +517,9 @@ struct ProfileListView: View {
             listed: ListedGames.game(
                 of: ProfileAddress(name: name, host: profile?.host ?? "", port: profile?.port ?? 0), in: games),
             play: { isOpen ? bringToFront(name) : connect(name) },
-            // While Mudlet retries too: its state stays once it has given up (`ConnectionState.takesConnect`)
-            reconnect: state?.takesConnect == true ? { connect(name) } : nil,
+            // While Mudlet retries too: its state stays once it has given up (`ConnectionState.takesConnect`). Not one
+            // still online whose last connect or disconnect was refused, which reads as failed
+            reconnect: state?.takesConnect == true && engine.game(name)?.online == false ? { connect(name) } : nil,
             edit: profile.map { profile in { editing = EditorTarget(profile: profile) } },
             close: { if let game { askToClose(game) } },
             focus: $gameFocus, keyFocus: $focusedRow

@@ -902,7 +902,7 @@ struct AppEngineTests {
     }
 
     // What the start screen offers first: not a game only added, nor one the engine refused to open
-    @Test func theLastGameOpenedIsKeptAndForgottenWithItsProfile() throws {
+    @Test func theGameLastInFrontIsKeptAndForgottenWithItsProfile() throws {
         let fresh = try freshDefaults()
         defer { forget(fresh) }
         let defaults = fresh.defaults
@@ -927,7 +927,10 @@ struct AppEngineTests {
         #expect(engine.lastPlayed == "Fake", "turned to while open")
         #expect(engine.setFront("Other"))
         try engine.close("Other")
-        try engine.delete("other")
+        #expect(engine.lastPlayed == "Fake", "the one the close left in front")
+        try engine.close("Fake")
+        #expect(engine.lastPlayed == "Fake")
+        try engine.delete("fake")
         #expect(engine.lastPlayed == nil)
         #expect(defaults.string(forKey: AppEngine.lastPlayedKey) == nil)
     }
