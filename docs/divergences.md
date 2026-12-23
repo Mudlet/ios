@@ -35,6 +35,15 @@ them as the game sent them, and many games send dark blue on black. The player h
 read, and a colour the game picked is no use to them unread; scripts still see and set the colours as on the desktop,
 as only the drawing changes.
 
+## The search marks every match, but none in what the game conceals
+
+While the main console's search is open, each match in the text is marked, black on yellow, as on Android; the desktop
+marks those of each line a search has stopped at. A phone shows few lines, so the player sees at a glance which of
+them match, and the marks need no step to appear. A match with any concealed text in it, or any of a link the game
+conceals, is left unmarked (`ScrollbackSearch.matchedRanges`), where the desktop's marks take no notice of either: the
+app draws such text as nothing until the game or the player reveals it, and a mark would show it, letter by letter as
+the player types.
+
 ## A line's links share its menu and its tool tip
 
 On the desktop a right click on a link opens that link's menu, and the pointer over a link shows that link's tool tip

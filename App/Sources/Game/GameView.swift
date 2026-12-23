@@ -587,7 +587,7 @@ struct GameView: View {
         ConsoleView(
             game: game, place: kept.place, atBottom: $atBottom, jumpRequests: jumpRequests,
             searchFound: kept.searchFound,
-            searchSteps: searchSteps, padOverText: padOverText,
+            searchSteps: searchSteps, searchQuery: kept.searching ? kept.search.query : "", padOverText: padOverText,
             lineActions: ConsoleLineActions(
                 search: openSearch,
                 makeTrigger: { openScripts([.triggerFromLine($0, recent: game.lines.map(\.text))]) }),

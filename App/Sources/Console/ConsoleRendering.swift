@@ -24,14 +24,14 @@ enum ConsoleRendering {
 
     /// The line in its colours, after stamp, the time it came, where timestamps show. With increasedContrast, iOS's
     /// Increase Contrast, text that reads at less than 4.5:1 on what is under it is moved until it does
-    /// (`ConsoleContrast`).
+    /// (`ConsoleContrast`). The search's matches (`ScrollbackSearch.matchedRanges`) are in its colours.
     static func attributed(
         _ text: String, runs: [ColorRun], colors: ConsoleColors, blinkMs: Int64? = nil, stamp: String? = nil,
-        increasedContrast: Bool = false
+        matched: [Range<Int>] = [], increasedContrast: Bool = false
     ) -> AttributedString {
         joined(
             build(
-                text, runs: runs, colors: colors, blinkMs: blinkMs, stamp: stamp, links: nil,
+                text, runs: runs, colors: colors, blinkMs: blinkMs, stamp: stamp, matched: matched, links: nil,
                 increasedContrast: increasedContrast))
     }
 
@@ -39,10 +39,10 @@ enum ConsoleRendering {
     /// (`ConsoleOverline`) for `ConsoleOverlineRenderer` to draw, as SwiftUI's text has no overline
     static func text(
         _ text: String, runs: [ColorRun], colors: ConsoleColors, blinkMs: Int64? = nil, stamp: String? = nil,
-        increasedContrast: Bool = false
+        matched: [Range<Int>] = [], increasedContrast: Bool = false
     ) -> Text {
         let pieces = build(
-            text, runs: runs, colors: colors, blinkMs: blinkMs, stamp: stamp, links: nil,
+            text, runs: runs, colors: colors, blinkMs: blinkMs, stamp: stamp, matched: matched, links: nil,
             increasedContrast: increasedContrast)
         guard pieces.contains(where: { $0.overline != nil }) else { return Text(joined(pieces)) }
         // A custom attribute is set on a Text, not in an AttributedString, so the line is the pieces' texts joined
@@ -61,7 +61,7 @@ enum ConsoleRendering {
     ) -> AttributedString {
         joined(
             build(
-                text, runs: runs, colors: colors, blinkMs: blinkMs, stamp: stamp, links: links,
+                text, runs: runs, colors: colors, blinkMs: blinkMs, stamp: stamp, matched: [], links: links,
                 increasedContrast: false))
     }
 
@@ -89,8 +89,8 @@ enum ConsoleRendering {
     }
 
     private static func build(
-        _ text: String, runs: [ColorRun], colors: ConsoleColors, blinkMs: Int64?, stamp: String?, links: [LinkSpan]?,
-        increasedContrast: Bool
+        _ text: String, runs: [ColorRun], colors: ConsoleColors, blinkMs: Int64?, stamp: String?,
+        matched: [Range<Int>], links: [LinkSpan]?, increasedContrast: Bool
     ) -> [Piece] {
         var spans = ConsoleText.spans(runs, length: text.utf16.count, colors: colors, blinkMs: blinkMs)
         var colors = colors
@@ -100,6 +100,7 @@ enum ConsoleRendering {
             stampColor = Color(ConsoleContrast.raised(timeStampConsoleColor, on: colors.background))
             colors = ConsoleContrast.raised(colors)
         }
+        spans = ConsoleText.marked(spans, matched: matched)
         var result: [Piece] = []
         if let stamp {
             var style = AttributeContainer()
@@ -140,8 +141,15 @@ enum ConsoleRendering {
         }
         starts.append(offset)
         indices.append(text.endIndex)
+        // By halves, as a search for one letter cuts a long line at each
         func boundary(_ utf16Offset: Int) -> Int {
-            starts.firstIndex { $0 >= utf16Offset } ?? starts.count - 1
+            var low = 0
+            var high = starts.count - 1
+            while low < high {
+                let middle = (low + high) / 2
+                if starts[middle] >= utf16Offset { high = middle } else { low = middle + 1 }
+            }
+            return low
         }
         let covered = spans.map { boundary($0.start)..<boundary($0.end) }
         var cuts: Set<Int> = [0, starts.count - 1]
@@ -196,6 +204,8 @@ struct ConsoleLineText: View {
     let colors: ConsoleColors
     let blinkText: Bool
     var stamp: String?
+    /// Where the search matches it, in UTF-16 units
+    var matched: [Range<Int>] = []
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.colorSchemeContrast) private var contrast
@@ -211,7 +221,8 @@ struct ConsoleLineText: View {
     @ViewBuilder
     private func drawn(blinkMs: Int64?) -> some View {
         let line = ConsoleRendering.text(
-            text, runs: runs, colors: colors, blinkMs: blinkMs, stamp: stamp, increasedContrast: contrast == .increased)
+            text, runs: runs, colors: colors, blinkMs: blinkMs, stamp: stamp, matched: matched,
+            increasedContrast: contrast == .increased)
         if runs.contains(where: { $0.attributes.contains(.overline) }) {
             line.textRenderer(ConsoleOverlineRenderer())
         } else {
