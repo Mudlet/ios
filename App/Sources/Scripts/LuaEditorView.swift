@@ -12,7 +12,6 @@ struct LuaEditor: UIViewRepresentable {
     func makeUIView(context: Context) -> LuaEditorView {
         let view = LuaEditorView(keys: LuaKeys(model: model))
         view.show(code)
-        view.find = context.environment.luaFind
         model.attach(view)
         return view
     }
@@ -99,31 +98,6 @@ final class LuaFieldModel {
     }
 }
 
-/// The Lua field last typed in of a page whose own search has Command-F too
-@MainActor final class LuaFind {
-    weak var field: LuaTextView?
-
-    /// Selects what the find bar looks for, where it finds in the Lua: its field has the cursor then, not the text view,
-    /// and its Command-F is the page's. Not from another of the page's fields, as the bar can stay open beside it.
-    func again() -> Bool {
-        guard let field, let window = field.window, field.findInteraction?.isFindNavigatorVisible == true,
-            !hasAnotherField(window, than: field)
-        else { return false }
-        field.findHere()
-        return true
-    }
-
-    // The find bar's own field is in the keyboard's window
-    private func hasAnotherField(_ view: UIView, than field: LuaTextView) -> Bool {
-        (view.isFirstResponder && view is any UITextInput && view !== field)
-            || view.subviews.contains { hasAnotherField($0, than: field) }
-    }
-}
-
-extension EnvironmentValues {
-    @Entry var luaFind: LuaFind?
-}
-
 /// A text view whose page scrolls for it: the system's Find asks it to show what it found
 final class LuaTextView: UITextView {
     var found: (NSRange) -> Void = { _ in }
@@ -151,7 +125,6 @@ final class LuaTextView: UITextView {
 final class LuaEditorView: UIView {
     var onChange: (String) -> Void = { _ in }
     var onCursor: () -> Void = {}
-    var find: LuaFind?
 
     private let text = LuaEditorView.textView()
     private let numbers = LuaEditorView.textView()
@@ -276,8 +249,6 @@ final class LuaEditorView: UIView {
             text.replace(range, withText: String(decoding: new[start..<(new.count - end)], as: UTF16.self))
         }
         text.selectedRange = NSRange(location: min(edit.cursor, new.count), length: length)
-        // Either end of the lines an Indent moved may be the one the player is not at
-        if length > 0 { leavesPage() }
         changed()
     }
 
@@ -448,10 +419,7 @@ extension LuaEditorView: UITextViewDelegate {
     }
 
     // A tap at the start of the code moves no cursor, and the keyboard it brings may cover it
-    func textViewDidBeginEditing(_ view: UITextView) {
-        followsSelection = true
-        find?.field = text
-    }
+    func textViewDidBeginEditing(_ view: UITextView) { followsSelection = true }
 
     func textViewDidChange(_ view: UITextView) { changed() }
 
