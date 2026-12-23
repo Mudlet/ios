@@ -196,7 +196,7 @@ private struct OnePageHeading: View {
 
     var body: some View {
         let place = heading.kind.place(heading.path)
-        HStack {
+        ScriptRowLayout {
             Button(action: onTap) {
                 HStack(alignment: .firstTextBaseline) {
                     Image(systemName: heading.collapsed ? "chevron.forward" : "chevron.down")
@@ -220,6 +220,7 @@ private struct OnePageHeading: View {
             .buttonStyle(.plain)
             .accessibilityAddTraits(.isHeader)
             .accessibilityHint(Text(heading.collapsed ? LocalizedStringResource.onePageShow : .onePageHide))
+        } controls: {
             ScriptHolderMenu(kind: heading.kind, item: heading.folder, name: place, onAdd: onAdd, onEdit: onEdit)
             if let folder = heading.folder {
                 Toggle(isOn: Binding(get: { folder.enabled }, set: { library.enable(heading.key, $0) })) {
