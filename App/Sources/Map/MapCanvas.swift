@@ -105,13 +105,13 @@ struct MapCanvas: View {
                 focused = true
                 // The map gets the room the on-screen keyboard took, as on Android
                 Task {
-                    if !PadConditions.shared.hardwareKeyboard { cover.typing?.resignFirstResponder() }
+                    if !PadConditions.shared.hardwareKeyboard && !UserDefaults.standard.bool(forKey: "probeNoLower") { cover.typing?.resignFirstResponder() }
                 }
             }
             .coverProbe(cover)
             // One connected while the map shows, or back from its sleep: a turn later, once the map can take the focus
             .onChange(of: PadConditions.shared.hardwareKeyboard) { _, attached in
-                guard attached && takesFocus else { return }
+                guard attached && takesFocus && !UserDefaults.standard.bool(forKey: "probeNoLater") else { return }
                 Task { if cover.typingInWindow == nil { focused = true } }
             }
             .onKeyPress(keys: [.upArrow, .downArrow, .leftArrow, .rightArrow]) { press in

@@ -378,6 +378,41 @@ final class InputUITests: UITestCase {
         choosesTheClassicPad(app)
     }
 
+    @MainActor
+    func testProbeMapWithoutLowering() throws {
+        let app = openGame(Self.noHardwareKeyboard + ["-probeNoLower", "YES"])
+        logIn(app)
+        input(app).tap()
+        XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 5), "the keyboard is up")
+        app.navigationBars.buttons["Map"].tap()
+        XCTAssertTrue(app.textFields["Find a room"].waitForExistence(timeout: 5))
+        let gone = app.keyboards.firstMatch.waitForNonExistence(timeout: 5)
+        screenshot(app, named: "probe-no-lower")
+        XCTAssertTrue(gone, "the map puts the keyboard away")
+    }
+
+    @MainActor
+    private func laterKeyboard(_ arguments: [String], _ name: String) {
+        let app = launch(["-uiTestScreen", "map", "-probeKeyboardLater", "YES"] + arguments)
+        XCTAssertTrue(app.textFields["Find a room"].waitForExistence(timeout: 30))
+        sleep(18)
+        let before = app.debugDescription
+        app.pressKey(.return)
+        sleep(3)
+        screenshot(app, named: name)
+        let after = app.debugDescription
+        let tree = XCTAttachment(string: before + "\n=====\n" + after)
+        tree.name = name + "-tree"
+        tree.lifetime = .keepAlways
+        add(tree)
+    }
+
+    @MainActor
+    func testProbeLaterKeyboardWith() throws { laterKeyboard([], "probe-later-with") }
+
+    @MainActor
+    func testProbeLaterKeyboardWithout() throws { laterKeyboard(["-probeNoLater", "YES"], "probe-later-without") }
+
     // The map in front can take the keyboard's focus too
     @MainActor
     func testTheMapInFrontPutsTheKeyboardAwayAndThePadsMenuStaysOpenUnderIt() throws {
