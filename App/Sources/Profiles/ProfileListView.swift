@@ -578,6 +578,7 @@ struct ProfileListView: View {
     /// Saves a profile of the game's name, so Mudlet treats it as that game, as one made from its dialog, and
     /// connects it.
     private func add(_ game: ListedGame) {
+        TapProbe.say("add \(game.name)")
         // A folder the engine has not listed yet, as an import's, which a save would write over
         do {
             if let taken = try transfers.taken(game.name) {
