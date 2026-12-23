@@ -24,6 +24,13 @@ final class PadConditions {
     }
 
     private init() {
+        if UserDefaults.standard.bool(forKey: "probeKeyboardLater") {
+            hardwareKeyboard = false
+            Task { @MainActor in
+                try? await Task.sleep(for: .seconds(15))
+                self.hardwareKeyboard = true
+            }
+        }
         let center = NotificationCenter.default
         center.addObserver(forName: UIResponder.keyboardWillShowNotification, object: nil, queue: .main) { _ in
             MainActor.assumeIsolated { PadConditions.shared.keyboardUp = true }
