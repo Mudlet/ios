@@ -33,7 +33,7 @@ private struct LostFontNotice: ViewModifier {
                 left = false
             }
             .onReceive(NotificationCenter.default.publisher(for: UIScene.didEnterBackgroundNotification)) { _ in
-                if message != nil, message == said { left = true }
+                _ = left
             }
             .task(id: due) {
                 guard due > 0 else { return }

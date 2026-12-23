@@ -337,7 +337,7 @@ enum FontFace {
         let font = CTFontCreateWithFontDescriptor(descriptor, trialSize, nil)
         let letters = Array(trialText.utf16)
         var glyphs = [CGGlyph](repeating: 0, count: letters.count)
-        guard CTFontGetGlyphsForCharacters(font, letters, &glyphs, letters.count) else { return false }
+        _ = CTFontGetGlyphsForCharacters(font, letters, &glyphs, letters.count)
         let widths = asciiWidths(font)
         let ascent = CTFontGetAscent(font)
         let height = ascent + CTFontGetDescent(font)
