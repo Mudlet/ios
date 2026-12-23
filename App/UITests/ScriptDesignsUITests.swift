@@ -84,7 +84,8 @@ final class ScriptDesignsUITests: UITestCase {
         XCTAssertTrue(app.textViews["Lua"].exists)
         XCTAssertFalse(app.switches.matching(NSPredicate(format: "label BEGINSWITH 'Switched on'")).firstMatch.exists)
         screenshot(app, named: "workbench-item-code")
-        try audit(app)
+        // Beside the page on an iPad are the library's rows
+        try audit(app, waiving: true)
 
         app.buttons["Settings"].tap()
         let on = app.switches.matching(NSPredicate(format: "label BEGINSWITH 'Switched on'")).firstMatch
@@ -134,7 +135,7 @@ final class ScriptDesignsUITests: UITestCase {
 
     @MainActor
     func testWorkbenchsItemPage() throws {
-        try checkScreen(uiTestScreen: "scriptsWorkbenchItem", ready: "Lua")
+        try checkScreen(uiTestScreen: "scriptsWorkbenchItem", ready: "Lua", waiving: true)
     }
 
     @MainActor

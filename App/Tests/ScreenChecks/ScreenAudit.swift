@@ -16,6 +16,11 @@ enum ScreenAudit {
         var textEntry = false
         /// How far each list it is in can still scroll, the outermost first
         var travels: [Travel] = []
+        /// Where the bars it scrolls sideways in show it: the rest of it is not drawn
+        var shown = CGRect.infinite
+
+        /// What is drawn of it, nothing where it is scrolled out of its bar, which VoiceOver scrolls it back into
+        var drawn: CGRect { frame.intersection(shown) }
 
         /// Something a finger or VoiceOver acts on
         var interactive: Bool {
@@ -53,14 +58,20 @@ enum ScreenAudit {
     /// The elements under `view`, in VoiceOver's order: an element's own, or its container's, or its subviews'
     static func elements(in view: UIView) -> [Element] {
         var found: [Element] = []
-        collect(view, travels: [], into: &found)
+        collect(view, travels: [], shown: .infinite, into: &found)
         return found
     }
 
-    private static func collect(_ object: NSObject, travels above: [Travel], into found: inout [Element]) {
+    private static func collect(
+        _ object: NSObject, travels above: [Travel], shown around: CGRect, into found: inout [Element]
+    ) {
         // A text view scrolls its text, not itself
         let scrolls = object is UITextView ? nil : object as? UIScrollView
         let travels = above + (scrolls.flatMap(travel).map { [$0] } ?? [])
+        var shown = around
+        if let scrolls, scrolls.clipsToBounds, scrolls.contentSize.width > scrolls.bounds.width + 1 {
+            shown = shown.intersection(scrolls.convert(scrolls.bounds, to: nil))
+        }
         if let view = object as? UIView, view.isHidden || view.alpha < 0.01 { return }
         if object.accessibilityElementsHidden { return }
         if object.isAccessibilityElement {
@@ -68,7 +79,7 @@ enum ScreenAudit {
                 Element(
                     label: object.accessibilityLabel ?? "", value: object.accessibilityValue ?? "",
                     traits: object.accessibilityTraits, frame: object.accessibilityFrame,
-                    textEntry: object is UITextField || object is UITextView, travels: travels))
+                    textEntry: object is UITextField || object is UITextView, travels: travels, shown: shown))
             return
         }
         var children: [NSObject] = []
@@ -83,7 +94,7 @@ enum ScreenAudit {
         if let modal = children.last(where: \.accessibilityViewIsModal) {
             children = [modal]
         }
-        for child in children { collect(child, travels: travels, into: &found) }
+        for child in children { collect(child, travels: travels, shown: shown, into: &found) }
     }
 
     /// Each check's findings among the elements; `inside` is the window's bounds, outside which nothing is checked, as a
@@ -110,7 +121,10 @@ enum ScreenAudit {
         let controls = shown.filter(\.interactive)
         for (index, first) in controls.enumerated() {
             for second in controls[(index + 1)...] {
-                let shared = first.frame.intersection(second.frame)
+                // Two of one bar move together, so those scrolled out of it are over each other once it scrolls back
+                let shared =
+                    first.shown == second.shown
+                    ? first.frame.intersection(second.frame) : first.drawn.intersection(second.drawn)
                 // Overlapping by more than a sliver, and neither the other's container, as a row holding its button;
                 // one exactly over the other, which hides it, is found too
                 let nested =
