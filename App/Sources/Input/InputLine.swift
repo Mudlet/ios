@@ -92,6 +92,7 @@ struct InputLine: View {
     @FocusState private var secretFocused: Bool
     @AccessibilityFocusState private var completeFocused: Bool
     @Environment(\.layoutDirection) private var layoutDirection
+    @Environment(\.appMapInFront) private var mapInFront
 
     var body: some View {
         HStack(spacing: 4) {
@@ -118,6 +119,13 @@ struct InputLine: View {
         }
         .onChange(of: focused || secretFocused) { _, has in
             onFocused(has)
+        }
+        // The map gets the room the on-screen keyboard took, as on Android. With a hardware keyboard the map takes the
+        // focus itself (`MapCanvas`)
+        .onChange(of: mapInFront) { _, inFront in
+            guard inFront, !PadConditions.shared.hardwareKeyboard else { return }
+            focused = false
+            secretFocused = false
         }
         .onChange(of: request, initial: true) {
             guard let request else { return }

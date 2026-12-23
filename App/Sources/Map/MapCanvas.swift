@@ -31,6 +31,7 @@ struct MapCanvas: View {
     @GestureState private var moving = false
     // A hardware keyboard's keys reach the map only while it has the focus, which it takes as it shows
     @FocusState private var focused: Bool
+    @State private var cover = CoverProbe()
     /// A drag that began on the room shown of an edited map: where it began, and how many places it has moved the room
     @State private var roomDrag: RoomDrag?
 
@@ -100,9 +101,11 @@ struct MapCanvas: View {
             .focusable(PadConditions.shared.hardwareKeyboard)
             .focused($focused)
             .onAppear { if takesFocus { focused = true } }
-            // A keyboard connected while the map shows, or one back from its sleep; not from a field being typed in
+            .coverProbe(cover)
+            // A keyboard connected while the map shows, or one back from its sleep; not from what is being typed in, nor
+            // under what covers the map
             .onChange(of: PadConditions.shared.hardwareKeyboard) { _, attached in
-                if attached && takesFocus && !UITextField.oneHasFocus { focused = true }
+                if attached && takesFocus && !cover.covered && !UIResponder.typesText { focused = true }
             }
             .onKeyPress(keys: [.upArrow, .downArrow, .leftArrow, .rightArrow]) { press in
                 guard let fit else { return .ignored }
@@ -471,11 +474,19 @@ private struct MapAccessibility: ViewModifier {
     }
 }
 
-extension UITextField {
-    /// Whether one has the focus: only then does the action find a target
-    fileprivate static var oneHasFocus: Bool {
-        UIApplication.shared.sendAction(#selector(answersWithFocus), to: nil, from: nil, for: nil)
+extension UIResponder {
+    private final class Holder {
+        var responder: UIResponder?
     }
 
-    @objc private func answersWithFocus() {}
+    /// Whether a field or an editor has the focus, and types. An action with no target goes to the first responder
+    fileprivate static var typesText: Bool {
+        let holder = Holder()
+        UIApplication.shared.sendAction(#selector(answerAsFocused), to: nil, from: holder, for: nil)
+        return holder.responder is UITextInput
+    }
+
+    @objc private func answerAsFocused(_ sender: Any) {
+        (sender as? Holder)?.responder = self
+    }
 }
