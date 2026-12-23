@@ -206,7 +206,7 @@ struct GameView: View {
         .onChange(of: mapInFront) { _, inFront in
             guard inFront else { return }
             caret = false
-            if !PadConditions.shared.hardwareKeyboard {
+            if !PadConditions.shared.hardwareKeyboard && !UserDefaults.standard.bool(forKey: "probeNoLower") {
                 UIApplication.shared.sendAction(
                     #selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
             }

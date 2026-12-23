@@ -102,7 +102,7 @@ struct MapCanvas: View {
             .onAppear { if takesFocus { focused = true } }
             // A keyboard connected while the map shows, or one back from its sleep; not from a field being typed in
             .onChange(of: PadConditions.shared.hardwareKeyboard) { _, attached in
-                if attached && takesFocus && !UITextField.oneHasFocus { focused = true }
+                if attached && takesFocus && !UserDefaults.standard.bool(forKey: "probeNoLater") && !UITextField.oneHasFocus { focused = true }
             }
             .onKeyPress(keys: [.upArrow, .downArrow, .leftArrow, .rightArrow]) { press in
                 guard let fit else { return .ignored }
