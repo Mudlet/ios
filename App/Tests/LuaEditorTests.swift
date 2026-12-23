@@ -187,6 +187,52 @@ import UIKit
         #expect(holds(), what)
     }
 
+    // Throwaway: what moves the page, and when
+    @Test(arguments: ["at once", "settled", "at once", "settled", "no keyboard"], ["all", "range"])
+    func probeWhatMovesThePage(_ when: String, _ how: String) async throws {
+        let window = try show(view)
+        defer { window.isHidden = true }
+        view.show(String(repeating: "x", count: 200))
+        view.layoutIfNeeded()
+        let text = try #require(field(view))
+        let sideways = try #require(text.superview as? UIScrollView)
+        let start = ContinuousClock.now
+        var stacks: Set<String> = []
+        var heard: [String] = []
+        let names: [Notification.Name] = [
+            UIResponder.keyboardWillShowNotification, UIResponder.keyboardDidShowNotification,
+        ]
+        let tokens = names.map { name in
+            NotificationCenter.default.addObserver(forName: name, object: nil, queue: nil) { _ in
+                MainActor.assumeIsolated { heard.append("\(name.rawValue) \(ContinuousClock.now - start)") }
+            }
+        }
+        defer { tokens.forEach(NotificationCenter.default.removeObserver) }
+        let watch = sideways.observe(\.contentOffset) { _, _ in
+            MainActor.assumeIsolated {
+                let calls = Thread.callStackSymbols.dropFirst(4).prefix(26)
+                    .map { $0.split(separator: " ", omittingEmptySubsequences: true).dropFirst(3).joined(separator: " ") }
+                let stack = calls.joined(separator: " < ")
+                if stacks.insert(stack).inserted {
+                    print("PROBE \(when) \(how) moved to \(sideways.contentOffset.x) at \(ContinuousClock.now - start) by \(stack)")
+                }
+            }
+        }
+        defer { watch.invalidate() }
+        if when == "no keyboard" { text.inputView = UIView() }
+        #expect(text.becomeFirstResponder())
+        text.selectedRange = NSRange(location: 2, length: 0)
+        try await Task.sleep(for: when == "settled" ? .seconds(3) : .milliseconds(100))
+        print("PROBE \(when) \(how) selects at \(ContinuousClock.now - start)")
+        if how == "all" { text.selectAll(nil) } else { text.selectedRange = NSRange(location: 0, length: 200) }
+        var path: [Int] = []
+        for _ in 0..<40 {
+            try await Task.sleep(for: .milliseconds(50))
+            path.append(Int(sideways.contentOffset.x))
+        }
+        print("PROBE \(when) \(how) path \(path) keyboard \(heard)")
+    }
+
     @Test func selectAllLeavesThePageWhereItIs() async throws {
         let window = try show(view)
         defer { window.isHidden = true }
