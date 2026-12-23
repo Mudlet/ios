@@ -72,6 +72,27 @@ final class InputUITests: UITestCase {
     }
 
     @MainActor
+    func testKeptProbe() throws {
+        let trace = "/tmp/kept-trace.txt"
+        try? FileManager.default.removeItem(atPath: trace)
+        let app = openGame()
+        logIn(app)
+        let command = app.textFields["Command"]
+        var values: [String] = []
+        for i in 0..<16 {
+            let line = "k\(i)z"
+            command.typeText(line + "\n")
+            Thread.sleep(forTimeInterval: i % 2 == 0 ? 0.3 : 1.2)
+            command.typeText("q")
+            values.append("\(line) -> \(command.value ?? "nil")")
+            app.pressKey(.escape)
+        }
+        print("KEPT " + values.joined(separator: "\nKEPT "))
+        print("TRACE-BEGIN\n" + ((try? String(contentsOfFile: trace, encoding: .utf8)) ?? "none") + "\nTRACE-END")
+        XCTAssertFalse(values.contains { $0.contains("-> q") == false || $0.contains("-> qk") }, values.joined(separator: "; "))
+    }
+
+    @MainActor
     func testTheUpAndDownButtonsStepThroughTheHistory() throws {
         let app = openGame()
         logIn(app)

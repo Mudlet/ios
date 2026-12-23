@@ -37,6 +37,23 @@ private struct ReturnKeepsFocus: UIViewRepresentable {
     }
 }
 
+enum KeptTrace {
+    @MainActor static func log(_ s: String, stack: Bool = false) {
+        let line = String(format: "%.3f ", CACurrentMediaTime()) + s
+            + (stack ? "\n" + Thread.callStackSymbols.dropFirst(2).prefix(28).joined(separator: "\n") : "") + "\n"
+        let url = URL(fileURLWithPath: "/tmp/kept-trace.txt")
+        if let h = try? FileHandle(forWritingTo: url) {
+            h.seekToEndOfFile(); h.write(Data(line.utf8)); try? h.close()
+        } else { try? line.write(to: url, atomically: false, encoding: .utf8) }
+    }
+    @MainActor static func range(_ f: UITextField?) -> String {
+        guard let f, let r = f.selectedTextRange else { return "nil" }
+        let a = f.offset(from: f.beginningOfDocument, to: r.start), b = f.offset(from: f.beginningOfDocument, to: r.end)
+        return "\(a)..<\(b) of '\(f.isSecureTextEntry ? "secret" : f.text ?? "")'"
+    }
+    @MainActor static weak var field: UITextField?
+}
+
 /// The delegate of the UIKit field behind a SwiftUI one: answers for Return, and hands SwiftUI's own the rest
 @MainActor
 private final class ReturnDelegate: NSObject, UITextFieldDelegate {
@@ -73,6 +90,8 @@ private final class ReturnDelegate: NSObject, UITextFieldDelegate {
         field = begun
         swiftUIs = begun.delegate
         begun.delegate = self
+        KeptTrace.field = begun
+        KeptTrace.log("attached \(KeptTrace.range(begun))")
     }
 
     private func isOwn(_ other: UITextField) -> Bool {
@@ -83,7 +102,7 @@ private final class ReturnDelegate: NSObject, UITextFieldDelegate {
     }
 
     func detach() {
-        if let field, field.delegate === self { field.delegate = swiftUIs }
+        if let field, field.delegate === self { field.delegate = swiftUIs; KeptTrace.log("detached") }
         field = nil
         swiftUIs = nil
     }
@@ -97,8 +116,15 @@ private final class ReturnDelegate: NSObject, UITextFieldDelegate {
 
     func textFieldShouldReturn(_ textField: UITextField) -> Bool {
         guard focused else { return swiftUIs?.textFieldShouldReturn?(textField) ?? true }
+        KeptTrace.log("RETURN \(KeptTrace.range(textField))")
         onReturn()
+        KeptTrace.log("returned \(KeptTrace.range(textField))")
         return false
+    }
+
+    func textFieldDidChangeSelection(_ textField: UITextField) {
+        KeptTrace.log("selection \(KeptTrace.range(textField))", stack: !textField.isSecureTextEntry)
+        swiftUIs?.textFieldDidChangeSelection?(textField)
     }
 
     nonisolated override func responds(to selector: Selector!) -> Bool {

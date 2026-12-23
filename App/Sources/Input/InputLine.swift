@@ -244,6 +244,7 @@ struct InputLine: View {
         }
         .onChange(of: Edited(text: text, selected: typed.selected)) {
             noCompletion = false
+            KeptTrace.log("edited '\(text)' typed=\(typed.selected) field \(KeptTrace.range(KeptTrace.field))")
             inputChanged()
         }
         .onChange(of: focused) {
@@ -444,7 +445,9 @@ struct InputLine: View {
             for _ in 0..<10 where times < 2 {
                 guard (try? await Task.sleep(for: .milliseconds(50))) != nil else { return }
                 guard !hiddenInput, text == line else { break }
+                KeptTrace.log("task focused=\(focused) typed=\(typed.selected) field \(KeptTrace.range(KeptTrace.field))")
                 if focused && Self.selectAll() { times += 1 }
+                KeptTrace.log("task after times=\(times) typed=\(typed.selected) field \(KeptTrace.range(KeptTrace.field))")
             }
             selectingKept = nil
         }
@@ -453,6 +456,7 @@ struct InputLine: View {
 
     private func selectKeptNow() {
         guard let kept = selectingKept else { return }
+        KeptTrace.log("selectKeptNow")
         kept.task.cancel()
         selectingKept = nil
         // Not what a script has put in its place since
