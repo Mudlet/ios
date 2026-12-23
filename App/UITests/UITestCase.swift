@@ -8,7 +8,7 @@ class UITestCase: XCTestCase {
     static let rightToLeft = ["-AppleTextDirection", "YES", "-NSForceRightToLeftWritingDirection", "YES"]
 
     override func setUpWithError() throws {
-        continueAfterFailure = false
+        continueAfterFailure = true
     }
 
     /// After the other arguments, as each `-key` takes the argument after it as its value
