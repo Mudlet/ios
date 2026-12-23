@@ -8,7 +8,7 @@ import UIKit
 /// and whether it follows the player; a double tap selects the room in its middle, and its actions walk there, zoom,
 /// scroll it a third of the way, show the level above or below, and centre it on the player. A hardware keyboard's
 /// arrows scroll it, + and - zoom it, Page Up and Page Down show the level above or below, Return shows the room in its
-/// middle and Shift-Return walks there. It takes the keyboard's focus as it shows only with takesFocus, as the map in
+/// middle and Shift-Return walks there. It takes that keyboard's focus as it shows only with takesFocus, as the map in
 /// front does, so that a map beside the text leaves the keys to the input line. A trackpad's two-finger scroll pans it,
 /// where the desktop's and Android's zoom it (docs/divergences.md), and a right click on a room shows it, as Android's
 /// map does.
@@ -95,7 +95,9 @@ struct MapCanvas: View {
                 }
             )
             .gesture(MapRightClick { location in rightClick(location, fit) })
-            .focusable()
+            // With a hardware keyboard alone, as a script's labels (`LabelClick`): else iOS puts its on-screen keyboard
+            // up for the map as a menu opens
+            .focusable(PadConditions.shared.hardwareKeyboard)
             .focused($focused)
             .onAppear { if takesFocus { focused = true } }
             .onKeyPress(keys: [.upArrow, .downArrow, .leftArrow, .rightArrow]) { press in

@@ -781,8 +781,8 @@ action, but a click-through label's, which takes no touches. A label that takes 
 Full Keyboard Access, and Return or Space on a keyboard's focus click (`ScriptWindowsSession.click`: the pointer's
 entering, press and release at its middle, as Android's TalkBack sends them, and no leaving, which would start the
 closing of a Geyser nested menu the click opened), with an action for the right button. It takes the keyboard's focus
-with a hardware keyboard only (`PadConditions`): with none, SwiftUI gives a label that can take it the focus as a menu
-opens over the game, and iOS puts its keyboard up, which takes the movement pad and its menu away.
+with a hardware keyboard only (`PadConditions`), as the map does: with none, SwiftUI gives a view that can take it the
+focus as a menu opens over the game, and iOS puts its keyboard up, which takes the movement pad and its menu away.
 
 A finger or a mouse on a label is sent to it as the desktop's label gets a mouse
 (`App/Sources/ScriptWindows/LabelTouches.swift`, whose logic is MudletCore's `LabelTouch`, Android's `labelGestures`): a
