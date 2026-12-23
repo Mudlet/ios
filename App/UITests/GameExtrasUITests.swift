@@ -28,8 +28,7 @@ final class GameExtrasUITests: UITestCase {
         let stop = app.switches.matching(NSPredicate(format: "label BEGINSWITH 'Emergency stop'")).firstMatch
         XCTAssertTrue(stop.waitForExistence(timeout: 10))
         screenshot(app, named: "game-options")
-        // The game's address, which the audit takes for cut, shown whole: `misreadRowTexts`
-        try audit(app, waiving: true)
+        try audit(app)
         stop.switches.firstMatch.tap()
         // A Form's Toggle may merge its description into the switch's label, so it is not looked for on its own
         expectation(for: NSPredicate(format: "value == '1'"), evaluatedWith: stop)
@@ -164,9 +163,7 @@ final class GameExtrasUITests: UITestCase {
                 app.switches.matching(NSPredicate(format: "label BEGINSWITH 'Emergency stop'")).firstMatch
                     .waitForExistence(timeout: 10))
             screenshot(app, named: "game-options-" + name)
-            // The address, as above: at the largest size, whole on three lines in run 51175622859
-            let largest = name == "largest-text"
-            try audit(app, waiving: !largest, whole: largest ? ["abandonedrealms.com, port 9000"] : [])
+            try audit(app)
         }
     }
 }

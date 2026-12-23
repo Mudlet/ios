@@ -212,8 +212,7 @@ final class GameUITests: UITestCase {
         let connect = app.buttons["Connect to Abandoned Realms"]
         XCTAssertTrue(connect.waitForExistence(timeout: 5))
         screenshot(app, named: "game-screen-not-connected")
-        // As in the profile list, drawn "abandonedrealms.com:9000" (run 51086524907); in full at the largest size, below
-        try audit(app, whole: ["abandonedrealms.com, port 9000"])
+        try audit(app)
         connect.tap()
         XCTAssertTrue(title(app, saying: "Connected").waitForExistence(timeout: 10))
         XCTAssertTrue(connect.waitForNonExistence(timeout: 5))
@@ -226,7 +225,7 @@ final class GameUITests: UITestCase {
             app.pressKey("d", modifierFlags: .command)
             XCTAssertTrue(app.buttons["Connect to Abandoned Realms"].waitForExistence(timeout: 10))
             screenshot(app, named: "game-screen-not-connected-" + name)
-            try audit(app, whole: name == "largest-text" ? [] : ["abandonedrealms.com, port 9000"])
+            try audit(app)
         }
     }
 
