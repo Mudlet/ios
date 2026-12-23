@@ -64,7 +64,9 @@ final class ProfileTransferUITests: UITestCase {
     @MainActor
     private func checkTheEditorsCopyAndExport(_ suffix: String, _ arguments: [String]) throws {
         let app = launch(arguments)
-        XCTAssertTrue(element(app.buttons, "Import a profile").waitForExistence(timeout: 10))
+        // An iPad's is in the bar's menu, which IPadUITests opens
+        let first = UIDevice.current.userInterfaceIdiom == .pad ? "Add a game" : "Import a profile"
+        XCTAssertTrue(element(app.buttons, first).waitForExistence(timeout: 10))
         editNewGame(app)
 
         let settingsOnly = element(app.buttons, "Copy settings only")
