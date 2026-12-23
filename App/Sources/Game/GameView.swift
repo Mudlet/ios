@@ -706,7 +706,7 @@ struct NotConnectedBar: View {
     }
 
     @ViewBuilder private var address: some View {
-        if let profile { ProfileAddressText(profile: profile) }
+        if let profile { AddressText(host: profile.host, port: profile.port, tls: profile.tls) }
     }
 
     private var button: some View {
@@ -722,19 +722,6 @@ struct NotConnectedBar: View {
         .buttonStyle(FilledButtonStyle())
         .disabled(connecting)
         .accessibilityLabel(connecting ? Text(.connectionConnecting) : Text(.gameConnectTo(name)))
-    }
-}
-
-/// A profile's host and port, said as words
-struct ProfileAddressText: View {
-    let profile: Profile
-
-    var body: some View {
-        Text(verbatim: "\(profile.host):\(profile.port)")
-            .accessibilityLabel(
-                profile.tls
-                    ? Text(.addressSpokenSecure(profile.host, String(profile.port)))
-                    : Text(.addressSpoken(profile.host, String(profile.port))))
     }
 }
 

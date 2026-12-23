@@ -341,12 +341,8 @@ struct ProfileListView: View {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(verbatim: profile.name)
                         .font(.headline)
-                    Text(verbatim: "\(profile.host):\(profile.port)")
+                    AddressText(host: profile.host, port: profile.port, tls: profile.tls)
                         .font(.subheadline)
-                        .accessibilityLabel(
-                            profile.tls
-                                ? Text(.addressSpokenSecure(profile.host, String(profile.port)))
-                                : Text(.addressSpoken(profile.host, String(profile.port))))
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .contentShape(Rectangle())
@@ -729,9 +725,8 @@ struct ListedGameRow: View {
                     Text(verbatim: game.name)
                         .font(.headline)
                     if game.summary.isEmpty {
-                        Text(verbatim: "\(game.host):\(game.port)")
+                        AddressText(host: game.host, port: game.port, tls: game.tls)
                             .font(.subheadline)
-                            .accessibilityLabel(Text(.addressSpoken(game.host, String(game.port))))
                     } else {
                         Text(verbatim: game.summary)
                             .font(.subheadline)

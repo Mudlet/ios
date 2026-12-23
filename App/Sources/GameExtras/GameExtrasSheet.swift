@@ -20,7 +20,7 @@ struct GameExtrasSheet: View {
                 let lag = Lag.of(game.statuses["lag"])
                 if profile != nil || lag != nil {
                     Section {
-                        if let profile { ProfileAddressText(profile: profile) }
+                        if let profile { AddressText(host: profile.host, port: profile.port, tls: profile.tls) }
                         if let lag { LagText(lag: lag) }
                     }
                 }
