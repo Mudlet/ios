@@ -125,20 +125,26 @@ struct ScriptLibraryView: View {
                     .navigationSplitViewColumnWidth(min: 300, ideal: 360, max: 420)
             } detail: {
                 NavigationStack(path: opened) {
-                    ContentUnavailableView {
-                        Text(.scriptsPick)
-                    }
-                    .navigationDestination(for: ScriptRoute.self) { page($0).id($0) }
+                    withNotices(
+                        ContentUnavailableView {
+                            Text(.scriptsPick)
+                        }
+                    )
+                    .navigationDestination(for: ScriptRoute.self) { withNotices(page($0)).id($0) }
                 }
-                // Beside the library, whose own bar an inset round both columns would lie over: a split view gives its
-                // columns no room for one
-                .safeAreaInset(edge: .bottom) { notices }
             }
             .navigationSplitViewStyle(.balanced)
         } else {
             stack
                 .safeAreaInset(edge: .bottom) { notices }
         }
+    }
+
+    /// A page beside the library with the notices at its foot. An inset round both columns would lie over the library's
+    /// own bar, as a split view gives its columns no room for one, and a page pushed in one may be given none of what is
+    /// set on its stack, as in `ofLibrary`
+    private func withNotices(_ page: some View) -> some View {
+        page.safeAreaInset(edge: .bottom) { notices }
     }
 
     private var notices: ScriptNoticeBar { ScriptNoticeBar(library: library, path: $path, beside: beside) }
