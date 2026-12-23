@@ -25,6 +25,9 @@ public struct MapSecondTouch: Sendable {
     /// Where the last touch went down, and when it lifted
     private var lifted: Mark?
     private var tap: Mark?
+    /// The tap before the touch under way, while it is still to be acted on
+    private var waiting: Point?
+    private var acted = false
     private var moved = false
 
     /// Whether the touch under way, or the last one, is a tap's second
@@ -45,12 +48,36 @@ public struct MapSecondTouch: Sendable {
         if let lifted, lifted.at == at, time <= lifted.time { return }
         isSecond = tap.map { time - $0.time <= within && hypot(at.x - $0.at.x, at.y - $0.at.y) <= Self.reach } ?? false
         touch = Mark(at: at, time: time)
+        waiting = isSecond && !acted ? tap?.at : nil
         tap = nil
         moved = false
     }
 
     /// The touch dragged or pinched the map, and is no tap wherever it lifts
     public mutating func moves() { moved = true }
+
+    /// The touch was a mouse's right click: no tap, nor a tap's second, and no other touch is its second
+    public mutating func rightClicked() {
+        moved = true
+        isSecond = false
+        waiting = nil
+        tap = nil
+    }
+
+    /// The system told of a single tap at `at`, which is acted on
+    public mutating func tapped(_ at: Point) {
+        func isThere(_ point: Point) -> Bool { hypot(at.x - point.x, at.y - point.y) < Self.dragDistance }
+        if let waiting, isThere(waiting) { self.waiting = nil }
+        // Not the tap elsewhere that has come since
+        if let tap, isThere(tap.at) { acted = true }
+    }
+
+    /// Where the first tap was, once, for its second touch as that begins to zoom the map: the system tells of the tap
+    /// only once it knows there is no double tap, with another room under it by then. Nil where it was acted on.
+    public mutating func takeWaitingTap() -> Point? {
+        defer { waiting = nil }
+        return waiting
+    }
 
     /// The finger lifted at `at`, which may be told before a quick flick's first move. A second touch starts no other: a
     /// third tap is a first again.
@@ -59,13 +86,18 @@ public struct MapSecondTouch: Sendable {
             hypot(at.x - touch.at.x, at.y - touch.at.y) < Self.dragDistance
         {
             tap = Mark(at: touch.at, time: time)
+            acted = false
         }
         lifted = touch.map { Mark(at: $0.at, time: time) }
         touch = nil
     }
 
-    /// The touch is over, lifted or taken by the system, which tells of no lift
-    public mutating func over() { touch = nil }
+    /// The touch is over, lifted or taken by the system, which tells of no lift, and so is a double tap: a trackpad's
+    /// pinch, which touches nothing, is given no tap before it
+    public mutating func over() {
+        touch = nil
+        waiting = nil
+    }
 
     /// What a drag of points down, or up below 0, scales the map by
     public static func zoom(draggedDown points: Double) -> Double { exp(points / distance) }

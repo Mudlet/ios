@@ -29,6 +29,9 @@ struct MapCanvas: View {
     @State private var lastMagnification = 1.0
     /// Whether the touch under way is a tap's second, which a drag zooms by
     @State private var secondTouch = MapSecondTouch(within: Self.secondTouchWithin)
+    /// The tap before the touch that zooms the map, acted on once that ends: the room's card may move the map, which
+    /// would jump under the finger
+    @State private var firstTap: AppMapModel.Press?
     // True while a finger is down, as moving is
     @GestureState private var touching = false
     // True while a drag or pinch goes on: it resets on the gesture's end and on its cancelling, which calls no onEnded,
@@ -141,6 +144,7 @@ struct MapCanvas: View {
             lastPan = .zero
             lastMagnification = 1
             model.flushMoves()
+            showFirstTap()
             // After the drag's onEnded, which moves the room, has had its turn: a gesture's state may reset first
             Task {
                 roomDrag = nil
@@ -150,7 +154,12 @@ struct MapCanvas: View {
         .onChange(of: touching) { _, now in
             guard !now else { return }
             // After onEnded, as above
-            Task { if !touching { secondTouch.over() } }
+            Task {
+                guard !touching else { return }
+                secondTouch.over()
+                // A flick told of only as it lifts may never have been moving
+                if !moving { showFirstTap() }
+            }
         }
         .modifier(MapAnnouncements(model: model))
         .onDisappear { stopGlide() }
@@ -196,6 +205,7 @@ struct MapCanvas: View {
                     secondTouch.moves()
                 }
                 if secondTouch.isSecond, !pinched {
+                    keepFirstTap(fit)
                     zoom(byDrag: value, fit)
                     return
                 }
@@ -249,7 +259,10 @@ struct MapCanvas: View {
             .onChanged { value in
                 guard let fit, let about = fit.toMap(value.startLocation.x, value.startLocation.y) else { return }
                 stopGlide()
-                if !pinched { secondTouch.moves() }
+                if !pinched {
+                    keepFirstTap(fit)
+                    secondTouch.moves()
+                }
                 pinched = true
                 let zoom = value.magnification / lastMagnification
                 lastMagnification = value.magnification
@@ -261,6 +274,18 @@ struct MapCanvas: View {
             }
             .onEnded { _ in lastMagnification = 1 }
         return pan.simultaneously(with: pinch).updating($moving) { _, moving, _ in moving = true }
+    }
+
+    // The room of a tap whose second touch is about to zoom the map, while it is still under it
+    private func keepFirstTap(_ fit: MapFit) {
+        guard fit.scale > 0, let tap = secondTouch.takeWaitingTap(), let at = fit.toMap(tap.x, tap.y) else { return }
+        firstTap = model.press(at: at, reach: Self.tapReach / fit.scale)
+    }
+
+    private func showFirstTap() {
+        guard let tap = firstTap else { return }
+        firstTap = nil
+        model.show(tap)
     }
 
     // A double tap whose second touch drags zooms the map about where that went down, as Android's does; a second
@@ -342,8 +367,8 @@ struct MapCanvas: View {
     }
 
     private func taps(_ fit: MapFit?) -> some Gesture {
-        // The first tap waits for the second, and one that zoomed is no tap: neither shows a room nor walks. The first
-        // still shows its room where the second rested before it dragged, as Android's always does
+        // The first tap waits for the second. Where that zoomed there is no walk, and the first is acted on as the zoom
+        // ends (firstTap)
         let double = SpatialTapGesture(count: 2).onEnded { value in
             guard !secondTouch.zoomed else { return }
             stopGlide()
@@ -351,6 +376,7 @@ struct MapCanvas: View {
         }
         let single = SpatialTapGesture(count: 1).onEnded { value in
             guard !secondTouch.zoomed else { return }
+            secondTouch.tapped(Point(x: value.location.x, y: value.location.y))
             stopGlide()
             touch(.press, value.location, fit)
         }
@@ -366,6 +392,7 @@ struct MapCanvas: View {
 
     // As Android's: a right click shows the room it is on, and does nothing off a room or while an exit waits for one
     private func rightClick(_ location: CGPoint, _ fit: MapFit?) {
+        secondTouch.rightClicked()
         guard let fit, fit.scale > 0, let at = fit.toMap(location.x, location.y), model.rooms.linking == nil,
             model.mover.roomAt(at, reach: Self.tapReach / fit.scale) != nil
         else { return }

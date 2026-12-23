@@ -271,6 +271,48 @@ struct MapWheelModelTests {
     }
 }
 
+/// A tap whose second touch zooms the map
+@MainActor
+struct MapFirstTapTests {
+    @Test func itsRoomIsPickedBeforeTheMapMovesAndShownOrLinkedOnceItHas() async throws {
+        let engine = FakeEngine()
+        let game = GameSession(name: "Fake", engine: engine, app: AppSettings(store: MemorySettingsStore()))
+        engine.frontend = game
+        engine.map = FakeMapSession(map: .demo)
+        try engine.setMapViewOnly(false)
+        let model = game.mapModel
+        model.ask(size: CGSize(width: 400, height: 300), scale: 1)
+        let clock = ContinuousClock()
+        let until = clock.now + .seconds(5)
+        while model.mover.view == nil && clock.now < until { try await Task.sleep(for: .milliseconds(20)) }
+        let place = try #require(model.mover.view?.rooms.first { $0.id == 2 })
+        let at = model.mover.shown(place)
+
+        var press = model.press(at: at, reach: 1)
+        #expect(press.room == 2 && press.refusal == nil)
+        #expect(model.rooms.room == nil, "its card would move the map under the finger")
+        let middle = MapPoint(200, 150)
+        model.run(repeating: true) { () throws(EngineRefusal) in
+            try model.mover.move(dx: 0, dy: 0, zoom: 2, about: middle, middle: middle)
+        }
+        press.refusal = "busy"
+        model.show(press)
+        #expect(model.rooms.room?.id == 2)
+        #expect(model.refusal == "busy", "why the engine refused the tap outlives the zoom")
+        let none = model.press(at: MapPoint(1, 1), reach: 1)
+        #expect(none.room == nil)
+        model.show(none)
+        #expect(model.rooms.room == nil, "a tap on no room closes the one shown")
+
+        model.rooms.pickExitRoom(MapRooms.ExitLink(room: 1, direction: "w", bothWays: false))
+        model.show(none)
+        #expect(model.rooms.linking != nil, "still waits for a room")
+        model.show(press)
+        #expect(model.rooms.linking == nil)
+        #expect(engine.map?.map.rooms[1]?.exits["w"] == 2)
+    }
+}
+
 /// The profile's session gives a script's mapper window's frames to the mapper's own map, apart from the app's
 @MainActor
 struct ScriptMapperSessionTests {

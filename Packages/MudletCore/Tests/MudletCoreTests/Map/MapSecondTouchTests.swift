@@ -76,6 +76,66 @@ import Testing
         #expect(!touch.isSecond && !touch.zoomed)
     }
 
+    @Test func aZoomIsGivenTheTapBeforeItOnceAndOnlyIfNotActedOn() {
+        var touch = tapped(room, time: 10)
+        #expect(touch.takeWaitingTap() == nil, "no second touch yet")
+        touch.down(Point(x: 110, y: 190), time: 10.1)
+        #expect(touch.takeWaitingTap() == room)
+        #expect(touch.takeWaitingTap() == nil)
+
+        var late = tapped(room, time: 10)
+        late.tapped(Point(x: 101, y: 201))
+        late.down(room, time: 10.3)
+        #expect(late.isSecond && late.takeWaitingTap() == nil, "its room shows already")
+        // While the second rests on the map
+        var resting = tapped(room, time: 10)
+        resting.down(room, time: 10.1)
+        resting.tapped(room)
+        #expect(resting.takeWaitingTap() == nil)
+        // The next tap is one again
+        late.up(room, time: 10.35)
+        late.down(room, time: 11)
+        late.up(room, time: 11.05)
+        late.down(room, time: 11.2)
+        #expect(late.takeWaitingTap() == room)
+
+        var far = tapped(room, time: 10)
+        far.down(Point(x: 100, y: 301), time: 10.1)
+        #expect(far.takeWaitingTap() == nil, "the system tells of that one")
+        // The system tells of it once the other has come
+        far.up(Point(x: 100, y: 301), time: 10.15)
+        far.tapped(room)
+        far.down(Point(x: 110, y: 310), time: 10.3)
+        #expect(far.takeWaitingTap() == Point(x: 100, y: 301))
+    }
+
+    @Test func aDoubleTapThatIsOverLeavesNoTapToAPinchLater() {
+        var touch = tapped(room, time: 10)
+        touch.down(room, time: 10.1)
+        touch.up(room, time: 10.15)
+        touch.over()
+        #expect(touch.takeWaitingTap() == nil)
+    }
+
+    @Test func aRightClickIsNoFirstTap() {
+        // Told of before the lift or after it
+        var touch = MapSecondTouch()
+        touch.down(room, time: 10)
+        touch.rightClicked()
+        touch.up(room, time: 10.05)
+        touch.down(room, time: 10.2)
+        #expect(!touch.isSecond)
+        var after = tapped(room, time: 10)
+        after.rightClicked()
+        after.down(room, time: 10.2)
+        #expect(!after.isSecond)
+        // Soon after a tap it leaves that one to the system
+        var second = tapped(room, time: 10)
+        second.down(room, time: 10.1)
+        second.rightClicked()
+        #expect(!second.zoomed)
+    }
+
     @Test func aThirdTapStartsAfresh() {
         var touch = tapped(room, time: 10)
         touch.down(room, time: 10.1)
