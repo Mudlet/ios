@@ -56,7 +56,7 @@ enum AppFiles {
         return url.resolvingSymlinksInPath().path.hasPrefix(inbox + "/")
     }
 
-    /// Where a profile's .zip dropped on the profile list is copied, a folder for each drop: the drop's own file is
+    /// Where a profile's .zip dropped on the start screen is copied, a folder for each drop: the drop's own file is
     /// gone once the drop has read it, and the import reads it again once the player confirms
     static var dropped: URL { staging.appending(path: "dropped", directoryHint: .isDirectory) }
 

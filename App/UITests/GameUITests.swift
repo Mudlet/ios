@@ -28,7 +28,7 @@ final class GameUITests: UITestCase {
         input.typeText(line + "\n")
     }
 
-    // A new install's first game shows the tour, which the profile list does not, and Help and about takes it again
+    // A new install's first game shows the tour, which the start screen does not, and Help and about takes it again
     @MainActor
     func testTheFirstGameShowsTheTourAndHelpTakesItAgain() throws {
         let app = XCUIApplication()

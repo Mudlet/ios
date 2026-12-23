@@ -24,7 +24,7 @@ final class AppEngine: IEngineHost {
     private(set) var running: Bool
     /// The games open, in the order opened
     private(set) var games: [GameSession] = []
-    /// The profile last deleted, by name, until the profile list is used (Android's `DeletedProfile`); kept while the
+    /// The profile last deleted, by name, until the start screen is used (Android's `DeletedProfile`); kept while the
     /// player is elsewhere, as nothing outside the list uses it
     private(set) var deleted: String?
     /// The game a connect asked to show, once it is open, or one the engine restored after a kill
@@ -418,7 +418,7 @@ final class AppEngine: IEngineHost {
         refresh()
     }
 
-    /// The profile list said what it had to of the last delete
+    /// The start screen said what it had to of the last delete
     func forgetDeleted() {
         deleted = nil
     }

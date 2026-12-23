@@ -3,7 +3,7 @@
     import MudletCoreTesting
     import SwiftUI
 
-    /// The screen a UI test asks for with `-uiTestScreen <name>`, shown in place of the profile list over a fake engine
+    /// The screen a UI test asks for with `-uiTestScreen <name>`, shown in place of the start screen over a fake engine
     /// with one game connected, so that a screen nothing opens yet, or one deep in a flow, is audited at the largest
     /// text size, in double length and right to left (`UITestCase.checkScreen(uiTestScreen:)`). Debug builds only.
     ///
@@ -97,7 +97,7 @@
             },
             "changelog": { _ in AnyView(NavigationStack { ChangelogView() }) },
             // The colour dialog and the language sheet over nothing: XCTest's audit of a sheet measures what lies
-            // behind it too, and over Settings and the profile list it outruns the audit's time on CI's simulator
+            // behind it too, and over Settings and the start screen it outruns the audit's time on CI's simulator
             "colourDialog": { _ in
                 let setting = AppSetting.foregroundColour
                 let preview = ColourPreview.of(setting)

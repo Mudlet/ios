@@ -165,7 +165,7 @@ final class ProfileTransfers {
         }
     }
 
-    /// The question's yes, as the profile list's tap: an open game comes to the front, connected again if its
+    /// The question's yes, as the start screen's tap: an open game comes to the front, connected again if its
     /// connection has ended, else it opens beside the others and connects. The game shown, or to be shown once open,
     /// if one is.
     @discardableResult
@@ -325,7 +325,7 @@ final class ProfileTransfers {
     /// Whether an import is being read or written, or waits for its name
     var importBusy: Bool { importState.map { !$0.ended } ?? false }
 
-    /// Profiles' .zips dropped on the profile list, each a copy (`AppFiles.copyDropped`), taken as one another app
+    /// Profiles' .zips dropped on the start screen, each a copy (`AppFiles.copyDropped`), taken as one another app
     /// opened with Mudlet is, as Android's ProfileFileDrop does: false, and the copies removed, for a drop of more than
     /// one .zip, which takes none, or while another import is being read or written, which the player is told of. Only
     /// a drop's .zips come here, so one .zip dropped with other files is taken, where Android takes none.
@@ -551,7 +551,7 @@ enum TransferAlert {
     case notAnAddress
     /// A file opened while another import is read or written
     case fileWhileImporting
-    /// A file dropped on the profile list while another import is read or written
+    /// A file dropped on the start screen while another import is read or written
     case dropWhileImporting
     case refused(String)
 }
