@@ -569,7 +569,9 @@ private struct LabelClick: ViewModifier {
                 .accessibilityAction(named: Text(.windowsLabelRightClick)) {
                     session.click(clicked, button: PointerEvent.rightButton)
                 }
-                .focusable(interactions: .activate)
+                // With a hardware keyboard alone: on a phone without one, SwiftUI gives a view that can have the keyboard's
+                // focus it as a menu opens over the game, and iOS puts its on-screen keyboard up for it
+                .focusable(PadConditions.shared.hardwareKeyboard, interactions: .activate)
                 .onKeyPress(keys: [.return, .space]) { _ in
                     click(clicked)
                     return .handled
