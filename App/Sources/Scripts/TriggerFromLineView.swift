@@ -98,10 +98,10 @@ struct TriggerFromLineView: View {
                     Text(.lineTriggerTry).sectionHeading()
                 }
             } else {
-                Text(.lineTriggerUnusable).foregroundStyle(.red)
+                Text(.lineTriggerUnusable).foregroundStyle(Color.errorText)
             }
             if let refusal {
-                Text(.scriptsNoticeRefused(refusal.reason)).foregroundStyle(.red)
+                Text(.scriptsNoticeRefused(refusal.reason)).foregroundStyle(Color.errorText)
             }
         }
         .task(id: draft) { matched = draft.matches(recent) }

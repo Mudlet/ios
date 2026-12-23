@@ -218,7 +218,7 @@ struct WorkbenchItemView: View {
                     if !path.leave({ library.isIn($0, key) }) { dismiss() }
                 } label: {
                     Label {
-                        Text(.scriptsDelete)
+                        Text(.scriptsDelete).foregroundStyle(Color.errorText)
                     } icon: {
                         Image(systemName: "trash")
                     }

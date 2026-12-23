@@ -20,7 +20,7 @@ struct VariablesView: View {
                     Text(.variablesHiddenLeftOut(leftOut)).font(.footnote).foregroundStyle(.secondary)
                 }
                 if let refusal = variables.refusal {
-                    Text(verbatim: refusal).font(.footnote).foregroundStyle(.red)
+                    Text(verbatim: refusal).font(.footnote).foregroundStyle(Color.errorText)
                 }
             }
             Section {
