@@ -826,7 +826,7 @@ void openProfileLater(Engine* engine, int64_t id, const std::string& name, const
                       const std::string& proxyPassword, bool connect, bool alongside);
 std::string closeProfile(Engine* engine, const std::string& name);
 bool restorePending(Engine* engine);
-// This and the three after it without waiting, as they answer nothing, and in order with the calls around them
+// Without waiting, as it answers nothing, and in order with the calls around it
 void setFront(Engine* engine, const std::string& name);
 void setStartScreenSize(Engine* engine, int32_t columns, int32_t rows);
 void setStartMainWindowSize(Engine* engine, int32_t width, int32_t height);
