@@ -41,7 +41,7 @@ final class KeysProbeUITests: UITestCase {
     }
 
     @MainActor
-    func testAsItIs() throws { firsts("as it is", open: byKeys) }
+    func testAsItIs() throws { firsts("fixed", times: 12, open: byKeys) }
 
     @MainActor
     func testWaiting() throws { firsts("waiting", wait: 6, open: byKeys) }
