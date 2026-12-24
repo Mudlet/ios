@@ -35,6 +35,7 @@ final class LabelAuditProbe: UITestCase {
                 app.terminate()
             }
         }
+        XCTFail("a probe, failed to keep its log")
     }
 
     @MainActor
@@ -68,5 +69,6 @@ final class LabelAuditProbe: UITestCase {
                 app.terminate()
             }
         }
+        XCTFail("a probe, failed to keep its log")
     }
 }

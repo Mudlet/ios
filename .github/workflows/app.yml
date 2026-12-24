@@ -606,7 +606,7 @@ jobs:
       # own, so it costs no second wait in the macOS queue, and before the UI tests, so it waits for none of their hours
       - name: Build for devices, unsigned
         id: ipa
-        if: ${{ !cancelled() && github.event_name != 'pull_request' }}
+        if: ${{ !cancelled() && github.event_name != 'pull_request' && inputs.only-testing == '' }}
         run: App/Scripts/build-ipa.sh
 
       - name: Upload the .ipa
