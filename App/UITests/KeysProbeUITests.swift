@@ -9,7 +9,7 @@ final class KeysProbeUITests: UITestCase {
         _ name: String, _ arguments: [String] = [], wait: Double = 0, times: Int = 4, open: (XCUIApplication) -> Void
     ) {
         for i in 1...times {
-            let app = launch(Self.lastingKeyboard + arguments)
+            let app = launch(["-keepHardwareKeyboard", "NO"] + arguments)
             let field = app.textFields["Name"]
             try? Data().write(to: trace)
             open(app)
@@ -46,7 +46,7 @@ final class KeysProbeUITests: UITestCase {
     }
 
     @MainActor
-    func testAsItIs() throws { firsts("as it is", times: 6, open: byKeys) }
+    func testAsItIs() throws { firsts("Simulator.app", times: 10, open: byKeys) }
 
     @MainActor
     func testResigningFirst() throws { firsts("resigned first", ["-resignFirst", "YES"], times: 6, open: byKeys) }

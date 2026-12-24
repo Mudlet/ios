@@ -52,6 +52,12 @@ for runtime, devices in listed["devices"].items():
 ' "$destination")
 if [ -n "$simulator" ]; then
   xcrun simctl bootstatus "$simulator" -b > /dev/null
+  # Probe: Simulator.app attaches a keyboard for as long as it shows the device
+  defaults write com.apple.iphonesimulator ConnectHardwareKeyboard -bool true
+  defaults write com.apple.iphonesimulator DevicePreferences -dict-add "$simulator" \
+    '<dict><key>ConnectHardwareKeyboard</key><true/></dict>'
+  open -a "$(xcode-select -p)/Applications/Simulator.app" --args -CurrentDeviceUDID "$simulator" || true
+  sleep 30
   # Streamed during the tests, as `log show` after them reads the simulator's whole log: two minutes for ten of tests
   xcrun simctl spawn "$simulator" log stream --style compact --predicate \
     '(subsystem == "com.apple.BackBoard" AND category == "TouchEvents")
