@@ -139,12 +139,14 @@ final class ProfileListUITests: UITestCase {
         app.pressKey(.return)
         let connected = app.staticTexts.matching(NSPredicate(format: "label CONTAINS 'Achaea, Connected'")).firstMatch
         XCTAssertTrue(connected.waitForNonExistence(timeout: 10))
-        for _ in 0..<4 where !connected.exists {
+        // Its title, as the list goes when the game comes
+        let title = app.buttons["Achaea, Connected, game 1 of 1"]
+        for _ in 0..<4 where !title.exists {
             app.pressKey(.upArrow)
             app.pressKey(.return)
-            _ = connected.waitForExistence(timeout: 3)
+            _ = title.waitForExistence(timeout: 5)
         }
-        XCTAssertTrue(connected.exists, "Return plays the large game")
+        XCTAssertTrue(title.exists, "Return plays the large game")
     }
 
     // Mudlet's games are behind Find a game once the player has one of their own; a search there finds by name, then
