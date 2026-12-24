@@ -82,8 +82,15 @@ struct RootView: View {
             // switcher with it; the top's middle is where the title is
             .gameSwitcher(
                 isPresented: $showingGames, games: engine.openGames, stateOf: engine.connectionState(of:),
-                bringToFront: { if show($0, fromRight: nil) { FeatureCallouts.shared.dismiss(.gameSwitching) } },
-                close: { close($0) }, openAnother: { showProfiles() },
+                bringToFront: {
+                    if $0 != front { frontTakesKeyboard(false) }
+                    if show($0, fromRight: nil) { FeatureCallouts.shared.dismiss(.gameSwitching) }
+                },
+                close: { close($0) },
+                openAnother: {
+                    frontTakesKeyboard(false)
+                    showProfiles()
+                },
                 refusal: $closeRefusal, attachmentAnchor: .point(.top))
         }
         .navigationSplitViewStyle(.prominentDetail)
@@ -109,11 +116,7 @@ struct RootView: View {
             \.gameNavigation,
             GameNavigation(
                 show: { show($0, fromRight: $1) }, showProfiles: { showProfiles() },
-                // From the title, the game menu or the menu bar alike: the switcher is what the callout points out
-                showGames: {
-                    FeatureCallouts.shared.dismiss(.gameSwitching)
-                    showingGames = true
-                },
+                showGames: { showGames() },
                 gamesShown: showingGames, arrival: arrival,
                 arrived: { arrival = nil },
                 window: window)
@@ -229,6 +232,25 @@ struct RootView: View {
     /// both sides, where it is not a screen of its own. Not in `.detailOnly`, a game picked and still opening.
     private var listOverPlace: CGFloat {
         sizeClass == .regular && (columns == .all || columns == .doubleColumn) ? listWidth + 20 : 0
+    }
+
+    /// From the title, the game menu or the menu bar alike: the switcher is what the callout points out
+    private func showGames() {
+        FeatureCallouts.shared.dismiss(.gameSwitching)
+        // A field typed in keeps a hardware keyboard's keys while a popover is over it, and the switcher's list has the
+        // arrows and Return only without one
+        if PadConditions.shared.hardwareKeyboard, let field = cover.typingInWindow {
+            field.resignFirstResponder()
+            let listShown = sizeClass == .regular ? columns != .detailOnly : compactColumn == .sidebar
+            if !listShown { frontTakesKeyboard(true) }
+        }
+        showingGames = true
+    }
+
+    /// Whether the input line of the game shown takes the keyboard once the switcher closes over it (`GameView`)
+    private func frontTakesKeyboard(_ takes: Bool) {
+        guard let front, let game = engine.game(front) else { return }
+        screens.state(for: game).takesKeyboard = takes
     }
 
     private func showProfiles() {

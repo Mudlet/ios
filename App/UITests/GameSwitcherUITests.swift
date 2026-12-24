@@ -166,6 +166,64 @@ final class GameSwitcherUITests: UITestCase {
         XCTAssertTrue(app.navigationBars["My games"].waitForExistence(timeout: 10))
     }
 
+    /// Types in the input line, then opens the switcher from it, by ⌥⌘C as a hardware keyboard does
+    @MainActor
+    private func openFromTheLine(_ app: XCUIApplication, typing key: String) {
+        lineHasTheKeyboard(app)
+        app.pressKey(key)
+        app.pressKey("c", modifierFlags: [.command, .option])
+        XCTAssertTrue(switcher(app).waitForExistence(timeout: 8))
+    }
+
+    @MainActor
+    private func lineHasTheKeyboard(_ app: XCUIApplication) {
+        let has = expectation(
+            for: NSPredicate(format: "hasKeyboardFocus == true"), evaluatedWith: app.textFields["Command"])
+        wait(for: [has], timeout: 10)
+    }
+
+    @MainActor
+    private func walkSwitcher(_ app: XCUIApplication, to name: String) {
+        let cell = switcher(app).cells.containing(NSPredicate(format: "label CONTAINS %@", name)).firstMatch
+        for _ in 0..<4 where !cell.hasFocus { app.pressKey(.downArrow) }
+        XCTAssertTrue(cell.hasFocus, "the arrows reach \(name)")
+    }
+
+    // Typed in, the input line kept the keys, and the list had none
+    @MainActor
+    func testAKeyboardAloneSwitchesAndClosesFromTheInputLine() throws {
+        try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .pad, "an iPad's keyboard focus")
+        let app = openGames(Array(Self.games.prefix(2)), Self.lastingKeyboard)
+        app.textFields["Command"].tap()
+
+        openFromTheLine(app, typing: "l")
+        walkSwitcher(app, to: "Abandoned Realms")
+        app.pressKey(.return)
+        showing(app, "Abandoned Realms", place: 1, of: 2)
+
+        openFromTheLine(app, typing: "k")
+        walkSwitcher(app, to: "Achaea")
+        app.pressKey(.delete)
+        XCTAssertTrue(app.buttons["Close game"].waitForExistence(timeout: 5), "Delete asks to close the game")
+        app.pressKey(.downArrow)
+        app.pressKey(.return)
+        XCTAssertTrue(title(app, "Abandoned Realms", place: 1, of: 1).waitForExistence(timeout: 10))
+    }
+
+    @MainActor
+    func testTheInputLineHasTheKeyboardAgainAfterTheSwitcher() throws {
+        let app = openGames(Array(Self.games.prefix(2)), Self.lastingKeyboard)
+        let line = app.textFields["Command"]
+        line.tap()
+        openFromTheLine(app, typing: "l")
+        app.pressKey(.escape)
+        XCTAssertTrue(switcher(app).waitForNonExistence(timeout: 5))
+        lineHasTheKeyboard(app)
+        app.pressKey("k")
+        let typed = expectation(for: NSPredicate(format: "value == 'lk'"), evaluatedWith: line)
+        wait(for: [typed], timeout: 5)
+    }
+
     @MainActor
     func testNoMoreThanFourOpen() throws {
         let app = openGames(Self.games + ["3Scapes"])
