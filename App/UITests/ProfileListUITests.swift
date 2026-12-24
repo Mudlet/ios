@@ -59,7 +59,8 @@ final class ProfileListUITests: UITestCase {
         XCTAssertFalse(showHidden.waitForExistence(timeout: 2))
     }
 
-    // A hardware keyboard: Tab into the list, the arrows past the first game, Return opens the one focused
+    // A hardware keyboard: Tab into the search and Return out of it to the first game, the arrows past it, Return opens
+    // the one focused
     @MainActor
     func testTheArrowKeysWalkTheGamesAndReturnOpensOne() throws {
         // An iPhone moves no keyboard focus without Full Keyboard Access
@@ -67,8 +68,10 @@ final class ProfileListUITests: UITestCase {
         let app = launch()
         let first = listedGame(app, "3Kingdoms")
         let add = app.buttons["Add a game"]
-        for _ in 0..<8 where !add.hasFocus && !first.hasFocus { app.pressKey(.tab) }
-        XCTAssertTrue(add.hasFocus || first.hasFocus, "Tab reaches no row of the list")
+        app.pressKey(.tab)
+        XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 5), "Tab goes into the search field")
+        app.pressKey(.return)
+        XCTAssertTrue(first.wait(for: \.hasFocus, toEqual: true, timeout: 5), "Return leaves the search for a game")
         // Past Import, which has a place of its own above the games
         let second = listedGame(app, "3Scapes")
         for _ in 0..<4 where !second.hasFocus { app.pressKey(.downArrow) }
@@ -81,6 +84,47 @@ final class ProfileListUITests: UITestCase {
         app.pressKey(.return)
         XCTAssertTrue(app.navigationBars["3Scapes"].waitForExistence(timeout: 10))
         XCTAssertTrue(app.staticTexts["Welcome to Fake MUD!"].waitForExistence(timeout: 10))
+    }
+
+    // Return in a search goes to what it found and opens nothing, and where it found nothing, stays
+    @MainActor
+    func testReturnInTheSearchGoesToTheFirstGameFound() throws {
+        try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .pad, "an iPad's keyboard focus")
+        let app = launch()
+        XCTAssertTrue(app.navigationBars["Find a game"].waitForExistence(timeout: 10))
+        let search = app.searchFields.firstMatch
+        search.tap()
+        search.typeText("achaea")
+        let achaea = app.collectionViews.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Achaea'")).firstMatch
+        XCTAssertTrue(achaea.waitForExistence(timeout: 5))
+        app.pressKey(.return)
+        XCTAssertTrue(achaea.wait(for: \.hasFocus, toEqual: true, timeout: 5), "Return goes to the game found")
+        XCTAssertFalse(app.navigationBars["Achaea"].exists, "Return opened it")
+        screenshot(app, named: "find-a-game-search-return")
+        search.tap()
+        search.typeText("zzz")
+        XCTAssertTrue(app.staticTexts["No game matches “achaeazzz”."].waitForExistence(timeout: 5))
+        app.pressKey(.return)
+        XCTAssertEqual(search.value as? String, "achaeazzz")
+        XCTAssertFalse(app.buttons["Add a game"].hasFocus)
+    }
+
+    // With no hardware keyboard: the on-screen one goes, and what was found stays
+    @MainActor
+    func testTheOnScreenKeyboardsReturnLeavesWhatTheSearchFound() throws {
+        let app = launch(["-ignoreHardwareKeyboard", "YES"])
+        XCTAssertTrue(app.navigationBars["Find a game"].waitForExistence(timeout: 10))
+        let search = app.searchFields.firstMatch
+        search.tap()
+        search.typeText("achaea")
+        let achaea = app.collectionViews.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Achaea'")).firstMatch
+        XCTAssertTrue(achaea.waitForExistence(timeout: 5))
+        search.typeText("\n")
+        XCTAssertTrue(app.keyboards.firstMatch.waitForNonExistence(timeout: 5))
+        XCTAssertEqual(search.value as? String, "achaea")
+        XCTAssertTrue(achaea.exists)
+        XCTAssertFalse(achaea.hasFocus)
+        XCTAssertFalse(app.navigationBars["Achaea"].exists, "Return opened it")
     }
 
     // Mudlet's games are behind Find a game once the player has one of their own; a search there finds by name, then

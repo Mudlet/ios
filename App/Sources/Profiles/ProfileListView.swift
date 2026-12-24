@@ -236,6 +236,7 @@ struct ProfileListView: View {
         )
         // A game's name is no word to correct
         .autocorrectionDisabled()
+        .onSubmit(of: .search) { focusFirstFound(proxy) }
         // The list keeps its place, which would leave the better matches out of view above it
         .onChange(of: query) {
             guard searching, let first = found.first ?? hiddenFound.first else { return }
@@ -513,7 +514,21 @@ struct ProfileListView: View {
         else {
             return .ignored
         }
-        let next = rows[at + step]
+        moveFocus(to: rows[at + step], proxy)
+        return .handled
+    }
+
+    /// Return in the search field: Tab goes into it and, in the simulator, types there, as in Apple's own Settings, so
+    /// that no key would get to the games. For a hardware keyboard alone, and never with VoiceOver, whose focus the
+    /// keyboard's could take along
+    private func focusFirstFound(_ proxy: ScrollViewProxy) {
+        guard PadConditions.shared.hardwareKeyboard, !voiceOver,
+            let first = found.first ?? hiddenFound.first
+        else { return }
+        moveFocus(to: .listed(first.name), proxy)
+    }
+
+    private func moveFocus(to next: ListRow, _ proxy: ScrollViewProxy) {
         // A list makes its rows as they scroll into view, and focus cannot go to a row not made yet
         // The welcome's buttons are in its row, which the list knows by that alone
         if finding, case .way(let way) = next, StartWay.first.contains(way) {
@@ -527,7 +542,6 @@ struct ProfileListView: View {
             // Landed or refused, the arrows go on from the focus the player sees
             if pendingRow == next { pendingRow = nil }
         }
-        return .handled
     }
 
     private func largeGame(_ name: String, isOpen: Bool) -> some View {
@@ -900,6 +914,7 @@ struct ListedGameRow: View {
     let action: () -> Void
 
     @Environment(\.dynamicTypeSize) private var typeSize
+    @Environment(\.accessibilityVoiceOverEnabled) private var voiceOver
 
     var body: some View {
         Button(action: action) {

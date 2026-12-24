@@ -54,7 +54,8 @@ not taken; the game sheet and the map are reached from the game menu instead.
 |---|---|---|
 | ⌘N | Add a game | start screen |
 | ⌘I | Import a profile | start screen |
-| ↑, ↓ | The game above or below, once Tab is in the list; Return opens it | start screen |
+| ↑, ↓ | The game above or below, once the focus is on one; Return opens it | start screen |
+| Return | From the search field to the first game found, which it does not open. Tab goes into the field, and in the simulator types there, as in Apple's Settings; whether an iPad's own keyboard goes on to the list is not known | start screen, "Find a game" |
 | Esc | Back to My games, with the focus on a game | start screen, "Find a game" |
 | ⌘, | Settings | start screen |
 | ⌘F | Search the settings | settings |
