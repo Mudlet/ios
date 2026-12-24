@@ -633,7 +633,8 @@ struct GameView: View {
     /// and no more once the player has gone elsewhere: to the caret, the search or the map in front.
     private func giveLineFocus() async {
         var looksHeld = 0
-        for _ in 0..<20 where looksHeld < 2 && !caret && !mapInFront && searchFocusRequests == 0 {
+        let searches = searchFocusRequests
+        for _ in 0..<20 where looksHeld < 2 && !caret && !mapInFront && searchFocusRequests == searches {
             if lineHasFocus {
                 looksHeld += 1
             } else if !cover.covered {
