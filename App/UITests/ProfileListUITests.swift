@@ -99,27 +99,33 @@ final class ProfileListUITests: UITestCase {
 
     // The search the player was in is still there under the sheet, and must take neither the tap nor the key
     @MainActor
-    func testOneTapCancelsAGameAddedFromTheSearch() throws {
+    func testOneTapClosesTheSettingsOpenedFromTheSearch() throws {
         try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .pad, "an iPad's keyboard focus")
         let app = launch(Self.lastingKeyboard)
-        let name = addFromTheSearch(app)
-        app.buttons["Cancel"].firstMatch.tap()
-        XCTAssertTrue(name.waitForNonExistence(timeout: 5), "one tap on Cancel closes the editor")
+        let search = app.searchFields.firstMatch
+        XCTAssertTrue(search.waitForExistence(timeout: 10))
+        search.tap()
+        app.pressKey(",", modifierFlags: .command)
+        let settings = app.navigationBars["Settings"]
+        XCTAssertTrue(settings.waitForExistence(timeout: 10))
+        app.buttons["Close"].firstMatch.tap()
+        XCTAssertTrue(settings.waitForNonExistence(timeout: 5), "one tap on Close closes the settings")
+    }
+
+    @MainActor
+    func testOneEscCancelsAGameAddedFromTheSearch() throws {
+        try oneEscCancels(typing: "")
     }
 
     @MainActor
     func testOneEscCancelsAGameAddedFromTheSearch_andKeepsItsText() throws {
-        try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .pad, "an iPad's keyboard focus")
-        let app = launch(Self.lastingKeyboard)
-        let name = addFromTheSearch(app, typing: "achaea")
-        app.pressKey(.escape)
-        XCTAssertTrue(name.waitForNonExistence(timeout: 5), "one Esc closes the editor")
-        XCTAssertEqual(app.searchFields.firstMatch.value as? String, "achaea")
+        try oneEscCancels(typing: "achaea")
     }
 
-    /// The editor's name field, once Command-N has opened it from the search
     @MainActor
-    private func addFromTheSearch(_ app: XCUIApplication, typing text: String = "") -> XCUIElement {
+    private func oneEscCancels(typing text: String) throws {
+        try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .pad, "an iPad's keyboard focus")
+        let app = launch(Self.lastingKeyboard)
         let search = app.searchFields.firstMatch
         XCTAssertTrue(search.waitForExistence(timeout: 10))
         search.tap()
@@ -127,7 +133,9 @@ final class ProfileListUITests: UITestCase {
         app.pressKey("n", modifierFlags: .command)
         let name = app.textFields["Name"]
         XCTAssertTrue(name.waitForExistence(timeout: 10))
-        return name
+        app.pressKey(.escape)
+        XCTAssertTrue(name.waitForNonExistence(timeout: 5), "one Esc closes the editor")
+        if !text.isEmpty { XCTAssertEqual(search.value as? String, text) }
     }
 
     @MainActor
