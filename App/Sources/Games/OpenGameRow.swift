@@ -64,7 +64,7 @@ struct OpenGameRow: View {
             .accessibilityFocused(focus, equals: .game(game.name))
 
             HStack(spacing: 12) {
-                EditOrOpening(name: game.name, opening: opening, edit: edit)
+                EditOrOpening(name: game.name, opening: opening, edit: edit, end: RowEnd(last: false, under: large))
                 Button(action: close) {
                     Label {
                         Text(.gameClose(game.name))
@@ -73,6 +73,7 @@ struct OpenGameRow: View {
                     }
                     .labelStyle(.iconTarget)
                     .font(.title3)
+                    .rowEndTarget(RowEnd(under: large))
                 }
                 .buttonStyle(.borderless)
             }
