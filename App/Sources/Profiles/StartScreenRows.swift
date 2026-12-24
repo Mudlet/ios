@@ -256,11 +256,12 @@ struct RowEnd {
     var last = true
     var under = false
 
-    /// Out from the button, on to the edges of the row's cell, which no tap goes past
+    /// Out from the button: beside the main one, on to the edges of the row's cell, which no tap goes past, and under
+    /// it a little, as the rest of that line is the row's, blank or not
     fileprivate var room: EdgeInsets {
-        let far: CGFloat = -1000
+        let edge: CGFloat = under ? -8 : -1000
         // Two of them, 12 apart at most, meet between
-        return EdgeInsets(top: under ? -4 : far, leading: -8, bottom: far, trailing: last ? far : -4)
+        return EdgeInsets(top: under ? -4 : edge, leading: -8, bottom: edge, trailing: last ? edge : -4)
     }
 }
 
