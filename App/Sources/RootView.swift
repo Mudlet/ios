@@ -18,6 +18,7 @@ struct RootView: View {
     @Environment(\.horizontalSizeClass) private var sizeClass
     @State private var arrival: GameArrival?
     @State private var showingGames = false
+    @State private var switcherKeyboard = SwitcherKeyboard()
     @State private var closeRefusal: String?
     @State private var explainNotifications = false
     /// Whether the notifications are still to be explained, which the tour waits for; nil until iOS has said
@@ -82,16 +83,17 @@ struct RootView: View {
             // switcher with it; the top's middle is where the title is
             .gameSwitcher(
                 isPresented: $showingGames, games: engine.openGames, stateOf: engine.connectionState(of:),
-                bringToFront: {
-                    if $0 != front { frontTakesKeyboard(false) }
-                    if show($0, fromRight: nil) { FeatureCallouts.shared.dismiss(.gameSwitching) }
-                },
+                bringToFront: { if show($0, fromRight: nil) { FeatureCallouts.shared.dismiss(.gameSwitching) } },
                 close: { close($0) },
                 openAnother: {
-                    frontTakesKeyboard(false)
+                    switcherKeyboard.forget()
                     showProfiles()
                 },
-                refusal: $closeRefusal, attachmentAnchor: .point(.top))
+                refusal: $closeRefusal, attachmentAnchor: .point(.top)
+            )
+            .onChange(of: showingGames) { _, shown in
+                if !shown { giveKeyboardBack() }
+            }
         }
         .navigationSplitViewStyle(.prominentDetail)
         .background {
@@ -116,7 +118,12 @@ struct RootView: View {
             \.gameNavigation,
             GameNavigation(
                 show: { show($0, fromRight: $1) }, showProfiles: { showProfiles() },
-                showGames: { showGames() },
+                // From the title, the game menu or the menu bar alike: the switcher is what the callout points out
+                showGames: {
+                    FeatureCallouts.shared.dismiss(.gameSwitching)
+                    if !showingGames { switcherKeyboard.lend(from: cover, game: front) }
+                    showingGames = true
+                },
                 gamesShown: showingGames, arrival: arrival,
                 arrived: { arrival = nil },
                 window: window)
@@ -234,23 +241,12 @@ struct RootView: View {
         sizeClass == .regular && (columns == .all || columns == .doubleColumn) ? listWidth + 20 : 0
     }
 
-    /// From the title, the game menu or the menu bar alike: the switcher is what the callout points out
-    private func showGames() {
-        FeatureCallouts.shared.dismiss(.gameSwitching)
-        // A field typed in keeps a hardware keyboard's keys while a popover is over it, and the switcher's list has the
-        // arrows and Return only without one
-        if PadConditions.shared.hardwareKeyboard, let field = cover.typingInWindow {
-            field.resignFirstResponder()
-            let listShown = sizeClass == .regular ? columns != .detailOnly : compactColumn == .sidebar
-            if !listShown { frontTakesKeyboard(true) }
+    /// To the field typed in as the switcher opened, or where its game was closed there, to the line of the one shown
+    private func giveKeyboardBack() {
+        if switcherKeyboard.isForAnother(than: front), let front, let game = engine.game(front) {
+            screens.state(for: game).takesKeyboard = true
         }
-        showingGames = true
-    }
-
-    /// Whether the input line of the game shown takes the keyboard once the switcher closes over it (`GameView`)
-    private func frontTakesKeyboard(_ takes: Bool) {
-        guard let front, let game = engine.game(front) else { return }
-        screens.state(for: game).takesKeyboard = takes
+        switcherKeyboard.giveBack(over: cover)
     }
 
     private func showProfiles() {

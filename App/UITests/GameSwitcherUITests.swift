@@ -209,6 +209,9 @@ final class GameSwitcherUITests: UITestCase {
         app.pressKey(.downArrow)
         app.pressKey(.return)
         XCTAssertTrue(title(app, "Abandoned Realms", place: 1, of: 1).waitForExistence(timeout: 10))
+        app.pressKey(.escape)
+        XCTAssertTrue(switcher(app).waitForNonExistence(timeout: 5))
+        lineHasTheKeyboard(app)
     }
 
     @MainActor
@@ -223,6 +226,26 @@ final class GameSwitcherUITests: UITestCase {
         app.pressKey("k")
         let typed = expectation(for: NSPredicate(format: "value == 'lk'"), evaluatedWith: line)
         wait(for: [typed], timeout: 5)
+    }
+
+    // A secure field is emptied by the first key after the keyboard comes to it
+    @MainActor
+    func testAPasswordHalfTypedIsWholeAfterTheSwitcher() throws {
+        let app = openGames(Array(Self.games.prefix(1)), Self.lastingKeyboard)
+        let line = app.textFields["Command"]
+        line.tap()
+        line.typeText("Ann\n")
+        let password = app.secureTextFields["Password"]
+        XCTAssertTrue(password.waitForExistence(timeout: 10))
+        password.tap()
+        password.typeText("sec")
+        app.pressKey("c", modifierFlags: [.command, .option])
+        XCTAssertTrue(switcher(app).waitForExistence(timeout: 8))
+        app.pressKey(.escape)
+        XCTAssertTrue(switcher(app).waitForNonExistence(timeout: 5))
+        password.typeText("ret")
+        // Read as a dot for each letter
+        XCTAssertEqual((password.value as? String)?.count, 6)
     }
 
     @MainActor
