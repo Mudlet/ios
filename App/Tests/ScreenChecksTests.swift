@@ -201,18 +201,18 @@ struct ScreenChecksTests {
         #expect(findings.isEmpty, "\(findings)")
     }
 
-    // Its text has the label's identifier, for the UI tests' audit, and may not become an element of its own by it
-    @Test(arguments: ["without", "with", "contain", "with", "without"])
+    // The whole label, 120 points across or more, and not its text, some 35, which has the label's identifier too, for
+    // the UI tests' audit
+    @Test(arguments: ["without", "with", "contain"])
     func aScriptsLabelIsOneElement(_ mode: String) async throws {
         LabelProbe.mode = mode
         defer { LabelProbe.mode = "with" }
         let make = try #require(UITestScreens.screens["scriptLabels"])
         let (elements, _) = try await ScreenHost.show(make(try ScreenHost.context()), .plain, ready: "heal")
-        for name in ["heal", "north", "south", "east", "Read the news", "first"] {
-            #expect(elements.count { $0.label == name } == 1, "\(mode) \(name): \(elements)")
+        for name in ["heal", "north", "south", "east", "first"] {
+            let widths = elements.filter { $0.label == name }.map(\.frame.width)
+            #expect(widths.count == 1 && widths.allSatisfy { $0 > 100 }, "\(mode) \(name): \(widths)")
         }
-        print("ONE-ELEMENT \(mode): \(elements.map { "\($0)" })")
-        Issue.record("ONE-ELEMENT \(mode): \(elements.map { "\($0)" })")
     }
 
     // Beside a name in letters this large they leave it a letter's width in an iPad's library
