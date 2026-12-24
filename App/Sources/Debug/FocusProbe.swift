@@ -61,14 +61,22 @@ enum FocusProbe {
         say("kit: no list")
     }
 
+    static func attach() {
+        typealias Attach = @convention(c) (Bool, UInt32) -> Void
+        guard
+            let kit = dlopen("/System/Library/PrivateFrameworks/GraphicsServices.framework/GraphicsServices", RTLD_NOW),
+            let found = dlsym(kit, "GSEventSetHardwareKeyboardAttached")
+        else { return say("cannot attach") }
+        unsafeBitCast(found, to: Attach.self)(true, 0)
+    }
+
     static func start() {
-        if mode == "attach" {
-            typealias Attach = @convention(c) (Bool, UInt32) -> Void
-            if let kit = dlopen("/System/Library/PrivateFrameworks/GraphicsServices.framework/GraphicsServices", RTLD_NOW),
-                let found = dlsym(kit, "GSEventSetHardwareKeyboardAttached")
-            {
-                unsafeBitCast(found, to: Attach.self)(true, 0)
-                say("asked for a keyboard")
+        if mode.hasPrefix("keep") {
+            Task {
+                while !Task.isCancelled {
+                    attach()
+                    try? await Task.sleep(for: .milliseconds(200))
+                }
             }
         }
         Task {
@@ -89,7 +97,7 @@ enum FocusProbe {
             MainActor.assumeIsolated {
                 guard let field = object as? UISearchTextField else { return }
                 say("search begins, automatic return \(field.enablesReturnKeyAutomatically)")
-                if mode != "none", mode != "now" {
+                if !["none", "now", "keep"].contains(mode) {
                     field.enablesReturnKeyAutomatically = false
                     field.reloadInputViews()
                 }

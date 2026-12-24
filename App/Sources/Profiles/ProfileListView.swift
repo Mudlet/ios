@@ -552,7 +552,7 @@ struct ProfileListView: View {
         let hardware = PadConditions.shared.hardwareKeyboard
         FocusProbe.say(
             "submit, keyboard=\(hardware) voice=\(voiceOver) search=\(searchFocused) \(FocusProbe.state)")
-        if FocusProbe.mode != "now" && FocusProbe.mode != "none" { return probe(proxy, FocusProbe.mode) }
+        if !["none", "now", "keep", "keepEmpty"].contains(FocusProbe.mode) { return probe(proxy, FocusProbe.mode) }
         guard PadConditions.shared.hardwareKeyboard, !voiceOver,
             let first = found.first ?? hiddenFound.first
         else { return }

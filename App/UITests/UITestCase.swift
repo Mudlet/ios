@@ -30,7 +30,7 @@ class UITestCase: XCTestCase {
     func launch(_ arguments: [String] = [], realEngine: Bool = false, callouts: Bool = false) -> XCUIApplication {
         let app = XCUIApplication()
         app.launchArguments +=
-            arguments + (realEngine ? [] : Self.fakeEngine) + Self.noNotificationsExplanation + Self.noGameTour
+            arguments + (arguments.contains("-returnProbe") ? [] : ["-returnProbe", "keep"]) + (realEngine ? [] : Self.fakeEngine) + Self.noNotificationsExplanation + Self.noGameTour
             + (callouts ? [] : Self.noCallouts) + Self.reset
         app.launch()
         XCTAssertTrue(app.navigationBars.firstMatch.waitForExistence(timeout: 30))

@@ -36,7 +36,7 @@ final class FocusProbeUITests: UITestCase {
     /// No key sent at all, then one
     @MainActor
     func test0Attached() {
-        for mode in ["none", "attach"] {
+        for mode in ["none", "keep"] {
             let app = launch(["-returnProbe", mode])
             Thread.sleep(forTimeInterval: 10)
             report(app, mode + " untouched")
@@ -49,21 +49,21 @@ final class FocusProbeUITests: UITestCase {
         }
     }
 
-    @MainActor func testANow() { typed("now") }
-    @MainActor func testBLoop() { typed("loop") }
-    @MainActor func testCResign() { typed("resign") }
-    @MainActor func testDLate() { typed("late") }
-    @MainActor func testEKit() { typed("kit") }
+    @MainActor func testAKeep() { typed("keep") }
+    @MainActor func testBLoop() { typed("keepLoop") }
 
     /// Return with nothing typed, and Escape then the arrows
     @MainActor
     func testFEmpty() {
-        for mode in ["now", "loop"] {
+        for mode in ["keep", "keepEmpty"] {
             let app = launch(["-returnProbe", mode])
             XCTAssertTrue(app.navigationBars["Find a game"].waitForExistence(timeout: 10))
             app.pressKey(.tab)
             Thread.sleep(forTimeInterval: 1)
             report(app, mode + " empty tab")
+            app.pressKey(.tab)
+            Thread.sleep(forTimeInterval: 1)
+            report(app, mode + " empty tab twice")
             app.pressKey(.return)
             Thread.sleep(forTimeInterval: 5)
             report(app, mode + " empty return")
@@ -71,7 +71,7 @@ final class FocusProbeUITests: UITestCase {
             Thread.sleep(forTimeInterval: 1)
             report(app, mode + " empty down")
         }
-        let app = launch(["-returnProbe", "loop"])
+        let app = launch(["-returnProbe", "keep"])
         XCTAssertTrue(app.navigationBars["Find a game"].waitForExistence(timeout: 10))
         app.pressKey(.downArrow)
         Thread.sleep(forTimeInterval: 1)

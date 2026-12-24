@@ -17,7 +17,15 @@ extension XCUIApplication {
     /// 51363819674, and it returns some 10 s late, after a notice a test looks for has gone
     @MainActor
     private func wakeKeyboard() {
-        typeKey(.F19, modifierFlags: .control)
+        // Probe: a keyboard that is there to stay, with none of XCTest's typeKey, which takes it away again
+        typealias Attach = @convention(c) (Bool, UInt32) -> Void
+        if let kit = dlopen("/System/Library/PrivateFrameworks/GraphicsServices.framework/GraphicsServices", RTLD_NOW),
+            let found = dlsym(kit, "GSEventSetHardwareKeyboardAttached")
+        {
+            unsafeBitCast(found, to: Attach.self)(true, 0)
+        } else {
+            print("FOCUSPROBE cannot attach")
+        }
         Thread.sleep(forTimeInterval: 0.5)
     }
 
