@@ -335,7 +335,7 @@ private struct LabelTextView: View {
         .foregroundStyle(Color(argb: style.color ?? labelForeground) ?? .clear)
         .tint(Color(argb: linkColour))
         // The label is one element to VoiceOver, but XCTest's accessibility audit names this text by itself too
-        .accessibilityIdentifier(AccessibilityIDs.scriptLabel)
+        .modifier(ProbedIdentifier())
         .environment(
             \.openURL,
             OpenURLAction { url in
@@ -612,6 +612,16 @@ private struct LiveAnnouncements: ViewModifier {
                         .accessibilitySpeechAnnouncementPriority: priority.rawValue,
                         .accessibilitySpeechQueueAnnouncement: !region.interrupts,
                     ]))
+        }
+    }
+}
+
+private struct ProbedIdentifier: ViewModifier {
+    func body(content: Content) -> some View {
+        if ProcessInfo.processInfo.arguments.contains("-noLabelTextID") {
+            content
+        } else {
+            content.accessibilityIdentifier(AccessibilityIDs.scriptLabel)
         }
     }
 }
