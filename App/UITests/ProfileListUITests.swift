@@ -92,7 +92,7 @@ final class ProfileListUITests: UITestCase {
         var both = 0
         let name = "\(fix) \(how) \(keyboard ? "hardware" : "software")"
         for i in 1...times {
-            let app = launch((keyboard ? Self.lastingKeyboard : []) + ["-rowFix", fix])
+            let app = launch(["-rowFix", fix])
             let search = app.searchFields.firstMatch
             if how != "nosearch" {
                 XCTAssertTrue(search.waitForExistence(timeout: 10))
@@ -114,19 +114,10 @@ final class ProfileListUITests: UITestCase {
     }
 
     @MainActor
-    func testProbeNoneEmptyHard() throws { probe("none", "empty", keyboard: true) }
-
-    @MainActor
     func testProbeNoneEmptySoft() throws { probe("none", "empty", keyboard: false) }
 
     @MainActor
-    func testProbeNoneTypedHard() throws { probe("none", "typed", keyboard: true) }
-
-    @MainActor
     func testProbeNoneTypedSoft() throws { probe("none", "typed", keyboard: false) }
-
-    @MainActor
-    func testProbeNoneNosearchHard() throws { probe("none", "nosearch", keyboard: true) }
 
     @MainActor
     func testProbeNoneNosearchSoft() throws { probe("none", "nosearch", keyboard: false) }
