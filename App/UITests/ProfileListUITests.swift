@@ -59,28 +59,86 @@ final class ProfileListUITests: UITestCase {
         XCTAssertFalse(showHidden.waitForExistence(timeout: 2))
     }
 
-    // A hardware keyboard: Tab into the list, the arrows past the first game, Return opens the one focused
+    /// Presses an arrow until the row that says `name` has the focus, a few times at most
+    @MainActor
+    private func walk(_ key: XCUIKeyboardKey, to name: String, in app: XCUIApplication, line: UInt = #line) {
+        let row = app.cells.containing(NSPredicate(format: "label CONTAINS %@", name)).firstMatch
+        for _ in 0..<8 where !row.exists || !row.hasFocus { app.pressKey(key) }
+        XCTAssertTrue(row.exists && row.hasFocus, "the arrows reach \(name)", line: line)
+    }
+
+    // A hardware keyboard alone, on an iPad: an iPhone moves no keyboard focus without Full Keyboard Access
     @MainActor
     func testTheArrowKeysWalkTheGamesAndReturnOpensOne() throws {
-        // An iPhone moves no keyboard focus without Full Keyboard Access
         try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .pad, "an iPad's keyboard focus")
-        let app = launch()
-        let first = listedGame(app, "3Kingdoms")
-        let add = app.buttons["Add a game"]
-        for _ in 0..<8 where !add.hasFocus && !first.hasFocus { app.pressKey(.tab) }
-        XCTAssertTrue(add.hasFocus || first.hasFocus, "Tab reaches no row of the list")
-        // Past Import, which has a place of its own above the games
-        let second = listedGame(app, "3Scapes")
-        for _ in 0..<4 where !second.hasFocus { app.pressKey(.downArrow) }
-        XCTAssertTrue(second.hasFocus, "the arrows walk past the first game")
-        // Down until the welcome is out of view, then back up to it
-        for _ in 0..<12 { app.pressKey(.downArrow) }
-        for _ in 0..<20 where !add.hasFocus { app.pressKey(.upArrow) }
-        XCTAssertTrue(add.hasFocus, "the arrows walk back up to Add a game")
-        for _ in 0..<4 where !second.hasFocus { app.pressKey(.downArrow) }
+        let app = launch(Self.lastingKeyboard)
+        walk(.downArrow, to: "3Kingdoms", in: app)
+        walk(.downArrow, to: "Aardwolf", in: app)
+        walk(.upArrow, to: "3Scapes", in: app)
         app.pressKey(.return)
         XCTAssertTrue(app.navigationBars["3Scapes"].waitForExistence(timeout: 10))
         XCTAssertTrue(app.staticTexts["Welcome to Fake MUD!"].waitForExistence(timeout: 10))
+    }
+
+    @MainActor
+    func testTheArrowKeysGoFromTheSearchToWhatItFound() throws {
+        try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .pad, "an iPad's keyboard focus")
+        let app = launch(Self.lastingKeyboard)
+        let search = app.searchFields.firstMatch
+        XCTAssertTrue(search.waitForExistence(timeout: 10))
+        search.tap()
+        search.typeText("achaea")
+        walk(.downArrow, to: "Achaea", in: app)
+        app.pressKey(.return)
+        XCTAssertTrue(app.navigationBars["Achaea"].waitForExistence(timeout: 10))
+    }
+
+    @MainActor
+    func testAKeyboardAloneGoesToFindAGameAndBack() throws {
+        try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .pad, "an iPad's keyboard focus")
+        let app = launch(Self.lastingKeyboard)
+        app.tapUncovered(listedGame(app, "Abandoned Realms"))
+        XCTAssertTrue(app.staticTexts["Welcome to Fake MUD!"].waitForExistence(timeout: 10))
+        backToList(app)
+        walk(.downArrow, to: "Find a game", in: app)
+        app.pressKey(.return)
+        XCTAssertTrue(app.navigationBars["Find a game"].waitForExistence(timeout: 5))
+        walk(.downArrow, to: "3Kingdoms", in: app)
+        app.pressKey(.escape)
+        XCTAssertTrue(app.navigationBars["My games"].waitForExistence(timeout: 5))
+    }
+
+    // Delete and Return on an open game's row, then on the large game's Play, whose focus XCTest does not tell of
+    @MainActor
+    func testAKeyboardAloneClosesAndPlaysTheGames() throws {
+        try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .pad, "an iPad's keyboard focus")
+        let app = launch(Self.lastingKeyboard)
+        for game in ["Abandoned Realms", "Achaea"] {
+            app.tapUncovered(listedGame(app, game))
+            XCTAssertTrue(app.staticTexts["Welcome to Fake MUD!"].waitForExistence(timeout: 10))
+            backToList(app)
+        }
+        let confirm = app.buttons["Close game"]
+        walk(.downArrow, to: "Abandoned Realms", in: app)
+        app.pressKey(.delete)
+        XCTAssertTrue(confirm.waitForExistence(timeout: 5), "Delete asks to close the game")
+        app.pressKey(.return)
+        XCTAssertTrue(app.buttons["Play Abandoned Realms"].waitForExistence(timeout: 10))
+
+        for _ in 0..<4 where !confirm.exists {
+            app.pressKey(.upArrow)
+            app.pressKey(.delete)
+        }
+        XCTAssertTrue(confirm.waitForExistence(timeout: 5), "the arrows reach the large game, and Delete closes it")
+        app.pressKey(.return)
+        let connected = app.staticTexts.matching(NSPredicate(format: "label CONTAINS 'Achaea, Connected'")).firstMatch
+        XCTAssertTrue(connected.waitForNonExistence(timeout: 10))
+        for _ in 0..<4 where !connected.exists {
+            app.pressKey(.upArrow)
+            app.pressKey(.return)
+            _ = connected.waitForExistence(timeout: 3)
+        }
+        XCTAssertTrue(connected.exists, "Return plays the large game")
     }
 
     // Mudlet's games are behind Find a game once the player has one of their own; a search there finds by name, then

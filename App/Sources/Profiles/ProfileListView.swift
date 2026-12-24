@@ -44,9 +44,6 @@ struct ProfileListView: View {
     @State private var refusal: String?
     @State private var showingSelfTest = false
     @State private var showingRemote = false
-    @FocusState private var focusedRow: ListRow?
-    /// Where the last arrow sent the focus, until it lands, so a key held down goes on from there
-    @State private var pendingRow: ListRow?
     @State private var showingSettings = false
     @State private var showingAbout = false
     @State private var cover = CoverProbe()
@@ -103,30 +100,6 @@ struct ProfileListView: View {
         return mine.open.first(where: isIt).map { .open($0) } ?? .profile(name)
     }
 
-    /// The rows a hardware keyboard's arrows move between, top to bottom; a game's buttons beside its own are reached
-    /// by Tab
-    private var keyRows: [ListRow] {
-        let first = StartWay.first.map(ListRow.way)
-        let more = StartWay.more.map(ListRow.way)
-        var rows: [ListRow] = []
-        if finding {
-            let welcomes = newcomer && !searching
-            if welcomes { rows += first }
-            rows += found.map { ListRow.listed($0.name) }
-            if !hiddenOffered.isEmpty, !searching { rows.append(.hiddenToggle) }
-            rows += hiddenFound.map { ListRow.listed($0.name) }
-            if welcomes { rows += more }
-        } else {
-            let mine = self.mine
-            if mine.large != nil { rows.append(.large) }
-            rows += mine.open.map(ListRow.open)
-            rows += mine.others.map(ListRow.profile)
-            if offersGames { rows.append(.find) }
-            rows += first + more
-        }
-        return rows
-    }
-
     /// None until the engine has listed the profiles, as those already added are left out
     private var offersGames: Bool { engine.running && !offered.isEmpty }
 
@@ -168,8 +141,7 @@ struct ProfileListView: View {
                     ForEach(engine.profiles.filter { mine.others.contains($0.name) }, id: \.name) { profile in
                         OtherGameRow(
                             name: profile.name, opening: engine.awaitsLoad(profile.name),
-                            play: { connect(profile.name) }, edit: { editing = EditorTarget(profile: profile) },
-                            keyFocus: $focusedRow
+                            play: { connect(profile.name) }, edit: { editing = EditorTarget(profile: profile) }
                         )
                         .modifier(profileActions(profile))
                         .id(ListRow.profile(profile.name))
@@ -181,8 +153,7 @@ struct ProfileListView: View {
             }
             if offersGames {
                 Section {
-                    FindGameRow(count: offered.count, find: { findingPicked = true }, keyFocus: $focusedRow)
-                        .id(ListRow.find)
+                    FindGameRow(count: offered.count, find: { findingPicked = true })
                 }
             }
             Section {
@@ -202,7 +173,6 @@ struct ProfileListView: View {
                     StartWelcome {
                         ways(StartWay.first)
                     }
-                    .id(ListRow.welcome)
                 }
             }
             Section {
@@ -292,8 +262,6 @@ struct ProfileListView: View {
                     selfTestButton
                 }
             }
-            .focused($focusedRow, equals: .way(way))
-            .id(ListRow.way(way))
         }
     }
 
@@ -327,15 +295,6 @@ struct ProfileListView: View {
     private func page(_ proxy: ScrollViewProxy) -> some View {
         ZStack {
             if finding { finder(proxy) } else { home }
-        }
-        // iPadOS moves a hardware keyboard's focus between a list's buttons by Tab alone; the arrows walk the games,
-        // and Return or Space opens the one focused, as on a list of Android's with a keyboard. With a modifier held
-        // the arrow is left to the keys it makes, as ⌘↓ for the game's Jump to newest
-        .onKeyPress(.downArrow, phases: [.down, .repeat]) { press in
-            press.modifiers.isDisjoint(with: Self.heldKeys) ? moveFocus(by: 1, proxy) : .ignored
-        }
-        .onKeyPress(.upArrow, phases: [.down, .repeat]) { press in
-            press.modifiers.isDisjoint(with: Self.heldKeys) ? moveFocus(by: -1, proxy) : .ignored
         }
         // Whichever way it came: a tap on Mudlet's, the editor, an import or a link
         .onChange(of: engine.profiles.map(\.name)) { known, now in
@@ -501,35 +460,6 @@ struct ProfileListView: View {
             #endif
     }
 
-    /// The modifiers a player holds: an arrow key also carries `.numericPad`, as UIKit marks it
-    private static let heldKeys: EventModifiers = [.command, .option, .control, .shift]
-
-    /// Moves from the focused game; with the focus on another control (a game's ⓘ, Add a game), or none, the
-    /// arrow is left to the system
-    private func moveFocus(by step: Int, _ proxy: ScrollViewProxy) -> KeyPress.Result {
-        let rows = keyRows
-        guard let now = [pendingRow, focusedRow].compactMap({ $0 }).first(where: rows.contains),
-            let at = rows.firstIndex(of: now), rows.indices.contains(at + step)
-        else {
-            return .ignored
-        }
-        let next = rows[at + step]
-        // A list makes its rows as they scroll into view, and focus cannot go to a row not made yet
-        // The welcome's buttons are in its row, which the list knows by that alone
-        if finding, case .way(let way) = next, StartWay.first.contains(way) {
-            proxy.scrollTo(ListRow.welcome)
-        } else {
-            proxy.scrollTo(next)
-        }
-        pendingRow = next
-        Task {
-            focusedRow = next
-            // Landed or refused, the arrows go on from the focus the player sees
-            if pendingRow == next { pendingRow = nil }
-        }
-        return .handled
-    }
-
     private func largeGame(_ name: String, isOpen: Bool) -> some View {
         let game = isOpen ? engine.openGames.game(name) : nil
         let state = game.map(engine.connectionState(of:))
@@ -546,7 +476,7 @@ struct ProfileListView: View {
             reconnect: state?.takesConnect == true && engine.game(name)?.online == false ? { connect(name) } : nil,
             edit: profile.map { profile in { editing = EditorTarget(profile: profile) } },
             close: { if let game { askToClose(game) } },
-            focus: $gameFocus, keyFocus: $focusedRow
+            focus: $gameFocus
         )
         .modifier(profileActions(profile, isOpen: isOpen))
         .listRowBackground(isColumn ? RoundedRectangle(cornerRadius: 20).fill(Color(.tertiarySystemFill)) : nil)
@@ -581,7 +511,6 @@ struct ProfileListView: View {
     private func listedRow(_ game: ListedGame, hidden isHidden: Bool = false) -> some View {
         HStack(alignment: .top) {
             ListedGameRow(game: game) { add(game) }
-                .focused($focusedRow, equals: .listed(game.name))
             Button {
                 details = game
             } label: {
@@ -615,8 +544,6 @@ struct ProfileListView: View {
                     Text(.showHiddenGames(hiddenOffered.count))
                 }
             }
-            .focused($focusedRow, equals: .hiddenToggle)
-            .id(ListRow.hiddenToggle)
         }
         ForEach(hiddenFound) { game in
             listedRow(game, hidden: true)
@@ -683,8 +610,7 @@ struct ProfileListView: View {
             close: { askToClose(game) },
             edit: profile.map { profile in { editing = EditorTarget(profile: profile) } },
             opening: engine.awaitsLoad(game.name),
-            focus: $gameFocus,
-            keyFocus: $focusedRow
+            focus: $gameFocus
         )
     }
 
@@ -871,7 +797,7 @@ private struct ProfileActions: ViewModifier {
     }
 }
 
-/// A row of the start screen: a game open, one of the player's games, or one Mudlet lists.
+/// A row of the start screen to scroll to: a game open, one of the player's games, or one Mudlet lists.
 enum ListRow: Hashable {
     /// The game shown large
     case large
@@ -879,13 +805,6 @@ enum ListRow: Hashable {
     case open(String)
     case profile(String)
     case listed(String)
-    /// Show hidden games, or Show fewer games
-    case hiddenToggle
-    /// Find a game
-    case find
-    /// What a newcomer reads over Mudlet's games, to scroll to
-    case welcome
-    case way(StartWay)
 }
 
 /// Which profile the editor sheet edits: nil for a new one.
@@ -923,11 +842,9 @@ struct ListedGameRow: View {
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
-            .contentShape(Rectangle())
+            .rowButtonLabel()
         }
-        .buttonStyle(.plain)
         .accessibilityHint(Text(.listedGameConnectHint))
-        // A plain button draws no pointer hover of its own
         .contentShape(.hoverEffect, RoundedRectangle(cornerRadius: 8))
         .hoverEffect(.highlight)
     }

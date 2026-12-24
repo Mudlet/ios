@@ -21,7 +21,6 @@ struct LargeGame: View {
     var edit: (() -> Void)?
     var close: () -> Void
     var focus: AccessibilityFocusState<OpenGameFocus?>.Binding
-    var keyFocus: FocusState<ListRow?>.Binding
 
     @Environment(\.dynamicTypeSize) private var typeSize
 
@@ -95,7 +94,13 @@ struct LargeGame: View {
             .contentShape(.hoverEffect, Capsule())
             .hoverEffect(.highlight)
             .accessibilityLabel(Text(.startPlayGame(name)))
-            .focused(keyFocus, equals: .large)
+            // The arrows reach a row by its main button (`rowButtonLabel`), which would make the whole card play. With a
+            // hardware keyboard alone, as a label's (`LabelClick`)
+            .focusable(PadConditions.shared.hardwareKeyboard)
+            .onKeyPress(keys: [.return, .space]) { _ in
+                play()
+                return .handled
+            }
             // Play goes to the game as it is, which may be open offline, or disconnected and only to be read
             if let reconnect {
                 // As its banner says it
@@ -114,6 +119,7 @@ struct LargeGame: View {
         }
         .padding(.vertical, 4)
         .accessibilityElement(children: .contain)
+        .closesOnDelete(game == nil ? nil : close)
     }
 }
 
@@ -123,7 +129,6 @@ struct OtherGameRow: View {
     let opening: Bool
     var play: () -> Void
     var edit: () -> Void
-    var keyFocus: FocusState<ListRow?>.Binding
 
     @Environment(\.dynamicTypeSize) private var typeSize
 
@@ -143,13 +148,11 @@ struct OtherGameRow: View {
                         .font(.headline)
                 }
                 .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
-                .contentShape(Rectangle())
+                .rowButtonLabel()
             }
-            .buttonStyle(.plain)
             .contentShape(.hoverEffect, RoundedRectangle(cornerRadius: 8))
             .hoverEffect(.highlight)
             .accessibilityLabel(Text(.startPlayGame(name)))
-            .focused(keyFocus, equals: .profile(name))
             EditOrOpening(name: name, opening: opening, edit: edit)
         }
     }
@@ -196,7 +199,6 @@ private struct EditGameButton: View {
 struct FindGameRow: View {
     let count: Int
     var find: () -> Void
-    var keyFocus: FocusState<ListRow?>.Binding
 
     var body: some View {
         Button(action: find) {
@@ -216,12 +218,29 @@ struct FindGameRow: View {
                     .foregroundStyle(.secondary)
                     .accessibilityHidden(true)
             }
-            .contentShape(Rectangle())
+            .rowButtonLabel()
         }
-        .buttonStyle(.plain)
         .contentShape(.hoverEffect, RoundedRectangle(cornerRadius: 8))
         .hoverEffect(.highlight)
-        .focused(keyFocus, equals: .find)
+    }
+}
+
+extension View {
+    /// The label of the button that is its row's main one, in the list's own style. iPadOS lets a hardware keyboard's
+    /// arrows reach a row only by such a button, unless Full Keyboard Access is on; any other in the row has a style of
+    /// its own, or a tap on the row is one on each. The style would tint the words
+    func rowButtonLabel() -> some View {
+        foregroundStyle(Color.primary)
+            .contentShape(Rectangle())
+    }
+
+    /// Delete on a hardware keyboard, with the focus in this row, closes its game, which asks first as its button does
+    func closesOnDelete(_ close: (() -> Void)?) -> some View {
+        onKeyPress(keys: [.delete, .deleteForward]) { _ in
+            guard let close else { return .ignored }
+            close()
+            return .handled
+        }
     }
 }
 

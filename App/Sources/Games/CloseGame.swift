@@ -23,6 +23,7 @@ extension View {
             } label: {
                 Text(.gameCloseConfirm)
             }
+            .keyboardShortcut(.defaultAction)
         } message: { _ in
             Text(.gameCloseText)
         }
