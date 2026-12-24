@@ -90,17 +90,11 @@ struct LargeGame: View {
                 .labelStyle(.row)
                 .frame(maxWidth: .infinity, minHeight: 34)
             }
+            .buttonStyle(ReachedByKeys())
             .buttonStyle(FilledButtonStyle())
             .contentShape(.hoverEffect, Capsule())
             .hoverEffect(.highlight)
             .accessibilityLabel(Text(.startPlayGame(name)))
-            // The arrows reach a row by its main button (`rowButtonLabel`), which would make the whole card play. With a
-            // hardware keyboard alone, as a label's (`LabelClick`)
-            .focusable(PadConditions.shared.hardwareKeyboard)
-            .onKeyPress(keys: [.return, .space]) { _ in
-                play()
-                return .handled
-            }
             // Play goes to the game as it is, which may be open offline, or disconnected and only to be read
             if let reconnect {
                 // As its banner says it
@@ -110,6 +104,7 @@ struct LargeGame: View {
                         .bold()
                         .frame(maxWidth: .infinity, minHeight: 34)
                 }
+                .buttonStyle(ReachedByKeys())
                 .buttonStyle(.bordered)
                 .buttonBorderShape(.capsule)
                 .hoverEffect(.highlight)
@@ -234,12 +229,46 @@ extension View {
             .contentShape(Rectangle())
     }
 
-    /// Delete on a hardware keyboard, with the focus in this row, closes its game, which asks first as its button does
+    /// Delete on a hardware keyboard, with the focus in this row, closes its game as its button does. Not as the key
+    /// repeats: the focus goes on to the next row, whose game would close too
     func closesOnDelete(_ close: (() -> Void)?) -> some View {
-        onKeyPress(keys: [.delete, .deleteForward]) { _ in
+        onKeyPress(keys: [.delete, .deleteForward], phases: .down) { _ in
             guard let close else { return .ignored }
             close()
             return .handled
+        }
+    }
+}
+
+/// Lets a hardware keyboard's arrows reach a button that is not its row's main one (`rowButtonLabel`), as where a tap
+/// beside it is to do nothing, and Return or Space press it. The style given after it draws the button
+struct ReachedByKeys: PrimitiveButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        Reached(configuration: configuration)
+    }
+
+    private struct Reached: View {
+        let configuration: Configuration
+
+        @Environment(\.isEnabled) private var isEnabled
+        @State private var lastPress: ContinuousClock.Instant?
+
+        var body: some View {
+            Button(role: configuration.role, action: press) { configuration.label }
+                // With a hardware keyboard alone, as a script's label (`LabelClick`)
+                .focusable(PadConditions.shared.hardwareKeyboard && isEnabled, interactions: .activate)
+                .onKeyPress(keys: [.return, .space], phases: .down) { _ in
+                    press()
+                    return .handled
+                }
+        }
+
+        // One key may reach both the button and onKeyPress, with Full Keyboard Access on
+        private func press() {
+            let now = ContinuousClock.now
+            if let lastPress, now - lastPress < .milliseconds(250) { return }
+            lastPress = now
+            configuration.trigger()
         }
     }
 }
@@ -301,6 +330,7 @@ struct StartWelcome<Ways: View>: View {
                     .fixedSize()
                 VStack(alignment: .leading, spacing: 8) { ways }
             }
+            .buttonStyle(ReachedByKeys())
             .buttonStyle(.bordered)
             .buttonBorderShape(.capsule)
             .labelStyle(.titleOnly)
