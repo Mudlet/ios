@@ -270,18 +270,18 @@ struct RowEnd {
 /// that of the row's main button (`rowButtonLabel`), as the list still takes the tap for the whole cell's
 @MainActor
 final class RowTaps {
-    private var ended: ContinuousClock.Instant?
+    private var ended: (row: String, at: ContinuousClock.Instant)?
 
     /// Runs what the small button does, or the row's end beside it (`rowEndTarget`)
-    func onEnd(_ action: () -> Void) {
+    func onEnd(of row: String, _ action: () -> Void) {
         action()
-        ended = .now
+        ended = (row, .now)
     }
 
     /// Runs what the row does, unless its tap was the small button's
-    func onRow(_ action: () -> Void) {
+    func onRow(of row: String, _ action: () -> Void) {
         // Far above what the row's action comes after, and below what a second tap does
-        if let ended, ended.duration(to: .now) < .milliseconds(300) { return }
+        if let ended, ended.row == row, ended.at.duration(to: .now) < .milliseconds(300) { return }
         action()
     }
 }
