@@ -183,9 +183,9 @@ final class GameSwitcherUITests: UITestCase {
     }
 
     @MainActor
-    private func walkSwitcher(_ app: XCUIApplication, to name: String) {
+    private func walkSwitcher(_ app: XCUIApplication, _ key: XCUIKeyboardKey, to name: String) {
         let cell = switcher(app).cells.containing(NSPredicate(format: "label CONTAINS %@", name)).firstMatch
-        for _ in 0..<4 where !cell.hasFocus { app.pressKey(.downArrow) }
+        for _ in 0..<4 where !cell.hasFocus { app.pressKey(key) }
         XCTAssertTrue(cell.hasFocus, "the arrows reach \(name)")
     }
 
@@ -197,12 +197,13 @@ final class GameSwitcherUITests: UITestCase {
         app.textFields["Command"].tap()
 
         openFromTheLine(app, typing: "l")
-        walkSwitcher(app, to: "Abandoned Realms")
+        walkSwitcher(app, .downArrow, to: "Achaea")
+        walkSwitcher(app, .upArrow, to: "Abandoned Realms")
         app.pressKey(.return)
         showing(app, "Abandoned Realms", place: 1, of: 2)
 
         openFromTheLine(app, typing: "k")
-        walkSwitcher(app, to: "Achaea")
+        walkSwitcher(app, .downArrow, to: "Achaea")
         app.pressKey(.delete)
         XCTAssertTrue(app.buttons["Close game"].waitForExistence(timeout: 5), "Delete asks to close the game")
         app.pressKey(.downArrow)
