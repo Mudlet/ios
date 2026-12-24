@@ -422,8 +422,19 @@ struct ProfileListView: View {
             keysTrace(id == nil ? "nil" : old == nil ? "set" : "replaced")
             if id != nil { used() }
         }
+        // The search field keeps the keyboard as the arrows go on from it into the list, and under a sheet it then uses
+        // up the first tap on Cancel, or the first Esc
+        .onChange(of: presents) {
+            if presents, PadConditions.shared.hardwareKeyboard { cover.endTyping() }
+        }
         .refusalAlert($refusal)
         .profileImporter(isPresented: $importing)
+    }
+
+    /// Whether this screen shows something over itself that the list with the search can ask for
+    private var presents: Bool {
+        editing != nil || details != nil || refusal != nil || importing || showingSettings || showingAbout
+            || showingRemote || showingSelfTest
     }
 
     private func presentingRemoteAndSelfTest(_ page: some View) -> some View {
