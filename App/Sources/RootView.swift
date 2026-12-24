@@ -48,7 +48,7 @@ struct RootView: View {
         NavigationSplitView(columnVisibility: $columns, preferredCompactColumn: $compactColumn) {
             ProfileListView(
                 engine: engine, games: games, isColumn: sizeClass == .regular,
-                inView: sizeClass == .regular ? columns != .detailOnly : compactColumn == .sidebar, front: front,
+                inView: listShown, front: front,
                 window: window,
                 open: { showGame($0) }, close: { try closeShowing($0) }
             )
@@ -83,7 +83,8 @@ struct RootView: View {
             // switcher with it; the top's middle is where the title is
             .gameSwitcher(
                 isPresented: $showingGames, games: engine.openGames, stateOf: engine.connectionState(of:),
-                bringToFront: { pick($0) }, close: { close($0) },
+                bringToFront: { if show($0, fromRight: nil) { FeatureCallouts.shared.dismiss(.gameSwitching) } },
+                close: { close($0) },
                 openAnother: {
                     switcherKeyboard.forget()
                     showProfiles()
@@ -120,10 +121,10 @@ struct RootView: View {
                 // From the title, the game menu or the menu bar alike: the switcher is what the callout points out
                 showGames: {
                     FeatureCallouts.shared.dismiss(.gameSwitching)
-                    if !showingGames { switcherKeyboard.lend(from: cover) }
+                    if !showingGames { switcherKeyboard.lend(from: cover, listShown: listShown) }
                     showingGames = true
                 },
-                gamesShown: showingGames, arrival: arrival,
+                gamesShown: showingGames || switcherKeyboard.owed, arrival: arrival,
                 arrived: { arrival = nil },
                 window: window)
         )
@@ -240,27 +241,14 @@ struct RootView: View {
         sizeClass == .regular && (columns == .all || columns == .doubleColumn) ? listWidth + 20 : 0
     }
 
-    /// Shows the game picked in the switcher
-    private func pick(_ name: String) {
-        let listShown = sizeClass == .regular ? columns != .detailOnly : compactColumn == .sidebar
-        guard show(name, fromRight: nil) else { return }
-        FeatureCallouts.shared.dismiss(.gameSwitching)
-        // The list goes, and a search typed in there with it, though its field stays
-        if listShown {
-            switcherKeyboard.forget()
-            shownLineTakesKeyboard()
-        }
-    }
+    private var listShown: Bool { sizeClass == .regular ? columns != .detailOnly : compactColumn == .sidebar }
 
     /// To the field typed in as the switcher opened, or the shown game's line where that has gone
     private func giveKeyboardBack() {
-        if switcherKeyboard.fieldGone { shownLineTakesKeyboard() }
-        switcherKeyboard.giveBack(over: cover)
-    }
-
-    private func shownLineTakesKeyboard() {
-        guard let front, let game = engine.game(front) else { return }
-        screens.state(for: game).takesKeyboard = true
+        switcherKeyboard.giveBack(over: cover, listShown: listShown) {
+            guard let front, let game = engine.game(front) else { return }
+            screens.state(for: game).takesKeyboard = true
+        }
     }
 
     private func showProfiles() {
