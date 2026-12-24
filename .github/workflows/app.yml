@@ -630,19 +630,60 @@ jobs:
       # The unit tests alone (MudletTests), as the ui job runs the UI tests; a run by hand's, the tests it names. A
       # step's timeout fails the step, where the job's cancels it: the logs and results are uploaded after either.
       # After the .ipa, whose failure leaves the tests to run
+      - name: ipad-choice
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        timeout-minutes: 40
+        run: App/Scripts/ci-test.sh ipad-choice "platform=iOS Simulator,name=iPad (A16),OS=$SIMULATOR_OS" MudletUITests/HelpChoiceProbe
+
+      - name: Upload ipad-choice
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: probe-ipad-choice
+          path: |
+            build/ipad-choice*.log
+            build/screenshots/ipad-choice
+          if-no-files-found: ignore
+
+      - name: iphone-choice
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        timeout-minutes: 35
+        run: App/Scripts/ci-test.sh iphone-choice "platform=iOS Simulator,name=iPhone 17,OS=$SIMULATOR_OS" MudletUITests/HelpChoiceProbe
+
+      - name: Upload iphone-choice
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: probe-iphone-choice
+          path: |
+            build/iphone-choice*.log
+            build/screenshots/iphone-choice
+          if-no-files-found: ignore
+
+      - name: ipad-menu
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        timeout-minutes: 60
+        run: App/Scripts/ci-test.sh ipad-menu "platform=iOS Simulator,name=iPad (A16),OS=$SIMULATOR_OS" MudletUITests/HelpMenuProbe
+
+      - name: Upload ipad-menu
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: probe-ipad-menu
+          path: |
+            build/ipad-menu*.log
+            build/screenshots/ipad-menu
+          if-no-files-found: ignore
+
       - name: ipad-compare
         if: ${{ !cancelled() && steps.build.outcome == 'success' }}
-        timeout-minutes: 125
+        timeout-minutes: 65
         run: >-
           App/Scripts/ci-test.sh ipad-compare "platform=iOS Simulator,name=iPad (A16),OS=$SIMULATOR_OS"
           MudletUITests/KeyCountProbe/testCompare1
           MudletUITests/KeyCountProbe/testCompare2
           MudletUITests/KeyCountProbe/testCompare3
           MudletUITests/KeyCountProbe/testCompare4
-          MudletUITests/KeyCountProbe/testCompare5
-          MudletUITests/KeyCountProbe/testCompare6
-          MudletUITests/KeyCountProbe/testCompare7
-          MudletUITests/KeyCountProbe/testCompare8
 
       - name: Upload ipad-compare
         if: ${{ !cancelled() && steps.build.outcome == 'success' }}

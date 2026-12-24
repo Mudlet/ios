@@ -72,6 +72,8 @@ if [[ " $* " == *KeyCountProbe/testPilot* ]]; then
     2>&1 | tee "build/$name-closed.log" | xcbeautify --renderer github-actions || true
 fi
 if [[ " $* " == *KeyCountProbe/testCompare* ]]; then
+  if pkill -x Simulator; then sleep 5; fi
+  xcrun simctl bootstatus "$simulator" -b > /dev/null
   export TEST_RUNNER_MUDLET_SIMULATOR_APP=closed
 else
   defaults write com.apple.iphonesimulator ConnectHardwareKeyboard -bool true

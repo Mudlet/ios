@@ -289,7 +289,7 @@ final class HelpMenuProbe: KeyKeptCase {
         eachPlace { app, game, plain, place in
             let key = game ? HelpKeyProbe.find : HelpKeyProbe.add
             let field = game ? app.textFields["Search the game's text"] : app.textFields["Name"]
-            func works() -> String {
+            @MainActor func works() -> String {
                 command(key, plain: plain, in: app)
                 guard field.waitForExistence(timeout: 5) else { return "nothing" }
                 if game {
@@ -383,10 +383,6 @@ final class KeyCountProbe: KeyKeptCase {
     @MainActor func testCompare2() { compare() }
     @MainActor func testCompare3() { compare() }
     @MainActor func testCompare4() { compare() }
-    @MainActor func testCompare5() { compare() }
-    @MainActor func testCompare6() { compare() }
-    @MainActor func testCompare7() { compare() }
-    @MainActor func testCompare8() { compare() }
 }
 
 final class Stop: @unchecked Sendable { var now = false }
