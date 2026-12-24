@@ -272,10 +272,12 @@ struct ProfileEditor: View {
                     }
                 }
             }
+            .onAppear { keysTrace("appears") }
             .barTitle(original.map { Text(verbatim: $0.name) } ?? Text(.editorNewTitle))
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button {
+                        keysTrace("cancel")
                         dismiss()
                     } label: {
                         Text(.cancel)

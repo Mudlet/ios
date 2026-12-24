@@ -413,7 +413,8 @@ struct ProfileListView: View {
             Text(.profileDeleteMessage)
         }
         .closeGameQuestion($closing) { closeNow($0) }
-        .onChange(of: editing?.id) { _, id in
+        .onChange(of: editing?.id) { old, id in
+            keysTrace(id == nil ? "nil" : old == nil ? "set" : "replaced")
             if id != nil { used() }
         }
         .refusalAlert($refusal)

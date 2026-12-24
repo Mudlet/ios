@@ -317,3 +317,16 @@ struct StartWelcome<Ways: View>: View {
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 }
+
+/// For the test to read, on the Mac's own disk, which a simulator's app can write
+func keysTrace(_ what: String) {
+    let line = "\(Date().timeIntervalSince1970) \(what)\n"
+    let file = URL(fileURLWithPath: "/tmp/keys-trace.log")
+    if let handle = try? FileHandle(forWritingTo: file) {
+        _ = try? handle.seekToEnd()
+        try? handle.write(contentsOf: Data(line.utf8))
+        try? handle.close()
+    } else {
+        try? Data(line.utf8).write(to: file)
+    }
+}
