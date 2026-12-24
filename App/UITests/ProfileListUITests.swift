@@ -59,14 +59,6 @@ final class ProfileListUITests: UITestCase {
         XCTAssertFalse(showHidden.waitForExistence(timeout: 2))
     }
 
-    /// Presses an arrow until the row that says `name` has the focus, a few times at most
-    @MainActor
-    private func walk(_ key: XCUIKeyboardKey, to name: String, in app: XCUIApplication, line: UInt = #line) {
-        let row = app.cells.containing(NSPredicate(format: "label CONTAINS %@", name)).firstMatch
-        for _ in 0..<8 where !row.exists || !row.hasFocus { app.pressKey(key) }
-        XCTAssertTrue(row.exists && row.hasFocus, "the arrows reach \(name)", line: line)
-    }
-
     // A hardware keyboard alone, on an iPad: an iPhone moves no keyboard focus without Full Keyboard Access
     @MainActor
     func testTheArrowKeysWalkTheGamesAndReturnOpensOne() throws {

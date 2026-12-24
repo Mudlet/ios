@@ -228,16 +228,6 @@ extension View {
         foregroundStyle(Color.primary)
             .contentShape(Rectangle())
     }
-
-    /// Delete on a hardware keyboard, with the focus in this row, closes its game as its button does. Not as the key
-    /// repeats: the focus goes on to the next row, whose game would close too
-    func closesOnDelete(_ close: (() -> Void)?) -> some View {
-        onKeyPress(keys: [.delete, .deleteForward], phases: .down) { _ in
-            guard let close else { return .ignored }
-            close()
-            return .handled
-        }
-    }
 }
 
 /// Lets a hardware keyboard's arrows reach a button that is not its row's main one (`rowButtonLabel`), as where a tap
