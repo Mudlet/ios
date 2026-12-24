@@ -276,6 +276,7 @@ struct ProfileEditor: View {
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button {
+                        cancelTrace("CANCEL")
                         dismiss()
                     } label: {
                         Text(.cancel)

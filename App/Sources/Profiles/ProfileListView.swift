@@ -43,6 +43,8 @@ struct ProfileListView: View {
     @State private var deleting: Profile?
     @State private var refusal: String?
     @State private var showingSelfTest = false
+    @State private var searchShown = false
+    @FocusState private var searchHeld: Bool
     @State private var showingRemote = false
     @State private var showingSettings = false
     @State private var showingAbout = false
@@ -202,9 +204,10 @@ struct ProfileListView: View {
         }
         // In an iPad's column iOS hides the field until the list is pulled down, and nothing says so
         .searchable(
-            text: $query, placement: isColumn ? .navigationBarDrawer(displayMode: .always) : .automatic,
+            text: $query, isPresented: $searchShown, placement: isColumn ? .navigationBarDrawer(displayMode: .always) : .automatic,
             prompt: Text(.startSearch)
         )
+        .searchFocused($searchHeld)
         // A game's name is no word to correct
         .autocorrectionDisabled()
         // The list keeps its place, which would leave the better matches out of view above it
@@ -362,10 +365,23 @@ struct ProfileListView: View {
         }
     }
 
+    private func probeAdd() {
+        CancelProbe.look("before")
+        switch CancelProbe.fix {
+        case "focus": searchHeld = false
+        case "present": searchShown = false
+        case "controller": CancelProbe.searches.forEach { $0.isActive = false }
+        default: break
+        }
+        CancelProbe.look("after")
+        editing = EditorTarget(profile: nil)
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) { CancelProbe.look("shown") }
+    }
+
     /// The app menu's: as the rows' buttons, whose shortcuts would work only while the list has them in view
     private var actions: StartScreenActions {
         StartScreenActions(
-            addGame: { if !cover.covered { editing = EditorTarget(profile: nil) } },
+            addGame: { if !cover.covered { probeAdd() } },
             importProfile: transfers.importBusy ? nil : { if !cover.covered { importing = true } })
     }
 
