@@ -231,7 +231,7 @@ extension View {
 }
 
 /// Lets a hardware keyboard's arrows reach a button that is not its row's main one (`rowButtonLabel`), as where a tap
-/// beside it is to do nothing, and Return or Space press it. The style given after it draws the button
+/// beside it is to do nothing; Return then presses it. The style given after it draws the button
 struct ReachedByKeys: PrimitiveButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         Reached(configuration: configuration)
@@ -241,25 +241,12 @@ struct ReachedByKeys: PrimitiveButtonStyle {
         let configuration: Configuration
 
         @Environment(\.isEnabled) private var isEnabled
-        @State private var lastPress: ContinuousClock.Instant?
 
         var body: some View {
-            Button(role: configuration.role, action: press) { configuration.label }
+            Button(role: configuration.role, action: configuration.trigger) { configuration.label }
                 // With a hardware keyboard alone, as a script's label (`LabelClick`), but not for `.activate` alone:
                 // only Full Keyboard Access reaches that
                 .focusable(PadConditions.shared.hardwareKeyboard && isEnabled)
-                .onKeyPress(keys: [.return, .space], phases: .down) { _ in
-                    press()
-                    return .handled
-                }
-        }
-
-        // One key may reach both the button and onKeyPress, with Full Keyboard Access on
-        private func press() {
-            let now = ContinuousClock.now
-            if let lastPress, now - lastPress < .milliseconds(250) { return }
-            lastPress = now
-            configuration.trigger()
         }
     }
 }
