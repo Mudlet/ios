@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 
 /// Says the game `name` closed, over what VoiceOver's new focus reads, as the focus leaves the button that closed it
 @MainActor
@@ -26,5 +27,60 @@ extension View {
         } message: { _ in
             Text(.gameCloseText)
         }
+    }
+}
+
+extension View {
+    /// Delete on a hardware keyboard, with the focus in this row of a list that `closesFocusedGameOnDelete`, closes its
+    /// game as its button does. Not as the key repeats: the focus goes on to the next row, whose game would close too
+    func closesOnDelete(_ close: (() -> Void)?) -> some View {
+        // For the focus on a button in the row, as the large game's Play
+        onKeyPress(keys: [.delete, .deleteForward], phases: .down) { _ in
+            guard let close else { return .ignored }
+            close()
+            return .handled
+        }
+        .background(RowCloseMarker(close: close))
+    }
+
+    /// Delete closes the game of the row with the focus. An iPad gives the focus to the list's cell, which is outside
+    /// what SwiftUI knows of the row, so its keys reach the list's `onKeyPress` and not the row's. `probe` is on the
+    /// list's screen, as another window's list has a focus of its own
+    func closesFocusedGameOnDelete(_ probe: CoverProbe) -> some View {
+        onKeyPress(keys: [.delete, .deleteForward], phases: .down) { _ in
+            guard let cell = probe.focusedCell, let close = RowCloseMarker.marker(in: cell)?.close else {
+                return .ignored
+            }
+            close()
+            return .handled
+        }
+    }
+}
+
+/// In a row, how to close its game, to be found from the cell the focus is on
+private struct RowCloseMarker: UIViewRepresentable {
+    let close: (() -> Void)?
+
+    final class MarkerView: UIView {
+        var close: (() -> Void)?
+    }
+
+    func makeUIView(context: Context) -> MarkerView {
+        let view = MarkerView()
+        view.isUserInteractionEnabled = false
+        view.close = close
+        return view
+    }
+
+    func updateUIView(_ view: MarkerView, context: Context) {
+        view.close = close
+    }
+
+    static func marker(in view: UIView) -> MarkerView? {
+        if let marker = view as? MarkerView { return marker }
+        for subview in view.subviews {
+            if let marker = marker(in: subview) { return marker }
+        }
+        return nil
     }
 }

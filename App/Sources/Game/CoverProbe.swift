@@ -35,6 +35,11 @@ final class CoverProbe {
     /// The same, or one over the screen: any in the probe's window
     var typingInWindow: UIView? { (view?.window).flatMap { Self.typing(in: $0) } }
 
+    /// The list's cell with the keyboard's focus, in the probe's window
+    var focusedCell: UICollectionViewCell? {
+        view?.window?.windowScene?.focusSystem?.focusedItem as? UICollectionViewCell
+    }
+
     /// Looked for in the views, as an action with no target finds only the first responder of the window with the keys,
     /// not that of an iPad's other one
     private static func typing(in view: UIView) -> UIView? {

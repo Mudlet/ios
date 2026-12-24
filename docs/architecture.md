@@ -1362,9 +1362,12 @@ its `IFrontend`, and keeps the passwords the engine does not (`PasswordStore`, i
   in an alert in any window (`AppEngine.lateRefusal`), as a tap's connect would say it. A tap on a listed game saves a
   profile of its name and connects it the same way. A game has a wheel in its Edit's place until its screen comes, which
   waits for the load, and is the large one at once if none is open. Its pencil, a swipe or the context menu edits a
-  profile; a swipe or the menu deletes one that is not open. With a hardware keyboard the arrows walk the games, Find a
-  game and the ways under it once Tab is in the list, and Return opens the one focused; when the focused game's row
-  goes (closed, hidden, deleted, or a listed game saved as the player's), Tab puts the focus back in the list.
+  profile; a swipe or the menu deletes one that is not open. A hardware keyboard's arrows walk the rows, as iPadOS has
+  them for a list whose rows are each a button in the list's own style (`rowButtonLabel`): one with another style, as
+  `.plain`, is reached only with Full Keyboard Access on. Return does what a tap does, and Delete closes an open game
+  (`closesOnDelete`, and on the list `closesFocusedGameOnDelete`, as a cell's keys go to the list and not to the row in
+  it). The large game's Play and Reconnect and the welcome's two buttons, where a tap on the row does nothing, take the
+  focus themselves (`ReachedByKeys`).
 - The first run with VoiceOver on asks over the start screen, once, whether to tell games a screen reader is in use
   (`ScreenReaderOffer`), as Android's `OfferScreenReaderSetting`: the answer is `advertiseScreenReader` for the games to
   come and each open now (`setForEveryGame`), and an answer or putting it away sets `screenReaderOffered`. The start

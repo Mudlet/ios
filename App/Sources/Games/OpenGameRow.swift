@@ -15,8 +15,6 @@ struct OpenGameRow: View {
     /// Whether a tap on the start screen is opening it: its screen comes once its profile has loaded
     var opening = false
     var focus: AccessibilityFocusState<OpenGameFocus?>.Binding
-    /// The start screen's arrow-key focus; nil in the switcher, which has none
-    var keyFocus: FocusState<ListRow?>.Binding?
 
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
@@ -51,9 +49,8 @@ struct OpenGameRow: View {
                         GameBadges(unread: game.unread, attention: game.attention)
                     }
                 }
-                .contentShape(Rectangle())
+                .rowButtonLabel()
             }
-            .buttonStyle(.plain)
             .contentShape(.hoverEffect, RoundedRectangle(cornerRadius: 8))
             .hoverEffect(.highlight)
             .accessibilityLabel(
@@ -65,10 +62,9 @@ struct OpenGameRow: View {
             .accessibilityHint(Text(.gameShow))
             .accessibilityAddTraits(isFront ? .isSelected : [])
             .accessibilityFocused(focus, equals: .game(game.name))
-            .keyFocused(keyFocus, equals: .open(game.name))
 
             HStack(spacing: 12) {
-                EditOrOpening(name: game.name, opening: opening, edit: edit)
+                EditOrOpening(name: game.name, opening: opening, edit: edit, end: RowEnd(last: false, under: large))
                 Button(action: close) {
                     Label {
                         Text(.gameClose(game.name))
@@ -79,8 +75,10 @@ struct OpenGameRow: View {
                     .font(.title3)
                 }
                 .buttonStyle(.borderless)
+                .rowEndTarget(RowEnd(under: large), action: close)
             }
         }
+        .closesOnDelete(close)
         // A trackpad's or mouse's right click, or a long press
         .contextMenu {
             if let edit {
@@ -136,15 +134,4 @@ enum OpenGameFocus: Hashable {
     case large
     /// The switcher's Open another game
     case openAnother
-}
-
-extension View {
-    @ViewBuilder fileprivate func keyFocused(_ binding: FocusState<ListRow?>.Binding?, equals row: ListRow) -> some View
-    {
-        if let binding {
-            focused(binding, equals: row)
-        } else {
-            self
-        }
-    }
 }

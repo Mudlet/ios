@@ -138,6 +138,14 @@ away about a tenth of a second after the finger lifts, so a tap that went well r
 Typing makes a touchscreen too, which no finger touches. Without `presence: none` before the touchscreen goes, the lift
 never came, and the touch was lost between XCTest and the simulator, not in the app.
 
+`*** unknown digitizer` at the touch's time says the simulator set the touchscreen up twice for it. Most touches have no
+such line, and one that has can still go well, but look for two ways it goes wrong:
+
+- `didn't see a previous touch down or range-in event for pathIndex:2; skipping event`: the simulator refused the rest
+  of the touch, its lift too.
+- `presence: touching` some tenths of a second after `testmanagerd`'s `new virtual service`: a drag was under way by
+  then, or over, so the app saw it start late or not move at all.
+
 A `cancel` between the first two is the system taking the touch from the app: `system gesture stealing the touches` for
 the home gesture, `soft cancel` with `canceling paths` where another app comes to the front. A tap that reads as it
 should was the simulator's to deliver, and it did, so look in the app: a window that came over the control, or a cancel
