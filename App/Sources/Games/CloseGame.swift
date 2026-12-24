@@ -10,8 +10,33 @@ func announceGameClosed(_ name: String) {
 }
 
 extension View {
-    /// The question before the connected game `closing` closes, which `close` closes and Cancel keeps open
+    @ViewBuilder
     func closeGameQuestion(_ closing: Binding<String?>, close: @escaping (String) -> Void) -> some View {
+        if UserDefaults.standard.bool(forKey: "closeAlert") {
+            alert(
+                Text(.gameCloseTitle(closing.wrappedValue ?? "")),
+                isPresented: Binding(
+                    get: { closing.wrappedValue != nil }, set: { if !$0 { closing.wrappedValue = nil } }),
+                presenting: closing.wrappedValue
+            ) { name in
+                Button(role: .cancel) {} label: { Text(.cancel) }
+                Button(role: .destructive) {
+                    closing.wrappedValue = nil
+                    close(name)
+                } label: {
+                    Text(.gameCloseConfirm)
+                }
+                .keyboardShortcut(.defaultAction)
+            } message: { _ in
+                Text(.gameCloseText)
+            }
+        } else {
+            closeGameDialog(closing, close: close)
+        }
+    }
+
+    /// The question before the connected game `closing` closes, which `close` closes and Cancel keeps open
+    func closeGameDialog(_ closing: Binding<String?>, close: @escaping (String) -> Void) -> some View {
         confirmationDialog(
             Text(.gameCloseTitle(closing.wrappedValue ?? "")),
             isPresented: Binding(get: { closing.wrappedValue != nil }, set: { if !$0 { closing.wrappedValue = nil } }),
