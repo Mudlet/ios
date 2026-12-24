@@ -167,6 +167,49 @@ final class GameSwitcherUITests: UITestCase {
     }
 
     @MainActor
+    private func probe(typing: Bool, key: Bool, delete: Bool = false) {
+        let name = "\(typing ? "typing" : "idle") \(key ? "key" : "tap") \(delete ? "Delete" : "Return")"
+        for i in 1...3 {
+            let app = openGames(["Abandoned Realms", "Achaea"], Self.lastingKeyboard)
+            let line = app.textFields["Command"]
+            if typing {
+                XCTAssertTrue(line.waitForExistence(timeout: 5))
+                line.tap()
+                app.pressKey("l")
+            }
+            if key {
+                app.pressKey("c", modifierFlags: [.command, .option])
+            } else {
+                title(app, "Achaea", place: 2, of: 2).tap()
+            }
+            let sheet = app.navigationBars["Open games"]
+            print("FOUND \(name) \(i): shown \(sheet.waitForExistence(timeout: 8)), typed \(line.value ?? "")")
+            for step in 1...3 {
+                app.pressKey(step == 3 ? .upArrow : .downArrow)
+                let cells = switcher(app).cells.allElementsBoundByIndex.map { "\($0.hasFocus)" }
+                print("FOUND \(name) \(i): key \(step), focus \(cells)")
+            }
+            screenshot(app, named: "switcher \(name) \(i)")
+            app.pressKey(delete ? .delete : .return)
+            if delete {
+                print("FOUND \(name) \(i): asks \(app.buttons["Close game"].waitForExistence(timeout: 4))")
+            } else {
+                print("FOUND \(name) \(i): Return closed it \(sheet.waitForNonExistence(timeout: 4))")
+            }
+            screenshot(app, named: "after \(name) \(i)")
+        }
+    }
+
+    @MainActor
+    func testProbeTypingKey() throws { probe(typing: true, key: true) }
+    @MainActor
+    func testProbeTypingTap() throws { probe(typing: true, key: false) }
+    @MainActor
+    func testProbeIdleKey() throws { probe(typing: false, key: true) }
+    @MainActor
+    func testProbeTypingDelete() throws { probe(typing: true, key: true, delete: true) }
+
+    @MainActor
     func testNoMoreThanFourOpen() throws {
         let app = openGames(Self.games + ["3Scapes"])
         app.buttons.matching(NSPredicate(format: "label CONTAINS ', game '")).firstMatch.tap()
