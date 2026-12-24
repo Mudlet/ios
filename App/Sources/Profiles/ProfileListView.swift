@@ -512,19 +512,22 @@ struct ProfileListView: View {
 
     private func listedRow(_ game: ListedGame, hidden isHidden: Bool = false) -> some View {
         HStack(alignment: .top) {
-            ListedGameRow(game: game) { taps.onRow(of: game.name) { add(game) } }
+            ListedGameRow(game: game) {
+                // Under the details, however late it comes, it is still the tap that opened them
+                taps.onRow { if details == nil { add(game) } }
+            }
             Button {
-                taps.onEnd(of: game.name) { details = game }
+                taps.onEnd { details = game }
             } label: {
                 Image(systemName: "info.circle")
                     .imageScale(.large)
             }
             .buttonStyle(.borderless)
             .accessibilityLabel(Text(.listedGameInfo(game.name)))
-            .rowEndTarget(RowEnd(last: !isHidden)) { taps.onEnd(of: game.name) { details = game } }
+            .rowEndTarget(RowEnd(last: !isHidden)) { taps.onEnd { details = game } }
             if isHidden {
                 Button {
-                    taps.onEnd(of: game.name) { hidden.show([game.name]) }
+                    taps.onEnd { hidden.show([game.name]) }
                 } label: {
                     Image(systemName: "eye")
                         .imageScale(.large)
@@ -532,7 +535,7 @@ struct ProfileListView: View {
                 .buttonStyle(.borderless)
                 .accessibilityLabel(Text(.listedGameShowLabel(game.name)))
                 .help(Text(.listedGameShowLabel(game.name)))
-                .rowEndTarget(RowEnd()) { taps.onEnd(of: game.name) { hidden.show([game.name]) } }
+                .rowEndTarget(RowEnd()) { taps.onEnd { hidden.show([game.name]) } }
             }
         }
     }
