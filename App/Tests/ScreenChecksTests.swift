@@ -201,6 +201,17 @@ struct ScreenChecksTests {
         #expect(findings.isEmpty, "\(findings)")
     }
 
+    // The whole label, 120 points across or more, and not its text, some 35, which has the label's identifier too, for
+    // the UI tests' audit
+    @Test func aScriptsLabelIsOneElement() async throws {
+        let make = try #require(UITestScreens.screens["scriptLabels"])
+        let (elements, _) = try await ScreenHost.show(make(try ScreenHost.context()), .plain, ready: "heal")
+        for name in ["heal", "north", "south", "east", "first"] {
+            let widths = elements.filter { $0.label == name }.map(\.frame.width)
+            #expect(widths.count == 1 && widths.allSatisfy { $0 > 100 }, "\(name): \(widths)")
+        }
+    }
+
     // Beside a name in letters this large they leave it a letter's width in an iPad's library
     @Test(arguments: ["scriptsWorkbench", "scriptsRecipes"], [ScreenHost.Variant.plain, .largestText])
     func aScriptsSwitchIsUnderItsNameAtTheLargestText(_ name: String, _ variant: ScreenHost.Variant) async throws {
