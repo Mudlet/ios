@@ -265,6 +265,27 @@ struct RowEnd {
     }
 }
 
+/// Keeps a tap on a small button at the end of a row from being one on the row too, in a list with a search. On an
+/// iPad the tap that ends a search with nothing typed runs the small button's action and then, some 5 to 25 ms later,
+/// that of the row's main button (`rowButtonLabel`), as the list still takes the tap for the whole cell's
+@MainActor
+final class RowTaps {
+    private var ended: ContinuousClock.Instant?
+
+    /// Runs what the small button does, or the row's end beside it (`rowEndTarget`)
+    func onEnd(_ action: () -> Void) {
+        action()
+        ended = .now
+    }
+
+    /// Runs what the row does, unless its tap was the small button's
+    func onRow(_ action: () -> Void) {
+        // Far above what the row's action comes after, and below what a second tap does
+        if let ended, ended.duration(to: .now) < .milliseconds(300) { return }
+        action()
+    }
+}
+
 /// Lets a hardware keyboard's arrows reach a button that is not its row's main one (`rowButtonLabel`), as where a tap
 /// beside it is to do nothing; Return then presses it. The style given after it draws the button
 struct ReachedByKeys: PrimitiveButtonStyle {
