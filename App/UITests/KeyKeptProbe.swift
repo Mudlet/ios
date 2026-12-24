@@ -177,6 +177,138 @@ final class HelpKeyProbe: KeyKeptCase {
     @MainActor func testDKeptEvents() { ask(.keptEvents) }
 }
 
+/// The two other keys Help could have, each set as its key for the run: whether our Help opens, and what iOS does
+final class HelpChoiceProbe: KeyKeptCase {
+    @MainActor
+    private func choose(_ name: String, _ key: Key) {
+        for way in [Way.now, .keptHeld] {
+            for place in ["the start screen", "a game", "a game, typing"] {
+                let app = launch(way.arguments + ["-helpKey", name])
+                if place != "the start screen" {
+                    app.tapUncovered(listedGame(app, "Abandoned Realms"))
+                    XCTAssertTrue(app.staticTexts["Welcome to Fake MUD!"].waitForExistence(timeout: 20))
+                }
+                if place.hasSuffix("typing") {
+                    app.textFields["Command"].tap()
+                    Thread.sleep(forTimeInterval: 1)
+                }
+                let about = app.navigationBars["Help and about"]
+                for turn in 1...(way == .now ? 5 : 3) {
+                    let before = Self.log().count
+                    press(key, way, in: app)
+                    let ours = about.waitForExistence(timeout: 5)
+                    if turn == 1 || !ours {
+                        screenshot(app, named: "choice-\(name)-\(way.rawValue)-\(place)-\(turn)")
+                    }
+                    Self.say("CHOICE \(key.name) \(way.rawValue) on \(place) \(turn): our Help \(ours ? "OPEN" : "no")")
+                    if !ours { for line in Self.log().dropFirst(before) { print("KEYKEPT     \(line)") } }
+                    guard app.state == .runningForeground else {
+                        Self.say("CHOICE \(key.name): the app left the screen")
+                        break
+                    }
+                    if ours { about.buttons["Done"].tap() }
+                    _ = about.waitForNonExistence(timeout: 5)
+                }
+                app.terminate()
+            }
+        }
+        XCTFail("a probe, failed to keep its recording")
+    }
+
+    @MainActor
+    func testShiftCommandH() {
+        choose(
+            "shift-command-h",
+            Key(name: "Shift-Command-H", usage: 0x0B, text: "h", special: nil, flags: [.command, .shift]))
+    }
+
+    @MainActor
+    func testCommandSlash() {
+        choose("command-slash", Key(name: "Command-/", usage: 0x38, text: "/", special: nil, flags: .command))
+    }
+}
+
+/// With Simulator.app's keyboard: from iPadOS's own Help menu, which Command-? opens, to our Help by keys alone, and
+/// out of it again
+final class HelpMenuProbe: KeyKeptCase {
+    /// A key alone: as main presses it, F19 first, or a device event with nothing before it
+    @MainActor
+    private func alone(_ key: Key, plain: Bool, in app: XCUIApplication) {
+        if plain { Keyboard.send(key.usage) } else { press(key, .now, in: app) }
+        Thread.sleep(forTimeInterval: 1)
+    }
+
+    @MainActor
+    private func command(_ key: Key, plain: Bool, in app: XCUIApplication) {
+        if plain { app.typeKey(key.text!, modifierFlags: key.flags) } else { press(key, .now, in: app) }
+        Thread.sleep(forTimeInterval: 1)
+    }
+
+    @MainActor
+    private func eachPlace(_ body: @MainActor (XCUIApplication, Bool, Bool, String) -> Void) {
+        for plain in [false, true] {
+            for game in [false, true] {
+                let app = start(.now, game: game)
+                body(app, game, plain, "\(game ? "a game" : "the start screen"), \(plain ? "plain" : "as main") keys")
+                app.terminate()
+            }
+        }
+        XCTFail("a probe, failed to keep its recording")
+    }
+
+    /// Command-?, then `keys`: whether our Help is open after
+    @MainActor
+    private func through(_ name: String, _ keys: [Key]) {
+        eachPlace { app, game, plain, place in
+            command(Self.help, plain: plain, in: app)
+            screenshot(app, named: "menu-\(name)-\(game)-\(plain)-1")
+            for key in keys { alone(key, plain: plain, in: app) }
+            let came = app.navigationBars["Help and about"].waitForExistence(timeout: 5)
+            screenshot(app, named: "menu-\(name)-\(game)-\(plain)-2")
+            Self.say("HELP then \(name) on \(place): our Help \(came ? "OPEN" : "no")")
+            for line in Self.log() { print("KEYKEPT     \(line)") }
+        }
+    }
+
+    @MainActor static let down = Key(name: "Down", usage: 0x51, text: nil, special: .downArrow)
+    @MainActor static let enter = Key(name: "Return", usage: 0x28, text: nil, special: .return)
+    @MainActor private static let typed = [("h", 0x0B), ("e", 0x08), ("l", 0x0F), ("p", 0x13)].map {
+        Key(name: $0.0, usage: UInt32($0.1), text: $0.0, special: nil)
+    }
+
+    @MainActor func testADownReturn() { through("Down, Return", [Self.down, Self.enter]) }
+    @MainActor func testBReturn() { through("Return", [Self.enter]) }
+    @MainActor func testCTypedReturn() { through("help, Return", Self.typed + [Self.enter]) }
+    @MainActor func testDTypedDownReturn() { through("help, Down, Return", Self.typed + [Self.down, Self.enter]) }
+
+    /// Whether Command-N or Command-F works before Command-?, and after one Escape, two and three
+    @MainActor
+    func testEEscapes() {
+        eachPlace { app, game, plain, place in
+            let key = game ? HelpKeyProbe.find : HelpKeyProbe.add
+            let field = game ? app.textFields["Search the game's text"] : app.textFields["Name"]
+            func works() -> String {
+                command(key, plain: plain, in: app)
+                guard field.waitForExistence(timeout: 5) else { return "nothing" }
+                if game {
+                    alone(HelpKeyProbe.escape, plain: plain, in: app)
+                } else {
+                    app.buttons["Cancel"].firstMatch.tap()
+                }
+                return field.waitForNonExistence(timeout: 5) ? "works" : "works, stays open"
+            }
+            Self.say("CONTROL \(key.name) on \(place), before Command-?: \(works())")
+            for escapes in 1...3 {
+                command(Self.help, plain: plain, in: app)
+                for _ in 1...escapes { alone(HelpKeyProbe.escape, plain: plain, in: app) }
+                screenshot(app, named: "escapes-\(escapes)-\(game)-\(plain)")
+                Self.say("CONTROL \(key.name) on \(place), after Command-? and \(escapes) Escape: \(works())")
+            }
+            for line in Self.log() { print("KEYKEPT     \(line)") }
+        }
+    }
+}
+
 final class KeyCountProbe: KeyKeptCase {
     @MainActor private static let keys = [
         HelpKeyProbe.find, HelpKeyProbe.escape,

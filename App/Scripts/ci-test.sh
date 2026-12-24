@@ -89,7 +89,7 @@ xcodebuild test-without-building -project Mudlet.xcodeproj -scheme Mudlet -desti
   | tee "build/$name.log" | xcbeautify --renderer github-actions || status=$?
 
 stop_touches
-cat "build/$name-closed.log" "build/$name.log" 2> /dev/null | grep -E 'KEYKEPT.*(HELP|CONTROL|KEY |COUNT)' || true
+cat "build/$name-closed.log" "build/$name.log" 2> /dev/null | grep -E 'KEYKEPT.*(HELP|CHOICE|CONTROL|KEY |COUNT)' || true
 if [ "$status" = 0 ]; then
   rm -f "$touches"
 fi

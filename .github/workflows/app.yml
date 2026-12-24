@@ -630,64 +630,49 @@ jobs:
       # The unit tests alone (MudletTests), as the ui job runs the UI tests; a run by hand's, the tests it names. A
       # step's timeout fails the step, where the job's cancels it: the logs and results are uploaded after either.
       # After the .ipa, whose failure leaves the tests to run
-      - name: ipad-help
-        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
-        timeout-minutes: 45
-        run: App/Scripts/ci-test.sh ipad-help "platform=iOS Simulator,name=iPad (A16),OS=$SIMULATOR_OS" MudletUITests/HelpKeyProbe
-
-      - name: Upload ipad-help
-        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
-        uses: actions/upload-artifact@v7
-        with:
-          name: probe-ipad-help
-          path: |
-            build/ipad-help*.log
-            build/screenshots/ipad-help
-          if-no-files-found: ignore
-
-      - name: iphone-help
-        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
-        timeout-minutes: 30
-        run: App/Scripts/ci-test.sh iphone-help "platform=iOS Simulator,name=iPhone 17,OS=$SIMULATOR_OS" MudletUITests/HelpKeyProbe
-
-      - name: Upload iphone-help
-        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
-        uses: actions/upload-artifact@v7
-        with:
-          name: probe-iphone-help
-          path: |
-            build/iphone-help*.log
-            build/screenshots/iphone-help
-          if-no-files-found: ignore
-
-      - name: iphone-pilot
-        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
-        timeout-minutes: 30
-        run: App/Scripts/ci-test.sh iphone-pilot "platform=iOS Simulator,name=iPhone 17,OS=$SIMULATOR_OS" MudletUITests/KeyCountProbe/testPilot
-
-      - name: Upload iphone-pilot
-        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
-        uses: actions/upload-artifact@v7
-        with:
-          name: probe-iphone-pilot
-          path: |
-            build/iphone-pilot*.log
-            build/screenshots/iphone-pilot
-          if-no-files-found: ignore
-
-      - name: ipad-pilot
+      - name: ipad-choice
         if: ${{ !cancelled() && steps.build.outcome == 'success' }}
         timeout-minutes: 40
-        run: App/Scripts/ci-test.sh ipad-pilot "platform=iOS Simulator,name=iPad (A16),OS=$SIMULATOR_OS" MudletUITests/KeyCountProbe/testPilot
+        run: App/Scripts/ci-test.sh ipad-choice "platform=iOS Simulator,name=iPad (A16),OS=$SIMULATOR_OS" MudletUITests/HelpChoiceProbe
 
-      - name: Upload ipad-pilot
+      - name: Upload ipad-choice
         if: ${{ !cancelled() && steps.build.outcome == 'success' }}
         uses: actions/upload-artifact@v7
         with:
-          name: probe-ipad-pilot
+          name: probe-ipad-choice
           path: |
-            build/ipad-pilot*.log
-            build/screenshots/ipad-pilot
+            build/ipad-choice*.log
+            build/screenshots/ipad-choice
+          if-no-files-found: ignore
+
+      - name: iphone-choice
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        timeout-minutes: 35
+        run: App/Scripts/ci-test.sh iphone-choice "platform=iOS Simulator,name=iPhone 17,OS=$SIMULATOR_OS" MudletUITests/HelpChoiceProbe
+
+      - name: Upload iphone-choice
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: probe-iphone-choice
+          path: |
+            build/iphone-choice*.log
+            build/screenshots/iphone-choice
+          if-no-files-found: ignore
+
+      - name: ipad-menu
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        timeout-minutes: 60
+        run: App/Scripts/ci-test.sh ipad-menu "platform=iOS Simulator,name=iPad (A16),OS=$SIMULATOR_OS" MudletUITests/HelpMenuProbe
+
+      - name: Upload ipad-menu
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: probe-ipad-menu
+          path: |
+            build/ipad-menu*.log
+            build/screenshots/ipad-menu
           if-no-files-found: ignore
 
       # MudletCore's own tests on the same iPhone, as the app ships them: in this job rather than one of their own, as

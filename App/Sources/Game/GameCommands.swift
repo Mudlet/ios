@@ -68,7 +68,11 @@ struct GameCommands: Commands {
             } label: {
                 Text(.aboutTitle)
             }
-            .keyboardShortcut("?", modifiers: .command)
+            #if DEBUG
+                .keyboardShortcut(KeyProbe.helpKey)
+            #else
+                .keyboardShortcut("?", modifiers: .command)
+            #endif
             .disabled(openAbout == nil || aboutBlocked == true)
         }
         // SwiftUI's: MudletCore has a CommandMenu of its own, the packages' commands

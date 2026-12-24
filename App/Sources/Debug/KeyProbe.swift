@@ -1,6 +1,7 @@
 #if DEBUG
     import GameController
     import ObjectiveC
+    import SwiftUI
     import UIKit
 
     /// A probe, never to be merged: logs each hardware key as UIKit first has it, what action comes of it, and the
@@ -9,6 +10,15 @@
     enum KeyProbe {
         static let on = UserDefaults.standard.bool(forKey: "keyProbe")
         static let path = "/tmp/mudlet-key-probe.log"
+
+        /// Help's key: the one named with -helpKey, or Command-?
+        static var helpKey: KeyboardShortcut {
+            switch UserDefaults.standard.string(forKey: "helpKey") {
+            case "shift-command-h": KeyboardShortcut("h", modifiers: [.command, .shift])
+            case "command-slash": KeyboardShortcut("/", modifiers: .command)
+            default: KeyboardShortcut("?", modifiers: .command)
+            }
+        }
 
         static func note(_ entry: String) {
             guard on else { return }
