@@ -395,7 +395,6 @@ final class ProfileListUITests: UITestCase {
         XCTAssertTrue(profileRow(app, "Abandoned Realms").waitForExistence(timeout: 10))
     }
 
-    // Android's row of a profile has its Edit; the swipe and the menu have it still
     // The tap ends the search too, and an iPad's list then took it for the row's as well
     @MainActor
     func testATapOnDetailsWithTheSearchOpenDoesNotConnect() throws {
@@ -414,6 +413,7 @@ final class ProfileListUITests: UITestCase {
         XCTAssertFalse(app.staticTexts["Welcome to Fake MUD!"].waitForExistence(timeout: 3))
     }
 
+    // Android's row of a profile has its Edit; the swipe and the menu have it still
     @MainActor
     func testAGamesRowHasItsEdit() throws {
         let app = launch()
