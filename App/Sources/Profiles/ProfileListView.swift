@@ -849,6 +849,7 @@ struct ListedGameRow: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             .rowButtonLabel()
         }
+        .modifier(SwipeProbeStyle())
         .accessibilityHint(Text(.listedGameConnectHint))
         .contentShape(.hoverEffect, RoundedRectangle(cornerRadius: 8))
         .hoverEffect(.highlight)
