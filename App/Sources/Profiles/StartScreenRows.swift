@@ -228,6 +228,16 @@ extension View {
         foregroundStyle(Color.primary)
             .contentShape(Rectangle())
     }
+
+    /// The label of a small button at the end of a row whose main one is its row's (`rowButtonLabel`), which takes the
+    /// taps just beside this one: with the row's end for its target, down to the foot of the row, whose cell is as far
+    /// as a tap can go. It looks and lies as without. `last` in the row
+    func rowEndTarget(last: Bool = true) -> some View {
+        let room = EdgeInsets(top: 12, leading: 8, bottom: 1000, trailing: last ? 16 : 0)
+        return padding(room)
+            .contentShape(Rectangle())
+            .padding(EdgeInsets(top: -room.top, leading: -room.leading, bottom: -room.bottom, trailing: -room.trailing))
+    }
 }
 
 /// Lets a hardware keyboard's arrows reach a button that is not its row's main one (`rowButtonLabel`), as where a tap
