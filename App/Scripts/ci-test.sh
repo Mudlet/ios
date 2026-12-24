@@ -63,9 +63,12 @@ fi
 # device
 export TEST_RUNNER_MUDLET_KEY_WAY=${MUDLET_KEY_WAY:-keptEvents}
 if [[ " $* " == *KeyCountProbe/testPilot* ]]; then
+  if pkill -x Simulator; then sleep 5; fi
+  xcrun simctl bootstatus "$simulator" -b > /dev/null
   TEST_RUNNER_MUDLET_SIMULATOR_APP=closed xcodebuild test-without-building -project Mudlet.xcodeproj -scheme Mudlet \
     -destination "$destination" -derivedDataPath build/DerivedData \
     -resultBundlePath "build/$name-closed.xcresult" -only-testing:MudletUITests/KeyCountProbe/testPilot \
+    -test-timeouts-enabled YES -default-test-execution-time-allowance 600 -maximum-test-execution-time-allowance 600 \
     2>&1 | tee "build/$name-closed.log" | xcbeautify --renderer github-actions || true
 fi
 defaults write com.apple.iphonesimulator ConnectHardwareKeyboard -bool true
@@ -86,6 +89,7 @@ xcodebuild test-without-building -project Mudlet.xcodeproj -scheme Mudlet -desti
   | tee "build/$name.log" | xcbeautify --renderer github-actions || status=$?
 
 stop_touches
+cat "build/$name-closed.log" "build/$name.log" 2> /dev/null | grep -E 'KEYKEPT.*(HELP|CONTROL|KEY |COUNT)' || true
 if [ "$status" = 0 ]; then
   rm -f "$touches"
 fi

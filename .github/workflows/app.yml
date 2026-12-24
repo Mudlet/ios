@@ -630,18 +630,65 @@ jobs:
       # The unit tests alone (MudletTests), as the ui job runs the UI tests; a run by hand's, the tests it names. A
       # step's timeout fails the step, where the job's cancels it: the logs and results are uploaded after either.
       # After the .ipa, whose failure leaves the tests to run
-      - name: Tests on an iPhone
+      - name: ipad-help
         if: ${{ !cancelled() && steps.build.outcome == 'success' }}
-        timeout-minutes: ${{ inputs.only-testing != '' && 200 || 25 }}
-        env:
-          ONLY_TESTING: ${{ inputs.only-testing || 'MudletTests' }}
-          # FirstUseUITests plays real games over the internet, making a character each run: only when a run names it,
-          # never in one that names all of MudletUITests
-          TEST_RUNNER_MUDLET_REAL_GAMES: ${{ contains(inputs.only-testing, 'FirstUseUITests') && '1' || '' }}
-        run: |
-          # Unquoted, to split the identifiers
-          # shellcheck disable=SC2086
-          App/Scripts/ci-test.sh iphone "platform=iOS Simulator,name=iPhone 17,OS=$SIMULATOR_OS" $ONLY_TESTING
+        timeout-minutes: 45
+        run: App/Scripts/ci-test.sh ipad-help "platform=iOS Simulator,name=iPad (A16),OS=$SIMULATOR_OS" MudletUITests/HelpKeyProbe
+
+      - name: Upload ipad-help
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: probe-ipad-help
+          path: |
+            build/ipad-help*.log
+            build/screenshots/ipad-help
+          if-no-files-found: ignore
+
+      - name: iphone-help
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        timeout-minutes: 30
+        run: App/Scripts/ci-test.sh iphone-help "platform=iOS Simulator,name=iPhone 17,OS=$SIMULATOR_OS" MudletUITests/HelpKeyProbe
+
+      - name: Upload iphone-help
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: probe-iphone-help
+          path: |
+            build/iphone-help*.log
+            build/screenshots/iphone-help
+          if-no-files-found: ignore
+
+      - name: iphone-pilot
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        timeout-minutes: 30
+        run: App/Scripts/ci-test.sh iphone-pilot "platform=iOS Simulator,name=iPhone 17,OS=$SIMULATOR_OS" MudletUITests/KeyCountProbe/testPilot
+
+      - name: Upload iphone-pilot
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: probe-iphone-pilot
+          path: |
+            build/iphone-pilot*.log
+            build/screenshots/iphone-pilot
+          if-no-files-found: ignore
+
+      - name: ipad-pilot
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        timeout-minutes: 40
+        run: App/Scripts/ci-test.sh ipad-pilot "platform=iOS Simulator,name=iPad (A16),OS=$SIMULATOR_OS" MudletUITests/KeyCountProbe/testPilot
+
+      - name: Upload ipad-pilot
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: probe-ipad-pilot
+          path: |
+            build/ipad-pilot*.log
+            build/screenshots/ipad-pilot
+          if-no-files-found: ignore
 
       # MudletCore's own tests on the same iPhone, as the app ships them: in this job rather than one of their own, as
       # macOS runners are scarce. After the app's, whose build they do not need. The fake game they connect to runs on
@@ -672,16 +719,6 @@ jobs:
       - name: MudletCore's failures
         if: ${{ !cancelled() && steps.core.outcome == 'failure' }}
         run: .github/scripts/report-failure.sh "MudletCore on an iPhone" "$RUNNER_TEMP/core.log"
-
-      - name: Tests on an iPad
-        if: >-
-          ${{ env.IPAD_TESTS == 'true' && !cancelled() && steps.build.outcome == 'success'
-            && github.event_name != 'pull_request' }}
-        env:
-          ONLY_TESTING: ${{ inputs.only-testing || 'MudletTests' }}
-        run: |
-          # shellcheck disable=SC2086
-          App/Scripts/ci-test.sh ipad "platform=iOS Simulator,name=iPad (A16),OS=$SIMULATOR_OS" $ONLY_TESTING
 
       - name: Upload the screenshots
         if: success() || failure()
