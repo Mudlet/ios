@@ -1147,9 +1147,9 @@ list or the switcher, does not (without one: `docs/divergences.md`, "A switch le
   game and Control+Shift+Tab the previous, none past either end, and Command and a digit the game of that number, as
   `GameShortcuts` has them. They are in the menu rather than on hidden buttons in the title, which UIKit may not take
   keys from, and the menu lists each only while it has a game to go to. Games… there takes desktop's ⌥⌘C.
-  RootView takes the keyboard from the field typed in before it shows the switcher, as a popover does not, and the
-  switcher's list would have no arrows, Return or Delete; the input line has it back once the switcher closes
-  (`GameScreenState.takesKeyboard`).
+  A popover leaves a hardware keyboard's keys with the field typed in under it, so RootView takes them from it before
+  it shows the switcher, whose list has the arrows, Return and Delete then, and gives them back to that field once the
+  switcher closes (`SwitcherKeyboard`).
 
 ## The input line and the game screen's extras
 
