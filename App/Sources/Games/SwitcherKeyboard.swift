@@ -5,64 +5,83 @@ import UIKit
 /// the switcher opens, and `giveBack` returns them to that field, as it was, once the switcher has gone.
 @MainActor
 final class SwitcherKeyboard {
-    private weak var field: (UIView & UITextInput)?
-    private var selection: UITextRange?
-    /// The game shown as the switcher opened
-    private var game: String?
+    private struct Loan {
+        weak var field: (UIView & UITextInput)?
+        let text: String?
+        /// In UTF-16 units: a field makes its positions anew as its text is put in again
+        let selected: Range<Int>?
+    }
 
-    func lend(from cover: CoverProbe, game: String?) {
-        forget()
+    private var loan: Loan?
+    private var givingBack: Task<Void, Never>?
+
+    /// Whether the field went while the switcher was up, as with its game closed there, or a password asked for in the
+    /// line's place
+    var fieldGone: Bool { loan.map { $0.field?.window == nil } ?? false }
+
+    func lend(from cover: CoverProbe) {
+        givingBack?.cancel()
+        givingBack = nil
         // With the on-screen keyboard alone, the field and it stay as they were under the switcher
-        guard PadConditions.shared.hardwareKeyboard, let typing = cover.typingInWindow as? UIView & UITextInput
-        else { return }
-        field = typing
-        selection = typing.selectedTextRange
-        self.game = game
-        typing.resignFirstResponder()
+        guard PadConditions.shared.hardwareKeyboard else {
+            loan = nil
+            return
+        }
+        // None yet where the switcher opens again before the field had the keys back: they are still owed to it
+        guard let field = cover.typingInWindow as? UIView & UITextInput else { return }
+        let selected = field.selectedTextRange.map {
+            field.offset(from: field.beginningOfDocument, to: $0.start)
+                ..< field.offset(from: field.beginningOfDocument, to: $0.end)
+        }
+        loan = Loan(field: field, text: Self.text(of: field), selected: selected)
+        field.resignFirstResponder()
     }
 
     /// The player goes elsewhere from the switcher
     func forget() {
-        field = nil
-        selection = nil
-        game = nil
-    }
-
-    /// Whether the field typed in went with its game while the switcher was up, and another game shows
-    func isForAnother(than front: String?) -> Bool {
-        guard let game, let front else { return false }
-        return game != front && field?.window == nil
+        givingBack?.cancel()
+        givingBack = nil
+        loan = nil
     }
 
     /// Asks until the field keeps the focus, as `GameView.giveLineFocus` does: one asked for while the switcher is
     /// still leaving is dropped. Not once the field's screen has gone, or another field is typed in.
     func giveBack(over cover: CoverProbe) {
-        guard let field else { return }
-        let selection = selection
-        forget()
-        Task {
+        guard let loan else { return }
+        givingBack = Task {
             var looksHeld = 0
             for _ in 0..<20 where looksHeld < 2 {
-                guard field.window != nil else { return }
+                guard let field = loan.field, field.window != nil else { break }
                 if field.isFirstResponder {
                     looksHeld += 1
                 } else if !cover.covered {
-                    guard cover.typingInWindow == nil else { return }
+                    guard cover.typingInWindow == nil else { break }
                     looksHeld = 0
-                    if field.becomeFirstResponder() { restore(selection, in: field) }
+                    if field.becomeFirstResponder() { Self.restore(loan, in: field) }
                 }
+                // Cancelled by the next opening, which the loan is then for
                 guard (try? await Task.sleep(for: .milliseconds(100))) != nil else { return }
             }
+            self.loan = nil
         }
     }
 
-    private func restore(_ selection: UITextRange?, in field: UIView & UITextInput) {
+    private static func restore(_ loan: Loan, in field: UIView & UITextInput) {
+        // A script may have put its own line there meanwhile, with the cursor where that belongs
+        guard let text = loan.text, text == self.text(of: field) else { return }
         // A secure field is emptied by the first key after the focus comes to it: this is that key, over the text it has
-        if let secure = field as? UITextField, secure.isSecureTextEntry, let secret = secure.text, !secret.isEmpty {
+        if let secure = field as? UITextField, secure.isSecureTextEntry, !text.isEmpty {
             secure.selectAll(nil)
-            secure.insertText(secret)
-        } else if let selection {
-            field.selectedTextRange = selection
+            secure.insertText(text)
         }
+        guard let selected = loan.selected,
+            let start = field.position(from: field.beginningOfDocument, offset: selected.lowerBound),
+            let end = field.position(from: start, offset: selected.count)
+        else { return }
+        field.selectedTextRange = field.textRange(from: start, to: end)
+    }
+
+    private static func text(of field: UIView) -> String? {
+        (field as? UITextField)?.text ?? (field as? UITextView)?.text
     }
 }

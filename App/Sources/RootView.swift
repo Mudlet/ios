@@ -83,8 +83,7 @@ struct RootView: View {
             // switcher with it; the top's middle is where the title is
             .gameSwitcher(
                 isPresented: $showingGames, games: engine.openGames, stateOf: engine.connectionState(of:),
-                bringToFront: { if show($0, fromRight: nil) { FeatureCallouts.shared.dismiss(.gameSwitching) } },
-                close: { close($0) },
+                bringToFront: { pick($0) }, close: { close($0) },
                 openAnother: {
                     switcherKeyboard.forget()
                     showProfiles()
@@ -121,7 +120,7 @@ struct RootView: View {
                 // From the title, the game menu or the menu bar alike: the switcher is what the callout points out
                 showGames: {
                     FeatureCallouts.shared.dismiss(.gameSwitching)
-                    if !showingGames { switcherKeyboard.lend(from: cover, game: front) }
+                    if !showingGames { switcherKeyboard.lend(from: cover) }
                     showingGames = true
                 },
                 gamesShown: showingGames, arrival: arrival,
@@ -241,12 +240,27 @@ struct RootView: View {
         sizeClass == .regular && (columns == .all || columns == .doubleColumn) ? listWidth + 20 : 0
     }
 
-    /// To the field typed in as the switcher opened, or where its game was closed there, to the line of the one shown
-    private func giveKeyboardBack() {
-        if switcherKeyboard.isForAnother(than: front), let front, let game = engine.game(front) {
-            screens.state(for: game).takesKeyboard = true
+    /// Shows the game picked in the switcher
+    private func pick(_ name: String) {
+        let listShown = sizeClass == .regular ? columns != .detailOnly : compactColumn == .sidebar
+        guard show(name, fromRight: nil) else { return }
+        FeatureCallouts.shared.dismiss(.gameSwitching)
+        // The list goes, and a search typed in there with it, though its field stays
+        if listShown {
+            switcherKeyboard.forget()
+            shownLineTakesKeyboard()
         }
+    }
+
+    /// To the field typed in as the switcher opened, or the shown game's line where that has gone
+    private func giveKeyboardBack() {
+        if switcherKeyboard.fieldGone { shownLineTakesKeyboard() }
         switcherKeyboard.giveBack(over: cover)
+    }
+
+    private func shownLineTakesKeyboard() {
+        guard let front, let game = engine.game(front) else { return }
+        screens.state(for: game).takesKeyboard = true
     }
 
     private func showProfiles() {
