@@ -64,7 +64,7 @@ status=0
 # stuck one fails, and the runner is restarted for the rest, where without a limit it waits out the step's own time
 xcodebuild test-without-building -project Mudlet.xcodeproj -scheme Mudlet -destination "$destination" \
   -derivedDataPath build/DerivedData -resultBundlePath "$result" ${only[@]+"${only[@]}"} \
-  -test-timeouts-enabled YES -default-test-execution-time-allowance 900 -maximum-test-execution-time-allowance 900 2>&1 \
+  -test-iterations 8 -test-timeouts-enabled YES -default-test-execution-time-allowance 900 -maximum-test-execution-time-allowance 900 2>&1 \
   | tee "build/$name.log" | xcbeautify --renderer github-actions || status=$?
 
 stop_touches

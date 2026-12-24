@@ -215,7 +215,11 @@ final class GameSwitcherUITests: UITestCase {
     @MainActor
     func testASwitchGivesTheInputLineTheKeyboard() throws {
         let app = openGames(Array(Self.games.prefix(2)))
+        try? Data().write(to: URL(fileURLWithPath: "/tmp/digit-trace.log"))
         app.pressKey("1", modifierFlags: .command)
+        Thread.sleep(forTimeInterval: 2)
+        let trace = (try? String(contentsOfFile: "/tmp/digit-trace.log", encoding: .utf8)) ?? ""
+        print("FOUND keys: " + trace.replacingOccurrences(of: "\n", with: " | "))
         showing(app, "Abandoned Realms", place: 1, of: 2)
         let focused = XCTNSPredicateExpectation(
             predicate: NSPredicate(format: "hasKeyboardFocus == true"), object: app.textFields["Command"])
