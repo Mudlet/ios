@@ -104,6 +104,12 @@ final class ScriptLabelUITests: UITestCase {
         XCTAssertFalse(sent(app, "heal doubleClick").exists)
     }
 
+    // The audit names a label's text by itself, not only the label, and its size is the script's to choose
+    @MainActor
+    func testTheAuditPassesOverTheSizeOfALabelsText() throws {
+        try audit(openLabels())
+    }
+
     // Rows of a menu, smaller than a finger: each takes the taps on itself, though the next one's reach would cover it
     @MainActor
     func testEachOfAMenusSmallRowsTakesItsOwnTap() throws {

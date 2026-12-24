@@ -334,6 +334,8 @@ private struct LabelTextView: View {
         }
         .foregroundStyle(Color(argb: style.color ?? labelForeground) ?? .clear)
         .tint(Color(argb: linkColour))
+        // The label is one element to VoiceOver, but XCTest's accessibility audit names this text by itself too
+        .accessibilityIdentifier(AccessibilityIDs.scriptLabel)
         .environment(
             \.openURL,
             OpenURLAction { url in
