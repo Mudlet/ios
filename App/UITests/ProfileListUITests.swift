@@ -355,6 +355,24 @@ final class ProfileListUITests: UITestCase {
     }
 
     // Android's row of a profile has its Edit; the swipe and the menu have it still
+    // The tap ends the search too, and an iPad's list then took it for the row's as well
+    @MainActor
+    func testATapOnDetailsWithTheSearchOpenDoesNotConnect() throws {
+        let app = launch()
+        let search = app.searchFields.firstMatch
+        XCTAssertTrue(search.waitForExistence(timeout: 10))
+        search.tap()
+        let about = app.buttons["About 3Kingdoms"]
+        XCTAssertTrue(about.waitForExistence(timeout: 10))
+        about.tap()
+        let connect = app.buttons["Connect"]
+        XCTAssertTrue(connect.waitForExistence(timeout: 10))
+        // From behind them, a game would not be seen
+        app.buttons["Close"].firstMatch.tap()
+        XCTAssertTrue(connect.waitForNonExistence(timeout: 5))
+        XCTAssertFalse(app.staticTexts["Welcome to Fake MUD!"].waitForExistence(timeout: 3))
+    }
+
     @MainActor
     func testAGamesRowHasItsEdit() throws {
         let app = launch()

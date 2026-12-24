@@ -265,6 +265,34 @@ struct RowEnd {
     }
 }
 
+/// Keeps a tap on a small button at the end of a row from being one on the row too, in a list with a search. On an
+/// iPad the tap that ends a search with nothing typed runs the small button's action and then, some 5 to 25 ms later,
+/// that of the row's main button (`rowButtonLabel`), as the list still takes the tap for the whole cell's
+@MainActor
+final class RowTaps {
+    /// Until it ends, a small button has the tap
+    private var taken: Task<Void, Never>?
+
+    /// Runs what the small button does, or the row's end beside it (`rowEndTarget`)
+    func onEnd(_ action: () -> Void) {
+        action()
+        taken?.cancel()
+        // Well after the row's action, and before a second tap's. Slept rather than read off a clock, as a main thread
+        // held up, by the sheet the button opens say, holds up this as well as the row's action, which waits before it
+        taken = Task {
+            try? await Task.sleep(for: .milliseconds(300))
+            // Asked for here, as another tap may come once the sleep is over
+            if !Task.isCancelled { taken = nil }
+        }
+    }
+
+    /// Runs what a row does, unless its tap was a small button's: that of any row, as the eye's own row goes from under
+    /// the tap and another takes its place
+    func onRow(_ action: () -> Void) {
+        if taken == nil { action() }
+    }
+}
+
 /// Lets a hardware keyboard's arrows reach a button that is not its row's main one (`rowButtonLabel`), as where a tap
 /// beside it is to do nothing; Return then presses it. The style given after it draws the button
 struct ReachedByKeys: PrimitiveButtonStyle {

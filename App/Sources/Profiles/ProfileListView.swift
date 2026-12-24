@@ -47,6 +47,7 @@ struct ProfileListView: View {
     @State private var showingSettings = false
     @State private var showingAbout = false
     @State private var cover = CoverProbe()
+    @State private var taps = RowTaps()
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var importing = false
     @Environment(ProfileTransfers.self) private var transfers
@@ -511,19 +512,19 @@ struct ProfileListView: View {
 
     private func listedRow(_ game: ListedGame, hidden isHidden: Bool = false) -> some View {
         HStack(alignment: .top) {
-            ListedGameRow(game: game) { add(game) }
+            ListedGameRow(game: game) { taps.onRow { add(game) } }
             Button {
-                details = game
+                taps.onEnd { details = game }
             } label: {
                 Image(systemName: "info.circle")
                     .imageScale(.large)
             }
             .buttonStyle(.borderless)
             .accessibilityLabel(Text(.listedGameInfo(game.name)))
-            .rowEndTarget(RowEnd(last: !isHidden)) { details = game }
+            .rowEndTarget(RowEnd(last: !isHidden)) { taps.onEnd { details = game } }
             if isHidden {
                 Button {
-                    hidden.show([game.name])
+                    taps.onEnd { hidden.show([game.name]) }
                 } label: {
                     Image(systemName: "eye")
                         .imageScale(.large)
@@ -531,7 +532,7 @@ struct ProfileListView: View {
                 .buttonStyle(.borderless)
                 .accessibilityLabel(Text(.listedGameShowLabel(game.name)))
                 .help(Text(.listedGameShowLabel(game.name)))
-                .rowEndTarget(RowEnd()) { hidden.show([game.name]) }
+                .rowEndTarget(RowEnd()) { taps.onEnd { hidden.show([game.name]) } }
             }
         }
     }
@@ -539,7 +540,8 @@ struct ProfileListView: View {
     @ViewBuilder private var hiddenGames: some View {
         if !hiddenOffered.isEmpty, !searching {
             Button {
-                withAnimation(reduceMotion ? nil : .default) { listingHidden.toggle() }
+                // It can take the place of the row whose eye was tapped
+                taps.onRow { withAnimation(reduceMotion ? nil : .default) { listingHidden.toggle() } }
             } label: {
                 if listingHidden {
                     Text(.showFewerGames)
