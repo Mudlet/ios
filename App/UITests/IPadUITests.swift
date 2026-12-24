@@ -18,8 +18,8 @@ final class IPadUITests: UITestCase {
         try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .pad, "an iPad's layout")
         for (name, arguments) in [("", [String]()), ("-largest-text", Self.largestText)] {
             let app = launch(arguments)
-            // Whole as a newcomer has it, with no Back beside it
-            let find = app.navigationBars["Find a game"].staticTexts["Find a game"]
+            // Whole as a newcomer has it, with no Back beside it. The bar holds each title twice, one in the other
+            let find = app.navigationBars["Find a game"].staticTexts["Find a game"].firstMatch
             XCTAssertTrue(find.waitForExistence(timeout: 30))
             let whole = find.frame.width
             XCTAssertGreaterThan(whole, 80, "the title is cut")
@@ -27,7 +27,7 @@ final class IPadUITests: UITestCase {
             app.tapUncovered(listedGame(app, "Abandoned Realms"))
             XCTAssertTrue(app.staticTexts["Welcome to Fake MUD!"].waitForExistence(timeout: 10))
             backToList(app)
-            let mine = app.navigationBars["My games"].staticTexts["My games"]
+            let mine = app.navigationBars["My games"].staticTexts["My games"].firstMatch
             XCTAssertTrue(mine.waitForExistence(timeout: 10))
             XCTAssertGreaterThan(mine.frame.width, 70, "the title is cut")
             screenshot(app, named: "ipad-start-screen" + name)

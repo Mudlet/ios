@@ -421,8 +421,11 @@ class UITestCase: XCTestCase {
     static let misreadOnAnIPadAtTheLargest: Set<String> = ["Variables", "Error Console"]
 
     /// The prompt of an iPad's script library's search field, which the audit names as cut beside an item: whole in
-    /// run 51288211091's screenshots at each size, and in double length
-    static let misreadPrompts: Set<String> = ["Search all scripts", "Search all scripts Search all scripts"]
+    /// run 51288211091's screenshots at each size, and in double length. And the start screen's in double length, whole
+    /// in 51470238082's
+    static let misreadPrompts: Set<String> = [
+        "Search all scripts", "Search all scripts Search all scripts", "Search Search",
+    ]
 
     /// A listed game's name as its page's bar title, which the audit named as cut in each of main's runs from
     /// 50801948640 to 50879187557, and again in 50892607939 once the title could take a smaller size: the screenshots
