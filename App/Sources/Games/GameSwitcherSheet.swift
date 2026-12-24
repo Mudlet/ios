@@ -20,6 +20,7 @@ struct GameSwitcherSheet: View {
     /// The game whose close waits for the player to confirm it
     @State private var closing: String?
     @AccessibilityFocusState private var focus: OpenGameFocus?
+    @State private var cover = CoverProbe()
 
     var body: some View {
         NavigationStack {
@@ -48,6 +49,8 @@ struct GameSwitcherSheet: View {
                     .accessibilityFocused($focus, equals: .openAnother)
                 }
             }
+            .closesFocusedGameOnDelete(cover)
+            .coverProbe(cover)
             .accessibilityIdentifier(AccessibilityIDs.gameSwitcher)
             .navigationTitle(Text(.gamesTitle))
             .navigationBarTitleDisplayMode(.inline)
