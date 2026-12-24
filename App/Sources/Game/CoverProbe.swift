@@ -40,22 +40,6 @@ final class CoverProbe {
         view?.window?.windowScene?.focusSystem?.focusedItem as? UICollectionViewCell
     }
 
-    /// Takes the keyboard from a search bar in the probe's window, and from nothing else there, as the input line of a
-    /// game beside the probe's screen
-    func endSearching() {
-        guard let window = view?.window, let bar = Self.searchBar(in: window) else { return }
-        bar.resignFirstResponder()
-    }
-
-    /// The one being typed in, which is a first responder as its field is
-    private static func searchBar(in view: UIView) -> UISearchBar? {
-        if let bar = view as? UISearchBar { return bar.isFirstResponder ? bar : nil }
-        for part in view.subviews {
-            if let bar = searchBar(in: part) { return bar }
-        }
-        return nil
-    }
-
     /// Looked for in the views, as an action with no target finds only the first responder of the window with the keys,
     /// not that of an iPad's other one
     private static func typing(in view: UIView) -> UIView? {
