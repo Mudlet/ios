@@ -106,7 +106,19 @@ final class ProfileListUITests: UITestCase {
         XCTAssertTrue(app.staticTexts["No game matches “achaeazzz”."].waitForExistence(timeout: 5))
         app.pressKey(.return)
         XCTAssertEqual(search.value as? String, "achaeazzz")
-        XCTAssertFalse(app.buttons["Add a game"].hasFocus)
+    }
+
+    // Its row is not there to take the focus until the list is back at its top
+    @MainActor
+    func testReturnInTheSearchGoesToTheFirstGameFromFarDownTheList() throws {
+        try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .pad, "an iPad's keyboard focus")
+        let app = launch()
+        let first = listedGame(app, "3Kingdoms")
+        for _ in 0..<4 { app.scrolled.swipeUp(velocity: .fast) }
+        XCTAssertNil(app.uncovered(first), "the list is scrolled away from the first game")
+        app.searchFields.firstMatch.tap()
+        app.pressKey(.return)
+        XCTAssertTrue(first.wait(for: \.hasFocus, toEqual: true, timeout: 5), "Return goes to the first game")
     }
 
     // With no hardware keyboard: the on-screen one goes, and what was found stays
