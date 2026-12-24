@@ -240,6 +240,9 @@ struct ProfileListView: View {
         .autocorrectionDisabled()
         .searchFocused($searchFocused)
         .onSubmit(of: .search) { focusFirstFound(proxy) }
+        .onAppear { FocusProbe.start() }
+        .onChange(of: searchFocused) { FocusProbe.say("searchFocused=\(searchFocused)") }
+        .onChange(of: focusedRow) { FocusProbe.say("focusedRow=\(String(describing: focusedRow))") }
         // The list keeps its place, which would leave the better matches out of view above it
         .onChange(of: query) {
             guard searching, let first = found.first ?? hiddenFound.first else { return }
@@ -524,7 +527,32 @@ struct ProfileListView: View {
     /// Return in the search field: Tab goes into it and, in the simulator, types there, as in Apple's own Settings, so
     /// that no key would get to the games. For a hardware keyboard alone, and never with VoiceOver, whose focus the
     /// keyboard's could take along
+    private func probe(_ proxy: ScrollViewProxy, _ mode: String) {
+        guard let first = found.first else { return }
+        let row = ListRow.listed(first.name)
+        if mode == "resign" { searchFocused = false }
+        proxy.scrollTo(row)
+        Task {
+            if mode == "late" { try? await Task.sleep(for: .seconds(1)) }
+            for turn in 0..<30 {
+                if mode == "kit" {
+                    if turn % 10 == 5 { FocusProbe.ask() }
+                } else if focusedRow != row {
+                    focusedRow = row
+                }
+                try? await Task.sleep(for: .milliseconds(100))
+                if turn % 5 == 0 {
+                    FocusProbe.say("turn \(turn) row=\(String(describing: focusedRow)) \(FocusProbe.state)")
+                }
+            }
+        }
+    }
+
     private func focusFirstFound(_ proxy: ScrollViewProxy) {
+        let hardware = PadConditions.shared.hardwareKeyboard
+        FocusProbe.say(
+            "submit, keyboard=\(hardware) voice=\(voiceOver) search=\(searchFocused) \(FocusProbe.state)")
+        if FocusProbe.mode != "now" && FocusProbe.mode != "none" { return probe(proxy, FocusProbe.mode) }
         guard PadConditions.shared.hardwareKeyboard, !voiceOver,
             let first = found.first ?? hiddenFound.first
         else { return }
