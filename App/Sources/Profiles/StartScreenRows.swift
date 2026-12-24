@@ -244,23 +244,29 @@ struct ReachedByKeys: PrimitiveButtonStyle {
         @State private var lastPress: ContinuousClock.Instant?
 
         var body: some View {
-            Button(role: configuration.role, action: press) { configuration.label }
+            Button(role: configuration.role, action: { press("button") }) { configuration.label }
                 // With a hardware keyboard alone, as a script's label (`LabelClick`), but not for `.activate` alone:
                 // only Full Keyboard Access reaches that
                 .focusable(
                     PadConditions.shared.hardwareKeyboard && isEnabled,
                     interactions: UserDefaults.standard.bool(forKey: "playActivate") ? .activate : .automatic)
                 .onKeyPress(keys: [.return, .space], phases: .down) { _ in
-                    press()
+                    if UserDefaults.standard.bool(forKey: "pressByButton") {
+                        keysTrace("key left to the button")
+                        return .ignored
+                    }
+                    press("key")
                     return .handled
                 }
         }
 
         // One key may reach both the button and onKeyPress, with Full Keyboard Access on
-        private func press() {
+        private func press(_ from: String) {
+            keysTrace("press by \(from)")
             let now = ContinuousClock.now
             if let lastPress, now - lastPress < .milliseconds(250) { return }
             lastPress = now
+            keysTrace("triggered")
             configuration.trigger()
         }
     }
@@ -330,5 +336,18 @@ struct StartWelcome<Ways: View>: View {
             .controlSize(.large)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
+    }
+}
+
+/// For the test to read, on the Mac's own disk, which a simulator's app can write
+func keysTrace(_ what: String) {
+    let line = "\(Date().timeIntervalSince1970) \(what)\n"
+    let file = URL(fileURLWithPath: "/tmp/keys-trace.log")
+    if let handle = try? FileHandle(forWritingTo: file) {
+        _ = try? handle.seekToEnd()
+        try? handle.write(contentsOf: Data(line.utf8))
+        try? handle.close()
+    } else {
+        try? Data(line.utf8).write(to: file)
     }
 }

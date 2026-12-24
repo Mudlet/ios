@@ -1,84 +1,67 @@
 import XCTest
 
 final class KeysProbeUITests: UITestCase {
+    private let trace = URL(fileURLWithPath: "/tmp/keys-trace.log")
+
     @MainActor
-    private func twoGames(_ arguments: [String]) -> XCUIApplication {
+    private func open(_ arguments: [String] = [], _ way: (XCUIApplication) -> Void) -> XCUIApplication {
+        try? Data().write(to: trace)
         let app = launch(Self.lastingKeyboard + arguments)
-        for game in ["Abandoned Realms", "Achaea"] {
-            app.tapUncovered(listedGame(app, game))
-            XCTAssertTrue(app.staticTexts["Welcome to Fake MUD!"].waitForExistence(timeout: 10))
-            backToList(app)
-        }
+        way(app)
         return app
     }
 
     @MainActor
-    func testTheQuestionAsItIs() throws {
-        let app = twoGames([])
-        let confirm = app.buttons["Close game"]
-        walk(.downArrow, to: "Abandoned Realms", in: app)
-        app.pressKey(.delete)
-        XCTAssertTrue(confirm.waitForExistence(timeout: 5))
-        for key in [XCUIKeyboardKey.downArrow, .tab, .upArrow] {
-            guard confirm.exists else { break }
-            app.pressKey(key)
-            Thread.sleep(forTimeInterval: 1)
-            screenshot(app, named: "question-\(key == .tab ? "tab" : key == .upArrow ? "up" : "down")")
-            print("FOUND \(key.rawValue.unicodeScalars.map(\.value)) focus \(confirm.exists && confirm.hasFocus)")
-            app.pressKey(.return)
-            print("FOUND then Return closes: \(confirm.waitForNonExistence(timeout: 4))")
-        }
-        if confirm.exists {
-            app.pressKey(.escape)
-            print("FOUND Esc puts it away: \(confirm.waitForNonExistence(timeout: 4))")
-        }
-        print("FOUND game closed: \(app.buttons["Play Abandoned Realms"].waitForExistence(timeout: 5))")
-        // What the keys reach once it is gone
-        walk(.downArrow, to: "Find a game", in: app)
-    }
-
-    @MainActor
-    func testTheQuestionAsAnAlert() throws {
-        let app = twoGames(["-closeAlert", "YES"])
-        let confirm = app.buttons["Close game"]
-        walk(.downArrow, to: "Abandoned Realms", in: app)
-        app.pressKey(.delete)
-        XCTAssertTrue(confirm.waitForExistence(timeout: 5))
-        screenshot(app, named: "question-alert")
-        app.pressKey(.escape)
-        print("FOUND alert: Esc puts it away: \(confirm.waitForNonExistence(timeout: 4))")
-        if confirm.exists { app.buttons["Cancel"].firstMatch.tap() }
-        walk(.downArrow, to: "Abandoned Realms", in: app)
-        app.pressKey(.delete)
-        XCTAssertTrue(confirm.waitForExistence(timeout: 5))
+    private func byKeys(_ app: XCUIApplication) {
+        walk(.downArrow, to: "3Kingdoms", in: app)
+        app.pressKey(.upArrow)
+        app.pressKey(.leftArrow)
         app.pressKey(.return)
-        print("FOUND alert: Return closes: \(confirm.waitForNonExistence(timeout: 4))")
-        print("FOUND alert: game closed: \(app.buttons["Play Abandoned Realms"].waitForExistence(timeout: 5))")
     }
 
     @MainActor
-    private func playTapped(_ arguments: [String], _ name: String) {
-        let app = launch(Self.lastingKeyboard + arguments)
-        app.tapUncovered(listedGame(app, "Achaea"))
-        XCTAssertTrue(app.staticTexts["Welcome to Fake MUD!"].waitForExistence(timeout: 10))
-        let line = app.textFields["Command"]
-        line.tap()
-        app.pressKey("a")
-        app.pressKey("b")
-        print("FOUND \(name): before the list: \(String(describing: line.value))")
-        backToList(app)
-        app.pressKey("c")
-        screenshot(app, named: "play-\(name)-list")
-        app.buttons["Play Achaea"].tap()
-        XCTAssertTrue(app.buttons["Play Achaea"].waitForNonExistence(timeout: 5))
-        app.pressKey("d")
-        screenshot(app, named: "play-\(name)-after")
-        print("FOUND \(name): after Play: \(String(describing: line.value))")
+    private func report(_ name: String, _ app: XCUIApplication, close: (XCUIApplication) -> Void) {
+        let field = app.textFields["Name"]
+        print("FOUND \(name): opened \(field.waitForExistence(timeout: 5))")
+        close(app)
+        print("FOUND \(name): closed \(field.waitForNonExistence(timeout: 5))")
+        if field.exists {
+            close(app)
+            print("FOUND \(name): closed at the second \(field.waitForNonExistence(timeout: 5))")
+        }
+        for line in ((try? String(contentsOf: trace, encoding: .utf8)) ?? "no trace").split(separator: "\n") {
+            print("FOUND \(name):    \(line)")
+        }
     }
 
     @MainActor
-    func testATapOnPlayAsActivate() throws { playTapped(["-playActivate", "YES"], "activate") }
+    func testKeysThenCancel() throws {
+        report("keys", open { byKeys($0) }) { $0.buttons["Cancel"].tap() }
+    }
 
     @MainActor
-    func testATapOnPlayAsAutomatic() throws { playTapped([], "automatic") }
+    func testKeysThenEscape() throws {
+        report("keys-escape", open { byKeys($0) }) { $0.pressKey(.escape) }
+    }
+
+    @MainActor
+    func testKeysLeftToTheButton() throws {
+        report("button", open(["-pressByButton", "YES"]) { byKeys($0) }) { $0.buttons["Cancel"].tap() }
+    }
+
+    @MainActor
+    func testTap() throws {
+        report("tap", open { $0.buttons["Add a game"].firstMatch.tap() }) { $0.buttons["Cancel"].tap() }
+    }
+
+    @MainActor
+    func testTapWithTheSearchFocused() throws {
+        report(
+            "search",
+            open {
+                $0.searchFields.firstMatch.tap()
+                $0.buttons["Add a game"].firstMatch.tap()
+            }
+        ) { $0.buttons["Cancel"].tap() }
+    }
 }
