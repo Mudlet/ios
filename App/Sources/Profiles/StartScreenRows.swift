@@ -1,5 +1,6 @@
 import MudletCore
 import SwiftUI
+import UIKit
 
 /// The game to go on with, large, as Android's start screen has it: its state and badges while it is open, with Close,
 /// and Reconnect once nothing dials for it; else "Last played", if it is. Its logo is that of the game Mudlet lists
@@ -343,7 +344,18 @@ func keysWatch(_ times: Int = 16) {
         }
         if let item = scene.focusSystem?.focusedItem { focused = String(describing: type(of: item)) }
     }
-    keysTrace("has \(responder.prefix(40)) \(focused.prefix(40))")
+    var shown: [String] = []
+    for case let scene as UIWindowScene in UIApplication.shared.connectedScenes {
+        for window in scene.windows {
+            var next = window.rootViewController
+            while let one = next {
+                shown.append(String(String(describing: type(of: one)).prefix(24)) + (one.isBeingDismissed ? "-" : ""))
+                next = one.presentedViewController
+            }
+            shown.append("|")
+        }
+    }
+    keysTrace("has \(responder.prefix(40)) \(focused.prefix(40)) shows \(shown.joined(separator: " "))")
     DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { keysWatch(times - 1) }
 }
 
@@ -354,4 +366,49 @@ private func keysResponder(in view: UIView) -> UIView? {
         if let found = keysResponder(in: subview) { return found }
     }
     return nil
+}
+
+private let keysSwizzled: Void = {
+    for (type, old, new) in [
+        (
+            UIWindow.self as AnyClass, #selector(UIWindow.sendEvent(_:)), #selector(UIWindow.keysSendEvent(_:))
+        ),
+        (
+            UIApplication.self as AnyClass, #selector(UIApplication.sendAction(_:to:from:for:)),
+            #selector(UIApplication.keysSendAction(_:to:from:for:))
+        ),
+    ] {
+        if let a = class_getInstanceMethod(type, old), let b = class_getInstanceMethod(type, new) {
+            method_exchangeImplementations(a, b)
+        }
+    }
+}()
+
+func keysTouches() { _ = keysSwizzled }
+
+extension UIWindow {
+    @objc fileprivate func keysSendEvent(_ event: UIEvent) {
+        let touches = event.type == .touches ? Array(event.allTouches ?? []) : []
+        for touch in touches where touch.phase != .stationary {
+            keysTrace("touch \(touch.phase.rawValue) on \(touch.view.map { String(describing: type(of: $0)) } ?? "none")")
+        }
+        if event.type == .presses, let presses = (event as? UIPressesEvent)?.allPresses {
+            for press in presses { keysTrace("press \(press.phase.rawValue) \(press.key?.keyCode.rawValue ?? -1)") }
+        }
+        keysSendEvent(event)
+        for touch in touches where touch.phase != .stationary {
+            let states = (touch.gestureRecognizers ?? []).filter { $0.state != .possible }
+                .map { "\(type(of: $0))=\($0.state.rawValue)" }
+            keysTrace("  then \(states.joined(separator: " ").prefix(600))")
+        }
+    }
+}
+
+extension UIApplication {
+    @objc fileprivate func keysSendAction(_ action: Selector, to target: Any?, from sender: Any?, for event: UIEvent?)
+        -> Bool
+    {
+        keysTrace("action \(action) to \(target.map { String(describing: type(of: $0)) } ?? "none")")
+        return keysSendAction(action, to: target, from: sender, for: event)
+    }
 }

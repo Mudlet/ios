@@ -33,40 +33,34 @@ final class KeysProbeUITests: UITestCase {
     }
 
     @MainActor
-    private func byKeys(_ app: XCUIApplication) {
+    private func toAdd(_ app: XCUIApplication) {
         walk(.downArrow, to: "3Kingdoms", in: app)
         app.pressKey(.upArrow)
         app.pressKey(.leftArrow)
+    }
+
+    @MainActor
+    private func byKeys(_ app: XCUIApplication) {
+        toAdd(app)
         app.pressKey(.return)
     }
 
     @MainActor
-    func testAsItIs() throws { firsts("fixed", times: 12, open: byKeys) }
+    func testAsItIs() throws { firsts("as it is", times: 6, open: byKeys) }
 
     @MainActor
-    func testWaiting() throws { firsts("waiting", wait: 6, open: byKeys) }
+    func testResigningFirst() throws { firsts("resigned first", ["-resignFirst", "YES"], times: 6, open: byKeys) }
 
     @MainActor
-    func testResigning() throws { firsts("resigning", ["-resignFirst", "YES"], open: byKeys) }
-
-    @MainActor
-    func testSearchThenTap() throws {
-        firsts("search and tap") {
-            $0.searchFields.firstMatch.tap()
-            $0.pressKey(.downArrow)
-            $0.buttons["Add a game"].firstMatch.tap()
-        }
+    func testResigningOnLeaving() throws {
+        firsts("resigned on leaving", ["-resignLeaving", "YES"], times: 6, open: byKeys)
     }
 
-    /// The player's own list, which has no search and whose Add a game is a row of the list's own style
     @MainActor
-    func testARowWithoutASearch() throws {
-        firsts("row") { app in
-            app.tapUncovered(listedGame(app, "Abandoned Realms"))
-            XCTAssertTrue(app.staticTexts["Welcome to Fake MUD!"].waitForExistence(timeout: 10))
-            backToList(app)
-            walk(.downArrow, to: "Add a game", in: app)
-            app.pressKey(.return)
+    func testTapped() throws {
+        firsts("tapped", times: 6) {
+            toAdd($0)
+            $0.buttons["Add a game"].firstMatch.tap()
         }
     }
 }

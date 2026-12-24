@@ -240,10 +240,7 @@ struct ProfileListView: View {
                 case .add:
                     Button {
                         keysWatch()
-                        if UserDefaults.standard.bool(forKey: "resignFirst") {
-                            UIApplication.shared.sendAction(
-                                #selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
-                        }
+                        if UserDefaults.standard.bool(forKey: "resignFirst") { cover.endTyping() }
                         editing = EditorTarget(profile: nil)
                     } label: {
                         Label {
@@ -385,6 +382,16 @@ struct ProfileListView: View {
         .focusedSceneValue(\.openAbout, { if !cover.covered { showingAbout = true } })
         .focusedSceneValue(\.startScreen, inView ? actions : nil)
         .coverProbe(cover)
+        .onReceive(NotificationCenter.default.publisher(for: UIFocusSystem.didUpdateNotification)) { note in
+            keysTouches()
+            let context = note.userInfo?[UIFocusSystem.focusUpdateContextUserInfoKey] as? UIFocusUpdateContext
+            let from = context?.previouslyFocusedItem.map { String(describing: type(of: $0)) } ?? "none"
+            let to = context?.nextFocusedItem.map { String(describing: type(of: $0)) } ?? "none"
+            keysTrace("focus \(from.prefix(40)) to \(to.prefix(40))")
+            if UserDefaults.standard.bool(forKey: "resignLeaving"), context?.previouslyFocusedItem is UISearchTextField {
+                cover.endTyping()
+            }
+        }
         .screenReaderOffer(engine: engine)
         .profileFileDrop(transfers)
         .sheet(item: $details, onDismiss: connectFromDetails) { game in
@@ -425,7 +432,7 @@ struct ProfileListView: View {
         // The search field keeps the keyboard as the arrows go on from it into the list, and under a sheet it then uses
         // up the first tap on Cancel, or the first Esc
         .onChange(of: presents) {
-            if presents, PadConditions.shared.hardwareKeyboard { cover.endTyping() }
+            if presents, UserDefaults.standard.bool(forKey: "resignWith") { cover.endTyping() }
         }
         .refusalAlert($refusal)
         .profileImporter(isPresented: $importing)
