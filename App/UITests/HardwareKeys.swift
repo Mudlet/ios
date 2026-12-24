@@ -14,7 +14,8 @@ extension XCUIApplication {
     /// `typeKey` at once after it lost 12; F19 and then "f", both hardware presses while `perform(withKeyModifiers:)`
     /// held Command, 12; and F19 pressed twice a second while `typeKey` ran, 5. This way and then the key as a hardware
     /// press while Command is held lost none of 20 in run 51343853597, where this lost 2, but Command-G and Command-F in
-    /// 51363819674, and it returns some 10 s late, after a notice a test looks for has gone
+    /// 51363819674, and it returns some 10 s late, after a notice a test looks for has gone. In a game, this lost none of
+    /// 270 presses in run 51529145405, 27 of them the first after a launch, nor did a keyboard kept attached, of 500
     @MainActor
     private func wakeKeyboard() {
         typeKey(.F19, modifierFlags: .control)
