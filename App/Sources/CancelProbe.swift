@@ -38,16 +38,6 @@ enum CancelProbe {
 
     /// Every such recognizer, with who it tells, and every search controller
     static func look(_ when: String) {
-        for window in windows {
-            walk(window) { view in
-                for one in view.gestureRecognizers ?? [] where "\(type(of: one))".contains("Passthrough") {
-                    cancelTrace("\(when) recognizer on \(type(of: view)) delegate \(one.delegate.map { "\(type(of: $0))" } ?? "-") \(one)")
-                }
-                for one in view.interactions where "\(type(of: one))".contains("Passthrough") {
-                    cancelTrace("\(when) interaction on \(type(of: view)) \(one)")
-                }
-            }
-        }
         for search in searches { cancelTrace("\(when) search active \(search.isActive) \(type(of: search))") }
     }
 
@@ -79,7 +69,7 @@ extension UIWindow {
         cancelSendEvent(event)
         for touch in touches where touch.phase != .stationary {
             let states = (touch.gestureRecognizers ?? []).filter { $0.state != .possible }
-            for one in states { cancelTrace("  \(one)") }
+            for one in states { cancelTrace("  \(type(of: one)) \(one.state.rawValue)") }
         }
     }
 }

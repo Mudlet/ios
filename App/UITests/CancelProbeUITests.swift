@@ -4,14 +4,14 @@ final class CancelProbeUITests: UITestCase {
     private let trace = URL(fileURLWithPath: "/tmp/cancel-trace.log")
 
     @MainActor
-    private func firsts(_ fix: String, escape: Bool = false, times: Int = 8) {
+    private func firsts(_ fix: String, escape: Bool = false, typed: Bool = false, times: Int = 6) {
         var missed = 0
         for i in 1...times {
             let app = launch(Self.lastingKeyboard + ["-cancelFix", fix])
             let field = app.textFields["Name"]
             try? Data().write(to: trace)
             app.searchFields.firstMatch.tap()
-            app.pressKey("a")
+            if typed { app.pressKey("a") }
             app.pressKey("n", modifierFlags: .command)
             let opened = field.waitForExistence(timeout: 8)
             var sent = [Date().timeIntervalSince1970]
@@ -23,7 +23,7 @@ final class CancelProbeUITests: UITestCase {
             }
             if sent.count > 1 { missed += 1 }
             let query = app.searchFields.firstMatch.value as? String ?? "-"
-            let name = "\(fix)\(escape ? " Esc" : "")"
+            let name = "\(fix)\(escape ? " Esc" : "")\(typed ? " typed" : "")"
             print("FOUND \(name) \(i): opened \(opened), closed after \(sent.count), then the search holds \(query)")
             for line in ((try? String(contentsOf: trace, encoding: .utf8)) ?? "").split(separator: "\n") {
                 let parts = line.split(separator: " ", maxSplits: 1)
@@ -35,13 +35,27 @@ final class CancelProbeUITests: UITestCase {
     }
 
     @MainActor
-    func testNone() throws { firsts("none") }
+    func testNoneCancel() throws { firsts("none") }
     @MainActor
-    func testFocus() throws { firsts("focus") }
+    func testNoneEscape() throws { firsts("none", escape: true, typed: true) }
     @MainActor
-    func testPresented() throws { firsts("present") }
+    func testFocusCancel() throws { firsts("focus") }
     @MainActor
-    func testController() throws { firsts("controller") }
+    func testFocusEscape() throws { firsts("focus", escape: true, typed: true) }
     @MainActor
-    func testNoneEscape() throws { firsts("none", escape: true) }
+    func testPresentCancel() throws { firsts("present") }
+    @MainActor
+    func testPresentEscape() throws { firsts("present", escape: true, typed: true) }
+    @MainActor
+    func testControllerCancel() throws { firsts("controller") }
+    @MainActor
+    func testControllerEscape() throws { firsts("controller", escape: true, typed: true) }
+    @MainActor
+    func testBothCancel() throws { firsts("both") }
+    @MainActor
+    func testBothEscape() throws { firsts("both", escape: true, typed: true) }
+    @MainActor
+    func testLateCancel() throws { firsts("late") }
+    @MainActor
+    func testLateEscape() throws { firsts("late", escape: true, typed: true) }
 }

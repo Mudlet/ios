@@ -371,6 +371,19 @@ struct ProfileListView: View {
         case "focus": searchHeld = false
         case "present": searchShown = false
         case "controller": CancelProbe.searches.forEach { $0.isActive = false }
+        case "both":
+            searchHeld = false
+            CancelProbe.searches.forEach { $0.isActive = false }
+        case "late":
+            // The field let go of first, and the sheet once it has
+            searchHeld = false
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) {
+                CancelProbe.searches.forEach { $0.isActive = false }
+                CancelProbe.look("late")
+                editing = EditorTarget(profile: nil)
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) { CancelProbe.look("shown") }
+            }
+            return
         default: break
         }
         CancelProbe.look("after")
