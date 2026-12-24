@@ -162,6 +162,7 @@ struct ProfileListView: View {
             }
             .labelStyle(.row)
         }
+        .closesFocusedGameOnDelete()
     }
 
     /// Mudlet's games the player has not added, with a search, which finds those hidden too

@@ -95,3 +95,16 @@ extension XCUIApplication {
             XCUIDevice.shared, method_getName(send), event, nil)
     }
 }
+
+extension UITestCase {
+    /// Presses an arrow until the row that says `name`, of `list` or any, has the focus, a few times at most
+    @MainActor
+    func walk(
+        _ key: XCUIKeyboardKey, to name: String, of list: XCUIElement? = nil, in app: XCUIApplication,
+        file: StaticString = #filePath, line: UInt = #line
+    ) {
+        let row = (list ?? app).cells.containing(NSPredicate(format: "label CONTAINS %@", name)).firstMatch
+        for _ in 0..<8 where !row.exists || !row.hasFocus { app.pressKey(key) }
+        XCTAssertTrue(row.exists && row.hasFocus, "the arrows reach \(name)", file: file, line: line)
+    }
+}
