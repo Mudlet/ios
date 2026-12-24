@@ -1,5 +1,6 @@
 import MudletCore
 import SwiftUI
+import UIKit
 
 /// The game to go on with, large, as Android's start screen has it: its state and badges while it is open, with Close,
 /// and Reconnect once nothing dials for it; else "Last played", if it is. Its logo is that of the game Mudlet lists
@@ -238,7 +239,9 @@ extension View {
     /// the button alone
     func rowEndTarget(_ end: RowEnd?, action: @escaping () -> Void) -> some View {
         background {
-            if let end {
+            if let end, UserDefaults.standard.bool(forKey: "rowEndKit") {
+                RowEndControl(action: action).accessibilityHidden(true).padding(end.room)
+            } else if let end {
                 // Not a target of the button's own past its frame, where a button in a list takes no taps
                 Color.clear
                     .contentShape(Rectangle())
@@ -350,4 +353,23 @@ struct StartWelcome<Ways: View>: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }
+}
+
+struct RowEndControl: UIViewRepresentable {
+    let action: () -> Void
+
+    final class Control: UIControl {
+        var action: () -> Void = {}
+        @objc func act() { action() }
+    }
+
+    func makeUIView(context: Context) -> Control {
+        let control = Control()
+        control.action = action
+        control.isAccessibilityElement = false
+        control.addTarget(control, action: #selector(Control.act), for: .touchUpInside)
+        return control
+    }
+
+    func updateUIView(_ control: Control, context: Context) { control.action = action }
 }
