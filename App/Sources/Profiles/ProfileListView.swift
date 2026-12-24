@@ -51,6 +51,7 @@ struct ProfileListView: View {
     @State private var showingAbout = false
     @State private var cover = CoverProbe()
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.accessibilityVoiceOverEnabled) private var voiceOver
     @State private var importing = false
     @Environment(ProfileTransfers.self) private var transfers
 
@@ -525,7 +526,13 @@ struct ProfileListView: View {
         guard PadConditions.shared.hardwareKeyboard, !voiceOver,
             let first = found.first ?? hiddenFound.first
         else { return }
-        moveFocus(to: .listed(first.name), proxy)
+        let row = ListRow.listed(first.name)
+        moveFocus(to: row, proxy)
+        // Once more where the list was scrolled far from it, and had not made the row yet
+        Task {
+            try? await Task.sleep(for: .milliseconds(200))
+            if focusedRow == nil { moveFocus(to: row, proxy) }
+        }
     }
 
     private func moveFocus(to next: ListRow, _ proxy: ScrollViewProxy) {
@@ -914,7 +921,6 @@ struct ListedGameRow: View {
     let action: () -> Void
 
     @Environment(\.dynamicTypeSize) private var typeSize
-    @Environment(\.accessibilityVoiceOverEnabled) private var voiceOver
 
     var body: some View {
         Button(action: action) {
