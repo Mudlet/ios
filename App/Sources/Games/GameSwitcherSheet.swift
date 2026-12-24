@@ -20,6 +20,7 @@ struct GameSwitcherSheet: View {
     /// The game whose close waits for the player to confirm it
     @State private var closing: String?
     @AccessibilityFocusState private var focus: OpenGameFocus?
+    @FocusState private var listHeld: Bool
 
     var body: some View {
         NavigationStack {
@@ -47,6 +48,20 @@ struct GameSwitcherSheet: View {
                     }
                     .accessibilityFocused($focus, equals: .openAnother)
                 }
+            }
+            .focused($listHeld)
+            .onAppear {
+                SwitcherProbe.trace("appears")
+                let fix = SwitcherProbe.fix
+                if fix == "resign" || fix == "both" { SwitcherProbe.resign() }
+                if fix == "focused" || fix == "both" { listHeld = true }
+                if fix == "late" {
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { SwitcherProbe.resign() }
+                }
+            }
+            .onKeyPress(phases: .down) {
+                SwitcherProbe.trace("list key \($0.key.character.unicodeScalars.first?.value ?? 0)")
+                return .ignored
             }
             .accessibilityIdentifier(AccessibilityIDs.gameSwitcher)
             .navigationTitle(Text(.gamesTitle))

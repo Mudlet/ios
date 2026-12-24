@@ -167,6 +167,72 @@ final class GameSwitcherUITests: UITestCase {
     }
 
     @MainActor
+    private func probe(_ fix: String, key: Bool) {
+        let file = URL(fileURLWithPath: "/tmp/switcher-trace.log")
+        for i in 1...2 {
+            let app = openGames(["Abandoned Realms", "Achaea"], Self.lastingKeyboard + ["-switcherFix", fix])
+            let name = "\(fix) \(key ? "key" : "tap") \(i)"
+            try? Data().write(to: file)
+            let start = Date().timeIntervalSince1970
+            if key {
+                app.pressKey("c", modifierFlags: [.command, .option])
+            } else {
+                title(app, "Achaea", place: 2, of: 2).tap()
+            }
+            let sheet = app.navigationBars["Open games"]
+            print("FOUND \(name): shown \(sheet.waitForExistence(timeout: 8))")
+            var pressed: [Double] = []
+            for step in 1...4 {
+                pressed.append(Date().timeIntervalSince1970 - start)
+                app.pressKey(.downArrow)
+                let cells = switcher(app).cells.allElementsBoundByIndex.map { "\($0.hasFocus)" }
+                print("FOUND \(name): after down \(step) the rows' focus is \(cells)")
+            }
+            screenshot(app, named: "switcher \(name)")
+            pressed.append(Date().timeIntervalSince1970 - start)
+            app.pressKey(.return)
+            print("FOUND \(name): Return closed it \(sheet.waitForNonExistence(timeout: 4))")
+            screenshot(app, named: "after \(name)")
+            print("FOUND \(name): keys at \(pressed.map { String(format: "%.1f", $0) })")
+            for line in ((try? String(contentsOf: file, encoding: .utf8)) ?? "").split(separator: "\n") {
+                let parts = line.split(separator: " ", maxSplits: 1)
+                guard parts.count == 2, let at = Double(parts[0]) else { continue }
+                print("FOUND \(name) TRACE " + String(format: "%.1f ", at - start) + parts[1])
+            }
+        }
+    }
+
+    @MainActor
+    func testProbeNoneKey() throws { probe("none", key: true) }
+
+    @MainActor
+    func testProbeNoneTap() throws { probe("none", key: false) }
+
+    @MainActor
+    func testProbeResignKey() throws { probe("resign", key: true) }
+
+    @MainActor
+    func testProbeResignTap() throws { probe("resign", key: false) }
+
+    @MainActor
+    func testProbeFocusedKey() throws { probe("focused", key: true) }
+
+    @MainActor
+    func testProbeFocusedTap() throws { probe("focused", key: false) }
+
+    @MainActor
+    func testProbeBothKey() throws { probe("both", key: true) }
+
+    @MainActor
+    func testProbeBothTap() throws { probe("both", key: false) }
+
+    @MainActor
+    func testProbeLateKey() throws { probe("late", key: true) }
+
+    @MainActor
+    func testProbeLateTap() throws { probe("late", key: false) }
+
+    @MainActor
     func testNoMoreThanFourOpen() throws {
         let app = openGames(Self.games + ["3Scapes"])
         app.buttons.matching(NSPredicate(format: "label CONTAINS ', game '")).firstMatch.tap()
