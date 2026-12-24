@@ -280,8 +280,9 @@ final class RowTaps {
         // Well after the row's action, and before a second tap's. Slept rather than read off a clock, as a main thread
         // held up, by the sheet the button opens say, holds up this as well as the row's action, which waits before it
         taken = Task {
-            guard (try? await Task.sleep(for: .milliseconds(300))) != nil else { return }
-            taken = nil
+            try? await Task.sleep(for: .milliseconds(300))
+            // Asked for here, as another tap may come once the sleep is over
+            if !Task.isCancelled { taken = nil }
         }
     }
 

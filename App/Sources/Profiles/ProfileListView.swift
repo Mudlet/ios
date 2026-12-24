@@ -540,7 +540,8 @@ struct ProfileListView: View {
     @ViewBuilder private var hiddenGames: some View {
         if !hiddenOffered.isEmpty, !searching {
             Button {
-                withAnimation(reduceMotion ? nil : .default) { listingHidden.toggle() }
+                // It can take the place of the row whose eye was tapped
+                taps.onRow { withAnimation(reduceMotion ? nil : .default) { listingHidden.toggle() } }
             } label: {
                 if listingHidden {
                     Text(.showFewerGames)
