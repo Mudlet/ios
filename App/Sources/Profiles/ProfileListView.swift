@@ -531,6 +531,7 @@ struct ProfileListView: View {
             }
             if isHidden {
                 Button {
+                    RowProbe.trace("eye")
                     hidden.show([game.name])
                 } label: {
                     Image(systemName: "eye")
@@ -539,7 +540,10 @@ struct ProfileListView: View {
                 .buttonStyle(.borderless)
                 .accessibilityLabel(Text(.listedGameShowLabel(game.name)))
                 .help(Text(.listedGameShowLabel(game.name)))
-                .rowEndTarget(RowEnd()) { hidden.show([game.name]) }
+                .rowEndTarget(RowEnd()) {
+                    RowProbe.trace("eye's end")
+                    hidden.show([game.name])
+                }
             }
         }
     }
