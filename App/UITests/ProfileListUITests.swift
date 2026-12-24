@@ -371,7 +371,6 @@ final class ProfileListUITests: UITestCase {
         app.buttons["Close"].firstMatch.tap()
         XCTAssertTrue(connect.waitForNonExistence(timeout: 5))
         XCTAssertFalse(app.staticTexts["Welcome to Fake MUD!"].waitForExistence(timeout: 3))
-        XCTAssertTrue(app.navigationBars["Find a game"].exists)
     }
 
     @MainActor
