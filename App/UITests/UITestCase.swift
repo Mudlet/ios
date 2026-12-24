@@ -24,6 +24,9 @@ class UITestCase: XCTestCase {
     /// The fake engine and its games (MudletCoreTesting's FakeEngineControl), rather than the real one
     static let fakeEngine = ["-fakeEngine", "YES"]
 
+    /// A hardware keyboard for as long as the app runs, which an iPad needs to keep its focus anywhere
+    static let lastingKeyboard = ["-keepHardwareKeyboard", "YES"]
+
     /// Launches the app as a new install, on the fake engine unless `realEngine`, with the feature callouts only if
     /// `callouts`
     @MainActor

@@ -19,9 +19,35 @@ final class PadConditions {
     private static var keyboardAttached: Bool {
         #if DEBUG
             if UserDefaults.standard.bool(forKey: "ignoreHardwareKeyboard") { return false }
+            if keepsKeyboard { return true }
         #endif
         return GCKeyboard.coalesced != nil
     }
+
+    #if DEBUG
+        /// Whether the simulator is to have a hardware keyboard for as long as the app runs, by the launch argument
+        /// `-keepHardwareKeyboard YES`: without one iPadOS keeps no keyboard focus, and the simulator attaches one only
+        /// while a UI test presses a key
+        private static var keepsKeyboard: Bool { UserDefaults.standard.bool(forKey: "keepHardwareKeyboard") }
+
+        /// By UIKit's private call, which is why no release build has it, and again and again, as a key XCTest types
+        /// takes the keyboard away
+        static func keepKeyboardIfAsked() {
+            guard keepsKeyboard else { return }
+            let path = "/System/Library/PrivateFrameworks/GraphicsServices.framework/GraphicsServices"
+            guard let library = dlopen(path, RTLD_NOW),
+                let symbol = dlsym(library, "GSEventSetHardwareKeyboardAttached")
+            else { fatalError("no call to attach a keyboard") }
+            typealias Attach = @convention(c) (Bool, UInt32) -> Void
+            let attach = unsafeBitCast(symbol, to: Attach.self)
+            Task {
+                while !Task.isCancelled {
+                    attach(true, 0)
+                    try? await Task.sleep(for: .milliseconds(200))
+                }
+            }
+        }
+    #endif
 
     private init() {
         let center = NotificationCenter.default

@@ -17,6 +17,8 @@ extension XCUIApplication {
     /// 51363819674, and it returns some 10 s late, after a notice a test looks for has gone
     @MainActor
     private func wakeKeyboard() {
+        // Attached already, until a key `typeKey` types
+        if launchArguments.contains(UITestCase.lastingKeyboard[0]) { return }
         typeKey(.F19, modifierFlags: .control)
         Thread.sleep(forTimeInterval: 0.5)
     }
@@ -64,6 +66,7 @@ extension XCUIApplication {
     private static func usage(_ key: XCUIKeyboardKey) -> UInt32? {
         switch key {
         case .return: 0x28
+        case .delete: 0x2A
         case .escape: 0x29
         case .tab: 0x2B
         case .rightArrow: 0x4F
