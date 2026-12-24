@@ -35,6 +35,9 @@ final class CoverProbe {
     /// The same, or one over the screen: any in the probe's window
     var typingInWindow: UIView? { (view?.window).flatMap { Self.typing(in: $0) } }
 
+    /// Takes the keyboard from whatever has it in the probe's window, a search bar too, which `typing` does not find
+    func endTyping() { view?.window?.endEditing(true) }
+
     /// Looked for in the views, as an action with no target finds only the first responder of the window with the keys,
     /// not that of an iPad's other one
     private static func typing(in view: UIView) -> UIView? {
