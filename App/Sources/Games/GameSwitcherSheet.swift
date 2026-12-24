@@ -48,7 +48,6 @@ struct GameSwitcherSheet: View {
                     .accessibilityFocused($focus, equals: .openAnother)
                 }
             }
-            .closesFocusedGameOnDelete()
             .accessibilityIdentifier(AccessibilityIDs.gameSwitcher)
             .navigationTitle(Text(.gamesTitle))
             .navigationBarTitleDisplayMode(.inline)
