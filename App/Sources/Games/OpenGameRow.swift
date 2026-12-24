@@ -73,9 +73,9 @@ struct OpenGameRow: View {
                     }
                     .labelStyle(.iconTarget)
                     .font(.title3)
-                    .rowEndTarget(RowEnd(under: large))
                 }
                 .buttonStyle(.borderless)
+                .rowEndTarget(RowEnd(under: large), action: close)
             }
         }
         .closesOnDelete(close)

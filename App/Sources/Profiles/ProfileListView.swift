@@ -517,21 +517,21 @@ struct ProfileListView: View {
             } label: {
                 Image(systemName: "info.circle")
                     .imageScale(.large)
-                    .rowEndTarget(RowEnd(last: !isHidden))
             }
             .buttonStyle(.borderless)
             .accessibilityLabel(Text(.listedGameInfo(game.name)))
+            .rowEndTarget(RowEnd(last: !isHidden)) { details = game }
             if isHidden {
                 Button {
                     hidden.show([game.name])
                 } label: {
                     Image(systemName: "eye")
                         .imageScale(.large)
-                        .rowEndTarget(RowEnd())
                 }
                 .buttonStyle(.borderless)
                 .accessibilityLabel(Text(.listedGameShowLabel(game.name)))
                 .help(Text(.listedGameShowLabel(game.name)))
+                .rowEndTarget(RowEnd()) { hidden.show([game.name]) }
             }
         }
     }

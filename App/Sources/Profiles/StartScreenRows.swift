@@ -186,10 +186,10 @@ private struct EditGameButton: View {
                 Image(systemName: "pencil")
             }
             .labelStyle(.iconTarget)
-            .rowEndTarget(end)
         }
         .buttonStyle(.borderless)
         .hoverEffect(.highlight)
+        .rowEndTarget(end, action: edit)
         .help(Text(.profileEditLabel(name)))
     }
 }
@@ -233,13 +233,20 @@ extension View {
             .contentShape(Rectangle())
     }
 
-    /// The label of a small button at the end of a row whose main one is its row's (`rowButtonLabel`), which would take
-    /// the taps just beside this one: with the row's end for its target. It looks and lies as without
-    func rowEndTarget(_ end: RowEnd?) -> some View {
-        let room = end?.room ?? EdgeInsets()
-        return padding(room)
-            .contentShape(Rectangle())
-            .padding(EdgeInsets(top: -room.top, leading: -room.leading, bottom: -room.bottom, trailing: -room.trailing))
+    /// For a small button at the end of a row whose main one is its row's (`rowButtonLabel`), which would take the taps
+    /// just beside this one: the row's end does what the button does. It looks and lies as without, and VoiceOver finds
+    /// the button alone
+    func rowEndTarget(_ end: RowEnd?, action: @escaping () -> Void) -> some View {
+        background {
+            if let end {
+                // Not a target of the button's own past its frame, where a button in a list takes no taps
+                Color.clear
+                    .contentShape(Rectangle())
+                    .onTapGesture(perform: action)
+                    .accessibilityHidden(true)
+                    .padding(end.room)
+            }
+        }
     }
 }
 
@@ -249,10 +256,11 @@ struct RowEnd {
     var last = true
     var under = false
 
-    /// Round the button, on to the edges of the row's cell, which no tap goes past
+    /// Out from the button, on to the edges of the row's cell, which no tap goes past
     fileprivate var room: EdgeInsets {
-        let far: CGFloat = 1000
-        return EdgeInsets(top: under ? 4 : far, leading: 12, bottom: far, trailing: last ? far : 0)
+        let far: CGFloat = -1000
+        // Two of them, 12 apart at most, meet between
+        return EdgeInsets(top: under ? -4 : far, leading: -8, bottom: far, trailing: last ? far : -4)
     }
 }
 
