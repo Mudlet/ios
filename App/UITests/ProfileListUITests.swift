@@ -402,7 +402,7 @@ final class ProfileListUITests: UITestCase {
             let shown = target.exists
             if details { app.buttons["Close"].firstMatch.tap() }
             let game = app.staticTexts["Welcome to Fake MUD!"].waitForExistence(timeout: 4)
-            let trace = "details \(details), the eye still there \(shown), the game \(game)\(game ? " row" : "")"
+            let trace = "details \(details), the eye still there \(shown), still listing \(app.buttons["Show fewer games"].exists), the game \(game)\(game ? " row" : "")"
             screenshot(app, named: "\(name) \(i)")
             if trace.contains("row") { both += 1 }
             print("FOUND \(name) \(i): \(trace)")
