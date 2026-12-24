@@ -351,7 +351,7 @@ struct ProfileListView: View {
             query = ""
             justHidden = nil
         }
-        .navigationTitle(finding ? Text(.startFind) : Text(.startMyGames))
+        .barTitle(finding ? Text(.startFind) : Text(.startMyGames), short: true, narrow: isColumn)
         .toolbar { bar }
         .safeAreaInset(edge: .bottom) {
             if let justHidden {

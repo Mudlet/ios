@@ -400,12 +400,13 @@ class UITestCase: XCTestCase {
     /// named. Only these texts, each seen whole: at the largest size, where a row's text can be cut, all but
     /// `misreadRowTextsAtTheLargest` are audited in full. And a trigger's "Add Pattern", in One page and on Workbench's
     /// settings in 51094174491, whole in each crop. And the start screen's "Connected" under a game's name in
-    /// 51285148652, whose screenshot shows it whole
+    /// 51285148652, and in double length over it in 51459022590, whose screenshots show each whole
     static let misreadRowTexts: Set<String> = [
         "Keys", "Variables", "Error Console", "Workbench", "Script editor design", "Experimental",
         "Variables Variables", "Error Console Error Console", "Share", "Copy", "Open a GitHub issue",
         "Open another game", "Disconnected Disconnected",
         "Open another game Open another game", "Add Pattern", "Connected",
+        "Connected Connected",
     ]
 
     /// Of those, the ones seen whole at the largest size too: the report's buttons, "Copy" named in run 50946682585,
@@ -420,8 +421,11 @@ class UITestCase: XCTestCase {
     static let misreadOnAnIPadAtTheLargest: Set<String> = ["Variables", "Error Console"]
 
     /// The prompt of an iPad's script library's search field, which the audit names as cut beside an item: whole in
-    /// run 51288211091's screenshots at each size, and in double length
-    static let misreadPrompts: Set<String> = ["Search all scripts", "Search all scripts Search all scripts"]
+    /// run 51288211091's screenshots at each size, and in double length. And the start screen's in double length, whole
+    /// in 51470238082's
+    static let misreadPrompts: Set<String> = [
+        "Search all scripts", "Search all scripts Search all scripts", "Search Search",
+    ]
 
     /// A listed game's name as its page's bar title, which the audit named as cut in each of main's runs from
     /// 50801948640 to 50879187557, and again in 50892607939 once the title could take a smaller size: the screenshots
