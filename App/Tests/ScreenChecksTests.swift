@@ -201,6 +201,15 @@ struct ScreenChecksTests {
         #expect(findings.isEmpty, "\(findings)")
     }
 
+    // Its text has the label's identifier, for the UI tests' audit, and may not become an element of its own by it
+    @Test func aScriptsLabelIsOneElement() async throws {
+        let make = try #require(UITestScreens.screens["scriptLabels"])
+        let (elements, _) = try await ScreenHost.show(make(try ScreenHost.context()), .plain, ready: "heal")
+        for name in ["heal", "north", "south", "east", "Read the news", "first"] {
+            #expect(elements.count { $0.label == name } == 1, "\(name): \(elements)")
+        }
+    }
+
     // Beside a name in letters this large they leave it a letter's width in an iPad's library
     @Test(arguments: ["scriptsWorkbench", "scriptsRecipes"], [ScreenHost.Variant.plain, .largestText])
     func aScriptsSwitchIsUnderItsNameAtTheLargestText(_ name: String, _ variant: ScreenHost.Variant) async throws {
