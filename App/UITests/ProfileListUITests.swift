@@ -329,7 +329,8 @@ final class ProfileListUITests: UITestCase {
         let about = app.buttons["About Abandoned Realms"]
         scrollTo(about, in: app)
         XCTAssertTrue(about.waitForExistence(timeout: 10))
-        about.tap()
+        // Beside the summary's last line, well under the ⓘ, where a tap that missed it would add the game and connect
+        about.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0)).withOffset(CGVector(dx: 0, dy: 65)).tap()
         let close = app.buttons["Close"]
         XCTAssertTrue(close.waitForExistence(timeout: 10))
         close.tap()

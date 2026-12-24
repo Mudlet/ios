@@ -44,10 +44,13 @@ extension View {
     }
 
     /// Delete closes the game of the row with the focus. An iPad gives the focus to the list's cell, which is outside
-    /// what SwiftUI knows of the row, so its keys reach the list's `onKeyPress` and not the row's
-    func closesFocusedGameOnDelete() -> some View {
+    /// what SwiftUI knows of the row, so its keys reach the list's `onKeyPress` and not the row's. `probe` is on the
+    /// list's screen, as another window's list has a focus of its own
+    func closesFocusedGameOnDelete(_ probe: CoverProbe) -> some View {
         onKeyPress(keys: [.delete, .deleteForward], phases: .down) { _ in
-            guard let close = RowCloseMarker.inFocusedCell?.close else { return .ignored }
+            guard let cell = probe.focusedCell, let close = RowCloseMarker.marker(in: cell)?.close else {
+                return .ignored
+            }
             close()
             return .handled
         }
@@ -73,15 +76,7 @@ private struct RowCloseMarker: UIViewRepresentable {
         view.close = close
     }
 
-    static var inFocusedCell: MarkerView? {
-        for case let scene as UIWindowScene in UIApplication.shared.connectedScenes {
-            guard let cell = scene.focusSystem?.focusedItem as? UICollectionViewCell else { continue }
-            if let marker = marker(in: cell) { return marker }
-        }
-        return nil
-    }
-
-    private static func marker(in view: UIView) -> MarkerView? {
+    static func marker(in view: UIView) -> MarkerView? {
         if let marker = view as? MarkerView { return marker }
         for subview in view.subviews {
             if let marker = marker(in: subview) { return marker }

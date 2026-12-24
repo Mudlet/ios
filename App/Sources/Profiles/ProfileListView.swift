@@ -162,7 +162,7 @@ struct ProfileListView: View {
             }
             .labelStyle(.row)
         }
-        .closesFocusedGameOnDelete()
+        .closesFocusedGameOnDelete(cover)
     }
 
     /// Mudlet's games the player has not added, with a search, which finds those hidden too
@@ -419,7 +419,7 @@ struct ProfileListView: View {
         // The search field keeps the keyboard as the arrows go on from it into the list, and under a sheet it then uses
         // up the first tap on Cancel, or the first Esc
         .onChange(of: presents) {
-            if presents, PadConditions.shared.hardwareKeyboard { cover.endTyping() }
+            if presents, finding, PadConditions.shared.hardwareKeyboard { cover.endSearching() }
         }
         .refusalAlert($refusal)
         .profileImporter(isPresented: $importing)
@@ -528,6 +528,7 @@ struct ProfileListView: View {
             } label: {
                 Image(systemName: "info.circle")
                     .imageScale(.large)
+                    .rowEndTarget(last: !isHidden)
             }
             .buttonStyle(.borderless)
             .accessibilityLabel(Text(.listedGameInfo(game.name)))
@@ -537,6 +538,7 @@ struct ProfileListView: View {
                 } label: {
                     Image(systemName: "eye")
                         .imageScale(.large)
+                        .rowEndTarget()
                 }
                 .buttonStyle(.borderless)
                 .accessibilityLabel(Text(.listedGameShowLabel(game.name)))
