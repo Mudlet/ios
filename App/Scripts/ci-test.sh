@@ -6,7 +6,9 @@
 # Writes build/<name>.xcresult and build/<name>.log, the fake game's log to build/<name>-fake-game.log, the screenshots
 # the tests attach to build/screenshots/<name> under the names the tests give them, and, on CI, the counts and failures
 # to the job summary, which names the artifacts CI uploads them in, app-screenshots and app-test-results, or with
-# ARTIFACTS set, as app-ui-<shard>-, $ARTIFACTS before screenshots and test-results. Needs xcbeautify.
+# ARTIFACTS set, as app-ui-<shard>-, $ARTIFACTS before screenshots and test-results. Where the tests fail, leaves the
+# simulator's own log of the touches it was sent in build/<name>-touches.log: "A tap that did nothing" in
+# CONTRIBUTING.md. Needs xcbeautify.
 set -euo pipefail
 
 name=$1
@@ -18,14 +20,22 @@ for test in "$@"; do
   only+=("-only-testing:$test")
 done
 result=build/$name.xcresult
-rm -rf "$result" "build/screenshots/$name"
+touches=build/$name-touches.log
+rm -rf "$result" "build/screenshots/$name" "$touches"
 mkdir -p "build/screenshots/$name"
 
 # The fake game for tests of the real engine, on the Mac, as the simulator cannot start it (MudletCoreTesting's
 # FakeGameServer)
 TEST_RUNNER_MUDLET_FAKE_GAME_PORT=$(scripts/start-fake-game.sh "build/$name-fake-game.log")
 export TEST_RUNNER_MUDLET_FAKE_GAME_PORT
-trap 'kill "$(cat "build/$name-fake-game.log.pid")" 2> /dev/null || true' EXIT
+touches_pid=
+stop_touches() {
+  if [ -n "$touches_pid" ]; then
+    kill "$touches_pid" 2> /dev/null || true
+    touches_pid=
+  fi
+}
+trap 'stop_touches; kill "$(cat "build/$name-fake-game.log.pid")" 2> /dev/null || true' EXIT
 
 # The simulator booted before the tests: a run of UI tests alone would otherwise boot it in its first launch, which
 # XCTest gives up on after about a minute ("Timed out while launching application")
@@ -42,6 +52,11 @@ for runtime, devices in listed["devices"].items():
 ' "$destination")
 if [ -n "$simulator" ]; then
   xcrun simctl bootstatus "$simulator" -b > /dev/null
+  # Streamed during the tests, as `log show` after them reads the simulator's whole log: two minutes for ten of tests
+  xcrun simctl spawn "$simulator" log stream --style compact --predicate \
+    '(subsystem == "com.apple.BackBoard" AND category == "TouchEvents")
+      OR (subsystem == "com.apple.recap" AND category == "Playback")' > "$touches" 2>&1 &
+  touches_pid=$!
 fi
 
 status=0
@@ -51,6 +66,11 @@ xcodebuild test-without-building -project Mudlet.xcodeproj -scheme Mudlet -desti
   -derivedDataPath build/DerivedData -resultBundlePath "$result" ${only[@]+"${only[@]}"} \
   -test-timeouts-enabled YES -default-test-execution-time-allowance 900 -maximum-test-execution-time-allowance 900 2>&1 \
   | tee "build/$name.log" | xcbeautify --renderer github-actions || status=$?
+
+stop_touches
+if [ "$status" = 0 ]; then
+  rm -f "$touches"
+fi
 
 if [ -d "$result" ]; then
   xcrun xcresulttool export attachments --path "$result" --output-path "build/screenshots/$name" > /dev/null || true
