@@ -330,3 +330,28 @@ func keysTrace(_ what: String) {
         try? Data(line.utf8).write(to: file)
     }
 }
+
+/// What has the keyboard and the focus, twice a second for a while
+@MainActor
+func keysWatch(_ times: Int = 16) {
+    guard times > 0 else { return }
+    var responder = "none"
+    var focused = "none"
+    for case let scene as UIWindowScene in UIApplication.shared.connectedScenes {
+        for window in scene.windows {
+            if let view = keysResponder(in: window) { responder = String(describing: type(of: view)) }
+        }
+        if let item = scene.focusSystem?.focusedItem { focused = String(describing: type(of: item)) }
+    }
+    keysTrace("has \(responder.prefix(40)) \(focused.prefix(40))")
+    DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { keysWatch(times - 1) }
+}
+
+@MainActor
+private func keysResponder(in view: UIView) -> UIView? {
+    if view.isFirstResponder { return view }
+    for subview in view.subviews {
+        if let found = keysResponder(in: subview) { return found }
+    }
+    return nil
+}

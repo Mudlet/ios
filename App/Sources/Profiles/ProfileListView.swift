@@ -239,6 +239,11 @@ struct ProfileListView: View {
                 switch way {
                 case .add:
                     Button {
+                        keysWatch()
+                        if UserDefaults.standard.bool(forKey: "resignFirst") {
+                            UIApplication.shared.sendAction(
+                                #selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
+                        }
                         editing = EditorTarget(profile: nil)
                     } label: {
                         Label {
