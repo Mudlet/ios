@@ -17,6 +17,8 @@ extension XCUIApplication {
     /// 51363819674, and it returns some 10 s late, after a notice a test looks for has gone
     @MainActor
     private func wakeKeyboard() {
+        // Attached already, until a key `typeKey` types
+        if launchArguments.contains(UITestCase.lastingKeyboard[0]) { return }
         typeKey(.F19, modifierFlags: .control)
         Thread.sleep(forTimeInterval: 0.5)
     }
@@ -64,6 +66,7 @@ extension XCUIApplication {
     private static func usage(_ key: XCUIKeyboardKey) -> UInt32? {
         switch key {
         case .return: 0x28
+        case .delete: 0x2A
         case .escape: 0x29
         case .tab: 0x2B
         case .rightArrow: 0x4F
@@ -90,5 +93,18 @@ extension XCUIApplication {
         guard let event = made?.takeUnretainedValue() else { return false }
         return unsafeBitCast(method_getImplementation(send), to: Send.self)(
             XCUIDevice.shared, method_getName(send), event, nil)
+    }
+}
+
+extension UITestCase {
+    /// Presses an arrow until the row that says `name` has the focus, a few times at most
+    @MainActor
+    func walk(
+        _ key: XCUIKeyboardKey, to name: String, in app: XCUIApplication, file: StaticString = #filePath,
+        line: UInt = #line
+    ) {
+        let row = app.cells.containing(NSPredicate(format: "label CONTAINS %@", name)).firstMatch
+        for _ in 0..<8 where !row.exists || !row.hasFocus { app.pressKey(key) }
+        XCTAssertTrue(row.exists && row.hasFocus, "the arrows reach \(name)", file: file, line: line)
     }
 }
