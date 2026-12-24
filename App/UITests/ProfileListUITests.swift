@@ -151,69 +151,69 @@ final class ProfileListUITests: UITestCase {
 
     // Mudlet's games are behind Find a game once the player has one of their own; a search there finds by name, then
     // by what a game says of itself, and Back, or the way a game came, goes to the player's own
-    /// How often a tap on the details' button also opened the game under them
     @MainActor
-    private func probe(_ fix: String, _ how: String, keyboard: Bool, times: Int = 4) {
+    private func probe(_ button: String, beside: Bool, search active: Bool, keyboard: Bool, times: Int = 4) {
         let file = URL(fileURLWithPath: "/tmp/row-trace.log")
+        let others = "(\"3Scapes\", \"Aardwolf\", \"Abandoned Realms\", \"Accursed Lands\", \"Achaea\", \"Aetolia\", \"Astaria\", \"Avalon.de\", \"BatMUD\", \"Beyond the Void MUD\", \"BlackMUD\", \"Carrion Fields\", \"ClamberMUD\", \"Cleft of Dimensions\", \"Clessidra\", \"DarkMists\", \"Dragonfire MUD\", \"DreamLand\", \"Fablerift\", \"Federation 2 Community Edition\", \"Fierymud\", \"God Wars II\", \"Icesus\", \"Imperian\", \"Infinity\", \"Legends of the Jedi\", \"Luminari\", \"Lusternia\", \"Materia Magica\", \"Medievia\", \"Midnight Sun 2\", \"MorgenGrauen\", \"Mudren\", \"Multi-Users in Middle-earth\", \"Petria\", \"PhoenixMUD\", \"Pku XKX MUD\", \"Realms of Despair\", \"Reinos de Leyenda\", \"Rites of Passage MUD\", \"Slothmud\", \"Starmourn\", \"StickMUD\", \"WoTMUD\", \"ZombieMUD\")"
         var both = 0
-        let name = "\(fix) \(how) \(keyboard ? "hardware" : "software")"
+        let name =
+            "\(button) \(beside ? "beside" : "on") \(active ? "searching" : "idle") \(keyboard ? "hardware" : "software")"
         for i in 1...times {
-            let app = launch((keyboard ? Self.lastingKeyboard : []) + ["-rowFix", fix])
-            let search = app.searchFields.firstMatch
-            if how != "nosearch" {
+            let app = launch(
+                (keyboard ? Self.lastingKeyboard : []) + (button == "eye" ? ["-hiddenGames", others] : []))
+            if button == "eye" {
+                let show = app.buttons.matching(
+                    NSPredicate(format: "label BEGINSWITH 'Show' AND label CONTAINS 'hidden'"))
+                XCTAssertTrue(show.firstMatch.waitForExistence(timeout: 10))
+                show.firstMatch.tap()
+            }
+            if active {
+                let search = app.searchFields.firstMatch
                 XCTAssertTrue(search.waitForExistence(timeout: 10))
                 search.tap()
-                if how == "typed" { search.typeText("3") }
             }
-            let info = app.buttons["About 3Kingdoms"]
-            XCTAssertTrue(info.waitForExistence(timeout: 10))
+            let target = app.buttons[button == "eye" ? "Show 3Scapes again" : "About 3Kingdoms"]
+            XCTAssertTrue(target.waitForExistence(timeout: 10))
             try? Data().write(to: file)
-            info.tap()
-            let details = app.buttons["Connect"].firstMatch.waitForExistence(timeout: 8)
-            let trace = ((try? String(contentsOf: file, encoding: .utf8)) ?? "").split(separator: "\n").joined(separator: ", ")
-            if details { app.buttons["Close"].firstMatch.tap() }
-            let game = app.staticTexts["Welcome to Fake MUD!"].waitForExistence(timeout: 4)
-            if game { both += 1 }
-            print("FOUND \(name) \(i): details \(details), the game too \(game), \(trace)")
+            if i == 1 { screenshot(app, named: "before \(name)") }
+            target.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+                .withOffset(CGVector(dx: 0, dy: beside ? 30 : 0)).tap()
+            _ = app.buttons["Connect"].firstMatch.waitForExistence(timeout: 4)
+            let trace = ((try? String(contentsOf: file, encoding: .utf8)) ?? "")
+                .split(separator: "\n").joined(separator: ", ")
+            screenshot(app, named: "\(name) \(i)")
+            if trace.contains("row") { both += 1 }
+            print("FOUND \(name) \(i): \(trace)")
         }
-        print("FOUND \(name) in all: \(both) of \(times) opened the game too")
+        print("FOUND \(name) in all: \(both) of \(times) ran the row's too")
     }
 
     @MainActor
-    func testProbeNoneEmptyHard() throws { probe("none", "empty", keyboard: true) }
+    func testProbeInfoBesideSearchingHard() throws { probe("info", beside: true, search: true, keyboard: true) }
 
     @MainActor
-    func testProbeNoneEmptySoft() throws { probe("none", "empty", keyboard: false) }
+    func testProbeInfoBesideSearchingSoft() throws { probe("info", beside: true, search: true, keyboard: false) }
 
     @MainActor
-    func testProbeNoneTypedHard() throws { probe("none", "typed", keyboard: true) }
+    func testProbeInfoBesideIdleHard() throws { probe("info", beside: true, search: false, keyboard: true) }
 
     @MainActor
-    func testProbeNoneTypedSoft() throws { probe("none", "typed", keyboard: false) }
+    func testProbeEyeOnSearchingHard() throws { probe("eye", beside: false, search: true, keyboard: true) }
 
     @MainActor
-    func testProbeNoneNosearchHard() throws { probe("none", "nosearch", keyboard: true) }
+    func testProbeEyeOnSearchingSoft() throws { probe("eye", beside: false, search: true, keyboard: false) }
 
     @MainActor
-    func testProbeNoneNosearchSoft() throws { probe("none", "nosearch", keyboard: false) }
+    func testProbeEyeOnIdleHard() throws { probe("eye", beside: false, search: false, keyboard: true) }
 
     @MainActor
-    func testProbeGuardEmptyHard() throws { probe("guard", "empty", keyboard: true) }
+    func testProbeEyeBesideSearchingHard() throws { probe("eye", beside: true, search: true, keyboard: true) }
 
     @MainActor
-    func testProbeGuardEmptySoft() throws { probe("guard", "empty", keyboard: false) }
+    func testProbeEyeBesideSearchingSoft() throws { probe("eye", beside: true, search: true, keyboard: false) }
 
     @MainActor
-    func testProbePlainEmptyHard() throws { probe("plain", "empty", keyboard: true) }
-
-    @MainActor
-    func testProbePlainEmptySoft() throws { probe("plain", "empty", keyboard: false) }
-
-    @MainActor
-    func testProbeNoendEmptyHard() throws { probe("noend", "empty", keyboard: true) }
-
-    @MainActor
-    func testProbeNoendEmptySoft() throws { probe("noend", "empty", keyboard: false) }
+    func testProbeEyeBesideIdleHard() throws { probe("eye", beside: true, search: false, keyboard: true) }
 
     @MainActor
     func testFindAGameSearchesAndBackGoesToThePlayersGames() throws {
