@@ -3,23 +3,24 @@ import UIKit
 /// A hardware keyboard's keys while the game switcher is up. A popover leaves them with the field typed in under it, so
 /// the switcher's list would have no arrows, Return or Delete, and its Close no Esc: `lend` takes them from the field as
 /// the switcher opens, and `giveBack` returns them to that field, as it was, once the switcher has gone.
-@MainActor
+@MainActor @Observable
 final class SwitcherKeyboard {
     private struct Loan {
         weak var field: (UIView & UITextInput)?
         let text: String?
         /// In UTF-16 units: a field makes its positions anew as its text is put in again
         let selected: Range<Int>?
+        /// It is the search of the start screen's list, beside the game
+        let inList: Bool
     }
 
     private var loan: Loan?
-    private var givingBack: Task<Void, Never>?
+    @ObservationIgnored private var givingBack: Task<Void, Never>?
 
-    /// Whether the field went while the switcher was up, as with its game closed there, or a password asked for in the
-    /// line's place
-    var fieldGone: Bool { loan.map { $0.field?.window == nil } ?? false }
+    /// Whether a field is still to have its keys back
+    var owed: Bool { loan != nil }
 
-    func lend(from cover: CoverProbe) {
+    func lend(from cover: CoverProbe, listShown: Bool) {
         givingBack?.cancel()
         givingBack = nil
         // With the on-screen keyboard alone, the field and it stay as they were under the switcher
@@ -29,11 +30,13 @@ final class SwitcherKeyboard {
         }
         // None yet where the switcher opens again before the field had the keys back: they are still owed to it
         guard let field = cover.typingInWindow as? UIView & UITextInput else { return }
-        let selected = field.selectedTextRange.map {
-            field.offset(from: field.beginningOfDocument, to: $0.start)
-                ..< field.offset(from: field.beginningOfDocument, to: $0.end)
+        let selected = field.selectedTextRange.map { range in
+            let start = field.offset(from: field.beginningOfDocument, to: range.start)
+            return start..<start + field.offset(from: range.start, to: range.end)
         }
-        loan = Loan(field: field, text: Self.text(of: field), selected: selected)
+        loan = Loan(
+            field: field, text: Self.text(of: field), selected: selected,
+            inList: listShown && field is UISearchTextField)
         field.resignFirstResponder()
     }
 
@@ -44,23 +47,30 @@ final class SwitcherKeyboard {
         loan = nil
     }
 
-    /// Asks until the field keeps the focus, as `GameView.giveLineFocus` does: one asked for while the switcher is
-    /// still leaving is dropped. Not once the field's screen has gone, or another field is typed in.
-    func giveBack(over cover: CoverProbe) {
+    /// Once nothing covers the screen, as a field asked for before is refused, and until the field keeps the focus, as
+    /// `GameView.giveLineFocus` does. Calls `gone` where the field has gone: with its game closed in the switcher, as a
+    /// password is asked for in the line's place, or with the start screen's list.
+    func giveBack(over cover: CoverProbe, listShown: Bool, gone: @escaping () -> Void) {
         guard let loan else { return }
         givingBack = Task {
-            var looksHeld = 0
-            for _ in 0..<20 where looksHeld < 2 {
-                guard let field = loan.field, field.window != nil else { break }
+            var held = 0
+            var asked = 0
+            while held < 2, asked < 20 {
+                guard let field = loan.field, field.window != nil, listShown || !loan.inList else {
+                    gone()
+                    break
+                }
                 if field.isFirstResponder {
-                    looksHeld += 1
+                    held += 1
                 } else if !cover.covered {
-                    guard cover.typingInWindow == nil else { break }
-                    looksHeld = 0
+                    // Had and lost, or another typed in: the player has gone elsewhere
+                    guard held == 0, cover.typingInWindow == nil else { break }
+                    asked += 1
                     if field.becomeFirstResponder() { Self.restore(loan, in: field) }
                 }
-                // Cancelled by the next opening, which the loan is then for
-                guard (try? await Task.sleep(for: .milliseconds(100))) != nil else { return }
+                try? await Task.sleep(for: .milliseconds(100))
+                // By the next opening, which the loan is then for
+                if Task.isCancelled { return }
             }
             self.loan = nil
         }
