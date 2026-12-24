@@ -61,6 +61,9 @@ struct GameCommands: Commands {
         // where a key on the game menu's item would work only while that menu is open
         CommandGroup(replacing: .help) {
             Button {
+                #if DEBUG
+                    KeyProbe.note("OUR HELP asked for, openAbout \(openAbout != nil)")
+                #endif
                 openAbout?()
             } label: {
                 Text(.aboutTitle)

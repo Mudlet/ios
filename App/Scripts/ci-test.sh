@@ -59,6 +59,24 @@ if [ -n "$simulator" ]; then
   touches_pid=$!
 fi
 
+# A probe: first the pilot with no Simulator.app, then with it, which attaches a keyboard for as long as it shows the
+# device
+export TEST_RUNNER_MUDLET_KEY_WAY=${MUDLET_KEY_WAY:-keptEvents}
+if [[ " $* " == *KeyCountProbe/testPilot* ]]; then
+  TEST_RUNNER_MUDLET_SIMULATOR_APP=closed xcodebuild test-without-building -project Mudlet.xcodeproj -scheme Mudlet \
+    -destination "$destination" -derivedDataPath build/DerivedData \
+    -resultBundlePath "build/$name-closed.xcresult" -only-testing:MudletUITests/KeyCountProbe/testPilot \
+    2>&1 | tee "build/$name-closed.log" | xcbeautify --renderer github-actions || true
+fi
+defaults write com.apple.iphonesimulator ConnectHardwareKeyboard -bool true
+defaults write com.apple.iphonesimulator DevicePreferences -dict-add "$simulator" \
+  '<dict><key>ConnectHardwareKeyboard</key><true/></dict>'
+open -a "$(xcode-select -p)/Applications/Simulator.app" --args -CurrentDeviceUDID "$simulator" || true
+sleep 20
+pgrep -lf Simulator.app || true
+screencapture -x "build/screenshots/$name/mac.png" || true
+export TEST_RUNNER_MUDLET_SIMULATOR_APP=open
+
 status=0
 # Each test at most 15 minutes, half again the slowest that has passed (607 s, on Intel; 186 s on Apple silicon): a
 # stuck one fails, and the runner is restarted for the rest, where without a limit it waits out the step's own time
