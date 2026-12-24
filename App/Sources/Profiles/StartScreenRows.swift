@@ -270,20 +270,25 @@ struct RowEnd {
 /// that of the row's main button (`rowButtonLabel`), as the list still takes the tap for the whole cell's
 @MainActor
 final class RowTaps {
-    private var ended: ContinuousClock.Instant?
+    /// Until it ends, a small button has the tap
+    private var taken: Task<Void, Never>?
 
     /// Runs what the small button does, or the row's end beside it (`rowEndTarget`)
     func onEnd(_ action: () -> Void) {
         action()
-        ended = .now
+        taken?.cancel()
+        // Well after the row's action, and before a second tap's. Slept rather than read off a clock, as a main thread
+        // held up, by the sheet the button opens say, holds up this as well as the row's action, which waits before it
+        taken = Task {
+            guard (try? await Task.sleep(for: .milliseconds(300))) != nil else { return }
+            taken = nil
+        }
     }
 
     /// Runs what a row does, unless its tap was a small button's: that of any row, as the eye's own row goes from under
     /// the tap and another takes its place
     func onRow(_ action: () -> Void) {
-        // Far above what the row's action comes after, and below what a second tap does
-        if let ended, ended.duration(to: .now) < .milliseconds(300) { return }
-        action()
+        if taken == nil { action() }
     }
 }
 

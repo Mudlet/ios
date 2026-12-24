@@ -512,10 +512,7 @@ struct ProfileListView: View {
 
     private func listedRow(_ game: ListedGame, hidden isHidden: Bool = false) -> some View {
         HStack(alignment: .top) {
-            ListedGameRow(game: game) {
-                // Under the details, however late it comes, it is still the tap that opened them
-                taps.onRow { if details == nil { add(game) } }
-            }
+            ListedGameRow(game: game) { taps.onRow { add(game) } }
             Button {
                 taps.onEnd { details = game }
             } label: {
