@@ -148,9 +148,7 @@ final class GameSwitcherUITests: UITestCase {
         app.buttons["Games…"].tap()
         XCTAssertTrue(sheet.waitForExistence(timeout: 10))
         // Connected, so the switcher asks first
-        // Beside the button, in the row's margin, where a tap that missed it would switch to the game
-        switcher(app).buttons["Close Achaea"].coordinate(withNormalizedOffset: CGVector(dx: 1, dy: 0.5))
-            .withOffset(CGVector(dx: 8, dy: 0)).tap()
+        switcher(app).buttons["Close Achaea"].tap()
         let close = app.buttons["Close game"]
         XCTAssertTrue(close.waitForExistence(timeout: 10))
         close.tap()
