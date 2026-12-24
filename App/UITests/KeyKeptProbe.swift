@@ -19,6 +19,8 @@ class KeyKeptCase: UITestCase {
         case keptEvents
         /// As keptEvents, but the keyboard is kept by the tests alone, from a thread of the runner's
         case runnerEvents
+        /// The keyboard asked for by the tests alone, once before each key; typeKey with modifiers
+        case runnerTypeKey
 
         var arguments: [String] {
             let kept = [Way.keptTypeKey, .keptHeld, .keptEvents].contains(self)
@@ -62,7 +64,7 @@ class KeyKeptCase: UITestCase {
         // The key for "?" is Shift and "/" on the simulator's keyboard
         let flags = key.text == "?" ? key.flags.union(.shift) : key.flags
         switch way {
-        case .keptTypeKey:
+        case .keptTypeKey, .runnerTypeKey:
             if let text = key.text {
                 app.typeKey(text, modifierFlags: key.flags)
             } else if let special = key.special {
@@ -369,12 +371,11 @@ final class KeyCountProbe: KeyKeptCase {
         for way in [Way.now, .keptTypeKey, .keptHeld, .keptEvents, .runnerEvents] { count(way, presses: 20) }
     }
 
-    /// The present way and the one chosen in turn, launch by launch, so that a slow spell of the Mac takes both
+    /// The present way and the two others in turn, launch by launch, so that a slow spell of the Mac takes all three
     @MainActor
     private func compare() {
-        let way = ProcessInfo.processInfo.environment["MUDLET_KEY_WAY"].flatMap({ Way(rawValue: $0) }) ?? .keptEvents
-        for _ in 1...3 {
-            for each in [Way.now, way] { count(each, presses: 25) }
+        for _ in 1...4 {
+            for each in [Way.now, .keptTypeKey, .runnerTypeKey] { count(each, presses: 10) }
         }
     }
 
@@ -382,6 +383,10 @@ final class KeyCountProbe: KeyKeptCase {
     @MainActor func testCompare2() { compare() }
     @MainActor func testCompare3() { compare() }
     @MainActor func testCompare4() { compare() }
+    @MainActor func testCompare5() { compare() }
+    @MainActor func testCompare6() { compare() }
+    @MainActor func testCompare7() { compare() }
+    @MainActor func testCompare8() { compare() }
 }
 
 final class Stop: @unchecked Sendable { var now = false }

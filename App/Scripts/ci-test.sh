@@ -71,14 +71,18 @@ if [[ " $* " == *KeyCountProbe/testPilot* ]]; then
     -test-timeouts-enabled YES -default-test-execution-time-allowance 600 -maximum-test-execution-time-allowance 600 \
     2>&1 | tee "build/$name-closed.log" | xcbeautify --renderer github-actions || true
 fi
-defaults write com.apple.iphonesimulator ConnectHardwareKeyboard -bool true
-defaults write com.apple.iphonesimulator DevicePreferences -dict-add "$simulator" \
-  '<dict><key>ConnectHardwareKeyboard</key><true/></dict>'
-open -a "$(xcode-select -p)/Applications/Simulator.app" --args -CurrentDeviceUDID "$simulator" || true
-sleep 20
-pgrep -lf Simulator.app || true
-screencapture -x "build/screenshots/$name/mac.png" || true
-export TEST_RUNNER_MUDLET_SIMULATOR_APP=open
+if [[ " $* " == *KeyCountProbe/testCompare* ]]; then
+  export TEST_RUNNER_MUDLET_SIMULATOR_APP=closed
+else
+  defaults write com.apple.iphonesimulator ConnectHardwareKeyboard -bool true
+  defaults write com.apple.iphonesimulator DevicePreferences -dict-add "$simulator" \
+    '<dict><key>ConnectHardwareKeyboard</key><true/></dict>'
+  open -a "$(xcode-select -p)/Applications/Simulator.app" --args -CurrentDeviceUDID "$simulator" || true
+  sleep 20
+  pgrep -lf Simulator.app || true
+  screencapture -x "build/screenshots/$name/mac.png" || true
+  export TEST_RUNNER_MUDLET_SIMULATOR_APP=open
+fi
 
 status=0
 # Each test at most 15 minutes, half again the slowest that has passed (607 s, on Intel; 186 s on Apple silicon): a
